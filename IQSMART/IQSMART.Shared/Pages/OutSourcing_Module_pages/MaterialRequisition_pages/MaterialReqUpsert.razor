@@ -740,17 +740,10 @@ else
                 return;
             }
 
-            var storeTask = _mreqService.GetAllStoreNameAndIdAsync();
-            var userTask = _mreqService.GetAllActiveUserNamesAsync();
-            var deptTask = _mreqService.GetAllDepartment();
-            var decimalTask = _mreqService.GetDecimalPlacesAsync();
-
-            await Task.WhenAll(storeTask, userTask, deptTask, decimalTask);
-
-            Stores = storeTask.Result;
-            UserList = userTask.Result;
-            ExistingDepartments = deptTask.Result;
-            DecimalPlaces = decimalTask.Result;
+            Stores = await _mreqService.GetAllStoreNameAndIdAsync();
+            UserList = await _mreqService.GetAllActiveUserNamesAsync();
+            ExistingDepartments = await _mreqService.GetAllDepartment();
+            DecimalPlaces = await _mreqService.GetDecimalPlacesAsync();
 
             if (MreqId.HasValue)
                 await LoadExistingMReq(MreqId.Value);

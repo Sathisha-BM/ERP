@@ -63,7 +63,6 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.InventoryService
             => _commonService.GetCorrespondenceAttachmentsCountAsync(refId, refType);
 
         // 🔹 Items
-
         public async Task<List<ItemVM>> GetItemVMsByItemIdsAsync(List<int> itemIds)
         {
             return await _commonService.GetItemVMsByItemIdsAsync(itemIds);
@@ -112,6 +111,8 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.InventoryService
             return await _commonService.GetUOMsAsync();
         }
 
+        public async Task<Companydetails?> GetCompanyDetailsAsync()
+           => await _commonService.GetCompanyDetailsAsync();
 
 
 
