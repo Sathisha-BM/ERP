@@ -9,6 +9,7 @@ namespace IQSMART.Shared.Repository.IRepository.IInventoryStockRepository.IStock
 {
     public interface ISCNGenRepository : IRepository<SCNGen>
     {
+        Task<string> GetLastSCNGenNoAsync(string suffix);
 
     }
 }

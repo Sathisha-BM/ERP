@@ -2,6 +2,7 @@
 using IQSMART.Shared.Data.Inventory_Stock_.MaterialIssueNote;
 using IQSMART.Shared.Repository.IRepository.IInventoryStockRepository.IMaterialIssueNoteRepository;
 using IQSMART.Shared.Services;
+using Microsoft.EntityFrameworkCore;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -20,6 +21,29 @@ namespace IQSMART.Shared.Repository.InventoryStockRepository.MaterialIssueNoteRe
             _db = db;
             _logs = logs;
         }
+
+        public async Task<string> GetLastMINNoAsync(string suffix)
+        {
+            var lastNumberStr = await _db.MaterialIssNote
+                .FromSqlRaw(@"
+            SELECT TOP 1 * 
+            FROM MaterialIssNote WITH (UPDLOCK, ROWLOCK)
+            WHERE Suffix = {0}
+            ORDER BY TRY_CAST(IssueNo AS INT) DESC", suffix)
+                .Select(q => q.IssueNo)
+                .FirstOrDefaultAsync();
+
+            int nextNumber = 1;
+
+            if (!string.IsNullOrWhiteSpace(lastNumberStr) &&
+                int.TryParse(lastNumberStr, out int lastNumber))
+            {
+                nextNumber = lastNumber + 1;
+            }
+
+            return nextNumber.ToString();
+        }
+
 
 
     }

@@ -9,5 +9,6 @@ namespace IQSMART.Shared.Repository.IRepository.IInventoryStockRepository.IMater
 {
     public interface IMaterialIssueNoteRepository : IRepository<MaterialIssNote>
     {
+        Task<string> GetLastMINNoAsync(string suffix);
     }
 }

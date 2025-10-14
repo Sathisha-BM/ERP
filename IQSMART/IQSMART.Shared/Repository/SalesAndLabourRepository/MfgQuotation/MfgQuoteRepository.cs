@@ -28,17 +28,21 @@ namespace IQSMART.Shared.Repository.SalesAndLabourRepository.MfgQuotation
 
         public async Task<string> GetLastQuoteNoAsync(string suffix)
         {
+            // Safely fetch the latest QuoteNo with locking to prevent concurrency issues
             var lastNumberStr = await _db.MfgQuote
                 .FromSqlRaw(@"
-                SELECT TOP 1 * 
-                FROM MfgQuote WITH (UPDLOCK, ROWLOCK) 
-                WHERE Suffix = {0} 
-                ORDER BY TRY_CAST(QuoteNo AS INT) DESC", suffix)
+            SELECT TOP 1 * 
+            FROM MfgQuote WITH (UPDLOCK, ROWLOCK)
+            WHERE Suffix = {0}
+            ORDER BY TRY_CAST(QuoteNo AS INT) DESC", suffix)
                 .Select(q => q.QuoteNo)
                 .FirstOrDefaultAsync();
 
             int nextNumber = 1;
-            if (int.TryParse(lastNumberStr, out int lastNumber))
+
+            // Ensure null safety before parsing
+            if (!string.IsNullOrWhiteSpace(lastNumberStr) &&
+                int.TryParse(lastNumberStr, out int lastNumber))
             {
                 nextNumber = lastNumber + 1;
             }

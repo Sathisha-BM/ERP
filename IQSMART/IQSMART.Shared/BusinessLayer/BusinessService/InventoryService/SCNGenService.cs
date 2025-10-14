@@ -498,6 +498,11 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.InventoryService
                 if (scnGenVM.SCNGenId == 0)
                 {
                     entity = _mapper.Map<SCNGen>(scnGenVM);
+
+                    // 🔹 Get last number with locking from repository
+                    var NextNumber = await _unitOfWork.SCNGens.GetLastSCNGenNoAsync(entity.Suffix);
+                    entity.SCNGenNo = NextNumber;
+
                     entity.CreatedBy = currentUser;
                     entity.CreatedDate = now;
                     entity.SCNGenSubs = scnGenVM.SCNGenSubVMs.Select(s => _mapper.Map<SCNGenSub>(s)).ToList();

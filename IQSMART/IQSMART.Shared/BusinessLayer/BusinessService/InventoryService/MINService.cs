@@ -595,6 +595,11 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.InventoryService
                 if (minVM.MINId == 0)
                 {
                     entity = _mapper.Map<MaterialIssNote>(minVM);
+
+                    // 🔹 Get last number with locking from repository
+                    var NextNumber = await _unitOfWork.MINs.GetLastMINNoAsync(entity.Suffix);
+                    entity.IssueNo = NextNumber;
+
                     entity.CreatedBy = currentUser;
                     entity.CreatedDate = now;
                     entity.MaterialIssNoteSubs = minVM.MaterialIssNoteSubVMs.Select(s => _mapper.Map<MaterialIssNoteSub>(s)).ToList();
