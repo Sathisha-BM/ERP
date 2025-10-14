@@ -1,0 +1,217 @@
+﻿@page "/enquiryPurchaseDetails/{EnquiryId:int}"
+@using DocumentFormat.OpenXml.ExtendedProperties
+@using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSourcingService.IPurchOrSubConEnquiryService
+@using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.ISalesService
+@using IQSMART.Shared.Data.SalesAndLabour.SalesEnquiry
+@using IQSMART.Shared.ViewModels.MfgAndlabourViewModel.SalesEnquiryVM
+@using IQSMART.Shared.ViewModels.OutSourcingViewModel.PurchOrSubConEnquiryVM
+@inject IEnquiryPurchaseService enquiryService
+@inject IJSRuntime _js
+
+@if (IsLoading)
+{
+    <div class="text-center my-5">
+        <div class="spinner-border text-primary" role="status"></div>
+        <p class="mt-2">Loading...</p>
+    </div>
+}
+else
+{
+    <div class="container border rounded-3 shadow-sm bg-white my-5 mx-auto p-5" style="max-width: 1000px;">
+
+        <!-- Header -->
+        <!-- Company Details Section -->
+        <div class="row align-items-center mb-4 g-4">
+            <div class="col-12 col-lg-3 text-center">
+                @if (!string.IsNullOrEmpty(company?.LogoUrl))
+                {
+                    <img src="@company.LogoUrl" alt="Company Logo" class="img-fluid rounded-3" style="max-height:120px;" />
+                }
+            </div>
+            <div class="col-12 col-lg-9 text-lg-start text-center">
+                <h2 class="text-primary fw-bold mb-1">@company?.CompanyName</h2>
+                <p class="text-muted mb-1">@company?.RegisteredAddress</p>
+                <p class="text-muted mb-0"><strong>GST No:</strong> @(company?.GSTIN ?? "N/A")</p>
+            </div>
+        </div>
+
+        <hr class="border-2 border-primary-subtle mb-4" />
+
+        <div class="text-center">
+            <h4 class="fw-semibold mt-1">Enquiry Details</h4>
+        </div>
+
+        <hr class="border-2 border-primary-subtle mb-4" />
+
+        <!-- Customer & Document Info -->
+        <div class="row g-3 mb-4">
+            <!-- Customer Details -->
+            <div class="col-md-6">
+                <div class="card border-1 shadow-sm rounded-3 h-100">
+                    <div class="card-header bg-primary-subtle text-primary fw-semibold">
+                        Vendor Details
+                    </div>
+                    <div class="card-body small">
+                        <table class="table table-sm table-borderless mb-0">
+                            <tbody>
+                                <tr><td class="text-secondary" style="width: 40%;"><strong>Name</strong></td><td>@(!string.IsNullOrEmpty(EnquiryPurchaseVMs?.VendorName) ? EnquiryPurchaseVMs.VendorName : "N/A")</td></tr>
+                                <tr><td class="text-secondary" style="width: 40%;"><strong>Address</strong></td><td>@(!string.IsNullOrEmpty(EnquiryPurchaseVMs?.VendorAddress) ? EnquiryPurchaseVMs.VendorAddress : "N/A")</td></tr>
+                                <tr><td class="text-secondary" style="width: 40%;"><strong>GST No.</strong></td><td>@(!string.IsNullOrEmpty(EnquiryPurchaseVMs?.VendorGSTNO) ? EnquiryPurchaseVMs.VendorGSTNO : "N/A")</td></tr>
+                                <tr><td class="text-secondary" style="width: 40%;"><strong>Contact No.</strong></td><td>@(!string.IsNullOrEmpty(EnquiryPurchaseVMs?.POCContactNo) ? EnquiryPurchaseVMs.POCContactNo : "N/A")</td></tr>
+                                <tr><td class="text-secondary" style="width: 40%;"><strong>Contact Person</strong></td><td>@(!string.IsNullOrEmpty(EnquiryPurchaseVMs?.KindOfAttention) ? EnquiryPurchaseVMs.KindOfAttention : "N/A")</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Document Details -->
+            <div class="col-md-6">
+                <div class="card border-1 shadow-sm rounded-3 h-100">
+                    <div class="card-header bg-primary-subtle text-primary fw-semibold">
+                        Document Details
+                    </div>
+                    <div class="card-body small">
+                        <table class="table table-sm table-borderless mb-0">
+                            <tbody>
+                                <tr>
+                                    <td class="text-secondary" style="width: 40%;"><strong>Enquiry No:</strong></td>
+                                    <td>@(EnquiryPurchaseVMs != null ? $"{EnquiryPurchaseVMs.Prefix}{EnquiryPurchaseVMs.EnquiryNo}{EnquiryPurchaseVMs.Suffix}" : "N/A")</td>
+                                </tr>
+                                <tr>
+                                    <td class="text-secondary" style="width: 40%;"><strong>Enquiry Date:</strong></td>
+                                    <td>@(EnquiryPurchaseVMs?.EnquiryDate.ToString("dd/MM/yyyy") ?? "N/A")</td>
+                                </tr>
+                                <tr>
+                                    <td class="text-secondary" style="width: 40%;"><strong>POC Name:</strong></td>
+                                    <td>@(!string.IsNullOrEmpty(EnquiryPurchaseVMs?.POCName) ? EnquiryPurchaseVMs.POCName : "N/A")</td>
+                                </tr>
+                                <tr>
+                                    <td class="text-secondary" style="width: 40%;"><strong>POC Contact:</strong></td>
+                                    <td>@(!string.IsNullOrEmpty(EnquiryPurchaseVMs?.POCContactNo) ? EnquiryPurchaseVMs.POCContactNo : "N/A")</td>
+                                </tr>
+
+                                <tr>
+                                    <td class="text-secondary" style="width: 40%;"><strong>Expected Reply:</strong></td>
+                                    <td>@(EnquiryPurchaseVMs?.ExpactedReplayDate.HasValue == true ? EnquiryPurchaseVMs.ExpactedReplayDate.Value.ToString("dd/MM/yyyy") : "N/A")</td>
+                                </tr>
+                            </tbody>
+                        </table>
+
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Enquiry Items -->
+        <div class="card border-1 shadow-sm rounded-3 mb-4">
+            <div class="card-header bg-info-subtle text-info fw-semibold">
+                Enquiry Items
+            </div>
+            <div class="table-responsive">
+                <table class="table table-bordered table-sm align-middle mb-0">
+                    <thead class="custom-blue">
+                        <tr>
+                            <th>Sl No.</th>
+                            <th>Item Code</th>
+                            <th>Description</th>
+                            <th>UOM</th>
+                            <th>HSN</th>
+                            <th class="text-end">Qty</th>
+                            <th class="text-end">Bal. Qty</th>
+                            <th>Remarks</th>
+                        </tr>
+                    </thead>
+                    <tbody class="custom-size">
+                        @if (EnquiryPurchaseVMs?.EnquiryPurchaseSubVMs != null && EnquiryPurchaseVMs.EnquiryPurchaseSubVMs.Any())
+                        {
+                            @foreach (var item in EnquiryPurchaseVMs.EnquiryPurchaseSubVMs)
+                            {
+                                <tr>
+                                    <td class="text-center">@item.SlNo</td>
+                                    <td>@(item.ItemCode ?? "—")</td>
+                                    <td>@(item.ItemName ?? "—")</td>
+                                    <td class="text-center">@(!string.IsNullOrEmpty(item.UOM) ? item.UOM : "—")</td>
+                                    <td class="text-center">@(!string.IsNullOrEmpty(item.HsnCode) ? item.HsnCode : "—")</td>
+                                    <td class="text-end">@item.Qty</td>
+                                    <td class="text-end">@item.BalQty</td>
+                                    <td>@(item.Remark ?? "—")</td>
+                                </tr>
+                            }
+                        }
+                        else
+                        {
+                            <tr>
+                                <td colspan="8" class="text-center text-muted">No items found</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+
+        <!-- Notes -->
+        <div class="card border-1 shadow-sm rounded-3 mb-4">
+            <div class="card-header bg-warning-subtle text-primary fw-semibold">
+                Notes / Remarks
+            </div>
+            <div class="card-body small">
+                <p class="mb-0">@(string.IsNullOrWhiteSpace(EnquiryPurchaseVMs?.MainRemarks) ? "No remarks provided." : EnquiryPurchaseVMs.MainRemarks)</p>
+            </div>
+        </div>
+
+        <!-- Actions -->
+        <div class="d-flex gap-2 justify-content-end">
+            <a href="/EnquiryPurchase" class="btn btn-outline-secondary">
+                <i class="bi bi-arrow-left-circle"></i> Back To List
+            </a>
+            <a href="@($"/EnquiryPurchase/update/{EnquiryId}")" class="btn btn-outline-primary">
+                <i class="bi bi-pencil-square"></i> Modify
+            </a>
+            <button class="btn btn-success" @onclick="OpenPdf">
+                <i class="bi bi-file-earmark-pdf"></i> Open PDF
+            </button>
+        </div>
+    </div>
+}
+
+@code {
+    [Parameter]
+    public int EnquiryId { get; set; }
+
+    public bool IsLoading { get; set; } = true;
+
+    private EnquiryPurchaseVM EnquiryPurchaseVMs { get; set; } = new EnquiryPurchaseVM();
+    private Companydetails company { get; set; } = new Companydetails();
+
+    protected override async Task OnInitializedAsync()
+    {
+        company = await enquiryService.GetCompanyDetailsAsync();
+        await GetDetails();
+        IsLoading = false;
+    }
+
+    public async Task GetDetails()
+    {
+        if (EnquiryId > 0)
+        {
+            var existEnquirySales = await enquiryService.GetEnquiryDetailsByEnqIdAsync(EnquiryId);
+            if (existEnquirySales != null)
+            {
+                EnquiryPurchaseVMs = existEnquirySales;
+            }
+        }
+    }
+    private async Task OpenPdf()
+    {
+        // var pdfBytes = await ReportService.Generate_Report(EnquiryId, "PurchaseEnquiry.frx", "EnquiryId", EnquiryPurchaseVM.Cancel);
+        // if (pdfBytes != null)
+        // {
+        //     var base64 = Convert.ToBase64String(pdfBytes);
+        //     await _js.InvokeVoidAsync("openPdf", base64);
+
+        // }
+    }
+
+}

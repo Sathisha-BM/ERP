@@ -11,6 +11,7 @@ using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IMasterServi
 using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IMasterServices.IHRMasterservice;
 using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IMasterServices.IInventoryService;
 using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSourcingService.IMaterialRequisitionService;
+using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSourcingService.IPurchOrSubConEnquiryService;
 using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IPlanningService;
 using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.ISalesService;
 using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.ISettingsService;
@@ -22,6 +23,7 @@ using IQSMART.Shared.BusinessLayer.BusinessService.MasterService.GeneralService;
 using IQSMART.Shared.BusinessLayer.BusinessService.MasterService.HRMasterService;
 using IQSMART.Shared.BusinessLayer.BusinessService.MasterService.InventoryService;
 using IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.MaterialRequisitionService;
+using IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.PurchOrSubConEnquiryService;
 using IQSMART.Shared.BusinessLayer.BusinessService.PlanningService;
 using IQSMART.Shared.BusinessLayer.BusinessService.SalesService;
 using IQSMART.Shared.BusinessLayer.SettingsService;
@@ -274,6 +276,8 @@ namespace IQSMART
 
             //OutSourcing Service
             builder.Services.AddScoped<IMaterialReqService, MaterialReqService>();
+            builder.Services.AddScoped<IEnquiryPurchaseService, EnquiryPurchaseService>();
+
 
             //Inventory -Stock Service
             builder.Services.AddScoped<ISCNGenService, SCNGenService>();

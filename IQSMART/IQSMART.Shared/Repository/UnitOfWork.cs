@@ -24,6 +24,7 @@ using IQSMART.Shared.Repository.IRepository.IMasterRepository.IItems;
 using IQSMART.Shared.Repository.IRepository.IMasterRepository.IMasterSettings;
 using IQSMART.Shared.Repository.IRepository.IMasterRepository.ITermsAndConditions;
 using IQSMART.Shared.Repository.IRepository.IOutSourcingRepository.IMaterialRequisitionRepo;
+using IQSMART.Shared.Repository.IRepository.IOutSourcingRepository.IPurchOrSubConRepository;
 using IQSMART.Shared.Repository.IRepository.IPlanningRepository;
 using IQSMART.Shared.Repository.IRepository.ISalesAndLabourRepository.IMfgLeads;
 using IQSMART.Shared.Repository.IRepository.ISalesAndLabourRepository.IMfgQuotation;
@@ -46,6 +47,7 @@ using IQSMART.Shared.Repository.MasterRepository.ItemsRepository;
 using IQSMART.Shared.Repository.MasterRepository.MasterSettings;
 using IQSMART.Shared.Repository.MasterRepository.TermsAndCondition;
 using IQSMART.Shared.Repository.OutSourcingRepository.MaterialRequsiationRepo;
+using IQSMART.Shared.Repository.OutSourcingRepository.PurchOrSubConEnquiryRepository;
 using IQSMART.Shared.Repository.PlanningRepository;
 using IQSMART.Shared.Repository.SalesAndLabourRepository.MfgLeads;
 using IQSMART.Shared.Repository.SalesAndLabourRepository.MfgQuotation;
@@ -164,6 +166,8 @@ namespace IQSMART.Shared.Repository
         public IMaterialReqRepository MaterialReqs { get; private set; }
         public IMaterialReqSubRepository MaterialReqSubs { get; private set; }
 
+        public IEnquiryPurchaseRepository EnquiryPurchases { get; private set; }
+        public IEnquiryPurchaseSubRepository EnquiryPurchaseSubs { get; private set; }
 
         //Inventory - Stock 
         public ISCNGenRepository SCNGens { get; private set; }
@@ -268,6 +272,9 @@ namespace IQSMART.Shared.Repository
             //OutSourcing
             MaterialReqs = new MaterialReqRepository(_db, loggingService);
             MaterialReqSubs = new MaterialReqSubRepository(_db, loggingService);
+
+            EnquiryPurchases = new EnquiryPurchaseRepository(_db, loggingService, currentUserService);
+            EnquiryPurchaseSubs = new EnquiryPurchaseSubRepository(_db, loggingService, currentUserService);
 
             //Inventory - Stock
             SCNGens = new SCNGenRepository(_db, loggingService);

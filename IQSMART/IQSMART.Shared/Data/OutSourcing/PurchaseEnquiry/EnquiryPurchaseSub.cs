@@ -1,0 +1,64 @@
+﻿using IQSMART.Shared.Data.Master.Accounts_Module;
+using IQSMART.Shared.Data.Master.Inventory;
+using Microsoft.EntityFrameworkCore;
+using System;
+using System.Collections.Generic;
+using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations.Schema;
+using System.Linq;
+using System.Text;
+using System.Threading.Tasks;
+
+namespace IQSMART.Shared.Data.OutSourcing.PurchaseEnquiry
+{
+    public class EnquiryPurchaseSub
+    {
+        [Key]
+        public int EnquirySubId { get; set; }
+
+        [Required]
+        [Range(1, int.MaxValue)]
+        public int SlNo { get; set; }
+
+        [Required]
+        public int EnquiryId { get; set; }
+
+        [ForeignKey(nameof(EnquiryId))]
+        public virtual EnquiryPurchase EnquiryPurchase { get; set; } = null!;
+
+        [Required]
+        public int ItemId { get; set; }
+
+        [ForeignKey(nameof(ItemId))]
+        public virtual Item Item { get; set; } = null!;
+
+        [Required]
+        [Precision(18, 3)]
+        public decimal? Qty { get; set; }
+
+        [Precision(18, 3)]
+        public decimal? BalQty { get; set; }
+
+        [Precision(18, 4)]
+        [Range(0, double.MaxValue)]
+        public decimal UnitPrice { get; set; }
+
+        [StringLength(250)]
+        public string? Remark { get; set; }
+
+        public int? CostCenterId { get; set; }
+
+        [ForeignKey(nameof(CostCenterId))]
+        public virtual CostCenter? CostCenter { get; set; }
+
+        [StringLength(50)]
+        public string? RefMReqNo { get; set; }
+
+        public DateTime? RefMReqDate { get; set; }
+
+        public int? RefMReqSubId { get; set; }
+
+        public DateTime? DueDate { get; set; }
+    }
+
+}

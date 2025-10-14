@@ -16,6 +16,7 @@ using IQSMART.Shared.Repository.IRepository.IMasterRepository.IItems;
 using IQSMART.Shared.Repository.IRepository.IMasterRepository.IMasterSettings;
 using IQSMART.Shared.Repository.IRepository.IMasterRepository.ITermsAndConditions;
 using IQSMART.Shared.Repository.IRepository.IOutSourcingRepository.IMaterialRequisitionRepo;
+using IQSMART.Shared.Repository.IRepository.IOutSourcingRepository.IPurchOrSubConRepository;
 using IQSMART.Shared.Repository.IRepository.IPlanningRepository;
 using IQSMART.Shared.Repository.IRepository.ISalesAndLabourRepository.IMfgLeads;
 using IQSMART.Shared.Repository.IRepository.ISalesAndLabourRepository.IMfgQuotation;
@@ -126,6 +127,8 @@ namespace IQSMART.Shared.Repository.IRepository
         //Out-Sourcing
         IMaterialReqRepository MaterialReqs { get; }
         IMaterialReqSubRepository MaterialReqSubs { get; }
+        IEnquiryPurchaseRepository EnquiryPurchases { get; }
+        IEnquiryPurchaseSubRepository EnquiryPurchaseSubs { get; }
 
 
         //Inventory-Stock

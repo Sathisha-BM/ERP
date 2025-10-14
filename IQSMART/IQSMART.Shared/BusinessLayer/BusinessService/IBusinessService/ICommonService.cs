@@ -3,6 +3,7 @@ using IQSMART.Shared.Data.Master.Accounts_Module;
 using IQSMART.Shared.Data.Master.Admin_Module;
 using IQSMART.Shared.Data.Master.Company_Module;
 using IQSMART.Shared.Data.Master.General;
+using IQSMART.Shared.Data.Master.General_Module;
 using IQSMART.Shared.Data.Master.Inventory;
 using IQSMART.Shared.Data.Master.MasterScreeenManagement_Module;
 using IQSMART.Shared.ViewModels;
@@ -55,6 +56,16 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService
         Task<CustomerVM?> GetCustomerByIdAsync(int custId);
 
         #endregion
+
+        #region Vendor
+        Task<IEnumerable<VendorVM>> SearchVendorsAsync(string searchText);
+        Task<List<VendorVM>> GetAllActiveVendorsAsync();
+        Task<VendorVM?> GetVendorByIdAsync(int vendorCode);
+        Task<VendorInDirect?> GetConsigneeByAltvendorCodeAsync(int AltVendorCode);
+        Task<List<VendorContact>> GetContactPersonsVendorAsync(int VendorCode);
+        Task<List<VendorInDirect>> GetConsigneeAddressesVendorAsync(int VendorCode);
+        #endregion
+
 
         #region Item
 

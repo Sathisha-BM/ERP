@@ -6,6 +6,7 @@ using IQSMART.Shared.Data.Master.Admin;
 using IQSMART.Shared.Data.Master.Admin_Module;
 using IQSMART.Shared.Data.Master.Company_Module;
 using IQSMART.Shared.Data.Master.General;
+using IQSMART.Shared.Data.Master.General_Module;
 using IQSMART.Shared.Data.Master.Inventory;
 using IQSMART.Shared.Data.Master.MasterScreeenManagement_Module;
 using IQSMART.Shared.Data.SalesAndLabour_Module.SalesQuotation;
@@ -443,6 +444,131 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService
             {
                 await _loggingService.LogDeveloperError(ex, $"Error fetching consignee addresses for CustId={custId}.");
                 return new List<CustomerIndirect>();
+            }
+        }
+
+        #endregion
+
+        #region Vendor
+        public async Task<IEnumerable<VendorVM>> SearchVendorsAsync(string searchText)
+        {
+            if (string.IsNullOrWhiteSpace(searchText))
+                return Enumerable.Empty<VendorVM>();
+            try
+            {
+                searchText = searchText.Trim().ToLower();
+                var customers = await _unitOfWork.Vendors.GetQueryable()
+                    .Where(c => !c.Inactive &&
+                                (EF.Functions.Like(c.VendorName.ToLower(), $"%{searchText}%")))
+                    .Select(c => new VendorVM
+                    {
+                        VendorCode = c.VendorCode,
+                        VendorName = c.VendorName,
+                        VendorAddress = c.VendorAddress,
+                        ContactNo = c.ContactNo,
+                        GSTNo = c.GSTNo,
+                        BusiType = c.BusiType,
+
+                    })
+                    .ToListAsync();
+                return customers;
+            }
+            catch (Exception ex)
+            {
+                await _loggingService.LogDeveloperError(ex, $"Error searching Vendors with text='{searchText}'.");
+                return Enumerable.Empty<VendorVM>();
+            }
+        }
+        public async Task<VendorVM?> GetVendorByIdAsync(int VendorCode)
+        {
+            try
+            {
+                var cust = await _unitOfWork.Vendors.GetAsync(VendorCode);
+                if (cust == null) return null;
+
+                return new VendorVM
+                {
+                    VendorCode = cust.VendorCode,
+                    VendorName = cust.VendorName,
+                    VendorAddress = cust.VendorAddress,
+                    ContactNo = cust.ContactNo,
+                    GSTNo = cust.GSTNo,
+                    BusiType = cust.BusiType,
+
+                };
+            }
+            catch (Exception ex)
+            {
+                await _loggingService.LogDeveloperError(ex, $"Error fetching customer details for VendorCode={VendorCode}.");
+                return null;
+            }
+        }
+        public async Task<List<VendorVM>> GetAllActiveVendorsAsync()
+        {
+            try
+            {
+                var vendors = await _unitOfWork.Vendors.FindAllProjectedAsync(
+                    c => !c.Inactive,
+                    c => new VendorVM
+                    {
+                        VendorCode = c.VendorCode,
+                        VendorName = c.VendorName,
+                        VendorAddress = c.VendorAddress,
+                        ContactNo = c.ContactNo,
+                        GSTNo = c.GSTNo,
+                        BusiType = c.BusiType,
+
+                    });
+
+                return vendors.ToList();
+            }
+            catch (Exception ex)
+            {
+                await _loggingService.LogDeveloperError(ex, "Error fetching active Vendors.");
+                return new List<VendorVM>();
+            }
+        }
+        public async Task<VendorInDirect?> GetConsigneeByAltvendorCodeAsync(int AltVendorCode)
+        {
+            try
+            {
+                return await _unitOfWork.VendorInDirects.GetQueryable()
+                    .Where (x => x.AltVendorCode == AltVendorCode).FirstOrDefaultAsync();
+            }
+            catch (Exception ex)
+            {
+                await _loggingService.LogDeveloperError(ex, $"Error fetching consignee for AltVendorCode={AltVendorCode}.");
+                return null;
+            }
+        }
+        public async Task<List<VendorContact>> GetContactPersonsVendorAsync(int VendorCode)
+        {
+            try
+            {
+                var persons = await _unitOfWork.VendorContacts.FindAsync(cp => cp.VendorCode == VendorCode);
+                return persons
+                    .GroupBy(cp => cp.Id)
+                    .Select(g => g.First())
+                    .OrderBy(cp => cp.ContactPerson)
+                    .ToList();
+            }
+            catch (Exception ex)
+            {
+                await _loggingService.LogDeveloperError(ex, $"Error fetching contact persons for VendorCode={VendorCode}.");
+                return new List<VendorContact>();
+            }
+        }
+        public async Task<List<VendorInDirect>> GetConsigneeAddressesVendorAsync(int VendorCode)
+        {
+            try
+            {
+                var consignees = await _unitOfWork.VendorInDirects.GetAllAsync(c => c.VendorCode == VendorCode);
+                return consignees.DistinctBy(c => c.AltVendorCode).ToList();
+            }
+            catch (Exception ex)
+            {
+                await _loggingService.LogDeveloperError(ex, $"Error fetching consignee addresses for VendorCode={VendorCode}.");
+                return new List<VendorInDirect>();
             }
         }
 

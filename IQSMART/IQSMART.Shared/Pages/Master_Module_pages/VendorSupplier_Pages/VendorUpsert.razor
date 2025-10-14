@@ -9,7 +9,7 @@
 @inject ILoggingService LoggingService
 @inject IUnitOfWork _unitOfWork
 @inject NavigationManager _navigationManager
-@inject IJSRuntime _js
+@inject IJSRuntime _JS
 
 @if (isProcessing)
 {
@@ -82,14 +82,14 @@ else
                         <div class="row g-3">
                             <div class="col-md-6">
                                 <div class="form-floating">
-                                    <TrimmedInputText @bind-Value="Vendor.VendorName" id="VendorName" class="form-control" placeholder="Vendor/Supplier Name" CssClass="form-control" maxlength="100"/>
+                                    <TrimmedInputText @bind-Value="Vendor.VendorName" id="VendorName" class="form-control" placeholder="Vendor/Supplier Name" CssClass="form-control" maxlength="100" />
                                     <label for="VendorName">Vendor/Supplier Name</label>
                                 </div>
                                 <ValidationMessage For="@(() => Vendor.VendorName)" />
                             </div>
                             <div class="col-md-6">
                                 <div class="form-floating">
-                                    <InputTextArea @bind-Value="Vendor.VendorAddress" id="Address" class="form-control" placeholder="Vendor Address"  maxlength="250" style="height: 50px;" />
+                                    <InputTextArea @bind-Value="Vendor.VendorAddress" id="Address" class="form-control" placeholder="Vendor Address" maxlength="250" style="height: 50px;" />
                                     <label for="Address">Vendor Address</label>
                                 </div>
                                 <ValidationMessage For="@(() => Vendor.VendorAddress)" />
@@ -169,7 +169,7 @@ else
 
                             <div class="col-md-4">
                                 <div class="form-floating">
-                                    <InputNumber @bind-Value="Vendor.Distance" id="Distance" class="form-control" placeholder="Distance"  />
+                                    <InputNumber @bind-Value="Vendor.Distance" id="Distance" class="form-control" placeholder="Distance" />
                                     <label for="Distance">Distance</label>
                                 </div>
                                 <ValidationMessage For="@(() => Vendor.Distance)" />
@@ -375,18 +375,21 @@ else
                                                             @foreach (var VendInd in Indirects)
                                                             {
                                                                 <tr>
-                                                                    <td><InputText class="form-control form-control-sm" @bind-Value="VendInd.AltVendorName" maxlength="100" />
+                                                                    <td>
+                                                                        <InputText class="form-control form-control-sm" @bind-Value="VendInd.AltVendorName" maxlength="100" />
                                                                         <ValidationMessage For="@(() => VendInd.Email)" />
-                                                                        </td>
-                                                                    <td><InputText class="form-control form-control-sm" @bind-Value="VendInd.AltVendorAddr1" maxlength="250" />
+                                                                    </td>
+                                                                    <td>
+                                                                        <InputText class="form-control form-control-sm" @bind-Value="VendInd.AltVendorAddr1" maxlength="250" />
                                                                         <ValidationMessage For="@(() => VendInd.AltVendorAddr1)" />
                                                                     </td>
-                                                                    <td><InputText class="form-control form-control-sm" @bind-Value="VendInd.AltVendorAddr2" IsFrozen="true" maxlength="250" />
+                                                                    <td>
+                                                                        <InputText class="form-control form-control-sm" @bind-Value="VendInd.AltVendorAddr2" IsFrozen="true" maxlength="250" />
                                                                         <ValidationMessage For="@(() => VendInd.AltVendorAddr2)" />
                                                                     </td>
                                                                     <td>
-                                                                        <InputText class="form-control form-control-sm" @bind-Value="VendInd.PinCode" 
-                                                                        oninput="this.value = this.value.replace(/[^0-9]/g, '')" maxlength="6" />
+                                                                        <InputText class="form-control form-control-sm" @bind-Value="VendInd.PinCode"
+                                                                                   oninput="this.value = this.value.replace(/[^0-9]/g, '')" maxlength="6" />
                                                                         <ValidationMessage For="@(() => VendInd.PinCode)" />
                                                                     </td>
                                                                     <td>
@@ -397,16 +400,19 @@ else
 
                                                                     <td>
                                                                         <InputText class="form-control form-control-sm"
-                                                                                   @bind-Value="VendInd.PANNo" /><ValidationMessage For="@(() => VendInd.PANNo)" readonly/>
+                                                                                   @bind-Value="VendInd.PANNo" /><ValidationMessage For="@(() => VendInd.PANNo)" readonly />
                                                                     </td>
 
-                                                                    <td><InputText class="form-control form-control-sm" @bind-Value="VendInd.Email" maxlength="100" />
+                                                                    <td>
+                                                                        <InputText class="form-control form-control-sm" @bind-Value="VendInd.Email" maxlength="100" />
                                                                         <ValidationMessage For="@(() => VendInd.Email)" />
                                                                     </td>
-                                                                    <td><InputText class="form-control form-control-sm" @bind-Value="VendInd.ContactPerson" maxlength="50" />
+                                                                    <td>
+                                                                        <InputText class="form-control form-control-sm" @bind-Value="VendInd.ContactPerson" maxlength="50" />
                                                                         <ValidationMessage For="@(() => VendInd.ContactPerson)" />
                                                                     </td>
-                                                                    <td><InputText class="form-control form-control-sm" @bind-Value="VendInd.ContactNo" maxlength="15"
+                                                                    <td>
+                                                                        <InputText class="form-control form-control-sm" @bind-Value="VendInd.ContactNo" maxlength="15"
                                                                                    oninput="this.value = this.value.replace(/[^0-9+]/g, '')" />
                                                                         <ValidationMessage For="@(() => VendInd.ContactNo)" />
                                                                     </td>
@@ -425,10 +431,12 @@ else
                                                                         </select>
                                                                     </td>
 
-                                                                    <td><InputText class="form-control form-control-sm" @bind-Value="VendInd.City" maxlength="50" />
+                                                                    <td>
+                                                                        <InputText class="form-control form-control-sm" @bind-Value="VendInd.City" maxlength="50" />
                                                                         <ValidationMessage For="@(() => VendInd.City)" />
                                                                     </td>
-                                                                    <td><InputText class="form-control form-control-sm" @bind-Value="VendInd.Country" maxlength="100" />
+                                                                    <td>
+                                                                        <InputText class="form-control form-control-sm" @bind-Value="VendInd.Country" maxlength="100" />
                                                                         <ValidationMessage For="@(() => VendInd.Country)" />
                                                                     </td>
                                                                     <td>
@@ -657,7 +665,7 @@ else
                                                 </div>
                                                 <div class="col-md-4">
                                                     <div class="form-floating">
-                                                        <select class="form-select" @bind="Vendor.CompnyType" placeholder="Company Type" >
+                                                        <select class="form-select" @bind="Vendor.CompnyType" placeholder="Company Type">
                                                             <option value="">--Select--</option>
                                                             <option value="Yes">Yes</option>
                                                             <option value="No">No</option>
@@ -763,11 +771,16 @@ else
                                     </button>
                                 </div>
                             }
-                            <div class="col-md-3">
-                                <a href="/vendor" class="btn btn-secondary w-100" disabled="@isProcessing">
-                                    <i class="bi bi-arrow-bar-left me-1"></i> Back To List
-                                </a>
-                            </div>
+                            @if (!isModelVisible)
+                            {
+                                <div class="col-md-3">
+                                    <a href="/vendor" class="btn btn-secondary w-100" disabled="@isProcessing">
+                                        <i class="bi bi-arrow-bar-left me-1"></i> Back To List
+                                    </a>
+                                </div>
+
+                            }
+
                         </div>
                     </EditForm>
                 </div>
@@ -785,6 +798,11 @@ else
 
     [Parameter]
     public int? VendorCode { get; set; }
+
+    [Parameter]
+    public bool isModelVisible { get; set; }
+    [Parameter] public EventCallback OnClose { get; set; }
+
 
     private bool isProcessing = true;
     private Vendor Vendor { get; set; } = new Vendor();
@@ -900,7 +918,7 @@ else
             bool isDuplicate = await _unitOfWork.Vendors.ExistsByNameAsync("VendorName", Vendor.VendorName?.Trim(), "VendorCode", Vendor.VendorCode == 0 ? null : Vendor.VendorCode);
             if (isDuplicate)
             {
-                await _js.ToastrError("Vendor Name already exists.");
+                await _JS.ToastrError("Vendor Name already exists.");
                 isProcessing = false;
                 return;
             }
@@ -968,7 +986,7 @@ else
             {
                 foreach (var err in errors)
                 {
-                    await _js.ToastrError(err);
+                    await _JS.ToastrError(err);
                 }
                 isProcessing = false;
                 return;
@@ -1018,7 +1036,7 @@ else
                     action: $"Vendor Created: {Vendor.VendorName}",
                     additionalInfo: $"VendorName: {Vendor.VendorName}");
 
-                await _js.ToastrSuccess("Vendor Created Successfully");
+                await _JS.ToastrSuccess("Vendor Created Successfully");
             }
             else
             {
@@ -1048,7 +1066,7 @@ else
 
                 foreach (var indirect in Indirects.Where(i => !string.IsNullOrWhiteSpace(i.AltVendorName)))
                 {
-                    indirect.VendorCode = Vendor.VendorCode; 
+                    indirect.VendorCode = Vendor.VendorCode;
 
                     if (indirect.AltVendorCode == 0)
                     {
@@ -1073,8 +1091,8 @@ else
                     }
                 }
 
-                await _unitOfWork.SaveAsync(); 
-                await transaction.CommitAsync(); 
+                await _unitOfWork.SaveAsync();
+                await transaction.CommitAsync();
 
                 await LoggingService.LogUserAction(
                     UserName: currentUsername,
@@ -1084,7 +1102,7 @@ else
                     action: $"Vendor/Supplier Modified: {Vendor.VendorName}",
                     additionalInfo: $"VendorName: {Vendor.VendorName}");
 
-                await _js.ToastrSuccess("Vendor Updated Successfully");
+                await _JS.ToastrSuccess("Vendor Updated Successfully");
             }
 
             _navigationManager.NavigateTo("/vendor");
@@ -1092,7 +1110,7 @@ else
         catch (Exception ex)
         {
             await transaction.RollbackAsync();
-            await _js.ToastrError("An error occurred while saving the vendor.");
+            await _JS.ToastrError("An error occurred while saving the vendor.");
             await LoggingService.LogDeveloperError(ex, "An error occurred during the execution of the Vendor.UpsertVendor() Method");
         }
         finally
@@ -1186,7 +1204,7 @@ else
                     Vendor.StateName = stateItem.StateName;
                 }
             }
-            else 
+            else
             {
                 Vendor.StateCode = 0;
                 Vendor.StateName = "";
@@ -1204,7 +1222,7 @@ else
         {
             if (Contacts.Any() && string.IsNullOrWhiteSpace(Contacts.Last().ContactPerson))
             {
-                await _js.ToastrWarning("Please fill the current row before adding a new one.");
+                await _JS.ToastrWarning("Please fill the current row before adding a new one.");
                 return;
             }
             Contacts.Add(new VendorContact());
@@ -1226,7 +1244,7 @@ else
         {
             if (Indirects.Any() && string.IsNullOrWhiteSpace(Indirects.Last().AltVendorName))
             {
-                await _js.ToastrWarning("Please fill the current row before adding a new one.");
+                await _JS.ToastrWarning("Please fill the current row before adding a new one.");
                 return;
             }
             Indirects.Add(new VendorInDirect());
