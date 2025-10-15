@@ -279,6 +279,9 @@ builder.Services.AddScoped<IStockManagerService, StockManagerService>();
 builder.Services.AddScoped<IMINService, MINService>();
 
 
+//Planning Service
+builder.Services.AddScoped<IMaterialReqAnalysisService, MaterialReqAnalysisService>();
+
 
 builder.Services.AddScoped<IApprovalService, ApprovalService>();
 

@@ -904,35 +904,51 @@ else
                                                     {
                                                         <div class="col-12 col-md-3">
                                                             <MudAutocomplete T="Factor"
-                                                                                Label="Select Factor"
-                                                                                Value="selectedFactor"
-                                                                                ValueChanged="OnFactorChanged"
-                                                                                ToStringFunc="f => f?.Factors"
-                                                                                CoerceText="true"
-                                                                                Dense="true"
-                                                                                Variant="Variant.Outlined"
-                                                                                Clearable="true"
-                                                                                ResetValueOnEmptyText="true"
-                                                                                SearchFunc="SearchFactors"
-                                                                                Class="w-100" />
+                                                                Label="Select Factor"
+                                                                Value="selectedFactor"
+                                                                ValueChanged="OnFactorChanged"
+                                                                ToStringFunc="f => f?.Factors"
+                                                                CoerceText="true"
+                                                                Dense="true"
+                                                                Variant="Variant.Outlined"
+                                                                Clearable="true"
+                                                                ResetValueOnEmptyText="true"
+                                                                SearchFunc="SearchFactors"
+                                                                Class="w-100" />
                                                         </div>
 
                                                         @if (frcNoList?.Any() == true)
                                                         {
                                                             <div class="col-12 col-md-3">
                                                                 <MudAutocomplete T="string"
-                                                                                    Label="Select FRC No"
-                                                                                    Value="selectedFrcNo"
-                                                                                    ValueChanged="OnFrcNoChanged"
-                                                                                    SearchFunc="SearchFrcNumbers"
-                                                                                    Dense="true"
-                                                                                    Variant="Variant.Outlined"
-                                                                                    Clearable="true"
-                                                                                    ResetValueOnEmptyText="true"
-                                                                                    Class="w-100" />
+                                                                    Label="Select FRC No"
+                                                                    Value="selectedFrcNo"
+                                                                    ValueChanged="OnFrcNoChanged"
+                                                                    SearchFunc="SearchFrcNumbers"
+                                                                    Dense="true"
+                                                                    Variant="Variant.Outlined"
+                                                                    Clearable="true"
+                                                                    ResetValueOnEmptyText="true"
+                                                                    Class="w-100" />
                                                             </div>
                                                         }
                                                     }
+
+                                                   <div class="col-12 col-md-3">
+                                                        <div class="border rounded p-3 d-flex align-items-center h-100">
+                                                            <div class="form-check form-switch">
+                                                                <input type="checkbox"
+                                                                       id="isDefaultRM"
+                                                                       class="form-check-input"
+                                                                       @bind="compMaster.IsDefaultRM"
+                                                                       disabled="@isDefaultRmAssigned" />
+                                                                <label class="form-check-label ms-2" for="isDefaultRM">Is Default RM</label>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+
+
+
                                                 </div>
 
 
@@ -974,16 +990,16 @@ else
                                                                             @if (processFlow.IsEditable)
                                                                             {
                                                                                 <select class="form-control form-control-sm"
-                                                                                        value="@processFlow.ProcId"
-                                                                                        @onchange="e => OnProcessChanged(e, processFlow)">
-                                                                                        <option value="0">-- Select Process --</option>
-                                                                                        @foreach (var process in _process)
-                                                                                        {
-                                                                                            bool isAlreadySelected = ProcessFlowCharts.Any(x => x.ProcId == process.ProcessId && x != processFlow);
-                                                                                            <option value="@process.ProcessId" disabled="@isAlreadySelected">@process.ProcessName</option>
-                                                                                        }
-                                                                                    </select>
-                                                                                    <ValidationMessage For="@(() => processFlow.ProcId)" />
+                                                                                    value="@processFlow.ProcId"
+                                                                                    @onchange="e => OnProcessChanged(e, processFlow)">
+                                                                                    <option value="0">-- Select Process --</option>
+                                                                                    @foreach (var process in _process)
+                                                                                    {
+                                                                                        bool isAlreadySelected = ProcessFlowCharts.Any(x => x.ProcId == process.ProcessId && x != processFlow);
+                                                                                        <option value="@process.ProcessId" disabled="@isAlreadySelected">@process.ProcessName</option>
+                                                                                    }
+                                                                                </select>
+                                                                                <ValidationMessage For="@(() => processFlow.ProcId)" />
 
                                                                             }
                                                                             else
@@ -1805,6 +1821,7 @@ else
     private decimal ProcessCost => ProcessFlowCharts.Sum(p => p.Rate); 
 
     private bool isNewProcess = false;
+    private bool isDefaultRmAssigned { get; set; } = false;
 
     private List<PageHeader.BreadcrumbItem> itemBreadcrumbs = new()
     {
@@ -1947,6 +1964,9 @@ else
 
     private async Task LoadAllMoreDetailsData()
     {
+        isDefaultRmAssigned = await _unitOfWork.CompMasters
+                .AnyAsync(c => c.ItemId == ItemId && c.IsDefaultRM);
+
         await LoadGroupingAndSub(); 
         await LoadVendors();
         await LoadCompMaster();
@@ -3417,6 +3437,21 @@ else
         {
             bool isNewCompMaster = compMaster.CompId == 0;
 
+
+
+            if(isDefaultRmAssigned && isNewCompMaster)
+            {
+                var existingDefault = await _unitOfWork.CompMasters
+                    .FirstOrDefaultAsync(c => c.ItemId == Items.ItemId && c.IsDefaultRM);
+                if (existingDefault != null)
+                {
+                    existingDefault.IsDefaultRM = false;
+                    await _unitOfWork.CompMasters.UpdateAsync(existingDefault);
+                }
+            })
+
+
+
             if (isNewCompMaster)
             {
                 compMaster.ItemId = Items.ItemId;
@@ -3846,6 +3881,9 @@ else
             selectedUnit = "mm";
             ProcessFlowCharts = new List<ProcessFlowChart>();
 
+            isDefaultRmAssigned = await _unitOfWork.CompMasters
+                .AnyAsync(c => c.ItemId == ItemId && c.IsDefaultRM);
+
             currentIndex = compMasterList.Count;
             isNewProcess = true;
         }
@@ -3916,6 +3954,9 @@ else
                 await LoadRawMaterialAndUnit();
                 await LoadProcessFlowChart();
             }
+
+            isDefaultRmAssigned = await _unitOfWork.CompMasters
+                .AnyAsync(c => c.ItemId == ItemId && c.IsDefaultRM);
         }
         catch (Exception ex)
         {
@@ -3937,6 +3978,9 @@ else
                 compMaster = compMasterList[currentIndex];
                 await LoadRawMaterialAndUnit();
                 await LoadProcessFlowChart();
+
+                isDefaultRmAssigned = await _unitOfWork.CompMasters
+                    .AnyAsync(c => c.ItemId == ItemId && c.IsDefaultRM);
             }
         }
         catch (Exception ex)

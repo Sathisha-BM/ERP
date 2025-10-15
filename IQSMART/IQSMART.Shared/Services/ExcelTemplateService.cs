@@ -75,7 +75,7 @@ namespace IQSMART.Shared.Services
                                     break;
                                 case DateTime dt:
                                     ws.Cell(row, col + 1).Value = dt;
-                                    ws.Cell(row, col + 1).Style.DateFormat.Format = "dd-MMM-yyyy";
+                                    ws.Cell(row, col + 1).Style.DateFormat.Format = "dd/MMM/yyyy";
                                     break;
                                 case bool b:
                                     ws.Cell(row, col + 1).Value = b;

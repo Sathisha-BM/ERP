@@ -1,0 +1,596 @@
+﻿@page "/materialReqAnalysis"
+
+@using IQSMART.Shared.ViewModels.PlanningViewModel.MaterialReqAnalysisVM
+@using MudBlazor
+@inherits BaseUserRightsComponent
+
+@inject IMaterialReqAnalysisService _mraService
+@inject ILoggingService _logs
+@inject NavigationManager _navigationManager
+@inject IJSRuntime _js
+
+@if (isProcessing)
+{
+    <div class="position-fixed top-50 start-50 translate-middle d-flex align-items-center justify-content-center"
+         style="width: 100vw; height: 100vh; background-color: rgba(255,255,255,0.5); z-index: 1050;">
+        <img src="/_content/IQSMART.Shared/images/loading.gif" alt="Loading..." />
+    </div>
+}
+else if (!CanView)
+{
+    <RedirectToLogin />
+}
+else
+{
+    <div class="container-fluid px-2 px-md-5 mt-4">
+        <div class="card shadow-sm border-1">
+
+            <PageHeader TitleText="Create Material Requirement Analysis"
+                        TitleIcon="bi bi-tag"
+                        Breadcrumbs="@MaterialReqFormBreadcrumbs" />
+
+            <div class="card-body bg-light">
+                <div class="row g-3 mb-2">
+
+                    <!-- =================== Customer Information Card =================== -->
+                    <div class="col-12 col-lg-4 mb-2">
+                        <div class="card h-100 shadow-sm">
+                            <div class="card-header d-flex justify-content-between align-items-center bg-primary-subtle text-dark">
+                                <span class="fw-bold fs-6">Customer Information</span>
+                            </div>
+
+                            <div class="card-body">
+                                <!-- Customer Autocomplete -->
+                                <div class="mb-2 row">
+                                    <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
+                                        <small>M/S.*</small>
+                                    </label>
+                                    <div class="col-12 col-sm-9">
+                                        <MudAutocomplete T="CustomerVM"
+                                                         Value="SelectedCustomer"
+                                                         ValueChanged="@(async c => await OnCustomerChanged(c))"
+                                                         ToStringFunc="@(c => c?.CustName ?? string.Empty)"
+                                                         SearchFunc="SearchCustomers"
+                                                         Dense="true"
+                                                         Variant="Variant.Outlined"
+                                                         Placeholder="Search Customer"
+                                                         Title="Search at least 3 letters in Customer"
+                                                         Class="w-100 autocomplete-sm"
+                                                         MaxItems="50"
+                                                         Clearable="true"
+                                                         ResetValueOnEmptyText="true"
+                                                         Required="true" />
+                                    </div>
+                                </div>
+
+                                <!-- Pending PO Numbers -->
+                                @if (pendingPOs?.Any() == true)
+                                {
+                                    <div class="mb-2 row">
+                                        <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
+                                            <small>PO Numbers</small>
+                                        </label>
+
+                                        <div class="col-12 col-sm-9">
+                                            <select multiple class="form-select" @onchange="OnPONumberChanged">
+                                                @foreach (var po in pendingPOs)
+                                                {
+                                                    <option value="@po.PoId">@po.PONo</option>
+                                                }
+                                            </select>
+                                        </div>
+                                    </div>
+                                }
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- =================== PO Items List =================== -->
+                    <div class="col-12 col-lg-8 mb-2">
+                        @if (poItems?.Any() == true)
+                        {
+                            <div class="card shadow-sm">
+                                <div class="card-header bg-info-subtle text-dark d-flex justify-content-between align-items-center">
+                                    <span class="fw-bold">PO Item Details</span>
+                                    <div>
+                                        <input type="checkbox" value="@selectAllItems" @onchange="ToggleSelectAll" />
+                                        <label class="ms-1"><small>Select All</small></label>
+                                    </div>
+                                </div>
+
+                                <div class="table-responsive">
+                                    <table class="table table-bordered table-striped table-sm text-center mb-0">
+                                        <thead class="custom-blue">
+                                            <tr>
+                                                <th>Select</th>
+                                                <th>Category</th>
+                                                <th>ItemId</th>
+                                                <th>Item Code</th>
+                                                <th>Item Name</th>
+                                                <th>RefPoSubId</th>
+                                                <th>PO Qty</th>
+                                                <th>Bal. Qty</th>
+                                                <th>Required Qty</th>
+                                                <th>Stock Qty</th>
+                                                <th>Item Type</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody class="custom-size">
+                                            @foreach (var item in poItems)
+                                            {
+                                                <tr>
+                                                    <td class="text-lg-center">
+                                                        <input type="checkbox"
+                                                               checked="@item.IsSelected"
+                                                               @onchange="(e) => OnItemSelectionChanged(e, item)" />
+                                                    </td>
+
+                                                    <td>@item.CategoryName</td>
+                                                    <td>@item.ItemId</td>
+                                                    <td>@item.ItemCode</td>
+                                                    <td>@item.ItemName</td>
+                                                    <td>@item.RefPoSubId</td>
+                                                    <td>@item.POQty</td>
+                                                    <td>@item.IndentBalQty</td>
+
+                                                    <!-- Editable Required Qty -->
+                                                    <td>
+                                                        <input type="number"
+                                                               class="form-control text-center"
+                                                               min="0"
+                                                               step="0.01"
+                                                               max="@item.IndentBalQty"
+                                                               @bind="item.RequiredQty"
+                                                               @bind:event="oninput"
+                                                               @bind:after='() => ValidateRequiredQty(item)' />
+                                                    </td>
+
+                                                    <td>@item.StockQty</td>
+
+                                                    <!-- Type Dropdown -->
+                                                    <td>
+                                                        <select class="form-select" @bind="item.Type">
+                                                            <option value="" disabled selected>Select Type</option>
+                                                            @foreach (var type in TypeList)
+                                                            {
+                                                                <option value="@type">@type</option>
+                                                            }
+                                                        </select>
+                                                    </td>
+                                                </tr>
+                                            }
+                                        </tbody>
+                                    </table>
+                                </div>
+
+                                <div class="card-footer text-end">
+                                    <button class="btn btn-sm btn-primary" @onclick="UpdateAllSelectedItems">
+                                        <i class="bi bi-arrow-repeat me-1"></i> Update All Selected
+                                    </button>
+                                </div>
+                            </div>
+                        }
+                    </div>
+
+                    <!-- =================== Sub Items (BOM Hierarchy) =================== -->
+                    <div class="col-12 mb-2">
+                        @if (mrapoSubItems?.Any() == true)
+                        {
+                            <div class="card shadow-sm">
+                                <div class="card-header bg-info-subtle text-dark">
+                                    <span class="fw-bold">Item Details (BOM Analysis)</span>
+                                </div>
+
+                                <div class="table-responsive">
+                                    <table class="table table-bordered table-striped table-sm text-center mb-0">
+                                        <thead class="custom-blue">
+                                            <tr>
+                                                <th>Assy Item ID</th>
+                                                <th>Assy Code/Item Code</th>
+                                                <th>Ref PO Sub ID</th>
+                                                <th>Assy Utility Qty</th>
+                                                <th>Required Qty</th>
+                                                <th>Stock Qty</th>
+                                                <th>Diff Qty</th>
+                                                <th>RM Item ID</th>
+                                                <th>RM Code</th>
+                                                <th>RM Utility Qty</th>
+                                                <th>RM Req Qty</th>
+                                                <th>RM Stock Qty</th>
+                                                <th>RM Diff Qty</th>
+                                                <th>Type</th>
+                                            </tr>
+                                        </thead>
+
+                                        <tbody class="custom-size">
+                                            @foreach (var item in mrapoSubItems)
+                                            {
+                                                <tr>
+                                                    <td>@item.AssyCompItemId</td>
+                                                    <td>@item.AssyCompCode</td>
+                                                    <td>@item.RefPoSubId</td>
+                                                    <td>@item.AssyCompUtilityQty</td>
+                                                    <td>@item.AssyCompReqQty</td>
+                                                    <td>@item.AssyCompStokQty</td>
+                                                    <td>@item.AssyCompDiffQty</td>
+                                                    <td>@item.RMItemId</td>
+                                                    <td>@item.RMItemCode</td>
+                                                    <td>@item.RMUtilityQty</td>
+                                                    <td>@item.RMReqQty</td>
+                                                    <td>@item.RMStockQty</td>
+                                                    <td>@item.RMDiffQty</td>
+                                                    <td>@item.Type</td>
+                                                </tr>
+                                            }
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        }
+                    </div>
+
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
+
+@code {
+    protected override string ScreenName => "Material-Req Analysis";
+
+    private bool isProcessing = false;
+    private CustomerVM SelectedCustomer { get; set; }
+    private List<MfgPo> pendingPOs = new();
+    private List<int> selectedPOIds = new();
+    private List<MRAPoItems> poItems = new();
+    private List<MRAPoSubItemsVM> mrapoSubItems = new();
+
+    private bool selectAllItems = false;
+    public List<string> TypeList { get; set; } = new() { "Manufacturing", "Purchase" };
+
+    private List<PageHeader.BreadcrumbItem> MaterialReqFormBreadcrumbs = new()
+    {
+        new() { Text = "Planning" },
+        new() { Text = "Material Requirement Analysis", IsLast = true }
+    };
+
+    protected override async Task OnInitializedAsync()
+    {
+        isProcessing = true;
+        try
+        {
+            await LoadRightsAsync();
+            if (!CanView)
+            {
+                _navigationManager.NavigateTo("/access-denied");
+                return;
+            }
+        }
+        catch (Exception ex)
+        {
+            await _logs.LogDeveloperError(ex, "OnInitializedAsync failed.");
+            await _js.ToastrError("Error during initialization.");
+        }
+        finally
+        {
+            isProcessing = false;
+            StateHasChanged();
+        }
+    }
+
+    private async Task<IEnumerable<CustomerVM>> SearchCustomers(string value, CancellationToken token)
+    {
+        if (string.IsNullOrWhiteSpace(value) || value.Length < 3)
+            return Enumerable.Empty<CustomerVM>();
+
+        try
+        {
+            return await _mraService.SearchCustomersAsync(value);
+        }
+        catch (Exception ex)
+        {
+            await _logs.LogDeveloperError(ex, $"SearchCustomers failed for: {value}");
+            await _js.ToastrError("Failed to load customers");
+            return Enumerable.Empty<CustomerVM>();
+        }
+    }
+
+    private async Task OnCustomerChanged(CustomerVM? customer)
+    {
+        try
+        {
+            SelectedCustomer = customer;
+            poItems.Clear();
+
+            if (customer != null)
+                pendingPOs = await _mraService.GetPendingPOsAsync(customer.CustId);
+        }
+        catch (Exception ex)
+        {
+            await _logs.LogDeveloperError(ex, "Error in OnCustomerChanged");
+            await _js.ToastrError("Error while selecting customer");
+        }
+    }
+
+    private async Task OnPONumberChanged(ChangeEventArgs e)
+    {
+        try
+        {
+            selectedPOIds.Clear();
+
+            if (e.Value is string[] valuesArray)
+            {
+                // ✅ For multiple select binding
+                selectedPOIds = valuesArray.Select(int.Parse).ToList();
+            }
+            else if (e.Value is IEnumerable<string> enumerableValues)
+            {
+                selectedPOIds = enumerableValues.Select(int.Parse).ToList();
+            }
+            else if (e.Value is string singleValue && int.TryParse(singleValue, out int id))
+            {
+                // ✅ For single select fallback
+                selectedPOIds.Add(id);
+            }
+
+            if (selectedPOIds.Any())
+            {
+                poItems = await _mraService.GetPOItemsAsync(selectedPOIds);
+            }
+            else
+            {
+                poItems.Clear();
+            }
+        }
+        catch (Exception ex)
+        {
+            await _logs.LogDeveloperError(ex, "Error in OnPONumberChanged");
+            await _js.ToastrError("Failed to load PO Items");
+        }
+    }
+
+    private void ToggleSelectAll(ChangeEventArgs e)
+    {
+        selectAllItems = (bool)e.Value!;
+        foreach (var item in poItems)
+        {
+            item.IsSelected = selectAllItems;
+        }
+    }
+
+    private void OnItemSelectionChanged(ChangeEventArgs e, MRAPoItems item)
+    {
+        item.IsSelected = (bool?)e.Value == true;
+    }
+
+    private void ValidateRequiredQty(MRAPoItems item)
+    {
+        if (item.RequiredQty < 0)
+            item.RequiredQty = 0;
+
+        if (item.RequiredQty > item.IndentBalQty)
+            item.RequiredQty = item.IndentBalQty;
+    }
+
+    private async Task UpdateAllSelectedItems()
+    {
+        try
+        {
+            isProcessing = true;
+            mrapoSubItems.Clear();
+
+            // Validate selected items
+            var invalidItems = poItems
+                .Where(p => p.IsSelected && (p.RequiredQty <= 0 || string.IsNullOrWhiteSpace(p.ItemCode) || string.IsNullOrWhiteSpace(p.Type) || string.IsNullOrWhiteSpace(p.CategoryName)))
+                .ToList();
+
+            if (invalidItems.Any())
+            {
+                foreach (var item in invalidItems)
+                {
+                    await _js.ToastrWarning($"Item '{item.ItemCode ?? "(No Code)"}' skipped — RequiredQty, ItemCode, Type, or Category is missing/invalid.");
+                }
+                return;
+            }
+
+            var validItems = poItems.Where(p => p.IsSelected).ToList();
+
+            if (!validItems.Any())
+            {
+                await _js.ToastrWarning("No valid items found to update.");
+                return;
+            }
+
+            var allSubItems = new List<MRAPoSubItemsVM>();
+
+            foreach (var item in validItems)
+            {
+                switch ((item.Type.ToLower(), item.CategoryName.ToLower()))
+                {
+                    case ("manufacturing", "assembly"):
+                        await AddAssemblyBOMItems(item, allSubItems);
+                        break;
+
+                    case ("purchase", "assembly"):
+                        AddSingleItem(item, allSubItems);
+                        break;
+
+                    case ("manufacturing", "component"):
+                        await AddComponentWithRawMaterials(item, allSubItems);
+                        break;
+
+                    case ("purchase", "component"):
+                        AddSingleItem(item, allSubItems);
+                        break;
+
+                    default:
+                        await _js.ToastrWarning($"Item '{item.ItemCode}' has unrecognized Type or Category.");
+                        break;
+                }
+            }
+
+            if (allSubItems.Any())
+            {
+                mrapoSubItems = allSubItems;
+                await _js.ToastrSuccess("Items updated successfully based on Type and Category.");
+            }
+            else
+            {
+                await _js.ToastrWarning("No sub-items generated. Please verify item details and configuration.");
+            }
+        }
+        catch (Exception ex)
+        {
+            await _logs.LogDeveloperError(ex, "Error in UpdateAllSelectedItems");
+            await _js.ToastrError("Error while updating selected items.");
+        }
+        finally
+        {
+            isProcessing = false;
+            StateHasChanged();
+        }
+    }
+
+    // Helper: Add single item (Purchase + Assembly / Component)
+    private void AddSingleItem(MRAPoItems item, List<MRAPoSubItemsVM> subItems)
+    {
+        subItems.Add(new MRAPoSubItemsVM
+        {
+            RefPoSubId = item.RefPoSubId,
+            AssyCompItemId = item.ItemId,
+            AssyCompCode = item.ItemCode,
+            AssyCompUtilityQty = 1,
+            AssyCompReqQty = item.RequiredQty,
+            AssyCompStokQty = 0,
+            AssyCompDiffQty = item.RequiredQty,
+            Type = item.Type
+        });
+    }
+
+    // Helper: Add Manufacturing + Assembly BOM items
+    private async Task AddAssemblyBOMItems(MRAPoItems item, List<MRAPoSubItemsVM> subItems)
+    {
+        var bomItems = await _mraService.GetBOMHierarchyAsync(item.ItemId);
+
+        if (bomItems == null || !bomItems.Any())
+        {
+            await _js.ToastrWarning($"No BOM found for item '{item.ItemCode}'. Skipping...");
+            return;
+        }
+
+        var bomIds = bomItems.Select(b => b.ItemID).Distinct().ToList();
+        var stockBalances = await _mraService.GetStockForItemsAsync(bomIds, null);
+
+        foreach (var b in bomItems)
+        {
+            stockBalances.TryGetValue(b.ItemID, out var stockQty);
+            var reqQty = b.UtilQty * item.RequiredQty;
+            var diffQty = reqQty - stockQty;
+
+            var rawMaterials = await _mraService.GetRawMaterialsForComponentAsync(b.ItemID);
+
+            if (rawMaterials != null && rawMaterials.Any())
+            {
+                await AddRawMaterialsForBOM(item, b, reqQty ?? 0, rawMaterials, subItems, stockBalances);
+            }
+            else
+            {
+                subItems.Add(new MRAPoSubItemsVM
+                {
+                    RefPoSubId = item.RefPoSubId,
+                    AssyCompItemId = b.ItemID,
+                    AssyCompCode = b.ItemCode,
+                    AssyCompUtilityQty = b.UtilQty,
+                    AssyCompReqQty = reqQty,
+                    AssyCompStokQty = stockQty,
+                    AssyCompDiffQty = diffQty,
+                    Type = item.Type
+                });
+            }
+        }
+    }
+
+    // Helper: Add Raw Materials for BOM
+    private async Task AddRawMaterialsForBOM(MRAPoItems parentItem, BOMItem bomItem, decimal reqQty, List<CompMasterVM> rawMaterials, List<MRAPoSubItemsVM> subItems, Dictionary<int, decimal> stockBalances)
+    {
+        var rmIds = rawMaterials.Where(r => r.RMId.HasValue).Select(r => r.RMId.Value).ToList();
+        var rmStockBalances = await _mraService.GetStockForItemsAsync(rmIds, null);
+
+        foreach (var rm in rawMaterials)
+        {
+            rmStockBalances.TryGetValue(rm.RMId.Value, out var rmStockQty);
+            var rmReqQty = rm.Weight * reqQty;
+            var rmDiffQty = rmReqQty - rmStockQty;
+
+            subItems.Add(new MRAPoSubItemsVM
+            {
+                RefPoSubId = parentItem.RefPoSubId,
+
+                // Parent BOM Component
+                AssyCompItemId = bomItem.ItemID,
+                AssyCompCode = bomItem.ItemCode,
+                AssyCompUtilityQty = bomItem.UtilQty,
+                AssyCompReqQty = reqQty,
+                AssyCompStokQty = stockBalances.GetValueOrDefault(bomItem.ItemID),
+                AssyCompDiffQty = reqQty - stockBalances.GetValueOrDefault(bomItem.ItemID),
+
+                // Raw Material (Child)
+                RMItemId = rm.RMId,
+                RMItemCode = rm.RMCode,
+                RMUtilityQty = rm.Weight,
+                RMReqQty = rmReqQty,
+                RMStockQty = rmStockQty,
+                RMDiffQty = rmDiffQty,
+
+                Type = parentItem.Type
+            });
+        }
+    }
+
+    // Helper: Add Manufacturing + Component with Raw Materials
+    private async Task AddComponentWithRawMaterials(MRAPoItems item, List<MRAPoSubItemsVM> subItems)
+    {
+        var rawMaterials = await _mraService.GetRawMaterialsForComponentAsync(item.ItemId);
+
+        if (rawMaterials == null || !rawMaterials.Any())
+        {
+            AddSingleItem(item, subItems);
+            return;
+        }
+
+        var rmIds = rawMaterials.Where(r => r.RMId.HasValue).Select(r => r.RMId.Value).ToList();
+        var stockBalances = await _mraService.GetStockForItemsAsync(rmIds, null);
+
+        foreach (var rm in rawMaterials)
+        {
+            stockBalances.TryGetValue(rm.RMId.Value, out var stockQty);
+            var reqQty = rm.Weight * item.RequiredQty;
+            var diffQty = reqQty - stockQty;
+
+            subItems.Add(new MRAPoSubItemsVM
+            {
+                RefPoSubId = item.RefPoSubId,
+
+                // Component (Parent)
+                AssyCompItemId = item.ItemId,
+                AssyCompCode = item.ItemCode,
+                AssyCompUtilityQty = 1,
+                AssyCompReqQty = item.RequiredQty,
+                AssyCompStokQty = 0,
+                AssyCompDiffQty = item.RequiredQty,
+
+                // Raw Material (Child)
+                RMItemId = rm.RMId,
+                RMItemCode = rm.RMCode,
+                RMUtilityQty = rm.Weight,
+                RMReqQty = reqQty,
+                RMStockQty = stockQty,
+                RMDiffQty = diffQty,
+
+                Type = item.Type
+            });
+        }
+    }
+
+}

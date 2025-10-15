@@ -27,7 +27,6 @@ namespace IQSMART.Shared.ViewModels.MfgAndlabourViewModel.ManufacturingPoVM
         public string? ItemName { get; set; }
         public string? HSNCode { get; set; }
         public string? MeasureUnit { get; set; }
-
         public int? RefQuoteSubId { get; set; }
         public string? RefQuoteNo { get; set; }
         public DateTime? RefQuoteDate { get; set; }

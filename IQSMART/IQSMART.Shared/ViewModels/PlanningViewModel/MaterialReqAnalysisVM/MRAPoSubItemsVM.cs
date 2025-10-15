@@ -1,0 +1,47 @@
+﻿using Microsoft.EntityFrameworkCore;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text;
+using System.Threading.Tasks;
+
+namespace IQSMART.Shared.ViewModels.PlanningViewModel.MaterialReqAnalysisVM
+{
+    public class MRAPoSubItemsVM
+    {
+        public int RefPoSubId { get; set; }
+        public string? PoNo { get; set; }
+
+        public int AssyCompItemId { get; set; }
+        public string? AssyCompCode { get; set; }
+
+        [Precision(18,3)]
+        public decimal? AssyCompUtilityQty { get; set; }
+
+        [Precision(18, 3)]
+        public decimal? AssyCompReqQty { get; set; }
+
+        [Precision(18, 3)]
+        public decimal? AssyCompStokQty { get; set; }
+
+        [Precision(18, 3)]
+        public decimal? AssyCompDiffQty { get; set; }
+
+        public int? RMItemId { get; set; }
+        public string? RMItemCode { get; set; }
+
+        [Precision(18, 3)]
+        public decimal? RMUtilityQty { get; set; }
+
+        [Precision(18, 3)]
+        public decimal? RMReqQty { get; set; }
+
+        [Precision(18, 3)]
+        public decimal? RMStockQty { get; set; }
+
+        [Precision(18, 3)]
+        public decimal? RMDiffQty { get; set; }
+
+        public string? Type { get; set; }
+    }
+}

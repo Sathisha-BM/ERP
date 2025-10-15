@@ -164,6 +164,18 @@ namespace IQSMART.Shared.Data
                 .HasForeignKey(t => t.AddId)
                 .OnDelete(DeleteBehavior.Restrict);
 
+            //-Delete Behaviour for CompMaster
+            builder.Entity<CompMaster>()
+                .HasOne(cm => cm.ComponentItem)
+                .WithMany()
+                .HasForeignKey(cm => cm.ItemId)
+                .OnDelete(DeleteBehavior.NoAction); // Prevent cascade delete
+
+            builder.Entity<CompMaster>()
+                .HasOne(cm => cm.RawMaterial)
+                .WithMany()
+                .HasForeignKey(cm => cm.RMId)
+                .OnDelete(DeleteBehavior.NoAction); // Prevent cascade delete
 
 
 
@@ -293,7 +305,8 @@ namespace IQSMART.Shared.Data
                 new Screens { Id = 46, ScreenCode = 46, ScreenName = "Stock-Add" },
                 new Screens { Id = 47, ScreenCode = 47, ScreenName = "MaterialRequisition" },
                 new Screens { Id = 48, ScreenCode = 48, ScreenName = "MaterialIssueNote" },
-                new Screens { Id = 49, ScreenCode = 49, ScreenName = "EnquiryPurchase" }
+                new Screens { Id = 49, ScreenCode = 49, ScreenName = "EnquiryPurchase" },
+                new Screens { Id =50, ScreenCode = 50, ScreenName = "Material-Req Analysis" }
 
 
             );
@@ -347,7 +360,8 @@ namespace IQSMART.Shared.Data
                 new UserRight { Id = 46, UserId = 1, ScreenCode = 46, CanView = true, CanCreate = true, CanEdit = true, CanDelete = true },
                 new UserRight { Id = 47, UserId = 1, ScreenCode = 47, CanView = true, CanCreate = true, CanEdit = true, CanDelete = true },
                 new UserRight { Id = 48, UserId = 1, ScreenCode = 48, CanView = true, CanCreate = true, CanEdit = true, CanDelete = true },
-                new UserRight { Id = 49, UserId = 1, ScreenCode = 49, CanView = true, CanCreate = true, CanEdit = true, CanDelete = true }
+                new UserRight { Id = 49, UserId = 1, ScreenCode = 49, CanView = true, CanCreate = true, CanEdit = true, CanDelete = true },
+                new UserRight { Id = 50, UserId = 1, ScreenCode = 50, CanView = true, CanCreate = true, CanEdit = true, CanDelete = true }
 
             );
 

@@ -1864,6 +1864,17 @@ namespace IQSMART.Shared.Migrations
                             IsHide = false,
                             ScreenCode = 49,
                             UserId = 1
+                        },
+                        new
+                        {
+                            Id = 50,
+                            CanCreate = true,
+                            CanDelete = true,
+                            CanEdit = true,
+                            CanView = true,
+                            IsHide = false,
+                            ScreenCode = 50,
+                            UserId = 1
                         });
                 });
 
@@ -4883,6 +4894,9 @@ namespace IQSMART.Shared.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("CompId"));
 
+                    b.Property<bool>("IsDefaultRM")
+                        .HasColumnType("bit");
+
                     b.Property<int?>("ItemId")
                         .HasColumnType("int");
 
@@ -4902,6 +4916,8 @@ namespace IQSMART.Shared.Migrations
                     b.HasKey("CompId");
 
                     b.HasIndex("ItemId");
+
+                    b.HasIndex("RMId");
 
                     b.ToTable("CompMaster");
                 });
@@ -5396,6 +5412,12 @@ namespace IQSMART.Shared.Migrations
                             Id = 49,
                             ScreenCode = 49,
                             ScreenName = "EnquiryPurchase"
+                        },
+                        new
+                        {
+                            Id = 50,
+                            ScreenCode = 50,
+                            ScreenName = "Material-Req Analysis"
                         });
                 });
 
@@ -7842,12 +7864,20 @@ namespace IQSMART.Shared.Migrations
 
             modelBuilder.Entity("IQSMART.Shared.Data.Master.Inventory_module.CompMaster", b =>
                 {
-                    b.HasOne("IQSMART.Shared.Data.Master.Inventory.Item", "Item")
+                    b.HasOne("IQSMART.Shared.Data.Master.Inventory.Item", "ComponentItem")
                         .WithMany()
                         .HasForeignKey("ItemId")
-                        .OnDelete(DeleteBehavior.Restrict);
+                        .OnDelete(DeleteBehavior.NoAction);
 
-                    b.Navigation("Item");
+                    b.HasOne("IQSMART.Shared.Data.Master.Inventory.Item", "RawMaterial")
+                        .WithMany()
+                        .HasForeignKey("RMId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.Navigation("ComponentItem");
+
+                    b.Navigation("RawMaterial");
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.Master.Inventory_module.ItemSub", b =>

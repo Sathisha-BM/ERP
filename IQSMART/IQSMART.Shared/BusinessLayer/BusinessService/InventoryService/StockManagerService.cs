@@ -334,14 +334,25 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.InventoryService
         }
 
 
-        public async Task<Dictionary<int, decimal>> GetStockForItemsAsync(IEnumerable<int> itemIds, int storeId)
+        public async Task<Dictionary<int, decimal>> GetStockForItemsAsync(IEnumerable<int> itemIds, int? storeId)
         {
             var ids = itemIds.Distinct().ToList();
 
-            var stocks = await _unitOfWork.StockAdds.GetQueryable()
-                .Where(sa => ids.Contains(sa.ItemId) && sa.StoreId == storeId && sa.BalQty > 0)
+            var query = _unitOfWork.StockAdds.GetQueryable()
+                .Where(sa => ids.Contains(sa.ItemId) && sa.BalQty > 0);
+
+            if (storeId.HasValue)
+            {
+                query = query.Where(sa => sa.StoreId == storeId.Value);
+            }
+
+            var stocks = await query
                 .GroupBy(sa => sa.ItemId)
-                .Select(g => new { ItemId = g.Key, TotalStock = g.Sum(sa => sa.BalQty) })
+                .Select(g => new
+                {
+                    ItemId = g.Key,
+                    TotalStock = g.Sum(sa => sa.BalQty)
+                })
                 .ToDictionaryAsync(x => x.ItemId, x => x.TotalStock);
 
             return stocks;
