@@ -46,7 +46,7 @@ namespace IQSMART.Shared.Data.OutSourcing
         public decimal UnitPrice { get; set; }
 
         [Required]
-        public DateTime? DueDate { get; set; } = DateTime.Now;
+        public DateTime DueDate { get; set; } = DateTime.Now;
         public bool ItemCancel { get; set; } = false;
         public int? VendorCode { get; set; }
         [ForeignKey(nameof(VendorCode))]
@@ -69,7 +69,7 @@ namespace IQSMART.Shared.Data.OutSourcing
         [MaxLength(500)]
         public string? Remark { get; set; }
 
-        public int AssyId { get; set; }
+        public int? AssyId { get; set; }
         public decimal MfgPoIndentQty { get; set; }
 
     }

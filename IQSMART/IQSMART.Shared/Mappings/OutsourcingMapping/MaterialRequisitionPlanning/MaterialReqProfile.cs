@@ -23,12 +23,6 @@ namespace IQSMART.Shared.Mappings.OutsourcingMapping.MaterialRequisitionPlanning
                 // Store
                 .ForMember(dest => dest.StoreName, opt => opt.MapFrom(src => src.Store != null ? src.Store.StoreName : string.Empty))
 
-                // Assembly
-                .ForMember(dest => dest.AssemblyName, opt => opt.MapFrom(src => src.Assembly != null ? src.Assembly.ItemName : string.Empty))
-
-                // SubAssembly
-                .ForMember(dest => dest.SubAssemblyName, opt => opt.MapFrom(src => src.SubAssembly != null ? src.SubAssembly.ItemName : string.Empty))
-
                 // Sub Items (Child Collection)
                 .ForMember(dest => dest.MaterialReqSubVMs, opt => opt.MapFrom(src => src.MaterialReqSubs));
 
@@ -37,8 +31,6 @@ namespace IQSMART.Shared.Mappings.OutsourcingMapping.MaterialRequisitionPlanning
                 // Ignore navigation properties (we map only foreign keys)
                 .ForMember(dest => dest.Customer, opt => opt.Ignore())
                 .ForMember(dest => dest.Store, opt => opt.Ignore())
-                .ForMember(dest => dest.Assembly, opt => opt.Ignore())
-                .ForMember(dest => dest.SubAssembly, opt => opt.Ignore())
                 .ForMember(dest => dest.MaterialReqSubs, opt => opt.Ignore());
         }
     }

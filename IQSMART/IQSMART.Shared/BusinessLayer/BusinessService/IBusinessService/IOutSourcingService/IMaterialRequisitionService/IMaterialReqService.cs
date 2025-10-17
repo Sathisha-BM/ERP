@@ -29,23 +29,19 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSour
         Task<ItemVM?> GetItemByItemIdAsync(int? itemId);
         Task<List<(int StoreId, string StoreName)>> GetAllStoreNameAndIdAsync();
 
-
-
         Task<Currency?> GetCurrencyByIdAsync(int currId);
-
         Task<decimal?> GetLatestCurrencyValueAsync(int currId);
-
         Task<List<ContactPerson>> GetContactPersonsAsync(int custId);
         Task<List<CustomerIndirect>> GetConsigneeAddressesAsync(int custId);
-
         Task<List<CostCenterVM>> GetCostCenterDetailsByCustId(int custId, HashSet<int> usedCostCenterIds);
         Task<int> GetCorrespondenceAttachmentsCountAsync(int refId, string refType);
         Task<Companydetails?> GetCompanyDetailsAsync();
         Task<bool> CheckAssemblyExistsAsync(int itemId);
-
+        Task<Dictionary<int, decimal>> GetStockForItemsAsync(IEnumerable<int> itemIds, int? storeId);
 
 
         // 🔹 Material-Requisition specific logic
+        Task<string> GetMReqNumberAsync(string suffix);
         Task<List<string>> GetAllDepartment();
         Task<IEnumerable<MaterialReqVM>> GetAllMreqDetailsAsync();
         Task<(bool CanDelete, string Message)> CanDeleteMaterialReqAsync(int mreqId);

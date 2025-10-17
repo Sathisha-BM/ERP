@@ -5491,12 +5491,6 @@ namespace IQSMART.Shared.Migrations
                     b.Property<DateTime?>("ApprovedDate")
                         .HasColumnType("datetime2");
 
-                    b.Property<int?>("AssemblyItemId")
-                        .HasColumnType("int");
-
-                    b.Property<int?>("AssyId")
-                        .HasColumnType("int");
-
                     b.Property<string>("CreatedBy")
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
@@ -5580,12 +5574,6 @@ namespace IQSMART.Shared.Migrations
                     b.Property<int?>("StoreId")
                         .HasColumnType("int");
 
-                    b.Property<int?>("SubAssemblyItemId")
-                        .HasColumnType("int");
-
-                    b.Property<int?>("SubAssyId")
-                        .HasColumnType("int");
-
                     b.Property<string>("Suffix")
                         .IsRequired()
                         .HasMaxLength(10)
@@ -5593,13 +5581,9 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasKey("MreqId");
 
-                    b.HasIndex("AssemblyItemId");
-
                     b.HasIndex("CustId");
 
                     b.HasIndex("StoreId");
-
-                    b.HasIndex("SubAssemblyItemId");
 
                     b.ToTable("MaterialReq");
                 });
@@ -5612,7 +5596,7 @@ namespace IQSMART.Shared.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("MreqSubId"));
 
-                    b.Property<int>("AssyId")
+                    b.Property<int?>("AssyId")
                         .HasColumnType("int");
 
                     b.Property<decimal>("BalQty")
@@ -7958,11 +7942,6 @@ namespace IQSMART.Shared.Migrations
 
             modelBuilder.Entity("IQSMART.Shared.Data.OutSourcing.MaterialReq", b =>
                 {
-                    b.HasOne("IQSMART.Shared.Data.Master.Inventory.Item", "Assembly")
-                        .WithMany()
-                        .HasForeignKey("AssemblyItemId")
-                        .OnDelete(DeleteBehavior.Restrict);
-
                     b.HasOne("IQSMART.Shared.Data.Master.General.Customer", "Customer")
                         .WithMany()
                         .HasForeignKey("CustId")
@@ -7973,18 +7952,9 @@ namespace IQSMART.Shared.Migrations
                         .HasForeignKey("StoreId")
                         .OnDelete(DeleteBehavior.Restrict);
 
-                    b.HasOne("IQSMART.Shared.Data.Master.Inventory.Item", "SubAssembly")
-                        .WithMany()
-                        .HasForeignKey("SubAssemblyItemId")
-                        .OnDelete(DeleteBehavior.Restrict);
-
-                    b.Navigation("Assembly");
-
                     b.Navigation("Customer");
 
                     b.Navigation("Store");
-
-                    b.Navigation("SubAssembly");
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.OutSourcing.MaterialReqSub", b =>

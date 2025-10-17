@@ -21,7 +21,7 @@ namespace IQSMART.Shared.Mappings.OutsourcingMapping.MaterialRequisitionPlanning
                 .ForMember(dest => dest.ItemCode, opt => opt.MapFrom(src => src.Item != null ? src.Item.ItemCode : string.Empty))
                 .ForMember(dest => dest.ItemName, opt => opt.MapFrom(src => src.Item != null ? src.Item.ItemName : string.Empty))
                 .ForMember(dest => dest.UOM, opt => opt.MapFrom(src => src.Item != null ? src.Item.MeasureUnit ?? string.Empty : string.Empty))
-                .ForMember(dest => dest.Category, opt => opt.MapFrom(src => src.Item != null ? src.Item.Category.CategoryName ?? string.Empty : string.Empty))
+                .ForMember(dest => dest.CategoryName, opt => opt.MapFrom(src => src.Item != null ? src.Item.Category.CategoryName ?? string.Empty : string.Empty))
 
                 // Vendor
                 .ForMember(dest => dest.VendorName, opt => opt.MapFrom(src => src.Vendor != null ? src.Vendor.VendorName ?? string.Empty : string.Empty))

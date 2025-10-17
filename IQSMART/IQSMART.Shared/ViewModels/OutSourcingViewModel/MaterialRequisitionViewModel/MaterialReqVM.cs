@@ -21,7 +21,7 @@ namespace IQSMART.Shared.ViewModels.OutSourcingViewModel.MaterialRequisitionView
         [Required(ErrorMessage = "Material Request Number is required.")]
         [StringLength(10, ErrorMessage = "Material Request Number cannot exceed 10 characters.")]
         [Display(Name = "Material Request No.")]
-        public string MreqNo { get; set; }
+        public string MReqNo { get; set; }
 
         [Required(ErrorMessage = "Suffix is required.")]
         [StringLength(10, ErrorMessage = "Suffix cannot exceed 10 characters.")]
@@ -54,14 +54,6 @@ namespace IQSMART.Shared.ViewModels.OutSourcingViewModel.MaterialRequisitionView
         [Display(Name = "Store")]
         public int? StoreId { get; set; }
         public string? StoreName { get; set; }
-
-        [Display(Name = "Assembly")]
-        public int? AssyId { get; set; }
-        public string? AssemblyName { get; set; }
-
-        [Display(Name = "Sub Assembly")]
-        public int? SubAssyId { get; set; }
-        public string? SubAssemblyName { get; set; }
 
         [Display(Name = "Cancelled")]
         public bool MreqCancel { get; set; } = false;

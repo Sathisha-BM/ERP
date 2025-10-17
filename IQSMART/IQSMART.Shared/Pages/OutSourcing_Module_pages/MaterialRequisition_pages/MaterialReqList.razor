@@ -116,7 +116,7 @@ else
                                                 break;
 
                                             case "MreqNo":
-                                                <PropertyColumn Title="Material Request No." Property="@(c => c.MreqNo)" Sortable="true" />
+                                                <PropertyColumn Title="Material Request No." Property="@(c => c.MReqNo)" Sortable="true" />
                                                 break;
 
                                             case "Suffix":
@@ -176,14 +176,6 @@ else
                                                 <PropertyColumn Title="Store Name" Property="@(c => c.StoreName ?? "All")" />
                                                 break;
 
-                                            // 🔹 Assembly
-                                            case "AssemblyName":
-                                                <PropertyColumn Title="Assembly" Property="@(c => c.AssemblyName)" />
-                                                break;
-
-                                            case "SubAssemblyName":
-                                                <PropertyColumn Title="Sub Assembly" Property="@(c => c.SubAssemblyName)" />
-                                                break;
 
                                             // 🔹 Item Info
                                             case "NoOfItems":
@@ -326,7 +318,7 @@ else
                             else
                             {
                                 <!-- Default Minimal Material Request Grid -->
-                                <PropertyColumn Title="Material Request No." Property="@(c => c.MreqNo)" Sortable="true" />
+                                <PropertyColumn Title="Material Request No." Property="@(c => c.MReqNo)" Sortable="true" />
                                 <PropertyColumn Title="Request Date" Property="@(c => c.MreqDate)" Format="dd/MM/yyyy" />
                                 <PropertyColumn Title="Customer" Property="@(c => c.CustomerName)" />
                                 <PropertyColumn Title="Department" Property="@(c => c.Department)" />
@@ -424,7 +416,7 @@ else
     private IEnumerable<MaterialReqVM> filteredMaterialReq =>
         MaterialReqVMs?.Where(c =>
             (string.IsNullOrWhiteSpace(searchText) ||
-                (!string.IsNullOrWhiteSpace(c.MreqNo) && c.MreqNo.Contains(searchText, StringComparison.OrdinalIgnoreCase)) ||
+                (!string.IsNullOrWhiteSpace(c.MReqNo) && c.MReqNo.Contains(searchText, StringComparison.OrdinalIgnoreCase)) ||
                 (!string.IsNullOrWhiteSpace(c.CustomerName) && c.CustomerName.Contains(searchText, StringComparison.OrdinalIgnoreCase)) ||
                 (!string.IsNullOrWhiteSpace(c.CreatedBy) && c.CreatedBy.Contains(searchText, StringComparison.OrdinalIgnoreCase)) ||
                 (!string.IsNullOrWhiteSpace(c.ModifiedBy) && c.ModifiedBy.Contains(searchText, StringComparison.OrdinalIgnoreCase))
@@ -522,10 +514,6 @@ else
                 // 🔹 Department & Store
                 new() { Title = "Department", Field = "Department", IsVisible = false },
                 new() { Title = "Store Name", Field = "StoreName", IsVisible = false },
-
-                // 🔹 Assembly Info
-                new() { Title = "Assembly Name", Field = "AssemblyName", IsVisible = false },
-                new() { Title = "Sub Assembly Name", Field = "SubAssemblyName", IsVisible = false },
 
                 // 🔹 Item Info
                 new() { Title = "No. of Items", Field = "NoOfItems", IsVisible = false },

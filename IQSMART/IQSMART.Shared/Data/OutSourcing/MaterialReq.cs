@@ -47,18 +47,8 @@ namespace IQSMART.Shared.Data.OutSourcing
         public int? StoreId { get; set; }
         [ForeignKey(nameof(StoreId))]
         public virtual Store? Store { get; set; }
-
-
-        [ForeignKey(nameof(AssyId))]
-        public int? AssyId { get; set; }
-        public virtual Item? Assembly { get; set; }
-
-        [ForeignKey(nameof(SubAssyId))]
-        public int? SubAssyId { get; set; }
-        public virtual Item? SubAssembly { get; set; }
         
         public bool MreqCancel { get; set; } = false;
-
 
         public bool IsLevel1 { get; set; } = false;
         public bool IsLevel2 { get; set; } = false;

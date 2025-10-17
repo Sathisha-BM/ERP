@@ -1,5 +1,6 @@
 ﻿using AutoMapper;
 using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService;
+using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IInventoryService;
 using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSourcingService.IMaterialRequisitionService;
 using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.ISalesService;
 using IQSMART.Shared.Data.Master.Accounts;
@@ -28,18 +29,21 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Materi
         private readonly IUnitOfWork _unitOfWork;
         private readonly ICommonService _commonService;
         private readonly CurrentUserService _currentUserService;
+        private readonly IStockManagerService _stockManagerService;
         private readonly ILoggingService _logs;
         private readonly IMapper _mapper;
 
         public MaterialReqService(
             IUnitOfWork unitOfWork,
             ICommonService commonService,
+            IStockManagerService stockManagerService,
             CurrentUserService userService,
             ILoggingService logs,
             IMapper mapper)
         {
             _unitOfWork = unitOfWork;
             _commonService = commonService;
+            _stockManagerService = stockManagerService;
             _currentUserService = userService;
             _logs = logs;
             _mapper = mapper;
@@ -76,8 +80,6 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Materi
         {
             return await _commonService.GetAllStoreNameAndIdAsync();
         }
-
-
 
 
 
@@ -133,11 +135,44 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Materi
             }
         }
 
+        //Stock
+        public async Task<Dictionary<int, decimal>> GetStockForItemsAsync(IEnumerable<int> itemIds, int? storeId)
+        {
+            return await _stockManagerService.GetStockForItemsAsync(itemIds, storeId);
+        }
 
 
 
 
         // 🔹 Material Requisition operations
+
+        public async Task<string> GetMReqNumberAsync(string suffix)
+        {
+            try
+            {
+                var lastSCN = await _unitOfWork.MaterialReqs
+                    .GetQueryable()
+                    .Where(q => q.Suffix == suffix)
+                    .OrderByDescending(q => q.MReqNo)
+                    .FirstOrDefaultAsync();
+
+                int nextNumber = 1;
+                if (lastSCN != null)
+                {
+                    var parts = lastSCN.MReqNo.Split('/');
+                    if (int.TryParse(parts[0], out int lastNumber))
+                        nextNumber = lastNumber + 1;
+                }
+
+                return $"{nextNumber}";
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, $"Error generating Material Requisition number for suffix: {suffix}");
+                throw new InvalidOperationException("Failed to generate Material Requisition number.");
+            }
+        }
+
         public async Task<List<string>> GetAllDepartment()
         {
             var result = await _unitOfWork.MaterialReqs.GetQueryable()
@@ -154,8 +189,6 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Materi
                 var entities = await _unitOfWork.MaterialReqs.GetAllWithIncludeAsync(q => true,
                     q => q.Customer,
                     q => q.Store,
-                    q => q.Assembly,
-                    q => q.SubAssembly,
                     q => q.MaterialReqSubs);
 
                 return _mapper.Map<IEnumerable<MaterialReqVM>>(entities);
@@ -252,16 +285,92 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Materi
         {
             try
             {
-                var entity = await _unitOfWork.MaterialReqs.GetQueryable()
-                    .Include(q => q.Assembly)
-                    .Include(q => q.SubAssembly)
-                    .Include(q => q.Store)
-                    .Include(q => q.MaterialReqSubs)
-                    .Include(q => q.MaterialReqSubs).ThenInclude(s => s.Item)
-                    .Include(q => q.Customer)
-                    .FirstOrDefaultAsync(q => q.MreqId == mreqId);
+                var existingMreq = await _unitOfWork.MaterialReqs.GetQueryable()
+                    .Where(q => q.MreqId == mreqId)
+                    .Select(q => new MaterialReqVM
+                    {
+                        MreqId = q.MreqId,
+                        MReqNo = q.MReqNo,
+                        Suffix = q.Suffix,
+                        MreqDate = q.MreqDate,
+                        StoreId = q.StoreId,
+                        StoreName = q.Store != null ? q.Store.StoreName : null,
+                        CustId = q.CustId,
+                        CustomerName = q.Customer != null ? q.Customer.CustName : null,
+                        Department = q.Department,
+                        IsPurchOrSubCon = q.IsPurchOrSubCon,
+                        IsManual = q.IsManual,
+                        MreqCancel = q.MreqCancel,
+                        IsLevel1 = q.IsLevel1,
+                        IsLevel2 = q.IsLevel2,
+                        IsLevel3 = q.IsLevel3,
+                        IsLevel4 = q.IsLevel4,
+                        MainRemark = q.MainRemark,
+                        CreatedBy = q.CreatedBy,
+                        CreatedDate = q.CreatedDate,
+                        ModifiedBy = q.ModifiedBy,
+                        ModifiedDate = q.ModifiedDate,
 
-                return _mapper.Map<MaterialReqVM?>(entity);
+                        MaterialReqSubVMs = q.MaterialReqSubs.Select(s => new MaterialReqSubVM
+                        {
+                            MreqSubId = s.MreqSubId,
+                            MreqId = s.MreqId,
+                            SlNo = s.SlNo,
+                            ItemId = s.ItemId,
+                            ItemCode = s.Item != null ? s.Item.ItemCode : null,
+                            ItemName = s.Item != null ? s.Item.ItemName : null,
+                            UOM = s.Item != null ? s.Item.MeasureUnit : null,
+                            CategoryName = s.Item != null ? s.Item.Category.CategoryName : null,
+                            QtyReq = s.QtyReq,
+                            PurchQty = s.PurchQty,
+                            BalQty = s.BalQty,
+                            UnitPrice = s.UnitPrice,
+                            DueDate = s.DueDate,
+                            ItemCancel = s.ItemCancel,
+                            VendorCode = s.VendorCode,
+                            VendorName = s.Vendor != null ? s.Vendor.VendorName : null,
+                            CostId = s.CostId,
+                            CostName = s.CostCenter != null ? s.CostCenter.ProjectNo : null,
+                            RefPoId = s.RefPoId,
+                            RefPoSubId = s.RefPoSubId,
+                            AssyId = s.AssyId,
+                            Remark = s.Remark,
+                            MfgPoIndentQty = s.MfgPoIndentQty,
+                            StockQty = 0m, 
+                            IsEditable = false
+                        }).ToList()
+                    })
+                    .FirstOrDefaultAsync();
+
+                if (existingMreq == null)
+                    return null;
+
+                // Collect all item IDs for stock lookup
+                var itemIds = existingMreq.MaterialReqSubVMs
+                    .Where(s => s.ItemId.HasValue)
+                    .Select(s => s.ItemId!.Value)
+                    .Distinct()
+                    .ToList();
+
+                if (itemIds.Count == 0)
+                    return existingMreq;
+
+                // Get stock data from your stock service
+                var stockDict = await _stockManagerService.GetStockForItemsAsync(
+                    itemIds,
+                    existingMreq.StoreId.GetValueOrDefault()
+                );
+
+                // Assign stock quantity for each item
+                foreach (var sub in existingMreq.MaterialReqSubVMs)
+                {
+                    if (sub.ItemId.HasValue && stockDict.TryGetValue(sub.ItemId.Value, out var qty))
+                        sub.StockQty = qty;
+                    else
+                        sub.StockQty = 0m;
+                }
+
+                return existingMreq;
             }
             catch (Exception ex)
             {
@@ -269,6 +378,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Materi
                 return null;
             }
         }
+
 
         public async Task DeleteAndResequenceAsync(MaterialReqSubVM subitem, MaterialReqVM mreqVM)
         {
@@ -300,7 +410,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Materi
                         _currentUserService.IpAddress,
                         "Material Requisition",
                         $"Deleted Item: {subitem.ItemCode}",
-                        $"Mreq No: {mreqVM?.MreqNo}"
+                        $"Mreq No: {mreqVM?.MReqNo}"
                     );
                 }
                 else
@@ -490,6 +600,11 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Materi
                 if (mreqVM.MreqId == 0)
                 {
                     entity = _mapper.Map<MaterialReq>(mreqVM);
+
+                    // 🔹 Get last number with locking from repository
+                    var NextNumber = await _unitOfWork.MaterialReqs.GetLastMReqNoAsync(entity.Suffix);
+                    entity.MReqNo = NextNumber;
+
                     entity.CreatedBy = currentUser;
                     entity.CreatedDate = now;
                     entity.MaterialReqSubs = mreqVM.MaterialReqSubVMs.Select(s => _mapper.Map<MaterialReqSub>(s)).ToList();
@@ -531,8 +646,6 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Materi
                 await LogChangesAsync(changes, mreqVM.MreqId == 0 ? "Material Requisition Created" : "Material Requisition Updated");
 
                 var savedEntity = await _unitOfWork.MaterialReqs.GetQueryable()
-                    .Include(q => q.Assembly)
-                    .Include(q => q.SubAssembly)
                     .Include(q => q.MaterialReqSubs).ThenInclude(s => s.Item)
                     .Include(q => q.Customer)
                     .Include(q => q.MaterialReqSubs).ThenInclude(s => s.CostCenter)
@@ -543,7 +656,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Materi
             catch (Exception ex)
             {
                 await transaction.RollbackAsync();
-                await _logs.LogDeveloperError(ex, $"Failed to upsert Material Requisition: {mreqVM.MreqNo}");
+                await _logs.LogDeveloperError(ex, $"Failed to upsert Material Requisition: {mreqVM.MReqNo}");
                 throw new InvalidOperationException("Failed to save Material Requisition. Please try again.");
             }
         }

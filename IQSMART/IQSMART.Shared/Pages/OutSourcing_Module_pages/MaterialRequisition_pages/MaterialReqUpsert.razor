@@ -115,29 +115,28 @@ else
 
                         <!-- Open PO Toggle -->
                         <div class="col-12 col-md-3 d-flex justify-content-end align-items-center">
-                            @if (!MaterialReqVMs.MaterialReqSubVMs.Any(x => x.RefPoSubId > 0))
-                            {
-                                <div class="form-check form-switch">
-                                    <input class="form-check-input" type="checkbox" id="IsManualSwitch"
-                                            checked="@MaterialReqVMs.IsManual"
-                                            disabled="@MaterialReqVMs.MaterialReqSubVMs.Any(x => !string.IsNullOrEmpty(x.ItemCode))"
-                                            @onchange="(e) => ManualMaterialReqToggle(e)" />
-                                    <label class="form-check-label fw-semibold @(MaterialReqVMs.IsManual ? "text-primary" : "")"
-                                            for="IsManualSwitch">
-                                        <i class="bi bi-folder2-open me-1"></i> Manual PR / General
-                                    </label>
-                                </div>
-                                <ValidationMessage For="@(() => MaterialReqVMs.IsManual)" />
-                            }
+
+                            <div class="form-check form-switch">
+                                <input class="form-check-input" type="checkbox" id="IsManualSwitch"
+                                        checked="@MaterialReqVMs.IsManual"
+                                        disabled
+                                        @onchange="(e) => ManualMaterialReqToggle(e)" />
+                                <label class="form-check-label fw-semibold @(MaterialReqVMs.IsManual ? "text-primary" : "")"
+                                        for="IsManualSwitch">
+                                    <i class="bi bi-folder2-open me-1"></i> Manual PR / General
+                                </label>
+                            </div>
+                            <ValidationMessage For="@(() => MaterialReqVMs.IsManual)" />
+                            
                         </div>
 
                         <!-- Correspondence Status -->
                         <div class="col-12 col-md-3 d-flex justify-content-end align-items-center">
-                            @if (MaterialReqVMs.MreqId > 0 && !string.IsNullOrWhiteSpace(MaterialReqVMs.MreqNo))
+                            @if (MaterialReqVMs.MreqId > 0 && !string.IsNullOrWhiteSpace(MaterialReqVMs.MReqNo))
                             {
                                 <CorrespondenceStatus ReferenceType="MaterialRequisition"
                                                       ReferenceId="@MaterialReqVMs.MreqId"
-                                                      ReferenceTypeName="@MaterialReqVMs.MreqNo" />
+                                                      ReferenceTypeName="@MaterialReqVMs.MReqNo" />
                             }
                         </div>
 
@@ -182,48 +181,7 @@ else
                                         </div>
                                     </div>
 
-                                    <div class="mb-2 row">
-                                        <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
-                                            <small>Assembly Name</small>
-                                        </label>
-                                        <div class="col-12 col-sm-9">
-                                            <select @bind="MaterialReqVMs.StoreId"
-                                                    class="form-select form-select-sm rounded-3 w-100"
-                                                    id="StoreId">
-                                                <!-- Special "All" option -->
-                                                <option value="">-- Select Assembly --</option>
-
-                                                @foreach (var store in Stores)
-                                                {
-                                                    <option value="@store.StoreId">@store.StoreName</option>
-                                                }
-                                            </select>
-
-                                            <ValidationMessage For="@(() => MaterialReqVMs.StoreId)" />
-                                        </div>
-                                    </div>
-
-                                    <div class="mb-2 row">
-                                        <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
-                                            <small>Sub-Assembly Name</small>
-                                        </label>
-                                        <div class="col-12 col-sm-9">
-                                            <select @bind="MaterialReqVMs.StoreId"
-                                                    class="form-select form-select-sm rounded-3 w-100"
-                                                    id="StoreId">
-                                                <!-- Special "All" option -->
-                                                <option value="">-- Select Sub-Assembly --</option>
-
-                                                @foreach (var store in Stores)
-                                                {
-                                                    <option value="@store.StoreId">@store.StoreName</option>
-                                                }
-                                            </select>
-
-                                            <ValidationMessage For="@(() => MaterialReqVMs.StoreId)" />
-                                        </div>
-                                    </div>
-
+                                    
                                 </div>
                             </div>
                         </div>
@@ -265,10 +223,10 @@ else
                                                 <InputText class="form-control form-control-sm rounded-3"
                                                             placeholder="Purchase Req No."
                                                             maxlength="30"
-                                                            @bind-Value="@MaterialReqVMs.MreqNo" />
+                                                            @bind-Value="@MaterialReqVMs.MReqNo" />
                                                 <span class="input-group-text rounded-3">@MaterialReqVMs.Suffix</span>
                                             </div>
-                                            <ValidationMessage For="@(() => MaterialReqVMs.MreqNo)" />
+                                            <ValidationMessage For="@(() => MaterialReqVMs.MReqNo)" />
                                         </div>
                                     </div>
 
@@ -334,12 +292,11 @@ else
                                             <small>Stock Display Store</small>
                                         </label>
                                         <div class="col-12 col-sm-9">
-                                            <select @bind="MaterialReqVMs.StoreId"
+                                            <select value="@selectedStoreValue"
+                                                    @onchange="OnStoreChanged"
                                                     class="form-select form-select-sm rounded-3 w-100"
                                                     id="StoreId">
-                                                <!-- Special "All" option -->
                                                 <option value="-1">-- All Stores --</option>
-
                                                 @foreach (var store in Stores)
                                                 {
                                                     <option value="@store.StoreId">@store.StoreName</option>
@@ -349,6 +306,8 @@ else
                                             <ValidationMessage For="@(() => MaterialReqVMs.StoreId)" />
                                         </div>
                                     </div>
+
+
 
 
                                     <!-- Remarks -->
@@ -435,7 +394,7 @@ else
                                                         <td>
                                                             <div class="row g-1 align-items-center">
                                                                 <div class="col-10">
-                                                                    @if (subitem.IsEditable  && (subitem.RefPoSubId == 0 || subitem.RefPoSubId == null) && subitem.PurchQty == subitem.BalQty)
+                                                                    @if (subitem.IsEditable  && !IsSomeItemsTransMade && !IsIndentGeneratedFromMRA)
                                                                     {
                                                                         <MudAutocomplete T="ItemVM"
                                                                                             Value="subitem.SelectedItemVM"
@@ -480,7 +439,7 @@ else
 
                                                         <!-- Purchase Qty -->
                                                         <td>
-                                                            @if (subitem.IsEditable)
+                                                            @if (subitem.IsEditable && !IsIndentGeneratedFromMRA)
                                                             {
                                                                   <input type="number"
                                                                            class="form-control form-control-sm"
@@ -489,11 +448,11 @@ else
                                                                            @bind="subitem.PurchQty"
                                                                            @bind:event="oninput"
                                                                            @onchange="@(e => OnQtyChange(e, subitem))" />
-                                                                <ValidationMessage For="@(() => subitem.QtyReq)" />
+                                                                <ValidationMessage For="@(() => subitem.PurchQty)" />
                                                             }
                                                             else
                                                             {
-                                                                <span>@subitem.QtyReq</span>
+                                                                <span>@subitem.PurchQty</span>
                                                             }
                                                         </td>
 
@@ -502,15 +461,16 @@ else
                                                         </td>
 
                                                         <td>
-                                                            <span>@subitem.StockQty</span>
+                                                            <span class="text-danger">@subitem.StockQty</span>
                                                         </td>
+
 
                                                         <td>
                                                             <span>@subitem.VendorName</span>
                                                         </td>
 
                                                         <td>
-                                                            <span>@subitem.Category</span>
+                                                            <span>@subitem.CategoryName</span>
                                                         </td>
 
 
@@ -599,10 +559,15 @@ else
                                                                             @onclick="async () => await EditRowAsync(subitem)">
                                                                         <i class="bi bi-pencil"></i>
                                                                     </button>
-                                                                    <button type="button" class="btn btn-danger btn-icon btn-sm" title="Delete" 
-                                                                            @onclick="async () => await RemoveRow(subitem)">
-                                                                        <i class="bi bi-trash"></i>
-                                                                    </button>
+
+
+                                                                    @if (!IsIndentGeneratedFromMRA)
+                                                                    {
+                                                                        <button type="button" class="btn btn-danger btn-icon btn-sm" title="Delete" 
+                                                                                @onclick="async () => await RemoveRow(subitem)">
+                                                                            <i class="bi bi-trash"></i>
+                                                                        </button>
+                                                                    }
                                                                 }
                                                             }
                                                         </td>
@@ -615,15 +580,16 @@ else
                                             {
                                                 <tfoot class="table-warning text-dark">
                                                     <tr>
-
-                                                        <td colspan="@(SelectedCustomer.islineId ? 6 : 5)" class="text-end fw-bold">
+                                                        <td colspan="4" class="text-end fw-bold">
                                                             Totals:
                                                         </td>
-                                                        @* <td>@MaterialReqVMs.T</td>
-                                                        <td>Avg: @FormatDecimal(MaterialReqVMs.AvgUnitPrice)</td>
-                                                        <td>@FormatDecimal(MaterialReqVMs.TotalLineGross)</td>
-                                                        *@
-                                                       
+                                                        <td>@MaterialReqVMs.MaterialReqSubVMs.Sum(x => x.QtyReq)</td>
+                                                        <td>@MaterialReqVMs.MaterialReqSubVMs.Sum(x => x.PurchQty)</td>
+                                                        <td>@MaterialReqVMs.MaterialReqSubVMs.Sum(x => x.BalQty)</td>
+                                                        <td colspan="3"> </td>
+                                                        <td><span>Avg:</span> @MaterialReqVMs.MaterialReqSubVMs.Average(x => x.UnitPrice)</td>
+                                                        <td>@MaterialReqVMs.MaterialReqSubVMs.Average(x => x.TotalGross)</td>
+                                                        <td colspan="5"> </td>
                                                     </tr>
                                                 </tfoot>
                                             }
@@ -631,7 +597,7 @@ else
                                         </table>
                                     </div>
 
-                                    @if(!MaterialReqVMs.MreqCancel)
+                                    @if(!MaterialReqVMs.MreqCancel && !IsIndentGeneratedFromMRA)
                                     {
                                         <div class="mt-2 text-start">
                                             <button type="button" class="btn btn-success btn-sm" @onclick="AddRow">
@@ -691,10 +657,11 @@ else
     private List<string> ExistingDepartments = new();
     private List<(int StoreId, string StoreName)> Stores = new();
 
-
+    private string selectedStoreValue = "-1";
 
     private DateTime? DueDate { get; set; } = DateTime.Today;
     private bool IsSomeItemsTransMade { get; set; } = false;
+    private bool IsIndentGeneratedFromMRA {get; set;} = false;
 
     private CustomerVM? SelectedCustomer;
 
@@ -788,6 +755,7 @@ else
             await Task.WhenAll(attachmentTasks);
 
             IsSomeItemsTransMade = CheckIsTransMade();
+            IsIndentGeneratedFromMRA = CheckIsIndentGeneratedFromMRA();
         }
         catch (Exception ex)
         {
@@ -807,6 +775,17 @@ else
         return totalQty != totalBalQty;
     }
 
+    private bool CheckIsIndentGeneratedFromMRA()
+    {
+        if (MaterialReqVMs?.MaterialReqSubVMs == null || MaterialReqVMs.MaterialReqSubVMs.Count == 0)
+            return false;
+
+        return MaterialReqVMs.MaterialReqSubVMs
+            .Any(sub => sub.RefPoSubId.HasValue && sub.RefPoSubId > 0
+                     && sub.AssyId.HasValue && sub.AssyId > 0);
+
+    }
+
     private async Task InitializeNewMreq(int custId)
     {
         try
@@ -816,6 +795,7 @@ else
                 await ApplyCustomerSelectionAsync(customer);
 
             MaterialReqVMs.Suffix = FinancialYearHelper.GetFinancialYearSuffix(DateTime.Now);
+            MaterialReqVMs.MReqNo = await _mreqService.GetMReqNumberAsync(MaterialReqVMs.Suffix);
         }
         catch (Exception ex)
         {
@@ -929,7 +909,7 @@ else
                 subitem.ItemId = item.ItemId;
                 subitem.ItemCode = item.ItemCode;
                 subitem.ItemName = item.ItemName;
-                subitem.Category = item.Category;
+                subitem.CategoryName = item.Category;
                 subitem.UOM = item.measureUnit;
 
                 if (MaterialReqVMs?.CustId != null && subitem.ItemId.HasValue)
@@ -945,6 +925,17 @@ else
                     }
                 }
 
+                // 🔹 Fetch stock quantity for the selected store
+                if (subitem.ItemId > 0)
+                {
+                    var stockDict = await _mreqService.GetStockForItemsAsync(
+                        new List<int> { subitem.ItemId.Value },
+                        MaterialReqVMs.StoreId ?? null
+                    );
+
+                    subitem.StockQty = stockDict.TryGetValue(subitem.ItemId.Value, out var qty) ? qty : 0m;
+                }
+
                 if (subitem.ItemId > 0)
                 {
                     var count = await _mreqService.GetCorrespondenceAttachmentsCountAsync(subitem.ItemId.Value, "Item");
@@ -958,7 +949,7 @@ else
                 subitem.ItemId = null;
                 subitem.ItemCode = null;
                 subitem.ItemName = null;
-                subitem.Category = null;
+                subitem.CategoryName = null;
                 subitem.UOM = null;
                 subitem.UnitPrice = null;
             }
@@ -1082,10 +1073,10 @@ else
                 errors.Add("Please select an Item.");
 
             if (row.QtyReq == null || row.QtyReq <= 0)
-            errors.Add("Purchase Quantity must be greater than 0.");
+                errors.Add("Purchase Quantity must be greater than 0.");
 
             if (row.PurchQty == null || row.PurchQty <= 0)
-            errors.Add("Purchase Quantity must be greater than 0.");
+                errors.Add("Purchase Quantity must be greater than 0.");
 
             if (row.UnitPrice == null || row.UnitPrice <= 0)
                 errors.Add("Unit Price must be greater than 0.");
@@ -1131,6 +1122,9 @@ else
     {
         try
         {
+            if (IsIndentGeneratedFromMRA)
+                return;
+
             if (!await ValidateLastRowAsync()) return;
 
             MaterialReqVMs.MaterialReqSubVMs.Add(new MaterialReqSubVM
@@ -1160,6 +1154,9 @@ else
             }
 
             item.IsEditable = false;
+
+            if (IsIndentGeneratedFromMRA)
+                return;
 
             if (!MaterialReqVMs.MaterialReqSubVMs.Any(x => x.IsEditable))
             {
@@ -1241,6 +1238,12 @@ else
             if ((item.PurchQty ?? 0) != (item.BalQty ?? 0))
             {
                 await _js.ToastrWarning("This row cannot be deleted because some transactions are done.");
+                return;
+            }
+
+            if (IsSomeItemsTransMade)
+            {
+                await _js.ToastrWarning("One or more items have associated transactions. Row deletion is not allowed to maintain transaction history.");
                 return;
             }
 
@@ -1506,7 +1509,7 @@ else
                 IP_Address: ip,
                 screen: "Material Requisition",
                 action: action,
-                additionalInfo: $"Mreq No: {MaterialReqVMs.MreqNo}"
+                additionalInfo: $"Mreq No: {MaterialReqVMs.MReqNo}"
             );
 
             MaterialReqVMs.MaterialReqSubVMs = await _mreqService.GetMaterialReqSubByMreqIdAsync(MaterialReqVMs.MreqId);
@@ -1555,7 +1558,7 @@ else
                     Machine: machine,
                     IP_Address: ip,
                     screen: "Material Requisition",
-                    action: $"Cancelled Material Req No: {MaterialReqVMs.MreqNo}",
+                    action: $"Cancelled Material Req No: {MaterialReqVMs.MReqNo}",
                     additionalInfo: $"Mreq Id: {MaterialReqVMs.MreqId}"
                 );
 
@@ -1571,7 +1574,7 @@ else
                     Machine: machine,
                     IP_Address: ip,
                     screen: "Material Requisition",
-                    action: $"Reverted Material requisition No: {MaterialReqVMs.MreqNo}",
+                    action: $"Reverted Material requisition No: {MaterialReqVMs.MReqNo}",
                     additionalInfo: $"Mreq Id: {MaterialReqVMs.MreqId}"
                 );
 
@@ -1613,7 +1616,7 @@ else
             }
             else
             {
-                 MaterialReqVMs.MaterialReqSubVMs.Remove(rowToDelete);
+                MaterialReqVMs.MaterialReqSubVMs.Remove(rowToDelete);
 
                 if (!MaterialReqVMs.MaterialReqSubVMs.Any())
                 {
@@ -1768,7 +1771,7 @@ else
                 return false;
             }
 
-            
+
             if (!line.PurchQty.HasValue || line.PurchQty <= 0)
             {
                 await _js.ToastrError($"Item {line.ItemCode}: Purchase Quantity must be greater than 0.");
@@ -1835,4 +1838,58 @@ else
         return value?.ToString($"F{DecimalPlaces}") ?? (0m).ToString($"F{DecimalPlaces}");
     }
     #endregion
+
+    #region Stock Based Store
+
+    private async Task OnStoreChanged(ChangeEventArgs e)
+    {
+        try
+        {
+            selectedStoreValue = e.Value?.ToString() ?? "-1";
+
+            // Convert dropdown value to nullable int for your VM
+            if (int.TryParse(selectedStoreValue, out var parsedId) && parsedId != -1)
+                MaterialReqVMs.StoreId = parsedId;
+            else
+                MaterialReqVMs.StoreId = null; // All Stores
+
+            if (MaterialReqVMs.MaterialReqSubVMs == null || !MaterialReqVMs.MaterialReqSubVMs.Any())
+            {
+                await _js.ToastrInfo("No sub-items available to update stock.");
+                return;
+            }
+
+            var itemIds = MaterialReqVMs.MaterialReqSubVMs
+                .Where(s => s.ItemId.HasValue)
+                .Select(s => s.ItemId!.Value)
+                .Distinct()
+                .ToList();
+
+            if (itemIds.Count == 0)
+            {
+                await _js.ToastrInfo("No valid items found to update stock for this store.");
+                return;
+            }
+
+            var stockDict = await _mreqService.GetStockForItemsAsync(itemIds, MaterialReqVMs.StoreId);
+
+            foreach (var sub in MaterialReqVMs.MaterialReqSubVMs)
+            {
+                if (sub.ItemId.HasValue && stockDict.TryGetValue(sub.ItemId.Value, out var qty))
+                    sub.StockQty = qty;
+                else
+                    sub.StockQty = 0;
+            }
+
+            await _js.ToastrSuccess("Stock quantities updated based on selected store.");
+            StateHasChanged();
+        }
+        catch (Exception ex)
+        {
+            await _logs.LogDeveloperError(ex, "Error occurred in OnStoreChanged while updating stock quantities.");
+            await _js.ToastrError("An unexpected error occurred while updating stock. Please try again.");
+        }
+    }
+
+    #endregion 
 }

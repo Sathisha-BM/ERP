@@ -28,7 +28,7 @@ namespace IQSMART.Shared.ViewModels.OutSourcingViewModel.MaterialRequisitionView
         public string? ItemCode { get; set; }
         public string? ItemName { get; set; }
         public string? UOM { get; set; }
-        public string? Category { get; set; }
+        public string? CategoryName { get; set; }
 
         [Required(ErrorMessage = "Required quantity is mandatory.")]
         [Range(0.001, double.MaxValue, ErrorMessage = "Required quantity must be greater than zero.")]
@@ -68,6 +68,7 @@ namespace IQSMART.Shared.ViewModels.OutSourcingViewModel.MaterialRequisitionView
         public string? CostName { get; set; }
 
         public int? RefPoSubId { get; set; }
+        public int? RefPoId { get; set; }
 
         [Display(Name = "Total Gross")]
         [Range(0, double.MaxValue, ErrorMessage = "Total gross value cannot be negative.")]
@@ -76,6 +77,9 @@ namespace IQSMART.Shared.ViewModels.OutSourcingViewModel.MaterialRequisitionView
         [StringLength(500, ErrorMessage = "Remark cannot exceed 500 characters.")]
         [Display(Name = "Remark / Notes")]
         public string? Remark { get; set; }
+
+        public int? AssyId { get; set; }
+        public decimal MfgPoIndentQty { get; set; }
 
         public bool IsEditable { get; set; } = false;
     }
