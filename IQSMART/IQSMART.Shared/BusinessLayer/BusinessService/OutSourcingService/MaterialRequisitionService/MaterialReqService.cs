@@ -182,12 +182,12 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Materi
                     return (true, "Material Requisition can be safely deleted.");
 
 
-                //// Check Performa Invoice
-                //bool hasPerformaInv = await _unitOfWork.PerformaInvSubs
-                //    .GetQueryable()
-                //    .AnyAsync(qs => qs.RefPoSubId.HasValue && poSubIds.Contains(qs.RefPoSubId.Value));
-                //if (hasPerformaInv)
-                //    return (false, "Cannot delete this Purchase Order as a Performa Invoice transaction exists.");
+                //// Check Purchase Enquiry
+                bool hasPurchEnq = await _unitOfWork.EnquiryPurchaseSubs
+                    .GetQueryable()
+                    .AnyAsync(qs => qs.RefMReqSubId.HasValue && mreqSubIds.Contains(qs.RefMReqSubId.Value));
+                if (hasPurchEnq)
+                    return (false, "Cannot delete this Material Requisition/ Indent as a Purchase Enquiry transaction exists.");
 
 
                 //// Check Sales DC
@@ -222,17 +222,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Materi
 
                 var changes = new StringBuilder();
 
-                //foreach (var sub in mreq.MaterialReqSubs)
-                //{
-                //    if (sub.RefQuoteSubId > 0)
-                //    {
-                //        await AdjustQuoteBalanceAsync(sub.RefQuoteSubId, sub.Qty, 0, "PO Deletion");
-                //    }
-                //    else
-                //    {
-                //        await UpdateCostCenterAsync(sub.CostId, false, changes);
-                //    }
-                //}
+                await RevertIndentBalanceGroupedAsync(mreq);
 
                 var deleted = await _unitOfWork.MaterialReqs.DeleteAsync(mreqId);
                 if (!deleted) return false;
@@ -245,7 +235,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Materi
                     Machine: _currentUserService.MachineName,
                     IP_Address: _currentUserService.IpAddress,
                     screen: "Material-Requisition List",
-                    action: $"Deleted Material Requisition: {mreq.MreqNo}",
+                    action: $"Deleted Material Requisition: {mreq.MReqNo}",
                     additionalInfo: $"Mreq Id: {mreq.MreqId}\n{changes}"
                 );
 
@@ -294,10 +284,10 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Materi
                         throw new InvalidOperationException("Sub item not found.");
 
                     // Restore balance qty
-                    if (entity.RefPoSubId > 0)
-                    {
-                        await AdjustQuoteBalanceAsync(subitem.RefPoSubId, entity.PurchQty, 0, "PO Deletion");
-                    }
+                    //if (entity.RefPoSubId > 0)
+                    //{
+                    //    await AdjustQuoteBalanceAsync(subitem.RefPoSubId, entity.PurchQty, 0, "PO Deletion");
+                    //}
 
                     // Delete from DB
                     await _unitOfWork.MaterialReqSubs.DeleteAsync(entity.MreqSubId);
@@ -570,8 +560,8 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Materi
                 await _unitOfWork.MaterialReqSubs.DeleteAsync(sub.MreqSubId);
                 await _unitOfWork.SaveAsync();
 
-                if (sub.RefPoSubId > 0)
-                    await AdjustQuoteBalanceAsync(sub.RefPoSubId, sub.PurchQty, 0, "PO Deletion");
+                //if (sub.RefPoSubId > 0)
+                //    await AdjustQuoteBalanceAsync(sub.RefPoSubId, sub.PurchQty, 0, "PO Deletion");
             }
 
             // ADD or UPDATE children
@@ -586,16 +576,16 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Materi
 
                     changes.AppendLine($"Child Added - ItemCode: {subVM.ItemCode}, PurchQty: {subVM.PurchQty}");
 
-                    if (subVM.RefPoSubId > 0)
-                        await AdjustQuoteBalanceAsync(subVM.RefPoSubId, 0, subVM.PurchQty ?? 0, "PO Creation");
+                    //if (subVM.RefPoSubId > 0)
+                    //    await AdjustQuoteBalanceAsync(subVM.RefPoSubId, 0, subVM.PurchQty ?? 0, "PO Creation");
                 }
                 else
                 {
                     var existingSub = existingMreq.MaterialReqSubs.FirstOrDefault(s => s.MreqSubId == subVM.MreqSubId);
                     if (existingSub != null)
                     {
-                        if (subVM.RefPoSubId > 0)
-                            await AdjustQuoteBalanceAsync(subVM.RefPoSubId, existingSub.PurchQty, subVM.PurchQty ?? 0, "PO Update");
+                        //if (subVM.RefPoSubId > 0)
+                        //    await AdjustQuoteBalanceAsync(subVM.RefPoSubId, existingSub.PurchQty, subVM.PurchQty ?? 0, "PO Update");
 
                         var subChanges = GetPropertyChanges(existingSub, subVM);
                         if (!string.IsNullOrEmpty(subChanges))
@@ -606,55 +596,41 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Materi
                 }
             }
         }
-        
-        private async Task AdjustQuoteBalanceAsync(int? refQuoteSubId, decimal oldQty, decimal newQty, string context)
+
+        private async Task RevertIndentBalanceGroupedAsync(MaterialReq mreq)
         {
-            try
-            {
-                if (!refQuoteSubId.HasValue || refQuoteSubId == 0) return;
-
-                var quoteSub = await _unitOfWork.MfgQuoteSubs.GetAsync(refQuoteSubId.Value);
-                if (quoteSub == null) return;
-
-                // Rollback old qty first
-                if (oldQty > 0)
-                    quoteSub.BalQty += oldQty;
-
-                // Apply new qty
-                if (newQty > quoteSub.BalQty)
-                    throw new InvalidOperationException($"{context}: Qty cannot exceed Quote BalQty.");
-
-                if (newQty > 0)
-                    quoteSub.BalQty -= newQty;
-
-                await _unitOfWork.MfgQuoteSubs.UpdateAsync(quoteSub);
-                await _unitOfWork.SaveAsync();
-
-                // ✅ Now check total BalQty for the parent Quotation
-                var totalBalQty = await _unitOfWork.MfgQuoteSubs
-                    .GetQueryable()
-                    .Where(e => e.QuoteId == quoteSub.QuoteId)
-                    .SumAsync(e => e.BalQty);
-
-                var quotation = await _unitOfWork.MfgQuotes.GetAsync(quoteSub.QuoteId);
-                if (quotation != null)
+            // Group the subs by RefPoId and RefPoSubId
+            var groupedSubs = mreq.MaterialReqSubs
+                .Where(s => s.RefPoSubId > 0)
+                .GroupBy(s => new { s.RefPoId, s.RefPoSubId, s.AssyId, s.MfgPoIndentQty })
+                .Select(g => new
                 {
-                    quotation.QuotationTally = (totalBalQty == 0);
-                    await _unitOfWork.MfgQuotes.UpdateAsync(quotation);
-                    await _unitOfWork.SaveAsync();
+                    g.Key.RefPoId,
+                    g.Key.RefPoSubId,
+                    g.Key.AssyId,
+                    g.Key.MfgPoIndentQty
+                    
+                })
+                .ToList();
+
+            foreach (var group in groupedSubs)
+            {
+                var poSub = await _unitOfWork.MfgPoSubs.FirstOrDefaultAsync(p => p.PoSubId == group.RefPoSubId);
+
+                if (poSub != null)
+                {
+                    poSub.IndentBalQty += group.MfgPoIndentQty;
+
+                    if (poSub.IndentBalQty > poSub.Qty)
+                        poSub.IndentBalQty = poSub.Qty;
+
+                    await _unitOfWork.MfgPoSubs.UpdateAsync(poSub);
                 }
             }
-            catch (InvalidOperationException ex)
-            {
-                await _logs.LogDeveloperError(ex, $"[AdjustQuoteBalance] Validation failed in {context}");
-                throw; // rethrow so UI/business logic can show proper error
-            }
-            catch (Exception ex)
-            {
-                await _logs.LogDeveloperError(ex, $"[AdjustQuoteBalance] Unexpected error in {context}");
-                throw new InvalidOperationException("Failed to adjust Quote balance. Please contact support.");
-            }
+
+            await _unitOfWork.SaveAsync();
         }
+
 
         // Get property changes for logging
         private string GetPropertyChanges<TSource, TTarget>(TSource entity, TTarget vm)

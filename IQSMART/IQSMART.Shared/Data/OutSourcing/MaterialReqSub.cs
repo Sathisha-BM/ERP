@@ -1,6 +1,8 @@
-﻿using IQSMART.Shared.Data.Master.Accounts_Module;
+﻿using DocumentFormat.OpenXml.Office.Y2022.FeaturePropertyBag;
+using IQSMART.Shared.Data.Master.Accounts_Module;
 using IQSMART.Shared.Data.Master.General;
 using IQSMART.Shared.Data.Master.Inventory;
+using IQSMART.Shared.Data.Master.Inventory_module;
 using IQSMART.Shared.Data.SalesAndLabour.SalesPo;
 using Microsoft.EntityFrameworkCore;
 using System;
@@ -46,11 +48,9 @@ namespace IQSMART.Shared.Data.OutSourcing
         [Required]
         public DateTime? DueDate { get; set; } = DateTime.Now;
         public bool ItemCancel { get; set; } = false;
-
         public int? VendorCode { get; set; }
         [ForeignKey(nameof(VendorCode))]
         public virtual Vendor? Vendor { get; set; }
-
         public int? CostId { get; set; }
         [ForeignKey(nameof(CostId))]
         public virtual CostCenter? CostCenter { get; set; }
@@ -59,12 +59,18 @@ namespace IQSMART.Shared.Data.OutSourcing
         [ForeignKey(nameof(RefPoSubId))]
         public virtual MfgPoSub? MfgPoSub { get; set; }
 
+        public int? RefPoId { get; set; }
+        [ForeignKey(nameof(RefPoId))]
+        public virtual MfgPo? MfgPo { get; set; }
 
         [Precision(18, 4)]
         public decimal TotalGross { get; set; }
 
         [MaxLength(500)]
         public string? Remark { get; set; }
+
+        public int AssyId { get; set; }
+        public decimal MfgPoIndentQty { get; set; }
 
     }
 }

@@ -32,14 +32,15 @@ namespace IQSMART.Shared.Services
             var headerRange = ws.Range(1, 1, 1, totalColumns);
             headerRange.Style.Font.Bold = true;
             headerRange.Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Center;
+            headerRange.Style.Alignment.WrapText = true; // ✅ Wrap text in headers
             headerRange.Style.Fill.BackgroundColor = headerColor ?? XLColor.Yellow;
             headerRange.Style.Border.OutsideBorder = XLBorderStyleValues.Thin;
             headerRange.Style.Border.InsideBorder = XLBorderStyleValues.Thin;
 
             // 🔹 Optional sample data
+            int row = 2;
             if (sampleData != null)
             {
-                int row = 2;
                 foreach (var data in sampleData)
                 {
                     var props = data.GetType().GetProperties();
@@ -85,24 +86,23 @@ namespace IQSMART.Shared.Services
                                     break;
                             }
                         }
+
+                        // ✅ Wrap text for each data cell
+                        ws.Cell(row, col + 1).Style.Alignment.WrapText = true;
                     }
                     row++;
                 }
             }
 
-
             // 🔹 Apply borders
-            var firstRowsRange = ws.Range(1, 1, Math.Max(10, (sampleData?.Count() ?? 1) + 1), totalColumns);
+            var firstRowsRange = ws.Range(1, 1, Math.Max(10, row - 1), totalColumns);
             firstRowsRange.Style.Border.OutsideBorder = XLBorderStyleValues.Thin;
             firstRowsRange.Style.Border.InsideBorder = XLBorderStyleValues.Thin;
 
             // 🔹 Create RefData sheet for dropdowns (UOM + Category)
             var refSheet = workbook.Worksheets.FirstOrDefault(s => s.Name == "RefData") ?? workbook.AddWorksheet("RefData");
-
-            // Keep track of where to write reference data
             int refRow = 1;
 
-            // --- Write UOM list ---
             if (uomList != null && uomList.Any())
             {
                 foreach (var uom in uomList.Distinct())
@@ -110,11 +110,9 @@ namespace IQSMART.Shared.Services
                     refSheet.Cell(refRow, 1).Value = uom;
                     refRow++;
                 }
-
                 workbook.NamedRanges.Add("UOMList", refSheet.Range($"A1:A{refRow - 1}"));
             }
 
-            // --- Write Category list ---
             if (categoryList != null && categoryList.Any())
             {
                 int startRow = refRow + 1;
@@ -124,11 +122,9 @@ namespace IQSMART.Shared.Services
                     refSheet.Cell(catRow, 2).Value = cat;
                     catRow++;
                 }
-
                 workbook.NamedRanges.Add("CategoryList", refSheet.Range($"B{startRow}:B{catRow - 1}"));
             }
 
-            // Hide the RefData sheet
             refSheet.Visibility = XLWorksheetVisibility.VeryHidden;
 
             // --- Apply dropdowns based on header name ---

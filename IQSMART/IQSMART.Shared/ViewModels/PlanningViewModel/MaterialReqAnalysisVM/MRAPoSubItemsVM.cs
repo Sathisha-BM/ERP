@@ -9,8 +9,11 @@ namespace IQSMART.Shared.ViewModels.PlanningViewModel.MaterialReqAnalysisVM
 {
     public class MRAPoSubItemsVM
     {
+        public int RefPoId { get; set; }
         public int RefPoSubId { get; set; }
-        public string? PoNo { get; set; }
+        
+        public string? RefPoNo { get; set; }
+        public DateTime RefPoDate { get; set; }
 
         public int AssyCompItemId { get; set; }
         public string? AssyCompCode { get; set; }
@@ -44,4 +47,5 @@ namespace IQSMART.Shared.ViewModels.PlanningViewModel.MaterialReqAnalysisVM
 
         public string? Type { get; set; }
     }
+
 }

@@ -5546,6 +5546,11 @@ namespace IQSMART.Shared.Migrations
                     b.Property<string>("Level4Sign")
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<string>("MReqNo")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("nvarchar(10)");
+
                     b.Property<string>("MainRemark")
                         .HasMaxLength(500)
                         .HasColumnType("nvarchar(500)");
@@ -5565,11 +5570,6 @@ namespace IQSMART.Shared.Migrations
 
                     b.Property<DateTime>("MreqDateNow")
                         .HasColumnType("datetime2");
-
-                    b.Property<string>("MreqNo")
-                        .IsRequired()
-                        .HasMaxLength(10)
-                        .HasColumnType("nvarchar(10)");
 
                     b.Property<int>("NoOfItems")
                         .HasColumnType("int");
@@ -5612,6 +5612,9 @@ namespace IQSMART.Shared.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("MreqSubId"));
 
+                    b.Property<int>("AssyId")
+                        .HasColumnType("int");
+
                     b.Property<decimal>("BalQty")
                         .HasPrecision(18, 3)
                         .HasColumnType("decimal(18,3)");
@@ -5628,6 +5631,9 @@ namespace IQSMART.Shared.Migrations
                     b.Property<int>("ItemId")
                         .HasColumnType("int");
 
+                    b.Property<decimal>("MfgPoIndentQty")
+                        .HasColumnType("decimal(18,2)");
+
                     b.Property<int>("MreqId")
                         .HasColumnType("int");
 
@@ -5638,6 +5644,9 @@ namespace IQSMART.Shared.Migrations
                     b.Property<decimal>("QtyReq")
                         .HasPrecision(18, 3)
                         .HasColumnType("decimal(18,3)");
+
+                    b.Property<int?>("RefPoId")
+                        .HasColumnType("int");
 
                     b.Property<int?>("RefPoSubId")
                         .HasColumnType("int");
@@ -5667,6 +5676,8 @@ namespace IQSMART.Shared.Migrations
                     b.HasIndex("ItemId");
 
                     b.HasIndex("MreqId");
+
+                    b.HasIndex("RefPoId");
 
                     b.HasIndex("RefPoSubId");
 
@@ -7995,6 +8006,11 @@ namespace IQSMART.Shared.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
+                    b.HasOne("IQSMART.Shared.Data.SalesAndLabour.SalesPo.MfgPo", "MfgPo")
+                        .WithMany()
+                        .HasForeignKey("RefPoId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("IQSMART.Shared.Data.SalesAndLabour.SalesPo.MfgPoSub", "MfgPoSub")
                         .WithMany()
                         .HasForeignKey("RefPoSubId")
@@ -8010,6 +8026,8 @@ namespace IQSMART.Shared.Migrations
                     b.Navigation("Item");
 
                     b.Navigation("MaterialReq");
+
+                    b.Navigation("MfgPo");
 
                     b.Navigation("MfgPoSub");
 

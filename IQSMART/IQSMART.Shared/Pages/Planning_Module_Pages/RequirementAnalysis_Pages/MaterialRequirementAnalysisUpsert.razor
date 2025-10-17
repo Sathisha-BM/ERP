@@ -1,5 +1,6 @@
 ﻿@page "/materialReqAnalysis"
 
+@using IQSMART.Shared.Data.OutSourcing
 @using IQSMART.Shared.ViewModels.PlanningViewModel.MaterialReqAnalysisVM
 @using MudBlazor
 @inherits BaseUserRightsComponent
@@ -7,7 +8,8 @@
 @inject IMaterialReqAnalysisService _mraService
 @inject ILoggingService _logs
 @inject NavigationManager _navigationManager
-@inject IJSRuntime _js
+@inject IJSRuntime _js 
+@inject IExcelTemplateService excelTemplateService
 
 @if (isProcessing)
 {
@@ -66,21 +68,29 @@ else
                                 <!-- Pending PO Numbers -->
                                 @if (pendingPOs?.Any() == true)
                                 {
-                                    <div class="mb-2 row">
-                                        <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
-                                            <small>PO Numbers</small>
+                                    <div class="mb-3">
+                                        <label class="form-label fw-semibold text-dark">
+                                            Select Purchase Orders <span class="text-danger">*</span>
                                         </label>
 
-                                        <div class="col-12 col-sm-9">
-                                            <select multiple class="form-select" @onchange="OnPONumberChanged">
-                                                @foreach (var po in pendingPOs)
-                                                {
-                                                    <option value="@po.PoId">@po.PONo</option>
-                                                }
-                                            </select>
+                                        <div class="border rounded p-2 bg-white shadow-sm d-flex flex-wrap gap-2" style="max-height: 160px; overflow-y: auto;">
+                                            @foreach (var po in pendingPOs)
+                                            {
+                                                bool isSelected = selectedPOIds.Contains(po.PoId);
+                                                <span @onclick="() => OnPOCheckedChanged(po.PoId)"
+                                                        style="cursor: pointer;"
+                                                        class="badge rounded-pill px-3 py-2 @(isSelected ? "bg-success text-white" : "bg-secondary-subtle text-dark border")">
+                                                    @po.PONo
+                                                    @if (isSelected)
+                                                    {
+                                                        <i class="bi bi-check ms-1"></i>
+                                                    }
+                                                </span>
+                                            }
                                         </div>
                                     </div>
                                 }
+
                             </div>
                         </div>
                     </div>
@@ -98,38 +108,47 @@ else
                                     </div>
                                 </div>
 
-                                <div class="table-responsive">
-                                    <table class="table table-bordered table-striped table-sm text-center mb-0">
+                                <div class="table-responsive" style="overflow-x:auto;">
+                                    <table class="table table-bordered table-sm align-middle text-center mb-0" style="table-layout: fixed; min-width: 1200px;">
                                         <thead class="custom-blue">
                                             <tr>
-                                                <th>Select</th>
-                                                <th>Category</th>
-                                                <th>ItemId</th>
-                                                <th>Item Code</th>
-                                                <th>Item Name</th>
-                                                <th>RefPoSubId</th>
-                                                <th>PO Qty</th>
-                                                <th>Bal. Qty</th>
-                                                <th>Required Qty</th>
-                                                <th>Stock Qty</th>
-                                                <th>Item Type</th>
+                                                <th style="width: 50px;">Select</th>
+                                                <th style="width: 120px;">Category</th>
+                                                <th class="d-none">ItemId</th>
+                                                <th style="width: 150px;">Item Code</th>
+                                                <th style="width: 150px;">Item Name</th>
+                                                <th class="d-none">RefPoSubId</th>
+                                                <th class="d-none">RefPoId</th>
+                                                <th style="width: 120px;">Ref PoNo</th>
+                                                <th class="d-none">Ref PoDate</th>
+                                                <th style="width: 80px;">PO Qty</th>
+                                                <th style="width: 80px;">Bal. Qty</th>
+                                                <th style="width: 100px;">Required Qty</th>
+                                                <th style="width: 80px;">Stock Qty</th>
+                                                <th style="width: 140px;">Item Type</th>
                                             </tr>
                                         </thead>
+
                                         <tbody class="custom-size">
                                             @foreach (var item in poItems)
                                             {
-                                                <tr>
-                                                    <td class="text-lg-center">
-                                                        <input type="checkbox"
-                                                               checked="@item.IsSelected"
-                                                               @onchange="(e) => OnItemSelectionChanged(e, item)" />
-                                                    </td>
+                                                <tr class="@(item.IsSelected ? "table-warning" : "")">
 
+                                                    <td style="vertical-align: middle;">
+                                                        <div class="d-flex justify-content-center align-items-center h-100">
+                                                            <input type="checkbox"
+                                                                    checked="@item.IsSelected"
+                                                                    @onchange="(e) => OnItemSelectionChanged(e, item)" />
+                                                        </div>
+                                                    </td>
                                                     <td>@item.CategoryName</td>
-                                                    <td>@item.ItemId</td>
+                                                    <td class="d-none">@item.ItemId</td>
                                                     <td>@item.ItemCode</td>
                                                     <td>@item.ItemName</td>
-                                                    <td>@item.RefPoSubId</td>
+                                                    <td class="d-none">@item.RefPoSubId</td>
+                                                    <td class="d-none">@item.RefPoId</td>
+                                                    <td>@item.RefPoNo</td>
+                                                    <td class="d-none">@item.RefPoDate</td>
                                                     <td>@item.POQty</td>
                                                     <td>@item.IndentBalQty</td>
 
@@ -160,6 +179,7 @@ else
                                                 </tr>
                                             }
                                         </tbody>
+
                                     </table>
                                 </div>
 
@@ -177,22 +197,26 @@ else
                         @if (mrapoSubItems?.Any() == true)
                         {
                             <div class="card shadow-sm">
+
                                 <div class="card-header bg-info-subtle text-dark">
                                     <span class="fw-bold">Item Details (BOM Analysis)</span>
                                 </div>
 
-                                <div class="table-responsive">
-                                    <table class="table table-bordered table-striped table-sm text-center mb-0">
+                                <div class="table-responsive" style="overflow-x:auto;">
+                                    <table class="table table-bordered table-sm align-middle text-center mb-0" style="table-layout: fixed; min-width: 1700px;">
                                         <thead class="custom-blue">
                                             <tr>
-                                                <th>Assy Item ID</th>
-                                                <th>Assy Code/Item Code</th>
-                                                <th>Ref PO Sub ID</th>
+                                                <th class="d-none">Assy Item ID</th>
+                                                <th>Assy/Item Code</th>
+                                                <th class="d-none">RefPoId</th>
+                                                <th>Ref PoNO</th>
+                                                <th>Ref PoDate</th>
+                                                <th class="d-none">Ref PO Sub ID</th>
                                                 <th>Assy Utility Qty</th>
                                                 <th>Required Qty</th>
                                                 <th>Stock Qty</th>
                                                 <th>Diff Qty</th>
-                                                <th>RM Item ID</th>
+                                                <th class="d-none">RM Item ID</th>
                                                 <th>RM Code</th>
                                                 <th>RM Utility Qty</th>
                                                 <th>RM Req Qty</th>
@@ -205,22 +229,31 @@ else
                                         <tbody class="custom-size">
                                             @foreach (var item in mrapoSubItems)
                                             {
+                                               @functions 
+                                               {
+                                                   string FormatQty(decimal? qty) => qty?.ToString("F3") ?? "";
+                                               }
+
                                                 <tr>
-                                                    <td>@item.AssyCompItemId</td>
+                                                    <td class="d-none">@item.AssyCompItemId</td>
                                                     <td>@item.AssyCompCode</td>
-                                                    <td>@item.RefPoSubId</td>
-                                                    <td>@item.AssyCompUtilityQty</td>
-                                                    <td>@item.AssyCompReqQty</td>
-                                                    <td>@item.AssyCompStokQty</td>
-                                                    <td>@item.AssyCompDiffQty</td>
-                                                    <td>@item.RMItemId</td>
+                                                    <td class="d-none">@item.RefPoId</td>
+                                                    <td>@item.RefPoNo</td>
+                                                    <td>@item.RefPoDate.ToString("dd/MM/yyyy")</td>
+                                                    <td class="d-none">@item.RefPoSubId</td>
+                                                    <td>@FormatQty(item.AssyCompUtilityQty)</td>
+                                                    <td>@FormatQty(item.AssyCompReqQty)</td>
+                                                    <td>@FormatQty(item.AssyCompStokQty)</td>
+                                                    <td>@FormatQty(item.AssyCompDiffQty)</td>
+                                                    <td class="d-none">@item.RMItemId</td>
                                                     <td>@item.RMItemCode</td>
-                                                    <td>@item.RMUtilityQty</td>
-                                                    <td>@item.RMReqQty</td>
-                                                    <td>@item.RMStockQty</td>
-                                                    <td>@item.RMDiffQty</td>
+                                                    <td>@FormatQty(item.RMUtilityQty)</td>
+                                                    <td>@FormatQty(item.RMReqQty)</td>
+                                                    <td>@FormatQty(item.RMStockQty)</td>
+                                                    <td>@FormatQty(item.RMDiffQty)</td>
                                                     <td>@item.Type</td>
                                                 </tr>
+
                                             }
                                         </tbody>
                                     </table>
@@ -228,6 +261,49 @@ else
                             </div>
                         }
                     </div>
+
+                    <!-- Actions -->
+                    <div class="d-flex flex-column flex-md-row flex-wrap gap-2 gap-md-3 justify-content-end align-items-start align-items-md-center mb-3">
+
+                        @if (mrapoSubItems?.Any() == true)
+                        {
+                            <!-- Radio Filters -->
+                            <div class="d-flex flex-wrap gap-2 align-items-center">
+                                <div class="form-check form-check-inline">
+                                    <input class="form-check-input" type="radio" name="itemFilter" id="radioPending" value="Pending"
+                                           @onchange="FilterChanged" checked="@(selectedFilter == "Pending")">
+                                    <label class="form-check-label @(selectedFilter == "Pending" ? "text-success fw-bold" : "")" for="radioPending">
+                                        Only Pending Items
+                                    </label>
+                                </div>
+
+                                <div class="form-check form-check-inline">
+                                    <input class="form-check-input" type="radio" name="itemFilter" id="radioDeficit" value="Deficit"
+                                           @onchange="FilterChanged" checked="@(selectedFilter == "Deficit")">
+                                    <label class="form-check-label @(selectedFilter == "Deficit" ? "text-danger fw-bold" : "")" for="radioDeficit">
+                                        Only Deficit Items
+                                    </label>
+                                </div>
+                            </div>
+
+                            <!-- Action Buttons -->
+                            <div class="d-flex flex-wrap gap-2">
+                                <button class="btn btn-primary" id="btnAutoIndent" @onclick="AutoIndentAsync">
+                                    <i class="bi bi-diagram-3"></i> Auto Indent
+                                </button>
+
+                                <button class="btn btn-success" id="btnPRPrint" @onclick="ExportBOMToExcel">
+                                    <i class="bi bi-printer"></i> PR Print
+                                </button>
+                            </div>
+                        }
+
+                        <!-- Back Button Always Visible -->
+                        <a href="/" class="btn btn-secondary mt-2 mt-md-0">
+                            <i class="bi bi-arrow-left-circle"></i> Back To Home
+                        </a>
+                    </div>
+
 
                 </div>
             </div>
@@ -245,6 +321,8 @@ else
     private List<int> selectedPOIds = new();
     private List<MRAPoItems> poItems = new();
     private List<MRAPoSubItemsVM> mrapoSubItems = new();
+
+    private string selectedFilter = "Deficit"; // Set a default value
 
     private bool selectAllItems = false;
     public List<string> TypeList { get; set; } = new() { "Manufacturing", "Purchase" };
@@ -279,6 +357,12 @@ else
         }
     }
 
+    private void FilterChanged(ChangeEventArgs e)
+    {
+        selectedFilter = e.Value.ToString();
+        StateHasChanged(); 
+    }
+
     private async Task<IEnumerable<CustomerVM>> SearchCustomers(string value, CancellationToken token)
     {
         if (string.IsNullOrWhiteSpace(value) || value.Length < 3)
@@ -300,40 +384,42 @@ else
     {
         try
         {
+            isProcessing = true;
             SelectedCustomer = customer;
             poItems.Clear();
 
             if (customer != null)
                 pendingPOs = await _mraService.GetPendingPOsAsync(customer.CustId);
+
+            isProcessing = false;
         }
         catch (Exception ex)
         {
             await _logs.LogDeveloperError(ex, "Error in OnCustomerChanged");
             await _js.ToastrError("Error while selecting customer");
+            isProcessing = false;
+
         }
     }
 
-    private async Task OnPONumberChanged(ChangeEventArgs e)
+   private async Task OnPOCheckedChanged(int poId)
     {
         try
         {
-            selectedPOIds.Clear();
+            isProcessing = true;
 
-            if (e.Value is string[] valuesArray)
+            if (selectedPOIds.Contains(poId))
             {
-                // ✅ For multiple select binding
-                selectedPOIds = valuesArray.Select(int.Parse).ToList();
+                // Uncheck
+                selectedPOIds.Remove(poId);
             }
-            else if (e.Value is IEnumerable<string> enumerableValues)
+            else
             {
-                selectedPOIds = enumerableValues.Select(int.Parse).ToList();
-            }
-            else if (e.Value is string singleValue && int.TryParse(singleValue, out int id))
-            {
-                // ✅ For single select fallback
-                selectedPOIds.Add(id);
+                // Check
+                selectedPOIds.Add(poId);
             }
 
+            // Load PO items only if something is selected
             if (selectedPOIds.Any())
             {
                 poItems = await _mraService.GetPOItemsAsync(selectedPOIds);
@@ -345,10 +431,16 @@ else
         }
         catch (Exception ex)
         {
-            await _logs.LogDeveloperError(ex, "Error in OnPONumberChanged");
+            await _logs.LogDeveloperError(ex, "Error in OnPOCheckedChanged");
             await _js.ToastrError("Failed to load PO Items");
         }
+        finally
+        {
+            isProcessing = false;
+            StateHasChanged();
+        }
     }
+
 
     private void ToggleSelectAll(ChangeEventArgs e)
     {
@@ -458,6 +550,9 @@ else
         subItems.Add(new MRAPoSubItemsVM
         {
             RefPoSubId = item.RefPoSubId,
+            RefPoId= item.RefPoId,
+            RefPoNo = item.RefPoNo,
+            RefPoDate = item.RefPoDate,
             AssyCompItemId = item.ItemId,
             AssyCompCode = item.ItemCode,
             AssyCompUtilityQty = 1,
@@ -499,6 +594,9 @@ else
                 subItems.Add(new MRAPoSubItemsVM
                 {
                     RefPoSubId = item.RefPoSubId,
+                    RefPoId= item.RefPoId,
+                    RefPoNo = item.RefPoNo,
+                    RefPoDate = item.RefPoDate,
                     AssyCompItemId = b.ItemID,
                     AssyCompCode = b.ItemCode,
                     AssyCompUtilityQty = b.UtilQty,
@@ -526,8 +624,11 @@ else
             subItems.Add(new MRAPoSubItemsVM
             {
                 RefPoSubId = parentItem.RefPoSubId,
-
+                RefPoId= parentItem.RefPoId,
+                RefPoNo = parentItem.RefPoNo,
+                RefPoDate = parentItem.RefPoDate,
                 // Parent BOM Component
+
                 AssyCompItemId = bomItem.ItemID,
                 AssyCompCode = bomItem.ItemCode,
                 AssyCompUtilityQty = bomItem.UtilQty,
@@ -571,6 +672,9 @@ else
             subItems.Add(new MRAPoSubItemsVM
             {
                 RefPoSubId = item.RefPoSubId,
+                RefPoId= item.RefPoId,
+                RefPoNo = item.RefPoNo,
+                RefPoDate = item.RefPoDate,
 
                 // Component (Parent)
                 AssyCompItemId = item.ItemId,
@@ -593,4 +697,46 @@ else
         }
     }
 
+    private async Task AutoIndentAsync()
+    {
+        try
+        {
+            var materialReq = await _mraService.AutoGenerateMaterialReqAsync(
+                selectedFilter,
+                SelectedCustomer,
+                poItems,
+                mrapoSubItems
+            );
+
+            await _js.ToastrSuccess($"Material Requisition {materialReq.MReqNo}/{materialReq.Suffix} generated successfully.");
+            _navigationManager.NavigateTo("/");
+        }
+        catch (Exception ex)
+        {
+            await _logs.LogDeveloperError(ex, "Error generating Material Requisition");
+            await _js.ToastrError("Error generating Material Requisition");
+        }
+    }
+
+    private async Task ExportBOMToExcel()
+    {
+        if (mrapoSubItems == null || !mrapoSubItems.Any())
+            return;
+
+    var headers = mrapoSubItems.First().GetType()
+                     .GetProperties()
+                     .Select(p => p.Name)
+                     .ToArray();
+
+        // Call your service
+        var fileBytes = await excelTemplateService.CreateTemplateAsync(
+            sheetName: "PRData",
+            headers: headers,
+            sampleData: mrapoSubItems
+        );
+
+        // Convert to Base64 and trigger download via JS
+        var base64 = Convert.ToBase64String(fileBytes);
+        await _js.InvokeVoidAsync("downloadExcelFile", base64, "PRData.xlsx");
+    }
 }

@@ -16,6 +16,10 @@ namespace IQSMART.Shared.ViewModels.PlanningViewModel.MaterialReqAnalysisVM
         public string? ItemName { get; set; }
 
         public int RefPoSubId { get; set; }
+        public int RefPoId { get; set; }
+        public string RefPoNo { get; set; }
+        public DateTime RefPoDate { get; set; }
+
         public decimal? POQty { get; set; }
         public decimal? IndentBalQty { get; set; }
         public decimal? RequiredQty { get; set; }

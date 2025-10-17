@@ -9,5 +9,6 @@ namespace IQSMART.Shared.Repository.IRepository.IOutSourcingRepository.IMaterial
 {
     public interface IMaterialReqRepository :IRepository<MaterialReq>
     {
+        Task<string> GetLastMReqNoAsync(string suffix);
     }
 }

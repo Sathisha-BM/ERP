@@ -22,7 +22,7 @@ namespace IQSMART.Shared.Data.OutSourcing
 
         [Required]
         [StringLength(10)]
-        public string MreqNo { get; set; }
+        public string MReqNo { get; set; }
 
         [Required]
         [StringLength(10)]

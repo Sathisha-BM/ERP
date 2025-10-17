@@ -940,8 +940,7 @@ else
                                                                 <input type="checkbox"
                                                                        id="isDefaultRM"
                                                                        class="form-check-input"
-                                                                       @bind="compMaster.IsDefaultRM"
-                                                                       disabled="@isDefaultRmAssigned" />
+                                                                       @bind="compMaster.IsDefaultRM"/>
                                                                 <label class="form-check-label ms-2" for="isDefaultRM">Is Default RM</label>
                                                             </div>
                                                         </div>
@@ -1821,7 +1820,6 @@ else
     private decimal ProcessCost => ProcessFlowCharts.Sum(p => p.Rate); 
 
     private bool isNewProcess = false;
-    private bool isDefaultRmAssigned { get; set; } = false;
 
     private List<PageHeader.BreadcrumbItem> itemBreadcrumbs = new()
     {
@@ -1964,8 +1962,6 @@ else
 
     private async Task LoadAllMoreDetailsData()
     {
-        isDefaultRmAssigned = await _unitOfWork.CompMasters
-                .AnyAsync(c => c.ItemId == ItemId && c.IsDefaultRM);
 
         await LoadGroupingAndSub(); 
         await LoadVendors();
@@ -2595,7 +2591,7 @@ else
             else
             {
                 await OnClose.InvokeAsync();
-                
+
             }
 
         }
@@ -3038,7 +3034,7 @@ else
         _ = _logger.LogDeveloperInfo(
             $"Duplicate check result: {isDuplicate}",
             "ItemSub Check"
-            
+
         );
 
         return isDuplicate;
@@ -3056,7 +3052,7 @@ else
         _ = _logger.LogDeveloperInfo(
             $"Entity name resolved: {name}",
             "ItemSub GetEntityName"
-            
+
         );
 
         return name;
@@ -3349,13 +3345,13 @@ else
 
                 var username = await _userService.GetUsernameAsync();
 
-            await _logger.LogUserAction(
-                username,
-                _userService.MachineName,
-                _userService.IpAddress,
-                "Process Flow Chart",
-                "Delete",
-                $"Id: {processFlow.Id}, ProcId: {processFlow.ProcId}");
+                await _logger.LogUserAction(
+                    username,
+                    _userService.MachineName,
+                    _userService.IpAddress,
+                    "Process Flow Chart",
+                    "Delete",
+                    $"Id: {processFlow.Id}, ProcId: {processFlow.ProcId}");
 
             }
 
@@ -3437,20 +3433,17 @@ else
         {
             bool isNewCompMaster = compMaster.CompId == 0;
 
-
-
-            if(isDefaultRmAssigned && isNewCompMaster)
+            if(compMaster.IsDefaultRM)
             {
-                var existingDefault = await _unitOfWork.CompMasters
-                    .FirstOrDefaultAsync(c => c.ItemId == Items.ItemId && c.IsDefaultRM);
+                var existingDefault = await _unitOfWork.CompMasters.GetQueryable()
+                    .Where(c => c.ItemId == Items.ItemId && c.IsDefaultRM).FirstOrDefaultAsync();
                 if (existingDefault != null)
                 {
                     existingDefault.IsDefaultRM = false;
                     await _unitOfWork.CompMasters.UpdateAsync(existingDefault);
+                    await _unitOfWork.SaveAsync();
                 }
-            })
-
-
+            }
 
             if (isNewCompMaster)
             {
@@ -3881,9 +3874,6 @@ else
             selectedUnit = "mm";
             ProcessFlowCharts = new List<ProcessFlowChart>();
 
-            isDefaultRmAssigned = await _unitOfWork.CompMasters
-                .AnyAsync(c => c.ItemId == ItemId && c.IsDefaultRM);
-
             currentIndex = compMasterList.Count;
             isNewProcess = true;
         }
@@ -3955,8 +3945,6 @@ else
                 await LoadProcessFlowChart();
             }
 
-            isDefaultRmAssigned = await _unitOfWork.CompMasters
-                .AnyAsync(c => c.ItemId == ItemId && c.IsDefaultRM);
         }
         catch (Exception ex)
         {
@@ -3978,9 +3966,6 @@ else
                 compMaster = compMasterList[currentIndex];
                 await LoadRawMaterialAndUnit();
                 await LoadProcessFlowChart();
-
-                isDefaultRmAssigned = await _unitOfWork.CompMasters
-                    .AnyAsync(c => c.ItemId == ItemId && c.IsDefaultRM);
             }
         }
         catch (Exception ex)

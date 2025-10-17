@@ -520,7 +520,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.PurchO
                                     select new
                                     {
                                         es.MreqSubId,
-                                        e.MreqNo,
+                                        e.MReqNo,
                                         e.MreqDate,
                                         es.ItemId,
                                         es.Item.ItemCode,
@@ -540,7 +540,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.PurchO
                 {
                     ["Selected"] = false,
                     ["MatReqSubId"] = r.MreqSubId,
-                    ["MreqNo"] = r.MreqNo,
+                    ["MreqNo"] = r.MReqNo,
                     ["MreqDate"] = r.MreqDate,
                     ["ItemId"] = r.ItemId,
                     ["ItemCode"] = r.ItemCode ?? string.Empty,
