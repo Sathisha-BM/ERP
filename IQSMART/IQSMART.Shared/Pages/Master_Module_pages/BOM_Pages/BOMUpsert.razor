@@ -12,6 +12,7 @@
 @inject NavigationManager _navigationManager
 @inject IJSRuntime _js
 @inject IAssemblyDefService _assyDefService
+@inject IExcelTemplateService excelTemplateService
 
 <BsModal OnModalConfirmation="@HandleModalConfirmation"
          ButtonBootstrapStyle="@btnColor"
@@ -271,6 +272,17 @@ else
                                                     <i class="bi bi-floppy2-fill me-1"></i> @(IsAssyExistsinAssydef ? "Update" : "Create")
                                                 </button>
                                             </div>
+
+                                            @if (IsAssyExistsinAssydef)
+                                            {
+                                                <div class="col-6 col-md-3 mt-3">
+                                                    <button type="button" class="btn btn-outline-secondary w-100"
+                                                            @onclick="OnPrintBOMModifyTrack">
+                                                        <i class="bi bi-printer-fill me-1"></i> Print BOM Modify Track
+                                                    </button>
+                                                </div>
+                                            }
+                                               
                                         }
                                         <div class="col-6 col-md-3 mt-3">
                                             <a href="/bomList" class="btn btn-secondary w-100">
@@ -683,7 +695,7 @@ else
 
             if (!bomRows.Any())
                 bomRows.Add(item);
-            
+
             await ResetSlno();
             StateHasChanged();
 
@@ -1203,51 +1215,42 @@ else
                 return;
             }
 
-            var deletedItemCode = rowToView.PartItemCode;
-
-            // Proceed if row is Assembly or Sub-Assembly
-            if (rowToView.ItemId.HasValue)
-            {
-                var subAssembly = await _assyDefService.GetAssemblyDefByAssemblyIdAsync(rowToView.ItemId.Value);
-
-                if (subAssembly != null && subAssembly.Any())
-                {
-                    var mainAssembly = subAssembly.FirstOrDefault();
-
-                    if (mainAssembly != null)
-                    {
-                        assemblyDef.AssmblyID = mainAssembly.AssmblyID;
-                        assemblyDef.AssemblyItemCode = mainAssembly.AssemblyItemCode;
-                        assemblyDef.AssemblyItemName = mainAssembly.AssemblyItemName;
-                        assemblyDef.SelectedAssyItemVMs = await _assyDefService.GetItemByItemIdAsync(mainAssembly.AssmblyID);
-
-                        bomRows = subAssembly;
-                    }
-                }
-                else
-                {
-                    await _js.ToastrWarning("No Sub-Assembly found for the selected item.");
-                    return;
-                }
-            }
-            else
+            if (!rowToView.ItemId.HasValue)
             {
                 await _js.ToastrWarning("Item Code is missing for the selected row.");
                 return;
             }
-            await _js.ToastrSuccess($"{deletedItemCode} deleted successfully.");
+
+            var subAssembly = await _assyDefService.GetAssemblyDefByAssemblyIdAsync(rowToView.ItemId.Value);
+
+            if (subAssembly != null && subAssembly.Any())
+            {
+                var mainAssembly = subAssembly.First(); // take the first assembly as main
+
+                assemblyDef.AssmblyID = mainAssembly.AssmblyID;
+                assemblyDef.AssemblyItemCode = mainAssembly.AssemblyItemCode;
+                assemblyDef.AssemblyItemName = mainAssembly.AssemblyItemName;
+
+                assemblyDef.SelectedAssyItemVMs = await _assyDefService.GetItemByItemIdAsync(mainAssembly.AssmblyID);
+                bomRows = subAssembly;
+            }
+            else
+            {
+                var item = await _assyDefService.GetItemByItemIdAsync(rowToView.ItemId);
+                await OnAssemblyChanged(item);
+            }
         }
-        catch (Exception ex)
-        {
-            await _logs.LogDeveloperError(ex, $"Error confirming View for Assembly /Sub-Assembly Item: {rowToDelete.PartItemCode}");
-            await _js.ToastrError("An error occurred during rowDoubleClick. Please try again.");
-        }
-        finally
-        {
-            rowToDelete = null;
-            StateHasChanged();
-        }
+    catch (Exception ex)
+    {
+        await _logs.LogDeveloperError(ex, $"Error confirming View for Assembly/Sub-Assembly Item: {assemblyDef?.AssemblyItemCode}");
+        await _js.ToastrError("An error occurred during rowDoubleClick. Please try again.");
     }
+    finally
+    {
+        rowToView = null;
+        StateHasChanged();
+    }
+}
 
     #endregion 
 
@@ -1270,6 +1273,61 @@ else
 
     #endregion 
 
+    #region Print BOM Modified Report
 
+    private async Task OnPrintBOMModifyTrack()
+    {
+        try
+        {
+            isProcessing = true;
+
+            if (assemblyDef.AssmblyID == null || assemblyDef.AssmblyID <= 0)
+            {
+                await _js.ToastrError("Please select a valid Assembly before printing the BOM Modify Track report.");
+                return;
+            }
+
+            var headers = new[]
+            {
+                "RecNo",
+                "ItemCode",
+                "ItemName",
+                "MeasureUnit",
+                "UtilityQty",
+                "Cancel",
+                "ProcessName",
+                "Remark",
+                "CreatedBy",
+                "CreatedDate"
+            };
+
+            var data = await _assyDefService.GetAssemblyModifyTrackByAssyId(assemblyDef.AssmblyID.Value);
+
+            // Call your service
+            var fileBytes = await excelTemplateService.CreateTemplateAsync(
+                sheetName: "BOM Modify Track",
+                headers: headers,
+                sampleData: data
+            );
+
+            // Convert to Base64 and trigger download via JS
+            var base64 = Convert.ToBase64String(fileBytes);
+            await _js.InvokeVoidAsync("downloadExcelFile", base64, "BOMModifyTrack.xlsx");
+
+
+            await _js.ToastrSuccess("BOM Modify Track printed successfully.");
+        }
+        catch (Exception ex)
+        {
+            await _logs.LogDeveloperError(ex, "OnPrintBOMModifyTrack failed.");
+            await _js.ToastrError("Failed to print BOM Modify Track.");
+        }
+        finally
+        {
+            isProcessing = false;
+        }
+    }
+
+    #endregion 
 }
 

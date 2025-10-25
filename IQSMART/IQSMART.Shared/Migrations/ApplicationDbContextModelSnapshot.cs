@@ -4875,6 +4875,8 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasKey("AssyModifyId");
 
+                    b.HasIndex("AssyId");
+
                     b.HasIndex("ItemId");
 
                     b.HasIndex("ProcessId");
@@ -7941,6 +7943,11 @@ namespace IQSMART.Shared.Migrations
 
             modelBuilder.Entity("IQSMART.Shared.Data.Master.Inventory_module.AssemblyModify", b =>
                 {
+                    b.HasOne("IQSMART.Shared.Data.Master.Inventory.Item", "Assy")
+                        .WithMany()
+                        .HasForeignKey("AssyId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("IQSMART.Shared.Data.Master.Inventory.Item", "Item")
                         .WithMany()
                         .HasForeignKey("ItemId")
@@ -7950,6 +7957,8 @@ namespace IQSMART.Shared.Migrations
                         .WithMany()
                         .HasForeignKey("ProcessId")
                         .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("Assy");
 
                     b.Navigation("Item");
 

@@ -41,7 +41,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IMasterS
         Task DeleteAssemblyRelatedDataAsync(int assyId, List<AssmblyDef> allAssemblyRows);
         Task DeleteAssemblyModifyTrackRelatedDataAsync(List<AssemblyModify> assyModifyTrack);
         Task<bool> HasAnyBOMTransactionMadeAsync(int AssyId);
-
+        Task<List<AssemblyModifyTrackVM>> GetAssemblyModifyTrackByAssyId(int assyId);
         // 🔹 Logging (optional - only if you need to call manually)
         // Task LogChangesAsync(StringBuilder changes, string action);
 

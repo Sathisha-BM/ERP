@@ -598,5 +598,46 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.MasterService.InventorySe
             }
         }
 
+        public async Task<List<AssemblyModifyTrackVM>> GetAssemblyModifyTrackByAssyId(int assyId)
+        {
+            try
+            {
+                var result = await _unitOfWork.AssemblyModifies.GetQueryable()
+                    .Where(am => am.AssyId == assyId) // filter by AssyId early
+                    .Join(_unitOfWork.ItemRepositories.GetQueryable(),
+                          am => am.ItemId,
+                          i => i.ItemId,
+                          (am, i) => new { am, i })
+                    .GroupJoin(_unitOfWork.Processes.GetQueryable(),
+                               temp => temp.am.ProcessId,
+                               p => p.ProcessId,
+                               (temp, proc) => new { temp.am, temp.i, proc })
+                    .SelectMany(x => x.proc.DefaultIfEmpty(),
+                                (x, p) => new AssemblyModifyTrackVM
+                                {
+                                    RecNo = x.am.RecNo,
+                                    ItemCode = x.i.ItemCode,
+                                    ItemName = x.i.ItemName,
+                                    MeasureUnit = x.i.MeasureUnit,
+                                    UtilityQty = x.am.UtilityQty,
+                                    Cancel = x.am.Cancel ? "Cancelled" : "Active",
+                                    ProcessName = p != null ? p.ProcessName : string.Empty,
+                                    Remark = x.am.Remark,
+                                    CreatedBy = x.am.CreatedBy,
+                                    CreatedDate = x.am.CreatedDate
+                                })
+                    .OrderBy(vm => vm.RecNo)
+                    .ToListAsync();
+
+                return result;
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, $"GetAssemblyModifyTrackByAssyId failed for AssyId {assyId}");
+                throw;
+            }
+        }
+
+
     }
 }

@@ -21,6 +21,9 @@ namespace IQSMART.Shared.Data.Master.Inventory_module
         public int RecNo { get; set; }
 
         public int? AssyId { get; set; }
+
+        [ForeignKey(nameof(AssyId))]
+        public virtual Item? Assy { get; set; }
         public int? ItemId { get; set; }
 
         [ForeignKey(nameof(ItemId))]
