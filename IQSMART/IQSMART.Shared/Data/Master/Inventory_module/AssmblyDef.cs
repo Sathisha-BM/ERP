@@ -1,4 +1,5 @@
-﻿using IQSMART.Shared.Data.Master.Inventory;
+﻿using IQSMART.Shared.Data.Master.Accounts_Module;
+using IQSMART.Shared.Data.Master.Inventory;
 using Microsoft.EntityFrameworkCore;
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
@@ -11,10 +12,10 @@ namespace IQSMART.Shared.Data.Master.Inventory_module
         [Key]
         public int Id { get; set; }
 
-        [Required(ErrorMessage = "Assembly Name is required")]
+        [Required]
         public int AssmblyID { get; set; }
 
-        [Required(ErrorMessage = "Item-Code/Part No. is required")]
+        [Required]
         public int ItemId { get; set; }
 
         [ForeignKey(nameof(AssmblyID))]
@@ -23,62 +24,45 @@ namespace IQSMART.Shared.Data.Master.Inventory_module
         [ForeignKey(nameof(ItemId))]
         public Item? PartItem { get; set; }
 
-        [Required(ErrorMessage = "Utility Qty. is required")]
         [Precision(18, 3)]
-        [Range(0, 999999999999.999, ErrorMessage = "Utility Qty. must be non-negative")]
         public decimal UtilQty { get; set; }
 
+        [Required]
         public int SlNo { get; set; }
 
-        public int CostCentreID { get; set; }
+        public int? CostId { get; set; }
+
+        [ForeignKey(nameof(CostId))]
+        public CostCenter? CostCenter { get; set; }
+
 
         [Precision(18, 3)]
-        [Range(0, 999999999999.999, ErrorMessage = "Bal Qty. must be non-negative")]
         public decimal BalQty { get; set; }
 
         public bool Cancel { get; set; }
 
+        public bool IsComponent { get; set; } = false;
         public int? ProcessId { get; set; }
 
         [ForeignKey(nameof(ProcessId))]
         public Process? Process { get; set; }
 
-        [Precision(18, 3)]
-        [Range(0, 999999999999.999, ErrorMessage = "Required Qty. must be non-negative")]
-        public decimal ReqQty { get; set; }
+        public decimal StockConvertedQty { get; set; }
+        public decimal PRConvertedQty { get; set; }
 
-        public bool Stock { get; set; }
-        public bool PR { get; set; }
-        public bool SubConPR { get; set; }
-        public bool Completed { get; set; }
 
         public string? Remarks { get; set; }
+        public bool Completed { get; set; }
 
         [StringLength(50)]
         public string? CreatedBy { get; set; }
 
-        public DateTime? CreatedDate { get; set; }
+        public DateTime CreatedDate { get; set; } = DateTime.Now;
 
         [StringLength(50)]
         public string? ModifiedBy { get; set; }
 
         public DateTime? ModifiedDate { get; set; }
-
-        /// <summary>
-        /// Returns the display-friendly name of the Assembly (ItemCode of the AssemblyItem).
-        /// </summary>
-        [NotMapped]
-        public string AssemblyNameDisply =>
-        AssemblyItem?.ItemCode ?? "N/A";
-
-        [NotMapped]
-        public string ItemCodeDisply =>
-            PartItem?.ItemCode ?? "N/A";
-
-        [NotMapped]
-        public bool IsEditable { get; set; } = false;
-
-
     }
 
 }

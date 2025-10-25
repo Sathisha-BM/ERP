@@ -34,7 +34,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IInvento
         Task<Dictionary<string, int>> GetItemIdsByItemCodesAsync(List<string> itemCodes);
         Task GetOrCreateHSNAsync(string hsnCode);
         Task<Companydetails?> GetCompanyDetailsAsync();
-
+        Task<List<ItemVM>> GetAllSubAssembliesByAssyIdAsync(int assyId);
 
 
 

@@ -29,6 +29,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IInvento
         Task<(int StoreId, string StoreName)> GetMappedStoreForFormAsync(string formName);
         Task<List<ItemVM>> GetAllAssembliesAsync();
         Task<List<ItemVM>> GetAllSubAssembliesAsync();
+        Task<List<ItemVM>> GetAllSubAssembliesByAssyIdAsync(int assyId);
         Task<List<CostCenterVM>> GetAllCostCenterDetails();
         Task<int> GetScreenCodeByScreenNameAsync(string screenName);
         Task<Dictionary<int, decimal>> GetStockForItemsAsync(IEnumerable<int> itemIds, int storeId);

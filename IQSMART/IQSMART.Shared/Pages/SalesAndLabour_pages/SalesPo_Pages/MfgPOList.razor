@@ -670,6 +670,7 @@ else
             {
                 await _js.ToastrSuccess("PO deleted successfully.");
                 await LoadAllPODetailsAsync();
+
                 await InvokeAsync(StateHasChanged);
             }
             else

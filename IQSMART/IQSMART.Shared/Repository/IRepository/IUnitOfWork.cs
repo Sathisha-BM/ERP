@@ -66,6 +66,7 @@ namespace IQSMART.Shared.Repository.IRepository
         IGroupingRepository Groupings { get; }
         IGroupingSubRepository GroupingSubs { get; }
         IAssemblyRepository AssmblyDefs { get; }
+        IAssemblyModifyRepository AssemblyModifies { get; }
         ICompMasterRepository CompMasters { get; }
         IItemSubRepository ItemSubs { get; }
         IProcessFlowChartRepository ProcessFlowCharts { get; }

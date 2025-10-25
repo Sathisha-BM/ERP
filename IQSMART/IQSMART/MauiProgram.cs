@@ -259,6 +259,8 @@ namespace IQSMART
             builder.Services.AddScoped<IItemService, ItemService>();
             builder.Services.AddScoped<ICostCenterService, CostCenterService>();
 
+            builder.Services.AddScoped<IAssemblyDefService, AssemblyDefService>();
+
             builder.Services.AddScoped<ICommonService, CommonService>();
             builder.Services.AddScoped<ICalculationService, CalculationService>();
             builder.Services.AddScoped<ILeaveApplicationService, LeaveApplicationService>();

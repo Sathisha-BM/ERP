@@ -1,6 +1,7 @@
 ﻿using DocumentFormat.OpenXml.Bibliography;
 using IQSMART.Shared.Data.Master.Accounts_Module;
 using IQSMART.Shared.Data.Master.Inventory;
+using IQSMART.Shared.Data.Master.Inventory_module;
 using IQSMART.Shared.Data.SalesAndLabour.SalesDC;
 using Microsoft.EntityFrameworkCore;
 using System;
@@ -17,6 +18,13 @@ namespace IQSMART.Shared.Data.Inventory_Stock_.StoreTransferNote
     {
         [Key]
         public int SCNGenSubId { get; set; }
+
+        public bool IsFromBOM { get; set; } = false;
+
+        public int? RefBomId { get; set; }
+
+        [ForeignKey(nameof(RefBomId))]
+        public AssmblyDef? AssemblyDef { get; set; }
 
         [Required]
         public int SCNGenId { get; set; }

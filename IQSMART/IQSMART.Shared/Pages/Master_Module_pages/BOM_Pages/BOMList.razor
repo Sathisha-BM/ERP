@@ -5,7 +5,7 @@
 
 @inject CurrentUserService CurrentUserService
 @inject ILoggingService LoggingService
-@inject IUnitOfWork _unitOfWork
+@inject IAssemblyDefService _assemblyDefService
 @inject IJSRuntime _js
 @inject NavigationManager _navigation
 
@@ -82,15 +82,16 @@ else
                         }
                    </div>
 
-                @if (assmblyDefs.Any())
+                @if (AssemblyDefVMs.Any())
                 {
                     <div class="table-responsive">
                         <QuickGrid class="table table-striped table-bordered align-middle text-wrap"
-                                   Items="assmblyDefs.AsQueryable()"
+                                   Items="AssemblyDefVMs.AsQueryable()"
                                    ItemKey="@(c => c.AssmblyID)"
                                    Pagination="paginationState">
 
-                            <PropertyColumn Title="Assembly Name" Property="@(c => c.AssemblyNameDisply)" Sortable="true" />
+                            <PropertyColumn Title="Assembly Code" Property="@(c => c.AssemblyItemCode)" Sortable="true" /> 
+                            <PropertyColumn Title="Assembly Name" Property="@(c => c.AssemblyItemName)" Sortable="true" /> 
                             <PropertyColumn Title="Created By" Property="@(c => c.CreatedBy)" Sortable="true" />
                             <PropertyColumn Title="Created Date" Property="@(c => c.CreatedDate)" Format="dd/MM/yyyy hh:mm tt" Sortable="true" />
                             <PropertyColumn Title="Modified By" Property="@(c => c.ModifiedBy)" Sortable="true" />
@@ -106,7 +107,7 @@ else
                                     }
                                     @if (CanDelete)
                                     {
-                                        <button class="btn btn-sm btn-outline-danger" @onclick="() => HandleDelete(c.AssmblyID)">
+                                        <button class="btn btn-sm btn-outline-danger" @onclick="() => HandleDelete(c.AssmblyID.Value)">
                                             <i class="bi bi-trash3"></i>
                                         </button>
                                     }
@@ -133,8 +134,9 @@ else
 
     private bool isProcessing = true;
     private int DeleteAssmblyID = 0;
-    private AssmblyDef? AssemblyToDelete;
-    private IEnumerable<AssmblyDef> assmblyDefs = new List<AssmblyDef>();
+    private AssemblyDefVM? AssemblyToDelete;
+    private IEnumerable<AssemblyDefVM> AssemblyDefVMs = new List<AssemblyDefVM>();
+
     private string AssyNameFilter = string.Empty;
     private PaginationState paginationState = new() { ItemsPerPage = 10 };
     private Timer? debounceTimer;
@@ -173,18 +175,17 @@ else
     {
         try
         {
-            var all = await _unitOfWork.AssmblyDefs.GetAllAsync();
+            var all = await _assemblyDefService.GetAllAssembliesAsync();
 
             if (!string.IsNullOrWhiteSpace(AssyNameFilter))
             {
                 var keyword = AssyNameFilter.Trim().ToLower();
                 all = all.Where(c =>
-                    !string.IsNullOrWhiteSpace(c.AssemblyNameDisply) &&
-                    c.AssemblyNameDisply.ToLower().Contains(keyword)).ToList();
+                    !string.IsNullOrWhiteSpace(c.AssemblyItemCode) &&
+                    c.AssemblyItemName.ToLower().Contains(keyword)).ToList();
             }
 
-            // Group to ensure only one row per AssmblyID
-            assmblyDefs = all
+            AssemblyDefVMs = all
                 .GroupBy(x => x.AssmblyID)
                 .Select(g => g.First())
                 .ToList();
@@ -211,6 +212,7 @@ else
         }, null, 300, Timeout.Infinite);
     }
 
+
     private async Task OnPageSizeChanged(ChangeEventArgs e)
     {
         if (int.TryParse(e.Value?.ToString(), out var size))
@@ -220,18 +222,22 @@ else
         }
     }
 
+
     private async Task HandleDelete(int assyId)
     {
         try
         {
+
+            bool hasBOMTrans = await _assemblyDefService.HasAnyBOMTransactionMadeAsync(assyId);
+            if (hasBOMTrans)
+            {
+                await _js.ToastrWarning("Cannot delete this BOM as a Manufacturing Purchase Order transaction exists.");
+                return;
+            }
+
             DeleteAssmblyID = assyId;
 
-            var allAssemblyRows = await _unitOfWork.AssmblyDefs
-                .GetAllAsync(x => x.AssmblyID == assyId);
-
-            AssemblyToDelete = allAssemblyRows.FirstOrDefault(); // for display
-
-            if (AssemblyToDelete != null)
+            if (DeleteAssmblyID > 0)
             {
                 await _js.InvokeVoidAsync("ShowConfirmationModal");
             }
@@ -257,28 +263,17 @@ else
             {
                 isProcessing = true;
 
-                var allAssemblyRows = await _unitOfWork.AssmblyDefs
-                    .GetAllAsync(x => x.AssmblyID == DeleteAssmblyID);
+                var allAssemblyRows = await _assemblyDefService.GetAllAsyItemsByAssyId(DeleteAssmblyID);
 
-                if (allAssemblyRows.Any())
+                var assyModifyTrack = await _assemblyDefService.GetAllAssyModifyTrakByAssyId(DeleteAssmblyID);
+
+                if (allAssemblyRows.Any() || assyModifyTrack.Any())
                 {
-                    foreach (var row in allAssemblyRows)
-                    {
-                        await _unitOfWork.AssmblyDefs.DeleteAsync(row.Id); // use primary key Id
-                    }
 
-                    await _unitOfWork.SaveAsync();
-
-                    await LoggingService.LogUserAction(
-                        await CurrentUserService.GetUsernameAsync(),
-                        CurrentUserService.MachineName,
-                        CurrentUserService.IpAddress,
-                        "BOM List",
-                        $"Deleted assembly: {AssemblyToDelete?.AssemblyNameDisply}",
-                        $"AssemblyID: {DeleteAssmblyID}"
-                    );
-
+                    await _assemblyDefService.DeleteAssemblyModifyTrackRelatedDataAsync(assyModifyTrack);
+                    await _assemblyDefService.DeleteAssemblyRelatedDataAsync(DeleteAssmblyID,allAssemblyRows);
                     await _js.ToastrSuccess("Assembly deleted successfully.");
+
                 }
                 else
                 {

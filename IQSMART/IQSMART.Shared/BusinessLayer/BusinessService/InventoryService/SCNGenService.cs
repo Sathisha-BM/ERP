@@ -85,6 +85,8 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.InventoryService
         // 🔹 Assembly/ Sub assembly Related
         public async Task<List<ItemVM>> GetAllAssembliesAsync()
             => await _commonService.GetAllAssembliesAsync();
+        public async Task<List<ItemVM>> GetAllSubAssembliesByAssyIdAsync(int assyId)
+            => await _commonService.GetAllSubAssembliesByAssyIdAsync(assyId);
 
         public async Task<List<ItemVM>> GetAllSubAssembliesAsync()
             => await _commonService.GetAllSubAssembliesAsync();
@@ -178,7 +180,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.InventoryService
                         itemIds.Contains(s.ItemId) &&
                         s.StoreId == storeId &&
                         s.ScreenCode == screenCode &&
-                        refSubItemIds.Contains(s.SubItemRefID) &&
+                        refSubItemIds.Contains(s.SubItemRefID) &&   
                         s.AddQty != s.BalQty) 
                     .AnyAsync();
 
@@ -196,76 +198,44 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.InventoryService
         {
             try
             {
-                var existingSCN = await _unitOfWork.SCNGens.GetQueryable()
-                    .Where(q => q.SCNGenId == scnGenId)
-                    .Select(q => new SCNGenVM
-                    {
-                        SCNGenId = q.SCNGenId,
-                        SCNGenNo = q.SCNGenNo,
-                        Suffix = q.Suffix,
-                        SCNGenDate = q.SCNGenDate,
-                        StoreId = q.StoreId,
-                        IsWithBom = q.IsWithBom,
-                        StoreName = q.Store != null ? q.Store.StoreName : null,
-                        AssyId = q.AssyId,
-                        AssyItemCode = q.AssyItem != null ? q.AssyItem.ItemCode : null,
-                        AssyItemName = q.AssyItem != null ? q.AssyItem.ItemName : null,
-                        SubAssyId = q.SubAssyId,
-                        SubAssyItemCode = q.SubAssyItem != null ? q.SubAssyItem.ItemCode : null,
-                        SubAssyItemName = q.SubAssyItem != null ? q.SubAssyItem.ItemName : null,
-                        ReqQty = q.ReqQty,
-                        MainRemark = q.MainRemark,
-                        CreatedBy = q.CreatedBy,
-                        CreatedDate = q.CreatedDate,
-                        ModifiedBy = q.ModifiedBy,
-                        ModifiedDate = q.ModifiedDate,
-                        SCNGenSubVMs = q.SCNGenSubs.Select(s => new SCNGenSubVM
-                        {
-                            SCNGenSubId = s.SCNGenSubId,
-                            SCNGenId = s.SCNGenId,
-                            SlNo = s.SlNo,
-                            ItemId = s.ItemId,
-                            ItemCode = s.Item != null ? s.Item.ItemCode : null,
-                            ItemName = s.Item != null ? s.Item.ItemName : null,
-                            UOM = s.Item != null ? s.Item.MeasureUnit : null,
-                            Qty = s.Qty,
-                            UnitPrice = s.UnitPrice,
-                            StockQty = 0m,
-                            Remark = s.Remark,
-                            BatchNo = s.BatchNo,
-                            Make = s.Make,
-                            RackNo = s.RackNo,
-                            CostId = s.CostId,
-                            ProjectNo = s.CostCenter != null ? s.CostCenter.ProjectNo : null,
-                            IsEditable = false
-                        }).ToList()
-                    })
-                    .FirstOrDefaultAsync();
+                var entity = await _unitOfWork.SCNGens.GetQueryable()
+                    .Include(q => q.SCNGenSubs)
+                    .Include(q => q.SCNGenSubs).ThenInclude(s => s.Item)
+                    .Include(q => q.Store)
+                    .Include(q => q.AssyItem)
+                    .Include(q => q.SubAssyItem)
+                    .Include(q => q.SubAssyItem2)
+                    .Include(q => q.SubAssyItem3)
+                    .Include(q => q.SCNGenSubs).ThenInclude(s => s.CostCenter)
+                    .FirstOrDefaultAsync(q => q.SCNGenId == scnGenId);
 
-                if (existingSCN == null)
+                if (entity == null)
                     return null;
 
-                var itemIds = existingSCN.SCNGenSubVMs
+                // Map entity → ViewModel
+                var scnVM = _mapper.Map<SCNGenVM>(entity);
+
+                // Fetch stock quantities for all BOM item IDs
+                var itemIds = scnVM.SCNGenSubVMs
                     .Where(s => s.ItemId.HasValue)
                     .Select(s => s.ItemId!.Value)
                     .Distinct()
                     .ToList();
 
-                if (itemIds.Count == 0)
-                    return existingSCN;
-
-                var stockDict = await _stockManagerService.GetStockForItemsAsync(itemIds, existingSCN.StoreId.GetValueOrDefault());
-
-                foreach (var sub in existingSCN.SCNGenSubVMs)
+                if (itemIds.Count > 0 && scnVM.StoreId.HasValue)
                 {
-                    if (sub.ItemId.HasValue && stockDict.TryGetValue(sub.ItemId.Value, out var qty))
-                        sub.StockQty = qty;
-                    else
-                        sub.StockQty = 0m;
+                    var stockDict = await _stockManagerService.GetStockForItemsAsync(itemIds, scnVM.StoreId.Value);
+
+                    foreach (var sub in scnVM.SCNGenSubVMs)
+                    {
+                        if (sub.ItemId.HasValue && stockDict.TryGetValue(sub.ItemId.Value, out var qty))
+                            sub.StockQty = qty;
+                        else
+                            sub.StockQty = 0m;
+                    }
                 }
 
-                return existingSCN;
-
+                return scnVM;
             }
             catch (Exception ex)
             {
@@ -273,6 +243,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.InventoryService
                 return null;
             }
         }
+
 
         public async Task<string> GetSCNGenNumberAsync(string suffix)
         {
@@ -489,8 +460,6 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.InventoryService
             var currentUser = await _currentUserService.GetUsernameAsync();
             var changes = new StringBuilder();
 
-            using var transaction = await _unitOfWork.BeginTransactionAsync();
-
             try
             {
                 SCNGen entity;
@@ -539,7 +508,6 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.InventoryService
                 }
 
                 await _unitOfWork.SaveAsync();
-                await transaction.CommitAsync();
 
                 await LogChangesAsync(changes, scnGenVM.SCNGenId == 0 ? "SCN Gen Created" : "SCN Gen Updated");
 
@@ -552,7 +520,6 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.InventoryService
             }
             catch (Exception ex)
             {
-                await transaction.RollbackAsync();
                 await _logs.LogDeveloperError(ex, $"Failed to upsert SCN Gen: {scnGenVM.SCNGenNo}");
                 throw new InvalidOperationException("Failed to save SCN Gen. Please try again.");
             }

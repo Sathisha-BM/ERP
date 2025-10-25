@@ -1,4 +1,6 @@
-﻿using DocumentFormat.OpenXml.InkML;
+﻿
+using IQSMART.Shared.Data.Master.Inventory;
+using DocumentFormat.OpenXml.InkML;
 using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService;
 using IQSMART.Shared.Data.Master.Accounts;
 using IQSMART.Shared.Data.Master.Accounts_Module;
@@ -7,7 +9,6 @@ using IQSMART.Shared.Data.Master.Admin_Module;
 using IQSMART.Shared.Data.Master.Company_Module;
 using IQSMART.Shared.Data.Master.General;
 using IQSMART.Shared.Data.Master.General_Module;
-using IQSMART.Shared.Data.Master.Inventory;
 using IQSMART.Shared.Data.Master.MasterScreeenManagement_Module;
 using IQSMART.Shared.Data.SalesAndLabour_Module.SalesQuotation;
 using IQSMART.Shared.Data.Utilities;
@@ -252,6 +253,80 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService
                 return Enumerable.Empty<ItemVM>();
             }
         }
+
+
+        public async Task<IEnumerable<ItemVM>> SearchAssyAndSubAssyItemsAsync(string searchText)
+        {
+            if (string.IsNullOrWhiteSpace(searchText))
+                return Enumerable.Empty<ItemVM>();
+
+            try
+            {
+                searchText = System.Text.RegularExpressions.Regex.Replace(searchText.Trim(), @"\s+", " ").ToLower();
+
+                var query = _unitOfWork.ItemRepositories.GetQueryable()
+                    .Where(i => !i.Hide &&
+                                (i.CategoryCode == 3 || i.CategoryCode == 7) && 
+                                (EF.Functions.Like(i.ItemCode.ToLower(), $"%{searchText}%") ||
+                                 EF.Functions.Like(i.ItemName.ToLower(), $"%{searchText}%")))
+                    .Select(i => new ItemVM
+                    {
+                        ItemId = i.ItemId,
+                        ItemCode = i.ItemCode,
+                        ItemName = i.ItemName
+                    });
+
+                // Print raw SQL to console (parameterized)
+                Console.WriteLine(query.ToQueryString());
+
+                return await query.ToListAsync();
+            }
+            catch (Exception ex)
+            {
+                await _loggingService.LogDeveloperError(ex, $"Error searching Assembly/SubAssembly items for text='{searchText}'.");
+                return Enumerable.Empty<ItemVM>();
+            }
+        }
+
+
+
+        public async Task<IEnumerable<ItemVM>> SearchSubAssyAndItemsAsync(string searchText)
+        {
+            if (string.IsNullOrWhiteSpace(searchText))
+                return Enumerable.Empty<ItemVM>();
+
+            try
+            {
+                searchText = searchText.Trim().ToLower();
+
+                var query = _unitOfWork.ItemRepositories.GetQueryable()
+                    .Where(i => !i.Hide &&
+                                (i.CategoryCode != 3) &&
+                                (EF.Functions.Like(i.ItemCode.ToLower(), $"%{searchText}%") ||
+                                 EF.Functions.Like(i.ItemName.ToLower(), $"%{searchText}%")))
+                    .Select(i => new ItemVM
+                    {
+                        ItemId = i.ItemId,
+                        ItemCode = i.ItemCode,
+                        ItemName = i.ItemName,
+                        Rate = i.Rate,
+                        measureUnit = i.MeasureUnit,
+                        HsnCode = i.HSNCode,
+                        SacCode = i.SACCode,
+                        CGstRate = i.CGST,
+                        SGstRate = i.SGST,
+                        IGstRate = i.IGST
+                    });
+
+                return await query.ToListAsync();
+            }
+            catch (Exception ex)
+            {
+                await _loggingService.LogDeveloperError(ex, $"Error searching Assembly/SubAssembly items for text='{searchText}'.");
+                return Enumerable.Empty<ItemVM>();
+            }
+        }
+
 
         public async Task<Dictionary<string, int>> GetItemIdsByItemCodesAsync(List<string> itemCodes)
         {
@@ -783,6 +858,30 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService
                 .ToListAsync();
         }
 
+        public async Task<List<ItemVM>> GetAllSubAssembliesByAssyIdAsync(int assyId)
+        {
+            return await _unitOfWork.AssmblyDefs
+                .GetQueryable()
+                .Where(a => a.AssemblyItem != null
+                            && !a.AssemblyItem.Hide
+                            && a.PartItem.CategoryCode == 7
+                            && a.AssmblyID == assyId)
+                .Select(a => new
+                {
+                    a.PartItem.ItemId,
+                    a.PartItem.ItemCode,
+                    a.PartItem.ItemName
+                })
+                .Distinct()
+                .Select(x => new ItemVM
+                {
+                    ItemId = x.ItemId,
+                    ItemCode = x.ItemCode,
+                    ItemName = x.ItemName
+                })
+                .ToListAsync();
+        }
+
         public async Task<List<ItemVM>> GetAllSubAssembliesAsync()
         {
             return await _unitOfWork.AssmblyDefs
@@ -859,5 +958,31 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService
 
         #endregion
 
+        #region Process
+
+        public async Task<IEnumerable<Process>> LoadAllProcessAsync()
+        {
+            try
+            {
+                var processList = await _unitOfWork.Processes
+                    .GetQueryable()
+                    .Select(p => new Process
+                    {
+                        ProcessId = p.ProcessId,
+                        ProcessName = p.ProcessName
+                    })
+                    .ToListAsync();
+
+                return processList;
+            }
+            catch (Exception ex)
+            {
+                await _loggingService.LogDeveloperError(ex, "Error in LoadAllProcessAsync()");
+                return Enumerable.Empty<Process>();
+            }
+        }
+
+
+        #endregion 
     }
 }

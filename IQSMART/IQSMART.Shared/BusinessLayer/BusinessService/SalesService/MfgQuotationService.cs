@@ -151,9 +151,34 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.SalesService
         {
             try
             {
-                var entities = await _unitOfWork.MfgQuotes.GetAllWithIncludeAsync(q => true,
-                    q => q.Customer, q => q.MfgQuoteSub);
-                return _mapper.Map<IEnumerable<MfgQuoteVM>>(entities);
+                // 1️⃣ Load all quotes with Customer (read-only, no tracking)
+                var quotes = await _unitOfWork.MfgQuotes.GetQueryable()
+                    .Include(q => q.Customer) // include customer only
+                    .AsNoTracking()
+                    .ToListAsync();
+
+                // 2️⃣ Get all QuoteIds
+                var quoteIds = quotes.Select(q => q.QuoteId).ToList();
+
+                // 3️⃣ Load all MfgQuoteSub for these quotes separately
+                var subItems = await _unitOfWork.MfgQuoteSubs.GetQueryable()
+                    .Where(s => quoteIds.Contains(s.QuoteId))
+                    .AsNoTracking()
+                    .ToListAsync();
+
+                // 4️⃣ Map to VM
+                var quoteVMs = _mapper.Map<IEnumerable<MfgQuoteVM>>(quotes);
+
+                // 5️⃣ Map SubItems to each quote
+                foreach (var quoteVM in quoteVMs)
+                {
+                    quoteVM.MfgQuoteSubVM = subItems
+                        .Where(s => s.QuoteId == quoteVM.QuoteId)
+                        .Select(s => _mapper.Map<MfgQuoteSubVM>(s))
+                        .ToList();
+                }
+
+                return quoteVMs;
             }
             catch (Exception ex)
             {
@@ -161,6 +186,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.SalesService
                 return Enumerable.Empty<MfgQuoteVM>();
             }
         }
+
 
         public async Task<MfgQuote?> GetLastQuoteAsync(int custId)
         {

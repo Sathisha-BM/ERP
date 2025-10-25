@@ -91,6 +91,9 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.InventoryService
         public async Task<List<ItemVM>> GetAllSubAssembliesAsync()
             => await _commonService.GetAllSubAssembliesAsync();
 
+        public async Task<List<ItemVM>> GetAllSubAssembliesByAssyIdAsync(int assyId)
+            => await _commonService.GetAllSubAssembliesByAssyIdAsync(assyId);
+
         //Screen
         public async Task<int> GetScreenCodeByScreenNameAsync(string screenName)
             => await _commonService.GetScreenCodeByScreenNameAsync(screenName);
@@ -239,68 +242,36 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.InventoryService
         {
             try
             {
-                // 1️⃣ Load MIN with sub-items
-                var existingMIN = await _unitOfWork.MINs.GetQueryable()
-                    .Where(m => m.MINId == minId)
-                    .Select(m => new MaterialIssNoteVM
-                    {
-                        MINId = m.MINId,
-                        IssueNo = m.IssueNo,
-                        Suffix = m.Suffix,
-                        IssueDate = m.IssueDate,
-                        StoreIssId = m.StoreIssId,
-                        IsWithBom = m.IsWithBom,
-                        StoreIssName = m.Store != null ? m.Store.StoreName : null,
-                        AssyId = m.AssyId,
-                        AssyItemCode = m.AssyItem != null ? m.AssyItem.ItemCode : null,
-                        AssyItemName = m.AssyItem != null ? m.AssyItem.ItemName : null,
-                        SubAssyId = m.SubAssyId,
-                        SubAssyItemCode = m.SubAssyItem != null ? m.SubAssyItem.ItemCode : null,
-                        SubAssyItemName = m.SubAssyItem != null ? m.SubAssyItem.ItemName : null,
-                        ReqQty = m.ReqQty,
-                        ToWhom = m.ToWhom,
-                        MainRemark = m.MainRemark,
-                        CreatedBy = m.CreatedBy,
-                        CreatedDate = m.CreatedDate,
-                        ModifiedBy = m.ModifiedBy,
-                        ModifiedDate = m.ModifiedDate,
-                        MaterialIssNoteSubVMs = m.MaterialIssNoteSubs.Select(s => new MaterialIssNoteSubVM
-                        {
-                            MINSubId = s.MINSubId,
-                            MINId = s.MINId,
-                            SlNo = s.SlNo,
-                            ItemId = s.ItemId,
-                            ItemCode = s.Item != null ? s.Item.ItemCode : null,
-                            ItemName = s.Item != null ? s.Item.ItemName : null,
-                            UOM = s.Item != null ? s.Item.MeasureUnit : null,
-                            IssueQty = s.IssueQty,
-                            UnitPrice = s.UnitPrice,
-                            StockQty = 0m,
-                            Remark = s.Remark,
-                            BatchNo = s.BatchNo,
-                            Make = s.Make,
-                            RackNo = s.RackNo,
-                            CostId = s.CostId,
-                            ProjectNo = s.CostCenter != null ? s.CostCenter.ProjectNo : null,
-                            IsEditable = false
-                        }).ToList()
-                    })
-                    .FirstOrDefaultAsync();
+                // 1️⃣ Load entity with all necessary relationships
+                var entity = await _unitOfWork.MINs.GetQueryable()
+                    .Include(m => m.MaterialIssNoteSubs)
+                    .Include(m => m.MaterialIssNoteSubs).ThenInclude(s => s.Item)
+                    .Include(m => m.MaterialIssNoteSubs).ThenInclude(s => s.CostCenter)
+                    .Include(m => m.Store)
+                    .Include(m => m.AssyItem)
+                    .Include(m => m.SubAssyItem)
+                    .Include(m => m.SubAssyItem2)
+                    .Include(m => m.SubAssyItem3)
+                    .FirstOrDefaultAsync(m => m.MINId == minId);
 
-                if (existingMIN == null)
+                if (entity == null)
                     return null;
 
-                var itemIds = existingMIN.MaterialIssNoteSubVMs
+                // 2️⃣ Map entity → VM using AutoMapper
+                var minVM = _mapper.Map<MaterialIssNoteVM>(entity);
+
+                // 3️⃣ Fetch live stock for all ItemIds
+                var itemIds = minVM.MaterialIssNoteSubVMs
                     .Where(s => s.ItemId.HasValue)
                     .Select(s => s.ItemId!.Value)
                     .Distinct()
                     .ToList();
 
-                if (itemIds.Any() && existingMIN.StoreIssId.HasValue)
+                if (itemIds.Count > 0 && minVM.StoreIssId.HasValue)
                 {
-                    var stockDict = await _stockManagerService.GetStockForItemsAsync(itemIds, existingMIN.StoreIssId.Value);
+                    var stockDict = await _stockManagerService.GetStockForItemsAsync(itemIds, minVM.StoreIssId.Value);
 
-                    foreach (var sub in existingMIN.MaterialIssNoteSubVMs)
+                    foreach (var sub in minVM.MaterialIssNoteSubVMs)
                     {
                         if (sub.ItemId.HasValue && stockDict.TryGetValue(sub.ItemId.Value, out var qty))
                             sub.StockQty = qty;
@@ -309,7 +280,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.InventoryService
                     }
                 }
 
-                return existingMIN;
+                return minVM;
             }
             catch (Exception ex)
             {
@@ -317,6 +288,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.InventoryService
                 return null;
             }
         }
+
 
         public async Task<string> GetMINIssueNumberAsync(string suffix)
         {

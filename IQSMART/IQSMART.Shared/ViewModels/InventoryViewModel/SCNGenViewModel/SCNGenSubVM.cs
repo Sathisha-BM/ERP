@@ -14,6 +14,9 @@ namespace IQSMART.Shared.ViewModels.InventoryViewModel.SCNGenViewModel
 
         public int SCNGenId { get; set; }
 
+        public bool IsFromBOM { get; set; } = false;
+        public int? RefBomId { get; set; }
+
         [Required(ErrorMessage = "Serial Number is required.")]
         [Range(1, int.MaxValue, ErrorMessage = "Serial Number must be a positive integer.")]
         public int SlNo { get; set; }

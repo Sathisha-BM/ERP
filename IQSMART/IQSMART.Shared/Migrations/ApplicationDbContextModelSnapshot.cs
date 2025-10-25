@@ -320,6 +320,12 @@ namespace IQSMART.Shared.Migrations
                     b.Property<int?>("SubAssyId")
                         .HasColumnType("int");
 
+                    b.Property<int?>("SubAssyId2")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("SubAssyId3")
+                        .HasColumnType("int");
+
                     b.Property<string>("Suffix")
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
@@ -337,6 +343,10 @@ namespace IQSMART.Shared.Migrations
                     b.HasIndex("StoreIssId");
 
                     b.HasIndex("SubAssyId");
+
+                    b.HasIndex("SubAssyId2");
+
+                    b.HasIndex("SubAssyId3");
 
                     b.ToTable("MaterialIssNote");
                 });
@@ -541,6 +551,12 @@ namespace IQSMART.Shared.Migrations
                     b.Property<int?>("SubAssyId")
                         .HasColumnType("int");
 
+                    b.Property<int?>("SubAssyId2")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("SubAssyId3")
+                        .HasColumnType("int");
+
                     b.Property<string>("Suffix")
                         .IsRequired()
                         .HasMaxLength(10)
@@ -553,6 +569,10 @@ namespace IQSMART.Shared.Migrations
                     b.HasIndex("StoreId");
 
                     b.HasIndex("SubAssyId");
+
+                    b.HasIndex("SubAssyId2");
+
+                    b.HasIndex("SubAssyId3");
 
                     b.ToTable("SCNGen");
                 });
@@ -572,6 +592,9 @@ namespace IQSMART.Shared.Migrations
                     b.Property<int?>("CostId")
                         .HasColumnType("int");
 
+                    b.Property<bool>("IsFromBOM")
+                        .HasColumnType("bit");
+
                     b.Property<int>("ItemId")
                         .HasColumnType("int");
 
@@ -586,6 +609,9 @@ namespace IQSMART.Shared.Migrations
                     b.Property<string>("RackNo")
                         .HasMaxLength(50)
                         .HasColumnType("nvarchar(50)");
+
+                    b.Property<int?>("RefBomId")
+                        .HasColumnType("int");
 
                     b.Property<string>("Remark")
                         .HasMaxLength(500)
@@ -610,6 +636,8 @@ namespace IQSMART.Shared.Migrations
                     b.HasIndex("CostId");
 
                     b.HasIndex("ItemId");
+
+                    b.HasIndex("RefBomId");
 
                     b.HasIndex("SCNGenId");
 
@@ -4807,6 +4835,53 @@ namespace IQSMART.Shared.Migrations
                         });
                 });
 
+            modelBuilder.Entity("IQSMART.Shared.Data.Master.Inventory_module.AssemblyModify", b =>
+                {
+                    b.Property<int>("AssyModifyId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("AssyModifyId"));
+
+                    b.Property<int?>("AssyId")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("Cancel")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("CreatedBy")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<DateTime>("CreatedDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("ItemId")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("ProcessId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("RecNo")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Remark")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<decimal>("UtilityQty")
+                        .HasPrecision(18, 3)
+                        .HasColumnType("decimal(18,3)");
+
+                    b.HasKey("AssyModifyId");
+
+                    b.HasIndex("ItemId");
+
+                    b.HasIndex("ProcessId");
+
+                    b.ToTable("AssemblyModify");
+                });
+
             modelBuilder.Entity("IQSMART.Shared.Data.Master.Inventory_module.AssmblyDef", b =>
                 {
                     b.Property<int>("Id")
@@ -4828,15 +4903,18 @@ namespace IQSMART.Shared.Migrations
                     b.Property<bool>("Completed")
                         .HasColumnType("bit");
 
-                    b.Property<int>("CostCentreID")
+                    b.Property<int?>("CostId")
                         .HasColumnType("int");
 
                     b.Property<string>("CreatedBy")
                         .HasMaxLength(50)
                         .HasColumnType("nvarchar(50)");
 
-                    b.Property<DateTime?>("CreatedDate")
+                    b.Property<DateTime>("CreatedDate")
                         .HasColumnType("datetime2");
+
+                    b.Property<bool>("IsComponent")
+                        .HasColumnType("bit");
 
                     b.Property<int>("ItemId")
                         .HasColumnType("int");
@@ -4848,8 +4926,8 @@ namespace IQSMART.Shared.Migrations
                     b.Property<DateTime?>("ModifiedDate")
                         .HasColumnType("datetime2");
 
-                    b.Property<bool>("PR")
-                        .HasColumnType("bit");
+                    b.Property<decimal>("PRConvertedQty")
+                        .HasColumnType("decimal(18,2)");
 
                     b.Property<int?>("ProcessId")
                         .HasColumnType("int");
@@ -4857,24 +4935,19 @@ namespace IQSMART.Shared.Migrations
                     b.Property<string>("Remarks")
                         .HasColumnType("nvarchar(max)");
 
-                    b.Property<decimal>("ReqQty")
-                        .HasPrecision(18, 3)
-                        .HasColumnType("decimal(18,3)");
-
                     b.Property<int>("SlNo")
                         .HasColumnType("int");
 
-                    b.Property<bool>("Stock")
-                        .HasColumnType("bit");
-
-                    b.Property<bool>("SubConPR")
-                        .HasColumnType("bit");
+                    b.Property<decimal>("StockConvertedQty")
+                        .HasColumnType("decimal(18,2)");
 
                     b.Property<decimal>("UtilQty")
                         .HasPrecision(18, 3)
                         .HasColumnType("decimal(18,3)");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("CostId");
 
                     b.HasIndex("ItemId");
 
@@ -7350,6 +7423,16 @@ namespace IQSMART.Shared.Migrations
                         .HasForeignKey("SubAssyId")
                         .OnDelete(DeleteBehavior.Restrict);
 
+                    b.HasOne("IQSMART.Shared.Data.Master.Inventory.Item", "SubAssyItem2")
+                        .WithMany()
+                        .HasForeignKey("SubAssyId2")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("IQSMART.Shared.Data.Master.Inventory.Item", "SubAssyItem3")
+                        .WithMany()
+                        .HasForeignKey("SubAssyId3")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.Navigation("AssyItem");
 
                     b.Navigation("CostCenter");
@@ -7357,6 +7440,10 @@ namespace IQSMART.Shared.Migrations
                     b.Navigation("Store");
 
                     b.Navigation("SubAssyItem");
+
+                    b.Navigation("SubAssyItem2");
+
+                    b.Navigation("SubAssyItem3");
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.Inventory_Stock_.MaterialIssueNote.MaterialIssNoteSub", b =>
@@ -7449,11 +7536,25 @@ namespace IQSMART.Shared.Migrations
                         .HasForeignKey("SubAssyId")
                         .OnDelete(DeleteBehavior.Restrict);
 
+                    b.HasOne("IQSMART.Shared.Data.Master.Inventory.Item", "SubAssyItem2")
+                        .WithMany()
+                        .HasForeignKey("SubAssyId2")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("IQSMART.Shared.Data.Master.Inventory.Item", "SubAssyItem3")
+                        .WithMany()
+                        .HasForeignKey("SubAssyId3")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.Navigation("AssyItem");
 
                     b.Navigation("Store");
 
                     b.Navigation("SubAssyItem");
+
+                    b.Navigation("SubAssyItem2");
+
+                    b.Navigation("SubAssyItem3");
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.Inventory_Stock_.StoreTransferNote.SCNGenSub", b =>
@@ -7469,11 +7570,18 @@ namespace IQSMART.Shared.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
+                    b.HasOne("IQSMART.Shared.Data.Master.Inventory_module.AssmblyDef", "AssemblyDef")
+                        .WithMany()
+                        .HasForeignKey("RefBomId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("IQSMART.Shared.Data.Inventory_Stock_.StoreTransferNote.SCNGen", "SCNGen")
                         .WithMany("SCNGenSubs")
                         .HasForeignKey("SCNGenId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+
+                    b.Navigation("AssemblyDef");
 
                     b.Navigation("CostCenter");
 
@@ -7831,6 +7939,23 @@ namespace IQSMART.Shared.Migrations
                     b.Navigation("Item");
                 });
 
+            modelBuilder.Entity("IQSMART.Shared.Data.Master.Inventory_module.AssemblyModify", b =>
+                {
+                    b.HasOne("IQSMART.Shared.Data.Master.Inventory.Item", "Item")
+                        .WithMany()
+                        .HasForeignKey("ItemId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("IQSMART.Shared.Data.Master.Inventory.Process", "Process")
+                        .WithMany()
+                        .HasForeignKey("ProcessId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("Item");
+
+                    b.Navigation("Process");
+                });
+
             modelBuilder.Entity("IQSMART.Shared.Data.Master.Inventory_module.AssmblyDef", b =>
                 {
                     b.HasOne("IQSMART.Shared.Data.Master.Inventory.Item", "AssemblyItem")
@@ -7838,6 +7963,11 @@ namespace IQSMART.Shared.Migrations
                         .HasForeignKey("AssmblyID")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+
+                    b.HasOne("IQSMART.Shared.Data.Master.Accounts_Module.CostCenter", "CostCenter")
+                        .WithMany()
+                        .HasForeignKey("CostId")
+                        .OnDelete(DeleteBehavior.Restrict);
 
                     b.HasOne("IQSMART.Shared.Data.Master.Inventory.Item", "PartItem")
                         .WithMany()
@@ -7851,6 +7981,8 @@ namespace IQSMART.Shared.Migrations
                         .OnDelete(DeleteBehavior.Cascade);
 
                     b.Navigation("AssemblyItem");
+
+                    b.Navigation("CostCenter");
 
                     b.Navigation("PartItem");
 

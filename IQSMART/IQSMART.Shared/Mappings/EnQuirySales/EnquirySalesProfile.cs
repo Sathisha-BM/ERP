@@ -29,4 +29,5 @@ namespace IQSMART.Shared.Mappings.EnQuirySales
                 .ForMember(dest => dest.EnquirySalesSub, opt => opt.Ignore()); // handled manually
         }
     }
+
 }

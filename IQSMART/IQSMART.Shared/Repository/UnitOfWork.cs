@@ -104,6 +104,9 @@ namespace IQSMART.Shared.Repository
         public IHSNMasterRepository HSNMasters { get; private set; }
         public IItemProductAssignRepository ItemProductAssigns { get; private set; }
         public IAssemblyRepository AssmblyDefs { get; private set; }
+
+        public IAssemblyModifyRepository AssemblyModifies { get; private set; }
+
         public ICompMasterRepository CompMasters { get; private set; }
         public IItemSubRepository ItemSubs { get; private set; }
         public IProcessFlowChartRepository ProcessFlowCharts { get; private set; }
@@ -212,6 +215,9 @@ namespace IQSMART.Shared.Repository
             HSNMasters = new HSNMasterRepository(_db, loggingService);
             ItemProductAssigns = new ItemProductAssignRepository(_db, loggingService, currentUserService);
             AssmblyDefs = new AssemblyRepository(_db, loggingService, currentUserService);
+
+            AssemblyModifies = new AssemblyModifyRepository(_db, loggingService, currentUserService);
+
             CompMasters = new CompMasterRepository(_db, loggingService, currentUserService);
             ItemSubs = new ItemSubRepository(_db, loggingService, currentUserService);
             ProcessFlowCharts = new ProcessFlowChartRepository(_db, loggingService, currentUserService);

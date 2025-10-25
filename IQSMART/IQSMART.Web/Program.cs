@@ -259,6 +259,7 @@ builder.Services.AddScoped<ICommonService, CommonService>();
 builder.Services.AddScoped<ICalculationService, CalculationService>();
 builder.Services.AddScoped<IStoreMappingService, StoreMapService>();
 
+builder.Services.AddScoped<IAssemblyDefService, AssemblyDefService>();
 
 builder.Services.AddScoped<ILeadService, LeadService>();
 builder.Services.AddScoped<IEnquirySalesService, EnquirySalesService>();

@@ -35,6 +35,19 @@ namespace IQSMART.Shared.Mappings.Inventory_Stock.MaterialIssueProfile
                 .ForMember(dest => dest.SubAssyItemName,
                     opt => opt.MapFrom(src => src.SubAssyId != null && src.SubAssyItem != null ? src.SubAssyItem.ItemName : string.Empty))
 
+                // Sub Assembly 2
+                .ForMember(dest => dest.SubAssyItemCode2,
+                    opt => opt.MapFrom(src => src.SubAssyItem2 != null ? src.SubAssyItem2.ItemCode : string.Empty))
+                .ForMember(dest => dest.SubAssyItemName2,
+                    opt => opt.MapFrom(src => src.SubAssyItem2 != null ? src.SubAssyItem2.ItemName : string.Empty))
+
+                // Sub Assembly 3
+                .ForMember(dest => dest.SubAssyItemCode3,
+                    opt => opt.MapFrom(src => src.SubAssyItem3 != null ? src.SubAssyItem3.ItemCode : string.Empty))
+                .ForMember(dest => dest.SubAssyItemName3,
+                    opt => opt.MapFrom(src => src.SubAssyItem3 != null ? src.SubAssyItem3.ItemName : string.Empty))
+
+
                 // NoOfItems is computed automatically in VM (Count)
                 .ForMember(dest => dest.NoOfItems, opt => opt.Ignore())
 

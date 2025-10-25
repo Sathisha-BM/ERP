@@ -79,8 +79,16 @@ else
                                     <td>@(!string.IsNullOrEmpty(MINVMs?.AssyItemCode) ? MINVMs.AssyItemCode : "N/A")</td>
                                 </tr>
                                 <tr>
-                                    <td class="text-secondary" style="width: 40%;"><strong>Sub-Assembly Name</strong></td>
+                                    <td class="text-secondary" style="width: 40%;"><strong>Sub-Assembly</strong></td>
                                     <td>@(!string.IsNullOrEmpty(MINVMs?.SubAssyItemCode) ? MINVMs.SubAssyItemCode : "N/A")</td>
+                                </tr>
+                                <tr>
+                                    <td class="text-secondary" style="width: 40%;"><strong>Sub-Assembly 2</strong></td>
+                                    <td>@(!string.IsNullOrEmpty(MINVMs?.SubAssyItemCode2) ? MINVMs.SubAssyItemCode2 : "N/A")</td>
+                                </tr>
+                                <tr>
+                                    <td class="text-secondary" style="width: 40%;"><strong>Sub-Assembly 3</strong></td>
+                                    <td>@(!string.IsNullOrEmpty(MINVMs?.SubAssyItemCode3) ? MINVMs.SubAssyItemCode3 : "N/A")</td>
                                 </tr>
                                 <tr>
                                     <td class="text-secondary" style="width: 40%;"><strong>Required Qty</strong></td>

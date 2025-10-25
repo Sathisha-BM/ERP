@@ -1,0 +1,602 @@
+﻿using AutoMapper;
+using DocumentFormat.OpenXml.InkML;
+using DocumentFormat.OpenXml.Spreadsheet;
+using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService;
+using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IInventoryService;
+using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IMasterServices.IInventoryService;
+using IQSMART.Shared.Data.Inventory_Stock_.StoreTransferNote;
+using IQSMART.Shared.Data.Master.Inventory;
+using IQSMART.Shared.Data.Master.Inventory_module;
+using IQSMART.Shared.Repository.IRepository;
+using IQSMART.Shared.Services;
+using IQSMART.Shared.ViewModels;
+using Microsoft.EntityFrameworkCore;
+using MudBlazor;
+using System.Reflection;
+using System.Text;
+
+namespace IQSMART.Shared.BusinessLayer.BusinessService.MasterService.InventoryService
+{
+    public class AssemblyDefService : IAssemblyDefService
+    {
+        private readonly IUnitOfWork _unitOfWork;
+        private readonly ILoggingService _logs;
+        private readonly ICommonService _commonService;
+        private readonly ISCNGenService _scnGenService;
+        public readonly CurrentUserService _userService;
+        private readonly IMapper _mapper;
+
+
+        public AssemblyDefService(IUnitOfWork unitOfWork, ILoggingService logs, 
+            CurrentUserService userService, ICommonService commonService, 
+            IMapper mapper,ISCNGenService scnGenService) 
+        {
+            _unitOfWork = unitOfWork;
+            _logs = logs;
+            _userService = userService;
+            _scnGenService = scnGenService;
+            _commonService = commonService;
+            _mapper = mapper;
+        }
+
+        public async Task<IEnumerable<ItemVM>> SearchItemsAsync(string searchText)
+           => await _commonService.SearchItemsAsync(searchText);
+
+        public async Task<IEnumerable<ItemVM>> SearchAssyAndSubAssyItemsAsync(string searchText)
+           => await _commonService.SearchAssyAndSubAssyItemsAsync(searchText);
+
+        public async Task<IEnumerable<ItemVM>> SearchSubAssyAndItemsAsync(string searchText)
+            => await _commonService.SearchSubAssyAndItemsAsync(searchText);
+
+        public async Task<ItemVM?> GetItemByItemIdAsync(int? itemId)
+            => await _commonService.GetItemByItemIdAsync(itemId);
+
+        public async Task<IEnumerable<Process>> LoadSelectedProcessAsync(int assyId)
+        {
+            try
+            {
+                var result = await _unitOfWork.ProcessFlowCharts.GetQueryable()
+                    .Include(pf => pf.Process)
+                    .Where(pf => pf.ItemId == assyId && pf.BOM == true)
+                    .Select(pf => new Process
+                    {
+                        ProcessId = pf.Process.ProcessId,
+                        ProcessName = pf.Process.ProcessName
+                    })
+                    .Distinct()
+                    .ToListAsync();
+
+                return result;
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, $"Error loading selected process for ItemId={assyId}");
+                return Enumerable.Empty<Process>();
+            }
+        }
+
+        public async Task<(decimal UtilQty, decimal BalQty)> GetUtiliyQtyById(int id)
+        {
+            if (id <= 0)
+                return (0, 0);
+
+            var entity = await _unitOfWork.AssmblyDefs.GetQueryable()
+                                  .Where(a => a.Id == id)
+                                  .Select(a => new { a.UtilQty, a.BalQty })
+                                  .FirstOrDefaultAsync();
+
+            if (entity == null)
+                return (0, 0);
+
+            return (entity.UtilQty, entity.BalQty);
+        }
+
+        public async Task<IEnumerable<ItemVM>> SearchBOMAssinedComponentItems(string searchText)
+        {
+            if (string.IsNullOrWhiteSpace(searchText))
+                return Enumerable.Empty<ItemVM>();
+
+            try
+            {
+                searchText = searchText.Trim().ToLower();
+
+                var items = await _unitOfWork.ProcessFlowCharts.GetQueryable()
+                    .Include(p => p.Item)
+                    .Where(p => p.BOM &&
+                                !p.Item.Hide &&
+                                (EF.Functions.Like(p.Item.ItemCode.ToLower(), $"%{searchText}%") ||
+                                 EF.Functions.Like(p.Item.ItemName.ToLower(), $"%{searchText}%")))
+                    .GroupBy(p => new { p.ItemId, p.Item.ItemCode, p.Item.ItemName })
+                    .Select(g => new ItemVM
+                    {
+                        ItemId = g.Key.ItemId,
+                        ItemCode = g.Key.ItemCode,
+                        ItemName = g.Key.ItemName
+                    })
+                    .ToListAsync();
+
+                return items;
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, $"Error SearchBOMAssinedComponentItems items with text='{searchText}'.");
+                return Enumerable.Empty<ItemVM>();
+            }
+        }
+
+        public async Task<IEnumerable<ItemVM>> SearchOnlyComponentItems(string searchText)
+        {
+            if (string.IsNullOrWhiteSpace(searchText))
+                return Enumerable.Empty<ItemVM>();
+
+            try
+            {
+                searchText = searchText.Trim().ToLower();
+
+                var items = await _unitOfWork.ItemRepositories.GetQueryable()
+                    .Where(i => !i.Hide &&
+                                i.CategoryCode == 2 &&
+                                (EF.Functions.Like(i.ItemCode.ToLower(), $"%{searchText}%") ||
+                                 EF.Functions.Like(i.ItemName.ToLower(), $"%{searchText}%")))
+                    .GroupBy(i => new
+                    {
+                        i.ItemId,
+                        i.ItemCode,
+                        i.ItemName,
+                        i.Rate,
+                        i.MeasureUnit,
+                        i.HSNCode,
+                        i.SACCode,
+                        i.CGST,
+                        i.SGST,
+                        i.IGST
+                    })
+                    .Select(g => new ItemVM
+                    {
+                        ItemId = g.Key.ItemId,
+                        ItemCode = g.Key.ItemCode,
+                        ItemName = g.Key.ItemName,
+                        Rate = g.Key.Rate,
+                        measureUnit = g.Key.MeasureUnit,
+                        HsnCode = g.Key.HSNCode,
+                        SacCode = g.Key.SACCode,
+                        CGstRate = g.Key.CGST,
+                        SGstRate = g.Key.SGST,
+                        IGstRate = g.Key.IGST
+                    })
+                    .ToListAsync();
+
+                return items;
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, $"Error SearchOnlyComponentItems items with text='{searchText}'.");
+                return Enumerable.Empty<ItemVM>();
+            }
+        }
+
+
+        //BOM Related
+
+        public async Task<List<AssemblyDefVM>> GetAllAssembliesAsync()
+        {
+            try
+            {
+                var entities = await _unitOfWork.AssmblyDefs.GetQueryable()
+                    .Include(a => a.AssemblyItem)
+                    .OrderByDescending(a => a.AssmblyID)
+                    .ToListAsync();
+
+                var result = _mapper.Map<List<AssemblyDefVM>>(entities);
+                
+                return result;
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, "GetAllAssembliesAsync failed.");
+                return new List<AssemblyDefVM>();
+            }
+        }
+
+        public async Task<bool> IsAssyExistsInAssyDefAsync(int assyId)
+        {
+            try
+            {
+                return await _unitOfWork.AssmblyDefs
+                .GetQueryable()
+                .AnyAsync(a => a.AssmblyID == assyId);
+            }
+            catch ( Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, $"Error in while IsAssyExistsInAssyDefAsync'.");
+                return false;
+            }
+        }
+
+        public async Task<AssemblyDefVM> GetAssyByAssemblyIdAsync(int assemblyId)
+        {
+            try
+            {
+                var entities = await _unitOfWork.AssmblyDefs.GetQueryable()
+                    .Include(x => x.AssemblyItem).Where(x => x.AssmblyID == assemblyId)
+                    .FirstOrDefaultAsync();
+
+                var result = _mapper.Map<AssemblyDefVM>(entities);
+
+                return result;
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, $"GetAssemblyDefByAssemblyIdAsync({assemblyId}) failed.");
+                return new AssemblyDefVM();
+            }
+        }
+
+        public async Task<List<AssmblyDef>> GetAllAsyItemsByAssyId(int assemblyId)
+        {
+            try
+            {
+                return await _unitOfWork.AssmblyDefs
+                    .GetQueryable()
+                    .Where(x => x.AssmblyID == assemblyId)
+                    .ToListAsync();
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, $"GetAllAsyItemsByAssyId({assemblyId}) failed.");
+                return new List<AssmblyDef>();
+            }
+        }
+
+        public async Task<List<AssemblyModify>> GetAllAssyModifyTrakByAssyId(int assemblyId)
+        {
+            try
+            {
+                return await _unitOfWork.AssemblyModifies
+                    .GetQueryable()
+                    .Where(x => x.AssyId == assemblyId)
+                    .ToListAsync();
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, $"GetAllAssyModifyTrakByAssyId({assemblyId}) failed.");
+                return new List<AssemblyModify>();
+            }
+        }
+
+        public async Task<List<AssemblyDefVM>> GetAssemblyDefByAssemblyIdAsync(int assemblyId)
+        {
+            try
+            {
+                var entities = await _unitOfWork.AssmblyDefs.GetQueryable()
+                    .Include(x => x.PartItem)
+                    .ThenInclude(i => i.Category)
+                    .Where(x => x.AssmblyID == assemblyId)
+                    .OrderBy(x => x.SlNo)
+                    .ToListAsync();
+
+                var result = _mapper.Map<List<AssemblyDefVM>>(entities);
+
+                return result;
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, $"GetAssemblyDefByAssemblyIdAsync({assemblyId}) failed.");
+                return new List<AssemblyDefVM>();
+            }
+        }
+
+        public async Task DeleteAndResequenceAsync(AssemblyDefVM assemblyDef)
+        {
+            using var transaction = await _unitOfWork.BeginTransactionAsync();
+
+            try
+            {
+                if (assemblyDef.Id > 0)
+                {
+                    // Delete persisted entity
+                    var entity = await _unitOfWork.AssmblyDefs.GetAsync(assemblyDef.Id);
+                    if (entity == null)
+                        throw new InvalidOperationException("Child item not found.");
+
+                    await _unitOfWork.AssmblyDefs.DeleteAsync(entity);
+                    await _unitOfWork.SaveAsync();
+
+                    // Log action
+                    var username = await _userService.GetUsernameAsync();
+                    await _logs.LogUserAction(
+                        username,
+                        _userService.MachineName,
+                        _userService.IpAddress,
+                        "Bill of Material",
+                        $"Deleted Item: {assemblyDef.PartItemCode}",
+                        $"Assembly Name: {assemblyDef.AssemblyItemCode}"
+                    );
+                }
+
+                // Resequence remaining items in DB for the same assembly
+                var remaining = await _unitOfWork.AssmblyDefs
+                    .GetQueryable()
+                    .Where(x => x.AssmblyID == assemblyDef.AssmblyID)
+                    .OrderBy(x => x.SlNo)
+                    .ToListAsync();
+
+                int slno = 1;
+                foreach (var item in remaining)
+                {
+                    item.SlNo = slno++;
+                }
+
+                await _unitOfWork.SaveAsync();
+                await transaction.CommitAsync();
+            }
+            catch (Exception ex)
+            {
+                await transaction.RollbackAsync();
+                await _logs.LogDeveloperError(ex, "DeleteAndResequenceAsync failed.");
+                throw;
+            }
+        }
+
+        public async Task UpdateItemCancelAsync(AssemblyDefVM subItem)
+        {
+            if (subItem == null)
+                throw new ArgumentNullException(nameof(subItem), "Subitem cannot be null.");
+
+            if (subItem.Id == 0)
+                throw new ArgumentException("Cannot update unsaved subitem.");
+
+            try
+            {
+                var entity = await _unitOfWork.AssmblyDefs
+                    .FirstOrDefaultAsync(x => x.Id == subItem.Id);
+
+                if (entity == null)
+                    throw new KeyNotFoundException($"Subitem with Child Item {subItem.PartItemCode} not found.");
+
+                entity.Cancel = subItem.Cancel;
+
+                await _unitOfWork.AssmblyDefs.UpdateAsync(entity);
+                await _unitOfWork.SaveAsync();
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, $"Error in UpdateItemCancelAsync for ItemCode {subItem.PartItemCode} with AssemblyCode {subItem.AssemblyItemCode}");
+                throw;
+            }
+        }
+
+        public async Task UpsertBOMAsync(bool isNew, AssemblyDefVM parentAssyVM, List<AssemblyDefVM> bomRows)
+        {
+            if (bomRows == null || bomRows.Count == 0)
+                throw new InvalidOperationException("No BOM rows to save.");
+
+            var now = DateTime.Now;
+            var currentUser = await _userService.GetUsernameAsync();
+
+            using var transaction = await _unitOfWork.BeginTransactionAsync();
+            var changes = new StringBuilder();
+
+            try
+            {
+                var recNo = await _unitOfWork.AssemblyModifies.GetNextRecNoAsync(parentAssyVM.AssmblyID);
+
+                if (isNew)
+                {
+                    foreach (var row in bomRows)
+                    {
+                        var entity = _mapper.Map<AssmblyDef>(row);
+
+                        entity.IsComponent = parentAssyVM.IsComponent;
+                        entity.AssmblyID = parentAssyVM.AssmblyID ?? 0;
+                        entity.CreatedBy = currentUser;
+                        entity.CreatedDate = now;
+
+                        await _unitOfWork.AssmblyDefs.CreateAsync(entity);
+                        await _unitOfWork.SaveAsync();
+
+                        await CreateAssemblyModifyIfNotExistsAsync(
+                            recNo,
+                            parentAssyVM.AssmblyID,
+                            row.ItemId,
+                            row.Cancel,
+                            row.ProcessId,
+                            row.Remarks,
+                            row.UtilQty
+                        );
+                    }
+
+
+                    changes.AppendLine("BOM Created.");
+                }
+                else
+                {
+                    var existingBOMs = await _unitOfWork.AssmblyDefs.GetQueryable()
+                        .Where(x => x.AssmblyID == parentAssyVM.AssmblyID)
+                        .ToListAsync();
+
+                    var bomItemIds = bomRows.Where(r => r.ItemId.HasValue).Select(r => r.ItemId.Value).ToHashSet();
+                    var toDelete = existingBOMs.Where(e => !bomItemIds.Contains(e.ItemId)).ToList();
+                    if (toDelete.Any())
+                    {
+                        await _unitOfWork.AssmblyDefs.DeleteRangeAsync(toDelete);
+                        changes.AppendLine($"{toDelete.Count} BOM items removed.");
+                    }
+
+                    foreach (var row in bomRows)
+                    {
+                        var entity = existingBOMs.FirstOrDefault(e => e.ItemId == row.ItemId);
+
+                        if (entity != null)
+                        {
+                            _mapper.Map(row, entity);
+                            entity.ModifiedBy = currentUser;
+                            entity.ModifiedDate = now;
+                        }
+                        else
+                        {
+                            var newEntity = _mapper.Map<AssmblyDef>(row);
+                            newEntity.AssmblyID = parentAssyVM.AssmblyID ?? 0;
+                            newEntity.CreatedBy = currentUser;
+                            newEntity.CreatedDate = now;
+                            await _unitOfWork.AssmblyDefs.CreateAsync(newEntity);
+                            await _unitOfWork.SaveAsync();
+                        }
+
+                        await CreateAssemblyModifyIfNotExistsAsync(
+                            recNo,
+                            parentAssyVM.AssmblyID,
+                            row.ItemId,
+                            row.Cancel,
+                            row.ProcessId,
+                            row.Remarks,
+                            row.UtilQty
+                        );
+                    }
+
+                    changes.AppendLine("BOM Updated.");
+                }
+
+                await transaction.CommitAsync();
+
+                await LogChangesAsync(changes, parentAssyVM.Id == 0 ? "BOM Created" : "BOM Updated");
+            }
+            catch (Exception ex)
+            {
+                await transaction.RollbackAsync();
+                await _logs.LogDeveloperError(ex, "Failed to save BOM.");
+                throw new InvalidOperationException("Failed to save BOM. Please try again.");
+            }
+        }
+
+        // Logging
+        private async Task LogChangesAsync(StringBuilder changes, string action)
+        {
+            if (changes.Length == 0) return;
+
+            await _logs.LogUserAction(
+                UserName: await _userService.GetUsernameAsync(),
+                Machine: _userService.MachineName,
+                IP_Address: _userService.IpAddress,
+                screen: "Bill of Material",
+                action: action,
+                additionalInfo: changes.ToString()
+            );
+        }
+
+        private async Task CreateAssemblyModifyIfNotExistsAsync(
+            int recNo, int? assyId, int? itemId, bool cancel,
+            int? processId, string? remark, decimal? utilityQty)
+        {
+            if (assyId == null || itemId == null)
+                return;
+
+            try
+            {
+                bool exists = await _unitOfWork.AssemblyModifies.AnyAsync(a =>
+                    a.AssyId == assyId &&
+                    a.ItemId == itemId &&
+                    a.Cancel == cancel &&
+                    a.ProcessId == processId &&
+                    a.Remark == remark &&
+                    a.UtilityQty == (utilityQty ?? 0)
+                );
+
+                if (!exists)
+                {
+                    var modifyHeader = new AssemblyModify
+                    {
+                        RecNo = recNo,
+                        AssyId = assyId,
+                        ItemId = itemId,
+                        Cancel = cancel,
+                        ProcessId = processId,
+                        Remark = remark,
+                        UtilityQty = utilityQty ?? 0,
+                        CreatedBy = await _userService.GetUsernameAsync(),
+                        CreatedDate = DateTime.Now
+                    };
+
+                    await _unitOfWork.AssemblyModifies.CreateAsync(modifyHeader);
+                    await _unitOfWork.SaveAsync();
+                }
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, $"Failed to create AssemblyModify for AssyId={assyId}, ItemId={itemId}");
+            }
+        }
+
+
+        public async Task<bool> IsNewBOMAsync(int assemblyId)
+        {
+            bool exists = await _unitOfWork.AssmblyDefs.AnyAsync(x => x.AssmblyID == assemblyId);
+            return !exists;
+        }
+
+        public async Task DeleteAssemblyRelatedDataAsync(int assyId,List<AssmblyDef> allAssemblyRows)
+        {
+            try
+            {
+                if (allAssemblyRows == null || allAssemblyRows.Count == 0)
+                    return;
+
+                var AssyCode= await _unitOfWork.ItemRepositories
+                    .GetQueryable()
+                    .Where(i => i.ItemId == assyId)
+                    .Select(i => i.ItemCode)
+                    .FirstOrDefaultAsync();
+
+                await _unitOfWork.AssmblyDefs.DeleteRangeAsync(allAssemblyRows);
+                await _unitOfWork.SaveAsync();
+
+                await _logs.LogUserAction(
+                       await _userService.GetUsernameAsync(),
+                       _userService.MachineName,
+                       _userService.IpAddress,
+                       "BOM List",
+                       $"Deleted assembly: ",
+                       $"Assembly Item-Code: {AssyCode}"
+                   );
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, "DeleteAssemblyRelatedDataAsync failed.");
+                throw;
+            }
+        }
+
+        public async Task DeleteAssemblyModifyTrackRelatedDataAsync(List<AssemblyModify> assyModifyTrack)
+        {
+            try
+            {
+                if (assyModifyTrack == null || assyModifyTrack.Count == 0)
+                    return;
+
+                await _unitOfWork.AssemblyModifies.DeleteRangeAsync(assyModifyTrack);
+                await _unitOfWork.SaveAsync();
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, "DeleteAssemblyModifyTrackRelatedDataAsync failed.");
+                throw;
+            }
+        }
+
+        public async Task<bool> HasAnyBOMTransactionMadeAsync(int AssyId)
+        {
+            try
+            {
+                return await _unitOfWork.MfgPoSubs
+                    .GetQueryable()
+                    .AnyAsync(qs => qs.ItemId == AssyId);
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, $"Error in HasAnyBOMTransactionMadeAsync for AssemblyId: {AssyId}");
+                throw;
+            }
+        }
+
+    }
+}

@@ -238,7 +238,6 @@ else
                                                 }
                                             </div>
                                         </div>
-
                                         @if (SCNGenVMs != null && SCNGenVMs.AssyId > 0)
                                         {
                                             <!-- Sub-Assembly -->
@@ -252,8 +251,8 @@ else
                                                     {
                                                         <!-- View Mode (Non-editable) -->
                                                         <input type="text" class="form-control form-control-sm"
-                                                               value="@SCNGenVMs.SubAssyItemCode"
-                                                               readonly />
+                                                                value="@SCNGenVMs.SubAssyItemCode"
+                                                                readonly />
                                                     }
                                                     else
                                                     {
@@ -272,6 +271,75 @@ else
                                                 </div>
                                             </div>
                                         }
+
+                                        @if (SCNGenVMs != null && SCNGenVMs.SubAssyId > 0)
+                                        {
+                                            <!-- Sub-Assembly 2 -->
+                                            <div class="row mb-2">
+                                                <label class="col-12 col-sm-3 col-form-label text-dark">
+                                                    <small>Sub-Assembly 2</small>
+                                                </label>
+
+                                                <div class="col-12 col-sm-9">
+                                                    @if (SCNGenVMs.SCNGenId > 0)
+                                                    {
+                                                        <!-- View Mode (Non-editable) -->
+                                                        <input type="text" class="form-control form-control-sm"
+                                                                value="@SCNGenVMs.SubAssyItemCode2"
+                                                                readonly />
+                                                    }
+                                                    else
+                                                    {
+                                                        <!-- Edit Mode -->
+                                                        <select class="form-select form-select-sm"
+                                                                value="@SCNGenVMs.SubAssyId2"
+                                                                @onchange="OnSubAssemblyChange2">
+                                                            <option value="">-- Select --</option>
+                                                            @foreach (var subAsm in SubAssyList2)
+                                                            {
+                                                                <option value="@subAsm.ItemId">@subAsm.ItemCode</option>
+                                                            }
+                                                        </select>
+                                                        <ValidationMessage For="@(() => SCNGenVMs.SubAssyId2)" />
+                                                    }
+                                                </div>
+                                            </div>
+                                        }
+
+                                        @if (SCNGenVMs != null && SCNGenVMs.SubAssyId2 > 0)
+                                        {
+                                            <!-- Sub-Assembly 3 -->
+                                            <div class="row mb-2">
+                                                <label class="col-12 col-sm-3 col-form-label text-dark">
+                                                    <small>Sub-Assembly 3</small>
+                                                </label>
+
+                                                <div class="col-12 col-sm-9">
+                                                    @if (SCNGenVMs.SCNGenId > 0)
+                                                    {
+                                                        <!-- View Mode (Non-editable) -->
+                                                        <input type="text" class="form-control form-control-sm"
+                                                                value="@SCNGenVMs.SubAssyItemCode3"
+                                                                readonly />
+                                                    }
+                                                    else
+                                                    {
+                                                        <!-- Edit Mode -->
+                                                        <select class="form-select form-select-sm"
+                                                                value="@SCNGenVMs.SubAssyId3"
+                                                                @onchange="OnSubAssemblyChange3">
+                                                            <option value="">-- Select --</option>
+                                                            @foreach (var subAsm in SubAssyList3)
+                                                            {
+                                                                <option value="@subAsm.ItemId">@subAsm.ItemCode</option>
+                                                            }
+                                                        </select>
+                                                        <ValidationMessage For="@(() => SCNGenVMs.SubAssyId3)" />
+                                                    }
+                                                </div>
+                                            </div>
+                                        }
+    
                                     
                                         <!-- Required Quantity -->
                                         <div class="row mb-2">
@@ -401,7 +469,7 @@ else
 
                                                         <!-- Qty -->
                                                         <td>
-                                                            @if (subitem.IsEditable)
+                                                            @if (subitem.IsEditable && !subitem.IsFromBOM)
                                                             {
                                                                 <input type="number"
                                                                        class="form-control form-control-sm"
@@ -673,6 +741,8 @@ else
 
     private List<ItemVM> AssemblyList = new();
     private List<ItemVM> SubAssyList = new();
+    private List<ItemVM> SubAssyList2 = new();
+    private List<ItemVM> SubAssyList3 = new();
 
     // Modal properties
     private string ModalTitle = string.Empty;
@@ -1256,92 +1326,50 @@ else
 
     private async Task OnAssemblyChange(ChangeEventArgs e)
     {
-        try
-        {
-            isProcessing = true;
-
-            // Get selected Assembly ID
-            if (int.TryParse(e.Value?.ToString(), out int selectedAssyId))
-            {
-                SCNGenVMs.AssyId = selectedAssyId;
-
-                // Load Sub Assemblies / Components
-                var subAssemblyList = await _scnGenService.GetAssemblyRelatedItemsAsync(selectedAssyId, SCNGenVMs.ReqQty, SCNGenVMs.StoreId.GetValueOrDefault());
-
-                if (subAssemblyList != null && subAssemblyList.Any())
-                {
-                    var subVMTasks = subAssemblyList.Select(async item => new SCNGenSubVM
-                    {
-                        SelectedItemVMs = await _scnGenService.GetItemByItemIdAsync(item.ItemId),
-                        ItemId = item.ItemId,
-                        ItemCode = item.ItemCode,
-                        ItemName = item.ItemName,
-                        UOM = item.UOM,
-                        UtlQty = item.UtlQty,
-                        Qty = item.Qty,
-                        StockQty = item.StockQty,
-                        UnitPrice = item.UnitPrice,
-                        BatchNo = item.BatchNo,
-                        RackNo = item.RackNo,
-                        Make = item.Make,
-                        Remark = item.Remark,
-                        CostId = item.CostId,
-                        ProjectNo = item.ProjectNo,
-                        IsEditable = true
-                    });
-
-
-                    // Wait for all async item loads to complete
-                    SCNGenVMs.SCNGenSubVMs = (await Task.WhenAll(subVMTasks)).ToList();
-                    await ResetSlno();
-                }
-                else
-                {
-                    SCNGenVMs.AssyId = null;
-                    SubAssyList.Clear();
-                    SCNGenVMs.SCNGenSubVMs.Clear();
-                    await _js.ToastrInfo("No sub assemblies found for the selected assembly.");
-                }
-
-                // Refresh Sub Assembly dropdown list
-                SCNGenVMs.SubAssyId = null;
-                SubAssyList.Clear();
-                SubAssyList = await _scnGenService.GetAllSubAssembliesAsync();
-            }
-            else
-            {
-                SCNGenVMs.AssyId = 0;
-                SCNGenVMs.SCNGenSubVMs.Clear();
-            }
-        }
-        catch (Exception ex)
-        {
-            await _js.ToastrError("Failed to load assembly details.");
-            await LoggingService.LogDeveloperError(ex, "OnAssemblyChange failed");
-        }
-        finally
-        {
-            isProcessing = false;
-            StateHasChanged();
-        }
+        await OnAssemblyOrSubAssemblyChange(e, "Assembly");
     }
 
     private async Task OnSubAssemblyChange(ChangeEventArgs e)
+    {
+        await OnAssemblyOrSubAssemblyChange(e, "SubAssembly");
+    }
+
+    private async Task OnSubAssemblyChange2(ChangeEventArgs e)
+    {
+        await OnAssemblyOrSubAssemblyChange(e, "SubAssembly2");
+    }
+
+    private async Task OnSubAssemblyChange3(ChangeEventArgs e)
+    {
+        await OnAssemblyOrSubAssemblyChange(e, "SubAssembly3");
+    }
+
+    private async Task OnAssemblyOrSubAssemblyChange(ChangeEventArgs e, string changeType)
     {
         try
         {
             isProcessing = true;
 
-            if (int.TryParse(e.Value?.ToString(), out int selectedSubAssyId))
+            if (int.TryParse(e.Value?.ToString(), out int selectedId))
             {
-                SCNGenVMs.SubAssyId = selectedSubAssyId;
+                if (changeType == "Assembly")
+                    SCNGenVMs.AssyId = selectedId;
+                else if (changeType == "SubAssembly")
+                    SCNGenVMs.SubAssyId = selectedId;
+                else if (changeType == "SubAssembly2")
+                    SCNGenVMs.SubAssyId2 = selectedId;
+                else if (changeType == "SubAssembly3")
+                    SCNGenVMs.SubAssyId3 = selectedId;
 
-                // Load related items for the selected Sub Assembly
-                var items = await _scnGenService.GetAssemblyRelatedItemsAsync(selectedSubAssyId, SCNGenVMs.ReqQty,SCNGenVMs.StoreId.GetValueOrDefault());
+                var relatedItems = await _scnGenService.GetAssemblyRelatedItemsAsync(
+                    selectedId,
+                    SCNGenVMs.ReqQty,
+                    SCNGenVMs.StoreId.GetValueOrDefault()
+                );
 
-                if (items != null && items.Any())
+                if (relatedItems != null && relatedItems.Any())
                 {
-                    var subVMTasks = items.Select(async item => new SCNGenSubVM
+                    var subVMTasks = relatedItems.Select(async item => new SCNGenSubVM
                     {
                         SelectedItemVMs = await _scnGenService.GetItemByItemIdAsync(item.ItemId),
                         ItemId = item.ItemId,
@@ -1363,27 +1391,55 @@ else
 
                     SCNGenVMs.SCNGenSubVMs = (await Task.WhenAll(subVMTasks)).ToList();
                     await ResetSlno();
-
-
                 }
                 else
                 {
-                    SCNGenVMs.SubAssyId = 0;
-                    SubAssyList.Clear();
+                    if (changeType == "Assembly")
+                        SCNGenVMs.AssyId = null;
+                    else if (changeType == "SubAssembly")
+                        SCNGenVMs.SubAssyId = null;
+                    else if (changeType == "SubAssembly2")
+                        SCNGenVMs.SubAssyId2 = null;
+                    else if (changeType == "SubAssembly3")
+                        SCNGenVMs.SubAssyId3 = null;
+
                     SCNGenVMs.SCNGenSubVMs.Clear();
-                    await _js.ToastrInfo("No sub assemblies / items found for the selected Sub-Assembly.");
+                    await _js.ToastrInfo($"No related items found for the selected {changeType}.");
+                }
+
+                if (changeType == "Assembly")
+                {
+                    SCNGenVMs.SubAssyId = null;
+                    SubAssyList.Clear();
+                    SubAssyList = await _scnGenService.GetAllSubAssembliesByAssyIdAsync(selectedId);
+                }
+                else if (changeType == "SubAssembly")
+                {
+                    SCNGenVMs.SubAssyId2 = null;
+                    SubAssyList2.Clear();
+                    SubAssyList2 = await _scnGenService.GetAllSubAssembliesByAssyIdAsync(selectedId);
+                }
+                else if (changeType == "SubAssembly2")
+                {
+                    SCNGenVMs.SubAssyId3 = null;
+                    SubAssyList3.Clear();
+                    SubAssyList3 = await _scnGenService.GetAllSubAssembliesByAssyIdAsync(selectedId);
                 }
             }
             else
             {
-                SCNGenVMs.SubAssyId = 0;
+                if (changeType == "Assembly")
+                    SCNGenVMs.AssyId = 0;
+                else if (changeType == "SubAssembly")
+                    SCNGenVMs.SubAssyId = 0;
+
                 SCNGenVMs.SCNGenSubVMs.Clear();
             }
         }
         catch (Exception ex)
         {
-            await _js.ToastrError("Failed to load assembly details.");
-            await LoggingService.LogDeveloperError(ex, "OnSubAssemblyChange failed");
+            await _js.ToastrError($"Failed to load {changeType} details.");
+            await LoggingService.LogDeveloperError(ex, $"On{changeType}Change failed");
         }
         finally
         {
@@ -1391,6 +1447,7 @@ else
             StateHasChanged();
         }
     }
+
 
     #endregion
 

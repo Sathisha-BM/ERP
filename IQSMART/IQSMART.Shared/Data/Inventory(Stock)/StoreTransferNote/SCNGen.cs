@@ -48,6 +48,20 @@ namespace IQSMART.Shared.Data.Inventory_Stock_.StoreTransferNote
         [ForeignKey(nameof(SubAssyId))]
         public Item? SubAssyItem { get; set; }
 
+
+        public int? SubAssyId2 { get; set; }
+
+        [ForeignKey(nameof(SubAssyId2))]
+        public Item? SubAssyItem2 { get; set; }
+
+
+        public int? SubAssyId3 { get; set; }
+
+        [ForeignKey(nameof(SubAssyId3))]
+        public Item? SubAssyItem3 { get; set; }
+
+
+
         [Required]
         [Precision(18, 3)]
         public decimal ReqQty { get; set; }

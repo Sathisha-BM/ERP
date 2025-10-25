@@ -272,6 +272,74 @@ else
                                             </div>
                                         }
 
+                                        @if (MINVMs != null && MINVMs.SubAssyId > 0)
+                                        {
+                                            <!-- Sub-Assembly 2 -->
+                                            <div class="row mb-2">
+                                                <label class="col-12 col-sm-3 col-form-label text-dark">
+                                                    <small>Sub-Assembly 2</small>
+                                                </label>
+
+                                                <div class="col-12 col-sm-9">
+                                                    @if (MINVMs.MINId > 0)
+                                                    {
+                                                        <!-- View Mode (Non-editable) -->
+                                                        <input type="text" class="form-control form-control-sm"
+                                                                value="@MINVMs.SubAssyItemCode2"
+                                                                readonly />
+                                                    }
+                                                    else
+                                                    {
+                                                        <!-- Edit Mode -->
+                                                        <select class="form-select form-select-sm"
+                                                                value="@MINVMs.SubAssyId2"
+                                                                @onchange="OnSubAssemblyChange2">
+                                                            <option value="">-- Select --</option>
+                                                            @foreach (var subAsm in SubAssyList2)
+                                                            {
+                                                                <option value="@subAsm.ItemId">@subAsm.ItemCode</option>
+                                                            }
+                                                        </select>
+                                                        <ValidationMessage For="@(() => MINVMs.SubAssyId2)" />
+                                                    }
+                                                </div>
+                                            </div>
+                                        }
+
+                                        @if (MINVMs != null && MINVMs.SubAssyId2 > 0)
+                                        {
+                                            <!-- Sub-Assembly 3 -->
+                                            <div class="row mb-2">
+                                                <label class="col-12 col-sm-3 col-form-label text-dark">
+                                                    <small>Sub-Assembly 3</small>
+                                                </label>
+
+                                                <div class="col-12 col-sm-9">
+                                                    @if (MINVMs.MINId > 0)
+                                                    {
+                                                        <!-- View Mode (Non-editable) -->
+                                                        <input type="text" class="form-control form-control-sm"
+                                                                value="@MINVMs.SubAssyItemCode3"
+                                                                readonly />
+                                                    }
+                                                    else
+                                                    {
+                                                        <!-- Edit Mode -->
+                                                        <select class="form-select form-select-sm"
+                                                                value="@MINVMs.SubAssyId3"
+                                                                @onchange="OnSubAssemblyChange3">
+                                                            <option value="">-- Select --</option>
+                                                            @foreach (var subAsm in SubAssyList3)
+                                                            {
+                                                                <option value="@subAsm.ItemId">@subAsm.ItemCode</option>
+                                                            }
+                                                        </select>
+                                                        <ValidationMessage For="@(() => MINVMs.SubAssyId3)" />
+                                                    }
+                                                </div>
+                                            </div>
+                                        }
+
                                         <!-- Required Quantity -->
                                         <div class="row mb-2">
                                             <label class="col-12 col-sm-3 col-form-label text-dark">
@@ -696,6 +764,8 @@ else
 
     private List<ItemVM> AssemblyList = new();
     private List<ItemVM> SubAssyList = new();
+    private List<ItemVM> SubAssyList2 = new();
+    private List<ItemVM> SubAssyList3 = new();
 
     private string uploadMessage;
 
@@ -1168,94 +1238,53 @@ else
         }
     }
 
+
     private async Task OnAssemblyChange(ChangeEventArgs e)
     {
-        try
-        {
-            isProcessing = true;
-
-            // Get selected Assembly ID
-            if (int.TryParse(e.Value?.ToString(), out int selectedAssyId))
-            {
-                MINVMs.AssyId = selectedAssyId;
-
-                // Load Sub Assemblies / Components
-                var subAssemblyList = await _minService.GetAssemblyRelatedItemsAsync(selectedAssyId, MINVMs.ReqQty, MINVMs.StoreIssId.Value);
-
-                if (subAssemblyList != null && subAssemblyList.Any())
-                {
-                    var subVMTasks = subAssemblyList.Select(async item => new MaterialIssNoteSubVM
-                    {
-                        SelectedItemVMs = await _minService.GetItemByItemIdAsync(item.ItemId),
-                        ItemId = item.ItemId,
-                        ItemCode = item.ItemCode,
-                        ItemName = item.ItemName,
-                        UOM = item.UOM,
-                        UtlQty = item.UtlQty,
-                        IssueQty = item.IssueQty,
-                        UnitPrice = item.UnitPrice,
-                        StockQty = item.StockQty,
-                        BatchNo = item.BatchNo,
-                        RackNo = item.RackNo,
-                        Make = item.Make,
-                        Remark = item.Remark,
-                        CostId = item.CostId,
-                        ProjectNo = item.ProjectNo,
-                        IsEditable = true
-                    });
-
-
-                    // Wait for all async item loads to complete
-                    MINVMs.MaterialIssNoteSubVMs = (await Task.WhenAll(subVMTasks)).ToList();
-                    await ResetSlno();
-                }
-                else
-                {
-                    MINVMs.AssyId = null;
-                    SubAssyList.Clear();
-                    MINVMs.MaterialIssNoteSubVMs.Clear();
-                    await _js.ToastrInfo("No sub assemblies found for the selected assembly.");
-                }
-
-                // Refresh Sub Assembly dropdown list
-                MINVMs.SubAssyId = null;
-                SubAssyList.Clear();
-                SubAssyList = await _minService.GetAllSubAssembliesAsync();
-            }
-            else
-            {
-                MINVMs.AssyId = 0;
-                MINVMs.MaterialIssNoteSubVMs.Clear();
-            }
-        }
-        catch (Exception ex)
-        {
-            await _js.ToastrError("Failed to load assembly details.");
-            await _logs.LogDeveloperError(ex, "OnAssemblyChange failed");
-        }
-        finally
-        {
-            isProcessing = false;
-            StateHasChanged();
-        }
+        await OnAssemblyOrSubAssemblyChange(e, "Assembly");
     }
 
     private async Task OnSubAssemblyChange(ChangeEventArgs e)
     {
+        await OnAssemblyOrSubAssemblyChange(e, "SubAssembly");
+    }
+
+    private async Task OnSubAssemblyChange2(ChangeEventArgs e)
+    {
+        await OnAssemblyOrSubAssemblyChange(e, "SubAssembly2");
+    }
+
+    private async Task OnSubAssemblyChange3(ChangeEventArgs e)
+    {
+        await OnAssemblyOrSubAssemblyChange(e, "SubAssembly3");
+    }
+
+    private async Task OnAssemblyOrSubAssemblyChange(ChangeEventArgs e, string changeType)
+    {
         try
         {
             isProcessing = true;
 
-            if (int.TryParse(e.Value?.ToString(), out int selectedSubAssyId))
+            if (int.TryParse(e.Value?.ToString(), out int selectedId))
             {
-                MINVMs.SubAssyId = selectedSubAssyId;
+                if (changeType == "Assembly")
+                    MINVMs.AssyId = selectedId;
+                else if (changeType == "SubAssembly")
+                    MINVMs.SubAssyId = selectedId;
+                else if (changeType == "SubAssembly2")
+                    MINVMs.SubAssyId2 = selectedId;
+                else if (changeType == "SubAssembly3")
+                    MINVMs.SubAssyId3 = selectedId;
 
-                // Load related items for the selected Sub Assembly
-                var items = await _minService.GetAssemblyRelatedItemsAsync(selectedSubAssyId, MINVMs.ReqQty, MINVMs.StoreIssId.Value);
+                var relatedItems = await _minService.GetAssemblyRelatedItemsAsync(
+                    selectedId,
+                    MINVMs.ReqQty,
+                    MINVMs.StoreIssId.GetValueOrDefault()
+                );
 
-                if (items != null && items.Any())
+                if (relatedItems != null && relatedItems.Any())
                 {
-                    var subVMTasks = items.Select(async item => new MaterialIssNoteSubVM
+                    var subVMTasks = relatedItems.Select(async item => new MaterialIssNoteSubVM
                     {
                         SelectedItemVMs = await _minService.GetItemByItemIdAsync(item.ItemId),
                         ItemId = item.ItemId,
@@ -1264,8 +1293,8 @@ else
                         UOM = item.UOM,
                         UtlQty = item.UtlQty,
                         IssueQty = item.IssueQty,
-                        UnitPrice = item.UnitPrice,
                         StockQty = item.StockQty,
+                        UnitPrice = item.UnitPrice,
                         BatchNo = item.BatchNo,
                         RackNo = item.RackNo,
                         Make = item.Make,
@@ -1277,27 +1306,55 @@ else
 
                     MINVMs.MaterialIssNoteSubVMs = (await Task.WhenAll(subVMTasks)).ToList();
                     await ResetSlno();
-
-
                 }
                 else
                 {
-                    MINVMs.SubAssyId = 0;
-                    SubAssyList.Clear();
+                    if (changeType == "Assembly")
+                        MINVMs.AssyId = null;
+                    else if (changeType == "SubAssembly")
+                        MINVMs.SubAssyId = null;
+                    else if (changeType == "SubAssembly2")
+                        MINVMs.SubAssyId2 = null;
+                    else if (changeType == "SubAssembly3")
+                        MINVMs.SubAssyId3 = null;
+
                     MINVMs.MaterialIssNoteSubVMs.Clear();
-                    await _js.ToastrInfo("No sub assemblies / items found for the selected Sub-Assembly.");
+                    await _js.ToastrInfo($"No related items found for the selected {changeType}.");
+                }
+
+                if (changeType == "Assembly")
+                {
+                    MINVMs.SubAssyId = null;
+                    SubAssyList.Clear();
+                    SubAssyList = await _minService.GetAllSubAssembliesByAssyIdAsync(selectedId);
+                }
+                else if (changeType == "SubAssembly")
+                {
+                    MINVMs.SubAssyId2 = null;
+                    SubAssyList2.Clear();
+                    SubAssyList2 = await _minService.GetAllSubAssembliesByAssyIdAsync(selectedId);
+                }
+                else if (changeType == "SubAssembly2")
+                {
+                    MINVMs.SubAssyId3 = null;
+                    SubAssyList3.Clear();
+                    SubAssyList3 = await _minService.GetAllSubAssembliesByAssyIdAsync(selectedId);
                 }
             }
             else
             {
-                MINVMs.SubAssyId = 0;
+                if (changeType == "Assembly")
+                    MINVMs.AssyId = 0;
+                else if (changeType == "SubAssembly")
+                    MINVMs.SubAssyId = 0;
+
                 MINVMs.MaterialIssNoteSubVMs.Clear();
             }
         }
         catch (Exception ex)
         {
-            await _js.ToastrError("Failed to load assembly details.");
-            await _logs.LogDeveloperError(ex, "OnSubAssemblyChange failed");
+            await _js.ToastrError($"Failed to load {changeType} details.");
+            await _logs.LogDeveloperError(ex, $"On{changeType}Change failed");
         }
         finally
         {
@@ -1305,6 +1362,7 @@ else
             StateHasChanged();
         }
     }
+
 
     #endregion
 
