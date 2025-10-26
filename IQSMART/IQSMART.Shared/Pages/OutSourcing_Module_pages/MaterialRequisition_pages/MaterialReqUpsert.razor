@@ -768,8 +768,8 @@ else
     {
         if (MaterialReqVMs?.MaterialReqSubVMs == null || MaterialReqVMs.MaterialReqSubVMs.Count == 0)
             return false;
-
-        decimal totalQty = MaterialReqVMs.MaterialReqSubVMs.Sum(i => i.QtyReq ?? 0);
+        
+        decimal totalQty = MaterialReqVMs.MaterialReqSubVMs.Sum(i => i.PurchQty ?? 0);
         decimal totalBalQty = MaterialReqVMs.MaterialReqSubVMs.Sum(i => i.BalQty ?? 0);
 
         return totalQty != totalBalQty;
@@ -782,7 +782,7 @@ else
 
         return MaterialReqVMs.MaterialReqSubVMs
             .Any(sub => sub.RefPoSubId.HasValue && sub.RefPoSubId > 0
-                     && sub.AssyId.HasValue && sub.AssyId > 0);
+                     && sub.MainAssyId.HasValue && sub.MainAssyId > 0);
 
     }
 

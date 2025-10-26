@@ -15,9 +15,7 @@ namespace IQSMART.Shared.Data.OutSourcing
     {
         [Key]
         public int MreqId { get; set; }
-
-        public bool IsPurchOrSubCon { get; set; } = true; // True for Purchase, False for Subcontracting
-
+        public bool IsPurchOrSubCon { get; set; } = true;
         public bool IsManual { get; set; } = true;
 
         [Required]
@@ -54,6 +52,8 @@ namespace IQSMART.Shared.Data.OutSourcing
         public bool IsLevel2 { get; set; } = false;
         public bool IsLevel3 { get; set; } = false;
         public bool IsLevel4 { get; set; } = false;
+        public bool IsAuthorized { get; set; } = false;
+
 
         public string? Level1Sign { get; set; }
         public string? Level2Sign { get; set; }
@@ -83,7 +83,7 @@ namespace IQSMART.Shared.Data.OutSourcing
 
 
         // 🔗 Navigation Property (One-to-Many)
-        public ICollection<MaterialReqSub>? MaterialReqSubs { get; set; }
+        public ICollection<MaterialReqSub> MaterialReqSubs { get; set; }
     }
 
 }

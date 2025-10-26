@@ -72,6 +72,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService
         Task<List<ItemVM>> GetAllActiveItemsAsync();
         Task<ItemVM?> GetItemByItemIdAsync(int? itemId);
         Task<IEnumerable<ItemVM>> SearchItemsAsync(string searchText);
+        Task<IEnumerable<ItemVM>> SearchOnlyAssyItemsAsync(string searchText);
         Task<IEnumerable<ItemVM>> SearchAssyAndSubAssyItemsAsync(string searchText);
         Task<Dictionary<string, int>> GetItemIdsByItemCodesAsync(List<string> itemCodes);
         Task<List<ItemVM>> GetItemVMsByItemIdsAsync(List<int> itemIds);
@@ -125,6 +126,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService
         #endregion
 
         #region Assembly Definition
+
         Task<List<ItemVM>> GetAllAssembliesAsync();
         Task<List<ItemVM>> GetAllSubAssembliesByAssyIdAsync(int assyId);
         Task<List<ItemVM>> GetAllSubAssembliesAsync();

@@ -69,7 +69,11 @@ namespace IQSMART.Shared.Data.OutSourcing
         [MaxLength(500)]
         public string? Remark { get; set; }
 
-        public int? AssyId { get; set; }
+        public int? RefBomId { get; set; }
+        [ForeignKey(nameof(RefBomId))]
+        public AssmblyDef? AssmblyDef { get; set; }
+
+        public int? MainAssyId { get; set; }
         public decimal MfgPoIndentQty { get; set; }
 
     }

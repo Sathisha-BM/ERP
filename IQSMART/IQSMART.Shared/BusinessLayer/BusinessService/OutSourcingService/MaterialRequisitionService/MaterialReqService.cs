@@ -255,6 +255,14 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Materi
 
                 var changes = new StringBuilder();
 
+                foreach (var sub in mreq.MaterialReqSubs)
+                {
+                    if (sub.RefBomId.GetValueOrDefault() > 0)
+                    {
+                        await AdjustBOMBalanceAsync(sub.RefBomId.GetValueOrDefault(), sub.PurchQty, 0, "PR Deletion");
+                    }
+                }
+
                 await RevertIndentBalanceGroupedAsync(mreq);
 
                 var deleted = await _unitOfWork.MaterialReqs.DeleteAsync(mreqId);
@@ -333,7 +341,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Materi
                             CostName = s.CostCenter != null ? s.CostCenter.ProjectNo : null,
                             RefPoId = s.RefPoId,
                             RefPoSubId = s.RefPoSubId,
-                            AssyId = s.AssyId,
+                            MainAssyId = s.MainAssyId,
                             Remark = s.Remark,
                             MfgPoIndentQty = s.MfgPoIndentQty,
                             StockQty = 0m, 
@@ -393,6 +401,12 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Materi
                     if (entity == null)
                         throw new InvalidOperationException("Sub item not found.");
 
+                    if(entity.RefBomId.GetValueOrDefault() >0)
+                    {
+                        await AdjustBOMBalanceAsync(entity.RefBomId, entity.PurchQty, 0, "PR Line Deletion");
+                    }
+
+
                     // Restore balance qty
                     //if (entity.RefPoSubId > 0)
                     //{
@@ -443,7 +457,46 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Materi
             }
         }
 
-        public async Task<Dictionary<int, decimal>> GetBulkLastUnitPricesAsync(List<int> itemIds, int custId)
+        private async Task AdjustBOMBalanceAsync(int? refBOMId, decimal oldQty, decimal newQty, string context)
+        {
+            try
+            {
+                if (!refBOMId.HasValue || refBOMId == 0) return;
+
+                var bomEntity = await _unitOfWork.AssmblyDefs.GetAsync(refBOMId.Value);
+                if (bomEntity == null) return;
+
+                if (oldQty > 0)
+                {
+                    bomEntity.BalQty += oldQty;
+                    bomEntity.PRConvertedQty -= oldQty;
+                }
+
+                if (newQty > bomEntity.BalQty)
+                    throw new InvalidOperationException($"{context}: Qty cannot exceed Quote BalQty.");
+
+                if (newQty > 0)
+                {
+                    bomEntity.BalQty -= newQty;
+                    bomEntity.PRConvertedQty += newQty;
+                }
+
+                await _unitOfWork.AssmblyDefs.UpdateAsync(bomEntity);
+                await _unitOfWork.SaveAsync();
+            }
+            catch (InvalidOperationException ex)
+            {
+                await _logs.LogDeveloperError(ex, $"[AdjustBOMBalanceAsync] Validation failed in {context}");
+                throw;
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, $"[AdjustBOMBalanceAsync] Unexpected error in {context}");
+                throw new InvalidOperationException("Failed to adjust BOM balance. Please contact support.");
+            }
+        }
+
+        public async Task<Dictionary<int, decimal>> GetBulkLastUnitPricesAsync(List<int> itemIds, int? custId)
         {
             var result = new Dictionary<int, decimal>();
 
@@ -453,36 +506,45 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Materi
                 {
                     decimal rate = 0;
 
-                    rate = await (from qs in _unitOfWork.MaterialReqSubs.GetQueryable()
-                                  join q in _unitOfWork.MaterialReqs.GetQueryable() on qs.MreqId equals q.MreqId
-                                  where qs.ItemId == itemId && q.CustId == custId
-                                  orderby q.MreqId descending
-                                  select qs.UnitPrice)
-                                    .FirstOrDefaultAsync();
+                    // 🔹 Step 1: Try to get last rate from MaterialReqSubs (by customer if available)
+                    var query1 = from qs in _unitOfWork.MaterialReqSubs.GetQueryable()
+                                 join q in _unitOfWork.MaterialReqs.GetQueryable() on qs.MreqId equals q.MreqId
+                                 where qs.ItemId == itemId
+                                 && (custId == null || q.CustId == custId) // ✅ allow null
+                                 orderby q.MreqId descending
+                                 select qs.UnitPrice;
 
+                    rate = await query1.FirstOrDefaultAsync();
+
+                    // 🔹 Step 2: If still 0, get last rate globally (any customer)
                     if (rate == 0)
                     {
                         rate = await (from qs in _unitOfWork.MaterialReqSubs.GetQueryable()
                                       where qs.ItemId == itemId
                                       orderby qs.MreqSubId descending
                                       select qs.UnitPrice)
-                                        .FirstOrDefaultAsync();
+                                      .FirstOrDefaultAsync();
                     }
 
+                    // 🔹 Step 3: Try from ItemSubs (by customer if given)
                     if (rate == 0)
                     {
-                        rate = await (from isub in _unitOfWork.ItemSubs.GetQueryable()
-                                      where isub.ItemId == itemId && isub.CustomerId == custId
-                                      select isub.Rate)
-                                        .FirstOrDefaultAsync();
+                        var query3 = from isub in _unitOfWork.ItemSubs.GetQueryable()
+                                     where isub.ItemId == itemId
+                                     && (custId == null || isub.CustomerId == custId)
+                                     orderby isub.Id descending
+                                     select isub.Rate;
+
+                        rate = await query3.FirstOrDefaultAsync();
                     }
 
+                    // 🔹 Step 4: Fallback to Item master rate
                     if (rate == 0)
                     {
                         rate = await (from i in _unitOfWork.ItemRepositories.GetQueryable()
                                       where i.ItemId == itemId
                                       select i.Rate)
-                                        .FirstOrDefaultAsync();
+                                      .FirstOrDefaultAsync();
                     }
 
                     result[itemId] = rate;
@@ -496,6 +558,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Materi
                 throw new InvalidOperationException("Failed to fetch last unit prices. Please try again.");
             }
         }
+
 
         public async Task<decimal> GetPOItemIndentBalQtyFromPoSubId(int poSubId)
         {
@@ -673,8 +736,8 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Materi
                 await _unitOfWork.MaterialReqSubs.DeleteAsync(sub.MreqSubId);
                 await _unitOfWork.SaveAsync();
 
-                //if (sub.RefPoSubId > 0)
-                //    await AdjustQuoteBalanceAsync(sub.RefPoSubId, sub.PurchQty, 0, "PO Deletion");
+                if (sub.RefBomId.GetValueOrDefault() > 0)
+                    await AdjustBOMBalanceAsync(sub.RefBomId.GetValueOrDefault(), sub.PurchQty, 0, "PR Item Deletion");
             }
 
             // ADD or UPDATE children
@@ -689,8 +752,8 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Materi
 
                     changes.AppendLine($"Child Added - ItemCode: {subVM.ItemCode}, PurchQty: {subVM.PurchQty}");
 
-                    //if (subVM.RefPoSubId > 0)
-                    //    await AdjustQuoteBalanceAsync(subVM.RefPoSubId, 0, subVM.PurchQty ?? 0, "PO Creation");
+                    //if (subVM.RefBomId > 0)
+                    //    await AdjustBalanceAsync(subVM.RefPoSubId, 0, subVM.PurchQty ?? 0, "PO Creation");
                 }
                 else
                 {
@@ -715,12 +778,12 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Materi
             // Group the subs by RefPoId and RefPoSubId
             var groupedSubs = mreq.MaterialReqSubs
                 .Where(s => s.RefPoSubId > 0)
-                .GroupBy(s => new { s.RefPoId, s.RefPoSubId, s.AssyId, s.MfgPoIndentQty })
+                .GroupBy(s => new { s.RefPoId, s.RefPoSubId, s.MainAssyId, s.MfgPoIndentQty })
                 .Select(g => new
                 {
                     g.Key.RefPoId,
                     g.Key.RefPoSubId,
-                    g.Key.AssyId,
+                    g.Key.MainAssyId,
                     g.Key.MfgPoIndentQty
                     
                 })

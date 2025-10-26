@@ -254,6 +254,38 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService
             }
         }
 
+        public async Task<IEnumerable<ItemVM>> SearchOnlyAssyItemsAsync(string searchText)
+        {
+            if (string.IsNullOrWhiteSpace(searchText))
+                return Enumerable.Empty<ItemVM>();
+
+            try
+            {
+                searchText = System.Text.RegularExpressions.Regex.Replace(searchText.Trim(), @"\s+", " ").ToLower();
+
+                var query = _unitOfWork.ItemRepositories.GetQueryable()
+                    .Where(i => !i.Hide &&
+                                i.CategoryCode == 3 &&
+                                (EF.Functions.Like(i.ItemCode.ToLower(), $"%{searchText}%") ||
+                                 EF.Functions.Like(i.ItemName.ToLower(), $"%{searchText}%")))
+                    .Select(i => new ItemVM
+                    {
+                        ItemId = i.ItemId,
+                        ItemCode = i.ItemCode,
+                        ItemName = i.ItemName
+                    });
+
+                // Print raw SQL to console (parameterized)
+                Console.WriteLine(query.ToQueryString());
+
+                return await query.ToListAsync();
+            }
+            catch (Exception ex)
+            {
+                await _loggingService.LogDeveloperError(ex, $"Error searching Assembly/SubAssembly items for text='{searchText}'.");
+                return Enumerable.Empty<ItemVM>();
+            }
+        }
 
         public async Task<IEnumerable<ItemVM>> SearchAssyAndSubAssyItemsAsync(string searchText)
         {

@@ -311,7 +311,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.PlanningService
                         DueDate = DateTime.Now.AddDays(5),
                         RefPoSubId = subItem.RefPoSubId,
                         RefPoId = subItem.RefPoId,
-                        AssyId = parentPo.ItemId, // Safe navigation
+                        MainAssyId = parentPo.ItemId, // Safe navigation
                         MfgPoIndentQty = parentPo?.RequiredQty ?? 0
                     });
                 }

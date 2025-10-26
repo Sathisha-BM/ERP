@@ -5579,6 +5579,9 @@ namespace IQSMART.Shared.Migrations
                     b.Property<string>("Department")
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<bool>("IsAuthorized")
+                        .HasColumnType("bit");
+
                     b.Property<bool>("IsLevel1")
                         .HasColumnType("bit");
 
@@ -5671,9 +5674,6 @@ namespace IQSMART.Shared.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("MreqSubId"));
 
-                    b.Property<int?>("AssyId")
-                        .HasColumnType("int");
-
                     b.Property<decimal>("BalQty")
                         .HasPrecision(18, 3)
                         .HasColumnType("decimal(18,3)");
@@ -5690,6 +5690,9 @@ namespace IQSMART.Shared.Migrations
                     b.Property<int>("ItemId")
                         .HasColumnType("int");
 
+                    b.Property<int?>("MainAssyId")
+                        .HasColumnType("int");
+
                     b.Property<decimal>("MfgPoIndentQty")
                         .HasColumnType("decimal(18,2)");
 
@@ -5703,6 +5706,9 @@ namespace IQSMART.Shared.Migrations
                     b.Property<decimal>("QtyReq")
                         .HasPrecision(18, 3)
                         .HasColumnType("decimal(18,3)");
+
+                    b.Property<int?>("RefBomId")
+                        .HasColumnType("int");
 
                     b.Property<int?>("RefPoId")
                         .HasColumnType("int");
@@ -5735,6 +5741,8 @@ namespace IQSMART.Shared.Migrations
                     b.HasIndex("ItemId");
 
                     b.HasIndex("MreqId");
+
+                    b.HasIndex("RefBomId");
 
                     b.HasIndex("RefPoId");
 
@@ -8117,6 +8125,11 @@ namespace IQSMART.Shared.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
+                    b.HasOne("IQSMART.Shared.Data.Master.Inventory_module.AssmblyDef", "AssmblyDef")
+                        .WithMany()
+                        .HasForeignKey("RefBomId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("IQSMART.Shared.Data.SalesAndLabour.SalesPo.MfgPo", "MfgPo")
                         .WithMany()
                         .HasForeignKey("RefPoId")
@@ -8131,6 +8144,8 @@ namespace IQSMART.Shared.Migrations
                         .WithMany()
                         .HasForeignKey("VendorCode")
                         .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("AssmblyDef");
 
                     b.Navigation("CostCenter");
 

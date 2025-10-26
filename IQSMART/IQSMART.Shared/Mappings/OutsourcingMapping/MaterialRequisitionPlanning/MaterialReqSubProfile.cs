@@ -40,6 +40,7 @@ namespace IQSMART.Shared.Mappings.OutsourcingMapping.MaterialRequisitionPlanning
                 .ForMember(dest => dest.Item, opt => opt.Ignore())
                 .ForMember(dest => dest.Vendor, opt => opt.Ignore())
                 .ForMember(dest => dest.CostCenter, opt => opt.Ignore())
+                .ForMember(dest => dest.AssmblyDef, opt => opt.Ignore())
                 .ForMember(dest => dest.MfgPoSub, opt => opt.Ignore())
 
                 // Skip calculated fields

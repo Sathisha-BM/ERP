@@ -53,7 +53,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSour
         Task<List<MaterialReqSubVM>> GetMaterialReqSubByMreqIdAsync(int mreqId);
         Task DeleteAndResequenceAsync(MaterialReqSubVM subitem, MaterialReqVM mreqVM);
         Task<MaterialReqVM> UpsertMaterialReqAsync(MaterialReqVM mreqVM);
-
+        Task<Dictionary<int, decimal>> GetBulkLastUnitPricesAsync(List<int> itemIds, int? custId);
 
 
 
@@ -66,7 +66,6 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSour
         Task<bool> IsDuplicatePoAsync(string poNo, string suffix, int? currentPoId = null, int? custId = null);
         Task<string> GenerateNextWoNoAsync(IEnumerable<MfgPoSubVM> existingSubItems);
         Task<MfgPo?> GetLastPoAsync(int custId);
-        Task<Dictionary<int, decimal>> GetBulkLastUnitPricesAsync(List<int> itemIds, int custId);
         Task<decimal> GetQuoteItemBalQtyFromQuoteSubId(int quoteSubId);
         Task<MfgPoSubVM?> GetPoSubItemDetailByPoSubIdAsync(int PoSubId);
         Task<List<Dictionary<string, object>>> GetQuoteDetailsByCustId(int custId);

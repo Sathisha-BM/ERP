@@ -31,10 +31,8 @@ namespace IQSMART.Shared.Data.Master.Inventory_module
         public int SlNo { get; set; }
 
         public int? CostId { get; set; }
-
         [ForeignKey(nameof(CostId))]
         public CostCenter? CostCenter { get; set; }
-
 
         [Precision(18, 3)]
         public decimal BalQty { get; set; }
@@ -43,20 +41,17 @@ namespace IQSMART.Shared.Data.Master.Inventory_module
 
         public bool IsComponent { get; set; } = false;
         public int? ProcessId { get; set; }
-
         [ForeignKey(nameof(ProcessId))]
         public Process? Process { get; set; }
 
         public decimal StockConvertedQty { get; set; }
         public decimal PRConvertedQty { get; set; }
 
-
         public string? Remarks { get; set; }
         public bool Completed { get; set; }
 
         [StringLength(50)]
         public string? CreatedBy { get; set; }
-
         public DateTime CreatedDate { get; set; } = DateTime.Now;
 
         [StringLength(50)]

@@ -350,6 +350,11 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.InventoryService
                     if (entity == null)
                         throw new InvalidOperationException("Sub item not found.");
 
+                    if (entity.RefBomId.GetValueOrDefault() > 0)
+                    {
+                        await AdjustBOMBalanceAsync(entity.RefBomId.GetValueOrDefault(), entity.Qty, 0, "SCNGen Item Row Deletion");
+                    }
+
                     await DeleteStockAddAsync(entity.SCNGenSubId, entity.ItemId.Value, screenCode);
 
                     // Delete from DB
@@ -533,6 +538,11 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.InventoryService
             // DELETE removed children
             foreach (var sub in existingScn.SCNGenSubs.Where(s => !incomingSubIds.Contains(s.SCNGenSubId)).ToList())
             {
+                if (sub.RefBomId.GetValueOrDefault() > 0)
+                {
+                    await AdjustBOMBalanceAsync(sub.RefBomId.GetValueOrDefault(), sub.Qty, 0, "SCNGen Item Row Deletion");
+                }
+
                 await DeleteStockAddAsync(sub.SCNGenSubId, sub.ItemId.Value, screenCode);
 
                 changes.AppendLine($"Child Deleted - SCNGenSubId: {sub.SCNGenSubId}, Item: {sub.Item?.ItemCode}");
@@ -692,6 +702,11 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.InventoryService
                 // Delete associated StockAdds
                 foreach (var sub in scnGen.SCNGenSubs)
                 {
+                    if(sub.RefBomId.GetValueOrDefault() > 0)
+                    {
+                        await AdjustBOMBalanceAsync(sub.RefBomId.GetValueOrDefault(), sub.Qty, 0, "SCNGen Deletion");
+                    }
+
                     await DeleteStockAddAsync(sub.SCNGenSubId, sub.ItemId.Value, screenCode);
                 }
 
@@ -719,6 +734,45 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.InventoryService
                 throw;
             }
         }
+
+        private async Task AdjustBOMBalanceAsync(int? refBOMId, decimal oldQty, decimal newQty, string context)
+        {
+            try
+            {
+                if (!refBOMId.HasValue || refBOMId == 0) return;
+
+                var bomEntity = await _unitOfWork.AssmblyDefs.GetAsync(refBOMId.Value);
+                if (bomEntity == null) return;
+
+                if (oldQty > 0)
+                {
+                    bomEntity.BalQty += oldQty;
+                    bomEntity.StockConvertedQty -= oldQty;
+
+                    if (bomEntity.StockConvertedQty < 0)
+                        bomEntity.StockConvertedQty = 0;
+                }
+
+                if (newQty > 0)
+                {
+                    bomEntity.BalQty -= newQty;
+                    bomEntity.StockConvertedQty += newQty;
+
+                    if (bomEntity.BalQty < 0)
+                        bomEntity.BalQty = 0;
+                }
+
+                await _unitOfWork.AssmblyDefs.UpdateAsync(bomEntity);
+                await _unitOfWork.SaveAsync();
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, $"[AdjustBOMBalanceAsync] Unexpected error in {context}");
+                throw new InvalidOperationException("Failed to adjust BOM balance. Please contact support.");
+            }
+        }
+
+        
 
         // Get property changes for logging
         private string GetPropertyChanges<TSource, TTarget>(TSource entity, TTarget vm)

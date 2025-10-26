@@ -55,7 +55,7 @@ namespace IQSMART.Shared.ViewModels
         [Display(Name = "Balance Qty")]
         public decimal? BalQty { get; set; }
 
-        public decimal ReqQty { get; set; }
+        public decimal? ReqQty { get; set; }
 
         public string? ItemType { get; set; }
         public string? CategoryName { get; set; }
@@ -106,8 +106,6 @@ namespace IQSMART.Shared.ViewModels
 
         public bool IsEditable { get; set; } = false;
 
-
-        // Implement IValidatableObject
         public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
         {
             if (IsComponent)
@@ -116,13 +114,21 @@ namespace IQSMART.Shared.ViewModels
                 {
                     yield return new ValidationResult(
                         "Please select a Process.",
+                        new[] { nameof(ProcessId) }
+                    );
+                }
+            }
+
+            if (IsSelected)
+            {
+                if (!ReqQty.HasValue || ReqQty.Value <= 0.001m)
+                {
+                    yield return new ValidationResult(
+                        "Required Quantity must be greater than 0.001 when selected.",
                         new[] { nameof(ReqQty) }
                     );
                 }
-
             }
         }
-
     }
-
 }

@@ -29,6 +29,7 @@ namespace IQSMART.Shared.Mappings.Inventory_Stock.SCNGenProfile
             CreateMap<SCNGenSubVM, SCNGenSub>()
                 .ForMember(dest => dest.Item, opt => opt.Ignore())
                 .ForMember(dest => dest.CostCenter, opt => opt.Ignore())
+                .ForMember(dest => dest.AssemblyDef, opt => opt.Ignore())
                 .ForMember(dest => dest.SCNGen, opt => opt.Ignore());
         }
     }

@@ -1,19 +1,25 @@
 ﻿using AutoMapper;
 using DocumentFormat.OpenXml.InkML;
 using DocumentFormat.OpenXml.Spreadsheet;
+using DocumentFormat.OpenXml.Vml.Office;
 using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService;
 using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IInventoryService;
 using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IMasterServices.IInventoryService;
+using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSourcingService.IMaterialRequisitionService;
+using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IPlanningService;
 using IQSMART.Shared.Data.Inventory_Stock_.StoreTransferNote;
 using IQSMART.Shared.Data.Master.Inventory;
 using IQSMART.Shared.Data.Master.Inventory_module;
+using IQSMART.Shared.Data.OutSourcing;
 using IQSMART.Shared.Repository.IRepository;
 using IQSMART.Shared.Services;
 using IQSMART.Shared.ViewModels;
+using IQSMART.Shared.ViewModels.InventoryViewModel.SCNGenViewModel;
 using Microsoft.EntityFrameworkCore;
 using MudBlazor;
 using System.Reflection;
 using System.Text;
+using static MudBlazor.Icons;
 
 namespace IQSMART.Shared.BusinessLayer.BusinessService.MasterService.InventoryService
 {
@@ -23,12 +29,14 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.MasterService.InventorySe
         private readonly ILoggingService _logs;
         private readonly ICommonService _commonService;
         private readonly ISCNGenService _scnGenService;
+        private readonly IMaterialReqService _mreqService;
         public readonly CurrentUserService _userService;
         private readonly IMapper _mapper;
 
 
         public AssemblyDefService(IUnitOfWork unitOfWork, ILoggingService logs, 
-            CurrentUserService userService, ICommonService commonService, 
+            CurrentUserService userService, ICommonService commonService,
+            IMaterialReqService materialReqService ,
             IMapper mapper,ISCNGenService scnGenService) 
         {
             _unitOfWork = unitOfWork;
@@ -36,6 +44,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.MasterService.InventorySe
             _userService = userService;
             _scnGenService = scnGenService;
             _commonService = commonService;
+            _mreqService = materialReqService;
             _mapper = mapper;
         }
 
@@ -44,6 +53,8 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.MasterService.InventorySe
 
         public async Task<IEnumerable<ItemVM>> SearchAssyAndSubAssyItemsAsync(string searchText)
            => await _commonService.SearchAssyAndSubAssyItemsAsync(searchText);
+        public async Task<IEnumerable<ItemVM>> SearchOnlyAssyItemsAsync(string searchText)
+           => await _commonService.SearchOnlyAssyItemsAsync(searchText);
 
         public async Task<IEnumerable<ItemVM>> SearchSubAssyAndItemsAsync(string searchText)
             => await _commonService.SearchSubAssyAndItemsAsync(searchText);
@@ -174,6 +185,9 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.MasterService.InventorySe
                 return Enumerable.Empty<ItemVM>();
             }
         }
+
+        public async Task<List<ItemVM>> GetAllSubAssembliesByAssyIdAsync(int assyId)
+            => await _commonService.GetAllSubAssembliesByAssyIdAsync(assyId);
 
 
         //BOM Related
@@ -368,7 +382,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.MasterService.InventorySe
 
         public async Task UpsertBOMAsync(bool isNew, AssemblyDefVM parentAssyVM, List<AssemblyDefVM> bomRows)
         {
-            if (bomRows == null || bomRows.Count == 0)
+            if (bomRows == null || !bomRows.Any())
                 throw new InvalidOperationException("No BOM rows to save.");
 
             var now = DateTime.Now;
@@ -411,30 +425,30 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.MasterService.InventorySe
                 }
                 else
                 {
-                    var existingBOMs = await _unitOfWork.AssmblyDefs.GetQueryable()
-                        .Where(x => x.AssmblyID == parentAssyVM.AssmblyID)
-                        .ToListAsync();
+                var existingBOMs = await _unitOfWork.AssmblyDefs.GetQueryable()
+                    .Where(x => x.AssmblyID == parentAssyVM.AssmblyID)
+                    .ToListAsync();
 
                     var bomItemIds = bomRows.Where(r => r.ItemId.HasValue).Select(r => r.ItemId.Value).ToHashSet();
-                    var toDelete = existingBOMs.Where(e => !bomItemIds.Contains(e.ItemId)).ToList();
-                    if (toDelete.Any())
-                    {
-                        await _unitOfWork.AssmblyDefs.DeleteRangeAsync(toDelete);
-                        changes.AppendLine($"{toDelete.Count} BOM items removed.");
-                    }
+                var toDelete = existingBOMs.Where(e => !bomItemIds.Contains(e.ItemId)).ToList();
+                if (toDelete.Any())
+                {
+                    await _unitOfWork.AssmblyDefs.DeleteRangeAsync(toDelete);
+                    changes.AppendLine($"{toDelete.Count} BOM items removed.");
+                }
 
                     foreach (var row in bomRows)
-                    {
+            {
                         var entity = existingBOMs.FirstOrDefault(e => e.ItemId == row.ItemId);
 
                         if (entity != null)
-                        {
-                            _mapper.Map(row, entity);
-                            entity.ModifiedBy = currentUser;
-                            entity.ModifiedDate = now;
-                        }
-                        else
-                        {
+        {
+                    _mapper.Map(row, entity);
+                    entity.ModifiedBy = currentUser;
+                    entity.ModifiedDate = now;
+                }
+                else
+                {
                             var newEntity = _mapper.Map<AssmblyDef>(row);
                             newEntity.AssmblyID = parentAssyVM.AssmblyID ?? 0;
                             newEntity.CreatedBy = currentUser;
@@ -452,7 +466,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.MasterService.InventorySe
                             row.Remarks,
                             row.UtilQty
                         );
-                    }
+                }
 
                     changes.AppendLine("BOM Updated.");
                 }
@@ -526,7 +540,6 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.MasterService.InventorySe
                 await _logs.LogDeveloperError(ex, $"Failed to create AssemblyModify for AssyId={assyId}, ItemId={itemId}");
             }
         }
-
 
         public async Task<bool> IsNewBOMAsync(int assemblyId)
         {
@@ -638,6 +651,239 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.MasterService.InventorySe
             }
         }
 
+        public async Task ConvertBOMToPRAsync(int mainAssyId, List<AssemblyDefVM> bomRows)
+        {
+            var now = DateTime.Now;
+            var currentUser = await _userService.GetUsernameAsync();
 
+            using var transaction = await _unitOfWork.BeginTransactionAsync();
+
+            try
+            {
+                var suffix = FinancialYearHelper.GetFinancialYearSuffix(now);
+                var prNo = await _unitOfWork.MaterialReqs.GetLastMReqNoAsync(suffix);
+
+                var selectedRows = bomRows
+                    .Where(r => r.IsSelected && (r.ReqQty.GetValueOrDefault() > 0))
+                    .ToList();
+
+                if (!selectedRows.Any())
+                    throw new InvalidOperationException("No valid BOM rows with required quantity greater than 0 for PR conversion.");
+
+                var materialReq = new MaterialReq
+                {
+                    MReqNo = prNo,
+                    Suffix = suffix,
+                    MreqDate = now,
+                    MreqDateNow = now,
+                    NoOfItems = selectedRows.Count,
+                    IsPurchOrSubCon = true,
+                    IsManual = false,
+                    StoreId = 1, 
+                    CreatedBy = currentUser,
+                    CreatedDate = now,
+                    MaterialReqSubs = new List<MaterialReqSub>()
+                };
+
+                int slNo = 1;
+
+                var itemIds = selectedRows
+                    .Where(r => r.ItemId.HasValue)
+                    .Select(r => r.ItemId!.Value)
+                    .Distinct()
+                    .ToList();
+
+                var lastPrices = await _mreqService.GetBulkLastUnitPricesAsync(itemIds, null);
+
+                foreach (var row in selectedRows)
+                {
+                    decimal unitPrice = 0;
+
+                    if (row.ItemId.HasValue && lastPrices.TryGetValue(row.ItemId.Value, out var price))
+                    {
+                        unitPrice = price;
+                    }
+
+                    if (unitPrice == 0)
+                        unitPrice = 1;
+
+                    materialReq.MaterialReqSubs.Add(new MaterialReqSub
+                    {
+                        SlNo = slNo++,
+                        ItemId = row.ItemId!.Value,
+                        QtyReq = row.UtilQty!.Value,
+                        PurchQty = row.ReqQty!.Value,
+                        BalQty = row.ReqQty!.Value,
+                        UnitPrice = unitPrice,
+                        DueDate = now.AddDays(7),
+                        RefBomId = row.Id,
+                        MainAssyId = mainAssyId,
+                        Remark = row.Remarks
+                    });
+                }
+
+                await _unitOfWork.MaterialReqs.CreateAsync(materialReq);
+                await _unitOfWork.SaveAsync();
+
+                foreach (var row in selectedRows)
+                {
+                    if (row.Id > 0)
+                    {
+                        var bomEntity = await _unitOfWork.AssmblyDefs.GetAsync(row.Id);
+                        if (bomEntity != null)
+                        {
+                            bomEntity.PRConvertedQty += row.ReqQty!.Value;
+                            bomEntity.BalQty -= row.ReqQty.Value;
+                            await _unitOfWork.SaveAsync();
+                        }
+                    }
+
+                    row.ReqQty = 0;
+                    row.IsSelected = false;
+                }
+
+                await transaction.CommitAsync();
+            }
+            catch (Exception ex)
+            {
+                await transaction.RollbackAsync();
+                await _logs.LogDeveloperError(ex, "ConvertBOMToPR failed.");
+                throw new InvalidOperationException("Failed to convert BOM to PR. Please try again.");
+            }
+        }
+
+        public async Task<SCNGenVM> AddStockFromBOM(int assemblyId,int? subAssyId, int? subAssyId2, int? subAssyId3, List<AssemblyDefVM> bomRows)
+        {
+            using var transaction = await _unitOfWork.BeginTransactionAsync();
+
+            try
+            {
+                var scn = await CreateSCNGenAsync(assemblyId, subAssyId, subAssyId2, subAssyId3, bomRows);
+
+                var scnVM = new SCNGenVM
+                {
+                    SCNGenId = 0,
+                    IsWithBom = scn.IsWithBom,
+                    SCNGenNo = scn.SCNGenNo,
+                    Suffix = scn.Suffix,
+                    SCNGenDate = scn.SCNGenDate,
+                    StoreId = scn.StoreId,
+                    AssyId = scn.AssyId,
+                    SubAssyId = subAssyId,
+                    SubAssyId2 = subAssyId2,
+                    SubAssyId3 = subAssyId3,
+                    ReqQty = scn.ReqQty,
+                    CreatedBy = scn.CreatedBy,
+                    CreatedDate = scn.CreatedDate,
+                    SCNGenSubVMs = scn.SCNGenSubs
+                    .Select((sub) => new SCNGenSubVM
+                    {
+                        SlNo = sub.SlNo,
+                        IsFromBOM = sub.IsFromBOM,
+                        RefBomId = sub.RefBomId,
+                        ItemId = sub.ItemId,
+                        Qty = sub.Qty,
+                        UtlQty = sub.UtlQty,
+                        UnitPrice = sub.UnitPrice == 0 ? 1 : sub.UnitPrice,
+                        Remark = sub.Remark,
+                        BatchNo = sub.BatchNo,
+                        Make = sub.Make,
+                        RackNo = sub.RackNo,
+                        CostId = sub.CostId
+                    })
+                    .ToList()
+                };
+
+                var screen = await _unitOfWork.Screens.GetQueryable()
+                    .FirstOrDefaultAsync(x => x.ScreenName == "Stock-Add");
+
+                if (screen == null)
+                    throw new InvalidOperationException("Screen 'Stock-Add' not found. Cannot determine screen code.");
+
+                int screenCode = screen.ScreenCode;
+
+                var savedSCN = await _scnGenService.UpsertSCNAsync(scnVM, screenCode);
+
+                foreach (var row in bomRows.Where(r => r.IsSelected && r.ReqQty > 0 && r.ItemId.HasValue))
+                {
+                    var existingItem = await _unitOfWork.AssmblyDefs.GetAsync(row.Id);
+                    if (existingItem != null)
+                    {
+                        existingItem.BalQty -= row.ReqQty.GetValueOrDefault();
+                        existingItem.StockConvertedQty += row.ReqQty.GetValueOrDefault();
+                        await _unitOfWork.AssmblyDefs.UpdateAsync(existingItem);
+                        await _unitOfWork.SaveAsync();
+                    }
+                }
+
+                await transaction.CommitAsync();
+
+                return savedSCN;
+            }
+            catch (Exception ex)
+            {
+                await transaction.RollbackAsync();
+                await _logs.LogDeveloperError(ex, $"Failed to generate and save SCN for AssemblyId: {assemblyId}");
+                throw new InvalidOperationException("Failed to create SCN. Please try again.");
+            }
+        }
+
+        private async Task<SCNGen> CreateSCNGenAsync(int assemblyId,int? subAssyId, int? subAssyId2, int? subAssyId3, List<AssemblyDefVM> bomRows)
+        {
+            string suffix = FinancialYearHelper.GetFinancialYearSuffix(DateTime.Now);
+            string scnGenNo = await _scnGenService.GetSCNGenNumberAsync(suffix);
+            string currentUser = await _userService.GetUsernameAsync();
+
+            // 🔹 Pre-fetch item prices
+            var itemIds = bomRows
+                .Where(b => b.ItemId.HasValue && b.IsSelected && b.ReqQty > 0)
+                .Select(b => b.ItemId!.Value)
+                .Distinct()
+                .ToList();
+
+            var unitPrices = await _scnGenService.GetBulkLastUnitPricesAsync(itemIds);
+
+            var scn = new SCNGen
+            {
+                SCNGenNo = scnGenNo,
+                Suffix = suffix,
+                SCNGenDate = DateTime.Now,
+                StoreId = 1,
+                IsWithBom = true,
+                AssyId = assemblyId,
+                SubAssyId = subAssyId,
+                SubAssyId2 = subAssyId2,
+                SubAssyId3 = subAssyId3,
+                ReqQty = 1,
+                NoOfItems = itemIds.Count,
+                CreatedBy = currentUser,
+                CreatedDate = DateTime.Now
+            };
+
+            int slNo = 1;
+
+            foreach (var item in bomRows)
+            {
+                if (!item.IsSelected || item.ReqQty <= 0 || !item.ItemId.HasValue)
+                    continue;
+
+                var sub = new SCNGenSub
+                {
+                    SCNGenId = scn.SCNGenId,
+                    IsFromBOM = true,
+                    RefBomId = item.Id,
+                    SlNo = slNo++,
+                    ItemId = item.ItemId,
+                    Qty = item.ReqQty.GetValueOrDefault(),
+                    UtlQty = item.UtilQty.GetValueOrDefault(),
+                    UnitPrice = unitPrices.TryGetValue(item.ItemId.Value, out var price) ? price : 1m,
+                    Remark = item.Remarks ?? string.Empty
+                };
+
+                scn.SCNGenSubs.Add(sub);
+            }
+
+            return scn;
+        }
     }
 }

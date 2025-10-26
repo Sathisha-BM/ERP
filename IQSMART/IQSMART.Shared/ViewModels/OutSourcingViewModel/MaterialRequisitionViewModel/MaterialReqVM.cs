@@ -53,6 +53,7 @@ namespace IQSMART.Shared.ViewModels.OutSourcingViewModel.MaterialRequisitionView
 
         [Display(Name = "Store")]
         public int? StoreId { get; set; }
+
         public string? StoreName { get; set; }
 
         [Display(Name = "Cancelled")]
@@ -70,6 +71,8 @@ namespace IQSMART.Shared.ViewModels.OutSourcingViewModel.MaterialRequisitionView
 
         [Display(Name = "Level 4 Approved")]
         public bool IsLevel4 { get; set; } = false;
+
+        public bool IsAuthorized { get; set; } = false;
 
         [Display(Name = "Level 1 Signature")]
         public string? Level1Sign { get; set; }

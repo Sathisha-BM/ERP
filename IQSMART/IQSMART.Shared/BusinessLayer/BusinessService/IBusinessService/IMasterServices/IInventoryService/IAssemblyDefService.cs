@@ -15,12 +15,12 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IMasterS
     {
         // 🔹 Item Search Related
         Task<IEnumerable<ItemVM>> SearchItemsAsync(string searchText);
+        Task<IEnumerable<ItemVM>> SearchOnlyAssyItemsAsync(string searchText);
         Task<IEnumerable<ItemVM>> SearchAssyAndSubAssyItemsAsync(string searchText);
         Task<IEnumerable<ItemVM>> SearchSubAssyAndItemsAsync(string searchText);
         Task<IEnumerable<ItemVM>> SearchOnlyComponentItems(string searchText);
         Task<IEnumerable<ItemVM>> SearchBOMAssinedComponentItems(string searchText);
-
-        // 🔹 Item Fetch (the missing interface member)
+        Task<List<ItemVM>> GetAllSubAssembliesByAssyIdAsync(int assyId);
         Task<ItemVM?> GetItemByItemIdAsync(int? itemId);
 
 
@@ -42,11 +42,8 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IMasterS
         Task DeleteAssemblyModifyTrackRelatedDataAsync(List<AssemblyModify> assyModifyTrack);
         Task<bool> HasAnyBOMTransactionMadeAsync(int AssyId);
         Task<List<AssemblyModifyTrackVM>> GetAssemblyModifyTrackByAssyId(int assyId);
-        // 🔹 Logging (optional - only if you need to call manually)
-        // Task LogChangesAsync(StringBuilder changes, string action);
-
-        // 🔹 Stock Addition from BOM (commented out in service, add only if used later)
-        // Task<SCNGenVM> AddStockFromBOM(int assemblyId, List<AssemblyDefVM> bomRows);
+        Task ConvertBOMToPRAsync(int mainAssy, List<AssemblyDefVM> bomRows);
+        Task<SCNGenVM> AddStockFromBOM(int assemblyId, int? SubAssyId, int? subAssyId2, int? subAssyid3, List<AssemblyDefVM> bomRows);
 
     }
 }

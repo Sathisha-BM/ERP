@@ -268,8 +268,6 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.SalesService
             }
         }
 
-
-
         public async Task<bool> DeletePOByPOIdAsync(int poId)
         {
             using var transaction = await _unitOfWork.BeginTransactionAsync();

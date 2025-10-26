@@ -77,8 +77,9 @@ namespace IQSMART.Shared.ViewModels.OutSourcingViewModel.MaterialRequisitionView
         [StringLength(500, ErrorMessage = "Remark cannot exceed 500 characters.")]
         [Display(Name = "Remark / Notes")]
         public string? Remark { get; set; }
+        public int? MainAssyId { get; set; }
+        public int? RefBomId { get; set; }
 
-        public int? AssyId { get; set; }
         public decimal MfgPoIndentQty { get; set; }
 
         public bool IsEditable { get; set; } = false;
