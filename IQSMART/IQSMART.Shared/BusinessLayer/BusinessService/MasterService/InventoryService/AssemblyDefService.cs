@@ -679,7 +679,6 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.MasterService.InventorySe
                     NoOfItems = selectedRows.Count,
                     IsPurchOrSubCon = true,
                     IsManual = false,
-                    StoreId = 1, 
                     CreatedBy = currentUser,
                     CreatedDate = now,
                     MaterialReqSubs = new List<MaterialReqSub>()

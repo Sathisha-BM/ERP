@@ -898,7 +898,7 @@ else
             {
                 "SlNo", "ItemCode", "ItemName", "ItemType", "UOM","Category","HSNCode",
                 "AddQty", "UnitPrice", "Remark", "BatchNo", "Make", "RackNo"
-            };
+        };
 
             // ✅ Fetch UOMs from DB
             var uomEntities = await _unitOfWork.UOMs.GetAllAsync();
@@ -1713,6 +1713,12 @@ else
             if (SCNGenVMs.SCNGenSubVMs.Count == 1 && item.SCNGenSubId > 0)
             {
                 await _js.ToastrWarning("At least 1 row item is required.");
+                return;
+            }
+
+            if(IsSomeTransMade)
+            {
+                await _js.ToastrWarning("One or more items have associated transactions. Row deletion is not allowed to maintain transaction history.");
                 return;
             }
 

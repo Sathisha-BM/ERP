@@ -85,8 +85,9 @@ else
                                             <label class="col-12 col-sm-3 col-form-label text-dark">
                                                 <small>Sub Assembly 1</small>
                                             </label>
-                                            <div class="col-12 col-sm-9 rounded-3">
-                                                <select class="form-select" value="@SelectedSubAssyId" @onchange="OnSubAssyChange">
+                                            <div class="col-12 col-sm-9">
+                                                <select class="form-select form-select-sm rounded-3 w-100" 
+                                                    value="@SelectedSubAssyId" @onchange="OnSubAssyChange">
                                                     <option value="">-- Select Sub Assembly 1 --</option>
                                                     @foreach (var sub in SubAssyList)
                                                     {
@@ -104,8 +105,9 @@ else
                                             <label class="col-12 col-sm-3 col-form-label text-dark">
                                                 <small>Sub Assembly 2</small>
                                             </label>
-                                            <div class="col-12 col-sm-9 rounded-3">
-                                                <select class="form-select" value="@SelectedSubAssyId2" @onchange="OnSubAssyChange2">
+                                            <div class="col-12 col-sm-9">
+                                                <select class="form-select form-select-sm rounded-3 w-100" 
+                                                    value="@SelectedSubAssyId2" @onchange="OnSubAssyChange2">
                                                     <option value="">-- Select Sub Assembly 2 --</option>
                                                     @foreach (var sub in SubAssyList2)
                                                     {
@@ -122,8 +124,9 @@ else
                                             <label class="col-12 col-sm-3 col-form-label text-dark">
                                                 <small>Sub Assembly 3</small>
                                             </label>
-                                            <div class="col-12 col-sm-9 rounded-3">
-                                                <select class="form-select" value="@SelectedSubAssyId3" @onchange="OnSubAssyChange3">
+                                            <div class="col-12 col-sm-9">
+                                                <select class="form-select form-select-sm rounded-3 w-100"
+                                                    value="@SelectedSubAssyId3" @onchange="OnSubAssyChange3">
                                                     <option value="">-- Select Sub Assembly 3 --</option>
                                                     @foreach (var sub in SubAssyList3)
                                                     {
@@ -197,7 +200,9 @@ else
                                             <td class="text-start">@row.PartItemName</td>
                                             <td>@row.UOM</td>
                                             <td>@row.UtilQty</td>
-                                            <td>@row.BalQty</td>
+                                             <td class="fw-semibold text-danger">
+                                                @row.BalQty
+                                            </td>
 
                                             <td>
                                                 <input type="number"
@@ -221,7 +226,7 @@ else
                                                 </div>
                                             </td>
 
-                                            <td class="fw-semibold text-danger">
+                                            <td class="fw-semibold text-success">
                                                 @row.StockConvertedQty
                                             </td>
                                             <td class="fw-semibold text-success">
@@ -338,7 +343,6 @@ else
 
             assemblyDef = new AssemblyDefVM();
             bomRows.Clear();
-
             isProcessing = false;
         }
         catch (Exception ex)

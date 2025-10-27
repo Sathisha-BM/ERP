@@ -41,10 +41,6 @@ namespace IQSMART.Shared.Data.OutSourcing
         public int NoOfItems { get; set; }
 
         public string? Department { get; set; }
-
-        public int? StoreId { get; set; }
-        [ForeignKey(nameof(StoreId))]
-        public virtual Store? Store { get; set; }
         
         public bool MreqCancel { get; set; } = false;
 

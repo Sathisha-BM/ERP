@@ -5649,9 +5649,6 @@ namespace IQSMART.Shared.Migrations
                     b.Property<bool>("PRTally")
                         .HasColumnType("bit");
 
-                    b.Property<int?>("StoreId")
-                        .HasColumnType("int");
-
                     b.Property<string>("Suffix")
                         .IsRequired()
                         .HasMaxLength(10)
@@ -5660,8 +5657,6 @@ namespace IQSMART.Shared.Migrations
                     b.HasKey("MreqId");
 
                     b.HasIndex("CustId");
-
-                    b.HasIndex("StoreId");
 
                     b.ToTable("MaterialReq");
                 });
@@ -8096,14 +8091,7 @@ namespace IQSMART.Shared.Migrations
                         .HasForeignKey("CustId")
                         .OnDelete(DeleteBehavior.Restrict);
 
-                    b.HasOne("IQSMART.Shared.Data.Master.Inventory.Store", "Store")
-                        .WithMany()
-                        .HasForeignKey("StoreId")
-                        .OnDelete(DeleteBehavior.Restrict);
-
                     b.Navigation("Customer");
-
-                    b.Navigation("Store");
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.OutSourcing.MaterialReqSub", b =>

@@ -12,6 +12,7 @@ using IQSMART.Shared.Data.SalesAndLabour.SalesPo;
 using IQSMART.Shared.Repository.IRepository;
 using IQSMART.Shared.Services;
 using IQSMART.Shared.ViewModels;
+using IQSMART.Shared.ViewModels.InventoryViewModel.SCNGenViewModel;
 using IQSMART.Shared.ViewModels.MfgAndlabourViewModel.ManufacturingPoVM;
 using IQSMART.Shared.ViewModels.MfgAndlabourViewModel.QuotationVM;
 using IQSMART.Shared.ViewModels.OutSourcingViewModel.MaterialRequisitionViewModel;
@@ -188,7 +189,6 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Materi
             {
                 var entities = await _unitOfWork.MaterialReqs.GetAllWithIncludeAsync(q => true,
                     q => q.Customer,
-                    q => q.Store,
                     q => q.MaterialReqSubs);
 
                 return _mapper.Map<IEnumerable<MaterialReqVM>>(entities);
@@ -204,7 +204,6 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Materi
         {
             try
             {
-                // Check if any Performa Invoice transaction exists for this PO
                 var mreqSubIds = await _unitOfWork.MaterialReqSubs
                     .GetQueryable()
                     .Where(s => s.MreqId == mreqId)
@@ -214,8 +213,6 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Materi
                 if (!mreqSubIds.Any())
                     return (true, "Material Requisition can be safely deleted.");
 
-
-                //// Check Purchase Enquiry
                 bool hasPurchEnq = await _unitOfWork.EnquiryPurchaseSubs
                     .GetQueryable()
                     .AnyAsync(qs => qs.RefMReqSubId.HasValue && mreqSubIds.Contains(qs.RefMReqSubId.Value));
@@ -289,71 +286,26 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Materi
                 throw;
             }
         }
+
         public async Task<MaterialReqVM?> GetMreqByMreqIdAsync(int mreqId)
         {
             try
             {
-                var existingMreq = await _unitOfWork.MaterialReqs.GetQueryable()
-                    .Where(q => q.MreqId == mreqId)
-                    .Select(q => new MaterialReqVM
-                    {
-                        MreqId = q.MreqId,
-                        MReqNo = q.MReqNo,
-                        Suffix = q.Suffix,
-                        MreqDate = q.MreqDate,
-                        StoreId = q.StoreId,
-                        StoreName = q.Store != null ? q.Store.StoreName : null,
-                        CustId = q.CustId,
-                        CustomerName = q.Customer != null ? q.Customer.CustName : null,
-                        Department = q.Department,
-                        IsPurchOrSubCon = q.IsPurchOrSubCon,
-                        IsManual = q.IsManual,
-                        MreqCancel = q.MreqCancel,
-                        IsLevel1 = q.IsLevel1,
-                        IsLevel2 = q.IsLevel2,
-                        IsLevel3 = q.IsLevel3,
-                        IsLevel4 = q.IsLevel4,
-                        MainRemark = q.MainRemark,
-                        CreatedBy = q.CreatedBy,
-                        CreatedDate = q.CreatedDate,
-                        ModifiedBy = q.ModifiedBy,
-                        ModifiedDate = q.ModifiedDate,
+                var entity = await _unitOfWork.MaterialReqs.GetQueryable()
+                             .Include(q => q.MaterialReqSubs)
+                                 .ThenInclude(s => s.Item)
+                                     .ThenInclude(i => i.Category)
+                             .Include(q => q.MaterialReqSubs)
+                                 .ThenInclude(s => s.Vendor)
+                             .Include(q => q.MaterialReqSubs)
+                                 .ThenInclude(s => s.CostCenter)
+                             .FirstOrDefaultAsync(q => q.MreqId == mreqId);
 
-                        MaterialReqSubVMs = q.MaterialReqSubs.Select(s => new MaterialReqSubVM
-                        {
-                            MreqSubId = s.MreqSubId,
-                            MreqId = s.MreqId,
-                            SlNo = s.SlNo,
-                            ItemId = s.ItemId,
-                            ItemCode = s.Item != null ? s.Item.ItemCode : null,
-                            ItemName = s.Item != null ? s.Item.ItemName : null,
-                            UOM = s.Item != null ? s.Item.MeasureUnit : null,
-                            CategoryName = s.Item != null ? s.Item.Category.CategoryName : null,
-                            QtyReq = s.QtyReq,
-                            PurchQty = s.PurchQty,
-                            BalQty = s.BalQty,
-                            UnitPrice = s.UnitPrice,
-                            DueDate = s.DueDate,
-                            ItemCancel = s.ItemCancel,
-                            VendorCode = s.VendorCode,
-                            VendorName = s.Vendor != null ? s.Vendor.VendorName : null,
-                            CostId = s.CostId,
-                            CostName = s.CostCenter != null ? s.CostCenter.ProjectNo : null,
-                            RefPoId = s.RefPoId,
-                            RefPoSubId = s.RefPoSubId,
-                            MainAssyId = s.MainAssyId,
-                            Remark = s.Remark,
-                            MfgPoIndentQty = s.MfgPoIndentQty,
-                            StockQty = 0m, 
-                            IsEditable = false
-                        }).ToList()
-                    })
-                    .FirstOrDefaultAsync();
-
-                if (existingMreq == null)
+                if (entity == null)
                     return null;
 
-                // Collect all item IDs for stock lookup
+                var existingMreq = _mapper.Map<MaterialReqVM>(entity);
+
                 var itemIds = existingMreq.MaterialReqSubVMs
                     .Where(s => s.ItemId.HasValue)
                     .Select(s => s.ItemId!.Value)
@@ -363,13 +315,11 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Materi
                 if (itemIds.Count == 0)
                     return existingMreq;
 
-                // Get stock data from your stock service
                 var stockDict = await _stockManagerService.GetStockForItemsAsync(
                     itemIds,
                     existingMreq.StoreId.GetValueOrDefault()
                 );
 
-                // Assign stock quantity for each item
                 foreach (var sub in existingMreq.MaterialReqSubVMs)
                 {
                     if (sub.ItemId.HasValue && stockDict.TryGetValue(sub.ItemId.Value, out var qty))
@@ -406,14 +356,6 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Materi
                         await AdjustBOMBalanceAsync(entity.RefBomId, entity.PurchQty, 0, "PR Line Deletion");
                     }
 
-
-                    // Restore balance qty
-                    //if (entity.RefPoSubId > 0)
-                    //{
-                    //    await AdjustQuoteBalanceAsync(subitem.RefPoSubId, entity.PurchQty, 0, "PO Deletion");
-                    //}
-
-                    // Delete from DB
                     await _unitOfWork.MaterialReqSubs.DeleteAsync(entity.MreqSubId);
                     await _unitOfWork.SaveAsync();
 
@@ -429,12 +371,10 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Materi
                 }
                 else
                 {
-                    // Not yet persisted → just remove from VM
                     mreqVM.MaterialReqSubVMs.Remove(subitem);
                     return;
                 }
 
-                // Resequence persisted subitems
                 var remaining = await _unitOfWork.MaterialReqSubs
                     .GetQueryable()
                     .Where(x => x.MreqId == mreqVM.MreqId)

@@ -47,7 +47,6 @@
 }
 </style>
 
-
 @if (isProcessing)
 {
     <div class="position-fixed top-50 start-50 translate-middle d-flex align-items-center justify-content-center"
@@ -68,6 +67,16 @@ else
             @if (MaterialReqVMs.MreqCancel)
             {
                 <div class="cancelWatermark">CANCELLED</div>
+            }
+
+            @if (IsIndentGeneratedFromBOM && !MaterialReqVMs.MreqCancel)
+            {
+                <div class="cancelWatermark">From BOM</div>
+            }
+
+            @if (IsIndentGeneratedFromMRA && !MaterialReqVMs.MreqCancel)
+            {
+                <div class="cancelWatermark">From MRA</div>
             }
 
             <PageHeader TitleText="@(MaterialReqVMs.MreqId > 0 ? "Update Material Requisition" : "Create Material Requisition")"
@@ -177,7 +186,7 @@ else
                                                 ResetValueOnEmptyText="true"
                                                 Required="true"
                                                 AvoidSubmit="true" 
-                                                Disabled="@IsSomeItemsTransMade"/>
+                                                Disabled="@(IsSomeItemsTransMade || IsIndentGeneratedFromBOM )"/>
                                         </div>
                                     </div>
 
@@ -273,8 +282,6 @@ else
                                             <InputText list="departmentsList" class="form-control form-control-sm rounded-3 w-100"
                                                         placeholder="Select or enter department"
                                                         @bind-Value="MaterialReqVMs.Department" />
-
-                                            <!-- Datalist for existing departments -->
                                             <datalist id="departmentsList">
                                                 @foreach (var dept in ExistingDepartments)
                                                 {
@@ -306,9 +313,6 @@ else
                                             <ValidationMessage For="@(() => MaterialReqVMs.StoreId)" />
                                         </div>
                                     </div>
-
-
-
 
                                     <!-- Remarks -->
                                     <div class="mb-2 row">
@@ -379,7 +383,6 @@ else
                                                     <th style="width:200px;">Remarks</th>
                                                     <th style="width:150px;">Cost-Center</th>
                                                     <th style="width:130px;">Item Cancel</th>
-
                                                     <th style="width:90px;" class="freeze-last-col text-end">Action</th>
                                                 </tr>
                                             </thead>
@@ -394,7 +397,7 @@ else
                                                         <td>
                                                             <div class="row g-1 align-items-center">
                                                                 <div class="col-10">
-                                                                    @if (subitem.IsEditable  && !IsSomeItemsTransMade && !IsIndentGeneratedFromMRA)
+                                                                    @if (subitem.IsEditable  && !IsSomeItemsTransMade && !IsIndentGeneratedFromMRA && !IsIndentGeneratedFromBOM)
                                                                     {
                                                                         <MudAutocomplete T="ItemVM"
                                                                                             Value="subitem.SelectedItemVM"
@@ -439,7 +442,7 @@ else
 
                                                         <!-- Purchase Qty -->
                                                         <td>
-                                                            @if (subitem.IsEditable && !IsIndentGeneratedFromMRA)
+                                                            @if (subitem.IsEditable && !IsIndentGeneratedFromMRA && !IsIndentGeneratedFromBOM) 
                                                             {
                                                                   <input type="number"
                                                                            class="form-control form-control-sm"
@@ -464,7 +467,6 @@ else
                                                             <span class="text-danger">@subitem.StockQty</span>
                                                         </td>
 
-
                                                         <td>
                                                             <span>@subitem.VendorName</span>
                                                         </td>
@@ -472,7 +474,6 @@ else
                                                         <td>
                                                             <span>@subitem.CategoryName</span>
                                                         </td>
-
 
                                                         <!-- Unit Price -->
                                                         <td>
@@ -526,7 +527,6 @@ else
                                                         </td>
 
                                                         <td class="text-center align-middle">
-
                                                             <div class="form-check form-switch d-flex justify-content-center">
                                                                 <InputCheckbox 
                                                                 @bind-Value="subitem.ItemCancel"
@@ -588,7 +588,7 @@ else
                                                         <td>@MaterialReqVMs.MaterialReqSubVMs.Sum(x => x.BalQty)</td>
                                                         <td colspan="3"> </td>
                                                         <td><span>Avg:</span> @MaterialReqVMs.MaterialReqSubVMs.Average(x => x.UnitPrice)</td>
-                                                        <td>@MaterialReqVMs.MaterialReqSubVMs.Average(x => x.TotalGross)</td>
+                                                        <td>@MaterialReqVMs.MaterialReqSubVMs.Sum(x => x.TotalGross)</td>
                                                         <td colspan="5"> </td>
                                                     </tr>
                                                 </tfoot>
@@ -597,7 +597,7 @@ else
                                         </table>
                                     </div>
 
-                                    @if(!MaterialReqVMs.MreqCancel && !IsIndentGeneratedFromMRA)
+                                    @if(!MaterialReqVMs.MreqCancel && !IsIndentGeneratedFromMRA && !IsIndentGeneratedFromBOM)
                                     {
                                         <div class="mt-2 text-start">
                                             <button type="button" class="btn btn-success btn-sm" @onclick="AddRow">
@@ -662,6 +662,7 @@ else
     private DateTime? DueDate { get; set; } = DateTime.Today;
     private bool IsSomeItemsTransMade { get; set; } = false;
     private bool IsIndentGeneratedFromMRA {get; set;} = false;
+    private bool IsIndentGeneratedFromBOM {get; set;} = false;
 
     private CustomerVM? SelectedCustomer;
 
@@ -756,6 +757,7 @@ else
 
             IsSomeItemsTransMade = CheckIsTransMade();
             IsIndentGeneratedFromMRA = CheckIsIndentGeneratedFromMRA();
+            IsIndentGeneratedFromBOM = CheckIsIndentGeneratedFromBOM();
         }
         catch (Exception ex)
         {
@@ -782,6 +784,17 @@ else
 
         return MaterialReqVMs.MaterialReqSubVMs
             .Any(sub => sub.RefPoSubId.HasValue && sub.RefPoSubId > 0
+                     && sub.MainAssyId.HasValue && sub.MainAssyId > 0);
+
+    }
+
+    private bool CheckIsIndentGeneratedFromBOM()
+    {
+        if (MaterialReqVMs?.MaterialReqSubVMs == null || MaterialReqVMs.MaterialReqSubVMs.Count == 0)
+            return false;
+
+        return MaterialReqVMs.MaterialReqSubVMs
+            .Any(sub => sub.RefBomId.HasValue && sub.RefBomId > 0
                      && sub.MainAssyId.HasValue && sub.MainAssyId > 0);
 
     }
@@ -1122,7 +1135,7 @@ else
     {
         try
         {
-            if (IsIndentGeneratedFromMRA)
+            if (IsIndentGeneratedFromMRA || IsIndentGeneratedFromBOM)
                 return;
 
             if (!await ValidateLastRowAsync()) return;
@@ -1155,7 +1168,7 @@ else
 
             item.IsEditable = false;
 
-            if (IsIndentGeneratedFromMRA)
+            if (IsIndentGeneratedFromMRA || IsIndentGeneratedFromBOM)
                 return;
 
             if (!MaterialReqVMs.MaterialReqSubVMs.Any(x => x.IsEditable))

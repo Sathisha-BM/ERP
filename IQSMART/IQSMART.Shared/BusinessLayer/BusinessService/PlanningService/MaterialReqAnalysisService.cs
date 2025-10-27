@@ -255,7 +255,6 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.PlanningService
                     IsManual = false,
                     IsPurchOrSubCon = true,
                     NoOfItems = 0,
-                    StoreId = 1,
                     CustId = selectedCustomer.CustId,
                     Department = "",
                     MaterialReqSubs = new List<MaterialReqSub>()
