@@ -39,10 +39,10 @@ namespace IQSMART.Shared.Data.OutSourcing
 
         [Required]
         public int NoOfItems { get; set; }
-
         public string? Department { get; set; }
         
         public bool MreqCancel { get; set; } = false;
+        public string? CancelReason { get; set; }
 
         public bool IsLevel1 { get; set; } = false;
         public bool IsLevel2 { get; set; } = false;

@@ -58,6 +58,7 @@ namespace IQSMART.Shared.ViewModels.OutSourcingViewModel.MaterialRequisitionView
 
         [Display(Name = "Cancelled")]
         public bool MreqCancel { get; set; } = false;
+        public string? CancelReason { get; set; }
 
         // Authorization Levels
         [Display(Name = "Level 1 Approved")]

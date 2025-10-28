@@ -401,10 +401,12 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Materi
         {
             try
             {
-                if (!refBOMId.HasValue || refBOMId == 0) return;
+                if (!refBOMId.HasValue || refBOMId == 0)
+                    return;
 
                 var bomEntity = await _unitOfWork.AssmblyDefs.GetAsync(refBOMId.Value);
-                if (bomEntity == null) return;
+                if (bomEntity == null)
+                    return;
 
                 if (oldQty > 0)
                 {
@@ -412,22 +414,23 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Materi
                     bomEntity.PRConvertedQty -= oldQty;
                 }
 
-                if (newQty > bomEntity.BalQty)
-                    throw new InvalidOperationException($"{context}: Qty cannot exceed Quote BalQty.");
-
                 if (newQty > 0)
                 {
+                    if (newQty > bomEntity.BalQty)
+                        newQty = bomEntity.BalQty;
+
                     bomEntity.BalQty -= newQty;
                     bomEntity.PRConvertedQty += newQty;
                 }
 
+                if (bomEntity.BalQty < 0)
+                    bomEntity.BalQty = 0;
+
+                if (bomEntity.PRConvertedQty < 0)
+                    bomEntity.PRConvertedQty = 0;
+
                 await _unitOfWork.AssmblyDefs.UpdateAsync(bomEntity);
                 await _unitOfWork.SaveAsync();
-            }
-            catch (InvalidOperationException ex)
-            {
-                await _logs.LogDeveloperError(ex, $"[AdjustBOMBalanceAsync] Validation failed in {context}");
-                throw;
             }
             catch (Exception ex)
             {
@@ -435,6 +438,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Materi
                 throw new InvalidOperationException("Failed to adjust BOM balance. Please contact support.");
             }
         }
+
 
         public async Task<Dictionary<int, decimal>> GetBulkLastUnitPricesAsync(List<int> itemIds, int? custId)
         {
@@ -446,17 +450,15 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Materi
                 {
                     decimal rate = 0;
 
-                    // 🔹 Step 1: Try to get last rate from MaterialReqSubs (by customer if available)
                     var query1 = from qs in _unitOfWork.MaterialReqSubs.GetQueryable()
                                  join q in _unitOfWork.MaterialReqs.GetQueryable() on qs.MreqId equals q.MreqId
                                  where qs.ItemId == itemId
-                                 && (custId == null || q.CustId == custId) // ✅ allow null
+                                 && (custId == null || q.CustId == custId) 
                                  orderby q.MreqId descending
                                  select qs.UnitPrice;
 
                     rate = await query1.FirstOrDefaultAsync();
 
-                    // 🔹 Step 2: If still 0, get last rate globally (any customer)
                     if (rate == 0)
                     {
                         rate = await (from qs in _unitOfWork.MaterialReqSubs.GetQueryable()
@@ -466,7 +468,6 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Materi
                                       .FirstOrDefaultAsync();
                     }
 
-                    // 🔹 Step 3: Try from ItemSubs (by customer if given)
                     if (rate == 0)
                     {
                         var query3 = from isub in _unitOfWork.ItemSubs.GetQueryable()
@@ -478,7 +479,6 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Materi
                         rate = await query3.FirstOrDefaultAsync();
                     }
 
-                    // 🔹 Step 4: Fallback to Item master rate
                     if (rate == 0)
                     {
                         rate = await (from i in _unitOfWork.ItemRepositories.GetQueryable()
@@ -537,33 +537,63 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Materi
             }
         }
 
-        public async Task UpdateItemCancelAsync(MaterialReqSubVM subItem)
+        public async Task UpdateItemCancelAndAddorRevertAsync(MaterialReqSubVM subItem)
         {
-            if (subItem == null)
-                throw new ArgumentNullException(nameof(subItem), "Subitem cannot be null.");
-
-            if (subItem.MreqSubId == 0)
-                throw new ArgumentException("Cannot update unsaved subitem.");
+            await using var transaction = await _unitOfWork.BeginTransactionAsync();
 
             try
             {
-                var entity = await _unitOfWork.MaterialReqSubs
-                    .FirstOrDefaultAsync(x => x.MreqSubId == subItem.MreqSubId);
+                var subEntity = await _unitOfWork.MaterialReqSubs.GetQueryable().Where
+                                (x => x.MreqSubId == subItem.MreqSubId).FirstOrDefaultAsync();
 
-                if (entity == null)
+                if (subEntity == null)
                     throw new KeyNotFoundException($"Subitem with MreqSubId {subItem.MreqSubId} not found.");
 
-                entity.ItemCancel = subItem.ItemCancel;
+                if (!subItem.ItemCancel)
+                {
+                    await ValidateBOMBalanceBeforeRevertAsync(subEntity);
+                }
 
-                await _unitOfWork.MaterialReqSubs.UpdateAsync(entity);
+                subEntity.ItemCancel = subItem.ItemCancel;
+                subEntity.ItemCancelReason = subItem.ItemCancelReason;
+                await _unitOfWork.MaterialReqSubs.UpdateAsync(subEntity);
                 await _unitOfWork.SaveAsync();
+
+                if (subItem.ItemCancel)
+                {
+                    await AdjustBOMBalanceAsync(
+                        subEntity.RefBomId,
+                        subEntity.PurchQty,
+                        0,
+                        $"PR Item Cancel - {subItem.ItemCode}"
+                    );
+                }
+                else
+                {
+                    await AdjustBOMBalanceAsync(
+                        subEntity.RefBomId,
+                        0,
+                        subEntity.PurchQty,
+                        $"PR Item Revert Cancel - {subItem.ItemCode}"
+                    );
+                }
+
+                await transaction.CommitAsync();
+            }
+            catch (InvalidOperationException ex)
+            {
+                await transaction.RollbackAsync();
+                await _logs.LogDeveloperError(ex, "[UpdateItemCancelAndAddorRevertAsync] Validation issue");
+                throw;
             }
             catch (Exception ex)
             {
-                await _logs.LogDeveloperError(ex, $"Error in UpdateItemCancelAsync for ItemCode {subItem.ItemCode}");
-                throw;
+                await transaction.RollbackAsync();
+                await _logs.LogDeveloperError(ex, $"Error in UpdateItemCancelAndAddorRevertAsync for ItemCode {subItem.ItemCode}");
+                throw new InvalidOperationException("Failed to update Item cancel/revert status. Please contact support.");
             }
         }
+
 
         public async Task<List<MaterialReqSubVM>> GetMaterialReqSubByMreqIdAsync(int mreqId)
         {
@@ -604,7 +634,6 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Materi
                 {
                     entity = _mapper.Map<MaterialReq>(mreqVM);
 
-                    // 🔹 Get last number with locking from repository
                     var NextNumber = await _unitOfWork.MaterialReqs.GetLastMReqNoAsync(entity.Suffix);
                     entity.MReqNo = NextNumber;
 
@@ -614,12 +643,6 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Materi
 
                     await _unitOfWork.MaterialReqs.CreateAsync(entity);
                     await _unitOfWork.SaveAsync();
-
-                    //foreach (var subVM in mreqVM.MaterialReqSubVMs)
-                    //{
-                    //    if (subVM.RefPoSubId > 0)
-                    //        await AdjustQuoteBalanceAsync(subVM.RefPoSubId, 0, subVM.PurchQty ?? 0, "PO Creation");
-                    //}
 
                     changes.AppendLine("Material Requisition Created.");
                 }
@@ -691,18 +714,12 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Materi
                     await _unitOfWork.SaveAsync();
 
                     changes.AppendLine($"Child Added - ItemCode: {subVM.ItemCode}, PurchQty: {subVM.PurchQty}");
-
-                    //if (subVM.RefBomId > 0)
-                    //    await AdjustBalanceAsync(subVM.RefPoSubId, 0, subVM.PurchQty ?? 0, "PO Creation");
                 }
                 else
                 {
                     var existingSub = existingMreq.MaterialReqSubs.FirstOrDefault(s => s.MreqSubId == subVM.MreqSubId);
                     if (existingSub != null)
                     {
-                        //if (subVM.RefPoSubId > 0)
-                        //    await AdjustQuoteBalanceAsync(subVM.RefPoSubId, existingSub.PurchQty, subVM.PurchQty ?? 0, "PO Update");
-
                         var subChanges = GetPropertyChanges(existingSub, subVM);
                         if (!string.IsNullOrEmpty(subChanges))
                             changes.AppendLine($"Child Updated - ItemCode {subVM.ItemCode}:\n{subChanges}");
@@ -747,8 +764,6 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Materi
             await _unitOfWork.SaveAsync();
         }
 
-
-        // Get property changes for logging
         private string GetPropertyChanges<TSource, TTarget>(TSource entity, TTarget vm)
         {
             var sb = new StringBuilder();
@@ -766,7 +781,6 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Materi
             return sb.ToString();
         }
 
-        // Logging
         private async Task LogChangesAsync(StringBuilder changes, string action)
         {
             if (changes.Length == 0) return;
@@ -780,6 +794,97 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Materi
                 additionalInfo: changes.ToString()
             );
         }
+
+        public async Task UpdatedCancelStatusAndAddOrRevertQty(MaterialReqVM materialReqVM)
+        {
+            using var transaction = await _unitOfWork.BeginTransactionAsync();
+
+            try
+            {
+                var existingMreq = await _unitOfWork.MaterialReqs.GetAsync(materialReqVM.MreqId);
+                if (existingMreq == null)
+                    throw new InvalidOperationException("Material Requisition not found.");
+
+                var subs = await _unitOfWork.MaterialReqSubs
+                    .GetQueryable()
+                    .Where(s => s.MreqId == materialReqVM.MreqId)
+                    .ToListAsync();
+
+                if (!materialReqVM.MreqCancel)
+                {
+                    foreach (var sub in subs)
+                    {
+                        await ValidateBOMBalanceBeforeRevertAsync(sub);
+                    }
+                }
+
+                existingMreq.MreqCancel = materialReqVM.MreqCancel;
+                existingMreq.CancelReason = materialReqVM.CancelReason;
+                await _unitOfWork.MaterialReqs.UpdateAsync(existingMreq);
+                await _unitOfWork.SaveAsync();
+
+                foreach (var sub in subs)
+                {
+                    if (existingMreq.MreqCancel)
+                    {
+                        if (sub.RefBomId.GetValueOrDefault() > 0)
+                        {
+                            await AdjustBOMBalanceAsync(
+                                sub.RefBomId.Value,
+                                sub.PurchQty,
+                                0,
+                                $"Material Req Cancelled - {existingMreq.MReqNo}"
+                            );
+                        }
+                    }
+                    else
+                    {
+                        if (sub.RefBomId.GetValueOrDefault() > 0)
+                        {
+                            await AdjustBOMBalanceAsync(
+                                sub.RefBomId.Value,
+                                0,
+                                sub.PurchQty,
+                                $"Material Req Reverted - {existingMreq.MReqNo}"
+                            );
+                        }
+                    }
+                }
+
+                await transaction.CommitAsync();
+            }
+            catch (InvalidOperationException ex)
+            {
+                await transaction.RollbackAsync();
+                await _logs.LogDeveloperError(ex, "[UpdatedCancelStatusAndAddOrRevertQty] Validation issue");
+                throw;
+            }
+            catch (Exception ex)
+            {
+                await transaction.RollbackAsync();
+                await _logs.LogDeveloperError(ex, "[UpdatedCancelStatusAndAddOrRevertQty] Unexpected error");
+                throw new InvalidOperationException("Failed to update cancel/revert status. Please contact support.");
+            }
+        }
+
+        private async Task ValidateBOMBalanceBeforeRevertAsync(MaterialReqSub sub)
+        {
+            if (sub.RefBomId.GetValueOrDefault() <= 0)
+                return;
+
+            var bomEntity = await _unitOfWork.AssmblyDefs.GetAsync(sub.RefBomId.Value);
+            if (bomEntity == null)
+                throw new InvalidOperationException($"BOM not found for RefBomId: {sub.RefBomId}");
+
+            if (bomEntity.BalQty < sub.PurchQty)
+            {
+                throw new InvalidOperationException(
+                    $"Cannot revert because BOM balance ({bomEntity.BalQty}) is less than required quantity ({sub.PurchQty})."
+                );
+            }
+        }
+
+
 
 
 
@@ -850,8 +955,6 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Materi
 
             return "";
         }
-
-
 
         public async Task<MfgPo?> GetLastPoAsync(int custId)
         {

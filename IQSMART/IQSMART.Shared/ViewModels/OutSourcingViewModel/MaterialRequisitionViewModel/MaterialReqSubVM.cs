@@ -58,6 +58,7 @@ namespace IQSMART.Shared.ViewModels.OutSourcingViewModel.MaterialRequisitionView
 
         [Display(Name = "Item Cancelled")]
         public bool ItemCancel { get; set; } = false;
+        public string? ItemCancelReason { get; set; }
 
         [Display(Name = "Vendor")]
         public int? VendorCode { get; set; }

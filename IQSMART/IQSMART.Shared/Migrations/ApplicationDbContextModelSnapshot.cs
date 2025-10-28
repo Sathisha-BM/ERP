@@ -5566,6 +5566,9 @@ namespace IQSMART.Shared.Migrations
                     b.Property<DateTime?>("ApprovedDate")
                         .HasColumnType("datetime2");
 
+                    b.Property<string>("CancelReason")
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<string>("CreatedBy")
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
@@ -5681,6 +5684,9 @@ namespace IQSMART.Shared.Migrations
 
                     b.Property<bool>("ItemCancel")
                         .HasColumnType("bit");
+
+                    b.Property<string>("ItemCancelReason")
+                        .HasColumnType("nvarchar(max)");
 
                     b.Property<int>("ItemId")
                         .HasColumnType("int");

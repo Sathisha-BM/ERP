@@ -48,6 +48,7 @@ namespace IQSMART.Shared.Data.OutSourcing
         [Required]
         public DateTime DueDate { get; set; } = DateTime.Now;
         public bool ItemCancel { get; set; } = false;
+        public string? ItemCancelReason { get; set; }
         public int? VendorCode { get; set; }
         [ForeignKey(nameof(VendorCode))]
         public virtual Vendor? Vendor { get; set; }

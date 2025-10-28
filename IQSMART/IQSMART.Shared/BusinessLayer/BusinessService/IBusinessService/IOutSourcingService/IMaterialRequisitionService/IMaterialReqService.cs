@@ -49,13 +49,12 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSour
         Task<MaterialReqVM?> GetMreqByMreqIdAsync(int mreqId);
         Task<decimal> GetPOItemIndentBalQtyFromPoSubId(int poSubId);
         Task<MaterialReqSubVM?> GetMaterialReqSubItemDetailByMreqSubIdAsync(int mreqSubId);
-        Task UpdateItemCancelAsync(MaterialReqSubVM subItem);
+        Task UpdateItemCancelAndAddorRevertAsync(MaterialReqSubVM subItem);
         Task<List<MaterialReqSubVM>> GetMaterialReqSubByMreqIdAsync(int mreqId);
         Task DeleteAndResequenceAsync(MaterialReqSubVM subitem, MaterialReqVM mreqVM);
         Task<MaterialReqVM> UpsertMaterialReqAsync(MaterialReqVM mreqVM);
         Task<Dictionary<int, decimal>> GetBulkLastUnitPricesAsync(List<int> itemIds, int? custId);
-
-
+        Task UpdatedCancelStatusAndAddOrRevertQty(MaterialReqVM materialReqVM);
 
 
 
