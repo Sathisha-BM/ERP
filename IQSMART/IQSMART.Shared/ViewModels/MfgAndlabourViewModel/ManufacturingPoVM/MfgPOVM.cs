@@ -85,7 +85,11 @@ namespace IQSMART.Shared.ViewModels.MfgAndlabourViewModel.ManufacturingPoVM
         public bool isRejTrackReq { get; set; } = false;
         public bool IsOpenPO { get; set; } = false;
         public bool PoTally { get; set; } = false;
+
         public bool PoCancl { get; set; } = false;
+        public string? CancelReason { get; set; }
+
+
         public bool RejAndRet { get; set; } = false;
 
         // 🔹 Calculation
@@ -196,24 +200,24 @@ namespace IQSMART.Shared.ViewModels.MfgAndlabourViewModel.ManufacturingPoVM
         {
             var errors = new List<ValidationResult>();
 
-            // ---- Rule 1: Check duplicate items ----
-            var duplicateItems = MfgPOSubVMs
+            if(IsOpenPO)
+            {
+                var duplicateItems = MfgPOSubVMs
                 .GroupBy(x => x.ItemId)
                 .Where(g => g.Key != null && g.Count() > 1)
                 .Select(g => g.Key)
                 .ToList();
 
-            if (duplicateItems.Any())
-            {
-                errors.Add(new ValidationResult(
-                    $"Duplicate items are not allowed. Duplicates found for Item IDs: {string.Join(", ", duplicateItems)}.",
-                    new[] { nameof(MfgPOSubVMs) }));
+                if (duplicateItems.Any())
+                {
+                    errors.Add(new ValidationResult(
+                        $"Duplicate items are not allowed. Duplicates found for Item IDs: {string.Join(", ", duplicateItems)}.",
+                        new[] { nameof(MfgPOSubVMs) }));
+                }
             }
 
-            // ---- Rule 2: Check Qty and Rate per sub-item ----
             foreach (var sub in MfgPOSubVMs)
             {
-                // Qty validation only if not open PO
                 if (!IsOpenPO && (sub.Qty ?? 0) <= 0)
                 {
                     errors.Add(new ValidationResult(
@@ -221,7 +225,6 @@ namespace IQSMART.Shared.ViewModels.MfgAndlabourViewModel.ManufacturingPoVM
                         new[] { nameof(sub.Qty) }));
                 }
 
-                // Rate (UnitPrice) must be greater than zero
                 if ((sub.UnitPrice ?? 0) <= 0)
                 {
                     errors.Add(new ValidationResult(

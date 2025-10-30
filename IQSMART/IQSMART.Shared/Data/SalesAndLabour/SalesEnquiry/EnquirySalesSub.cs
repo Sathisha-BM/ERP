@@ -44,6 +44,9 @@ namespace IQSMART.Shared.Data.SalesAndLabour.SalesEnquiry
         [Range(0, double.MaxValue, ErrorMessage = "Balance quantity cannot be negative.")]
         public decimal BalQty { get; set; }
 
+        public bool ItemCancel { get; set; }
+        public string? ItemCancelReason { get; set; }
+
         public decimal UnitPrice { get; set; }
 
         [StringLength(250, ErrorMessage = "Remark should not exceed 250 characters.")]
@@ -53,6 +56,8 @@ namespace IQSMART.Shared.Data.SalesAndLabour.SalesEnquiry
 
         [ForeignKey(nameof(CostCenterId))]
         public CostCenter? CostCenter { get; set; }
+
+
     }
 
 

@@ -76,9 +76,11 @@ namespace IQSMART.Shared.Data.SalesAndLabour.SalesPo
         public bool isRejTrackReq { get; set; } = false;
         public bool IsOpenPO { get; set; } = false;
         public bool PoTally { get; set; } = false;
-        public bool PoCancl { get; set; } = false;
-        public bool RejAndRet { get; set; } = false;
 
+        public bool PoCancl { get; set; } = false;
+        public string? CancelReason { get; set; }
+
+        public bool RejAndRet { get; set; } = false;
 
 
         [Precision(18, 4)]

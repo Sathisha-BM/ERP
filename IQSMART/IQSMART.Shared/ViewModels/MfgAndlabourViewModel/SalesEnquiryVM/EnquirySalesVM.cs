@@ -58,6 +58,7 @@ namespace IQSMART.Shared.ViewModels.MfgAndlabourViewModel.SalesEnquiryVM
         public bool MfgORLab { get; set; } = true;
 
         public bool Cancel { get; set; }
+        public string? CancelReason { get; set; }
         public DateTime? CancelDate { get; set; }
 
         public string? POCName { get; set; }

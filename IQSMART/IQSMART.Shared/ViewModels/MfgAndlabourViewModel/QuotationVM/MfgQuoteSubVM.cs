@@ -73,6 +73,8 @@ namespace IQSMART.Shared.ViewModels.MfgAndlabourViewModel.QuotationVM
 
         [StringLength(300, ErrorMessage = "Remarks cannot exceed 300 characters.")]
         public string? Remarks { get; set; }
+        public bool ItemCancel { get; set; } = false;
+        public string? ItemCancelReason { get; set; }
 
         public bool IsEditable { get; set; } = false;
 

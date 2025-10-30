@@ -675,6 +675,13 @@ else
                 return;
             }
 
+            bool hasAnyItemOrQuoteCancel = await _mfgQuotationService.HasAnyItemOrQuoteCancelAsync(quoteId);
+            if (hasAnyItemOrQuoteCancel)
+            {
+                await _js.ToastrWarning("Cannot delete this Quotation as it or one of its items has been cancelled.");
+                return;
+            }
+
             DeleteQuoteID = quoteId;
             await _js.InvokeVoidAsync("ShowConfirmationModal");
         }

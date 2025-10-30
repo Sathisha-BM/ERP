@@ -4,6 +4,7 @@ using IQSMART.Shared.Data.Master.General;
 using IQSMART.Shared.Data.SalesAndLabour.SalesEnquiry;
 using IQSMART.Shared.ViewModels;
 using IQSMART.Shared.ViewModels.MfgAndlabourViewModel.SalesEnquiryVM;
+using IQSMART.Shared.ViewModels.OutSourcingViewModel.MaterialRequisitionViewModel;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -38,6 +39,8 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.ISalesSe
 
 
         #region Enquiry Subitem Operations
+        Task UpdatedCancelStatusAndAddOrRevertQty(EnquirySalesVM enquirySalesVM);
+        Task UpdateItemCancelAndAddorRevertAsync(EnquirySalesSubVM subItem, int enqId);
         Task<bool> IsDuplicateEnquiryAsync(string enquiryNo, string suffix, int? enquiryId = null, int? custId = null);
         Task DeleteEnqSubItemAndResequenceAsync(EnquirySalesSubVM subitem, EnquirySalesVM enquiry);
         Task<List<EnquirySalesSubVM>> GetEnqSubByEnquiryIdAsync(int enqId);

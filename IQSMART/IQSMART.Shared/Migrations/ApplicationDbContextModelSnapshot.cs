@@ -6553,6 +6553,9 @@ namespace IQSMART.Shared.Migrations
                     b.Property<DateTime?>("CancelDate")
                         .HasColumnType("datetime2");
 
+                    b.Property<string>("CancelReason")
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<string>("CreatedBy")
                         .HasMaxLength(50)
                         .HasColumnType("nvarchar(50)");
@@ -6645,6 +6648,12 @@ namespace IQSMART.Shared.Migrations
                     b.Property<int>("EnquiryId")
                         .HasColumnType("int");
 
+                    b.Property<bool>("ItemCancel")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("ItemCancelReason")
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<int>("ItemId")
                         .HasColumnType("int");
 
@@ -6689,6 +6698,9 @@ namespace IQSMART.Shared.Migrations
                     b.Property<decimal>("CGstRate")
                         .HasPrecision(18, 3)
                         .HasColumnType("decimal(18,3)");
+
+                    b.Property<string>("CancelReason")
+                        .HasColumnType("nvarchar(max)");
 
                     b.Property<string>("CreatedBy")
                         .IsRequired()
@@ -6936,6 +6948,9 @@ namespace IQSMART.Shared.Migrations
                     b.Property<bool>("ItemCancel")
                         .HasColumnType("bit");
 
+                    b.Property<string>("ItemCancelReason")
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<int>("ItemId")
                         .HasColumnType("int");
 
@@ -7064,6 +7079,9 @@ namespace IQSMART.Shared.Migrations
                     b.Property<decimal>("CGstRate")
                         .HasPrecision(18, 3)
                         .HasColumnType("decimal(18,3)");
+
+                    b.Property<string>("CancelReason")
+                        .HasColumnType("nvarchar(max)");
 
                     b.Property<string>("CreatedBy")
                         .HasColumnType("nvarchar(max)");
@@ -7267,6 +7285,12 @@ namespace IQSMART.Shared.Migrations
 
                     b.Property<int?>("CostId")
                         .HasColumnType("int");
+
+                    b.Property<bool>("ItemCancel")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("ItemCancelReason")
+                        .HasColumnType("nvarchar(max)");
 
                     b.Property<int>("ItemId")
                         .HasColumnType("int");

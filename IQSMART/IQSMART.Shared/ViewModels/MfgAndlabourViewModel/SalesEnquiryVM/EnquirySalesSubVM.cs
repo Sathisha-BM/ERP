@@ -52,8 +52,10 @@ namespace IQSMART.Shared.ViewModels.MfgAndlabourViewModel.SalesEnquiryVM
 
         public int? CostCenterId { get; set; }
 
-        public string? ProjectNo { get; set; }
+        public bool ItemCancel { get; set; }
+        public string? ItemCancelReason { get; set; }
 
+        public string? ProjectNo { get; set; }
         public bool IsEditable { get; set; } = false;
     }
 

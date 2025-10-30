@@ -80,6 +80,9 @@ namespace IQSMART.Shared.Data.SalesAndLabour_Module.SalesQuotation
         [Precision(18, 4)]
         public decimal? LineIGSTRate { get; set; }
 
+        public bool ItemCancel { get; set; } = false;
+        public string? ItemCancelReason { get; set; }
+
         public string? Remarks { get; set; }
     }
 

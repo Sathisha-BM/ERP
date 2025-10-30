@@ -54,8 +54,11 @@ namespace IQSMART.Shared.Data.SalesAndLabour.SalesEnquiry
         [Required(ErrorMessage ="please select either Manufacturing or Labour")]
         public bool MfgORLab { get; set; } = true;
 
+
         public bool Cancel { get; set; }
+        public string? CancelReason { get; set; }
         public DateTime? CancelDate { get; set; }
+
 
         [StringLength(50)]
         public string? CreatedBy { get; set; }

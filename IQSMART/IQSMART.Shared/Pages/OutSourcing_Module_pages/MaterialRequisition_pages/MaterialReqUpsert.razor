@@ -820,6 +820,7 @@ else
 
             MaterialReqVMs.Suffix = FinancialYearHelper.GetFinancialYearSuffix(DateTime.Now);
             MaterialReqVMs.MReqNo = await _mreqService.GetMReqNumberAsync(MaterialReqVMs.Suffix);
+
         }
         catch (Exception ex)
         {

@@ -647,6 +647,13 @@ else
                 return;
             }
 
+            bool hasAnyItemOrPOCancel = await _mfgPoService.HasAnyItemOrPoCancelAsync(poId);
+            if (hasAnyItemOrPOCancel)
+            {
+                await _js.ToastrWarning("Cannot delete this Sales Order as it or one of its items has been cancelled.");
+                return;
+            }
+
             DeletePOId = poId;
             await _js.InvokeVoidAsync("ShowConfirmationModal");
         }

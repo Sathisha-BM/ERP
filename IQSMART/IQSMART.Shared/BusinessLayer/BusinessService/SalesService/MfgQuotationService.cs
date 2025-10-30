@@ -7,6 +7,7 @@ using IQSMART.Shared.Data.Master.Accounts;
 using IQSMART.Shared.Data.Master.Company_Module;
 using IQSMART.Shared.Data.Master.General;
 using IQSMART.Shared.Data.Master.MasterScreeenManagement_Module;
+using IQSMART.Shared.Data.OutSourcing;
 using IQSMART.Shared.Data.SalesAndLabour.SalesEnquiry;
 using IQSMART.Shared.Data.SalesAndLabour_Module.SalesQuotation;
 using IQSMART.Shared.Data.Utilities;
@@ -15,6 +16,7 @@ using IQSMART.Shared.Services;
 using IQSMART.Shared.ViewModels;
 using IQSMART.Shared.ViewModels.MfgAndlabourViewModel.ManufacturingPoVM;
 using IQSMART.Shared.ViewModels.MfgAndlabourViewModel.QuotationVM;
+using IQSMART.Shared.ViewModels.OutSourcingViewModel.MaterialRequisitionViewModel;
 using Microsoft.EntityFrameworkCore;
 using MudBlazor;
 using System;
@@ -151,25 +153,20 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.SalesService
         {
             try
             {
-                // 1️⃣ Load all quotes with Customer (read-only, no tracking)
                 var quotes = await _unitOfWork.MfgQuotes.GetQueryable()
-                    .Include(q => q.Customer) // include customer only
+                    .Include(q => q.Customer)
                     .AsNoTracking()
                     .ToListAsync();
 
-                // 2️⃣ Get all QuoteIds
                 var quoteIds = quotes.Select(q => q.QuoteId).ToList();
 
-                // 3️⃣ Load all MfgQuoteSub for these quotes separately
                 var subItems = await _unitOfWork.MfgQuoteSubs.GetQueryable()
                     .Where(s => quoteIds.Contains(s.QuoteId))
                     .AsNoTracking()
                     .ToListAsync();
 
-                // 4️⃣ Map to VM
                 var quoteVMs = _mapper.Map<IEnumerable<MfgQuoteVM>>(quotes);
 
-                // 5️⃣ Map SubItems to each quote
                 foreach (var quoteVM in quoteVMs)
                 {
                     quoteVM.MfgQuoteSubVM = subItems
@@ -268,6 +265,9 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.SalesService
                 }
 
                 await _unitOfWork.SaveAsync();
+
+                await UpdateQuotationTallyStatusAsync(quoteVM.QuoteId);
+
                 await transaction.CommitAsync();
 
                 await LogChangesAsync(changes, quoteVM.QuoteId == 0 ? "Quotation Created" : "Quotation Updated");
@@ -389,7 +389,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.SalesService
 
                 var totalBalQty = await _unitOfWork.EnquirySalesSubs
                     .GetQueryable()
-                    .Where(e => e.EnquiryId == enqSub.EnquiryId)
+                    .Where(e => e.EnquiryId == enqSub.EnquiryId && enqSub.ItemCancel)
                     .SumAsync(e => e.BalQty);
 
                 var Enquiry = await _unitOfWork.EnquirySaless.GetAsync(enqSub.EnquiryId);
@@ -468,6 +468,27 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.SalesService
                 throw;
             }
         }
+
+        public async Task<bool> HasAnyItemOrQuoteCancelAsync(int quoteId)
+        {
+            try
+            {
+                var isQuoteCancelled = await _unitOfWork.MfgQuotes
+                    .AnyAsync(q => q.QuoteId == quoteId && q.IsCancel == true);
+
+                var isItemCancelled = await _unitOfWork.MfgQuoteSubs
+                    .AnyAsync(i => i.QuoteId == quoteId && i.ItemCancel == true);
+
+                return isQuoteCancelled || isItemCancelled;
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, $"Error in HasAnyItemOrQuoteCancelAsync for QuoteId: {quoteId}");
+                throw;
+            }
+        }
+
+
         public async Task DeleteAndResequenceAsync(MfgQuoteSubVM subitem, MfgQuoteVM quote)
         {
             using var transaction = await _unitOfWork.BeginTransactionAsync();
@@ -617,7 +638,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.SalesService
                 var result = await (from e in _unitOfWork.EnquirySaless.GetQueryable()
                                     join es in _unitOfWork.EnquirySalesSubs.GetQueryable()
                                         on e.EnquiryId equals es.EnquiryId
-                                    where e.CustId == custId && !e.EnquiryTally && !e.Cancel && es.BalQty > 0
+                                    where e.CustId == custId && !e.EnquiryTally && !e.Cancel && es.BalQty > 0 && !es.ItemCancel
                                     select new
                                     {
                                         es.EnquirySubId,
@@ -802,5 +823,180 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.SalesService
                 })
                 .ToListAsync();
         }
+
+        public async Task UpdateItemCancelAndAddorRevertAsync(MfgQuoteSubVM subItem, int quoteId)
+        {
+            await using var transaction = await _unitOfWork.BeginTransactionAsync();
+            try
+            {
+                var subEntity = await _unitOfWork.MfgQuoteSubs.GetQueryable().Where
+                                (x => x.QuoteSubId == subItem.QuoteSubId).FirstOrDefaultAsync();
+
+                if (subEntity == null)
+                    throw new KeyNotFoundException($"Subitem with QuoteSubId {subItem.QuoteSubId} not found.");
+
+                if (!subItem.ItemCancel)
+                {
+                    await ValidateEnquiryBalanceBeforeRevertAsync(subEntity);
+                }
+
+                subEntity.ItemCancel = subItem.ItemCancel;
+                subEntity.ItemCancelReason = subItem.ItemCancelReason;
+                await _unitOfWork.MfgQuoteSubs.UpdateAsync(subEntity);
+                await _unitOfWork.SaveAsync();
+
+                if (subItem.ItemCancel)
+                {
+                    await AdjustEnquiryBalanceAsync(
+                        subEntity.RefEnqSubId,
+                        subEntity.Qty,
+                        0,
+                        $"Quotation Item Cancel - {subItem.ItemCode}"
+                    );
+                }
+                else
+                {
+                    await AdjustEnquiryBalanceAsync(
+                        subEntity.RefEnqSubId,
+                        0,
+                        subEntity.Qty,
+                        $"Quotation Item Revert Cancel - {subItem.ItemCode}"
+                    );
+                }
+
+                await UpdateQuotationTallyStatusAsync(quoteId);
+
+                await transaction.CommitAsync();
+            }
+            catch (InvalidOperationException ex)
+            {
+                await transaction.RollbackAsync();
+                await _logs.LogDeveloperError(ex, "[UpdateItemCancelAndAddorRevertAsync] Validation issue");
+                throw;
+            }
+            catch (Exception ex)
+            {
+                await transaction.RollbackAsync();
+                await _logs.LogDeveloperError(ex, $"Error in UpdateItemCancelAndAddorRevertAsync for ItemCode {subItem.ItemCode}");
+                throw new InvalidOperationException("Failed to update Item cancel/revert status. Please contact support.");
+            }
+        }
+
+
+
+        public async Task UpdateQuotationTallyStatusAsync(int quoteId)
+        {
+            try
+            {
+                decimal totalBalQty = await _unitOfWork.MfgQuoteSubs
+                    .GetQueryable()
+                    .Where(x => x.QuoteId == quoteId && !x.ItemCancel)
+                    .SumAsync(x => (decimal?)x.BalQty) ?? 0;
+
+                var quotation = await _unitOfWork.MfgQuotes.GetAsync(quoteId);
+                if (quotation == null)
+                    return;
+
+                quotation.QuotationTally = (totalBalQty == 0);
+
+                await _unitOfWork.MfgQuotes.UpdateAsync(quotation);
+                await _unitOfWork.SaveAsync();
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, $"[UpdateQuotationTallyStatusAsync] Error updating QuoteId {quoteId}");
+                throw new InvalidOperationException("Failed to update Quotation Tally status. Please contact support.");
+            }
+        }
+
+        public async Task UpdatedCancelStatusAndAddOrRevertQty(MfgQuoteVM quoteVM)
+        {
+            using var transaction = await _unitOfWork.BeginTransactionAsync();
+            try
+            {
+                var existingQuote = await _unitOfWork.MfgQuotes.GetAsync(quoteVM.QuoteId);
+                if (existingQuote == null)
+                    throw new InvalidOperationException("Manufacturing Quotation not found.");
+
+                var subs = await _unitOfWork.MfgQuoteSubs
+                    .GetQueryable()
+                    .Where(s => s.QuoteId == quoteVM.QuoteId)
+                    .ToListAsync();
+
+                if (!quoteVM.IsCancel)
+                {
+                    foreach (var sub in subs)
+                    {
+                        await ValidateEnquiryBalanceBeforeRevertAsync(sub);
+                    }
+                }
+
+                existingQuote.IsCancel = quoteVM.IsCancel;
+                existingQuote.CancelReason = quoteVM.CancelReason;
+                await _unitOfWork.MfgQuotes.UpdateAsync(existingQuote);
+                await _unitOfWork.SaveAsync();
+
+                foreach (var sub in subs)
+                {
+                    if (existingQuote.IsCancel)
+                    {
+                        if (sub.RefEnqSubId.GetValueOrDefault() > 0)
+                        {
+                            await AdjustEnquiryBalanceAsync(
+                                sub.RefEnqSubId.Value,
+                                sub.Qty,
+                                0,
+                                $"Manufacturing Quotation Cancelled - {existingQuote.QuoteNo}"
+                            );
+                        }
+                    }
+                    else
+                    {
+                        if (sub.RefEnqSubId.GetValueOrDefault() > 0)
+                        {
+                            await AdjustEnquiryBalanceAsync(
+                                sub.RefEnqSubId.Value,
+                                0,
+                                sub.Qty,
+                                $"Manufacturing Quotation Reverted - {existingQuote.QuoteNo}"
+                            );
+                        }
+                    }
+                }
+
+                await transaction.CommitAsync();
+            }
+            catch (InvalidOperationException ex)
+            {
+                await transaction.RollbackAsync();
+                await _logs.LogDeveloperError(ex, "[UpdatedCancelStatusAndAddOrRevertQty] Validation issue");
+                throw;
+            }
+            catch (Exception ex)
+            {
+                await transaction.RollbackAsync();
+                await _logs.LogDeveloperError(ex, "[UpdatedCancelStatusAndAddOrRevertQty] Unexpected error");
+                throw new InvalidOperationException("Failed to update cancel/revert status. Please contact support.");
+            }
+        }
+
+        private async Task ValidateEnquiryBalanceBeforeRevertAsync(MfgQuoteSub sub)
+        {
+            if (sub.RefEnqSubId.GetValueOrDefault() <= 0)
+                return;
+
+            var entity = await _unitOfWork.EnquirySalesSubs.GetAsync(sub.RefEnqSubId.Value);
+            if (entity == null)
+                throw new InvalidOperationException($"enquiry not found for RefEnqSubId: {sub.RefEnqSubId}");
+
+            if (entity.BalQty < sub.Qty)
+            {
+                throw new InvalidOperationException(
+                    $"Cannot revert because Enquiry balance ({entity.BalQty}) is less than required quantity ({sub.Qty})."
+                );
+            }
+        }
+
+
     }
 }

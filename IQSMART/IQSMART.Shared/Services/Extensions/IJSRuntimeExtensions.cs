@@ -20,6 +20,7 @@ namespace IQSMART.Shared.Services.Extensions
             await js.InvokeVoidAsync("ShowToastr", "info", message);
         }
 
+
         public static async Task ToastrWarning(this IJSRuntime js, string message)
         {
             await js.InvokeVoidAsync("ShowToastr", "warning", message);

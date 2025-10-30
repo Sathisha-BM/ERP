@@ -2,6 +2,7 @@
 using IQSMART.Shared.Data.Master.Inventory;
 using IQSMART.Shared.Data.SalesAndLabour_Module.SalesQuotation;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Identity.Client;
 using System;
 using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
@@ -93,11 +94,15 @@ namespace IQSMART.Shared.Data.SalesAndLabour.SalesPo
         public decimal RouteCardBalQty { get; set; }
 
         public bool ItemCancel { get; set; } = false;
+        public string? ItemCancelReason { get; set; }
+
         public bool IsAnnexure { get; set; }
 
         public int? CostId { get; set; }
         [ForeignKey(nameof(CostId))]
         public virtual CostCenter CostCenter { get; set; }
+
+
 
         [StringLength(500)]
         public string? Remark { get; set; }

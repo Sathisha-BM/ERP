@@ -72,6 +72,9 @@ namespace IQSMART.Shared.ViewModels.MfgAndlabourViewModel.ManufacturingPoVM
         public decimal RouteCardBalQty { get; set; }
 
         public bool ItemCancel { get; set; } = false;
+        public string? ItemCancelReason { get; set; }
+
+
         public bool IsAnnexure { get; set; } = false;
 
         public int? CostId { get; set; }

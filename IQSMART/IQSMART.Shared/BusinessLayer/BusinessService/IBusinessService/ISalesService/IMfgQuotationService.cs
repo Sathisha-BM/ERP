@@ -41,6 +41,8 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.ISalesSe
 
 
         // 🔹 Quotation-specific logic
+
+        Task<bool> HasAnyItemOrQuoteCancelAsync(int quoteId);
         Task<int> GetPendingEnquiryCountAsync(int custId);
         Task<MfgQuoteVM?> GetQuotationByQuoteIdAsync(int quoteId);
         Task<IEnumerable<MfgQuoteVM>> GetAllQuoteAsync();
@@ -56,12 +58,13 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.ISalesSe
         Task<Dictionary<int, decimal>> GetBulkLastUnitPricesAsync(List<int> itemIds, int custId);
         Task<string> GetPrefixFromDb();
         Task<string> GetQuotationNumberAsync(string suffix);
-
         Task<bool> DeleteQuotationByQuoteIdAsync(int QuoteId);
-
+        Task UpdateItemCancelAndAddorRevertAsync(MfgQuoteSubVM subItem, int quoteId);
         Task<decimal> GetEnquiryItemBalQtyFromEnqSubId(int enqSubId);
         Task<MfgQuoteSubVM?> GetQuoteSubItemDetailByQuoteSubIdAsync(int quoteSubId);
         Task<List<MfgQuoteSubVM>> GetDistinctRefEnquiriesByQuoteIdAsync(int quoteId);
+        Task UpdatedCancelStatusAndAddOrRevertQty(MfgQuoteVM quoteVM);
+
     }
 
 }

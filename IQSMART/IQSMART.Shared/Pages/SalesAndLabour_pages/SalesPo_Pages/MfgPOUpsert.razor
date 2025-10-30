@@ -13,11 +13,13 @@
 @inject NavigationManager _navigationManager
 @inject IJSRuntime _js
 
-
-<BsModal OnModalConfirmation="@HandleModalConfirmation"
+<BsModal OnModalConfirmation="HandleModalConfirmation"
+         Title="@ModalTitle"
          ButtonBootstrapStyle="@btnColor"
          ButtonText="@btnText"
-         Title=@ModalTitle>
+         ShowReasonBox="@showCancelReasonBox"
+         Reason="@cancelReason"
+         OnReasonChanged="(value) => cancelReason = value">
 </BsModal>
 
 <DetailsModal Title="Quotation Details"
@@ -347,13 +349,15 @@ else
                                 <!-- Header -->
                                 <div class="card-header d-flex justify-content-between align-items-center bg-primary-subtle text-dark">
                                     <span class="fw-bold fs-6">SalesOrder Details</span>
-                                    @if (MfgPoVMs.PoId > 0)
+                                    @if (MfgPoVMs.PoId > 0 &&
+                                                (MfgPoVMs.MfgPOSubVMs == null ||
+                                                !MfgPoVMs.MfgPOSubVMs.Any(x => x.ItemCancel)))
                                     {
                                         <button type="button"
                                                 class="btn btn-sm rounded-3 @(MfgPoVMs.PoCancl ? "btn-success" : "btn-danger")"
                                                  @onclick="Cancel">
 
-                                            @if (!MfgPoVMs.PoCancl)
+                                            @if (!MfgPoVMs.PoCancl )
                                             {
                                                 <i class="bi bi-x-circle me-1"></i> <span>Cancel</span>
                                             }
@@ -377,8 +381,6 @@ else
 
                                             <div class="col-12 col-sm-9">
                                                 <div class="input-group input-group-sm rounded-3 w-100">
-        
-                                                    <!-- Select PoType -->
                                                     <select class="form-select form-select-sm"
                                                             value="@MfgPoVMs.PoTypeId"
                                                             @onchange="OnPoTypeChanged">
@@ -405,7 +407,6 @@ else
                                             </div>
                                         </div>
                                     }
-
 
                                     <!--Incoming PO No -->
                                     <div class="mb-2 row">
@@ -627,7 +628,10 @@ else
                                                     <th style="width:110px;">Ref Quote No.</th>
                                                     <th style="width:110px;">Ref Quote Dt.</th>
                                                     <th style="width:150px;">Cost-Center</th>
-                                                    <th style="width:130px;">Item Cancel</th>
+                                                    @if(!MfgPoVMs.PoCancl)
+                                                    {
+                                                        <th style="width:130px;">Item Cancel</th>
+                                                    }
                                                     <th style="width:130px;">IsAnnexure</th>
 
                                                     <th style="width:90px;" class="freeze-last-col text-end">Action</th>
@@ -921,18 +925,21 @@ else
                                                             }
                                                         </td>
 
-                                                        <td class="text-center align-middle">
+                                                        @if(!MfgPoVMs.PoCancl)
+                                                        {
+                                                            <td class="text-center align-middle">
 
-                                                            <div class="form-check form-switch d-flex justify-content-center">
-                                                                <InputCheckbox 
-                                                                @bind-Value="subitem.ItemCancel"
-                                                                @bind-Value:event="onchange"
-                                                                ValueChanged="@(async (value) => await OnItemCancelChanged(subitem))"
-                                                                class="form-check-input border border-2 shadow-lg focus-ring focus-ring-primary p-2 fs-4 rounded-pill" />
-                                                            </div>
-                                                            <ValidationMessage For="@(() => subitem.ItemCancel)" 
-                                                                class="text-danger fw-semibold small mt-2 d-block" />
-                                                        </td>
+                                                                <div class="form-check form-switch d-flex justify-content-center">
+                                                                    <InputCheckbox 
+                                                                    @bind-Value="subitem.ItemCancel"
+                                                                    @bind-Value:event="onchange"
+                                                                    ValueChanged="@(async (value) => await OnItemCancelChanged(subitem))"
+                                                                    class="form-check-input border border-2 shadow-lg focus-ring focus-ring-primary p-2 fs-4 rounded-pill" />
+                                                                </div>
+                                                                <ValidationMessage For="@(() => subitem.ItemCancel)" 
+                                                                    class="text-danger fw-semibold small mt-2 d-block" />
+                                                            </td>
+                                                        }
 
                                                         <td class="text-center align-middle">
                                                             <div class="form-check form-switch d-flex justify-content-center">
@@ -1482,6 +1489,8 @@ else
     private string btnText = string.Empty;
     private string confirmation = string.Empty;
     private string btnColor = string.Empty;
+    private bool showCancelReasonBox = false;
+    public string? cancelReason { get; set; }
 
     private int quotePendingCount = 0;
     private bool IsQuoteModalVisible = false;
@@ -2219,6 +2228,18 @@ else
                 return;
             }
 
+            if(IsSomeItemsTransMade)
+            {
+                await _js.ToastrWarning("One or more items have associated transactions. Row deletion is not allowed to maintain transaction history.");
+                return;
+            }
+
+            if(item.ItemCancel)
+            {
+                await _js.ToastrWarning("This item has already been cancelled and cannot be removed.");
+                return;
+            }
+
             if ((item.Qty ?? 0) != (item.BalQty ?? 0) || (item.Qty ?? 0) != item.PerformaBalQty)
             {
                 await _js.ToastrWarning("This row cannot be deleted because some transactions are done.");
@@ -2244,6 +2265,8 @@ else
             btnColor = "btn-danger";
             btnText = "Yes! Delete";
             confirmation = "confirmDeleteRow_Click";
+            showCancelReasonBox = false;
+
             await _js.InvokeVoidAsync("ShowConfirmationModal");
         }
         catch (Exception ex)
@@ -2365,6 +2388,8 @@ else
                 btnColor = "btn-danger";
                 btnText = "Yes! Cancel";
                 confirmation = "Cancel";
+                showCancelReasonBox = true;
+
             }
             else
             {
@@ -2372,6 +2397,8 @@ else
                 btnColor = "btn-success";
                 btnText = "Yes! Revert";
                 confirmation = "Revert";
+                showCancelReasonBox = false;
+
             }
 
             await _js.InvokeVoidAsync("ShowConfirmationModal");
@@ -2405,6 +2432,7 @@ else
                     btnColor = "btn-danger";
                     btnText = "Yes! Cancel";
                     confirmation = "ItemCancel";
+                    showCancelReasonBox = true;
                 }
                 else
                 {
@@ -2412,6 +2440,7 @@ else
                     btnColor = "btn-success";
                     btnText = "Yes! Revert";
                     confirmation = "ItemCancel";
+                    showCancelReasonBox = false;
                 }
                 rowToCancel = subitem;
 
@@ -2464,9 +2493,6 @@ else
             {
                 subitem.IsAnnexure = true;
             }
-
-
-
 
         }
         catch (Exception ex)
@@ -2536,25 +2562,45 @@ else
             var machine = _userService.MachineName;
             var ip = _userService.IpAddress;
 
-            rowToCancel.ItemCancel = !rowToCancel.ItemCancel;
+            if (!rowToCancel.ItemCancel)
+            {
+                rowToCancel.ItemCancel = true;
+                rowToCancel.ItemCancelReason = cancelReason;
 
-            await mfgPoService.UpdateItemCancelAsync(rowToCancel);
+                await mfgPoService.UpdateItemCancelAndAddorRevertAsync(rowToCancel,PoId.GetValueOrDefault());
+
+                await LoggingService.LogUserAction(
+                username, machine, ip,
+                screen: "Sales Order",
+                action: $"Cancelled PO No: {MfgPoVMs.PONo} And ItemCode: {rowToCancel.ItemCode}",
+                additionalInfo: $"Reason: {cancelReason}");
+
+            }
+            else
+            {
+                rowToCancel.ItemCancel = false;
+                rowToCancel.ItemCancelReason = string.Empty;
+
+                await mfgPoService.UpdateItemCancelAndAddorRevertAsync(rowToCancel, PoId.GetValueOrDefault());
+
+                await LoggingService.LogUserAction(
+                username, machine, ip,
+                screen: "Sales Order",
+                action: $"Reverted PO No: {MfgPoVMs.PONo} And ItemCode: {rowToCancel.ItemCode}",
+                additionalInfo: $"Reason: {cancelReason}");
+
+            }
+
+            cancelReason = null;
+            MfgPoVMs.MfgPOSubVMs = await mfgPoService
+                   .GetPOSubByPoIdAsync(MfgPoVMs.PoId);
+
+            await ResetSlno();
 
             var action = rowToCancel.ItemCancel
                 ? $"Item Cancelled SalesOrder No: {rowToCancel.ItemCode}"
                 : $"Item Reverted SalesOrder No: {rowToCancel.ItemCode}";
 
-            await LoggingService.LogUserAction(
-                UserName: username,
-                Machine: machine,
-                IP_Address: ip,
-                screen: "Manufacturing PO",
-                action: action,
-                additionalInfo: $"PO No: {MfgPoVMs.PONo}"
-            );
-
-            MfgPoVMs.MfgPOSubVMs = await mfgPoService.GetPOSubByPoIdAsync(MfgPoVMs.PoId);
-            await ResetSlno();
 
             // Update totals
             await _calculationService.UpdateTotalsAsync(MfgPoVMs);
@@ -2571,12 +2617,14 @@ else
         catch (Exception ex)
         {
             rowToCancel = null;
+            cancelReason = null;
             await _js.ToastrError("An error occurred while cancelling/reverting the Item.");
             await LoggingService.LogDeveloperError(ex, $"Item Cancel/Reverse failed for POId: {MfgPoVMs.PoId}");
         }
         finally
         {
             rowToCancel = null;
+            cancelReason = null;
             isProcessing = false;
         }
     }
@@ -2593,8 +2641,11 @@ else
 
             if (!MfgPoVMs.PoCancl)
             {
+
                 MfgPoVMs.PoCancl = true;
-                await mfgPoService.UpsertPoAsync(MfgPoVMs);
+                MfgPoVMs.CancelReason = cancelReason;
+
+                await mfgPoService.UpdatedCancelStatusAndAddOrRevertQty(MfgPoVMs);
 
                 await LoggingService.LogUserAction(
                     UserName: username,
@@ -2609,8 +2660,11 @@ else
             }
             else
             {
+
                 MfgPoVMs.PoCancl = false;
-                await mfgPoService.UpsertPoAsync(MfgPoVMs);
+                MfgPoVMs.CancelReason = string.Empty;
+
+                await mfgPoService.UpdatedCancelStatusAndAddOrRevertQty(MfgPoVMs);
 
                 await LoggingService.LogUserAction(
                     UserName: username,
@@ -2718,6 +2772,7 @@ else
             confirmation = "OpenFiles";
 
             await _js.InvokeVoidAsync("ShowConfirmationModal");
+
         }
         catch (Exception ex)
         {
@@ -2750,7 +2805,6 @@ else
             isProcessing = false;
         }
     }
-
 
     #endregion
 

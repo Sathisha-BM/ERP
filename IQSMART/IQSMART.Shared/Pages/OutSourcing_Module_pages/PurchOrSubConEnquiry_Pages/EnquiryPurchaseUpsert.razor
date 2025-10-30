@@ -443,12 +443,11 @@ else
                                                         <th style="min-width:90px;" class="text-start">PR Date</th>
                                                         <th style="min-width:90px;" class="text-start">MatReqSubId</th>
                                                         <th style="width:6%; position: sticky; right: 0; z-index:10;" class="freeze-last-col">Action</th>
-
                                                     </tr>
                                                 </thead>
 
                                                 <!-- Table Body -->
-                                                <tbody>
+                                                <tbody class="custom-size">
                                                    
                                                         @if (EnquiryPurchaseVM.EnquiryPurchaseSubVMs != null && EnquiryPurchaseVM.EnquiryPurchaseSubVMs.Any())
                                                             {
@@ -1069,8 +1068,8 @@ else
         {
             isProcessing = false;
         }
-
     }
+
     private async Task AskToRemoveAsync(EnquiryPurchaseSubVM item)
     {
         try
@@ -1125,13 +1124,10 @@ else
                         }
                         break;
                     case "Cancel":
-
                         await CancelEnquiry();
-
                         break;
 
                     case  "Open Files":
-
                         if (tmpSelected != null)
                         {
                             if ( AttachItemSelected != null)

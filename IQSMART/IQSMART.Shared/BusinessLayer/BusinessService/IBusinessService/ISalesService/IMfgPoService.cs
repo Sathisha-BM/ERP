@@ -48,8 +48,11 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.ISalesSe
 
         // 🔹 PO-specific logic
 
+        Task UpdateItemCancelAndAddorRevertAsync(MfgPoSubVM subItem, int poId);
+        Task UpdatedCancelStatusAndAddOrRevertQty(MfgPoVM poVM);
         Task<(bool CanDelete, string Message)> CanDeletePurchaseOrderAsync(int poId);
 
+        Task<bool> HasAnyItemOrPoCancelAsync(int poId);
         Task<int> GetPendingQuoteCountAsync(int custId);
         Task<bool> IsDuplicatePoAsync(string poNo, string suffix, int? currentPoId = null, int? custId = null);
         Task<bool> GetAutoGenerateSalesOrderFlagAsync();
@@ -68,7 +71,6 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.ISalesSe
         Task<List<Dictionary<string, object>>> GetQuoteDetailsByCustId(int custId);
         Task<List<MfgQuoteSubVM>> GetDistinctRefEnquiriesByQuoteIdAsync(int quoteId);
         Task<string> GetNextSaleOrderNoAsync(int poTypeId);
-        Task UpdateItemCancelAsync(MfgPoSubVM subItem);
         Task<string> GetNextOANumberAsync(string suffix);
         Task<string> GetLastOATermsAsync();
         Task<List<MfgPoSubVM>> GetDistinctRefQuoteByPoIdAsync(int poId);

@@ -66,6 +66,7 @@ namespace IQSMART.Shared.ViewModels.MfgAndlabourViewModel.QuotationVM
         public decimal TodayVal { get; set; }
 
         public bool IsCancel { get; set; } = false;
+        public string? CancelReason { get; set; }
 
 
         [StringLength(300, ErrorMessage = "Payment Terms cannot exceed 300 characters.")]

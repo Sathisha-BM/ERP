@@ -5,6 +5,7 @@ using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.ISalesServic
 using IQSMART.Shared.Data.Master.Accounts_Module;
 using IQSMART.Shared.Data.Master.Company_Module;
 using IQSMART.Shared.Data.Master.General;
+using IQSMART.Shared.Data.OutSourcing;
 using IQSMART.Shared.Data.SalesAndLabour.SalesEnquiry;
 using IQSMART.Shared.Data.SalesAndLabour_Module.SalesQuotation;
 using IQSMART.Shared.Repository.IRepository;
@@ -12,6 +13,7 @@ using IQSMART.Shared.Services;
 using IQSMART.Shared.ViewModels;
 using IQSMART.Shared.ViewModels.MfgAndlabourViewModel.QuotationVM;
 using IQSMART.Shared.ViewModels.MfgAndlabourViewModel.SalesEnquiryVM;
+using IQSMART.Shared.ViewModels.OutSourcingViewModel.MaterialRequisitionViewModel;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using System;
@@ -45,8 +47,6 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.SalesService
             _mapper = mapper;
         }
 
-
-
         #region Common Services
 
         public async Task<ItemVM?> GetItemByItemIdAsync(int? itemId)
@@ -76,12 +76,9 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.SalesService
 
         #endregion
 
-
-
-
         #region Enquiry Operations
 
-        
+
         public async Task<EnquirySalesVM?> GetEnquiryDetailsByEnqIdAsync(int enquiryId)
         {
             try
@@ -174,9 +171,12 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.SalesService
                     entity.ModifiedDate = now;
 
                     await HandleChildUpdatesAsync(entity, vm.EnquirySalesSubVM, changes);
-                }
 
+                }
                 await _unitOfWork.SaveAsync();
+
+                await UpdateEnquiryTallyStatusAsync(vm.EnquiryId);
+
                 await transaction.CommitAsync();
 
                 await LogChangesAsync(changes, vm.EnquiryId == 0 ? "Enquiry Sales Created" : "Enquiry Sales Updated");
@@ -204,7 +204,6 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.SalesService
             var existingSubIds = existingEnquiry.EnquirySalesSub.Select(s => s.EnquirySubId).ToHashSet();
             var incomingSubIds = incomingSubVMs.Select(s => s.EnquirySubId).ToHashSet();
 
-            // Delete removed children
             foreach (var sub in existingEnquiry.EnquirySalesSub.Where(s => !incomingSubIds.Contains(s.EnquirySubId)).ToList())
             {
                 changes.AppendLine($"Child Deleted - EnquirySubId: {sub.EnquirySubId}, Item: {sub.Item?.ItemCode}");
@@ -213,7 +212,6 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.SalesService
                 await UpdateCostCenterAssignmentAsync(sub.CostCenterId, false, changes);
             }
 
-            // Add or update children
             foreach (var subVM in incomingSubVMs)
             {
                 if (subVM.EnquirySubId == 0)
@@ -370,19 +368,78 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.SalesService
 
         #region Enquiry Subitem Operations
 
+        public async Task UpdateItemCancelAndAddorRevertAsync(EnquirySalesSubVM subItem, int enqId)
+        {
+            await using var transaction = await _unitOfWork.BeginTransactionAsync();
+
+            try
+            {
+                var subEntity = await _unitOfWork.EnquirySalesSubs.GetQueryable().Where
+                                (x => x.EnquirySubId == subItem.EnquirySubId).FirstOrDefaultAsync();
+
+                if (subEntity == null)
+                    throw new KeyNotFoundException($"Subitem with EnqSubId {subItem.EnquirySubId} not found.");
+
+                subEntity.ItemCancel = subItem.ItemCancel;
+                subEntity.ItemCancelReason = subItem.ItemCancelReason;
+                await _unitOfWork.EnquirySalesSubs.UpdateAsync(subEntity);
+                await _unitOfWork.SaveAsync();
+
+                await UpdateEnquiryTallyStatusAsync(enqId);
+
+                await transaction.CommitAsync();
+            }
+            catch (InvalidOperationException ex)
+            {
+                await transaction.RollbackAsync();
+                await _loggingService.LogDeveloperError(ex, "[UpdateItemCancelAndAddorRevertAsync] Validation issue");
+                throw;
+            }
+            catch (Exception ex)
+            {
+                await transaction.RollbackAsync();
+                await _loggingService.LogDeveloperError(ex, $"Error in UpdateItemCancelAndAddorRevertAsync for ItemCode {subItem.ItemCode}");
+                throw new InvalidOperationException("Failed to update Item cancel/revert status. Please contact support.");
+            }
+        }
+
+        public async Task UpdateEnquiryTallyStatusAsync(int enqId)
+        {
+            try
+            {
+                decimal totalBalQty = await _unitOfWork.EnquirySalesSubs
+                    .GetQueryable()
+                    .Where(x => x.EnquiryId == enqId && !x.ItemCancel)
+                    .SumAsync(x => (decimal?)x.BalQty) ?? 0;
+
+                var enquiry = await _unitOfWork.EnquirySaless.GetAsync(enqId);
+                if (enquiry == null)
+                    return;
+
+                enquiry.EnquiryTally = (totalBalQty == 0);
+
+                await _unitOfWork.EnquirySaless.UpdateAsync(enquiry);
+                await _unitOfWork.SaveAsync();
+            }
+            catch (Exception ex)
+            {
+                await _loggingService.LogDeveloperError(ex, $"[UpdateEnquiryTallyStatusAsync] Error updating EnquiryId {enqId}");
+                throw new InvalidOperationException("Failed to update Enquiry Tally status. Please contact support.");
+            }
+        }
+
         public async Task DeleteEnqSubItemAndResequenceAsync(EnquirySalesSubVM subitem, EnquirySalesVM enquiry)
         {
             using var transaction = await _unitOfWork.BeginTransactionAsync();
 
             try
             {
-                if (subitem.EnquirySubId > 0) // persisted subitem
+                if (subitem.EnquirySubId > 0)
                 {
                     var entity = await _unitOfWork.EnquirySalesSubs.GetAsync(subitem.EnquirySubId);
                     if (entity == null)
                         throw new InvalidOperationException("Subitem not found.");
 
-                    // Unassign Cost Center if assigned
                     if (entity.CostCenterId.HasValue)
                     {
                         var costCenter = await _unitOfWork.CostCenters.GetAsync(entity.CostCenterId.Value);
@@ -394,11 +451,9 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.SalesService
                         }
                     }
 
-                    // Delete Subitem
                     await _unitOfWork.EnquirySalesSubs.DeleteAsync(entity.EnquirySubId);
                     await _unitOfWork.SaveAsync();
 
-                    // Log deletion
                     await _loggingService.LogUserAction(
                         await _currentUserService.GetUsernameAsync(),
                         _currentUserService.MachineName,
@@ -410,12 +465,10 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.SalesService
                 }
                 else
                 {
-                    // Not persisted → remove from VM only
                     enquiry.EnquirySalesSubVM.Remove(subitem);
                     return;
                 }
 
-                // Resequence remaining subitems
                 var remaining = await _unitOfWork.EnquirySalesSubs
                     .GetQueryable()
                     .Where(x => x.EnquiryId == enquiry.EnquiryId)
@@ -500,7 +553,46 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.SalesService
             }
         }
 
+        public async Task UpdatedCancelStatusAndAddOrRevertQty(EnquirySalesVM enquirySalesVM)
+        {
+            using var transaction = await _unitOfWork.BeginTransactionAsync();
+
+            try
+            {
+                var existingEnq = await _unitOfWork.EnquirySaless.GetAsync(enquirySalesVM.EnquiryId);
+                if (existingEnq == null)
+                    throw new InvalidOperationException("Sales Enquiry not found.");
+
+                var subs = await _unitOfWork.EnquirySaless
+                    .GetQueryable()
+                    .Where(s => s.EnquiryId == enquirySalesVM.EnquiryId)
+                    .ToListAsync();
+
+                existingEnq.Cancel = enquirySalesVM.Cancel;
+                existingEnq.CancelReason = enquirySalesVM.CancelReason;
+
+                await _unitOfWork.EnquirySaless.UpdateAsync(existingEnq);
+                await _unitOfWork.SaveAsync();
+                
+                await transaction.CommitAsync();
+            }
+            catch (InvalidOperationException ex)
+            {
+                await transaction.RollbackAsync();
+                await _loggingService.LogDeveloperError(ex, "[UpdatedCancelStatusAndAddOrRevertQty] Validation issue");
+                throw;
+            }
+            catch (Exception ex)
+            {
+                await transaction.RollbackAsync();
+                await _loggingService.LogDeveloperError(ex, "[UpdatedCancelStatusAndAddOrRevertQty] Unexpected error");
+                throw new InvalidOperationException("Failed to update cancel/revert status. Please contact support.");
+            }
+        }
+
+
         #endregion
+
 
     }
 

@@ -64,6 +64,7 @@ namespace IQSMART.Shared.Data.SalesAndLabour_Module.SalesQuotation
         public bool QuotationTally { get; set; } = false; 
         public decimal TodayVal { get; set; }
         public bool IsCancel { get; set; } = false;
+        public string? CancelReason { get; set; }
 
         public string? PayTerms { get; set; }
         public string? DeliveryTems { get; set; }
@@ -140,7 +141,6 @@ namespace IQSMART.Shared.Data.SalesAndLabour_Module.SalesQuotation
 
         [Precision(18, 4)]
         public decimal RoundOff { get; set; }
-
         public decimal GrandTotal { get; set; }
 
         public int? TermsId { get; set; }

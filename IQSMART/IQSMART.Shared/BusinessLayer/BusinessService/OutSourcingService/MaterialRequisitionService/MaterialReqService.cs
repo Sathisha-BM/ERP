@@ -277,6 +277,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Materi
                     additionalInfo: $"Mreq Id: {mreq.MreqId}\n{changes}"
                 );
 
+
                 return true;
             }
             catch (Exception ex)
@@ -593,8 +594,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Materi
                 throw new InvalidOperationException("Failed to update Item cancel/revert status. Please contact support.");
             }
         }
-
-
+       
         public async Task<List<MaterialReqSubVM>> GetMaterialReqSubByMreqIdAsync(int mreqId)
         {
             try
