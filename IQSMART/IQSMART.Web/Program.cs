@@ -25,7 +25,7 @@ using IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.MaterialRe
 using IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.PurchOrSubConEnquiryService;
 using IQSMART.Shared.BusinessLayer.BusinessService.PlanningService;
 using IQSMART.Shared.BusinessLayer.BusinessService.SalesService;
-using IQSMART.Shared.BusinessLayer.SettingsService;
+using IQSMART.Shared.BusinessLayer.BusinessService.SettingsService;
 using IQSMART.Shared.Data;
 using IQSMART.Shared.Data.Master.Admin;
 using IQSMART.Shared.Mappings;
@@ -242,6 +242,11 @@ builder.Services.AddScoped<IStoreMapRepository, StoreMapRepository>();
 // ===============================
 // Services
 // ===============================
+
+//Screen & User Services
+builder.Services.AddScoped<IPrintSettingService, PrintSettingService>();
+
+
 builder.Services.AddScoped<ICategoryService, CategoryService>();
 builder.Services.AddScoped<ILeaveApplicationService, LeaveApplicationService>();
 builder.Services.AddScoped<IBankService, BankService>();

@@ -13,7 +13,7 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 
-namespace IQSMART.Shared.BusinessLayer.SettingsService
+namespace IQSMART.Shared.BusinessLayer.BusinessService.SettingsService
 {
     public class StoreMapService : IStoreMappingService
     {

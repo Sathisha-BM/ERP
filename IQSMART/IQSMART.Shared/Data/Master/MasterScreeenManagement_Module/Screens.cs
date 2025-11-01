@@ -7,6 +7,7 @@ namespace IQSMART.Shared.Data.Master.MasterScreeenManagement
         public int Id { get; set; }
         public int ScreenCode { get; set; }
         public string ScreenName { get; set; }
+        public bool IsPrintRequired { get; set; }
 
         public ICollection<UserRight> UserRights { get; set; }
 

@@ -37,6 +37,8 @@ namespace IQSMART.Shared.Repository.IRepository
         void DetachEntity<TEntity>(TEntity entity) where TEntity : class;
 
         //Screen management
+
+        IPrintSettingRepository PrintSettings { get; }
         IScreenManagementRepository ScreenManagements { get; }
         IScreenRepository Screens { get; }
         ITermsAndConditionsRepository TermsAndConditions { get; }

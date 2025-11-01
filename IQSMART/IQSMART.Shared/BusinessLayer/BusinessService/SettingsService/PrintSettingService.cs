@@ -1,0 +1,149 @@
+﻿using AutoMapper;
+using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService;
+using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.ISettingsService;
+using IQSMART.Shared.Data.GeneralSettingsMaster;
+using IQSMART.Shared.Data.Master.MasterScreeenManagement;
+using IQSMART.Shared.Repository.IRepository;
+using IQSMART.Shared.Services;
+using Microsoft.EntityFrameworkCore;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text;
+using System.Threading.Tasks;
+
+namespace IQSMART.Shared.BusinessLayer.BusinessService.SettingsService
+{
+    public class PrintSettingService : IPrintSettingService
+    {
+        private readonly IUnitOfWork _unitOfWork;
+        private readonly ILoggingService _loggingService;
+        private readonly CurrentUserService _currentUserService;
+        private readonly ICommonService _commonService;
+        private readonly IMapper _mapper;
+
+        public PrintSettingService(
+            IUnitOfWork unitOfWork,
+            ILoggingService loggingService,
+            CurrentUserService currentUserService,
+            ICommonService commonService,
+            IMapper mapper)
+        {
+            _unitOfWork = unitOfWork;
+            _loggingService = loggingService;
+            _currentUserService = currentUserService;
+            _commonService = commonService;
+            _mapper = mapper;
+        }
+
+        public async Task<List<Screens?>> GetScreenDetailsAsync()
+        {
+            try
+            {
+                var screens = await _unitOfWork.Screens.GetAllAsync();
+                return screens
+                    .Where(s => s.IsPrintRequired)
+                    .OrderBy(s => s.ScreenName)
+                    .ToList();
+
+            }
+            catch (Exception ex)
+            {
+                await _loggingService.LogDeveloperError(ex, "Error while  GetScreenDetailsAsync in PrintSettingService .");
+                return null;
+            }
+        }
+        public async Task<IEnumerable<PrintSetting>> GetPrintSettingByScreenName(string screenName)
+        {
+            try
+            {
+                if (string.IsNullOrWhiteSpace(screenName))
+                    return Enumerable.Empty<PrintSetting>();
+
+                var entities = await _unitOfWork.PrintSettings
+                    .GetQueryable()
+                    .Where(q => q.ScreenName == screenName)
+                    .ToListAsync();
+
+                return entities;
+            }
+            catch (Exception ex)
+            {
+                await _loggingService.LogDeveloperError(
+                    ex,
+                    "Error while fetching Print Settings in GetPrintSettingByScreenName."
+                );
+                return Enumerable.Empty<PrintSetting>();
+            }
+        }
+
+        public async Task<IEnumerable<PrintSetting>> UpsertPrintSettingAsync(IEnumerable<PrintSetting> settings)
+        {
+            var now = DateTime.Now;
+            var currentUser = await _currentUserService.GetUsernameAsync();
+
+            using var transaction = await _unitOfWork.BeginTransactionAsync();
+
+            try
+            {
+                foreach (var setting in settings)
+                {
+                    if (setting.Id == 0)
+                    {
+                        setting.CreatedBy = currentUser;
+                        setting.CreatedDate = now;
+                        setting.CopyName.ToUpper();
+                        await _unitOfWork.PrintSettings.CreateAsync(setting);
+                    }
+                    else
+                    {
+                        setting.ModifiedBy = currentUser;
+                        setting.ModifiedDate = now;
+                        setting.CopyName.ToUpper();
+                        await _unitOfWork.PrintSettings.UpdateAsync(setting);
+                    }
+                }
+
+                await _unitOfWork.SaveAsync();
+                await transaction.CommitAsync();
+
+                return settings;
+            }
+            catch (Exception ex)
+            {
+                await transaction.RollbackAsync();
+                await _loggingService.LogDeveloperError(ex, "Error in UpsertPrintSettingAsync");
+                throw;
+            }
+        }
+        public async Task ToDeleteByIdAsync(int Id)
+        {
+            try
+            {
+
+                // Delete from DB
+                await _unitOfWork.PrintSettings.DeleteAsync(Id);
+                await _unitOfWork.SaveAsync();
+
+                // Log action
+                await _loggingService.LogUserAction(
+                    await _currentUserService.GetUsernameAsync(),
+                    _currentUserService.MachineName,
+                    _currentUserService.IpAddress,
+                    "Print Settings",
+                    $"Deleted Id: {Id}",
+                    $"Deleted Id: {Id}"
+                );
+            }
+            catch (Exception ex)
+            {
+
+                await _loggingService.LogDeveloperError(
+                    ex,
+                    "Error while Deleting Print Settings in ToDeleteByIdAsync."
+                );
+            }
+        }
+
+    }
+}

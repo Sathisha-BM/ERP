@@ -22,6 +22,59 @@ namespace IQSMART.Shared.Migrations
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
+            modelBuilder.Entity("IQSMART.Shared.Data.GeneralSettingsMaster.PrintSetting", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("CopyName")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<string>("CreatedBy")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime>("CreatedDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsoLogoRequired")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("LogoRequired")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("ModifiedBy")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime?>("ModifiedDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("NoOfCopies")
+                        .HasColumnType("int");
+
+                    b.Property<string>("ScreenName")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<string>("WatermarkLable")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<bool>("WatermarkRequired")
+                        .HasColumnType("bit");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("PrintSetting");
+                });
+
             modelBuilder.Entity("IQSMART.Shared.Data.GeneralSettingsMaster.StoreMap", b =>
                 {
                     b.Property<int>("Id")
@@ -1902,6 +1955,17 @@ namespace IQSMART.Shared.Migrations
                             CanView = true,
                             IsHide = false,
                             ScreenCode = 50,
+                            UserId = 1
+                        },
+                        new
+                        {
+                            Id = 51,
+                            CanCreate = true,
+                            CanDelete = true,
+                            CanEdit = true,
+                            CanView = true,
+                            IsHide = false,
+                            ScreenCode = 51,
                             UserId = 1
                         });
                 });
@@ -5187,6 +5251,9 @@ namespace IQSMART.Shared.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
+                    b.Property<bool>("IsPrintRequired")
+                        .HasColumnType("bit");
+
                     b.Property<int>("ScreenCode")
                         .HasColumnType("int");
 
@@ -5202,302 +5269,359 @@ namespace IQSMART.Shared.Migrations
                         new
                         {
                             Id = 1,
+                            IsPrintRequired = false,
                             ScreenCode = 1,
                             ScreenName = "User"
                         },
                         new
                         {
                             Id = 2,
+                            IsPrintRequired = false,
                             ScreenCode = 2,
                             ScreenName = "Category"
                         },
                         new
                         {
                             Id = 3,
+                            IsPrintRequired = false,
                             ScreenCode = 3,
                             ScreenName = "UOM"
                         },
                         new
                         {
                             Id = 4,
+                            IsPrintRequired = false,
                             ScreenCode = 4,
                             ScreenName = "State"
                         },
                         new
                         {
                             Id = 5,
+                            IsPrintRequired = false,
                             ScreenCode = 5,
                             ScreenName = "Currency"
                         },
                         new
                         {
                             Id = 6,
+                            IsPrintRequired = false,
                             ScreenCode = 6,
                             ScreenName = "User Rights"
                         },
                         new
                         {
                             Id = 7,
+                            IsPrintRequired = false,
                             ScreenCode = 7,
                             ScreenName = "Store"
                         },
                         new
                         {
                             Id = 8,
+                            IsPrintRequired = false,
                             ScreenCode = 8,
                             ScreenName = "Raw Material"
                         },
                         new
                         {
                             Id = 9,
+                            IsPrintRequired = false,
                             ScreenCode = 9,
                             ScreenName = "Factors"
                         },
                         new
                         {
                             Id = 10,
+                            IsPrintRequired = false,
                             ScreenCode = 10,
                             ScreenName = "Process"
                         },
                         new
                         {
                             Id = 11,
+                            IsPrintRequired = false,
                             ScreenCode = 11,
                             ScreenName = "Machine"
                         },
                         new
                         {
                             Id = 12,
+                            IsPrintRequired = false,
                             ScreenCode = 12,
                             ScreenName = "Grouping"
                         },
                         new
                         {
                             Id = 13,
+                            IsPrintRequired = false,
                             ScreenCode = 13,
                             ScreenName = "Item"
                         },
                         new
                         {
                             Id = 14,
+                            IsPrintRequired = false,
                             ScreenCode = 14,
                             ScreenName = "HSNMaster"
                         },
                         new
                         {
                             Id = 15,
+                            IsPrintRequired = false,
                             ScreenCode = 15,
                             ScreenName = "Customer"
                         },
                         new
                         {
                             Id = 16,
+                            IsPrintRequired = false,
                             ScreenCode = 16,
                             ScreenName = "Expense"
                         },
                         new
                         {
                             Id = 17,
+                            IsPrintRequired = false,
                             ScreenCode = 17,
                             ScreenName = "Screen Management"
                         },
                         new
                         {
                             Id = 18,
+                            IsPrintRequired = false,
                             ScreenCode = 18,
                             ScreenName = "Vendor"
                         },
                         new
                         {
                             Id = 19,
+                            IsPrintRequired = false,
                             ScreenCode = 19,
                             ScreenName = "BOM"
                         },
                         new
                         {
                             Id = 20,
+                            IsPrintRequired = false,
                             ScreenCode = 20,
                             ScreenName = "Income"
                         },
                         new
                         {
                             Id = 21,
+                            IsPrintRequired = false,
                             ScreenCode = 21,
                             ScreenName = "CurrencyToday"
                         },
                         new
                         {
                             Id = 22,
+                            IsPrintRequired = false,
                             ScreenCode = 22,
                             ScreenName = "Bank"
                         },
                         new
                         {
                             Id = 23,
+                            IsPrintRequired = false,
                             ScreenCode = 23,
                             ScreenName = "Company"
                         },
                         new
                         {
                             Id = 24,
+                            IsPrintRequired = false,
                             ScreenCode = 24,
                             ScreenName = "Correspondences"
                         },
                         new
                         {
                             Id = 25,
+                            IsPrintRequired = false,
                             ScreenCode = 25,
                             ScreenName = "MasterUpload"
                         },
                         new
                         {
                             Id = 26,
+                            IsPrintRequired = false,
                             ScreenCode = 26,
                             ScreenName = "HolidayList"
                         },
                         new
                         {
                             Id = 27,
+                            IsPrintRequired = false,
                             ScreenCode = 27,
                             ScreenName = "Staff"
                         },
                         new
                         {
                             Id = 28,
+                            IsPrintRequired = false,
                             ScreenCode = 28,
                             ScreenName = "LeaveType"
                         },
                         new
                         {
                             Id = 29,
+                            IsPrintRequired = false,
                             ScreenCode = 29,
                             ScreenName = "EmployeeLeaveBalance"
                         },
                         new
                         {
                             Id = 30,
+                            IsPrintRequired = false,
                             ScreenCode = 30,
                             ScreenName = "LeaveApplication"
                         },
                         new
                         {
                             Id = 31,
+                            IsPrintRequired = false,
                             ScreenCode = 31,
                             ScreenName = "ProjectTypeMaster"
                         },
                         new
                         {
                             Id = 32,
+                            IsPrintRequired = false,
                             ScreenCode = 32,
                             ScreenName = "CostCenter"
                         },
                         new
                         {
                             Id = 33,
+                            IsPrintRequired = false,
                             ScreenCode = 33,
                             ScreenName = "UserLevelAuthorization"
                         },
                         new
                         {
                             Id = 34,
+                            IsPrintRequired = false,
                             ScreenCode = 34,
                             ScreenName = "ShiftAllocation"
                         },
                         new
                         {
                             Id = 35,
+                            IsPrintRequired = false,
                             ScreenCode = 35,
                             ScreenName = "ItemRateUpdation"
                         },
                         new
                         {
                             Id = 36,
+                            IsPrintRequired = true,
                             ScreenCode = 36,
                             ScreenName = "Mfg-Quotation"
                         },
                         new
                         {
                             Id = 37,
+                            IsPrintRequired = false,
                             ScreenCode = 37,
                             ScreenName = "TermsAndConditions"
                         },
                         new
                         {
                             Id = 38,
+                            IsPrintRequired = false,
                             ScreenCode = 38,
                             ScreenName = "Leads"
                         },
                         new
                         {
                             Id = 39,
+                            IsPrintRequired = true,
                             ScreenCode = 39,
                             ScreenName = "EnquirySales"
                         },
                         new
                         {
                             Id = 40,
+                            IsPrintRequired = false,
                             ScreenCode = 40,
                             ScreenName = "Authorization"
                         },
                         new
                         {
                             Id = 41,
+                            IsPrintRequired = false,
                             ScreenCode = 41,
                             ScreenName = "Mfg-PurchaseOrder"
                         },
                         new
                         {
                             Id = 42,
+                            IsPrintRequired = false,
                             ScreenCode = 42,
                             ScreenName = "Mfg-DC"
                         },
                         new
                         {
                             Id = 43,
+                            IsPrintRequired = false,
                             ScreenCode = 43,
                             ScreenName = "General Settings"
                         },
                         new
                         {
                             Id = 44,
+                            IsPrintRequired = false,
                             ScreenCode = 44,
                             ScreenName = "Store Map"
                         },
                         new
                         {
                             Id = 45,
+                            IsPrintRequired = false,
                             ScreenCode = 45,
                             ScreenName = "PerformaInvoice"
                         },
                         new
                         {
                             Id = 46,
+                            IsPrintRequired = false,
                             ScreenCode = 46,
                             ScreenName = "Stock-Add"
                         },
                         new
                         {
                             Id = 47,
+                            IsPrintRequired = false,
                             ScreenCode = 47,
                             ScreenName = "MaterialRequisition"
                         },
                         new
                         {
                             Id = 48,
+                            IsPrintRequired = false,
                             ScreenCode = 48,
                             ScreenName = "MaterialIssueNote"
                         },
                         new
                         {
                             Id = 49,
+                            IsPrintRequired = false,
                             ScreenCode = 49,
                             ScreenName = "EnquiryPurchase"
                         },
                         new
                         {
                             Id = 50,
+                            IsPrintRequired = false,
                             ScreenCode = 50,
                             ScreenName = "Material-Req Analysis"
+                        },
+                        new
+                        {
+                            Id = 51,
+                            IsPrintRequired = false,
+                            ScreenCode = 51,
+                            ScreenName = "PrintManagement"
                         });
                 });
 

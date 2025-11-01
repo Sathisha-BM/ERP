@@ -41,6 +41,19 @@ else
                         </div>
                     </div>
 
+                    <!-- Print Management Button -->
+                    <div class="col-6 col-md-3">
+                        <div class="card text-center shadow-sm h-100 border-0 settings-card"
+                             style="cursor:pointer"
+                             @onclick="@(() => _navigationManager.NavigateTo("/print-management"))">
+                            <div class="card-body d-flex flex-column justify-content-center align-items-center">
+                                <i class="bi bi-printer-fill fs-1 text-primary mb-2"></i>
+                                <span class="fw-semibold">Print Management</span>
+                            </div>
+                        </div>
+                    </div>
+
+
                     <!-- More Settings Button -->
                     <div class="col-6 col-md-3">
                         <div class="card text-center shadow-sm h-100 border-0 settings-card"
