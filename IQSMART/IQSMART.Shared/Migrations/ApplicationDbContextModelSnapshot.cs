@@ -2863,6 +2863,9 @@ namespace IQSMART.Shared.Migrations
                     b.Property<DateTime?>("CreatedDate")
                         .HasColumnType("datetime2");
 
+                    b.Property<int>("CurrId")
+                        .HasColumnType("int");
+
                     b.Property<string>("CustomerCode")
                         .HasMaxLength(15)
                         .HasColumnType("nvarchar(15)");
@@ -3017,6 +3020,8 @@ namespace IQSMART.Shared.Migrations
                         .HasColumnType("nvarchar(50)");
 
                     b.HasKey("VendorCode");
+
+                    b.HasIndex("CurrId");
 
                     b.HasIndex("StateCode");
 
@@ -7789,11 +7794,19 @@ namespace IQSMART.Shared.Migrations
 
             modelBuilder.Entity("IQSMART.Shared.Data.Master.General.Vendor", b =>
                 {
+                    b.HasOne("IQSMART.Shared.Data.Master.Accounts.Currency", "Currency")
+                        .WithMany()
+                        .HasForeignKey("CurrId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
                     b.HasOne("IQSMART.Shared.Data.Master.General.State", "State")
                         .WithMany()
                         .HasForeignKey("StateCode")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+
+                    b.Navigation("Currency");
 
                     b.Navigation("State");
                 });

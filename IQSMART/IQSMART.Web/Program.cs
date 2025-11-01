@@ -249,6 +249,7 @@ builder.Services.AddScoped<ICompanyService, CompanyService>();
 builder.Services.AddScoped<ITermsAndConditionsService, TermsAndConditionsService>();
 
 builder.Services.AddScoped<ICustomerService, CustomerService>();
+builder.Services.AddScoped<IVendorService, VendorService>();
 
 builder.Services.AddScoped<IItemService, ItemService>();
 builder.Services.AddScoped<ICostCenterService, CostCenterService>();

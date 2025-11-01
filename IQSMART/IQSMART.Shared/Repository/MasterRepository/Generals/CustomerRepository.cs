@@ -183,5 +183,84 @@ namespace IQSMART.Shared.Repository.MasterRepository.GeneralRepository
                 return new Customer();
             }
         }
+
+        public async Task<List<Customer>> InstantSearchCustomersAsync(CustomerVM search)
+        {
+            try
+            {
+                _db.Database.SetCommandTimeout(60);
+
+                IQueryable<Customer> query = _db.Customer
+                    .AsNoTracking()
+                    .Include(i => i.State);
+
+                if (!string.IsNullOrWhiteSpace(search.CustName))
+                {
+                    var words = search.CustName.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+                    foreach (var w in words)
+                        query = query.Where(i => EF.Functions.Like(i.CustName, $"%{w}%"));
+                }
+
+                if (!string.IsNullOrWhiteSpace(search.CustAddress))
+                {
+                    var words = search.CustAddress.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+                    foreach (var w in words)
+                        query = query.Where(i => EF.Functions.Like(i.CustAddr, $"%{w}%"));
+                }
+
+                if (!string.IsNullOrWhiteSpace(search.GSTNo))
+                    query = query.Where(i => EF.Functions.Like(i.GSTNo, $"%{search.GSTNo}%"));
+
+                if (!string.IsNullOrWhiteSpace(search.PANNo))
+                    query = query.Where(i => EF.Functions.Like(i.PANNo, $"%{search.PANNo}%"));
+
+                if (!string.IsNullOrWhiteSpace(search.Pincode))
+                    query = query.Where(i => EF.Functions.Like(i.PinCode, $"%{search.Pincode}%"));
+
+                if (!string.IsNullOrWhiteSpace(search.BusiType))
+                    query = query.Where(i => EF.Functions.Like(i.BusiType, $"%{search.BusiType}%"));
+
+                if (!string.IsNullOrWhiteSpace(search.StateName))
+                    query = query.Where(i => EF.Functions.Like(i.StateName, $"%{search.StateName}%"));
+
+                if (search.StateCode.HasValue)
+                    query = query.Where(i => i.StateId == search.StateCode.Value);
+
+                if (!string.IsNullOrWhiteSpace(search.Email))
+                    query = query.Where(i => EF.Functions.Like(i.Email, $"%{search.Email}%"));
+
+                if (!string.IsNullOrWhiteSpace(search.ContactNo))
+                    query = query.Where(i => EF.Functions.Like(i.ContactNo, $"%{search.ContactNo}%"));
+
+                if (search.Status.HasValue)
+                {
+                    query = query.Where(i => i.Inactive == search.Status.Value);
+                }
+
+                if (!string.IsNullOrWhiteSpace(search.CreatedBy))
+                    query = query.Where(i => EF.Functions.Like(i.CreatedBy, $"%{search.CreatedBy}%"));
+
+                if (!string.IsNullOrWhiteSpace(search.ModifiedBy))
+                    query = query.Where(i => EF.Functions.Like(i.ModifiedBy, $"%{search.ModifiedBy}%"));
+
+                if (search.FromDate.HasValue)
+                    query = query.Where(i => i.CreatedDate >= search.FromDate.Value);
+
+                if (search.ToDate.HasValue)
+                    query = query.Where(i => i.CreatedDate <= search.ToDate.Value);
+
+                return await query
+                    .OrderBy(i => i.CustName)
+                    .Take(100)
+                    .ToListAsync();
+            }
+            catch (Exception ex)
+            {
+                await _loggingService.LogDeveloperError(ex, "Error in CustomerRepository.SearchCustomersAsync");
+                return new List<Customer>();
+            }
+        }
+
+
     }
 }

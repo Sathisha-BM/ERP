@@ -2,6 +2,7 @@
 using IQSMART.Shared.Data.Master.General;
 using IQSMART.Shared.Repository.IRepository.IMasterRepository.IGeneralRepository;
 using IQSMART.Shared.Services;
+using IQSMART.Shared.ViewModels;
 using Microsoft.EntityFrameworkCore;
 using System.Text;
 
@@ -77,6 +78,84 @@ namespace IQSMART.Shared.Repository.MasterRepository.GeneralRepository
             {
                 await _loggingService.LogDeveloperError(ex, "An error occurred while handling the Vendor UpdateAsync() method.");
                 return new Vendor();
+            }
+        }
+
+
+        public async Task<List<Vendor>> InstantSearchVendorsAsync(VendorVM search)
+        {
+            try
+            {
+                _db.Database.SetCommandTimeout(60);
+
+                IQueryable<Vendor> query = _db.Vendor
+                    .AsNoTracking()
+                    .Include(i => i.State);
+
+                if (!string.IsNullOrWhiteSpace(search.VendorName))
+                {
+                    var words = search.VendorName.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+                    foreach (var w in words)
+                        query = query.Where(i => EF.Functions.Like(i.VendorName, $"%{w}%"));
+                }
+
+                if (!string.IsNullOrWhiteSpace(search.VendorAddress))
+                {
+                    var words = search.VendorAddress.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+                    foreach (var w in words)
+                        query = query.Where(i => EF.Functions.Like(i.VendorAddress, $"%{w}%"));
+                }
+
+                if (!string.IsNullOrWhiteSpace(search.GSTNo))
+                    query = query.Where(i => EF.Functions.Like(i.GSTNo, $"%{search.GSTNo}%"));
+
+                if (!string.IsNullOrWhiteSpace(search.PANNo))
+                    query = query.Where(i => EF.Functions.Like(i.PANNo, $"%{search.PANNo}%"));
+
+                if (!string.IsNullOrWhiteSpace(search.Pincode))
+                    query = query.Where(i => EF.Functions.Like(i.PinCode, $"%{search.Pincode}%"));
+
+                if (!string.IsNullOrWhiteSpace(search.BusiType))
+                    query = query.Where(i => EF.Functions.Like(i.BusiType, $"%{search.BusiType}%"));
+
+                if (!string.IsNullOrWhiteSpace(search.StateName))
+                    query = query.Where(i => EF.Functions.Like(i.StateName, $"%{search.StateName}%"));
+
+                if (search.StateCode.HasValue)
+                    query = query.Where(i => i.StateCode == search.StateCode.Value);
+
+                if (!string.IsNullOrWhiteSpace(search.Email))
+                    query = query.Where(i => EF.Functions.Like(i.Email, $"%{search.Email}%"));
+
+                if (!string.IsNullOrWhiteSpace(search.ContactNo))
+                    query = query.Where(i => EF.Functions.Like(i.ContactNo, $"%{search.ContactNo}%"));
+
+                if (search.Status.HasValue)
+                {
+                    query = query.Where(i => i.Inactive == search.Status.Value);
+                }
+
+                if (!string.IsNullOrWhiteSpace(search.CreatedBy))
+                    query = query.Where(i => EF.Functions.Like(i.CreatedBy, $"%{search.CreatedBy}%"));
+
+                if (!string.IsNullOrWhiteSpace(search.ModifiedBy))
+                    query = query.Where(i => EF.Functions.Like(i.ModifiedBy, $"%{search.ModifiedBy}%"));
+
+                if (search.FromDate.HasValue)
+                    query = query.Where(i => i.CreatedDate >= search.FromDate.Value);
+
+                if (search.ToDate.HasValue)
+                    query = query.Where(i => i.CreatedDate <= search.ToDate.Value);
+
+                return await query
+                    .OrderBy(i => i.VendorName)
+                    .Take(100)
+                    .ToListAsync();
+            }
+            catch (Exception ex)
+            {
+                await _loggingService.LogDeveloperError(ex, "Error in VendorRepository.SearchVendorsAsync");
+                return new List<Vendor>();
             }
         }
 

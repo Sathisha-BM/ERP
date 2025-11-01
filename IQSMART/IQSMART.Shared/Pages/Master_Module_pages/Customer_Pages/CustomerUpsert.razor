@@ -180,14 +180,19 @@ else
                             <!-- Currency, State, StateCode -->
                             <div class="col-md-4">
                                 <div class="form-floating">
-                                    <InputText @bind-Value="Customer.GSTNo" @oninput="OnMainCustomerGSTChanged" id="GSTNo" class="form-control" placeholder="GSTNo" maxlength="15" />
+                                    <InputText @bind-Value="Customer.GSTNo" 
+                                        @oninput="OnMainCustomerGSTChanged" 
+                                        id="GSTNo" class="form-control" 
+                                        placeholder="GSTNo" maxlength="15" />
                                     <label for="GSTNo">GSTNo</label>
                                 </div>
                                 <ValidationMessage For="@(() => Customer.GSTNo)" />
                             </div>
                             <div class="col-md-4">
                                 <div class="form-floating">
-                                    <InputText @bind-Value="Customer.PANNo" id="PANNo" class="form-control" placeholder="PANNo" readonly maxlength="10" />
+                                    <InputText @bind-Value="Customer.PANNo" 
+                                        id="PANNo" class="form-control" 
+                                        placeholder="PANNo" readonly maxlength="10" />
                                     <label for="PANNo">PANNo</label>
                                 </div>
                                 <ValidationMessage For="@(() => Customer.PANNo)" />

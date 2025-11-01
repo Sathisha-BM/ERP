@@ -1,4 +1,5 @@
-﻿using IQSMART.Shared.Data.Master.General_Module;
+﻿using IQSMART.Shared.Data.Master.Accounts;
+using IQSMART.Shared.Data.Master.General_Module;
 using IQSMART.Shared.Data.Master.Inventory_module;
 using Microsoft.EntityFrameworkCore;
 using System.ComponentModel.DataAnnotations;
@@ -164,10 +165,14 @@ namespace IQSMART.Shared.Data.Master.General
         [StringLength(5)]
         public string? FODMaintained { get; set; }
 
+        [Required(ErrorMessage = "Please select Currency Type")]
+        public int? CurrId { get; set; }
+
+        [ForeignKey("CurrId")]
+        public Currency Currency { get; set; }
+
         public ICollection<VendorContact> VendorContacts { get; set; } = new List<VendorContact>();
         public ICollection<VendorInDirect> VendorInDirects { get; set; } = new List<VendorInDirect>();
-
-
 
         // Relationships or Navigation Properties
         public ICollection<ItemSub> ItemSubs { get; set; } = new List<ItemSub>();

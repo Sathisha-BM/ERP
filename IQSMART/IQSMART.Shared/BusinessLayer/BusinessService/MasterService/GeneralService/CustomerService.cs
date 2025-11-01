@@ -1,5 +1,8 @@
 ﻿using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IMasterServices.IGeneralService;
+using IQSMART.Shared.Data.Master.General;
 using IQSMART.Shared.Repository.IRepository;
+using IQSMART.Shared.ViewModels;
+using Microsoft.EntityFrameworkCore;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -60,6 +63,36 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.MasterService.GeneralServ
                 throw new Exception("Error checking customer delete eligibility", ex);
             }
         }
-    }
 
+        public async Task<(List<Customer> customers, int TotalCount)> GetPagedCustomersAsync(
+                    int pageNumber, int pageSize, string searchTerm)
+        {
+            var query = _unitOfWork.Customers.GetQueryable()
+                        .AsNoTracking()
+                        .AsQueryable();
+
+            if (!string.IsNullOrWhiteSpace(searchTerm))
+            {
+                string term = $"%{searchTerm}%";
+                query = query.Where(i =>
+                    EF.Functions.Like(i.CustName, term) ||
+                    EF.Functions.Like(i.CustAddr, term));
+            }
+
+            int totalCount = await query.CountAsync();
+
+            var items = await query
+                .OrderByDescending(i => i.CustId)
+                .Skip((pageNumber - 1) * pageSize)
+                .Take(pageSize)
+                .ToListAsync();
+
+            return (items, totalCount);
+        }
+
+        public async Task<List<Customer>> InstantSearchCustomersAsync(CustomerVM search)
+        {
+            return await _unitOfWork.Customers.InstantSearchCustomersAsync(search);
+        }
+    }
 }

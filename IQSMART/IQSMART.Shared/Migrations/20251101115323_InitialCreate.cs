@@ -20,9 +20,9 @@ namespace IQSMART.Shared.Migrations
                     Id = table.Column<int>(type: "int", nullable: false)
                         .Annotation("SqlServer:Identity", "1, 1"),
                     RecordId = table.Column<int>(type: "int", nullable: false),
-                    ApprovalType = table.Column<int>(type: "int", nullable: false),
+                    ApprovalType = table.Column<string>(type: "nvarchar(max)", nullable: false),
                     Level = table.Column<int>(type: "int", nullable: false),
-                    Status = table.Column<int>(type: "int", nullable: false),
+                    Status = table.Column<string>(type: "nvarchar(max)", nullable: false),
                     ActionBy = table.Column<string>(type: "nvarchar(max)", nullable: true),
                     ActionDate = table.Column<DateTime>(type: "datetime2", nullable: false),
                     Reason = table.Column<string>(type: "nvarchar(max)", nullable: true)
@@ -276,6 +276,22 @@ namespace IQSMART.Shared.Migrations
                 constraints: table =>
                 {
                     table.PrimaryKey("PK_Machine", x => x.MachineId);
+                });
+
+            migrationBuilder.CreateTable(
+                name: "PoType",
+                columns: table => new
+                {
+                    Id = table.Column<int>(type: "int", nullable: false)
+                        .Annotation("SqlServer:Identity", "1, 1"),
+                    TypeName = table.Column<string>(type: "nvarchar(max)", nullable: false),
+                    SeriesNo = table.Column<string>(type: "nvarchar(max)", nullable: false),
+                    CreatedBy = table.Column<string>(type: "nvarchar(max)", nullable: false),
+                    CreatedDate = table.Column<DateTime>(type: "datetime2", nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_PoType", x => x.Id);
                 });
 
             migrationBuilder.CreateTable(
@@ -665,6 +681,7 @@ namespace IQSMART.Shared.Migrations
                     SupTyp = table.Column<string>(type: "nvarchar(10)", maxLength: 10, nullable: false),
                     TdsDeductInSales = table.Column<bool>(type: "bit", nullable: false),
                     LineId = table.Column<bool>(type: "bit", nullable: false),
+                    IsWoNoReq = table.Column<bool>(type: "bit", nullable: false),
                     TaxValidate = table.Column<bool>(type: "bit", nullable: false)
                 },
                 constraints: table =>
@@ -795,17 +812,46 @@ namespace IQSMART.Shared.Migrations
                     CompnyType = table.Column<string>(type: "nvarchar(50)", maxLength: 50, nullable: true),
                     ManintngDocs = table.Column<string>(type: "nvarchar(5)", maxLength: 5, nullable: true),
                     FAIMaintained = table.Column<string>(type: "nvarchar(5)", maxLength: 5, nullable: true),
-                    FODMaintained = table.Column<string>(type: "nvarchar(5)", maxLength: 5, nullable: true)
+                    FODMaintained = table.Column<string>(type: "nvarchar(5)", maxLength: 5, nullable: true),
+                    CurrId = table.Column<int>(type: "int", nullable: false)
                 },
                 constraints: table =>
                 {
                     table.PrimaryKey("PK_Vendor", x => x.VendorCode);
+                    table.ForeignKey(
+                        name: "FK_Vendor_Currency_CurrId",
+                        column: x => x.CurrId,
+                        principalTable: "Currency",
+                        principalColumn: "CurrId",
+                        onDelete: ReferentialAction.Cascade);
                     table.ForeignKey(
                         name: "FK_Vendor_State_StateCode",
                         column: x => x.StateCode,
                         principalTable: "State",
                         principalColumn: "StateCode",
                         onDelete: ReferentialAction.Cascade);
+                });
+
+            migrationBuilder.CreateTable(
+                name: "StoreMap",
+                columns: table => new
+                {
+                    Id = table.Column<int>(type: "int", nullable: false)
+                        .Annotation("SqlServer:Identity", "1, 1"),
+                    SlNo = table.Column<int>(type: "int", nullable: false),
+                    ScreenName = table.Column<string>(type: "nvarchar(max)", nullable: false),
+                    FormName = table.Column<string>(type: "nvarchar(max)", nullable: false),
+                    StoreId = table.Column<int>(type: "int", nullable: true)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_StoreMap", x => x.Id);
+                    table.ForeignKey(
+                        name: "FK_StoreMap_Stores_StoreId",
+                        column: x => x.StoreId,
+                        principalTable: "Stores",
+                        principalColumn: "StoreId",
+                        onDelete: ReferentialAction.Restrict);
                 });
 
             migrationBuilder.CreateTable(
@@ -1012,6 +1058,7 @@ namespace IQSMART.Shared.Migrations
                     EnquiryTally = table.Column<bool>(type: "bit", nullable: false),
                     MfgORLab = table.Column<bool>(type: "bit", nullable: false),
                     Cancel = table.Column<bool>(type: "bit", nullable: false),
+                    CancelReason = table.Column<string>(type: "nvarchar(max)", nullable: true),
                     CancelDate = table.Column<DateTime>(type: "datetime2", nullable: true),
                     CreatedBy = table.Column<string>(type: "nvarchar(50)", maxLength: 50, nullable: true),
                     CreatedDate = table.Column<DateTime>(type: "datetime2", nullable: true),
@@ -1033,87 +1080,49 @@ namespace IQSMART.Shared.Migrations
                 });
 
             migrationBuilder.CreateTable(
-                name: "MfgPo",
+                name: "MaterialReq",
                 columns: table => new
                 {
-                    PoId = table.Column<int>(type: "int", nullable: false)
+                    MreqId = table.Column<int>(type: "int", nullable: false)
                         .Annotation("SqlServer:Identity", "1, 1"),
-                    MfgORLab = table.Column<bool>(type: "bit", nullable: false),
-                    CustId = table.Column<int>(type: "int", nullable: false),
-                    IsSameAsShipping = table.Column<bool>(type: "bit", nullable: false),
-                    ShipAddrsId = table.Column<int>(type: "int", nullable: true),
-                    CurrId = table.Column<int>(type: "int", nullable: true),
-                    TodayVal = table.Column<decimal>(type: "decimal(18,2)", nullable: false),
-                    SaleOrderNo = table.Column<string>(type: "nvarchar(50)", maxLength: 50, nullable: false),
-                    PONo = table.Column<string>(type: "nvarchar(50)", maxLength: 50, nullable: false),
-                    Suffix = table.Column<string>(type: "nvarchar(max)", nullable: false),
-                    PODate = table.Column<DateTime>(type: "datetime2", nullable: false),
-                    PODateNow = table.Column<DateTime>(type: "datetime2", nullable: false),
+                    IsPurchOrSubCon = table.Column<bool>(type: "bit", nullable: false),
+                    IsManual = table.Column<bool>(type: "bit", nullable: false),
+                    MReqNo = table.Column<string>(type: "nvarchar(10)", maxLength: 10, nullable: false),
+                    Suffix = table.Column<string>(type: "nvarchar(10)", maxLength: 10, nullable: false),
+                    MreqDate = table.Column<DateTime>(type: "datetime2", nullable: false),
+                    MreqDateNow = table.Column<DateTime>(type: "datetime2", nullable: false),
+                    CustId = table.Column<int>(type: "int", nullable: true),
                     NoOfItems = table.Column<int>(type: "int", nullable: false),
-                    PayTerm = table.Column<string>(type: "nvarchar(500)", maxLength: 500, nullable: false),
-                    DelTerm = table.Column<string>(type: "nvarchar(500)", maxLength: 500, nullable: false),
-                    MainRemark = table.Column<string>(type: "nvarchar(500)", maxLength: 500, nullable: false),
-                    IsOpenPO = table.Column<bool>(type: "bit", nullable: false),
-                    IsSchPO = table.Column<bool>(type: "bit", nullable: false),
-                    PoTally = table.Column<bool>(type: "bit", nullable: false),
-                    PoCancl = table.Column<bool>(type: "bit", nullable: false),
-                    RejAndRet = table.Column<bool>(type: "bit", nullable: false),
-                    TotalGrossAmount = table.Column<decimal>(type: "decimal(18,4)", precision: 18, scale: 4, nullable: false),
-                    IsItemWiseDiscAmtOrPerReq = table.Column<bool>(type: "bit", nullable: false),
-                    DiscAmtOrPer = table.Column<bool>(type: "bit", nullable: false),
-                    DiscountPercent = table.Column<decimal>(type: "decimal(18,4)", precision: 18, scale: 4, nullable: false),
-                    DiscountAmount = table.Column<decimal>(type: "decimal(18,4)", precision: 18, scale: 4, nullable: false),
-                    TotalBasicAmount = table.Column<decimal>(type: "decimal(18,4)", precision: 18, scale: 4, nullable: false),
-                    FreightCharges = table.Column<decimal>(type: "decimal(18,4)", precision: 18, scale: 4, nullable: false),
-                    PackingAmtOrPer = table.Column<bool>(type: "bit", nullable: false),
-                    PackingPercent = table.Column<decimal>(type: "decimal(18,4)", precision: 18, scale: 4, nullable: false),
-                    PackingCharges = table.Column<decimal>(type: "decimal(18,4)", precision: 18, scale: 4, nullable: false),
-                    InsuranceAmtOrPer = table.Column<bool>(type: "bit", nullable: false),
-                    InsurancePercent = table.Column<decimal>(type: "decimal(18,4)", precision: 18, scale: 4, nullable: false),
-                    InsuranceCharges = table.Column<decimal>(type: "decimal(18,4)", precision: 18, scale: 4, nullable: false),
-                    CGstRate = table.Column<decimal>(type: "decimal(18,3)", precision: 18, scale: 3, nullable: false),
-                    SGstRate = table.Column<decimal>(type: "decimal(18,3)", precision: 18, scale: 3, nullable: false),
-                    IGstRate = table.Column<decimal>(type: "decimal(18,3)", precision: 18, scale: 3, nullable: false),
-                    TotalCGSTAmount = table.Column<decimal>(type: "decimal(18,4)", precision: 18, scale: 4, nullable: false),
-                    TotalSGSTAmount = table.Column<decimal>(type: "decimal(18,4)", precision: 18, scale: 4, nullable: false),
-                    TotalIGSTAmount = table.Column<decimal>(type: "decimal(18,4)", precision: 18, scale: 4, nullable: false),
-                    OtherCharges = table.Column<decimal>(type: "decimal(18,4)", precision: 18, scale: 4, nullable: false),
-                    TCSAmtOrPer = table.Column<bool>(type: "bit", nullable: false),
-                    TCSPercent = table.Column<decimal>(type: "decimal(18,4)", precision: 18, scale: 4, nullable: false),
-                    TCSAmount = table.Column<decimal>(type: "decimal(18,4)", precision: 18, scale: 4, nullable: false),
-                    TotalTaxable = table.Column<decimal>(type: "decimal(18,4)", precision: 18, scale: 4, nullable: false),
-                    IsRoundOffEnabled = table.Column<bool>(type: "bit", nullable: false),
-                    RoundOff = table.Column<decimal>(type: "decimal(18,4)", precision: 18, scale: 4, nullable: false),
-                    GrandTotal = table.Column<decimal>(type: "decimal(18,2)", nullable: false),
-                    TermsId = table.Column<int>(type: "int", nullable: true),
-                    OANo = table.Column<string>(type: "nvarchar(50)", maxLength: 50, nullable: false),
-                    OADate = table.Column<DateTime>(type: "datetime2", nullable: true),
-                    OATerms = table.Column<string>(type: "nvarchar(500)", maxLength: 500, nullable: false),
-                    CreatedBy = table.Column<string>(type: "nvarchar(50)", maxLength: 50, nullable: false),
-                    CreateDate = table.Column<DateTime>(type: "datetime2", nullable: false),
-                    ModifiedBy = table.Column<string>(type: "nvarchar(50)", maxLength: 50, nullable: false),
+                    Department = table.Column<string>(type: "nvarchar(max)", nullable: true),
+                    MreqCancel = table.Column<bool>(type: "bit", nullable: false),
+                    CancelReason = table.Column<string>(type: "nvarchar(max)", nullable: true),
+                    IsLevel1 = table.Column<bool>(type: "bit", nullable: false),
+                    IsLevel2 = table.Column<bool>(type: "bit", nullable: false),
+                    IsLevel3 = table.Column<bool>(type: "bit", nullable: false),
+                    IsAuthorized = table.Column<bool>(type: "bit", nullable: false),
+                    IsRejected = table.Column<bool>(type: "bit", nullable: false),
+                    RejectReason = table.Column<string>(type: "nvarchar(max)", nullable: true),
+                    Level1Sign = table.Column<string>(type: "nvarchar(max)", nullable: true),
+                    Level2Sign = table.Column<string>(type: "nvarchar(max)", nullable: true),
+                    Level3Sign = table.Column<string>(type: "nvarchar(max)", nullable: true),
+                    KindAttn = table.Column<string>(type: "nvarchar(max)", nullable: true),
+                    LastApproved = table.Column<string>(type: "nvarchar(max)", nullable: true),
+                    ApprovedDate = table.Column<DateTime>(type: "datetime2", nullable: true),
+                    MainRemark = table.Column<string>(type: "nvarchar(500)", maxLength: 500, nullable: true),
+                    PRTally = table.Column<bool>(type: "bit", nullable: false),
+                    CreatedBy = table.Column<string>(type: "nvarchar(100)", maxLength: 100, nullable: true),
+                    CreatedDate = table.Column<DateTime>(type: "datetime2", nullable: true),
+                    ModifiedBy = table.Column<string>(type: "nvarchar(100)", maxLength: 100, nullable: true),
                     ModifiedDate = table.Column<DateTime>(type: "datetime2", nullable: true)
                 },
                 constraints: table =>
                 {
-                    table.PrimaryKey("PK_MfgPo", x => x.PoId);
+                    table.PrimaryKey("PK_MaterialReq", x => x.MreqId);
                     table.ForeignKey(
-                        name: "FK_MfgPo_Currency_CurrId",
-                        column: x => x.CurrId,
-                        principalTable: "Currency",
-                        principalColumn: "CurrId",
-                        onDelete: ReferentialAction.Restrict);
-                    table.ForeignKey(
-                        name: "FK_MfgPo_Customer_CustId",
+                        name: "FK_MaterialReq_Customer_CustId",
                         column: x => x.CustId,
                         principalTable: "Customer",
                         principalColumn: "CustId",
-                        onDelete: ReferentialAction.Cascade);
-                    table.ForeignKey(
-                        name: "FK_MfgPo_TermsAndConditions_TermsId",
-                        column: x => x.TermsId,
-                        principalTable: "TermsAndConditions",
-                        principalColumn: "Id",
                         onDelete: ReferentialAction.Restrict);
                 });
 
@@ -1123,7 +1132,7 @@ namespace IQSMART.Shared.Migrations
                 {
                     Id = table.Column<int>(type: "int", nullable: false)
                         .Annotation("SqlServer:Identity", "1, 1"),
-                    CustId = table.Column<int>(type: "int", nullable: false),
+                    CustId = table.Column<int>(type: "int", nullable: true),
                     ContactPersonName = table.Column<string>(type: "nvarchar(50)", maxLength: 50, nullable: true),
                     PhoneNo = table.Column<string>(type: "nvarchar(10)", maxLength: 10, nullable: true),
                     Email = table.Column<string>(type: "nvarchar(50)", maxLength: 50, nullable: true),
@@ -1139,12 +1148,51 @@ namespace IQSMART.Shared.Migrations
                         column: x => x.CustId,
                         principalTable: "Customer",
                         principalColumn: "CustId",
-                        onDelete: ReferentialAction.Cascade);
+                        onDelete: ReferentialAction.Restrict);
                     table.ForeignKey(
                         name: "FK_ContactPerson_Leads_LeadId",
                         column: x => x.LeadId,
                         principalTable: "Leads",
                         principalColumn: "LeadId",
+                        onDelete: ReferentialAction.Restrict);
+                });
+
+            migrationBuilder.CreateTable(
+                name: "EnquiryPurchase",
+                columns: table => new
+                {
+                    EnquiryId = table.Column<int>(type: "int", nullable: false)
+                        .Annotation("SqlServer:Identity", "1, 1"),
+                    PurchORSubCon = table.Column<bool>(type: "bit", nullable: false),
+                    VendorCode = table.Column<int>(type: "int", nullable: true),
+                    Prefix = table.Column<string>(type: "nvarchar(10)", maxLength: 10, nullable: true),
+                    EnquiryNo = table.Column<string>(type: "nvarchar(30)", maxLength: 30, nullable: false),
+                    Suffix = table.Column<string>(type: "nvarchar(10)", maxLength: 10, nullable: false),
+                    EnquiryDate = table.Column<DateTime>(type: "datetime2", nullable: false),
+                    EnquiryDateNow = table.Column<DateTime>(type: "datetime2", nullable: false),
+                    EnquiryTally = table.Column<bool>(type: "bit", nullable: false),
+                    NoOfItems = table.Column<int>(type: "int", nullable: false),
+                    MainRemarks = table.Column<string>(type: "nvarchar(250)", maxLength: 250, nullable: true),
+                    KindOfAttention = table.Column<string>(type: "nvarchar(80)", maxLength: 80, nullable: true),
+                    Cancel = table.Column<bool>(type: "bit", nullable: false),
+                    CancelDate = table.Column<DateTime>(type: "datetime2", nullable: true),
+                    IsVendorAssign = table.Column<bool>(type: "bit", nullable: false),
+                    POCName = table.Column<string>(type: "nvarchar(100)", maxLength: 100, nullable: true),
+                    POCContactNo = table.Column<string>(type: "nvarchar(15)", maxLength: 15, nullable: true),
+                    ExpactedReplayDate = table.Column<DateTime>(type: "datetime2", nullable: true),
+                    CreatedBy = table.Column<string>(type: "nvarchar(100)", maxLength: 100, nullable: true),
+                    CreatedDate = table.Column<DateTime>(type: "datetime2", nullable: true),
+                    ModifiedBy = table.Column<string>(type: "nvarchar(100)", maxLength: 100, nullable: true),
+                    ModifiedDate = table.Column<DateTime>(type: "datetime2", nullable: true)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_EnquiryPurchase", x => x.EnquiryId);
+                    table.ForeignKey(
+                        name: "FK_EnquiryPurchase_Vendor_VendorCode",
+                        column: x => x.VendorCode,
+                        principalTable: "Vendor",
+                        principalColumn: "VendorCode",
                         onDelete: ReferentialAction.Restrict);
                 });
 
@@ -1231,51 +1279,42 @@ namespace IQSMART.Shared.Migrations
                 });
 
             migrationBuilder.CreateTable(
-                name: "AssmblyDef",
+                name: "AssemblyModify",
                 columns: table => new
                 {
-                    Id = table.Column<int>(type: "int", nullable: false)
+                    AssyModifyId = table.Column<int>(type: "int", nullable: false)
                         .Annotation("SqlServer:Identity", "1, 1"),
-                    AssmblyID = table.Column<int>(type: "int", nullable: false),
-                    ItemId = table.Column<int>(type: "int", nullable: false),
-                    UtilQty = table.Column<decimal>(type: "decimal(18,3)", precision: 18, scale: 3, nullable: false),
-                    SlNo = table.Column<int>(type: "int", nullable: false),
-                    CostCentreID = table.Column<int>(type: "int", nullable: false),
-                    BalQty = table.Column<decimal>(type: "decimal(18,3)", precision: 18, scale: 3, nullable: false),
+                    RecNo = table.Column<int>(type: "int", nullable: false),
+                    AssyId = table.Column<int>(type: "int", nullable: true),
+                    ItemId = table.Column<int>(type: "int", nullable: true),
+                    UtilityQty = table.Column<decimal>(type: "decimal(18,3)", precision: 18, scale: 3, nullable: false),
+                    Remark = table.Column<string>(type: "nvarchar(max)", nullable: true),
                     Cancel = table.Column<bool>(type: "bit", nullable: false),
                     ProcessId = table.Column<int>(type: "int", nullable: true),
-                    ReqQty = table.Column<decimal>(type: "decimal(18,3)", precision: 18, scale: 3, nullable: false),
-                    Stock = table.Column<bool>(type: "bit", nullable: false),
-                    PR = table.Column<bool>(type: "bit", nullable: false),
-                    SubConPR = table.Column<bool>(type: "bit", nullable: false),
-                    Completed = table.Column<bool>(type: "bit", nullable: false),
-                    Remarks = table.Column<string>(type: "nvarchar(max)", nullable: true),
-                    CreatedBy = table.Column<string>(type: "nvarchar(50)", maxLength: 50, nullable: true),
-                    CreatedDate = table.Column<DateTime>(type: "datetime2", nullable: true),
-                    ModifiedBy = table.Column<string>(type: "nvarchar(50)", maxLength: 50, nullable: true),
-                    ModifiedDate = table.Column<DateTime>(type: "datetime2", nullable: true)
+                    CreatedBy = table.Column<string>(type: "nvarchar(100)", maxLength: 100, nullable: false),
+                    CreatedDate = table.Column<DateTime>(type: "datetime2", nullable: false)
                 },
                 constraints: table =>
                 {
-                    table.PrimaryKey("PK_AssmblyDef", x => x.Id);
+                    table.PrimaryKey("PK_AssemblyModify", x => x.AssyModifyId);
                     table.ForeignKey(
-                        name: "FK_AssmblyDef_Item_AssmblyID",
-                        column: x => x.AssmblyID,
+                        name: "FK_AssemblyModify_Item_AssyId",
+                        column: x => x.AssyId,
                         principalTable: "Item",
                         principalColumn: "ItemId",
                         onDelete: ReferentialAction.Restrict);
                     table.ForeignKey(
-                        name: "FK_AssmblyDef_Item_ItemId",
+                        name: "FK_AssemblyModify_Item_ItemId",
                         column: x => x.ItemId,
                         principalTable: "Item",
                         principalColumn: "ItemId",
                         onDelete: ReferentialAction.Restrict);
                     table.ForeignKey(
-                        name: "FK_AssmblyDef_Process_ProcessId",
+                        name: "FK_AssemblyModify_Process_ProcessId",
                         column: x => x.ProcessId,
                         principalTable: "Process",
                         principalColumn: "ProcessId",
-                        onDelete: ReferentialAction.Cascade);
+                        onDelete: ReferentialAction.Restrict);
                 });
 
             migrationBuilder.CreateTable(
@@ -1288,7 +1327,8 @@ namespace IQSMART.Shared.Migrations
                     RMId = table.Column<int>(type: "int", nullable: false),
                     Weight = table.Column<decimal>(type: "decimal(18,3)", precision: 18, scale: 3, nullable: false),
                     OtherDet = table.Column<string>(type: "nvarchar(max)", nullable: true),
-                    LabWORM = table.Column<bool>(type: "bit", nullable: false)
+                    LabWORM = table.Column<bool>(type: "bit", nullable: false),
+                    IsDefaultRM = table.Column<bool>(type: "bit", nullable: false)
                 },
                 constraints: table =>
                 {
@@ -1297,8 +1337,12 @@ namespace IQSMART.Shared.Migrations
                         name: "FK_CompMaster_Item_ItemId",
                         column: x => x.ItemId,
                         principalTable: "Item",
-                        principalColumn: "ItemId",
-                        onDelete: ReferentialAction.Restrict);
+                        principalColumn: "ItemId");
+                    table.ForeignKey(
+                        name: "FK_CompMaster_Item_RMId",
+                        column: x => x.RMId,
+                        principalTable: "Item",
+                        principalColumn: "ItemId");
                 });
 
             migrationBuilder.CreateTable(
@@ -1331,6 +1375,435 @@ namespace IQSMART.Shared.Migrations
                 });
 
             migrationBuilder.CreateTable(
+                name: "SCNGen",
+                columns: table => new
+                {
+                    SCNGenId = table.Column<int>(type: "int", nullable: false)
+                        .Annotation("SqlServer:Identity", "1, 1"),
+                    SCNGenNo = table.Column<string>(type: "nvarchar(max)", nullable: false),
+                    Suffix = table.Column<string>(type: "nvarchar(10)", maxLength: 10, nullable: false),
+                    SCNGenDate = table.Column<DateTime>(type: "datetime2", nullable: false),
+                    StoreId = table.Column<int>(type: "int", nullable: false),
+                    IsWithBom = table.Column<bool>(type: "bit", nullable: false),
+                    AssyId = table.Column<int>(type: "int", nullable: true),
+                    SubAssyId = table.Column<int>(type: "int", nullable: true),
+                    SubAssyId2 = table.Column<int>(type: "int", nullable: true),
+                    SubAssyId3 = table.Column<int>(type: "int", nullable: true),
+                    ReqQty = table.Column<decimal>(type: "decimal(18,3)", precision: 18, scale: 3, nullable: false),
+                    MainRemark = table.Column<string>(type: "nvarchar(500)", maxLength: 500, nullable: true),
+                    NoOfItems = table.Column<int>(type: "int", nullable: false),
+                    CreatedBy = table.Column<string>(type: "nvarchar(max)", nullable: false),
+                    CreatedDate = table.Column<DateTime>(type: "datetime2", nullable: false),
+                    ModifiedBy = table.Column<string>(type: "nvarchar(100)", maxLength: 100, nullable: true),
+                    ModifiedDate = table.Column<DateTime>(type: "datetime2", nullable: true)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_SCNGen", x => x.SCNGenId);
+                    table.ForeignKey(
+                        name: "FK_SCNGen_Item_AssyId",
+                        column: x => x.AssyId,
+                        principalTable: "Item",
+                        principalColumn: "ItemId",
+                        onDelete: ReferentialAction.Restrict);
+                    table.ForeignKey(
+                        name: "FK_SCNGen_Item_SubAssyId",
+                        column: x => x.SubAssyId,
+                        principalTable: "Item",
+                        principalColumn: "ItemId",
+                        onDelete: ReferentialAction.Restrict);
+                    table.ForeignKey(
+                        name: "FK_SCNGen_Item_SubAssyId2",
+                        column: x => x.SubAssyId2,
+                        principalTable: "Item",
+                        principalColumn: "ItemId",
+                        onDelete: ReferentialAction.Restrict);
+                    table.ForeignKey(
+                        name: "FK_SCNGen_Item_SubAssyId3",
+                        column: x => x.SubAssyId3,
+                        principalTable: "Item",
+                        principalColumn: "ItemId",
+                        onDelete: ReferentialAction.Restrict);
+                    table.ForeignKey(
+                        name: "FK_SCNGen_Stores_StoreId",
+                        column: x => x.StoreId,
+                        principalTable: "Stores",
+                        principalColumn: "StoreId",
+                        onDelete: ReferentialAction.Cascade);
+                });
+
+            migrationBuilder.CreateTable(
+                name: "StockAdd",
+                columns: table => new
+                {
+                    AddId = table.Column<int>(type: "int", nullable: false)
+                        .Annotation("SqlServer:Identity", "1, 1"),
+                    AddDate = table.Column<DateTime>(type: "datetime2", nullable: false),
+                    ItemId = table.Column<int>(type: "int", nullable: false),
+                    StoreId = table.Column<int>(type: "int", nullable: false),
+                    AddQty = table.Column<decimal>(type: "decimal(18,3)", precision: 18, scale: 3, nullable: false),
+                    BalQty = table.Column<decimal>(type: "decimal(18,3)", precision: 18, scale: 3, nullable: false),
+                    UnitPrice = table.Column<decimal>(type: "decimal(18,4)", precision: 18, scale: 4, nullable: false),
+                    BatchNo = table.Column<string>(type: "nvarchar(50)", maxLength: 50, nullable: true),
+                    ScreenCode = table.Column<int>(type: "int", nullable: false),
+                    SubItemRefID = table.Column<int>(type: "int", nullable: false),
+                    RefNo = table.Column<string>(type: "nvarchar(max)", nullable: false),
+                    RefDate = table.Column<DateTime>(type: "datetime2", nullable: false),
+                    Remarks = table.Column<string>(type: "nvarchar(max)", nullable: true),
+                    AddedBy = table.Column<string>(type: "nvarchar(max)", nullable: true),
+                    CreatedDate = table.Column<DateTime>(type: "datetime2", nullable: true)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_StockAdd", x => x.AddId);
+                    table.ForeignKey(
+                        name: "FK_StockAdd_Item_ItemId",
+                        column: x => x.ItemId,
+                        principalTable: "Item",
+                        principalColumn: "ItemId",
+                        onDelete: ReferentialAction.Cascade);
+                    table.ForeignKey(
+                        name: "FK_StockAdd_Screens_ScreenCode",
+                        column: x => x.ScreenCode,
+                        principalTable: "Screens",
+                        principalColumn: "Id",
+                        onDelete: ReferentialAction.Cascade);
+                    table.ForeignKey(
+                        name: "FK_StockAdd_Stores_StoreId",
+                        column: x => x.StoreId,
+                        principalTable: "Stores",
+                        principalColumn: "StoreId",
+                        onDelete: ReferentialAction.Cascade);
+                });
+
+            migrationBuilder.CreateTable(
+                name: "StockIssue",
+                columns: table => new
+                {
+                    IssueId = table.Column<int>(type: "int", nullable: false)
+                        .Annotation("SqlServer:Identity", "1, 1"),
+                    IssueDate = table.Column<DateTime>(type: "datetime2", nullable: false),
+                    ItemId = table.Column<int>(type: "int", nullable: false),
+                    StoreId = table.Column<int>(type: "int", nullable: false),
+                    IssueQty = table.Column<decimal>(type: "decimal(18,3)", precision: 18, scale: 3, nullable: false),
+                    UnitPrice = table.Column<decimal>(type: "decimal(18,4)", precision: 18, scale: 4, nullable: false),
+                    BatchNo = table.Column<string>(type: "nvarchar(50)", maxLength: 50, nullable: true),
+                    ScreenCode = table.Column<int>(type: "int", nullable: false),
+                    SubItemRefID = table.Column<int>(type: "int", nullable: true),
+                    RefNo = table.Column<string>(type: "nvarchar(50)", maxLength: 50, nullable: true),
+                    RefDate = table.Column<DateTime>(type: "datetime2", nullable: true),
+                    Remarks = table.Column<string>(type: "nvarchar(max)", nullable: true),
+                    IssuedBy = table.Column<string>(type: "nvarchar(max)", nullable: true),
+                    CreatedDate = table.Column<DateTime>(type: "datetime2", nullable: true)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_StockIssue", x => x.IssueId);
+                    table.ForeignKey(
+                        name: "FK_StockIssue_Item_ItemId",
+                        column: x => x.ItemId,
+                        principalTable: "Item",
+                        principalColumn: "ItemId",
+                        onDelete: ReferentialAction.Cascade);
+                    table.ForeignKey(
+                        name: "FK_StockIssue_Screens_ScreenCode",
+                        column: x => x.ScreenCode,
+                        principalTable: "Screens",
+                        principalColumn: "Id",
+                        onDelete: ReferentialAction.Cascade);
+                    table.ForeignKey(
+                        name: "FK_StockIssue_Stores_StoreId",
+                        column: x => x.StoreId,
+                        principalTable: "Stores",
+                        principalColumn: "StoreId",
+                        onDelete: ReferentialAction.Cascade);
+                });
+
+            migrationBuilder.CreateTable(
+                name: "AssmblyDef",
+                columns: table => new
+                {
+                    Id = table.Column<int>(type: "int", nullable: false)
+                        .Annotation("SqlServer:Identity", "1, 1"),
+                    AssmblyID = table.Column<int>(type: "int", nullable: false),
+                    ItemId = table.Column<int>(type: "int", nullable: false),
+                    UtilQty = table.Column<decimal>(type: "decimal(18,3)", precision: 18, scale: 3, nullable: false),
+                    SlNo = table.Column<int>(type: "int", nullable: false),
+                    CostId = table.Column<int>(type: "int", nullable: true),
+                    BalQty = table.Column<decimal>(type: "decimal(18,3)", precision: 18, scale: 3, nullable: false),
+                    Cancel = table.Column<bool>(type: "bit", nullable: false),
+                    IsComponent = table.Column<bool>(type: "bit", nullable: false),
+                    ProcessId = table.Column<int>(type: "int", nullable: true),
+                    StockConvertedQty = table.Column<decimal>(type: "decimal(18,2)", nullable: false),
+                    PRConvertedQty = table.Column<decimal>(type: "decimal(18,2)", nullable: false),
+                    Remarks = table.Column<string>(type: "nvarchar(max)", nullable: true),
+                    Completed = table.Column<bool>(type: "bit", nullable: false),
+                    CreatedBy = table.Column<string>(type: "nvarchar(50)", maxLength: 50, nullable: true),
+                    CreatedDate = table.Column<DateTime>(type: "datetime2", nullable: false),
+                    ModifiedBy = table.Column<string>(type: "nvarchar(50)", maxLength: 50, nullable: true),
+                    ModifiedDate = table.Column<DateTime>(type: "datetime2", nullable: true)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_AssmblyDef", x => x.Id);
+                    table.ForeignKey(
+                        name: "FK_AssmblyDef_CostCenter_CostId",
+                        column: x => x.CostId,
+                        principalTable: "CostCenter",
+                        principalColumn: "Id",
+                        onDelete: ReferentialAction.Restrict);
+                    table.ForeignKey(
+                        name: "FK_AssmblyDef_Item_AssmblyID",
+                        column: x => x.AssmblyID,
+                        principalTable: "Item",
+                        principalColumn: "ItemId",
+                        onDelete: ReferentialAction.Restrict);
+                    table.ForeignKey(
+                        name: "FK_AssmblyDef_Item_ItemId",
+                        column: x => x.ItemId,
+                        principalTable: "Item",
+                        principalColumn: "ItemId",
+                        onDelete: ReferentialAction.Restrict);
+                    table.ForeignKey(
+                        name: "FK_AssmblyDef_Process_ProcessId",
+                        column: x => x.ProcessId,
+                        principalTable: "Process",
+                        principalColumn: "ProcessId",
+                        onDelete: ReferentialAction.Cascade);
+                });
+
+            migrationBuilder.CreateTable(
+                name: "MaterialIssNote",
+                columns: table => new
+                {
+                    MINId = table.Column<int>(type: "int", nullable: false)
+                        .Annotation("SqlServer:Identity", "1, 1"),
+                    IssueNo = table.Column<string>(type: "nvarchar(20)", maxLength: 20, nullable: false),
+                    Suffix = table.Column<string>(type: "nvarchar(max)", nullable: false),
+                    IssueDate = table.Column<DateTime>(type: "datetime2", nullable: false),
+                    IssueDateNow = table.Column<DateTime>(type: "datetime2", nullable: false),
+                    ToWhom = table.Column<string>(type: "nvarchar(100)", maxLength: 100, nullable: true),
+                    NoOfItems = table.Column<int>(type: "int", nullable: true),
+                    MainRemark = table.Column<string>(type: "nvarchar(500)", maxLength: 500, nullable: true),
+                    IsWithBom = table.Column<bool>(type: "bit", nullable: false),
+                    AssyId = table.Column<int>(type: "int", nullable: true),
+                    SubAssyId = table.Column<int>(type: "int", nullable: true),
+                    SubAssyId2 = table.Column<int>(type: "int", nullable: true),
+                    SubAssyId3 = table.Column<int>(type: "int", nullable: true),
+                    ReqQty = table.Column<decimal>(type: "decimal(18,3)", precision: 18, scale: 3, nullable: false),
+                    StoreIssId = table.Column<int>(type: "int", nullable: false),
+                    CostId = table.Column<int>(type: "int", nullable: true),
+                    CreatedBy = table.Column<string>(type: "nvarchar(100)", maxLength: 100, nullable: true),
+                    CreatedDate = table.Column<DateTime>(type: "datetime2", nullable: false),
+                    ModifiedBy = table.Column<string>(type: "nvarchar(100)", maxLength: 100, nullable: true),
+                    ModifiedDate = table.Column<DateTime>(type: "datetime2", nullable: true)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_MaterialIssNote", x => x.MINId);
+                    table.ForeignKey(
+                        name: "FK_MaterialIssNote_CostCenter_CostId",
+                        column: x => x.CostId,
+                        principalTable: "CostCenter",
+                        principalColumn: "Id",
+                        onDelete: ReferentialAction.Restrict);
+                    table.ForeignKey(
+                        name: "FK_MaterialIssNote_Item_AssyId",
+                        column: x => x.AssyId,
+                        principalTable: "Item",
+                        principalColumn: "ItemId",
+                        onDelete: ReferentialAction.Restrict);
+                    table.ForeignKey(
+                        name: "FK_MaterialIssNote_Item_SubAssyId",
+                        column: x => x.SubAssyId,
+                        principalTable: "Item",
+                        principalColumn: "ItemId",
+                        onDelete: ReferentialAction.Restrict);
+                    table.ForeignKey(
+                        name: "FK_MaterialIssNote_Item_SubAssyId2",
+                        column: x => x.SubAssyId2,
+                        principalTable: "Item",
+                        principalColumn: "ItemId",
+                        onDelete: ReferentialAction.Restrict);
+                    table.ForeignKey(
+                        name: "FK_MaterialIssNote_Item_SubAssyId3",
+                        column: x => x.SubAssyId3,
+                        principalTable: "Item",
+                        principalColumn: "ItemId",
+                        onDelete: ReferentialAction.Restrict);
+                    table.ForeignKey(
+                        name: "FK_MaterialIssNote_Stores_StoreIssId",
+                        column: x => x.StoreIssId,
+                        principalTable: "Stores",
+                        principalColumn: "StoreId",
+                        onDelete: ReferentialAction.Cascade);
+                });
+
+            migrationBuilder.CreateTable(
+                name: "MfgDc",
+                columns: table => new
+                {
+                    DcId = table.Column<int>(type: "int", nullable: false)
+                        .Annotation("SqlServer:Identity", "1, 1"),
+                    CustId = table.Column<int>(type: "int", nullable: true),
+                    IsSameAsShipping = table.Column<bool>(type: "bit", nullable: false),
+                    ShippingId = table.Column<int>(type: "int", nullable: true),
+                    IssueStoreId = table.Column<int>(type: "int", nullable: false),
+                    IsPurchaseReturn = table.Column<bool>(type: "bit", nullable: false),
+                    VendorCode = table.Column<int>(type: "int", nullable: true),
+                    RefGRNId = table.Column<int>(type: "int", nullable: true),
+                    RefGRNNo = table.Column<string>(type: "nvarchar(max)", nullable: true),
+                    ModeofTrasnport = table.Column<string>(type: "nvarchar(max)", nullable: false),
+                    VehicleNo = table.Column<string>(type: "nvarchar(max)", nullable: false),
+                    TransFrom = table.Column<string>(type: "nvarchar(50)", maxLength: 50, nullable: true),
+                    TransTo = table.Column<string>(type: "nvarchar(50)", maxLength: 50, nullable: true),
+                    TransId = table.Column<string>(type: "nvarchar(100)", maxLength: 100, nullable: true),
+                    TransDocNo = table.Column<string>(type: "nvarchar(100)", maxLength: 100, nullable: true),
+                    TransName = table.Column<string>(type: "nvarchar(100)", maxLength: 100, nullable: true),
+                    SubSuppType = table.Column<string>(type: "nvarchar(20)", maxLength: 20, nullable: true),
+                    EwayBillNo = table.Column<string>(type: "nvarchar(max)", nullable: true),
+                    EwayBillDate = table.Column<DateTime>(type: "datetime2", nullable: true),
+                    IsWithoutPoDc = table.Column<bool>(type: "bit", nullable: false),
+                    Prefix = table.Column<string>(type: "nvarchar(10)", maxLength: 10, nullable: true),
+                    DcNo = table.Column<string>(type: "nvarchar(15)", maxLength: 15, nullable: false),
+                    Suffix = table.Column<string>(type: "nvarchar(10)", maxLength: 10, nullable: false),
+                    DcDate = table.Column<DateTime>(type: "datetime2", nullable: false),
+                    DcDateNow = table.Column<DateTime>(type: "datetime2", nullable: false),
+                    Towards = table.Column<string>(type: "nvarchar(300)", maxLength: 300, nullable: true),
+                    MainRemarks = table.Column<string>(type: "nvarchar(500)", maxLength: 500, nullable: true),
+                    DcCancel = table.Column<bool>(type: "bit", nullable: false),
+                    DcTally = table.Column<bool>(type: "bit", nullable: false),
+                    CreatedBy = table.Column<string>(type: "nvarchar(max)", nullable: true),
+                    CreatedDate = table.Column<DateTime>(type: "datetime2", nullable: true),
+                    ModifiedBy = table.Column<string>(type: "nvarchar(max)", nullable: true),
+                    ModifiedDate = table.Column<DateTime>(type: "datetime2", nullable: true)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_MfgDc", x => x.DcId);
+                    table.ForeignKey(
+                        name: "FK_MfgDc_CustomerIndirect_ShippingId",
+                        column: x => x.ShippingId,
+                        principalTable: "CustomerIndirect",
+                        principalColumn: "AltCustId",
+                        onDelete: ReferentialAction.Restrict);
+                    table.ForeignKey(
+                        name: "FK_MfgDc_Customer_CustId",
+                        column: x => x.CustId,
+                        principalTable: "Customer",
+                        principalColumn: "CustId",
+                        onDelete: ReferentialAction.Restrict);
+                    table.ForeignKey(
+                        name: "FK_MfgDc_Stores_IssueStoreId",
+                        column: x => x.IssueStoreId,
+                        principalTable: "Stores",
+                        principalColumn: "StoreId",
+                        onDelete: ReferentialAction.Cascade);
+                    table.ForeignKey(
+                        name: "FK_MfgDc_Vendor_VendorCode",
+                        column: x => x.VendorCode,
+                        principalTable: "Vendor",
+                        principalColumn: "VendorCode",
+                        onDelete: ReferentialAction.Restrict);
+                });
+
+            migrationBuilder.CreateTable(
+                name: "MfgPo",
+                columns: table => new
+                {
+                    PoId = table.Column<int>(type: "int", nullable: false)
+                        .Annotation("SqlServer:Identity", "1, 1"),
+                    MfgORLab = table.Column<bool>(type: "bit", nullable: false),
+                    CustId = table.Column<int>(type: "int", nullable: false),
+                    KindOfAttention = table.Column<string>(type: "nvarchar(max)", nullable: true),
+                    IsSameAsShipping = table.Column<bool>(type: "bit", nullable: false),
+                    ShipAddrsId = table.Column<int>(type: "int", nullable: true),
+                    CurrId = table.Column<int>(type: "int", nullable: true),
+                    TodayVal = table.Column<decimal>(type: "decimal(18,4)", precision: 18, scale: 4, nullable: false),
+                    PoTypeId = table.Column<int>(type: "int", nullable: true),
+                    SaleOrderNo = table.Column<string>(type: "nvarchar(50)", maxLength: 50, nullable: true),
+                    PONo = table.Column<string>(type: "nvarchar(50)", maxLength: 50, nullable: false),
+                    Suffix = table.Column<string>(type: "nvarchar(max)", nullable: false),
+                    PODate = table.Column<DateTime>(type: "datetime2", nullable: false),
+                    PODateNow = table.Column<DateTime>(type: "datetime2", nullable: false),
+                    NoOfItems = table.Column<int>(type: "int", nullable: false),
+                    PayTerms = table.Column<string>(type: "nvarchar(500)", maxLength: 500, nullable: true),
+                    DeliveryTerms = table.Column<string>(type: "nvarchar(500)", maxLength: 500, nullable: true),
+                    MainRemark = table.Column<string>(type: "nvarchar(500)", maxLength: 500, nullable: true),
+                    isRejTrackReq = table.Column<bool>(type: "bit", nullable: false),
+                    IsOpenPO = table.Column<bool>(type: "bit", nullable: false),
+                    PoTally = table.Column<bool>(type: "bit", nullable: false),
+                    PoCancl = table.Column<bool>(type: "bit", nullable: false),
+                    CancelReason = table.Column<string>(type: "nvarchar(max)", nullable: true),
+                    RejAndRet = table.Column<bool>(type: "bit", nullable: false),
+                    TotalGrossAmount = table.Column<decimal>(type: "decimal(18,4)", precision: 18, scale: 4, nullable: false),
+                    IsItemWiseDiscAmtOrPerReq = table.Column<bool>(type: "bit", nullable: false),
+                    DiscAmtOrPer = table.Column<bool>(type: "bit", nullable: false),
+                    DiscountPercent = table.Column<decimal>(type: "decimal(18,4)", precision: 18, scale: 4, nullable: false),
+                    DiscountAmount = table.Column<decimal>(type: "decimal(18,4)", precision: 18, scale: 4, nullable: false),
+                    TotalBasicAmount = table.Column<decimal>(type: "decimal(18,4)", precision: 18, scale: 4, nullable: false),
+                    FreightCharges = table.Column<decimal>(type: "decimal(18,4)", precision: 18, scale: 4, nullable: false),
+                    PackingAmtOrPer = table.Column<bool>(type: "bit", nullable: false),
+                    PackingPercent = table.Column<decimal>(type: "decimal(18,4)", precision: 18, scale: 4, nullable: false),
+                    PackingCharges = table.Column<decimal>(type: "decimal(18,4)", precision: 18, scale: 4, nullable: false),
+                    InsuranceAmtOrPer = table.Column<bool>(type: "bit", nullable: false),
+                    InsurancePercent = table.Column<decimal>(type: "decimal(18,4)", precision: 18, scale: 4, nullable: false),
+                    InsuranceCharges = table.Column<decimal>(type: "decimal(18,4)", precision: 18, scale: 4, nullable: false),
+                    CGstRate = table.Column<decimal>(type: "decimal(18,3)", precision: 18, scale: 3, nullable: false),
+                    SGstRate = table.Column<decimal>(type: "decimal(18,3)", precision: 18, scale: 3, nullable: false),
+                    IGstRate = table.Column<decimal>(type: "decimal(18,3)", precision: 18, scale: 3, nullable: false),
+                    TotalCGSTAmount = table.Column<decimal>(type: "decimal(18,4)", precision: 18, scale: 4, nullable: false),
+                    TotalSGSTAmount = table.Column<decimal>(type: "decimal(18,4)", precision: 18, scale: 4, nullable: false),
+                    TotalIGSTAmount = table.Column<decimal>(type: "decimal(18,4)", precision: 18, scale: 4, nullable: false),
+                    OtherCharges = table.Column<decimal>(type: "decimal(18,4)", precision: 18, scale: 4, nullable: false),
+                    TCSAmtOrPer = table.Column<bool>(type: "bit", nullable: false),
+                    TCSPercent = table.Column<decimal>(type: "decimal(18,4)", precision: 18, scale: 4, nullable: false),
+                    TCSAmount = table.Column<decimal>(type: "decimal(18,4)", precision: 18, scale: 4, nullable: false),
+                    TotalTaxable = table.Column<decimal>(type: "decimal(18,4)", precision: 18, scale: 4, nullable: false),
+                    IsRoundOffEnabled = table.Column<bool>(type: "bit", nullable: false),
+                    RoundOff = table.Column<decimal>(type: "decimal(18,4)", precision: 18, scale: 4, nullable: false),
+                    GrandTotal = table.Column<decimal>(type: "decimal(18,2)", nullable: false),
+                    OANo = table.Column<string>(type: "nvarchar(50)", maxLength: 50, nullable: true),
+                    OADate = table.Column<DateTime>(type: "datetime2", nullable: true),
+                    OAWONO = table.Column<string>(type: "nvarchar(max)", nullable: true),
+                    OAWODate = table.Column<DateTime>(type: "datetime2", nullable: true),
+                    OARemarks = table.Column<string>(type: "nvarchar(max)", nullable: true),
+                    OATerms = table.Column<string>(type: "nvarchar(max)", nullable: true),
+                    CreatedBy = table.Column<string>(type: "nvarchar(50)", maxLength: 50, nullable: false),
+                    CreatedDate = table.Column<DateTime>(type: "datetime2", nullable: false),
+                    ModifiedBy = table.Column<string>(type: "nvarchar(50)", maxLength: 50, nullable: true),
+                    ModifiedDate = table.Column<DateTime>(type: "datetime2", nullable: true)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_MfgPo", x => x.PoId);
+                    table.ForeignKey(
+                        name: "FK_MfgPo_Currency_CurrId",
+                        column: x => x.CurrId,
+                        principalTable: "Currency",
+                        principalColumn: "CurrId",
+                        onDelete: ReferentialAction.Restrict);
+                    table.ForeignKey(
+                        name: "FK_MfgPo_CustomerIndirect_ShipAddrsId",
+                        column: x => x.ShipAddrsId,
+                        principalTable: "CustomerIndirect",
+                        principalColumn: "AltCustId",
+                        onDelete: ReferentialAction.Restrict);
+                    table.ForeignKey(
+                        name: "FK_MfgPo_Customer_CustId",
+                        column: x => x.CustId,
+                        principalTable: "Customer",
+                        principalColumn: "CustId",
+                        onDelete: ReferentialAction.Cascade);
+                    table.ForeignKey(
+                        name: "FK_MfgPo_PoType_PoTypeId",
+                        column: x => x.PoTypeId,
+                        principalTable: "PoType",
+                        principalColumn: "Id",
+                        onDelete: ReferentialAction.Restrict);
+                });
+
+            migrationBuilder.CreateTable(
                 name: "MfgQuote",
                 columns: table => new
                 {
@@ -1353,6 +1826,7 @@ namespace IQSMART.Shared.Migrations
                     QuotationTally = table.Column<bool>(type: "bit", nullable: false),
                     TodayVal = table.Column<decimal>(type: "decimal(18,2)", nullable: false),
                     IsCancel = table.Column<bool>(type: "bit", nullable: false),
+                    CancelReason = table.Column<string>(type: "nvarchar(max)", nullable: true),
                     PayTerms = table.Column<string>(type: "nvarchar(max)", nullable: true),
                     DeliveryTems = table.Column<string>(type: "nvarchar(max)", nullable: true),
                     TotalGrossAmount = table.Column<decimal>(type: "decimal(18,4)", precision: 18, scale: 4, nullable: false),
@@ -1418,6 +1892,90 @@ namespace IQSMART.Shared.Migrations
                 });
 
             migrationBuilder.CreateTable(
+                name: "PerformaInv",
+                columns: table => new
+                {
+                    InvId = table.Column<int>(type: "int", nullable: false)
+                        .Annotation("SqlServer:Identity", "1, 1"),
+                    CustId = table.Column<int>(type: "int", nullable: false),
+                    KindOfAttention = table.Column<string>(type: "nvarchar(max)", nullable: true),
+                    IsSameAsShipping = table.Column<bool>(type: "bit", nullable: false),
+                    ShipAddrsId = table.Column<int>(type: "int", nullable: true),
+                    CurrId = table.Column<int>(type: "int", nullable: true),
+                    TodayVal = table.Column<decimal>(type: "decimal(18,4)", precision: 18, scale: 4, nullable: false),
+                    Prefix = table.Column<string>(type: "nvarchar(max)", nullable: true),
+                    InvNo = table.Column<string>(type: "nvarchar(50)", maxLength: 50, nullable: false),
+                    Suffix = table.Column<string>(type: "nvarchar(max)", nullable: false),
+                    InvDate = table.Column<DateTime>(type: "datetime2", nullable: false),
+                    InvDateNow = table.Column<DateTime>(type: "datetime2", nullable: false),
+                    NoOfItems = table.Column<int>(type: "int", nullable: false),
+                    PayTerms = table.Column<string>(type: "nvarchar(500)", maxLength: 500, nullable: true),
+                    DeliveryTerms = table.Column<string>(type: "nvarchar(500)", maxLength: 500, nullable: true),
+                    MainRemark = table.Column<string>(type: "nvarchar(500)", maxLength: 500, nullable: true),
+                    InvCancl = table.Column<bool>(type: "bit", nullable: false),
+                    TotalGrossAmount = table.Column<decimal>(type: "decimal(18,4)", precision: 18, scale: 4, nullable: false),
+                    IsItemWiseDiscAmtOrPerReq = table.Column<bool>(type: "bit", nullable: false),
+                    DiscAmtOrPer = table.Column<bool>(type: "bit", nullable: false),
+                    DiscountPercent = table.Column<decimal>(type: "decimal(18,4)", precision: 18, scale: 4, nullable: false),
+                    DiscountAmount = table.Column<decimal>(type: "decimal(18,4)", precision: 18, scale: 4, nullable: false),
+                    TotalBasicAmount = table.Column<decimal>(type: "decimal(18,4)", precision: 18, scale: 4, nullable: false),
+                    FreightCharges = table.Column<decimal>(type: "decimal(18,4)", precision: 18, scale: 4, nullable: false),
+                    PackingAmtOrPer = table.Column<bool>(type: "bit", nullable: false),
+                    PackingPercent = table.Column<decimal>(type: "decimal(18,4)", precision: 18, scale: 4, nullable: false),
+                    PackingCharges = table.Column<decimal>(type: "decimal(18,4)", precision: 18, scale: 4, nullable: false),
+                    InsuranceAmtOrPer = table.Column<bool>(type: "bit", nullable: false),
+                    InsurancePercent = table.Column<decimal>(type: "decimal(18,4)", precision: 18, scale: 4, nullable: false),
+                    InsuranceCharges = table.Column<decimal>(type: "decimal(18,4)", precision: 18, scale: 4, nullable: false),
+                    CGstRate = table.Column<decimal>(type: "decimal(18,3)", precision: 18, scale: 3, nullable: false),
+                    SGstRate = table.Column<decimal>(type: "decimal(18,3)", precision: 18, scale: 3, nullable: false),
+                    IGstRate = table.Column<decimal>(type: "decimal(18,3)", precision: 18, scale: 3, nullable: false),
+                    TotalCGSTAmount = table.Column<decimal>(type: "decimal(18,4)", precision: 18, scale: 4, nullable: false),
+                    TotalSGSTAmount = table.Column<decimal>(type: "decimal(18,4)", precision: 18, scale: 4, nullable: false),
+                    TotalIGSTAmount = table.Column<decimal>(type: "decimal(18,4)", precision: 18, scale: 4, nullable: false),
+                    OtherCharges = table.Column<decimal>(type: "decimal(18,4)", precision: 18, scale: 4, nullable: false),
+                    TCSAmtOrPer = table.Column<bool>(type: "bit", nullable: false),
+                    TCSPercent = table.Column<decimal>(type: "decimal(18,4)", precision: 18, scale: 4, nullable: false),
+                    TCSAmount = table.Column<decimal>(type: "decimal(18,4)", precision: 18, scale: 4, nullable: false),
+                    TotalTaxable = table.Column<decimal>(type: "decimal(18,4)", precision: 18, scale: 4, nullable: false),
+                    IsRoundOffEnabled = table.Column<bool>(type: "bit", nullable: false),
+                    RoundOff = table.Column<decimal>(type: "decimal(18,4)", precision: 18, scale: 4, nullable: false),
+                    GrandTotal = table.Column<decimal>(type: "decimal(18,2)", nullable: false),
+                    BankId = table.Column<int>(type: "int", nullable: true),
+                    CreatedBy = table.Column<string>(type: "nvarchar(50)", maxLength: 50, nullable: false),
+                    CreatedDate = table.Column<DateTime>(type: "datetime2", nullable: false),
+                    ModifiedBy = table.Column<string>(type: "nvarchar(50)", maxLength: 50, nullable: true),
+                    ModifiedDate = table.Column<DateTime>(type: "datetime2", nullable: true)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_PerformaInv", x => x.InvId);
+                    table.ForeignKey(
+                        name: "FK_PerformaInv_Bank_BankId",
+                        column: x => x.BankId,
+                        principalTable: "Bank",
+                        principalColumn: "BankId",
+                        onDelete: ReferentialAction.Restrict);
+                    table.ForeignKey(
+                        name: "FK_PerformaInv_Currency_CurrId",
+                        column: x => x.CurrId,
+                        principalTable: "Currency",
+                        principalColumn: "CurrId",
+                        onDelete: ReferentialAction.Restrict);
+                    table.ForeignKey(
+                        name: "FK_PerformaInv_CustomerIndirect_ShipAddrsId",
+                        column: x => x.ShipAddrsId,
+                        principalTable: "CustomerIndirect",
+                        principalColumn: "AltCustId",
+                        onDelete: ReferentialAction.Restrict);
+                    table.ForeignKey(
+                        name: "FK_PerformaInv_Customer_CustId",
+                        column: x => x.CustId,
+                        principalTable: "Customer",
+                        principalColumn: "CustId",
+                        onDelete: ReferentialAction.Cascade);
+                });
+
+            migrationBuilder.CreateTable(
                 name: "EnquirySalesSub",
                 columns: table => new
                 {
@@ -1429,6 +1987,8 @@ namespace IQSMART.Shared.Migrations
                     UOM = table.Column<string>(type: "nvarchar(20)", maxLength: 20, nullable: false),
                     Qty = table.Column<decimal>(type: "decimal(18,3)", precision: 18, scale: 3, nullable: false),
                     BalQty = table.Column<decimal>(type: "decimal(18,3)", precision: 18, scale: 3, nullable: false),
+                    ItemCancel = table.Column<bool>(type: "bit", nullable: false),
+                    ItemCancelReason = table.Column<string>(type: "nvarchar(max)", nullable: true),
                     UnitPrice = table.Column<decimal>(type: "decimal(18,2)", nullable: false),
                     Remark = table.Column<string>(type: "nvarchar(250)", maxLength: 250, nullable: true),
                     CostCenterId = table.Column<int>(type: "int", nullable: true)
@@ -1457,55 +2017,44 @@ namespace IQSMART.Shared.Migrations
                 });
 
             migrationBuilder.CreateTable(
-                name: "MfgPoSub",
+                name: "EnquiryPurchaseSub",
                 columns: table => new
                 {
-                    PoSubId = table.Column<int>(type: "int", nullable: false)
+                    EnquirySubId = table.Column<int>(type: "int", nullable: false)
                         .Annotation("SqlServer:Identity", "1, 1"),
-                    PoId = table.Column<int>(type: "int", nullable: false),
                     SlNo = table.Column<int>(type: "int", nullable: false),
-                    LineNo = table.Column<int>(type: "int", nullable: true),
+                    EnquiryId = table.Column<int>(type: "int", nullable: false),
                     ItemId = table.Column<int>(type: "int", nullable: false),
                     Qty = table.Column<decimal>(type: "decimal(18,3)", precision: 18, scale: 3, nullable: false),
-                    BalQty = table.Column<decimal>(type: "decimal(18,3)", precision: 18, scale: 3, nullable: false),
+                    BalQty = table.Column<decimal>(type: "decimal(18,3)", precision: 18, scale: 3, nullable: true),
                     UnitPrice = table.Column<decimal>(type: "decimal(18,4)", precision: 18, scale: 4, nullable: false),
-                    LineGross = table.Column<decimal>(type: "decimal(18,4)", precision: 18, scale: 4, nullable: false),
-                    LineDiscountPercent = table.Column<decimal>(type: "decimal(18,3)", precision: 18, scale: 3, nullable: true),
-                    LineDiscountAmount = table.Column<decimal>(type: "decimal(18,4)", precision: 18, scale: 4, nullable: true),
-                    LineBasicAmount = table.Column<decimal>(type: "decimal(18,4)", precision: 18, scale: 4, nullable: false),
-                    LineCGSTRate = table.Column<decimal>(type: "decimal(18,4)", precision: 18, scale: 4, nullable: true),
-                    LineSGSTRate = table.Column<decimal>(type: "decimal(18,4)", precision: 18, scale: 4, nullable: true),
-                    LineIGSTRate = table.Column<decimal>(type: "decimal(18,4)", precision: 18, scale: 4, nullable: true),
-                    DueDate = table.Column<DateTime>(type: "datetime2", nullable: false),
-                    IndentBalQty = table.Column<decimal>(type: "decimal(18,3)", precision: 18, scale: 3, nullable: false),
-                    WOBalQty = table.Column<decimal>(type: "decimal(18,3)", precision: 18, scale: 3, nullable: false),
-                    PerformaBalQty = table.Column<decimal>(type: "decimal(18,3)", precision: 18, scale: 3, nullable: false),
-                    RouteCardBalQty = table.Column<decimal>(type: "decimal(18,3)", precision: 18, scale: 3, nullable: false),
-                    ItemCancel = table.Column<bool>(type: "bit", nullable: false),
-                    IsAnnexure = table.Column<bool>(type: "bit", nullable: false),
-                    CostId = table.Column<int>(type: "int", nullable: true),
-                    Remark = table.Column<string>(type: "nvarchar(500)", maxLength: 500, nullable: true)
+                    Remark = table.Column<string>(type: "nvarchar(250)", maxLength: 250, nullable: true),
+                    CostCenterId = table.Column<int>(type: "int", nullable: true),
+                    RefMReqNo = table.Column<string>(type: "nvarchar(50)", maxLength: 50, nullable: true),
+                    RefMReqDate = table.Column<DateTime>(type: "datetime2", nullable: true),
+                    RefMReqSubId = table.Column<int>(type: "int", nullable: true),
+                    DueDate = table.Column<DateTime>(type: "datetime2", nullable: true)
                 },
                 constraints: table =>
                 {
-                    table.PrimaryKey("PK_MfgPoSub", x => x.PoSubId);
+                    table.PrimaryKey("PK_EnquiryPurchaseSub", x => x.EnquirySubId);
                     table.ForeignKey(
-                        name: "FK_MfgPoSub_CostCenter_CostId",
-                        column: x => x.CostId,
+                        name: "FK_EnquiryPurchaseSub_CostCenter_CostCenterId",
+                        column: x => x.CostCenterId,
                         principalTable: "CostCenter",
                         principalColumn: "Id",
                         onDelete: ReferentialAction.Restrict);
                     table.ForeignKey(
-                        name: "FK_MfgPoSub_Item_ItemId",
+                        name: "FK_EnquiryPurchaseSub_EnquiryPurchase_EnquiryId",
+                        column: x => x.EnquiryId,
+                        principalTable: "EnquiryPurchase",
+                        principalColumn: "EnquiryId",
+                        onDelete: ReferentialAction.Cascade);
+                    table.ForeignKey(
+                        name: "FK_EnquiryPurchaseSub_Item_ItemId",
                         column: x => x.ItemId,
                         principalTable: "Item",
                         principalColumn: "ItemId",
-                        onDelete: ReferentialAction.Cascade);
-                    table.ForeignKey(
-                        name: "FK_MfgPoSub_MfgPo_PoId",
-                        column: x => x.PoId,
-                        principalTable: "MfgPo",
-                        principalColumn: "PoId",
                         onDelete: ReferentialAction.Cascade);
                 });
 
@@ -1576,6 +2125,123 @@ namespace IQSMART.Shared.Migrations
                 });
 
             migrationBuilder.CreateTable(
+                name: "StockIssueTrack",
+                columns: table => new
+                {
+                    IssueTrackId = table.Column<int>(type: "int", nullable: false)
+                        .Annotation("SqlServer:Identity", "1, 1"),
+                    IssueId = table.Column<int>(type: "int", nullable: false),
+                    AddId = table.Column<int>(type: "int", nullable: false),
+                    UsedQty = table.Column<decimal>(type: "decimal(18,3)", precision: 18, scale: 3, nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_StockIssueTrack", x => x.IssueTrackId);
+                    table.ForeignKey(
+                        name: "FK_StockIssueTrack_StockAdd_AddId",
+                        column: x => x.AddId,
+                        principalTable: "StockAdd",
+                        principalColumn: "AddId",
+                        onDelete: ReferentialAction.Restrict);
+                    table.ForeignKey(
+                        name: "FK_StockIssueTrack_StockIssue_IssueId",
+                        column: x => x.IssueId,
+                        principalTable: "StockIssue",
+                        principalColumn: "IssueId",
+                        onDelete: ReferentialAction.Restrict);
+                });
+
+            migrationBuilder.CreateTable(
+                name: "SCNGenSub",
+                columns: table => new
+                {
+                    SCNGenSubId = table.Column<int>(type: "int", nullable: false)
+                        .Annotation("SqlServer:Identity", "1, 1"),
+                    IsFromBOM = table.Column<bool>(type: "bit", nullable: false),
+                    RefBomId = table.Column<int>(type: "int", nullable: true),
+                    SCNGenId = table.Column<int>(type: "int", nullable: false),
+                    SlNo = table.Column<int>(type: "int", nullable: false),
+                    ItemId = table.Column<int>(type: "int", nullable: false),
+                    Qty = table.Column<decimal>(type: "decimal(18,3)", precision: 18, scale: 3, nullable: false),
+                    UtlQty = table.Column<decimal>(type: "decimal(18,3)", precision: 18, scale: 3, nullable: false),
+                    UnitPrice = table.Column<decimal>(type: "decimal(18,4)", precision: 18, scale: 4, nullable: false),
+                    Remark = table.Column<string>(type: "nvarchar(500)", maxLength: 500, nullable: true),
+                    BatchNo = table.Column<string>(type: "nvarchar(50)", maxLength: 50, nullable: true),
+                    Make = table.Column<string>(type: "nvarchar(50)", maxLength: 50, nullable: true),
+                    RackNo = table.Column<string>(type: "nvarchar(50)", maxLength: 50, nullable: true),
+                    CostId = table.Column<int>(type: "int", nullable: true)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_SCNGenSub", x => x.SCNGenSubId);
+                    table.ForeignKey(
+                        name: "FK_SCNGenSub_AssmblyDef_RefBomId",
+                        column: x => x.RefBomId,
+                        principalTable: "AssmblyDef",
+                        principalColumn: "Id",
+                        onDelete: ReferentialAction.Restrict);
+                    table.ForeignKey(
+                        name: "FK_SCNGenSub_CostCenter_CostId",
+                        column: x => x.CostId,
+                        principalTable: "CostCenter",
+                        principalColumn: "Id",
+                        onDelete: ReferentialAction.Restrict);
+                    table.ForeignKey(
+                        name: "FK_SCNGenSub_Item_ItemId",
+                        column: x => x.ItemId,
+                        principalTable: "Item",
+                        principalColumn: "ItemId",
+                        onDelete: ReferentialAction.Cascade);
+                    table.ForeignKey(
+                        name: "FK_SCNGenSub_SCNGen_SCNGenId",
+                        column: x => x.SCNGenId,
+                        principalTable: "SCNGen",
+                        principalColumn: "SCNGenId",
+                        onDelete: ReferentialAction.Cascade);
+                });
+
+            migrationBuilder.CreateTable(
+                name: "MaterialIssNoteSub",
+                columns: table => new
+                {
+                    MINSubId = table.Column<int>(type: "int", nullable: false)
+                        .Annotation("SqlServer:Identity", "1, 1"),
+                    MINId = table.Column<int>(type: "int", nullable: false),
+                    SlNo = table.Column<int>(type: "int", nullable: false),
+                    ItemId = table.Column<int>(type: "int", nullable: false),
+                    UtlQty = table.Column<decimal>(type: "decimal(18,3)", precision: 18, scale: 3, nullable: false),
+                    IssueQty = table.Column<decimal>(type: "decimal(18,3)", precision: 18, scale: 3, nullable: false),
+                    UnitPrice = table.Column<decimal>(type: "decimal(18,4)", precision: 18, scale: 4, nullable: false),
+                    Remark = table.Column<string>(type: "nvarchar(500)", maxLength: 500, nullable: true),
+                    BatchNo = table.Column<string>(type: "nvarchar(50)", maxLength: 50, nullable: true),
+                    Make = table.Column<string>(type: "nvarchar(50)", maxLength: 50, nullable: true),
+                    RackNo = table.Column<string>(type: "nvarchar(50)", maxLength: 50, nullable: true),
+                    CostId = table.Column<int>(type: "int", nullable: true)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_MaterialIssNoteSub", x => x.MINSubId);
+                    table.ForeignKey(
+                        name: "FK_MaterialIssNoteSub_CostCenter_CostId",
+                        column: x => x.CostId,
+                        principalTable: "CostCenter",
+                        principalColumn: "Id",
+                        onDelete: ReferentialAction.Restrict);
+                    table.ForeignKey(
+                        name: "FK_MaterialIssNoteSub_Item_ItemId",
+                        column: x => x.ItemId,
+                        principalTable: "Item",
+                        principalColumn: "ItemId",
+                        onDelete: ReferentialAction.Cascade);
+                    table.ForeignKey(
+                        name: "FK_MaterialIssNoteSub_MaterialIssNote_MINId",
+                        column: x => x.MINId,
+                        principalTable: "MaterialIssNote",
+                        principalColumn: "MINId",
+                        onDelete: ReferentialAction.Cascade);
+                });
+
+            migrationBuilder.CreateTable(
                 name: "MfgQuoteSub",
                 columns: table => new
                 {
@@ -1600,6 +2266,8 @@ namespace IQSMART.Shared.Migrations
                     LineCGSTRate = table.Column<decimal>(type: "decimal(18,4)", precision: 18, scale: 4, nullable: true),
                     LineSGSTRate = table.Column<decimal>(type: "decimal(18,4)", precision: 18, scale: 4, nullable: true),
                     LineIGSTRate = table.Column<decimal>(type: "decimal(18,4)", precision: 18, scale: 4, nullable: true),
+                    ItemCancel = table.Column<bool>(type: "bit", nullable: false),
+                    ItemCancelReason = table.Column<string>(type: "nvarchar(max)", nullable: true),
                     Remarks = table.Column<string>(type: "nvarchar(max)", nullable: true)
                 },
                 constraints: table =>
@@ -1628,6 +2296,248 @@ namespace IQSMART.Shared.Migrations
                         column: x => x.QuoteId,
                         principalTable: "MfgQuote",
                         principalColumn: "QuoteId",
+                        onDelete: ReferentialAction.Cascade);
+                });
+
+            migrationBuilder.CreateTable(
+                name: "MfgPoSub",
+                columns: table => new
+                {
+                    PoSubId = table.Column<int>(type: "int", nullable: false)
+                        .Annotation("SqlServer:Identity", "1, 1"),
+                    PoId = table.Column<int>(type: "int", nullable: false),
+                    SlNo = table.Column<int>(type: "int", nullable: false),
+                    LineNo = table.Column<int>(type: "int", nullable: true),
+                    ItemId = table.Column<int>(type: "int", nullable: false),
+                    RefQuoteSubId = table.Column<int>(type: "int", nullable: true),
+                    RefQuoteNo = table.Column<string>(type: "nvarchar(max)", nullable: true),
+                    RefQuoteDate = table.Column<DateTime>(type: "datetime2", nullable: true),
+                    Qty = table.Column<decimal>(type: "decimal(18,3)", precision: 18, scale: 3, nullable: false),
+                    BalQty = table.Column<decimal>(type: "decimal(18,3)", precision: 18, scale: 3, nullable: false),
+                    UnitPrice = table.Column<decimal>(type: "decimal(18,4)", precision: 18, scale: 4, nullable: false),
+                    LineGross = table.Column<decimal>(type: "decimal(18,4)", precision: 18, scale: 4, nullable: false),
+                    LineDiscountPercent = table.Column<decimal>(type: "decimal(18,3)", precision: 18, scale: 3, nullable: true),
+                    LineDiscountAmount = table.Column<decimal>(type: "decimal(18,4)", precision: 18, scale: 4, nullable: true),
+                    LineBasicAmount = table.Column<decimal>(type: "decimal(18,4)", precision: 18, scale: 4, nullable: false),
+                    LineCGSTRate = table.Column<decimal>(type: "decimal(18,4)", precision: 18, scale: 4, nullable: true),
+                    LineSGSTRate = table.Column<decimal>(type: "decimal(18,4)", precision: 18, scale: 4, nullable: true),
+                    LineIGSTRate = table.Column<decimal>(type: "decimal(18,4)", precision: 18, scale: 4, nullable: true),
+                    DueDate = table.Column<DateTime>(type: "datetime2", nullable: false),
+                    WoNO = table.Column<string>(type: "nvarchar(max)", nullable: true),
+                    IndentBalQty = table.Column<decimal>(type: "decimal(18,3)", precision: 18, scale: 3, nullable: false),
+                    WOBalQty = table.Column<decimal>(type: "decimal(18,3)", precision: 18, scale: 3, nullable: false),
+                    PerformaBalQty = table.Column<decimal>(type: "decimal(18,3)", precision: 18, scale: 3, nullable: false),
+                    RouteCardBalQty = table.Column<decimal>(type: "decimal(18,3)", precision: 18, scale: 3, nullable: false),
+                    ItemCancel = table.Column<bool>(type: "bit", nullable: false),
+                    ItemCancelReason = table.Column<string>(type: "nvarchar(max)", nullable: true),
+                    IsAnnexure = table.Column<bool>(type: "bit", nullable: false),
+                    CostId = table.Column<int>(type: "int", nullable: true),
+                    Remark = table.Column<string>(type: "nvarchar(500)", maxLength: 500, nullable: true)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_MfgPoSub", x => x.PoSubId);
+                    table.ForeignKey(
+                        name: "FK_MfgPoSub_CostCenter_CostId",
+                        column: x => x.CostId,
+                        principalTable: "CostCenter",
+                        principalColumn: "Id",
+                        onDelete: ReferentialAction.Restrict);
+                    table.ForeignKey(
+                        name: "FK_MfgPoSub_Item_ItemId",
+                        column: x => x.ItemId,
+                        principalTable: "Item",
+                        principalColumn: "ItemId",
+                        onDelete: ReferentialAction.Cascade);
+                    table.ForeignKey(
+                        name: "FK_MfgPoSub_MfgPo_PoId",
+                        column: x => x.PoId,
+                        principalTable: "MfgPo",
+                        principalColumn: "PoId",
+                        onDelete: ReferentialAction.Cascade);
+                    table.ForeignKey(
+                        name: "FK_MfgPoSub_MfgQuoteSub_RefQuoteSubId",
+                        column: x => x.RefQuoteSubId,
+                        principalTable: "MfgQuoteSub",
+                        principalColumn: "QuoteSubId",
+                        onDelete: ReferentialAction.Restrict);
+                });
+
+            migrationBuilder.CreateTable(
+                name: "MaterialReqSub",
+                columns: table => new
+                {
+                    MreqSubId = table.Column<int>(type: "int", nullable: false)
+                        .Annotation("SqlServer:Identity", "1, 1"),
+                    MreqId = table.Column<int>(type: "int", nullable: false),
+                    SlNo = table.Column<int>(type: "int", nullable: false),
+                    ItemId = table.Column<int>(type: "int", nullable: false),
+                    QtyReq = table.Column<decimal>(type: "decimal(18,3)", precision: 18, scale: 3, nullable: false),
+                    PurchQty = table.Column<decimal>(type: "decimal(18,3)", precision: 18, scale: 3, nullable: false),
+                    BalQty = table.Column<decimal>(type: "decimal(18,3)", precision: 18, scale: 3, nullable: false),
+                    UnitPrice = table.Column<decimal>(type: "decimal(18,4)", precision: 18, scale: 4, nullable: false),
+                    DueDate = table.Column<DateTime>(type: "datetime2", nullable: false),
+                    ItemCancel = table.Column<bool>(type: "bit", nullable: false),
+                    ItemCancelReason = table.Column<string>(type: "nvarchar(max)", nullable: true),
+                    VendorCode = table.Column<int>(type: "int", nullable: true),
+                    CostId = table.Column<int>(type: "int", nullable: true),
+                    RefPoSubId = table.Column<int>(type: "int", nullable: true),
+                    RefPoId = table.Column<int>(type: "int", nullable: true),
+                    TotalGross = table.Column<decimal>(type: "decimal(18,4)", precision: 18, scale: 4, nullable: false),
+                    Remark = table.Column<string>(type: "nvarchar(500)", maxLength: 500, nullable: true),
+                    RefBomId = table.Column<int>(type: "int", nullable: true),
+                    MainAssyId = table.Column<int>(type: "int", nullable: true),
+                    MfgPoIndentQty = table.Column<decimal>(type: "decimal(18,2)", nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_MaterialReqSub", x => x.MreqSubId);
+                    table.ForeignKey(
+                        name: "FK_MaterialReqSub_AssmblyDef_RefBomId",
+                        column: x => x.RefBomId,
+                        principalTable: "AssmblyDef",
+                        principalColumn: "Id",
+                        onDelete: ReferentialAction.Restrict);
+                    table.ForeignKey(
+                        name: "FK_MaterialReqSub_CostCenter_CostId",
+                        column: x => x.CostId,
+                        principalTable: "CostCenter",
+                        principalColumn: "Id",
+                        onDelete: ReferentialAction.Restrict);
+                    table.ForeignKey(
+                        name: "FK_MaterialReqSub_Item_ItemId",
+                        column: x => x.ItemId,
+                        principalTable: "Item",
+                        principalColumn: "ItemId",
+                        onDelete: ReferentialAction.Cascade);
+                    table.ForeignKey(
+                        name: "FK_MaterialReqSub_MaterialReq_MreqId",
+                        column: x => x.MreqId,
+                        principalTable: "MaterialReq",
+                        principalColumn: "MreqId",
+                        onDelete: ReferentialAction.Cascade);
+                    table.ForeignKey(
+                        name: "FK_MaterialReqSub_MfgPoSub_RefPoSubId",
+                        column: x => x.RefPoSubId,
+                        principalTable: "MfgPoSub",
+                        principalColumn: "PoSubId",
+                        onDelete: ReferentialAction.Restrict);
+                    table.ForeignKey(
+                        name: "FK_MaterialReqSub_MfgPo_RefPoId",
+                        column: x => x.RefPoId,
+                        principalTable: "MfgPo",
+                        principalColumn: "PoId",
+                        onDelete: ReferentialAction.Restrict);
+                    table.ForeignKey(
+                        name: "FK_MaterialReqSub_Vendor_VendorCode",
+                        column: x => x.VendorCode,
+                        principalTable: "Vendor",
+                        principalColumn: "VendorCode",
+                        onDelete: ReferentialAction.Restrict);
+                });
+
+            migrationBuilder.CreateTable(
+                name: "MfgDcSub",
+                columns: table => new
+                {
+                    DcSubId = table.Column<int>(type: "int", nullable: false)
+                        .Annotation("SqlServer:Identity", "1, 1"),
+                    DcId = table.Column<int>(type: "int", nullable: false),
+                    SlNo = table.Column<int>(type: "int", nullable: false),
+                    LineId = table.Column<string>(type: "nvarchar(max)", nullable: true),
+                    ItemId = table.Column<int>(type: "int", nullable: false),
+                    Qty = table.Column<decimal>(type: "decimal(18,3)", precision: 18, scale: 3, nullable: false),
+                    UnitPrice = table.Column<decimal>(type: "decimal(18,4)", precision: 18, scale: 4, nullable: false),
+                    BalQty = table.Column<decimal>(type: "decimal(18,3)", precision: 18, scale: 3, nullable: false),
+                    RefPoSubId = table.Column<int>(type: "int", nullable: true),
+                    RefPoNo = table.Column<string>(type: "nvarchar(max)", nullable: true),
+                    RefPoDate = table.Column<DateTime>(type: "datetime2", nullable: true),
+                    PoDueDate = table.Column<DateTime>(type: "datetime2", nullable: true),
+                    Remark = table.Column<string>(type: "nvarchar(max)", nullable: true),
+                    ItemCancel = table.Column<bool>(type: "bit", nullable: false),
+                    TypeOfPo = table.Column<string>(type: "nvarchar(max)", nullable: false),
+                    CostId = table.Column<int>(type: "int", nullable: true)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_MfgDcSub", x => x.DcSubId);
+                    table.ForeignKey(
+                        name: "FK_MfgDcSub_CostCenter_CostId",
+                        column: x => x.CostId,
+                        principalTable: "CostCenter",
+                        principalColumn: "Id",
+                        onDelete: ReferentialAction.Restrict);
+                    table.ForeignKey(
+                        name: "FK_MfgDcSub_Item_ItemId",
+                        column: x => x.ItemId,
+                        principalTable: "Item",
+                        principalColumn: "ItemId",
+                        onDelete: ReferentialAction.Cascade);
+                    table.ForeignKey(
+                        name: "FK_MfgDcSub_MfgDc_DcId",
+                        column: x => x.DcId,
+                        principalTable: "MfgDc",
+                        principalColumn: "DcId",
+                        onDelete: ReferentialAction.Cascade);
+                    table.ForeignKey(
+                        name: "FK_MfgDcSub_MfgPoSub_RefPoSubId",
+                        column: x => x.RefPoSubId,
+                        principalTable: "MfgPoSub",
+                        principalColumn: "PoSubId",
+                        onDelete: ReferentialAction.Restrict);
+                });
+
+            migrationBuilder.CreateTable(
+                name: "PerformaInvSub",
+                columns: table => new
+                {
+                    InvSubId = table.Column<int>(type: "int", nullable: false)
+                        .Annotation("SqlServer:Identity", "1, 1"),
+                    InvId = table.Column<int>(type: "int", nullable: false),
+                    SlNo = table.Column<int>(type: "int", nullable: false),
+                    ItemId = table.Column<int>(type: "int", nullable: false),
+                    RefPoSubId = table.Column<int>(type: "int", nullable: true),
+                    RefPoNo = table.Column<string>(type: "nvarchar(max)", nullable: true),
+                    RefPoDate = table.Column<DateTime>(type: "datetime2", nullable: true),
+                    Qty = table.Column<decimal>(type: "decimal(18,3)", precision: 18, scale: 3, nullable: false),
+                    UnitPrice = table.Column<decimal>(type: "decimal(18,4)", precision: 18, scale: 4, nullable: false),
+                    LineGross = table.Column<decimal>(type: "decimal(18,4)", precision: 18, scale: 4, nullable: false),
+                    LineDiscountPercent = table.Column<decimal>(type: "decimal(18,3)", precision: 18, scale: 3, nullable: true),
+                    LineDiscountAmount = table.Column<decimal>(type: "decimal(18,4)", precision: 18, scale: 4, nullable: true),
+                    LineBasicAmount = table.Column<decimal>(type: "decimal(18,4)", precision: 18, scale: 4, nullable: false),
+                    LineCGSTRate = table.Column<decimal>(type: "decimal(18,4)", precision: 18, scale: 4, nullable: true),
+                    LineSGSTRate = table.Column<decimal>(type: "decimal(18,4)", precision: 18, scale: 4, nullable: true),
+                    LineIGSTRate = table.Column<decimal>(type: "decimal(18,4)", precision: 18, scale: 4, nullable: true),
+                    DueDate = table.Column<DateTime>(type: "datetime2", nullable: false),
+                    CostId = table.Column<int>(type: "int", nullable: true),
+                    Remark = table.Column<string>(type: "nvarchar(500)", maxLength: 500, nullable: true)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_PerformaInvSub", x => x.InvSubId);
+                    table.ForeignKey(
+                        name: "FK_PerformaInvSub_CostCenter_CostId",
+                        column: x => x.CostId,
+                        principalTable: "CostCenter",
+                        principalColumn: "Id",
+                        onDelete: ReferentialAction.Restrict);
+                    table.ForeignKey(
+                        name: "FK_PerformaInvSub_Item_ItemId",
+                        column: x => x.ItemId,
+                        principalTable: "Item",
+                        principalColumn: "ItemId",
+                        onDelete: ReferentialAction.Cascade);
+                    table.ForeignKey(
+                        name: "FK_PerformaInvSub_MfgPoSub_RefPoSubId",
+                        column: x => x.RefPoSubId,
+                        principalTable: "MfgPoSub",
+                        principalColumn: "PoSubId",
+                        onDelete: ReferentialAction.Restrict);
+                    table.ForeignKey(
+                        name: "FK_PerformaInvSub_PerformaInv_InvId",
+                        column: x => x.InvId,
+                        principalTable: "PerformaInv",
+                        principalColumn: "InvId",
                         onDelete: ReferentialAction.Cascade);
                 });
 
@@ -2006,7 +2916,8 @@ namespace IQSMART.Shared.Migrations
                 values: new object[,]
                 {
                     { 1, "If enabled, the system will check whether the Material Weight is properly assigned for each component when saving an item.", "Material Weight", true, "Items", "Enable this option to validate component weight before saving the item." },
-                    { 2, "Enable this option if you want to grant users the ability to manage or lead operations within a specific state or region.", "Assign State Leads", true, "Users", "Allow assigning specific users as state-level leads" }
+                    { 2, "Enable this option if you want to grant users the ability to manage or lead operations within a specific state or region.", "Assign State Leads", true, "Users", "Allow assigning specific users as state-level leads" },
+                    { 3, "When enabled, the system will automatically assign a unique SalesOrder number to each new quote created, following a predefined format or sequence.", "Auto Generate SalesOrder No.", false, "SalesOrder", "Automatically generate SalesOrder numbers for new PO" }
                 });
 
             migrationBuilder.InsertData(
@@ -2054,7 +2965,16 @@ namespace IQSMART.Shared.Migrations
                     { 38, 38, "Leads" },
                     { 39, 39, "EnquirySales" },
                     { 40, 40, "Authorization" },
-                    { 41, 41, "Mfg-PurchaseOrder" }
+                    { 41, 41, "Mfg-PurchaseOrder" },
+                    { 42, 42, "Mfg-DC" },
+                    { 43, 43, "General Settings" },
+                    { 44, 44, "Store Map" },
+                    { 45, 45, "PerformaInvoice" },
+                    { 46, 46, "Stock-Add" },
+                    { 47, 47, "MaterialRequisition" },
+                    { 48, 48, "MaterialIssueNote" },
+                    { 49, 49, "EnquiryPurchase" },
+                    { 50, 50, "Material-Req Analysis" }
                 });
 
             migrationBuilder.InsertData(
@@ -2182,6 +3102,39 @@ namespace IQSMART.Shared.Migrations
                 values: new object[] { 1, null, null, null, "admin@example.com", null, null, true, false, false, null, null, "9999999999", 0, null, null, "Administrator", "AQAAAAIAAYagAAAAEBDHR4whgjIYMVkEU8I4FUjARxtH1DI/eoKgzld07jJ5NSwY+iIDLIiFRt7Q1YxcYQ==" });
 
             migrationBuilder.InsertData(
+                table: "StoreMap",
+                columns: new[] { "Id", "FormName", "ScreenName", "SlNo", "StoreId" },
+                values: new object[,]
+                {
+                    { 1, "GRNForm", "GRN - Purchase", 1, 1 },
+                    { 2, "SCNQualityForm", "Store Credit Note - Quality", 2, 1 },
+                    { 3, "PMIssueForm", "Produced Material - Issue", 3, 1 },
+                    { 4, "PMReturnForm", "Produced Material - Return", 4, 1 },
+                    { 5, "SCNProductionForm", "Store Credit Note - Production", 5, 1 },
+                    { 6, "SalesDCForm", "Sales DC Outwards - Manufacturing", 6, 1 },
+                    { 7, "LabourDCInForm", "Labour DC Inwards", 7, 1 },
+                    { 8, "LabourDCOutForm", "Labour DC Outwards", 8, 1 },
+                    { 9, "SubContractDCForm", "SubContract DC Outwards", 9, 1 },
+                    { 10, "SubConGRNForm", "SubCon GRN", 10, 1 },
+                    { 11, "SubConSCNForm", "SubCon Store Credit Note", 11, 1 },
+                    { 12, "SCNGeneralForm", "Store Credit Note - General", 12, 1 },
+                    { 13, "MaterialIssueForm", "Material Issue Note", 13, 1 },
+                    { 14, "ToolCribForm", "Tool Crib", 14, 1 },
+                    { 15, "InterStoreTransferForm", "Inter Store Transfer", 15, 1 },
+                    { 16, "RejectionSalesForm", "Rejections - Sales Manufacturing", 16, 1 },
+                    { 17, "RejectionLabourForm", "Rejections - Labour Sales", 17, 1 },
+                    { 18, "ToolCribIssueForm", "Tool Crib Issue Note", 18, 1 },
+                    { 19, "ToolCribReturnForm", "Tool Crib Return Note", 19, 1 },
+                    { 20, "PurchaseReqForm", "Purchase Requisition", 20, 1 },
+                    { 21, "SCNLabourForm", "Store Credit Note - Labour", 21, 1 },
+                    { 22, "PMIssueAssyForm", "Produced Material Issue (IWO) Assy", 22, 1 },
+                    { 23, "PMReturnAssyForm", "Produced Material Return (GRN) Assy", 23, 1 },
+                    { 24, "SCNProductionAssyForm", "Store Credit Note - Production (GRN) Assy", 24, 1 },
+                    { 25, "ProdLogIssueForm", "Production Log Issue Store", 25, 1 },
+                    { 26, "ProdLogReturnForm", "Production Log Return Store", 26, 1 }
+                });
+
+            migrationBuilder.InsertData(
                 table: "UserRights",
                 columns: new[] { "Id", "CanCreate", "CanDelete", "CanEdit", "CanView", "CreatedBy", "CreatedDate", "IsHide", "Remarks", "ScreenCode", "UpdatedBy", "UpdatedDate", "UserId" },
                 values: new object[,]
@@ -2226,7 +3179,16 @@ namespace IQSMART.Shared.Migrations
                     { 38, true, true, true, true, null, null, false, null, 38, null, null, 1 },
                     { 39, true, true, true, true, null, null, false, null, 39, null, null, 1 },
                     { 40, true, true, true, true, null, null, false, null, 40, null, null, 1 },
-                    { 41, true, true, true, true, null, null, false, null, 41, null, null, 1 }
+                    { 41, true, true, true, true, null, null, false, null, 41, null, null, 1 },
+                    { 42, true, true, true, true, null, null, false, null, 42, null, null, 1 },
+                    { 43, true, true, true, true, null, null, false, null, 43, null, null, 1 },
+                    { 44, true, true, true, true, null, null, false, null, 44, null, null, 1 },
+                    { 45, true, true, true, true, null, null, false, null, 45, null, null, 1 },
+                    { 46, true, true, true, true, null, null, false, null, 46, null, null, 1 },
+                    { 47, true, true, true, true, null, null, false, null, 47, null, null, 1 },
+                    { 48, true, true, true, true, null, null, false, null, 48, null, null, 1 },
+                    { 49, true, true, true, true, null, null, false, null, 49, null, null, 1 },
+                    { 50, true, true, true, true, null, null, false, null, 50, null, null, 1 }
                 });
 
             migrationBuilder.CreateIndex(
@@ -2240,10 +3202,30 @@ namespace IQSMART.Shared.Migrations
                 column: "RecordId");
 
             migrationBuilder.CreateIndex(
+                name: "IX_AssemblyModify_AssyId",
+                table: "AssemblyModify",
+                column: "AssyId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_AssemblyModify_ItemId",
+                table: "AssemblyModify",
+                column: "ItemId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_AssemblyModify_ProcessId",
+                table: "AssemblyModify",
+                column: "ProcessId");
+
+            migrationBuilder.CreateIndex(
                 name: "IX_AssmblyDef_AssmblyID_ItemId",
                 table: "AssmblyDef",
                 columns: new[] { "AssmblyID", "ItemId" },
                 unique: true);
+
+            migrationBuilder.CreateIndex(
+                name: "IX_AssmblyDef_CostId",
+                table: "AssmblyDef",
+                column: "CostId");
 
             migrationBuilder.CreateIndex(
                 name: "IX_AssmblyDef_ItemId",
@@ -2269,6 +3251,11 @@ namespace IQSMART.Shared.Migrations
                 name: "IX_CompMaster_ItemId",
                 table: "CompMaster",
                 column: "ItemId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_CompMaster_RMId",
+                table: "CompMaster",
+                column: "RMId");
 
             migrationBuilder.CreateIndex(
                 name: "IX_ContactPerson_CustId",
@@ -2324,6 +3311,26 @@ namespace IQSMART.Shared.Migrations
                 name: "IX_EmployeeLeaveBalance_LeaveTypeId",
                 table: "EmployeeLeaveBalance",
                 column: "LeaveTypeId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_EnquiryPurchase_VendorCode",
+                table: "EnquiryPurchase",
+                column: "VendorCode");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_EnquiryPurchaseSub_CostCenterId",
+                table: "EnquiryPurchaseSub",
+                column: "CostCenterId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_EnquiryPurchaseSub_EnquiryId",
+                table: "EnquiryPurchaseSub",
+                column: "EnquiryId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_EnquiryPurchaseSub_ItemId",
+                table: "EnquiryPurchaseSub",
+                column: "ItemId");
 
             migrationBuilder.CreateIndex(
                 name: "IX_EnquirySales_CustId",
@@ -2416,6 +3423,131 @@ namespace IQSMART.Shared.Migrations
                 column: "LeaveTypeId");
 
             migrationBuilder.CreateIndex(
+                name: "IX_MaterialIssNote_AssyId",
+                table: "MaterialIssNote",
+                column: "AssyId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_MaterialIssNote_CostId",
+                table: "MaterialIssNote",
+                column: "CostId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_MaterialIssNote_StoreIssId",
+                table: "MaterialIssNote",
+                column: "StoreIssId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_MaterialIssNote_SubAssyId",
+                table: "MaterialIssNote",
+                column: "SubAssyId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_MaterialIssNote_SubAssyId2",
+                table: "MaterialIssNote",
+                column: "SubAssyId2");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_MaterialIssNote_SubAssyId3",
+                table: "MaterialIssNote",
+                column: "SubAssyId3");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_MaterialIssNoteSub_CostId",
+                table: "MaterialIssNoteSub",
+                column: "CostId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_MaterialIssNoteSub_ItemId",
+                table: "MaterialIssNoteSub",
+                column: "ItemId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_MaterialIssNoteSub_MINId",
+                table: "MaterialIssNoteSub",
+                column: "MINId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_MaterialReq_CustId",
+                table: "MaterialReq",
+                column: "CustId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_MaterialReqSub_CostId",
+                table: "MaterialReqSub",
+                column: "CostId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_MaterialReqSub_ItemId",
+                table: "MaterialReqSub",
+                column: "ItemId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_MaterialReqSub_MreqId",
+                table: "MaterialReqSub",
+                column: "MreqId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_MaterialReqSub_RefBomId",
+                table: "MaterialReqSub",
+                column: "RefBomId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_MaterialReqSub_RefPoId",
+                table: "MaterialReqSub",
+                column: "RefPoId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_MaterialReqSub_RefPoSubId",
+                table: "MaterialReqSub",
+                column: "RefPoSubId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_MaterialReqSub_VendorCode",
+                table: "MaterialReqSub",
+                column: "VendorCode");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_MfgDc_CustId",
+                table: "MfgDc",
+                column: "CustId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_MfgDc_IssueStoreId",
+                table: "MfgDc",
+                column: "IssueStoreId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_MfgDc_ShippingId",
+                table: "MfgDc",
+                column: "ShippingId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_MfgDc_VendorCode",
+                table: "MfgDc",
+                column: "VendorCode");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_MfgDcSub_CostId",
+                table: "MfgDcSub",
+                column: "CostId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_MfgDcSub_DcId",
+                table: "MfgDcSub",
+                column: "DcId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_MfgDcSub_ItemId",
+                table: "MfgDcSub",
+                column: "ItemId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_MfgDcSub_RefPoSubId",
+                table: "MfgDcSub",
+                column: "RefPoSubId");
+
+            migrationBuilder.CreateIndex(
                 name: "IX_MfgPo_CurrId",
                 table: "MfgPo",
                 column: "CurrId");
@@ -2426,9 +3558,14 @@ namespace IQSMART.Shared.Migrations
                 column: "CustId");
 
             migrationBuilder.CreateIndex(
-                name: "IX_MfgPo_TermsId",
+                name: "IX_MfgPo_PoTypeId",
                 table: "MfgPo",
-                column: "TermsId");
+                column: "PoTypeId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_MfgPo_ShipAddrsId",
+                table: "MfgPo",
+                column: "ShipAddrsId");
 
             migrationBuilder.CreateIndex(
                 name: "IX_MfgPoSub_CostId",
@@ -2444,6 +3581,11 @@ namespace IQSMART.Shared.Migrations
                 name: "IX_MfgPoSub_PoId",
                 table: "MfgPoSub",
                 column: "PoId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_MfgPoSub_RefQuoteSubId",
+                table: "MfgPoSub",
+                column: "RefQuoteSubId");
 
             migrationBuilder.CreateIndex(
                 name: "IX_MfgQuote_CurrId",
@@ -2492,6 +3634,46 @@ namespace IQSMART.Shared.Migrations
                 column: "RefEnqSubId");
 
             migrationBuilder.CreateIndex(
+                name: "IX_PerformaInv_BankId",
+                table: "PerformaInv",
+                column: "BankId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_PerformaInv_CurrId",
+                table: "PerformaInv",
+                column: "CurrId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_PerformaInv_CustId",
+                table: "PerformaInv",
+                column: "CustId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_PerformaInv_ShipAddrsId",
+                table: "PerformaInv",
+                column: "ShipAddrsId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_PerformaInvSub_CostId",
+                table: "PerformaInvSub",
+                column: "CostId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_PerformaInvSub_InvId",
+                table: "PerformaInvSub",
+                column: "InvId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_PerformaInvSub_ItemId",
+                table: "PerformaInvSub",
+                column: "ItemId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_PerformaInvSub_RefPoSubId",
+                table: "PerformaInvSub",
+                column: "RefPoSubId");
+
+            migrationBuilder.CreateIndex(
                 name: "IX_ProcessFlowChart_CompId",
                 table: "ProcessFlowChart",
                 column: "CompId");
@@ -2522,6 +3704,51 @@ namespace IQSMART.Shared.Migrations
                 column: "VendorCode");
 
             migrationBuilder.CreateIndex(
+                name: "IX_SCNGen_AssyId",
+                table: "SCNGen",
+                column: "AssyId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_SCNGen_StoreId",
+                table: "SCNGen",
+                column: "StoreId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_SCNGen_SubAssyId",
+                table: "SCNGen",
+                column: "SubAssyId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_SCNGen_SubAssyId2",
+                table: "SCNGen",
+                column: "SubAssyId2");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_SCNGen_SubAssyId3",
+                table: "SCNGen",
+                column: "SubAssyId3");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_SCNGenSub_CostId",
+                table: "SCNGenSub",
+                column: "CostId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_SCNGenSub_ItemId",
+                table: "SCNGenSub",
+                column: "ItemId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_SCNGenSub_RefBomId",
+                table: "SCNGenSub",
+                column: "RefBomId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_SCNGenSub_SCNGenId",
+                table: "SCNGenSub",
+                column: "SCNGenId");
+
+            migrationBuilder.CreateIndex(
                 name: "IX_Staff_LeaveApplicationLeaveAppID",
                 table: "Staff",
                 column: "LeaveApplicationLeaveAppID");
@@ -2542,6 +3769,51 @@ namespace IQSMART.Shared.Migrations
                 column: "StaffID");
 
             migrationBuilder.CreateIndex(
+                name: "IX_StockAdd_ItemId",
+                table: "StockAdd",
+                column: "ItemId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_StockAdd_ScreenCode",
+                table: "StockAdd",
+                column: "ScreenCode");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_StockAdd_StoreId",
+                table: "StockAdd",
+                column: "StoreId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_StockIssue_ItemId",
+                table: "StockIssue",
+                column: "ItemId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_StockIssue_ScreenCode",
+                table: "StockIssue",
+                column: "ScreenCode");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_StockIssue_StoreId",
+                table: "StockIssue",
+                column: "StoreId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_StockIssueTrack_AddId",
+                table: "StockIssueTrack",
+                column: "AddId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_StockIssueTrack_IssueId",
+                table: "StockIssueTrack",
+                column: "IssueId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_StoreMap_StoreId",
+                table: "StoreMap",
+                column: "StoreId");
+
+            migrationBuilder.CreateIndex(
                 name: "IX_UserAuthority_UserId",
                 table: "UserAuthority",
                 column: "UserId");
@@ -2560,6 +3832,11 @@ namespace IQSMART.Shared.Migrations
                 name: "IX_Users_StaffId",
                 table: "Users",
                 column: "StaffId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_Vendor_CurrId",
+                table: "Vendor",
+                column: "CurrId");
 
             migrationBuilder.CreateIndex(
                 name: "IX_Vendor_StateCode",
@@ -2612,10 +3889,7 @@ namespace IQSMART.Shared.Migrations
                 name: "ApprovalHistory");
 
             migrationBuilder.DropTable(
-                name: "AssmblyDef");
-
-            migrationBuilder.DropTable(
-                name: "Bank");
+                name: "AssemblyModify");
 
             migrationBuilder.DropTable(
                 name: "CompanyDetails");
@@ -2634,6 +3908,9 @@ namespace IQSMART.Shared.Migrations
 
             migrationBuilder.DropTable(
                 name: "EmployeeLeaveBalance");
+
+            migrationBuilder.DropTable(
+                name: "EnquiryPurchaseSub");
 
             migrationBuilder.DropTable(
                 name: "Expense");
@@ -2657,13 +3934,22 @@ namespace IQSMART.Shared.Migrations
                 name: "ItemSub");
 
             migrationBuilder.DropTable(
-                name: "MfgPoSub");
+                name: "MaterialIssNoteSub");
 
             migrationBuilder.DropTable(
-                name: "MfgQuoteSub");
+                name: "MaterialReqSub");
+
+            migrationBuilder.DropTable(
+                name: "MfgDcSub");
+
+            migrationBuilder.DropTable(
+                name: "PerformaInvSub");
 
             migrationBuilder.DropTable(
                 name: "ProcessFlowChart");
+
+            migrationBuilder.DropTable(
+                name: "SCNGenSub");
 
             migrationBuilder.DropTable(
                 name: "ScreenManagements");
@@ -2681,7 +3967,10 @@ namespace IQSMART.Shared.Migrations
                 name: "StaffFamilyDetail");
 
             migrationBuilder.DropTable(
-                name: "Stores");
+                name: "StockIssueTrack");
+
+            migrationBuilder.DropTable(
+                name: "StoreMap");
 
             migrationBuilder.DropTable(
                 name: "UserAuthority");
@@ -2702,19 +3991,28 @@ namespace IQSMART.Shared.Migrations
                 name: "Leads");
 
             migrationBuilder.DropTable(
+                name: "EnquiryPurchase");
+
+            migrationBuilder.DropTable(
                 name: "Factors");
 
             migrationBuilder.DropTable(
                 name: "Grouping");
 
             migrationBuilder.DropTable(
-                name: "MfgPo");
+                name: "MaterialIssNote");
 
             migrationBuilder.DropTable(
-                name: "EnquirySalesSub");
+                name: "MaterialReq");
 
             migrationBuilder.DropTable(
-                name: "MfgQuote");
+                name: "MfgDc");
+
+            migrationBuilder.DropTable(
+                name: "MfgPoSub");
+
+            migrationBuilder.DropTable(
+                name: "PerformaInv");
 
             migrationBuilder.DropTable(
                 name: "CompMaster");
@@ -2723,10 +4021,16 @@ namespace IQSMART.Shared.Migrations
                 name: "Machine");
 
             migrationBuilder.DropTable(
-                name: "Process");
+                name: "AssmblyDef");
 
             migrationBuilder.DropTable(
-                name: "Screens");
+                name: "SCNGen");
+
+            migrationBuilder.DropTable(
+                name: "StockAdd");
+
+            migrationBuilder.DropTable(
+                name: "StockIssue");
 
             migrationBuilder.DropTable(
                 name: "Users");
@@ -2735,10 +4039,40 @@ namespace IQSMART.Shared.Migrations
                 name: "Vendor");
 
             migrationBuilder.DropTable(
+                name: "MfgPo");
+
+            migrationBuilder.DropTable(
+                name: "MfgQuoteSub");
+
+            migrationBuilder.DropTable(
+                name: "Bank");
+
+            migrationBuilder.DropTable(
+                name: "Process");
+
+            migrationBuilder.DropTable(
+                name: "Screens");
+
+            migrationBuilder.DropTable(
+                name: "Stores");
+
+            migrationBuilder.DropTable(
+                name: "PoType");
+
+            migrationBuilder.DropTable(
+                name: "EnquirySalesSub");
+
+            migrationBuilder.DropTable(
+                name: "MfgQuote");
+
+            migrationBuilder.DropTable(
                 name: "CostCenter");
 
             migrationBuilder.DropTable(
                 name: "EnquirySales");
+
+            migrationBuilder.DropTable(
+                name: "Item");
 
             migrationBuilder.DropTable(
                 name: "CustomerIndirect");
@@ -2747,13 +4081,7 @@ namespace IQSMART.Shared.Migrations
                 name: "TermsAndConditions");
 
             migrationBuilder.DropTable(
-                name: "Item");
-
-            migrationBuilder.DropTable(
                 name: "ProjectTypeMaster");
-
-            migrationBuilder.DropTable(
-                name: "Customer");
 
             migrationBuilder.DropTable(
                 name: "Category");
@@ -2763,6 +4091,9 @@ namespace IQSMART.Shared.Migrations
 
             migrationBuilder.DropTable(
                 name: "UOM");
+
+            migrationBuilder.DropTable(
+                name: "Customer");
 
             migrationBuilder.DropTable(
                 name: "Currency");

@@ -233,12 +233,25 @@ else
                                 <ValidationMessage For="@(() => Vendor.Scope)" />
                             </div>
 
-                            <div class="col-md-8">
+                            <div class="col-md-4">
                                 <div class="form-floating">
                                     <InputTextArea @bind-Value="Vendor.TermsAndCondition" id="TermsAndCondition" class="form-control" placeholder="Terms And Conditions" maxlength="500" />
                                     <label for="TermsAndCondition">Terms And Conditions</label>
                                 </div>
                                 <ValidationMessage For="@(() => Vendor.TermsAndCondition)" />
+                            </div>
+                            <div class="col-md-4">
+                                <div class="form-floating">
+                                    <InputSelect id="currencySelect" class="form-select" @bind-Value="Vendor.CurrId">
+                                        <option value="">Select Currency</option>
+                                        @foreach (var curr in Currencies)
+                                        {
+                                            <option value="@curr.CurrId">@curr.CurrName</option>
+                                        }
+                                    </InputSelect>
+                                    <label for="currencySelect">Currency</label>
+                                </div>
+                                <ValidationMessage For="@(() => Vendor.CurrId)" />
                             </div>
 
                             <div class="col-md-4">
@@ -810,7 +823,7 @@ else
     private List<State> States { get; set; } = new();
     private List<VendorInDirect> Indirects { get; set; } = new();
     private List<VendorContact> Contacts { get; set; } = new();
-
+    private List<Currency> Currencies { get; set; } = new List<Currency>();
     private List<VendorInDirect> _originalIndirects;
     private List<VendorContact> _originalContacts;
 
@@ -829,7 +842,6 @@ else
         ? "Create Vendor/Supplier"
         : "Update Vendor/Supplier";
 
-
     protected override async Task OnInitializedAsync()
     {
         try
@@ -843,6 +855,7 @@ else
             }
 
             await LoadStates();
+            await LoadCurrencies();
             await LoadVendorSupplierData();
 
             isProcessing = false;
@@ -868,6 +881,22 @@ else
         catch (Exception ex)
         {
             await LoggingService.LogDeveloperError(ex, "An error occurred while handling the Vendor LoadState() Method");
+        }
+    }
+
+    private async Task LoadCurrencies()
+    {
+        try
+        {
+            var existing = await _unitOfWork.Currencyis.GetAllAsync();
+            if (existing != null)
+            {
+                Currencies = existing.ToList();
+            }
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "An error occurred while handling the Customer LoadCurrency() Method");
         }
     }
 

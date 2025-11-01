@@ -7,5 +7,7 @@ namespace IQSMART.Shared.Repository.IRepository.IMasterRepository.IGeneralReposi
     {
         Task<Customer?> GetCustomerWithAllRelatedDataAsync(int id);
         Task<IEnumerable<CustomerVM>> SearchCustomersAsync(string searchText);
+
+        Task<List<Customer>> InstantSearchCustomersAsync(CustomerVM search);
     }
 }

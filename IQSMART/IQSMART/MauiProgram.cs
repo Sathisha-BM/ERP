@@ -255,7 +255,9 @@ namespace IQSMART
             // Services
             // =========================
 
+            builder.Services.AddScoped<IVendorService, VendorService>();
             builder.Services.AddScoped<ICustomerService, CustomerService>();
+
             builder.Services.AddScoped<IItemService, ItemService>();
             builder.Services.AddScoped<ICostCenterService, CostCenterService>();
 
