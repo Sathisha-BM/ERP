@@ -641,6 +641,8 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Materi
                     entity.CreatedDate = now;
                     entity.MaterialReqSubs = mreqVM.MaterialReqSubVMs.Select(s => _mapper.Map<MaterialReqSub>(s)).ToList();
 
+                    await SetPRAuthorizationStatusAsync(entity, currentUser);
+
                     await _unitOfWork.MaterialReqs.CreateAsync(entity);
                     await _unitOfWork.SaveAsync();
 
@@ -660,6 +662,8 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Materi
                     _mapper.Map(mreqVM, entity);
                     entity.ModifiedBy = currentUser;
                     entity.ModifiedDate = now;
+
+                    await SetPRAuthorizationStatusAsync(entity, currentUser);
 
                     await HandleChildUpdatesAsync(entity, mreqVM.MaterialReqSubVMs, changes);
 
@@ -730,9 +734,38 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Materi
             }
         }
 
+        private async Task SetPRAuthorizationStatusAsync(MaterialReq entity, string currentUser)
+        {
+            var prAuthorityExists = await _unitOfWork.UserAuthorities
+                .AnyAsync(x => x.IsPR == true);
+
+            if (!prAuthorityExists)
+            {
+                entity.IsAuthorized = true;
+                entity.LastApproved = currentUser;
+                entity.ApprovedDate = DateTime.Now;
+            }
+            else
+            {
+                entity.IsAuthorized = false;
+                entity.LastApproved = null;
+                entity.ApprovedDate = null;
+
+                entity.IsLevel1 = false;
+                entity.IsLevel2 = false;
+                entity.IsLevel3 = false;
+
+                entity.Level1Sign = null;
+                entity.Level2Sign = null;
+                entity.Level3Sign = null;
+            }
+
+            entity.IsRejected = false;
+            entity.RejectReason = string.Empty;
+        }
+
         private async Task RevertIndentBalanceGroupedAsync(MaterialReq mreq)
         {
-            // Group the subs by RefPoId and RefPoSubId
             var groupedSubs = mreq.MaterialReqSubs
                 .Where(s => s.RefPoSubId > 0)
                 .GroupBy(s => new { s.RefPoId, s.RefPoSubId, s.MainAssyId, s.MfgPoIndentQty })
@@ -742,7 +775,6 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Materi
                     g.Key.RefPoSubId,
                     g.Key.MainAssyId,
                     g.Key.MfgPoIndentQty
-                    
                 })
                 .ToList();
 

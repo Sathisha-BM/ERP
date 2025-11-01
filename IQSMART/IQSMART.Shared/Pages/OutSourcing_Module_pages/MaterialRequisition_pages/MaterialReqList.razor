@@ -13,7 +13,6 @@
 @inject NavigationManager _navigation
 @inject IMaterialReqService _mreqService
 
-
 <BsModal OnModalConfirmation="ConfirmDelete_Click"
          ButtonBootstrapStyle="btn-danger"
          ButtonText="Delete"
@@ -35,6 +34,7 @@ else
 {
     <div class="container-fluid px-2 px-md-5 mt-4">
         <div class="card shadow-sm border-1">
+
             <PageHeader TitleText="Material Requisition List"
                         TitleIcon="bi bi-list-check"
                         Breadcrumbs="@MaterialReqBreadcrumbs" />
@@ -110,7 +110,6 @@ else
                                     <div>
                                         @switch (col.Field)
                                         {
-                                            // 🔹 Core Info
                                             case "MreqId":
                                                 <PropertyColumn Title="Material Request ID" Property="@(c => c.MreqId)" Sortable="true" />
                                                 break;
@@ -131,7 +130,6 @@ else
                                                 <PropertyColumn Title="System Date" Property="@(c => c.MreqDateNow)" Format="dd/MM/yyyy" />
                                                 break;
 
-                                            // 🔹 Request Type
                                             case "IsPurchOrSubCon":
                                                 <TemplateColumn Title="Request Type" Context="c">
                                                     @if (c.IsPurchOrSubCon)
@@ -158,7 +156,6 @@ else
                                                 </TemplateColumn>
                                                 break;
 
-                                            // 🔹 Customer Info
                                             case "CustId":
                                                 <PropertyColumn Title="Customer ID" Property="@(c => c.CustId)" />
                                                 break;
@@ -167,7 +164,6 @@ else
                                                 <PropertyColumn Title="Customer Name" Property="@(c => c.CustomerName)" />
                                                 break;
 
-                                            // 🔹 Department & Store
                                             case "Department":
                                                 <PropertyColumn Title="Department" Property="@(c => c.Department)" />
                                                 break;
@@ -177,12 +173,10 @@ else
                                                 break;
 
 
-                                            // 🔹 Item Info
                                             case "NoOfItems":
                                                 <PropertyColumn Title="No. of Items" Property="@(c => c.NoOfItems)" />
                                                 break;
 
-                                            // 🔹 Approval Levels
                                             case "IsLevel1":
                                                 <TemplateColumn Title="L1 Approved" Context="c">
                                                     @if (c.IsLevel1)
@@ -234,28 +228,11 @@ else
                                                 <PropertyColumn Title="L3 Approved By" Property="@(c => c.Level3Sign)" />
                                                 break;
 
-                                            case "IsLevel4":
-                                                <TemplateColumn Title="L4 Approved" Context="c">
-                                                    @if (c.IsLevel4)
-                                                    {
-                                                        <span class="badge bg-success">Yes</span>
-                                                    }
-                                                    else
-                                                    {
-                                                        <span class="badge bg-danger">No</span>
-                                                    }
-                                                </TemplateColumn>
-                                                break;
-
-                                            case "Level4Sign":
-                                                <PropertyColumn Title="L4 Approved By" Property="@(c => c.Level4Sign)" />
-                                                break;
 
                                             case "KindAttn":
                                                 <PropertyColumn Title="Kind Attention" Property="@(c => c.KindAttn)" />
                                                 break;
 
-                                            // 🔹 Approval Details
                                             case "LastApproved":
                                                 <PropertyColumn Title="Last Approved By" Property="@(c => c.LastApproved)" />
                                                 break;
@@ -264,7 +241,6 @@ else
                                                 <PropertyColumn Title="Approved Date" Property="@(c => c.ApprovedDate)" Format="dd/MM/yyyy" />
                                                 break;
 
-                                            // 🔹 Remarks & Status
                                             case "MainRemark":
                                                 <PropertyColumn Title="Remarks" Property="@(c => c.MainRemark)" />
                                                 break;
@@ -294,8 +270,24 @@ else
                                                     }
                                                 </TemplateColumn>
                                                 break;
+                                          
+                                            case "IsAuthorized":
+                                                <TemplateColumn Title="Approval Status" Context="c">
+                                                    @if (c.IsAuthorized)
+                                                    {
+                                                        <span class="badge bg-success">Approved</span>
+                                                    }
+                                                    else if(c.IsRejected)
+                                                    {
+                                                        <span class="badge bg-danger">Rejected</span>
+                                                    }
+                                                    else if(!c.IsRejected && !c.IsAuthorized)
+                                                    {
+                                                        <span class="badge bg-warning">Pending</span>
+                                                    }
+                                                </TemplateColumn>
+                                                 break;
 
-                                            // 🔹 Audit Info
                                             case "CreatedBy":
                                                 <PropertyColumn Title="Created By" Property="@(c => c.CreatedBy)" />
                                                 break;
@@ -317,7 +309,6 @@ else
                             }
                             else
                             {
-                                <!-- Default Minimal Material Request Grid -->
                                 <PropertyColumn Title="Material Request No." Property="@(c => c.MReqNo)" Sortable="true" />
                                 <PropertyColumn Title="Request Date" Property="@(c => c.MreqDate)" Format="dd/MM/yyyy" />
                                 <PropertyColumn Title="Customer" Property="@(c => c.CustomerName)" />
@@ -340,13 +331,27 @@ else
                                     }
                                 </TemplateColumn>
 
+                                <TemplateColumn Title="Approval Status" Context="c">
+                                    @if (c.IsAuthorized)
+                                    {
+                                        <span class="badge bg-success">Approved</span>
+                                    }
+                                    else if(c.IsRejected)
+                                    {
+                                        <span class="badge bg-danger">Rejected</span>
+                                    }
+                                    else if(!c.IsRejected && !c.IsAuthorized)
+                                    {
+                                        <span class="badge bg-warning">Pending</span>
+                                    }
+                                </TemplateColumn>
+
                                 <PropertyColumn Title="Remarks" Property="@(c => c.MainRemark)" />
                                 <PropertyColumn Title="Created By" Property="@(c => c.CreatedBy)" />
                                 <PropertyColumn Title="Created Date" Property="@(c => c.CreatedDate)" Format="dd/MM/yyyy" />
                             }
 
 
-                            <!-- Actions -->
                             <TemplateColumn Title="Actions" Context="c">
                                 <div class="d-flex gap-2">
                                     @if (CanEdit)
@@ -441,8 +446,6 @@ else
                 return;
             }
 
-            // 'IsHidden' must be provided by the component or base class.
-            // If not present, change this call to InitializeColumns(false) or as appropriate.
             await InitializeColumns(IsHidden);
 
             DecimalPlaces = await _mreqService.GetDecimalPlacesAsync();
@@ -496,29 +499,25 @@ else
         {
             Columns = new List<GridColumn>
             {
-                // 🔹 Keys & Core Info
                 new() { Title = "Material Request ID", Field = "MreqId", IsVisible = false },
                 new() { Title = "Material Request No.", Field = "MreqNo", IsVisible = false },
                 new() { Title = "Suffix", Field = "Suffix", IsVisible = false },
                 new() { Title = "Request Date", Field = "MreqDate", IsVisible = false },
                 new() { Title = "System Date", Field = "MreqDateNow", IsVisible = false },
 
-                // 🔹 Request Type
                 new() { Title = "Request Type", Field = "IsPurchOrSubCon", IsVisible = false },
                 new() { Title = "General Request", Field = "IsGeneral", IsVisible = false },
 
-                // 🔹 Customer Info
                 new() { Title = "Customer ID", Field = "CustId", IsVisible = false },
                 new() { Title = "Customer Name", Field = "CustomerName", IsVisible = false },
 
-                // 🔹 Department & Store
                 new() { Title = "Department", Field = "Department", IsVisible = false },
                 new() { Title = "Store Name", Field = "StoreName", IsVisible = false },
 
-                // 🔹 Item Info
                 new() { Title = "No. of Items", Field = "NoOfItems", IsVisible = false },
 
-                // 🔹 Approval Status
+                new() { Title = "Approval Status", Field = "IsAuthorized", IsVisible = false },
+
                 new() { Title = "Level 1 Approved", Field = "IsLevel1", IsVisible = false },
                 new() { Title = "Level 2 Approved", Field = "IsLevel2", IsVisible = false },
                 new() { Title = "Level 3 Approved", Field = "IsLevel3", IsVisible = false },
@@ -529,24 +528,20 @@ else
                 new() { Title = "Level 3 Approved By", Field = "Level3Sign", IsVisible = false },
                 new() { Title = "Level 4 Approved By", Field = "Level4Sign", IsVisible = false },
 
-                // 🔹 Approval Details
                 new() { Title = "Last Approved By", Field = "LastApproved", IsVisible = false },
                 new() { Title = "Approved Date", Field = "ApprovedDate", IsVisible = false },
 
-                // 🔹 Additional Info
                 new() { Title = "Kind Attention", Field = "KindAttn", IsVisible = false },
                 new() { Title = "Main Remark", Field = "MainRemark", IsVisible = false },
                 new() { Title = "Purchase Tally", Field = "PRTally", IsVisible = false },
                 new() { Title = "Cancelled", Field = "MreqCancel", IsVisible = false },
 
-                // 🔹 Audit Info
                 new() { Title = "Created By", Field = "CreatedBy", IsVisible = false },
                 new() { Title = "Created Date", Field = "CreatedDate", IsVisible = false },
                 new() { Title = "Modified By", Field = "ModifiedBy", IsVisible = false },
                 new() { Title = "Modified Date", Field = "ModifiedDate", IsVisible = false },
             };
 
-            // If hidden = false, show extra system-level columns (for Admin view)
             if (!hidden)
             {
                 // Columns.AddRange(new[]
@@ -609,7 +604,6 @@ else
     {
         try
         {
-
             var (canDelete, message) = await _mreqService.CanDeleteMaterialReqAsync(mreqId);
 
             if (!canDelete)

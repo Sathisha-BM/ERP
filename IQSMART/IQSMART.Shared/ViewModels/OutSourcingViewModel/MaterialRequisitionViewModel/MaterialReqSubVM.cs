@@ -1,4 +1,5 @@
 ﻿using IQSMART.Shared.Data.SalesAndLabour.SalesPo;
+using Microsoft.EntityFrameworkCore;
 using System;
 using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
@@ -30,20 +31,23 @@ namespace IQSMART.Shared.ViewModels.OutSourcingViewModel.MaterialRequisitionView
         public string? UOM { get; set; }
         public string? CategoryName { get; set; }
 
+        [Precision (18,3)]
         [Required(ErrorMessage = "Required quantity is mandatory.")]
         [Range(0.001, double.MaxValue, ErrorMessage = "Required quantity must be greater than zero.")]
         [Display(Name = "Required Qty")]
         public decimal? QtyReq { get; set; }
 
+        [Precision(18, 3)]
         [Display(Name = "Purchase Qty")]
         [Range(0, double.MaxValue, ErrorMessage = "Purchase quantity cannot be negative.")]
         public decimal? PurchQty { get; set; }
 
+        [Precision(18, 3)]
         [Display(Name = "Balance Qty")]
         [Range(0, double.MaxValue, ErrorMessage = "Balance quantity cannot be negative.")]
         public decimal? BalQty { get; set; }
 
-
+        [Precision(18, 3)]
         [Display(Name = "Stock Qty")]
         public decimal? StockQty { get; set; }
 

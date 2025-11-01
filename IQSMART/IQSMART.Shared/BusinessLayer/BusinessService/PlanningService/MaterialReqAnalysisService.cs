@@ -79,13 +79,15 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.PlanningService
                     .Where(p =>
                         p.CustId == custId &&
                         p.PoTally == false &&
-                        p.MfgPoSubs.Any(ps => ps.IndentBalQty > 0))
+                        p.PoCancl == false &&
+                        p.MfgPoSubs.Any(ps => ps.IndentBalQty > 0 && !ps.ItemCancel))
                     .Select(p => new MfgPo
                     {
                         PoId = p.PoId,
                         PONo = p.PONo +""+ p.Suffix,
                     })
                     .ToListAsync();
+
             }
             catch (Exception ex)
             {
@@ -102,7 +104,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.PlanningService
             {
                 // Step 1: Get PO items
                 var poItems = await _unitOfWork.MfgPoSubs.GetQueryable()
-                                .Where(sub => poIds.Contains(sub.PoId)  && sub.IndentBalQty > 0)
+                                .Where(sub => poIds.Contains(sub.PoId)  && sub.IndentBalQty > 0 && !sub.ItemCancel)
                                 .Select(sub => new MRAPoItems
                                 {
                                     IsSelected = false,
@@ -245,7 +247,6 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.PlanningService
 
             try
             {
-                // Step 1: Create the main MaterialReq
                 var materialReq = new MaterialReq
                 {
                     MReqNo = mreqNo,
@@ -260,7 +261,6 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.PlanningService
                     MaterialReqSubs = new List<MaterialReqSub>()
                 };
 
-                // Step 2: Collect all valid item IDs for price lookup
                 var itemIds = mraPOSubItems
                     .Select(i => i.RMItemId ?? i.AssyCompItemId)
                     .Distinct()
@@ -268,7 +268,6 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.PlanningService
 
                 var unitPrices = await _materialReqService.GetBulkLastUnitPricesAsync(itemIds, selectedCustomer.CustId);
 
-                // Step 3: Build subitems for MaterialReq
                 foreach (var subItem in mraPOSubItems)
                 {
                     int itemId;
@@ -292,11 +291,12 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.PlanningService
                             : subItem.AssyCompDiffQty.GetValueOrDefault();
                     }
 
-                    // Step 3a: Get Unit Price
                     var unitPrice = unitPrices.TryGetValue(itemId, out var price) ? price : 0;
 
-                    // Step 3b: Map to its parent PO line (for IndentQty tracking)
                     var parentPo = poItems.FirstOrDefault(p => p.RefPoSubId == subItem.RefPoSubId);
+
+                    if (purchQty <= 0)
+                        continue;
 
                     materialReq.MaterialReqSubs.Add(new MaterialReqSub
                     {
@@ -310,19 +310,17 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.PlanningService
                         DueDate = DateTime.Now.AddDays(5),
                         RefPoSubId = subItem.RefPoSubId,
                         RefPoId = subItem.RefPoId,
-                        MainAssyId = parentPo.ItemId, // Safe navigation
+                        MainAssyId = parentPo.ItemId,
                         MfgPoIndentQty = parentPo?.RequiredQty ?? 0
                     });
+
                 }
 
-                // Step 4: Update total item count
                 materialReq.NoOfItems = materialReq.MaterialReqSubs.Count;
 
-                // Step 5: Save MaterialReq
                 await _unitOfWork.MaterialReqs.CreateAsync(materialReq);
                 await _unitOfWork.SaveAsync();
 
-                // Step 6: Update Indent Balance Qty for PO
                 await UpdatePoIndentBalanceQtyAsync(poItems);
 
                 await transaction.CommitAsync();

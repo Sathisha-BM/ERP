@@ -86,6 +86,7 @@ else
                 Breadcrumbs="@MaterialReqFormBreadcrumbs" />
 
             <div class="card-body bg-light">
+
                 <EditForm Model="MaterialReqVMs" OnValidSubmit="UpsertMaterialRequisition">
                     <ObjectGraphDataAnnotationsValidator  />
                     <ValidationSummary />
@@ -311,8 +312,8 @@ else
                                                     <option value="@store.StoreId">@store.StoreName</option>
                                                 }
                                             </select>
-
                                             <ValidationMessage For="@(() => MaterialReqVMs.StoreId)" />
+
                                         </div>
                                     </div>
 
@@ -326,6 +327,7 @@ else
                                                         rows="1"
                                                         @bind="MaterialReqVMs.MainRemark"></textarea>
                                             <ValidationMessage For="@(() => MaterialReqVMs.MainRemark)" />
+
                                         </div>
                                     </div>
 
@@ -363,6 +365,7 @@ else
                                         </div>
                                     </div>
                                 </div>
+
 
                                 <div class="card-body p-2">
                                     <div class="table-responsive" style="overflow-x:auto;">
@@ -595,8 +598,8 @@ else
                                                         <td>@MaterialReqVMs.MaterialReqSubVMs.Sum(x => x.PurchQty)</td>
                                                         <td>@MaterialReqVMs.MaterialReqSubVMs.Sum(x => x.BalQty)</td>
                                                         <td colspan="3"> </td>
-                                                        <td><span>Avg:</span> @MaterialReqVMs.MaterialReqSubVMs.Average(x => x.UnitPrice)</td>
-                                                        <td>@MaterialReqVMs.MaterialReqSubVMs.Sum(x => x.TotalGross)</td>
+                                                        <td><span>Avg:</span> @FormatDecimal(MaterialReqVMs.MaterialReqSubVMs.Average(x => x.UnitPrice))</td>
+                                                        <td>@FormatDecimal(MaterialReqVMs.MaterialReqSubVMs.Sum(x => x.TotalGross))</td>
                                                         <td colspan="5"> </td>
                                                     </tr>
                                                 </tfoot>
@@ -636,11 +639,28 @@ else
                                     <i class="bi bi-arrow-bar-left me-1"></i> Back To List
                                 </a>
                             </div>
-                        </div>
 
+                            @if (MaterialReqVMs.MreqId > 0 && !MaterialReqVMs.IsAuthorized && !MaterialReqVMs.IsRejected)
+                            {
+                                <div class="col-6 col-md-3 mt-3">
+                                    <span class="badge bg-warning text-dark fs-6 px-3 py-2 rounded-3">
+                                        Pending Authorization
+                                    </span>
+                                </div>
+                            }
+                            else if(MaterialReqVMs.MreqId > 0 && MaterialReqVMs.IsRejected)
+                            {
+                                <div class="col-6 col-md-3 mt-3">
+                                    <span class="badge bg-danger text-dark fs-6 px-3 py-2 rounded-3">
+                                        PR Rejected
+                                    </span>
+                                </div>
+                            }
+                        </div>
                     </div>
                    
                 </EditForm>
+
             </div>
         </div>
     </div>

@@ -49,19 +49,19 @@ else
                                     </label>
                                     <div class="col-12 col-sm-9">
                                         <MudAutocomplete T="CustomerVM"
-                                                         Value="SelectedCustomer"
-                                                         ValueChanged="@(async c => await OnCustomerChanged(c))"
-                                                         ToStringFunc="@(c => c?.CustName ?? string.Empty)"
-                                                         SearchFunc="SearchCustomers"
-                                                         Dense="true"
-                                                         Variant="Variant.Outlined"
-                                                         Placeholder="Search Customer"
-                                                         Title="Search at least 3 letters in Customer"
-                                                         Class="w-100 autocomplete-sm"
-                                                         MaxItems="50"
-                                                         Clearable="true"
-                                                         ResetValueOnEmptyText="true"
-                                                         Required="true" />
+                                            Value="SelectedCustomer"
+                                            ValueChanged="@(async c => await OnCustomerChanged(c))"
+                                            ToStringFunc="@(c => c?.CustName ?? string.Empty)"
+                                            SearchFunc="SearchCustomers"
+                                            Dense="true"
+                                            Variant="Variant.Outlined"
+                                            Placeholder="Search Customer"
+                                            Title="Search at least 3 letters in Customer"
+                                            Class="w-100 autocomplete-sm"
+                                            MaxItems="50"
+                                            Clearable="true"
+                                            ResetValueOnEmptyText="true"
+                                            Required="true" />
                                     </div>
                                 </div>
 
@@ -544,7 +544,6 @@ else
         }
     }
 
-    // Helper: Add single item (Purchase + Assembly / Component)
     private void AddSingleItem(MRAPoItems item, List<MRAPoSubItemsVM> subItems)
     {
         subItems.Add(new MRAPoSubItemsVM
@@ -563,120 +562,153 @@ else
         });
     }
 
-    // Helper: Add Manufacturing + Assembly BOM items
-    private async Task AddAssemblyBOMItems(MRAPoItems item, List<MRAPoSubItemsVM> subItems)
+    private async Task AddAssemblyBOMItems(MRAPoItems parentItem, List<MRAPoSubItemsVM> subItems)
     {
-        var bomItems = await _mraService.GetBOMHierarchyAsync(item.ItemId);
+        var bomItems = await _mraService.GetBOMHierarchyAsync(parentItem.ItemId);
 
         if (bomItems == null || !bomItems.Any())
         {
-            await _js.ToastrWarning($"No BOM found for item '{item.ItemCode}'. Skipping...");
+            await _js.ToastrWarning($"No BOM found for item '{parentItem.ItemCode}'.");
             return;
         }
 
-        var bomIds = bomItems.Select(b => b.ItemID).Distinct().ToList();
-        var stockBalances = await _mraService.GetStockForItemsAsync(bomIds, null);
+        var compIds = bomItems.Select(b => b.ItemID).Distinct().ToList();
+        var compStockDB = await _mraService.GetStockForItemsAsync(compIds, null);
+
+        var runningCompStock = new Dictionary<int, decimal>(compStockDB);
+        var runningRMStock = new Dictionary<int, decimal>();
+
+        var allRMIds = new HashSet<int>();
 
         foreach (var b in bomItems)
         {
-            stockBalances.TryGetValue(b.ItemID, out var stockQty);
-            var reqQty = b.UtilQty * item.RequiredQty;
-            var diffQty = reqQty - stockQty;
+            var rmList = await _mraService.GetRawMaterialsForComponentAsync(b.ItemID);
+            if (rmList != null)
+                foreach (var r in rmList.Where(x => x.RMId.HasValue))
+                    allRMIds.Add(r.RMId.Value);
+        }
 
-            var rawMaterials = await _mraService.GetRawMaterialsForComponentAsync(b.ItemID);
+        if (allRMIds.Count > 0)
+        {
+            var rmStockDB = await _mraService.GetStockForItemsAsync(allRMIds.ToList(), null);
+            runningRMStock = new Dictionary<int, decimal>(rmStockDB);
+        }
 
-            if (rawMaterials != null && rawMaterials.Any())
+        foreach (var comp in bomItems)
+        {
+            var compReqQty = comp.UtilQty * parentItem.RequiredQty;
+            runningCompStock.TryGetValue(comp.ItemID, out var compCurStock);
+
+            var compDiff = Math.Max(0, compReqQty.GetValueOrDefault() - compCurStock);
+            runningCompStock[comp.ItemID] = Math.Max(0, compCurStock - compReqQty.GetValueOrDefault());
+
+            var rmList = await _mraService.GetRawMaterialsForComponentAsync(comp.ItemID);
+
+            if (rmList != null && rmList.Any())
             {
-                await AddRawMaterialsForBOM(item, b, reqQty ?? 0, rawMaterials, subItems, stockBalances);
+                await AddRawMaterialsForBOM(
+                    parentItem, comp, compReqQty.GetValueOrDefault(), rmList, subItems,
+                    runningCompStock, runningRMStock
+                );
             }
             else
             {
                 subItems.Add(new MRAPoSubItemsVM
                 {
-                    RefPoSubId = item.RefPoSubId,
-                    RefPoId= item.RefPoId,
-                    RefPoNo = item.RefPoNo,
-                    RefPoDate = item.RefPoDate,
-                    AssyCompItemId = b.ItemID,
-                    AssyCompCode = b.ItemCode,
-                    AssyCompUtilityQty = b.UtilQty,
-                    AssyCompReqQty = reqQty,
-                    AssyCompStokQty = stockQty,
-                    AssyCompDiffQty = diffQty,
-                    Type = item.Type
+                    RefPoSubId = parentItem.RefPoSubId,
+                    RefPoId = parentItem.RefPoId,
+                    RefPoNo = parentItem.RefPoNo,
+                    RefPoDate = parentItem.RefPoDate,
+
+                    AssyCompItemId = comp.ItemID,
+                    AssyCompCode = comp.ItemCode,
+                    AssyCompUtilityQty = comp.UtilQty,
+                    AssyCompReqQty = compReqQty,
+                    AssyCompStokQty = compCurStock,
+                    AssyCompDiffQty = compDiff,
+
+                    Type = parentItem.Type
                 });
             }
         }
     }
 
-    // Helper: Add Raw Materials for BOM
-    private async Task AddRawMaterialsForBOM(MRAPoItems parentItem, BOMItem bomItem, decimal reqQty, List<CompMasterVM> rawMaterials, List<MRAPoSubItemsVM> subItems, Dictionary<int, decimal> stockBalances)
+    private async Task AddRawMaterialsForBOM(
+        MRAPoItems parentItem,
+        BOMItem bomItem,
+        decimal compReqQty,
+        List<CompMasterVM> rmList,
+        List<MRAPoSubItemsVM> subItems,
+        Dictionary<int, decimal> runningCompStock,
+        Dictionary<int, decimal> runningRMStock)
     {
-        var rmIds = rawMaterials.Where(r => r.RMId.HasValue).Select(r => r.RMId.Value).ToList();
-        var rmStockBalances = await _mraService.GetStockForItemsAsync(rmIds, null);
+        runningCompStock.TryGetValue(bomItem.ItemID, out var compCurStock);
+        var compDiff = Math.Max(0, compReqQty - compCurStock);
 
-        foreach (var rm in rawMaterials)
+        foreach (var rm in rmList)
         {
-            rmStockBalances.TryGetValue(rm.RMId.Value, out var rmStockQty);
-            var rmReqQty = rm.Weight * reqQty;
-            var rmDiffQty = rmReqQty - rmStockQty;
+            if (!rm.RMId.HasValue) continue;
+
+            runningRMStock.TryGetValue(rm.RMId.Value, out var rmCurStock);
+
+            var rmReqQty = rm.Weight * compReqQty;
+            var rmDiff = Math.Max(0, rmReqQty - rmCurStock);
+
+            runningRMStock[rm.RMId.Value] = Math.Max(0, rmCurStock - rmReqQty);
 
             subItems.Add(new MRAPoSubItemsVM
             {
                 RefPoSubId = parentItem.RefPoSubId,
-                RefPoId= parentItem.RefPoId,
+                RefPoId = parentItem.RefPoId,
                 RefPoNo = parentItem.RefPoNo,
                 RefPoDate = parentItem.RefPoDate,
-                // Parent BOM Component
 
                 AssyCompItemId = bomItem.ItemID,
                 AssyCompCode = bomItem.ItemCode,
                 AssyCompUtilityQty = bomItem.UtilQty,
-                AssyCompReqQty = reqQty,
-                AssyCompStokQty = stockBalances.GetValueOrDefault(bomItem.ItemID),
-                AssyCompDiffQty = reqQty - stockBalances.GetValueOrDefault(bomItem.ItemID),
+                AssyCompReqQty = compReqQty,
+                AssyCompStokQty = compCurStock,
+                AssyCompDiffQty = compDiff,
 
-                // Raw Material (Child)
                 RMItemId = rm.RMId,
                 RMItemCode = rm.RMCode,
                 RMUtilityQty = rm.Weight,
                 RMReqQty = rmReqQty,
-                RMStockQty = rmStockQty,
-                RMDiffQty = rmDiffQty,
+                RMStockQty = rmCurStock,
+                RMDiffQty = rmDiff,
 
                 Type = parentItem.Type
             });
         }
     }
 
-    // Helper: Add Manufacturing + Component with Raw Materials
     private async Task AddComponentWithRawMaterials(MRAPoItems item, List<MRAPoSubItemsVM> subItems)
     {
-        var rawMaterials = await _mraService.GetRawMaterialsForComponentAsync(item.ItemId);
-
-        if (rawMaterials == null || !rawMaterials.Any())
+        var rmList = await _mraService.GetRawMaterialsForComponentAsync(item.ItemId);
+        if (rmList == null || !rmList.Any())
         {
             AddSingleItem(item, subItems);
             return;
         }
 
-        var rmIds = rawMaterials.Where(r => r.RMId.HasValue).Select(r => r.RMId.Value).ToList();
-        var stockBalances = await _mraService.GetStockForItemsAsync(rmIds, null);
+        var rmIds = rmList.Where(r => r.RMId.HasValue).Select(r => r.RMId.Value).ToList();
+        var rmStockDB = await _mraService.GetStockForItemsAsync(rmIds, null);
+        var runningRM = new Dictionary<int, decimal>(rmStockDB);
 
-        foreach (var rm in rawMaterials)
+        foreach (var rm in rmList)
         {
-            stockBalances.TryGetValue(rm.RMId.Value, out var stockQty);
-            var reqQty = rm.Weight * item.RequiredQty;
-            var diffQty = reqQty - stockQty;
+            runningRM.TryGetValue(rm.RMId.Value, out var rmCur);
+            var rmReq = rm.Weight * item.RequiredQty;
+            var rmDiff = Math.Max(0, rmReq.GetValueOrDefault() - rmCur);
+            runningRM[rm.RMId.Value] = Math.Max(0, rmCur - rmReq.GetValueOrDefault());
 
             subItems.Add(new MRAPoSubItemsVM
             {
                 RefPoSubId = item.RefPoSubId,
-                RefPoId= item.RefPoId,
+                RefPoId = item.RefPoId,
                 RefPoNo = item.RefPoNo,
                 RefPoDate = item.RefPoDate,
 
-                // Component (Parent)
                 AssyCompItemId = item.ItemId,
                 AssyCompCode = item.ItemCode,
                 AssyCompUtilityQty = 1,
@@ -684,13 +716,12 @@ else
                 AssyCompStokQty = 0,
                 AssyCompDiffQty = item.RequiredQty,
 
-                // Raw Material (Child)
                 RMItemId = rm.RMId,
                 RMItemCode = rm.RMCode,
                 RMUtilityQty = rm.Weight,
-                RMReqQty = reqQty,
-                RMStockQty = stockQty,
-                RMDiffQty = diffQty,
+                RMReqQty = rmReq,
+                RMStockQty = rmCur,
+                RMDiffQty = rmDiff,
 
                 Type = item.Type
             });
@@ -735,7 +766,6 @@ else
             sampleData: mrapoSubItems
         );
 
-        // Convert to Base64 and trigger download via JS
         var base64 = Convert.ToBase64String(fileBytes);
         await _js.InvokeVoidAsync("downloadExcelFile", base64, "PRData.xlsx");
     }

@@ -633,6 +633,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.SalesService
                 changes.AppendLine($"CostCenter Updated - ProjectNo {cost.ProjectNo}: AssToMfgPo set to '{assign}'");
             }
         }
+
         private async Task AdjustQuoteBalanceAsync(int? refQuoteSubId, decimal oldQty, decimal newQty, string context)
         {
             try
@@ -642,11 +643,9 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.SalesService
                 var quoteSub = await _unitOfWork.MfgQuoteSubs.GetAsync(refQuoteSubId.Value);
                 if (quoteSub == null) return;
 
-                // Rollback old qty first
                 if (oldQty > 0)
                     quoteSub.BalQty += oldQty;
 
-                // Apply new qty
                 if (newQty > quoteSub.BalQty)
                     throw new InvalidOperationException($"{context}: Qty cannot exceed Quote BalQty.");
 
@@ -656,7 +655,6 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.SalesService
                 await _unitOfWork.MfgQuoteSubs.UpdateAsync(quoteSub);
                 await _unitOfWork.SaveAsync();
 
-                // ✅ Now check total BalQty for the parent Quotation
                 var totalBalQty = await _unitOfWork.MfgQuoteSubs
                     .GetQueryable()
                     .Where(e => e.QuoteId == quoteSub.QuoteId && !quoteSub.ItemCancel)

@@ -27,103 +27,103 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.PlanningService
         }
 
         #region Get Pending
+
         public async Task<List<ApprovalVM>> GetPendingApprovalsAsync(string type, string level, string userName)
         {
-            if (string.IsNullOrWhiteSpace(type))
-                return new List<ApprovalVM>();
-
-            int currentLevel = 0;
-            if (!string.IsNullOrEmpty(level) && level.StartsWith("Level") && int.TryParse(level.Replace("Level", ""), out int parsedLevel))
+            try
             {
-                currentLevel = parsedLevel;
+                if (string.IsNullOrWhiteSpace(type))
+                    return new List<ApprovalVM>();
+
+                int currentLevel = 0;
+                if (!string.IsNullOrEmpty(level) && level.StartsWith("Level") &&
+                    int.TryParse(level.Replace("Level", ""), out int parsedLevel))
+                {
+                    currentLevel = parsedLevel;
+                }
+
+                return type.ToLower() switch
+                {
+                    "leave" => await GetPendingLeaveApprovalsAsync(currentLevel),
+                    "purchase requisition" => await GetPendingPRApprovalsAsync(currentLevel),
+
+                    _ => new List<ApprovalVM>()
+                };
             }
-
-            return type.ToLower() switch
+            catch (Exception ex)
             {
-                "leave" => await GetPendingLeaveApprovalsAsync(currentLevel),
-                //"indent" => await GetPendingIndentApprovalsAsync(currentLevel),
-                //"po" => await GetPendingPOApprovalsAsync(currentLevel),
-                _ => new List<ApprovalVM>()
-            };
+                await _loggingService.LogDeveloperError(ex, "Error while GetPendingApprovalsAsync()");
+                return new List<ApprovalVM>();
+            }
         }
-
         private async Task<List<ApprovalVM>> GetPendingLeaveApprovalsAsync(int level)
         {
-            var query = _unitOfWork.LeaveApplications.GetQueryable().Where(l => l.LeaveStatus == "Pending");
-            query = level switch
+            try
             {
-                1 => query.Where(l => !l.Level1),
-                2 => query.Where(l => l.Level1 && !l.Level2),
-                3 => query.Where(l => l.Level1 && l.Level2 && !l.Level3),
-                _ => query
-            };
-            var list = await query.AsNoTracking().ToListAsync();
-            return list.Select(l => new ApprovalVM
+                var query = _unitOfWork.LeaveApplications
+                    .GetQueryable()
+                    .Where(l => l.LeaveStatus == "Pending");
+
+                query = level switch
+                {
+                    1 => query.Where(l => !l.Level1),
+                    2 => query.Where(l => l.Level1 && !l.Level2),
+                    3 => query.Where(l => l.Level1 && l.Level2 && !l.Level3),
+                    _ => query
+                };
+
+                var list = await query.AsNoTracking().ToListAsync();
+
+                return list.Select(l => new ApprovalVM
+                {
+                    ID = l.LeaveAppID,
+                    DocNo = l.LeaveApplicationNo,
+                    Name = l.Staff?.StaffName,
+                    Department = l.Department,
+                    Reason = l.Reason,
+                    RequestedBy = l.CreatedBy,
+                    FromDate = l.FromDate,
+                    ToDate = l.ToDate,
+                    status = l.LeaveStatus
+                }).ToList();
+            }
+            catch (Exception ex)
             {
-                ID = l.LeaveAppID,
-                DocNo = l.LeaveApplicationNo,
-                Name = l.Staff?.StaffName,
-                Department = l.Department,
-                Reason = l.Reason,
-                RequestedBy = l.CreatedBy,
-                Type = "Leave",
-                FromDate = l.FromDate,
-                ToDate = l.ToDate,
-                Status = l.LeaveStatus
-            }).ToList();
+                await _loggingService.LogDeveloperError(ex, "Error while GetPendingLeaveApprovalsAsync()");
+                return new List<ApprovalVM>();
+            }
         }
+        private async Task<List<ApprovalVM>> GetPendingPRApprovalsAsync(int level)
+        {
+            try
+            {
+                var query = _unitOfWork.MaterialReqs.GetQueryable().Where(l => l.IsAuthorized == false && l.IsRejected == false && !l.MreqCancel && !l.PRTally);
+                query = level switch
+                {
+                    1 => query.Where(l => !l.IsLevel1),
+                    2 => query.Where(l => l.IsLevel1 && !l.IsLevel2),
+                    3 => query.Where(l => l.IsLevel1 && l.IsLevel2 && !l.IsLevel3),
+                    _ => query
+                };
 
-        //private async Task<List<ApprovalVM>> GetPendingIndentApprovalsAsync(int level)
-        //{
-        //    var query = _unitOfWork.Indents.GetQueryable().Where(i => i.ApprovalStatus == "Pending");
-        //    query = level switch
-        //    {
-        //        1 => query.Where(i => !i.Level1),
-        //        2 => query.Where(i => i.Level1 && !i.Level2),
-        //        3 => query.Where(i => i.Level1 && i.Level2 && !i.Level3),
-        //        _ => query
-        //    };
-        //    var list = await query.AsNoTracking().ToListAsync();
-        //    return list.Select(i => new ApprovalVM
-        //    {
-        //        ID = i.IndentID,
-        //        DocNo = i.IndentNo,
-        //        Name = i.RequestedByStaff?.StaffName,
-        //        Department = i.Department,
-        //        Reason = i.Reason,
-        //        RequestedBy = i.CreatedBy,
-        //        Type = "Indent",
-        //        FromDate = i.CreatedDate,
-        //        ToDate = null,
-        //        Status = i.ApprovalStatus
-        //    }).ToList();
-        //}
-
-        //private async Task<List<ApprovalVM>> GetPendingPOApprovalsAsync(int level)
-        //{
-        //    var query = _unitOfWork.PurchaseOrders.GetQueryable().Where(po => po.ApprovalStatus == "Pending");
-        //    query = level switch
-        //    {
-        //        1 => query.Where(po => !po.Level1),
-        //        2 => query.Where(po => po.Level1 && !po.Level2),
-        //        3 => query.Where(po => po.Level1 && po.Level2 && !po.Level3),
-        //        _ => query
-        //    };
-        //    var list = await query.AsNoTracking().ToListAsync();
-        //    return list.Select(po => new ApprovalVM
-        //    {
-        //        ID = po.POID,
-        //        DocNo = po.PONo,
-        //        Name = po.Supplier?.SupplierName,
-        //        Department = po.Department,
-        //        Reason = po.Purpose,
-        //        RequestedBy = po.CreatedBy,
-        //        Type = "PO",
-        //        FromDate = po.OrderDate,
-        //        ToDate = null,
-        //        Status = po.ApprovalStatus
-        //    }).ToList();
-        //}
+                var list = await query.AsNoTracking().ToListAsync();
+                return list.Select(l => new ApprovalVM
+                {
+                    ID = l.MreqId,
+                    DocNo = l.MReqNo,
+                    DocDate = l.MreqDate,
+                    NoOfItems = l.NoOfItems,
+                    Department = l.Department,
+                    RequestedBy = l.CreatedBy,
+                    status = l.IsAuthorized ? "Approved" : "Pending"
+                }).ToList();
+            }
+            catch (Exception ex)
+            {
+                await _loggingService.LogDeveloperError(ex, "Error while GetPendingPRApprovalsAsync()");
+                return new List<ApprovalVM>();
+            }
+        }
 
         #endregion
 
@@ -143,15 +143,15 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.PlanningService
                 bool success = type.ToLower() switch
                 {
                     "leave" => await ApproveLeaveAsync(record.ID, currentLevel, maxAllowedLevel, userName),
-                    "indent" => await ApproveIndentAsync(record.ID, currentLevel, maxAllowedLevel, userName),
-                    "po" => await ApprovePOAsync(record.ID, currentLevel, maxAllowedLevel, userName),
+                    "purchase requisition" => await ApproveIndentAsync(record.ID, currentLevel, maxAllowedLevel, userName),
+
                     _ => false
                 };
 
                 if (success)
                 {
-                    await AddHistoryAsync(record.ID, type, currentLevel, ApprovalStatus.Approved, userName);
-                    await _unitOfWork.SaveAsync();
+                    await AddHistoryAsync(record.ID, type, currentLevel, "Approved", userName);
+
                     await transaction.CommitAsync();
                     return true;
                 }
@@ -169,72 +169,69 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.PlanningService
 
         private async Task<bool> ApproveLeaveAsync(int id, int currentLevel, int maxLevel, string userName)
         {
-            var leave = await _unitOfWork.LeaveApplications.FirstOrDefaultAsync(l => l.LeaveAppID == id);
-            if (leave == null) return false;
+            try 
+            { 
+                var leave = await _unitOfWork.LeaveApplications.FirstOrDefaultAsync(l => l.LeaveAppID == id);
+                if (leave == null) return false;
 
-            switch (currentLevel)
-            {
-                case 1: leave.Level1 = true; leave.Level1_Sign = userName; break;
-                case 2: leave.Level2 = true; leave.Level2_sign = userName; break;
-                case 3: leave.Level3 = true; leave.Level3_sign = userName; break;
+                switch (currentLevel)
+                {
+                    case 1: leave.Level1 = true; leave.Level1_Sign = userName; break;
+                    case 2: leave.Level2 = true; leave.Level2_sign = userName; break;
+                    case 3: leave.Level3 = true; leave.Level3_sign = userName; break;
+                }
+
+                if (currentLevel == maxLevel)
+                {
+                    leave.LeaveStatus = "Approved";
+                    leave.ApprovedBy = userName;
+                    leave.ApprovalDate = DateTime.Now;
+                    leave.Authorized = true;
+                }
+
+                await _unitOfWork.LeaveApplications.UpdateAsync(leave);
+                return true;
             }
-
-            if (currentLevel == maxLevel)
+            catch (Exception ex)
             {
-                leave.LeaveStatus = "Approved";
-                leave.ApprovedBy = userName;
-                leave.ApprovalDate = DateTime.Now;
-                leave.Authorized = true;
+                await _loggingService.LogDeveloperError(ex, "Error in ApproveLeaveAsync");
+                return false;
             }
-
-            await _unitOfWork.LeaveApplications.UpdateAsync(leave);
-            return true;
         }
 
         private async Task<bool> ApproveIndentAsync(int id, int currentLevel, int maxLevel, string userName)
         {
-            //var indent = await _unitOfWork.Indents.FirstOrDefaultAsync(i => i.IndentID == id);
-            //if (indent == null) return false;
+            try 
+            { 
+                var indent = await _unitOfWork.MaterialReqs.GetQueryable().Where(i => i.MreqId == id).FirstOrDefaultAsync();
+                if (indent == null) return false;
 
-            //switch (currentLevel)
-            //{
-            //    case 1: indent.Level1 = true; indent.Level1_Sign = userName; break;
-            //    case 2: indent.Level2 = true; indent.Level2_Sign = userName; break;
-            //    case 3: indent.Level3 = true; indent.Level3_Sign = userName; break;
-            //}
+                switch (currentLevel)
+                {
+                    case 1: indent.IsLevel1 = true; indent.Level1Sign = userName; break;
+                    case 2: indent.IsLevel2 = true; indent.Level2Sign = userName; break;
+                    case 3: indent.IsLevel3 = true; indent.Level3Sign = userName; break;
+                }
 
-            //if (currentLevel == maxLevel)
-            //{
-            //    indent.ApprovalStatus = "Approved";
-            //    indent.ApprovedBy = userName;
-            //    indent.ApprovalDate = DateTime.Now;
-            //}
+                if (currentLevel == maxLevel)
+                {
+                    indent.IsAuthorized = true;
+                    indent.LastApproved = userName;
+                    indent.ApprovedDate = DateTime.Now;
 
-            //await _unitOfWork.Indents.UpdateAsync(indent);
-            return true;
-        }
+                    indent.IsRejected = false;
+                    indent.RejectReason = string.Empty;
+                }
 
-        private async Task<bool> ApprovePOAsync(int id, int currentLevel, int maxLevel, string userName)
-        {
-            //var po = await _unitOfWork.PurchaseOrders.FirstOrDefaultAsync(p => p.POID == id);
-            //if (po == null) return false;
-
-            //switch (currentLevel)
-            //{
-            //    case 1: po.Level1 = true; po.Level1_Sign = userName; break;
-            //    case 2: po.Level2 = true; po.Level2_Sign = userName; break;
-            //    case 3: po.Level3 = true; po.Level3_Sign = userName; break;
-            //}
-
-            //if (currentLevel == maxLevel)
-            //{
-            //    po.ApprovalStatus = "Approved";
-            //    po.ApprovedBy = userName;
-            //    po.ApprovalDate = DateTime.Now;
-            //}
-
-            //await _unitOfWork.PurchaseOrders.UpdateAsync(po);
-            return true;
+                await _unitOfWork.MaterialReqs.UpdateAsync(indent);
+                await _unitOfWork.SaveAsync();
+                return true;
+            }
+            catch (Exception ex)
+            {
+                await _loggingService.LogDeveloperError(ex, "Error in ApproveIndentAsync");
+                return false;
+            }
         }
 
         #endregion
@@ -252,15 +249,15 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.PlanningService
                 bool success = type.ToLower() switch
                 {
                     "leave" => await RejectLeaveAsync(record.ID, reason, userName),
-                    "indent" => await RejectIndentAsync(record.ID, reason, userName),
-                    "po" => await RejectPOAsync(record.ID, reason, userName),
+                    "purchase requisition" => await RejectIndentAsync(record.ID, reason, userName),
+
                     _ => false
                 };
 
                 if (success)
                 {
-                    await AddHistoryAsync(record.ID, type, currentLevel, ApprovalStatus.Rejected, userName, reason);
-                    await _unitOfWork.SaveAsync();
+                    await AddHistoryAsync(record.ID, type, currentLevel, "Rejected", userName, reason);
+
                     await transaction.CommitAsync();
                     return true;
                 }
@@ -278,81 +275,85 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.PlanningService
 
         private async Task<bool> RejectLeaveAsync(int id, string reason, string userName)
         {
-            var leave = await _unitOfWork.LeaveApplications.FirstOrDefaultAsync(l => l.LeaveAppID == id);
-            if (leave == null) return false;
+            try 
+            { 
+                var leave = await _unitOfWork.LeaveApplications.FirstOrDefaultAsync(l => l.LeaveAppID == id);
+                if (leave == null) return false;
 
-            // Mark leave as rejected
-            leave.LeaveStatus = "Rejected";
-            leave.RejectReason = reason;
-            leave.ApprovedBy = userName;
-            leave.ApprovalDate = DateTime.Now;
-            leave.Authorized = false;
+                leave.LeaveStatus = "Rejected";
+                leave.RejectReason = reason;
+                leave.ApprovedBy = userName;
+                leave.ApprovalDate = DateTime.Now;
+                leave.Authorized = false;
 
-            await _unitOfWork.LeaveApplications.UpdateAsync(leave);
+                await _unitOfWork.LeaveApplications.UpdateAsync(leave);
 
-            // ✅ Update EmployeeLeaveBalance
-            var empBalance = await _unitOfWork.EmployeeLeaveBalances
-                .FirstOrDefaultAsync(e => e.EmployeeID == leave.EmployeeID && e.LeaveType == leave.LeaveType  && e.Year == leave.FromDate.Year);
+                var empBalance = await _unitOfWork.EmployeeLeaveBalances
+                    .FirstOrDefaultAsync(e => e.EmployeeID == leave.EmployeeID && e.LeaveType == leave.LeaveType  && e.Year == leave.FromDate.Year);
 
-            if (empBalance != null)
-            {
-                decimal leaveDays = leave.TotalDays;
-                empBalance.LeavesTaken = Math.Max(0, empBalance.LeavesTaken - leaveDays);
-                empBalance.Balance += leaveDays;
+                if (empBalance != null)
+                {
+                    decimal leaveDays = leave.TotalDays;
+                    empBalance.LeavesTaken = Math.Max(0, empBalance.LeavesTaken - leaveDays);
+                    empBalance.Balance += leaveDays;
 
-                await _unitOfWork.EmployeeLeaveBalances.UpdateAsync(empBalance);
+                    await _unitOfWork.EmployeeLeaveBalances.UpdateAsync(empBalance);
+                }
+
+                return true;
+
             }
-
-            return true;
+            catch (Exception ex)
+            {
+                await _loggingService.LogDeveloperError(ex, "Error in RejectLeaveAsync");
+                return false;
+            }
         }
 
         private async Task<bool> RejectIndentAsync(int id, string reason, string userName)
         {
-            //var indent = await _unitOfWork.Indents.FirstOrDefaultAsync(i => i.IndentID == id);
-            //if (indent == null) return false;
+            try
+            {
+                var indent = await _unitOfWork.MaterialReqs.FirstOrDefaultAsync(i => i.MreqId == id);
+                if (indent == null) return false;
 
-            //indent.ApprovalStatus = "Rejected";
-            //indent.RejectReason = reason;
-            //indent.ApprovedBy = userName;
-            //indent.ApprovalDate = DateTime.Now;
+                indent.IsRejected = true;
+                indent.RejectReason = reason;
+                indent.LastApproved = userName;
+                indent.ApprovedDate = DateTime.Now;
 
-            //await _unitOfWork.Indents.UpdateAsync(indent);
-            return true;
+                await _unitOfWork.MaterialReqs.UpdateAsync(indent);
+                await _unitOfWork.SaveAsync();
+                return true;
+            }
+            catch (Exception ex)
+            {
+                await _loggingService.LogDeveloperError(ex, "Error in RejectIndentAsync");
+                return false;
+            }
         }
 
-        private async Task<bool> RejectPOAsync(int id, string reason, string userName)
-        {
-            //var po = await _unitOfWork.PurchaseOrders.FirstOrDefaultAsync(p => p.POID == id);
-            //if (po == null) return false;
-
-            //po.ApprovalStatus = "Rejected";
-            //po.RejectReason = reason;
-            //po.ApprovedBy = userName;
-            //po.ApprovalDate = DateTime.Now;
-
-            //await _unitOfWork.PurchaseOrders.UpdateAsync(po);
-            return true;
-        }
         #endregion
 
 
         #region Bulk Operations
         public async Task<bool> BulkApproveAsync(List<ApprovalVM> records, string type, string level, string username)
         {
-            using var transaction = await _unitOfWork.BeginTransactionAsync();
             try
             {
                 foreach (var rec in records)
                 {
                     var ok = await ApproveAsync(rec, type, level, username, new UserAuthority());
-                    if (!ok) { await transaction.RollbackAsync(); return false; }
+                    if (!ok) 
+                    {  
+                        return false; 
+                    }
                 }
-                await transaction.CommitAsync();
+
                 return true;
             }
             catch (Exception ex)
             {
-                await transaction.RollbackAsync();
                 await _loggingService.LogDeveloperError(ex, "Error in BulkApproveAsync");
                 return false;
             }
@@ -360,80 +361,102 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.PlanningService
 
         public async Task<bool> BulkRejectAsync(List<ApprovalVM> records, string type, string level, string reason, string username)
         {
-            using var transaction = await _unitOfWork.BeginTransactionAsync();
             try
             {
                 foreach (var rec in records)
                 {
                     var ok = await RejectAsync(rec, type, level, reason, username);
-                    if (!ok) { await transaction.RollbackAsync(); return false; }
+                    if (!ok) 
+                    {
+                        return false; 
+                    }
                 }
-                await transaction.CommitAsync();
                 return true;
             }
             catch (Exception ex)
             {
-                await transaction.RollbackAsync();
                 await _loggingService.LogDeveloperError(ex, "Error in BulkRejectAsync");
                 return false;
             }
         }
+
         #endregion
 
 
         #region Helpers
         public async Task<int> GetMaxApprovalLevelAsync(string type)
         {
-            switch (type.ToLower())
+            try
             {
-                case "leave":
-                    return _unitOfWork.UserAuthorities.GetQueryable()
-                        .Where(u => !string.IsNullOrEmpty(u.IsLeaveLevel) && u.IsLeaveLevel.StartsWith("Level"))
-                        .AsEnumerable() // Forces client-side evaluation
-                        .Select(u => int.Parse(u.IsLeaveLevel.Replace("Level", "")))
-                        .DefaultIfEmpty(0)
-                        .Max();
-
-                //case "indent":
-                //    return _unitOfWork.UserAuthorities.GetQueryable()
-                //        .Where(u => !string.IsNullOrEmpty(u.IsIndentLevel) && u.IsIndentLevel.StartsWith("Level"))
-                //        .AsEnumerable() // Forces client-side evaluation
-                //        .Select(u => int.Parse(u.IsIndentLevel.Replace("Level", "")))
-                //        .DefaultIfEmpty(0)
-                //        .Max();
-
-                //case "po":
-                //    return _unitOfWork.UserAuthorities.GetQueryable()
-                //        .Where(u => !string.IsNullOrEmpty(u.IsPOLevel) && u.IsPOLevel.StartsWith("Level"))
-                //        .AsEnumerable() // Forces client-side evaluation
-                //        .Select(u => int.Parse(u.IsPOLevel.Replace("Level", "")))
-                //        .DefaultIfEmpty(0)
-                //        .Max();
-
-                default:
+                if (string.IsNullOrWhiteSpace(type))
                     return 0;
+
+                var query = _unitOfWork.UserAuthorities.GetQueryable();
+
+                return type.ToLower() switch
+                {
+                    "leave" => query
+                        .Where(u => !string.IsNullOrEmpty(u.IsLeaveLevel) && u.IsLeaveLevel.StartsWith("Level"))
+                        .AsEnumerable()
+                        .Select(u =>
+                        {
+                            int.TryParse(u.IsLeaveLevel.Replace("Level", ""), out int lvl);
+                            return lvl;
+                        })
+                        .DefaultIfEmpty(0)
+                        .Max(),
+
+                    "purchase requisition" => query
+                        .Where(u => !string.IsNullOrEmpty(u.IsPRLevel) && u.IsPRLevel.StartsWith("Level"))
+                        .AsEnumerable()
+                        .Select(u =>
+                        {
+                            int.TryParse(u.IsPRLevel.Replace("Level", ""), out int lvl);
+                            return lvl;
+                        })
+                        .DefaultIfEmpty(0)
+                        .Max(),
+
+                    _ => 0
+                };
+            }
+            catch (Exception ex)
+            {
+                await _loggingService.LogDeveloperError(ex, "Error on GetMaxApprovalLevelAsync");
+                return 0;
             }
         }
 
-
-
-
-        private async Task AddHistoryAsync(int recordId, string type, int level, ApprovalStatus status, string actionBy, string reason = null)
+        private async Task AddHistoryAsync(
+            int recordId,
+            string type,
+            int level,
+            string status,
+            string actionBy,
+            string reason = null)
         {
-            if (!Enum.TryParse(type, out ApprovalType approvalType)) return;
-
-            var history = new ApprovalHistory
+            try
             {
-                RecordId = recordId,
-                ApprovalType = approvalType,
-                Level = Enum.Parse<ApprovalLevel>($"Level{level}"),
-                Status = status,
-                ActionBy = actionBy,
-                ActionDate = DateTime.Now,
-                Reason = reason
-            };
-            await _unitOfWork.ApprovalHistories.CreateAsync(history);
+                var history = new ApprovalHistory
+                {
+                    RecordId = recordId,
+                    ApprovalType = type,
+                    Level = level,
+                    Status = status,
+                    ActionBy = actionBy,
+                    ActionDate = DateTime.Now,
+                    Reason = reason
+                };
+
+                await _unitOfWork.ApprovalHistories.CreateAsync(history);
+                await _unitOfWork.SaveAsync();
+            }
+            catch (Exception ex)
+            {
+                await _loggingService.LogDeveloperError(ex, "Error on AddHistoryAsync");
+            }
         }
+
         #endregion
     }
 

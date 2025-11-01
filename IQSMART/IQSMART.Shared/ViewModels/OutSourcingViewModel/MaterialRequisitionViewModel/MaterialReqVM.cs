@@ -70,10 +70,11 @@ namespace IQSMART.Shared.ViewModels.OutSourcingViewModel.MaterialRequisitionView
         [Display(Name = "Level 3 Approved")]
         public bool IsLevel3 { get; set; } = false;
 
-        [Display(Name = "Level 4 Approved")]
-        public bool IsLevel4 { get; set; } = false;
 
         public bool IsAuthorized { get; set; } = false;
+        public bool IsRejected { get; set; } = false;
+        public string? RejectReason { get; set; }
+
 
         [Display(Name = "Level 1 Signature")]
         public string? Level1Sign { get; set; }
@@ -84,8 +85,6 @@ namespace IQSMART.Shared.ViewModels.OutSourcingViewModel.MaterialRequisitionView
         [Display(Name = "Level 3 Signature")]
         public string? Level3Sign { get; set; }
 
-        [Display(Name = "Level 4 Signature")]
-        public string? Level4Sign { get; set; }
 
         [StringLength(150, ErrorMessage = "Attention text cannot exceed 150 characters.")]
         [Display(Name = "Kind Attention")]

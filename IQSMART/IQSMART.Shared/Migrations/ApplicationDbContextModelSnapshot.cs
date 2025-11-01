@@ -5594,13 +5594,13 @@ namespace IQSMART.Shared.Migrations
                     b.Property<bool>("IsLevel3")
                         .HasColumnType("bit");
 
-                    b.Property<bool>("IsLevel4")
-                        .HasColumnType("bit");
-
                     b.Property<bool>("IsManual")
                         .HasColumnType("bit");
 
                     b.Property<bool>("IsPurchOrSubCon")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsRejected")
                         .HasColumnType("bit");
 
                     b.Property<string>("KindAttn")
@@ -5616,9 +5616,6 @@ namespace IQSMART.Shared.Migrations
                         .HasColumnType("nvarchar(max)");
 
                     b.Property<string>("Level3Sign")
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<string>("Level4Sign")
                         .HasColumnType("nvarchar(max)");
 
                     b.Property<string>("MReqNo")
@@ -5651,6 +5648,9 @@ namespace IQSMART.Shared.Migrations
 
                     b.Property<bool>("PRTally")
                         .HasColumnType("bit");
+
+                    b.Property<string>("RejectReason")
+                        .HasColumnType("nvarchar(max)");
 
                     b.Property<string>("Suffix")
                         .IsRequired()
@@ -5917,8 +5917,9 @@ namespace IQSMART.Shared.Migrations
                     b.Property<DateTime>("ActionDate")
                         .HasColumnType("datetime2");
 
-                    b.Property<int>("ApprovalType")
-                        .HasColumnType("int");
+                    b.Property<string>("ApprovalType")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
 
                     b.Property<int>("Level")
                         .HasColumnType("int");
@@ -5929,8 +5930,9 @@ namespace IQSMART.Shared.Migrations
                     b.Property<int>("RecordId")
                         .HasColumnType("int");
 
-                    b.Property<int>("Status")
-                        .HasColumnType("int");
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
 
                     b.HasKey("Id");
 

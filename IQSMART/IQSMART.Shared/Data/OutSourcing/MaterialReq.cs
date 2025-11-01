@@ -47,14 +47,15 @@ namespace IQSMART.Shared.Data.OutSourcing
         public bool IsLevel1 { get; set; } = false;
         public bool IsLevel2 { get; set; } = false;
         public bool IsLevel3 { get; set; } = false;
-        public bool IsLevel4 { get; set; } = false;
+
         public bool IsAuthorized { get; set; } = false;
 
+        public bool IsRejected { get; set; } = false;
+        public string? RejectReason { get; set; }
 
         public string? Level1Sign { get; set; }
         public string? Level2Sign { get; set; }
         public string? Level3Sign { get; set; }
-        public string? Level4Sign { get; set; }
 
         public string? KindAttn { get; set; }
 

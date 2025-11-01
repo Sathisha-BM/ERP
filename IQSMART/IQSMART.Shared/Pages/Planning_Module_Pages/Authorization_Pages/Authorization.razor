@@ -1,4 +1,5 @@
 ﻿@page "/approval"
+@using IQSMART.Shared.Pages.OutSourcing_Module_pages.MaterialRequisition_pages
 @inject IApprovalService _approvalService
 @inject ICommonService _commonService
 @inject CurrentUserService _userService
@@ -6,151 +7,6 @@
 @inject IJSRuntime _js
 
 @inherits BaseUserRightsComponent
-
-@if (isProcessing)
-{
-    <div class="position-fixed top-0 start-0 w-100 h-100 d-flex align-items-center justify-content-center bg-white z-50">
-        <img src="/_content/IQSMART.Shared/images/loading.gif" alt="loading.." style="max-width: 100px;" />
-    </div>
-}
-else if (!CanView)
-{
-    <RedirectToLogin />
-}
-else
-{
-    <div class="app-wrapper @(ShowDialog || ShowBulkRejectModal ? "blur-background" : "")">
-        <div class="container-fluid px-2 px-md-5 mt-4">
-            <!-- Card Header -->
-            <div class="card shadow-sm border-0">
-                <div class="card-header text-white py-3 px-4 rounded-top-2" style="background: #004d66;">
-                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
-                        <nav aria-label="breadcrumb">
-                            <ol class="breadcrumb mb-0 bg-transparent p-0 align-items-center">
-                                <li class="breadcrumb-item">
-                                    <a href="/" class="text-warning fw-semibold text-decoration-none">
-                                        <i class="bi bi-house-door-fill me-1"></i> Home
-                                    </a>
-                                </li>
-                                <li class="px-2 text-warning"><i class="bi bi-arrow-right"></i></li>
-                                <li class="breadcrumb-item active fw-bold text-white">Master Approval</li>
-                            </ol>
-                        </nav>
-                        <span class="badge bg-warning text-dark fs-6">
-                            <i class="bi bi-check2-circle me-1"></i> Common Approval Screen
-                        </span>
-                    </div>
-                </div>
-
-                <!-- Card Body -->
-                <div class="card-body">
-                    <!-- Filter & View Button -->
-                    <div class="d-flex flex-wrap gap-2 mb-3 align-items-center">
-                        <label for="pendingType" class="form-label mb-0">Select Approval Type:</label>
-                        <select @bind="SelectedType" class="form-select w-auto">
-                            @foreach (var type in AvailableApprovalTypes)
-                            {
-                                <option value="@type">@type</option>
-                            }
-                        </select>
-                        <button class="btn btn-primary ms-2" @onclick="OnViewClick">
-                            <i class="bi bi-eye"></i> View Pending
-                        </button>
-                    </div>
-
-                    <!-- Pending Records -->
-                    @if (PendingData != null && PendingData.Any())
-                    {
-                        <!-- Desktop / Tablet Table -->
-                        <div class="table-responsive d-none d-md-block mt-3" style="max-height: 500px; overflow:auto;">
-                            <table class="table table-bordered table-hover align-middle text-center">
-                                <thead class="table-dark sticky-top">
-                                    <tr>
-                                        <th><input type="checkbox" @onchange="ToggleSelectAll" /></th>
-                                        <th>Sl No</th>
-                                        <th>Details</th>
-                                        <th>Doc No</th>
-                                        <th>Name</th>
-                                        <th>Department</th>
-                                        <th>Reason</th>
-                                        <th>Requested By</th>
-                                        <th>Type</th>
-                                        <th>From Date</th>
-                                        <th>To Date</th>
-                                        <th>Status</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    @for (int i = 0; i < PendingData.Count; i++)
-                                    {
-                                        var item = PendingData[i];
-                                        <tr>
-                                            <td><input type="checkbox" @bind="item.IsSelected" /></td>
-                                            <td>@(i + 1)</td>
-                                            <td>
-                                                <button class="btn btn-info btn-sm" @onclick="() => OnViewDetailsClick(item)">
-                                                    <i class="bi bi-eye-fill"></i> View
-                                                </button>
-                                            </td>
-                                            <td>@item.DocNo</td>
-                                            <td>@item.Name</td>
-                                            <td>@item.Department</td>
-                                            <td>@item.Reason</td>
-                                            <td>@item.RequestedBy</td>
-                                            <td>@item.Type</td>
-                                            <td>@item.FromDate?.ToShortDateString()</td>
-                                            <td>@item.ToDate?.ToShortDateString()</td>
-                                            <td><span class="badge bg-warning text-dark">Pending</span></td>
-                                        </tr>
-                                    }
-                                </tbody>
-                            </table>
-                        </div>
-
-                        <!-- Bulk Action Buttons -->
-                        @if (PendingData.Any(p => p.IsSelected))
-                        {
-                            <div class="mt-3 d-flex flex-wrap gap-2">
-                                <button class="btn btn-success" @onclick="ApproveSelected">
-                                    <i class="bi bi-check2-circle"></i> Approve Selected
-                                </button>
-                                <button class="btn btn-danger" @onclick="() => ShowBulkRejectModal = true">
-                                    <i class="bi bi-x-circle"></i> Reject Selected
-                                </button>
-                            </div>
-                        }
-
-                        <!-- Mobile Cards -->
-                        <div class="d-md-none mt-3">
-                            @foreach (var item in PendingData)
-                            {
-                                <div class="card mb-3 shadow-sm">
-                                    <div class="card-body">
-                                        <div class="d-flex align-items-center mb-2">
-                                            <input type="checkbox" @bind="item.IsSelected" class="form-check-input me-2" />
-                                            <h6 class="fw-bold mb-0">@item.DocNo - @item.Name</h6>
-                                        </div>
-                                        <p class="mb-1"><b>Department:</b> @item.Department</p>
-                                        <p class="mb-1"><b>Reason:</b> @item.Reason</p>
-                                        <p class="mb-1"><b>Requested By:</b> @item.RequestedBy</p>
-                                        <p class="mb-1"><b>Type:</b> @item.Type</p>
-                                        <p class="mb-2"><b>From:</b> @item.FromDate?.ToShortDateString() - <b>To:</b> @item.ToDate?.ToShortDateString()</p>
-                                        <span class="badge bg-warning text-dark mb-2">Pending</span>
-                                        <button class="btn btn-sm btn-info w-100" @onclick="() => OnViewDetailsClick(item)">View Details</button>
-                                    </div>
-                                </div>
-                            }
-                        </div>
-                    }
-                    else
-                    {
-                        <div class="alert alert-info mt-4">No pending records found.</div>
-                    }
-                </div>
-            </div>
-        </div>
-    </div>
-}
 
 
 @if (ShowDialog && SelectedRecord != null)
@@ -171,7 +27,17 @@ else
                 </div>
 
                 <div class="modal-body" style="max-height: calc(90vh - 100px); overflow-y:auto;">
-                    <LeaveDetails leaveAppId="@SelectedRecord.ID" isOtherScreen="true" />
+
+                    @if(SelectedType =="Leave")
+                    {
+                        <LeaveDetails leaveAppId="@SelectedRecord.ID" isOtherScreen="true" />
+                    }
+                    else if(SelectedType =="Purchase Requisition")
+                    {
+                        <MaterialReqDetails MReqId="@SelectedRecord.ID" isOtherScreen="true" />
+                    }
+
+
                     @if (IsRejecting)
                     {
                         <div class="mt-3">
@@ -187,6 +53,7 @@ else
                         <button class="btn btn-success px-4 me-2 mb-2" @onclick="ApproveRecordAsync">
                             <i class="bi bi-check-circle"></i> Approve
                         </button>
+
                         <button class="btn btn-danger px-4 mb-2" @onclick="() => IsRejecting = true">
                             <i class="bi bi-x-circle"></i> Reject
                         </button>
@@ -224,6 +91,223 @@ else
     </div>
 }
 
+@if (isProcessing)
+{
+    <div class="position-fixed top-0 start-0 w-100 h-100 d-flex align-items-center justify-content-center bg-white z-50">
+        <img src="/_content/IQSMART.Shared/images/loading.gif" alt="loading.." style="max-width: 100px;" />
+    </div>
+}
+else if (!CanView)
+{
+    <RedirectToLogin />
+}
+else
+{
+    <div class="app-wrapper @(ShowDialog || ShowBulkRejectModal ? "blur-background" : "")">
+        <div class="container-fluid px-2 px-md-5 mt-4">
+
+            <div class="card shadow-sm border-0">
+
+                <PageHeader TitleText="Common Approval Screen"
+                            TitleIcon="bi bi-tag"
+                            Breadcrumbs="@ApprovalScreen" />
+
+                <div class="card-body">
+
+                    <!-- Filter -->
+                    <div class="d-flex flex-wrap gap-2 mb-3 align-items-center">
+                        <label class="form-label mb-0">Select Approval Type:</label>
+                        <select @bind="SelectedType" class="form-select w-auto">
+                            @foreach (var type in AvailableApprovalTypes)
+                            {
+                                <option value="@type">@type</option>
+                            }
+                        </select>
+                        <button class="btn btn-primary ms-2" @onclick="OnViewClick">
+                            <i class="bi bi-eye"></i> View Pending
+                        </button>
+                    </div>
+
+                    @if (PendingData != null && PendingData.Any())
+                    {
+                        <!-- Desktop Table -->
+                        <div class="table-responsive d-none d-md-block mt-3" style="max-height: 500px; overflow:auto;">
+                            <table class="table table-bordered table-hover align-middle text-center">
+                                <thead class="table-dark sticky-top">
+                                    <tr>
+                                        <th><input type="checkbox" @onchange="ToggleSelectAll" /></th>
+                                        <th>Sl</th>
+                                        <th>View</th>
+
+                                        @if (SelectedType == "Purchase Requisition")
+                                        {
+                                            <th>PR No</th>
+                                            <th>PR Date</th>
+                                            <th>No of Items</th>
+                                            <th>Department</th>
+                                            <th>Created By</th>
+                                        }
+                                        else if (SelectedType == "PO")
+                                        {
+                                            <th>PO No</th>
+                                            <th>PO Date</th>
+                                            <th>Supplier</th>
+                                            <th>Total Amount</th>
+                                            <th>Requested By</th>
+                                        }
+                                        else if (SelectedType == "RouteCard")
+                                        {
+                                            <th>RC No</th>
+                                            <th>Date</th>
+                                            <th>Item</th>
+                                            <th>Qty</th>
+                                            <th>Requested By</th>
+                                        }
+                                        else if (SelectedType == "Leave")
+                                        {
+                                            <th>Name</th>
+                                            <th>Department</th>
+                                            <th>Reason</th>
+                                            <th>From</th>
+                                            <th>To</th>
+                                        }
+
+                                        <th>Status</th>
+                                    </tr>
+                                </thead>
+
+                                <tbody>
+                                    @for (int i = 0; i < PendingData.Count; i++)
+                                    {
+                                        var item = PendingData[i];
+                                        <tr>
+                                            <td><input type="checkbox" @bind="item.IsSelected" /></td>
+                                            <td>@(i + 1)</td>
+                                            <td>
+                                                <button class="btn btn-info btn-sm" @onclick="() => OnViewDetailsClick(item)">
+                                                    <i class="bi bi-eye-fill"></i>
+                                                </button>
+                                            </td>
+
+                                            @if (SelectedType == "Purchase Requisition")
+                                            {
+                                                <td>@item.DocNo</td>
+                                                <td>@item.DocDate?.ToString("dd/MM/yyyy")</td>
+                                                <td>@item.NoOfItems</td>
+                                                <td>@item.Department</td>
+                                                <td>@item.RequestedBy</td>
+                                            }
+                                            else if (SelectedType == "PO")
+                                            {
+                                                <td>@item.DocNo</td>
+                                                <td>@item.DocDate?.ToString("dd/MM/yyyy")</td>
+                                                <td>@item.Supplier</td>
+                                                <td>@item.Amount</td>
+                                                <td>@item.RequestedBy</td>
+                                            }
+                                            else if (SelectedType == "RouteCard")
+                                            {
+                                                <td>@item.DocNo</td>
+                                                <td>@item.DocDate?.ToString("dd/MM/yyyy")</td>
+                                                <td>@item.ItemName</td>
+                                                <td>@item.Qty</td>
+                                                <td>@item.RequestedBy</td>
+                                            }
+                                            else if (SelectedType == "Leave")
+                                            {
+                                                <td>@item.Name</td>
+                                                <td>@item.Department</td>
+                                                <td>@item.Reason</td>
+                                                <td>@item.FromDate?.ToString("dd/MM/yyyy")</td>
+                                                <td>@item.ToDate?.ToString("dd/MM/yyyy")</td>
+                                            }
+
+                                            <td><span class="badge bg-warning text-dark">Pending</span></td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <!-- Bulk Buttons -->
+                        @if (PendingData.Any(p => p.IsSelected))
+                        {
+                            <div class="mt-3 d-flex flex-wrap gap-2">
+                                <button class="btn btn-success" @onclick="ApproveSelected">
+                                    <i class="bi bi-check2-circle"></i> Approve Selected
+                                </button>
+
+                                <button class="btn btn-danger" @onclick="() => ShowBulkRejectModal = true">
+                                    <i class="bi bi-x-circle"></i> Reject Selected
+                                </button>
+                            </div>
+                        }
+
+                        <div class="d-md-none mt-3">
+                            @foreach (var item in PendingData)
+                            {
+                                <div class="card mb-3 shadow-sm">
+                                    <div class="card-body">
+
+                                        <div class="d-flex mb-2 align-items-center">
+                                            <input type="checkbox" @bind="item.IsSelected" class="form-check-input me-2" />
+                                            <h6 class="fw-bold mb-0">@item.DocNo</h6>
+                                        </div>
+
+                                        @if (SelectedType == "Purchase Requisition")
+                                        {
+                                            <p><b>PR Date:</b> @item.DocDate?.ToString("dd/MM/yyyy")</p>
+                                            <p><b>No of Items:</b> @item.NoOfItems</p>
+                                            <p><b>Department:</b> @item.Department</p>
+                                            <p><b>Created By:</b> @item.RequestedBy</p>
+                                        }
+                                        else if (SelectedType == "PO")
+                                        {
+                                            <p><b>PO Date:</b> @item.DocDate?.ToString("dd/MM/yyyy")</p>
+                                            <p><b>Supplier:</b> @item.Supplier</p>
+                                            <p><b>Amount:</b> @item.Amount</p>
+                                            <p><b>Requested By:</b> @item.RequestedBy</p>
+                                        }
+                                        else if (SelectedType == "RouteCard")
+                                        {
+                                            <p><b>Date:</b> @item.DocDate?.ToString("dd/MM/yyyy")</p>
+                                            <p><b>Item:</b> @item.ItemName</p>
+                                            <p><b>Qty:</b> @item.Qty</p>
+                                            <p><b>Requested By:</b> @item.RequestedBy</p>
+                                        }
+                                        else if (SelectedType == "Leave")
+                                        {
+                                            <p><b>Name:</b> @item.Name</p>
+                                            <p><b>Department:</b> @item.Department</p>
+                                            <p><b>Reason:</b> @item.Reason</p>
+                                            <p><b>From:</b> @item.FromDate?.ToString("dd/MM/yyyy") → <b>To:</b> @item.ToDate?.ToString("dd/MM/yyyy")</p>
+                                        }
+
+                                        <span class="badge bg-warning text-dark mb-2">Pending</span>
+                                        <button class="btn btn-info btn-sm w-100" @onclick="() => OnViewDetailsClick(item)">
+                                            View Details
+                                        </button>
+
+                                    </div>
+                                </div>
+                            }
+                        </div>
+
+                    }
+                    else
+                    {
+                        <div class="alert alert-info mt-4">No pending records found.</div>
+                    }
+
+                </div>
+            </div>
+        </div>
+    </div>
+
+}
+
+
+
 @code {
     protected override string ScreenName => "Authorization";
 
@@ -236,16 +320,23 @@ else
 
     private ApprovalVM SelectedRecord { get; set; }
     private List<string> AvailableApprovalTypes = new();
-    private string SelectedType;
+    private string SelectedType { get; set; } = string.Empty;
     private List<ApprovalVM> PendingData;
     private UserAuthority UserAuthority;
     private string currentuser;
+
+    private List<PageHeader.BreadcrumbItem> ApprovalScreen = new()
+    {
+        new() { Text = "Planning" },
+        new() { Text = "Authorization", IsLast = true }
+    };
 
     protected override async Task OnInitializedAsync()
     {
         try
         {
             await LoadRightsAsync();
+
             if (!CanView)
             {
                 isProcessing = false;
@@ -259,20 +350,8 @@ else
             {
                 if (UserAuthority.IsLeave) AvailableApprovalTypes.Add("Leave");
                 if (UserAuthority.IsPO) AvailableApprovalTypes.Add("PO");
-                if (UserAuthority.IsPR) AvailableApprovalTypes.Add("PR");
+                if (UserAuthority.IsPR) AvailableApprovalTypes.Add("Purchase Requisition");
                 if (UserAuthority.IsRc) AvailableApprovalTypes.Add("RouteCard");
-
-                SelectedType = AvailableApprovalTypes.FirstOrDefault();
-
-                if (!string.IsNullOrEmpty(SelectedType))
-                {
-                    // Automatically load pending items for the first available type
-                    await OnViewClick();
-                }
-            }
-            else
-            {
-                await _js.ToastrError("You don't have rights to Approval. Access Denied.");
             }
         }
         catch (Exception ex)
@@ -288,8 +367,15 @@ else
 
     private async Task OnViewClick()
     {
+
+        if(SelectedType == null)
+        {
+            await _js.ToastrWarning("Approval Type Selection is Required!..");
+            return;
+        }
+
         isProcessing = true;
-        PendingData = null; // Clear previous data
+        PendingData = null;
         try
         {
             var level = GetUserApprovalLevel(SelectedType);
@@ -300,10 +386,13 @@ else
             }
 
             PendingData = await _approvalService.GetPendingApprovalsAsync(SelectedType, level, currentuser);
-            if (PendingData == null)
+            
+            if (PendingData == null || !PendingData.Any())
             {
                 PendingData = new List<ApprovalVM>();
+                await _js.ToastrWarning("No pending records found for approval.");
             }
+
         }
         catch (Exception ex)
         {
@@ -320,7 +409,7 @@ else
     {
         "Leave" => UserAuthority?.IsLeaveLevel,
         "PO" => UserAuthority?.IsPOLevel,
-        "PR" => UserAuthority?.IsPRLevel,
+        "Purchase Requisition" => UserAuthority?.IsPRLevel,
         "RouteCard" => UserAuthority?.IsRcLevel,
         _ => null
     };
@@ -365,7 +454,7 @@ else
                 await _js.ToastrError("Failed to approve the record.");
             }
             CloseModal();
-            await OnViewClick(); // Refresh the list
+            await OnViewClick();
         }
         catch (Exception ex)
         {
@@ -399,7 +488,7 @@ else
                 await _js.ToastrError("Failed to reject the record.");
             }
             CloseModal();
-            await OnViewClick(); // Refresh the list
+            await OnViewClick();
         }
         catch (Exception ex)
         {
@@ -433,7 +522,7 @@ else
             {
                 await _js.ToastrError("Error approving selected records.");
             }
-            await OnViewClick(); // Refresh the list
+            await OnViewClick();
         }
         catch (Exception ex)
         {
