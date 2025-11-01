@@ -170,10 +170,10 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.MasterService.InventorySe
                         Rate = g.Key.Rate,
                         measureUnit = g.Key.MeasureUnit,
                         HsnCode = g.Key.HSNCode,
-                        SacCode = g.Key.SACCode,
-                        CGstRate = g.Key.CGST,
-                        SGstRate = g.Key.SGST,
-                        IGstRate = g.Key.IGST
+                        SACCode = g.Key.SACCode,
+                        CGSTRate = g.Key.CGST,
+                        SGSTRate = g.Key.SGST,
+                        IGSTRate = g.Key.IGST
                     })
                     .ToListAsync();
 

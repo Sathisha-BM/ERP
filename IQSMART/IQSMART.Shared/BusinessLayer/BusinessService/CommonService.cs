@@ -178,10 +178,10 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService
                         Rate = c.Rate,
                         measureUnit = c.MeasureUnit,
                         HsnCode = c.HSNCode,
-                        SacCode = c.SACCode,
-                        CGstRate = c.CGST,
-                        SGstRate = c.SGST,
-                        IGstRate = c.IGST
+                        SACCode = c.SACCode,
+                        CGSTRate = c.CGST,
+                        SGSTRate = c.SGST,
+                        IGSTRate = c.IGST
                     });
 
                 return items.ToList();
@@ -209,7 +209,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService
                         ItemName = x.ItemName,
                         measureUnit = x.MeasureUnit,
                         HsnCode = x.HSNCode,
-                        SacCode = x.SACCode
+                        SACCode = x.SACCode
                     })
                     .FirstOrDefaultAsync();
             }
@@ -239,10 +239,10 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService
                         Rate = i.Rate,
                         measureUnit = i.MeasureUnit,
                         HsnCode = i.HSNCode,
-                        SacCode = i.SACCode,
-                        CGstRate = i.CGST,
-                        SGstRate = i.SGST,
-                        IGstRate = i.IGST
+                        SACCode = i.SACCode,
+                        CGSTRate = i.CGST,
+                        SGSTRate = i.SGST,
+                        IGSTRate = i.IGST
                     })
                     .ToListAsync();
                 return items;
@@ -344,10 +344,10 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService
                         Rate = i.Rate,
                         measureUnit = i.MeasureUnit,
                         HsnCode = i.HSNCode,
-                        SacCode = i.SACCode,
-                        CGstRate = i.CGST,
-                        SGstRate = i.SGST,
-                        IGstRate = i.IGST
+                        SACCode = i.SACCode,
+                        CGSTRate = i.CGST,
+                        SGSTRate = i.SGST,
+                        IGSTRate = i.IGST
                     });
 
                 return await query.ToListAsync();
@@ -388,7 +388,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService
                     ItemName = i.ItemName,
                     measureUnit = i.MeasureUnit,
                     ItemCode = i.ItemCode,
-                    // Add other necessary fields
+
                 })
                 .ToListAsync();
 

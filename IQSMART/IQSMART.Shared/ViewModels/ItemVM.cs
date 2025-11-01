@@ -7,17 +7,30 @@ namespace IQSMART.Shared.ViewModels
     public class ItemVM
     {
         public int ItemId { get; set; }
-        [Required(ErrorMessage = "Please select the ItemCode")]
         public string ItemCode { get; set; }
         public string ItemName { get; set; }
-        public string Category { get; set; }
         public decimal Rate { get; set; }
-        [Required(ErrorMessage ="Please Select The UOM")]
-        public string?  measureUnit { get; set; }
+        public string measureUnit { get; set; }
         public string HsnCode { get; set; }
-        public string SacCode { get; set; }
-        public decimal CGstRate { get; set; }
-        public decimal SGstRate { get; set; }
-        public decimal IGstRate { get; set; }
+        public string SACCode { get; set; }
+
+        public decimal CGSTRate { get; set; }
+        public decimal SGSTRate { get; set; }
+        public decimal IGSTRate { get; set; }
+
+
+        public string Hide { get; set; }
+        public string Specification { get; set; }
+        public string Category { get; set; }
+        public string TypeOfItem { get; set; }
+        public string? DrawingNo { get; set; }
+        public string CreatedBy { get; set; }
+        public string ModifiedBy { get; set; }
+        public bool IsActive { get; set; }
+
+        public DateTime? CreatedDate { get; set; }
+        public DateTime? FromDate { get; set; }
+        public DateTime? ToDate { get; set; }
+
     }
 }

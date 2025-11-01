@@ -95,7 +95,6 @@ namespace IQSMART.Shared.Repository.MasterRepository.ItemsRepository
 
                 var originalValues = _db.Entry(tracked).OriginalValues.Clone();
 
-                // Apply updated values to the tracked entity
                 _db.Entry(tracked).CurrentValues.SetValues(obj);
 
                 var changes = new StringBuilder();
@@ -111,9 +110,8 @@ namespace IQSMART.Shared.Repository.MasterRepository.ItemsRepository
                 }
 
                 if (changes.Length == 0)
-                    return tracked; // No changes detected
+                    return tracked;
 
-                // Update audit fields
                 tracked.ModifiedDate = DateTime.Now;
                 tracked.ModifiedBy = obj.ModifiedBy;
 
@@ -153,11 +151,78 @@ namespace IQSMART.Shared.Repository.MasterRepository.ItemsRepository
                     measureUnit = i.MeasureUnit,
                     HsnCode = i.HSNCode,
                     Rate = i.Rate,
-                    SacCode = i.SACCode,
+                    SACCode = i.SACCode,
                 })
-                .Take(50)   // ✅ Limit for performance
+                .Take(50) 
                 .ToListAsync();
         }
+
+        public async Task<List<Item>> InstantSearchItemsAsync(ItemVM search)
+        {
+            try
+            {
+                _db.Database.SetCommandTimeout(60);
+
+                IQueryable<Item> query = _db.Item
+                    .AsNoTracking()
+                    .Include(i => i.Category);
+
+                if (!string.IsNullOrWhiteSpace(search.ItemCode))
+                {
+                    var words = search.ItemCode.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+                    foreach (var w in words)
+                        query = query.Where(i => EF.Functions.Like(i.ItemCode, $"%{w}%"));
+                }
+
+                if (!string.IsNullOrWhiteSpace(search.ItemName))
+                {
+                    var words = search.ItemName.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+                    foreach (var w in words)
+                        query = query.Where(i => EF.Functions.Like(i.ItemName, $"%{w}%"));
+                }
+
+                if (!string.IsNullOrWhiteSpace(search.Specification))
+                    query = query.Where(i => EF.Functions.Like(i.Specification, $"%{search.Specification}%"));
+
+                if (!string.IsNullOrWhiteSpace(search.Category))
+                    query = query.Where(i => EF.Functions.Like(i.Category.CategoryName, $"%{search.Category}%"));
+
+                if (!string.IsNullOrWhiteSpace(search.measureUnit))
+                    query = query.Where(i => EF.Functions.Like(i.MeasureUnit, $"%{search.measureUnit}%"));
+
+                if (!string.IsNullOrWhiteSpace(search.HsnCode))
+                    query = query.Where(i => EF.Functions.Like(i.HSNCode, $"%{search.HsnCode}%"));
+
+                if (!string.IsNullOrWhiteSpace(search.SACCode))
+                    query = query.Where(i => EF.Functions.Like(i.SACCode, $"%{search.SACCode}%"));
+
+                if (!string.IsNullOrWhiteSpace(search.TypeOfItem))
+                    query = query.Where(i => EF.Functions.Like(i.BtOtorMfg, $"%{search.TypeOfItem}%"));
+
+                if (search.FromDate.HasValue)
+                    query = query.Where(i => i.CreatedDate >= search.FromDate.Value);
+
+                if (search.ToDate.HasValue)
+                    query = query.Where(i => i.CreatedDate <= search.ToDate.Value);
+
+                if (search.IsActive)
+                    query = query.Where(i => !i.Hide);
+                else
+                    query = query.Where(i => i.Hide);
+
+
+                return await query
+                    .OrderBy(i => i.ItemName)
+                    .Take(100)
+                    .ToListAsync();
+            }
+            catch (Exception ex)
+            {
+                await _loggingService.LogDeveloperError(ex, "Error in ItemRepository.SearchItemsAsync");
+                return new List<Item>();
+            }
+        }
+
 
 
 

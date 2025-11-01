@@ -1,5 +1,8 @@
 ﻿using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IMasterServices.IInventoryService;
+using IQSMART.Shared.Data.Master.Inventory;
 using IQSMART.Shared.Repository.IRepository;
+using IQSMART.Shared.ViewModels;
+using Microsoft.EntityFrameworkCore;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -53,6 +56,61 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.MasterService.InventorySe
                 throw new Exception("Error checking item delete eligibility", ex);
             }
         }
-    }
 
+        public async Task<List<Item>> InstantSearchItemsAsync(ItemVM search)
+        {
+            if (search.TypeOfItem != null)
+            {
+                if (search.TypeOfItem == "Brought-Out")
+                {
+                    search.TypeOfItem = "BtOt";
+                }
+                else
+                {
+                    search.TypeOfItem = "Mfg";
+                }
+            }
+            return await _unitOfWork.ItemRepositories.InstantSearchItemsAsync(search);
+        }
+
+        public async Task DeleteItemAsync(int itemId)
+        {
+            var item = await _unitOfWork.ItemRepositories.GetAsync(itemId);
+
+            if (item != null)
+            {
+                await _unitOfWork.ItemRepositories.DeleteAsync(item);
+                await _unitOfWork.SaveAsync();
+            }
+        }
+
+        public async Task<(List<Item> Items, int TotalCount)> GetPagedItemsAsync(
+                        int pageNumber, int pageSize, string searchTerm)
+        {
+            var query = _unitOfWork.ItemRepositories.GetQueryable()
+                        .AsNoTracking()
+                        .AsQueryable();
+
+
+            if (!string.IsNullOrWhiteSpace(searchTerm))
+            {
+                string term = $"%{searchTerm}%";
+                query = query.Where(i =>
+                    EF.Functions.Like(i.ItemCode, term) ||
+                    EF.Functions.Like(i.ItemName, term));
+
+            }
+
+            int totalCount = await query.CountAsync();
+
+            var items = await query
+                    .OrderByDescending(i => i.ItemId)
+                    .Skip((pageNumber - 1) * pageSize)
+                    .Take(pageSize)
+                    .ToListAsync();
+
+            return (items, totalCount);
+        }
+
+    }
 }

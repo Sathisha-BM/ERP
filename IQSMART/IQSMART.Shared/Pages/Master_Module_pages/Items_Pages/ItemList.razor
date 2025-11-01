@@ -1,19 +1,27 @@
-﻿@* // ItemList.razor *@
-@page "/itemList"
+﻿@page "/itemList"
 
 @inherits BaseUserRightsComponent
 
 @inject ILoggingService LoggingService
 @inject CurrentUserService CurrentUserService
+@using IQSMART.Shared.BusinessLayer.BusinessService
 @using IQSMART.Shared.Data.Master.General
 @using IQSMART.Shared.ViewModels
 @inject IUnitOfWork _unitOfWork
-@inject IJSRuntime _js
+@inject IJSRuntime _JS
 @inject IColumnPreferenceService PreferenceService
 @inject NavigationManager _navigation
 @inject IItemService _itemService
 
 
+<MasterModal IsVisible="isModalVisible" Title="@MasterModalTitle" MaxWidth="800px" OnClose="CloseModal">
+    @if (ActiveModal == "InstantSearch")
+    {
+        <InstantSearch screenName="@ScreenName"
+            isInstantSearch="true"
+            OnSearch="HandleInstantSearch" />
+    }
+</MasterModal>
 
 <BsModal OnModalConfirmation="confirmDelete_Click"
          ButtonBootstrapStyle="btn-danger"
@@ -36,14 +44,11 @@ else
 {
     <div class="container-fluid px-2 px-md-5 mt-4">
         <div class="card shadow-sm border-1">
-
-            <PageHeader
-                TitleText="Item List"
-                TitleIcon="bi bi-person-badge-fill"
-                Breadcrumbs="@itemBreadcrumbs" />
+            <PageHeader TitleText="Item List"
+                        TitleIcon="bi bi-person-badge-fill"
+                        Breadcrumbs="@itemBreadcrumbs" />
 
             <div class="card-body p-4">
-
                 <div class="row g-3 align-items-center mb-3">
 
                     <div class="col-12 col-md-3">
@@ -52,14 +57,7 @@ else
 
                     <div class="col-12 col-md-3">
                         <div class="input-group input-group-sm">
-                            <span class="input-group-text bg-white border-end-0">
-                                <i class="bi bi-search text-muted"></i>
-                            </span>
-                            <InputText type="text"
-                                       class="form-control border-start-0"
-                                       placeholder="Search data here"
-                                       @bind-Value="searchText"
-                                       @oninput="e => searchText = e.Value?.ToString()" title="Filter data by Item, Specification, Drawing No, Barcode, QR Code, and Category Code." />
+                            <button class="btn btn-sm btn-outline-danger" @onclick="Search">Search</button>
                         </div>
                     </div>
 
@@ -97,11 +95,10 @@ else
                     }
                 </div>
 
-                @if (filteredItems.Any())
+                @if (FilteredItems.Any())
                 {
                     <div class="table-responsive">
-                       <QuickGrid Items="filteredItems.AsQueryable()"
-                                  Pagination="@pagination"
+                       <QuickGrid Items="FilteredItems.AsQueryable()"
                                   Class="quickgrid table table-bordered text-wrap">
 
                             @if (Columns.Count(c => c.IsVisible) >= 1)
@@ -270,8 +267,6 @@ else
                                 <PropertyColumn Title="Category Code" Property="@(c => c.CategoryCode)" Sortable="true" />
                                 <PropertyColumn Title="Specification" Property="@(c => c.Specification)" Sortable="true" />
                             }
-
-
                            <TemplateColumn Title="Actions" Context="c">
                                 <div class="d-flex gap-2">
                                     @if (CanEdit)
@@ -294,33 +289,125 @@ else
                             </TemplateColumn>
                         </QuickGrid>
                     </div>
+                    <div class="pagination-container mt-3 d-flex align-items-center gap-2">
 
-                    <div class="card-footer bg-white border-0 mt-3">
-                        <Paginator State="pagination" />
+                        <button class="btn btn-outline-primary pagination-btn" @onclick="FirstPage" disabled="@(currentPage == 1)">
+                            ⏮ First
+                        </button>
+
+                        <button class="btn btn-outline-primary pagination-btn" @onclick="PreviousPage" disabled="@(currentPage == 1)">
+                            ◀ Prev
+                        </button>
+
+                        <span class="pagination-text">
+                            <strong>@currentPage</strong> / @totalPages
+                        </span>
+
+                        <button class="btn btn-outline-primary pagination-btn" @onclick="NextPage" disabled="@(currentPage >= totalPages)">
+                            Next ▶
+                        </button>
+
+                        <button class="btn btn-outline-primary pagination-btn" @onclick="LastPage" disabled="@(currentPage >= totalPages)">
+                            Last ⏭
+                        </button>
                     </div>
                 }
                 else
                 {
                     <p class="text-center">No Item available.</p>
                 }
+ 
             </div>
         </div>
     </div>
 }
 
 @code {
-    // User Rights
-    protected override string ScreenName => "Item";
 
+    //----------------------------
+    protected override string ScreenName => "Item";
     private bool isProcessing = true;
     private bool preferencesLoaded = false;
     private string? UserName;
     private int DeleteItemId = 0;
     private string searchText = string.Empty;
-    private IEnumerable<Item> Items = new List<Item>();
-    private PaginationState pagination = new() { ItemsPerPage = 10 };
-
     private string selectedStatus = "";
+
+    [Parameter]
+    public int ItemsPerPage { get; set; } = 10;
+    //----------------------------
+    private List<Item> items = new();
+    private IQueryable<Item> ItemQueryable => items.AsQueryable();
+
+    private List<Item> FilteredItems = new();
+    private List<ItemVM> FilteredItem = new();
+    private Dictionary<string, string?> SearchFilters = new();
+
+    // Modal state
+    private bool isModalVisible = false;
+    private string ActiveModal = "";
+    private string MasterModalTitle = "";
+
+    //Instant Search
+    [Parameter] public EventCallback<Dictionary<string, string?>> OnSearch { get; set; }
+
+
+    private int totalItems;
+    private int currentPage = 1;
+    private int pageSize;
+    private bool isLoading = false;
+
+
+    private string searchTerm;
+    private string SearchTerm
+    {
+        get => searchTerm;
+        set
+        {
+            searchTerm = value;
+
+            DebounceSearch();
+            isModalVisible = true;
+        }
+
+    }
+
+    private System.Timers.Timer _debounceTimer;
+    private bool Disposed = false;
+
+    private void DebounceSearch()
+    {
+        _debounceTimer?.Stop();
+        _debounceTimer?.Dispose();
+
+        _debounceTimer = new System.Timers.Timer(300);
+        _debounceTimer.AutoReset = false;
+        _debounceTimer.Elapsed += async (s, e) =>
+        {
+            _debounceTimer?.Stop();
+            _debounceTimer?.Dispose();
+            _debounceTimer = null;
+
+            await InvokeAsync(async () =>
+            {
+                if (!Disposed)
+                {
+                    currentPage = 1;
+                    await LoadItems();
+                }
+            });
+        };
+        _debounceTimer.Start();
+    }
+
+    public void Dispose()
+    {
+        Disposed = true;
+        _debounceTimer?.Stop();
+        _debounceTimer?.Dispose();
+    }
+
+    private int totalPages => (int)Math.Ceiling((double)totalItems / pageSize);
 
     private List<PageHeader.BreadcrumbItem> itemBreadcrumbs = new()
     {
@@ -328,16 +415,7 @@ else
         new PageHeader.BreadcrumbItem { Text = "Inventory" },
         new PageHeader.BreadcrumbItem { Text = "Item", IsLast = true }
     };
-
-    private IEnumerable<Item> filteredItems => Items
-        .Where(c => string.IsNullOrWhiteSpace(selectedStatus) || (selectedStatus == "Active" && !c.Hide) || (selectedStatus == "Inactive" && c.Hide))
-        .Where(c => string.IsNullOrWhiteSpace(searchText) ||
-                    (c.ItemCode ?? "").Contains(searchText, StringComparison.OrdinalIgnoreCase) ||
-                    (c.ItemName ?? "").Contains(searchText, StringComparison.OrdinalIgnoreCase))
-        .ToList();
-
     public List<GridColumn> Columns { get; set; }
-
     public async Task InitializeColumns(bool Hidden)
     {
         try
@@ -410,10 +488,9 @@ else
             await LoggingService.LogDeveloperError(ex, "An error occurred while handling the ItemList InitializeColumns() Method");
         }
     }
-
-
     protected override async Task OnInitializedAsync()
     {
+        //await LoadItems();
         try
         {
             await LoadRightsAsync();
@@ -424,11 +501,11 @@ else
                 return;
             }
 
+            pageSize = ItemsPerPage;
             await InitializeColumns(IsHidden);
 
             UserName = await CurrentUserService.GetUsernameAsync();
-            await loadAllItems();
-
+            await LoadItems();
             var saved = await PreferenceService.LoadPreferencesAsync("ItemList", UserName);
             if (saved?.Any() == true)
             {
@@ -448,7 +525,6 @@ else
             await LoggingService.LogDeveloperError(ex, "An error occurred while handling the ItemList OnInitializedAsync() Method");
         }
     }
-
     private async Task HandleColumnChange(List<GridColumn> updated)
     {
         try
@@ -461,14 +537,13 @@ else
             await LoggingService.LogDeveloperError(ex, "An error occurred while handling the ItemList HandleColumnChange() Method");
         }
     }
-
     private async Task OnPageSizeChanged(ChangeEventArgs e)
     {
         try
         {
             if (e.Value is not null)
             {
-                pagination.ItemsPerPage = int.Parse(e.Value.ToString());
+                pageSize = int.Parse(e.Value.ToString());
                 await InvokeAsync(StateHasChanged); // Re-render the grid
             }
         }
@@ -477,25 +552,42 @@ else
             await LoggingService.LogDeveloperError(ex, "An error occurred while handling the ItemList OnPageSizeChanged() Event");
         }
     }
-
-    private async Task loadAllItems()
+    private async Task LoadItems()
     {
+        if (isLoading) return;
+
         try
         {
-            Items=await _unitOfWork.ItemRepositories.GetAllAsync();
+            isLoading = true;
+            SearchFilters.Clear();
+            var result = await _itemService.GetPagedItemsAsync(currentPage, pageSize, searchTerm);
+            items = result.Items ?? new List<Item>();
+            totalItems = result.TotalCount;
+            FilteredItems = ApplyFilters(items.AsQueryable()).ToList();
         }
-        catch (Exception ex)
+        finally
         {
-            await LoggingService.LogDeveloperError(ex, "An error occurred while handling the ItemList loadAllItems() Method");
+            isLoading = false;
         }
     }
-
     private async Task OnStatusChanged(ChangeEventArgs e)
     {
         try
         {
+            // selectedStatus = e.Value?.ToString() ?? "";
+            // await InvokeAsync(StateHasChanged);
             selectedStatus = e.Value?.ToString() ?? "";
-            await InvokeAsync(StateHasChanged);
+
+            if (SearchFilters.ContainsKey("Inactive"))
+                SearchFilters["Inactive"] = selectedStatus == "Inactive" ? "true" :
+                                           selectedStatus == "Active" ? "false" :
+                                           null;
+            else
+                SearchFilters.Add("Inactive", selectedStatus == "Inactive" ? "true" :
+                                                  selectedStatus == "Active" ? "false" :
+                                                  null);
+
+            await HandleInstantSearch(SearchFilters); // ✅ Trigger Filtering Again
         }
         catch (Exception ex)
         {
@@ -503,35 +595,163 @@ else
         }
     }
 
+    //------------------Navigation Buttons------------------
+    private async Task FirstPage()
+    {
+        isProcessing = true;
+        if (currentPage != 1)
+        {
+            currentPage = 1;
+            await LoadItems();
+        }
+        isProcessing = false;
+    }
+    private async Task PreviousPage()
+    {
+        isProcessing = true;
+        if (currentPage > 1)
+        {
+            currentPage--;
+            await LoadItems();
+        }
+        isProcessing = false;
+
+    }
+    private async Task NextPage()
+    {
+        isProcessing = true;
+        if (currentPage < totalPages)
+        {
+            currentPage++;
+            await LoadItems();
+        }
+        isProcessing = false;
+    }
+    private async Task LastPage()
+    {
+        isProcessing = true;
+        if (currentPage != totalPages)
+        {
+            currentPage = totalPages;
+            await LoadItems();
+        }
+        isProcessing = false;
+    }
+    //------------------------------------------------------
+
+    private void AddNewItem()
+    {
+        _navigation.NavigateTo("/itemform");
+    }
 
     private async Task HandleDelete(int id)
     {
+        await _itemService.DeleteItemAsync(id);
+        await LoadItems();
+    }
+
+    public void Search()
+    {
+        isModalVisible = true;
+        ActiveModal = "InstantSearch";
+
+    }
+    private async Task HandleInstantSearch(Dictionary<string, string?> filters)
+    {
         try
         {
-            var (canDelete, message) = await _itemService.CanDeleteItemAsync(id);
-
-            if (!canDelete)
+            isProcessing = true;
+            SearchFilters = filters;
+            // FilteredItems = ApplyFilters(items.AsQueryable()).ToList();
+            FilteredItems = ApplyFilters(items.AsQueryable()).ToList();
+            if (FilteredItems.Count==0)
             {
-                await _js.ToastrWarning(message);
-                return;
+                var search = new ItemVM
+                {
+                        ItemCode = filters.ContainsKey("ItemCode") ? filters["ItemCode"] : null,
+                        ItemName = filters.ContainsKey("ItemName") ? filters["ItemName"] : null,
+                        Specification = filters.ContainsKey("Specification") ? filters["Specification"] : null,
+                        Category = filters.ContainsKey("Category") ? filters["Category"] : null,
+                        measureUnit = filters.ContainsKey("UOM") ? filters["UOM"] : null,
+                        HsnCode = filters.ContainsKey("HSNCode") ? filters["HSNCode"] : null,
+                        SACCode = filters.ContainsKey("SACCode") ? filters["SACCode"] : null,
+                        TypeOfItem = filters.ContainsKey("TypeOfItem") ? filters["TypeOfItem"] : null,
+                        DrawingNo= filters.ContainsKey("DrawingNo") ? filters["DrawingNo"] : null,
+                        CreatedBy = filters.ContainsKey("CreatedBy") ? filters["CreatedBy"] : null,
+                        ModifiedBy = filters.ContainsKey("ModifiedBy") ? filters["ModifiedBy"] : null,
+                        FromDate = filters.ContainsKey("FromDate") && DateTime.TryParse(filters["FromDate"], out var fd) ? fd : (DateTime?)null,
+                        ToDate = filters.ContainsKey("ToDate") && DateTime.TryParse(filters["ToDate"], out var td) ? td : (DateTime?)null,
+                        IsActive = filters.ContainsKey("Inactive")
+                                   && bool.TryParse(filters["Inactive"], out var inactive)
+                                   ? inactive
+                                   : false
+                };
+                FilteredItems = await _itemService.InstantSearchItemsAsync(search);
+
             }
 
-            DeleteItemId = id;
-            await _js.InvokeVoidAsync("ShowConfirmationModal");
+            isModalVisible = false;
+            StateHasChanged();
+
         }
         catch (Exception ex)
         {
-            await LoggingService.LogDeveloperError(ex,
-                "An error occurred while handling the ItemList OnStatusChanged() Event");
+
+            await LoggingService.LogDeveloperError(ex, "Error in ItemList.HandleInstantSearch");
         }
+        finally
+        {
+            isProcessing = false;
+        }
+        // return Task.CompletedTask;
     }
+    //-----------------------------------------------
+    private IEnumerable<Item> ApplyFilters(IQueryable<Item> query)
+    {
+        foreach (var filter in SearchFilters)
+        {
+            var key = filter.Key;
+            var value = filter.Value;
 
+            if (string.IsNullOrWhiteSpace(value))
+                continue;
+            if (key=="TypeOfItem")
+            {
+                if (value=="Brought-Out")
+                {
+                    value = "BtOt";
+                }
+                else
+                {
+                     value = "Mfg";
+                }
+            }
+            query = key switch
+            {
+                "ItemCode" => query.Where(i => i.ItemCode != null && i.ItemCode.Contains(value, StringComparison.OrdinalIgnoreCase)),
+                "ItemName" => query.Where(i => i.ItemName != null && i.ItemName.Contains(value, StringComparison.OrdinalIgnoreCase)),
+                "Specification" => query.Where(i => i.Specification != null && i.Specification.Contains(value, StringComparison.OrdinalIgnoreCase)),
+                "UOM" => query.Where(i => i.UOM != null && i.MeasureUnit.Contains(value, StringComparison.OrdinalIgnoreCase)),
+                "HSN" => query.Where(i => i.HSNCode != null && i.HSNCode.Contains(value, StringComparison.OrdinalIgnoreCase)),
+                "SAC" => query.Where(i => i.SACCode != null && i.SACCode.Contains(value, StringComparison.OrdinalIgnoreCase)),
+                "Rate" => float.TryParse(value, out var rate) ? query.Where(i => i.Rate.Equals(rate)) : query,
+                "TypeOfItem" => query.Where(i => i.BtOtorMfg != null && i.BtOtorMfg.Contains(value, StringComparison.OrdinalIgnoreCase)),
+                "DrawingNo" => query.Where(i => i.DrawingNo != null && i.DrawingNo.Contains(value, StringComparison.OrdinalIgnoreCase)),
+                "CreatedBy" => query.Where(i => i.CreatedBy != null && i.CreatedBy.Contains(value, StringComparison.OrdinalIgnoreCase)),
+                "ModifiedBy" => query.Where(i => i.ModifiedBy != null && i.ModifiedBy.Contains(value, StringComparison.OrdinalIgnoreCase)),
+                "FromDate" => DateTime.TryParse(value, out var fromDate) ? query.Where(i => i.CreatedDate >= fromDate.Date) : query,
+                "ToDate" => DateTime.TryParse(value, out var toDate) ? query.Where(i => i.CreatedDate <= toDate.Date) : query,
+                _ => query
+            };
+        }
 
+        return query.ToList();
+    }
     private async Task confirmDelete_Click(bool isConfirmed)
     {
         try
         {
-            await _js.InvokeVoidAsync("HideConfirmationModal");
+            await _JS.InvokeVoidAsync("HideConfirmationModal");
 
             if (isConfirmed && DeleteItemId != 0)
             {
@@ -551,14 +771,14 @@ else
                         action: "Deleted Item",
                         additionalInfo: $"Item: {itemToDelete?.ItemName ?? "Unknown"}"
                     );
-                    await _js.ToastrSuccess("Item deleted successfully.");
+                    await _JS.ToastrSuccess("Item deleted successfully.");
                 }
                 else
                 {
-                    await _js.ToastrError("Error encountered while deleting Item.");
+                    await _JS.ToastrError("Error encountered while deleting Item.");
                 }
 
-                await loadAllItems();
+                await LoadItems();
                 isProcessing = false;
             }
             DeleteItemId = 0;
@@ -568,4 +788,20 @@ else
             await LoggingService.LogDeveloperError(ex, "An error occurred while handling the ItemList confirmDelete_Click() Method");
         }
     }
+
+    private async Task CloseModal()
+    {
+        try
+        {
+            isModalVisible = false;
+            ActiveModal = "";
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, $"CloseModal failed for type: {ActiveModal}");
+            await _JS.ToastrError("Failed to close modal. Please try again.");
+        }
+    }
+
 }
+
