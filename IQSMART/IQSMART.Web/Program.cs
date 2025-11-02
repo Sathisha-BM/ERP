@@ -80,6 +80,7 @@ using IQSMART.Shared.Repository.SettingsRepository;
 using IQSMART.Shared.Repository.UtilitiesRepository;
 using IQSMART.Shared.Services;
 using IQSMART.Shared.Services.MultiCompanyService;
+using IQSMART.Shared.Services.ReportViewer;
 using IQSMART.Web.Components;
 using IQSMART.Web.Services;
 using Microsoft.AspNetCore.Components.Authorization;
@@ -129,6 +130,15 @@ builder.Services.AddMudServices();
 builder.Services.AddAutoMapper(AppDomain.CurrentDomain.GetAssemblies());
 builder.Services.AddHttpClient();
 builder.Services.AddAuthorizationCore();
+
+//Report service
+builder.Services.AddScoped<ReportService>(sp =>
+{
+    var tenantProvider = sp.GetRequiredService<ITenantProvider>();
+    var common = sp.GetRequiredService<ICommonService>();
+    return new ReportService(tenantProvider, common);
+});
+
 
 builder.Services.AddScoped<AuthenticationStateProvider, CustomAuthStateProvider>();
 builder.Services.AddScoped<CurrentUserService>();

@@ -1,7 +1,7 @@
 ﻿
-using IQSMART.Shared.Data.Master.Inventory;
 using DocumentFormat.OpenXml.InkML;
 using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService;
+using IQSMART.Shared.Data.GeneralSettingsMaster;
 using IQSMART.Shared.Data.Master.Accounts;
 using IQSMART.Shared.Data.Master.Accounts_Module;
 using IQSMART.Shared.Data.Master.Admin;
@@ -9,6 +9,7 @@ using IQSMART.Shared.Data.Master.Admin_Module;
 using IQSMART.Shared.Data.Master.Company_Module;
 using IQSMART.Shared.Data.Master.General;
 using IQSMART.Shared.Data.Master.General_Module;
+using IQSMART.Shared.Data.Master.Inventory;
 using IQSMART.Shared.Data.Master.MasterScreeenManagement_Module;
 using IQSMART.Shared.Data.SalesAndLabour_Module.SalesQuotation;
 using IQSMART.Shared.Data.Utilities;
@@ -1015,6 +1016,34 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService
         }
 
 
-        #endregion 
+        #endregion
+
+        #region Print settings
+        public async Task<List<PrintSetting>> GetPrintSettingsDetailsAsync(string screenName)
+        {
+            try
+            {
+                if (string.IsNullOrWhiteSpace(screenName))
+                {
+                    return new List<PrintSetting>();
+                }
+
+                var entities = await _unitOfWork.PrintSettings
+                    .GetQueryable()
+                    .Where(q => q.ScreenName == screenName)
+                    .ToListAsync();
+
+                return entities ?? new List<PrintSetting>();
+            }
+            catch (Exception ex)
+            {
+                await _loggingService.LogDeveloperError(ex, "Error fetching print settings details.");
+                return new List<PrintSetting>();
+            }
+        }
+
+        #endregion
+
+
     }
 }

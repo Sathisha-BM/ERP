@@ -1,9 +1,14 @@
 ﻿@page "/enquiryDetails/{EnquiryId:int}"
 @using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.ISalesService
 @using IQSMART.Shared.Data.SalesAndLabour.SalesEnquiry
+@using IQSMART.Shared.Services.ReportViewer
 @using IQSMART.Shared.ViewModels.MfgAndlabourViewModel.SalesEnquiryVM
 @inject IEnquirySalesService enquiryService
 @inject IJSRuntime _js
+
+@inject ILoggingService _logs
+
+@inject ReportService _reportService
 
 @if (IsLoading)
 {
@@ -141,7 +146,7 @@ else
             <a href="@($"/enquirysales/update/{EnquiryId}")" class="btn btn-outline-primary">
                 <i class="bi bi-pencil-square"></i> Modify
             </a>
-            <button class="btn btn-outline-success" onclick="window.print()">
+            <button class="btn btn-outline-success" @onclick="GenerateAndOpenPdf">
                 <i class="bi bi-printer"></i> Print
             </button>
         </div>
@@ -151,6 +156,8 @@ else
 @code {
     [Parameter]
     public int EnquiryId { get; set; }
+
+    private string? pdfBase64 { get; set; } = string.Empty;
 
     public bool IsLoading { get; set; } = true;
 
@@ -175,4 +182,24 @@ else
             }
         }
     }
+
+
+    private async Task GenerateAndOpenPdf()
+    {
+        try
+        {
+            var pdfBytes = await _reportService.Generate_Report(EnquiryId, "SalesEnquiry.frx", "EnquiryId", EnquirySalesVM.Cancel, "EnquirySales");
+            if (pdfBytes != null && pdfBytes.Length > 0)
+            {
+                pdfBase64 = Convert.ToBase64String(pdfBytes);
+                await _js.InvokeVoidAsync("openPdfFromBase64", pdfBase64);
+            }
+        }
+        catch (Exception ex)
+        {
+            await _logs.LogDeveloperError(ex, "Error in GenerateAndOpenPdf SalesEnquiry");
+            await _js.ToastrError("An unexpected error occurred while generating the PDF in SalesEnquiry.");
+        }
+    }
+
 }

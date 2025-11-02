@@ -1,0 +1,492 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Report ScriptLanguage="CSharp" DoublePass="true" ReportInfo.Created="10/09/2025 12:16:23" ReportInfo.Modified="10/17/2025 18:50:34" ReportInfo.CreatorVersion="2025.2.0.0">
+  <ScriptText>using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.ComponentModel;
+using System.Windows.Forms;
+using System.Drawing;
+using System.Data;
+using FastReport;
+using FastReport.Data;
+using FastReport.Dialog;
+using FastReport.Barcode;
+using FastReport.Table;
+using FastReport.Utils;
+using System.Text;
+namespace FastReport
+{
+  public class ReportScript
+  {
+
+          public string AmountInWords(decimal amount, string CurrencyName, string CurrencyNameSub)
+    {
+      // Convert currency name to uppercase for safety
+      CurrencyName = CurrencyName.ToUpper().Trim();
+
+      long mainPart = (long)Math.Floor(amount);
+      int fractionPart = (int)Math.Round((amount - mainPart) * 100);
+
+    
+      StringBuilder words = new StringBuilder();
+
+      // Main part
+      words.Append(CurrencyName + &quot; &quot; + NumToWords(mainPart));
+
+      // Fractional part
+      if (fractionPart &gt; 0)
+      {
+        words.Append(&quot; and &quot; + NumToWords(fractionPart) + &quot; &quot; + CurrencyNameSub);
+      }
+
+      words.Append(&quot; Only&quot;);
+      // Convert final result to uppercase and return
+      string result = words.ToString().Trim().ToUpper();
+      return result.ToString();
+      
+    }
+    
+    public string NumToWords(long number)
+    {
+      if (number == 0)
+        return &quot;Zero&quot;;
+
+      if (number &lt; 0)
+        return &quot;Minus &quot; + NumToWords(Math.Abs(number));
+
+      string[] ones = { &quot;&quot;, &quot;One&quot;, &quot;Two&quot;, &quot;Three&quot;, &quot;Four&quot;, &quot;Five&quot;, &quot;Six&quot;, &quot;Seven&quot;, &quot;Eight&quot;, &quot;Nine&quot;, &quot;Ten&quot;,
+        &quot;Eleven&quot;, &quot;Twelve&quot;, &quot;Thirteen&quot;, &quot;Fourteen&quot;, &quot;Fifteen&quot;, &quot;Sixteen&quot;,
+        &quot;Seventeen&quot;, &quot;Eighteen&quot;, &quot;Nineteen&quot; };
+
+      string[] tens = { &quot;&quot;, &quot;&quot;, &quot;Twenty&quot;, &quot;Thirty&quot;, &quot;Forty&quot;, &quot;Fifty&quot;, &quot;Sixty&quot;, &quot;Seventy&quot;, &quot;Eighty&quot;, &quot;Ninety&quot; };
+
+      StringBuilder words = new StringBuilder();
+
+      if ((number / 10000000) &gt; 0)
+      {
+        words.Append(NumToWords(number / 10000000) + &quot; Crore &quot;);
+        number %= 10000000;
+      }
+
+      if ((number / 100000) &gt; 0)
+      {
+        words.Append(NumToWords(number / 100000) + &quot; Lakh &quot;);
+        number %= 100000;
+      }
+
+      if ((number / 1000) &gt; 0)
+      {
+        words.Append(NumToWords(number / 1000) + &quot; Thousand &quot;);
+        number %= 1000;
+      }
+
+      if ((number / 100) &gt; 0)
+      {
+        words.Append(NumToWords(number / 100) + &quot; Hundred &quot;);
+        number %= 100;
+      }
+
+      if (number &gt; 0)
+      {
+        if (words.Length != 0)
+          words.Append(&quot;and &quot;);
+
+        if (number &lt; 20)
+          words.Append(ones[number]);
+        else
+        {
+          words.Append(tens[number / 10]);
+          if ((number % 10) &gt; 0)
+            words.Append(&quot; &quot; + ones[number % 10]);
+        }
+      }
+       
+      return words.ToString().Trim();
+    }
+  }
+}
+</ScriptText>
+  <Dictionary>
+    <MsSqlDataConnection Name="Connection" ConnectionString="rijcmlqM7gJFg/iaLrqMhRfGy5lGjEIPeALEFg52RYKBTjJtT10Mrc9Q3rpVFcwOkmfxvPlYxCWNMgDJFPFWrVeZrdrjsuUSlBL/yi8OObaNIRJ3jb9WiwXRHFZILNXpkU6pYVygO109EqEQDoVx2X6Q05eynLNZV2UN4ka2QksjYWNQsYwDlRTYIvr7ujzTfmZtR2nnbMoNH1bQSfzNfACak6vlORVsJ4cdat+9JvxCjanGZQ=">
+      <ProcedureDataSource Name="Sp_Print_MyCompany" DataType="System.Int32" Enabled="true" TableName="Sp_Print_MyCompany" SelectCommand="Sp_Print_MyCompany">
+        <Column Name="CompanyName" DataType="System.String"/>
+        <Column Name="PhoneNumber" DataType="System.String"/>
+        <Column Name="MobileNumber" DataType="System.String"/>
+        <Column Name="EmailId" DataType="System.String"/>
+        <Column Name="RegisteredAddress" DataType="System.String"/>
+        <Column Name="BillingAddress" DataType="System.String"/>
+        <Column Name="ShippingAddress" DataType="System.String"/>
+        <Column Name="GSTIN" DataType="System.String"/>
+        <Column Name="PAN" DataType="System.String"/>
+        <Column Name="ZipCode" DataType="System.String"/>
+        <Column Name="City" DataType="System.String"/>
+        <Column Name="Country" DataType="System.String"/>
+        <Column Name="StateName" DataType="System.String"/>
+        <Column Name="StateCode" DataType="System.Int32"/>
+        <Column Name="LogoUrl" DataType="System.String"/>
+        <Column Name="LogoPath" DataType="System.String"/>
+        <Column Name="IsoLogoUrl" DataType="System.String"/>
+        <Column Name="IsoLogoPath" DataType="System.String"/>
+        <Column Name="BankName" DataType="System.String"/>
+        <Column Name="BankBranch" DataType="System.String"/>
+        <Column Name="BankAccountNumber" DataType="System.String"/>
+        <Column Name="AccountType" DataType="System.String"/>
+        <Column Name="IFSCCode" DataType="System.String"/>
+        <Column Name="BankAddress" DataType="System.String"/>
+        <Column Name="BankCity" DataType="System.String"/>
+        <Column Name="BankState" DataType="System.String"/>
+      </ProcedureDataSource>
+      <ProcedureDataSource Name="Sp_Print_PurchaseQuote" DataType="System.Int32" Enabled="true" TableName="Sp_Print_PurchaseQuote" SelectCommand="Sp_Print_PurchaseQuote">
+        <Column Name="VendorName" DataType="System.String"/>
+        <Column Name="VendorAddress" DataType="System.String"/>
+        <Column Name="VendorCode" DataType="System.Int32"/>
+        <Column Name="GSTNo" DataType="System.String"/>
+        <Column Name="PANNo" DataType="System.String"/>
+        <Column Name="ContactNo" DataType="System.String"/>
+        <Column Name="Quotation No" DataType="System.String"/>
+        <Column Name="UOM" DataType="System.String"/>
+        <Column Name="ItemCode" DataType="System.String"/>
+        <Column Name="ItemName" DataType="System.String"/>
+        <Column Name="HSNCode" DataType="System.String"/>
+        <Column Name="Symbol" DataType="System.String"/>
+        <Column Name="currname" DataType="System.String"/>
+        <Column Name="currsub" DataType="System.String"/>
+        <Column Name="Type" DataType="System.String"/>
+        <Column Name="DispDisc" DataType="System.String"/>
+        <Column Name="DiscValue" DataType="System.Decimal"/>
+        <Column Name="QuoteId" DataType="System.Int32"/>
+        <Column Name="PurchOrSub" DataType="System.Boolean" BindableControl="CheckBox"/>
+        <Column Name="QuoteNo" DataType="System.String"/>
+        <Column Name="Suffix" DataType="System.String"/>
+        <Column Name="QuoteDate" DataType="System.DateTime"/>
+        <Column Name="QuoteDateNow" DataType="System.DateTime"/>
+        <Column Name="VendorCode1" DataType="System.Int32"/>
+        <Column Name="KindOfAttention" DataType="System.String"/>
+        <Column Name="IsSameAsShipping" DataType="System.Boolean" BindableControl="CheckBox"/>
+        <Column Name="ShipAddrsId" DataType="System.Int32"/>
+        <Column Name="NoOfItems" DataType="System.Int32"/>
+        <Column Name="MainRemark" DataType="System.String"/>
+        <Column Name="CurrId" DataType="System.Int32"/>
+        <Column Name="TodayVal" DataType="System.Decimal"/>
+        <Column Name="TermsId" DataType="System.Int32"/>
+        <Column Name="QuotationTally" DataType="System.Boolean" BindableControl="CheckBox"/>
+        <Column Name="IsCancel" DataType="System.Boolean" BindableControl="CheckBox"/>
+        <Column Name="TotalGrossAmount" DataType="System.Decimal"/>
+        <Column Name="IsItemWiseDiscAmtOrPerReq" DataType="System.Boolean" BindableControl="CheckBox"/>
+        <Column Name="DiscAmtOrPer" DataType="System.Boolean" BindableControl="CheckBox"/>
+        <Column Name="DiscountPercent" DataType="System.Decimal"/>
+        <Column Name="DiscountAmount" DataType="System.Decimal"/>
+        <Column Name="TotalBasicAmount" DataType="System.Decimal"/>
+        <Column Name="FreightCharges" DataType="System.Decimal"/>
+        <Column Name="PackingAmtOrPer" DataType="System.Boolean" BindableControl="CheckBox"/>
+        <Column Name="PackingPercent" DataType="System.Decimal"/>
+        <Column Name="PackingCharges" DataType="System.Decimal"/>
+        <Column Name="InsuranceAmtOrPer" DataType="System.Boolean" BindableControl="CheckBox"/>
+        <Column Name="InsurancePercent" DataType="System.Decimal"/>
+        <Column Name="InsuranceCharges" DataType="System.Decimal"/>
+        <Column Name="CGstRate" DataType="System.Decimal"/>
+        <Column Name="SGstRate" DataType="System.Decimal"/>
+        <Column Name="IGstRate" DataType="System.Decimal"/>
+        <Column Name="TotalCGSTAmount" DataType="System.Decimal"/>
+        <Column Name="TotalSGSTAmount" DataType="System.Decimal"/>
+        <Column Name="TotalIGSTAmount" DataType="System.Decimal"/>
+        <Column Name="OtherCharges" DataType="System.Decimal"/>
+        <Column Name="TCSAmtOrPer" DataType="System.Boolean" BindableControl="CheckBox"/>
+        <Column Name="TCSPercent" DataType="System.Decimal"/>
+        <Column Name="TCSAmount" DataType="System.Decimal"/>
+        <Column Name="TotalTaxable" DataType="System.Decimal"/>
+        <Column Name="IsRoundOffEnabled" DataType="System.Boolean" BindableControl="CheckBox"/>
+        <Column Name="RoundOff" DataType="System.Decimal"/>
+        <Column Name="GrandTotal" DataType="System.Decimal"/>
+        <Column Name="CreatedBy" DataType="System.String"/>
+        <Column Name="CreatedDate" DataType="System.DateTime"/>
+        <Column Name="ModifiedBy" DataType="System.String"/>
+        <Column Name="ModifiedDate" DataType="System.DateTime"/>
+        <Column Name="CancelDate" DataType="System.DateTime"/>
+        <Column Name="QuoteSubId" DataType="System.Int32"/>
+        <Column Name="QuoteId1" DataType="System.Int32"/>
+        <Column Name="SlNo" DataType="System.Int32"/>
+        <Column Name="ItemId" DataType="System.Int32"/>
+        <Column Name="CostId" DataType="System.Int32"/>
+        <Column Name="Qty" DataType="System.Decimal"/>
+        <Column Name="BalQty" DataType="System.Decimal"/>
+        <Column Name="UnitPrice" DataType="System.Decimal"/>
+        <Column Name="QuoteTally" DataType="System.Boolean" BindableControl="CheckBox"/>
+        <Column Name="LineDiscountPercent" DataType="System.Decimal"/>
+        <Column Name="LineDiscountAmount" DataType="System.Decimal"/>
+        <Column Name="LineBasicAmount" DataType="System.Decimal"/>
+        <Column Name="LineCGSTRate" DataType="System.Decimal"/>
+        <Column Name="LineSGSTRate" DataType="System.Decimal"/>
+        <Column Name="LineIGSTRate" DataType="System.Decimal"/>
+        <Column Name="Remarks" DataType="System.String"/>
+        <Column Name="RefEnqSubId" DataType="System.Int32"/>
+        <Column Name="RefEnqNo" DataType="System.String"/>
+        <Column Name="RefEnqDate" DataType="System.DateTime"/>
+        <Column Name="Disc" DataType="System.String"/>
+        <Column Name="pk" DataType="System.String"/>
+        <Column Name="Ins" DataType="System.String"/>
+        <Column Name="tcs" DataType="System.String"/>
+        <Column Name="Details" DataType="System.String"/>
+        <Column Name="RefEnquiries" DataType="System.String"/>
+        <ProcedureParameter Name="@QuoteId" DataType="8" Expression="[QuoteId]" Direction="Input"/>
+      </ProcedureDataSource>
+    </MsSqlDataConnection>
+    <Parameter Name="QuoteId" DataType="System.Int32" Expression="[QuoteId]"/>
+    <Parameter Name="CONN" DataType="System.String" Expression="[CONN]"/>
+    <Parameter Name="CopyName" DataType="System.String" Expression="[CopyName]"/>
+    <Parameter Name="LogoRequired" DataType="System.Boolean" Expression="[LogoRequired]"/>
+    <Parameter Name="IsoLogoRequired" DataType="System.Boolean" Expression="[IsoLogoRequired]"/>
+    <Total Name="TotalBasic" Expression="[Sp_Print_PurchaseQuote.LineBasicAmount]" Evaluator="Data1" PrintOn="PageFooter1" ResetAfterPrint="false" ResetOnReprint="true"/>
+    <Total Name="QtySum" Expression="[Sp_Print_PurchaseQuote.Qty]" Evaluator="Data1" PrintOn="PageFooter1" ResetAfterPrint="false" ResetOnReprint="true"/>
+    <Total Name="Total" Expression="[Sp_Print_PurchaseQuote.LineBasicAmount]" Evaluator="Data1"/>
+    <SliceCubeSource Name="TestCubeLink" Enabled="false" ReferenceName="TestCubeLink"/>
+  </Dictionary>
+  <ReportPage Name="purchaseQuotaion" Border.ShadowWidth="1.5" Border.Lines="All" Watermark.Font="Arial, 60pt">
+    <ReportTitleBand Name="ReportTitle1" Width="718.2" Height="21.1">
+      <TextObject Name="Text67" Left="569.04" Top="0.98" Width="140.43" Height="18.67" Fill.Color="White" Text="[CopyName]" HorzAlign="Center" Font="Times New Roman, 11pt, style=Bold"/>
+    </ReportTitleBand>
+    <PageHeaderBand Name="PageHeader1" Top="25.1" Width="718.2" Height="110.15">
+      <TextObject Name="Text1" Left="151.35" Top="1.97" Width="415.64" Height="18.67" Fill.Color="White" Text="[Sp_Print_MyCompany.CompanyName]" HorzAlign="Center" VertAlign="Center" Font="Times New Roman, 16pt, style=Bold" TextFill.Color="Blue"/>
+      <TextObject Name="Text2" Left="151.35" Top="26.55" Width="416.64" Height="67.71" Fill.Color="White" Text="[Sp_Print_MyCompany.BillingAddress]" HorzAlign="Center" Font="Times New Roman, 12pt, style=Bold"/>
+      <PictureObject Name="Logo" Left="5.93" Top="2" Width="141.4" Height="92.35" Fill.Color="White" DataColumn="Sp_Print_MyCompany.LogoPath" SizeMode="StretchImage"/>
+      <PictureObject Name="IsoLogo" Left="574.9" Top="4.93" Width="137.46" Height="88.46" Fill.Color="White" DataColumn="Sp_Print_MyCompany.IsoLogoPath" SizeMode="StretchImage"/>
+      <TextObject Name="ourgst" Left="153.42" Top="91.42" Width="64.95" Height="18.67" Fill.Color="White" Text="GSTIN :" HorzAlign="Center" Font="Times New Roman, 11pt, style=Bold"/>
+      <TextObject Name="Text68" Left="220.15" Top="92.38" Width="156.16" Height="17.69" Fill.Color="White" Text="[Sp_Print_MyCompany.GSTIN]" VertAlign="Center" Font="Times New Roman, 11pt"/>
+      <TextObject Name="ourPAN" Left="402.02" Top="91.48" Width="49.24" Height="18.67" Fill.Color="White" Text="PAN :" Font="Times New Roman, 11pt, style=Bold"/>
+      <TextObject Name="Text69" Left="454.06" Top="91.39" Width="114.94" Height="17.77" Fill.Color="White" Text="[Sp_Print_MyCompany.PAN]" VertAlign="Center" Font="Times New Roman, 11pt"/>
+      <ChildBand Name="Tital" Top="139.25" Width="718.2" Height="20.65" Border.Lines="Left, Right, Top" Border.Width="0.5" Fill.Color="White">
+        <TextObject Name="quotationInw" Left="268.36" Top="1.98" Width="185.51" Height="18.67" Text="QUOATION-INWARD" HorzAlign="Center" VertAlign="Center" Font="Times New Roman, 12pt, style=Bold"/>
+        <ChildBand Name="VendorDetails" Top="163.9" Width="718.2" Height="186.63" Border.Lines="Bottom">
+          <TableObject Name="Table1" Left="0.11" Top="0.08" Width="440.65" Height="34.87" Border.Lines="Right, Bottom" Border.Width="0.5" Fill.Color="White">
+            <TableColumn Name="Column1" Width="440.65"/>
+            <TableRow Name="Row1" Height="34.87">
+              <TableCell Name="Cell1" Border.Lines="Top" Fill.Color="LightBlue" Font="Arial, 10pt">
+                <TextObject Name="VDetails" Left="5.03" Top="8.83" Width="220.83" Height="18.67" Fill.Color="LightBlue" Text="Vendor/Supplier Details" HorzAlign="Center" VertAlign="Center" Font="Times New Roman, 14pt, style=Bold" TextFill.Color="Blue"/>
+              </TableCell>
+            </TableRow>
+          </TableObject>
+          <TableObject Name="Table2" Left="455.22" Top="0.14" Width="262.67" Height="33.64" Border.Lines="Left, Bottom" Border.Width="0.5" Fill.Color="White" PrintOnParent="true">
+            <TableColumn Name="Column2" Width="262.67"/>
+            <TableRow Name="Row3" Height="33.64">
+              <TableCell Name="Cell7" Border.Lines="Top, Bottom" Fill.Color="LightBlue" Font="Arial, 10pt">
+                <TextObject Name="Doc" Left="5.03" Top="7.85" Width="217.99" Height="18.67" Fill.Color="LightBlue" Text="Document Details :-" VertAlign="Center" Font="Times New Roman, 14pt, style=Bold" TextFill.Color="Blue"/>
+              </TableCell>
+            </TableRow>
+          </TableObject>
+          <LineObject Name="Line1" Left="441.33" Top="35.31" Height="151.32" Border.Width="0.5"/>
+          <TextObject Name="from" Left="3.02" Top="39.37" Width="64.94" Height="18.67" Fill.Color="White" Text="FROM :-" VertAlign="Center" Font="Times New Roman, 11pt, style=Bold"/>
+          <TextObject Name="Text3" Left="63.91" Top="61.89" Width="372.39" Height="49.05" Fill.Color="White" Text="[Sp_Print_PurchaseQuote.VendorAddress]" Font="Times New Roman, 11pt"/>
+          <TextObject Name="Text4" Left="62.89" Top="38.33" Width="374.41" Height="18.67" Fill.Color="White" Text="[Sp_Print_PurchaseQuote.VendorName]" Font="Times New Roman, 12pt, style=Bold"/>
+          <TextObject Name="Gstin" Left="64.8" Top="116.91" Width="76.7" Height="18.67" Fill.Color="White" Text="GSTIN   :" VertAlign="Center" Font="Times New Roman, 11pt, style=Bold"/>
+          <TextObject Name="Text5" Left="143.47" Top="116.95" Width="133.56" Height="18.67" Fill.Color="White" Text="[Sp_Print_PurchaseQuote.GSTNo]" VertAlign="Center" Font="Times New Roman, 11pt"/>
+          <TextObject Name="pan" Left="280.09" Top="115.97" Width="53.18" Height="18.67" Fill.Color="White" Text="PAN :" VertAlign="Center" Font="Times New Roman, 11pt, style=Bold"/>
+          <TextObject Name="Text6" Left="333.18" Top="115.97" Width="103.17" Height="18.67" Fill.Color="White" Text="[Sp_Print_PurchaseQuote.PANNo]" VertAlign="Center" Font="Times New Roman, 11pt"/>
+          <TextObject Name="Text7" Left="64.88" Top="141.51" Width="75.72" Height="18.67" Fill.Color="White" Text="Kind Att :" VertAlign="Center" Font="Times New Roman, 11pt, style=Bold"/>
+          <TextObject Name="Text8" Left="143.49" Top="141.52" Width="291.82" Height="18.67" Fill.Color="White" Text="[Sp_Print_PurchaseQuote.KindOfAttention]" VertAlign="Center" Font="Times New Roman, 11pt"/>
+          <TextObject Name="Text9" Left="64.84" Top="164.15" Width="92.38" Height="18.67" Fill.Color="White" Text="Contact No :" VertAlign="Center" Font="Times New Roman, 11pt, style=Bold"/>
+          <TextObject Name="Text10" Left="160.2" Top="164.13" Width="275.12" Height="18.67" Fill.Color="White" Text="[Sp_Print_PurchaseQuote.ContactNo]" Font="Times New Roman, 11pt"/>
+          <LineObject Name="Line2" Left="455.05" Top="34.4" Height="152.12" Border.Width="0.5"/>
+          <TextObject Name="Quoteno" Left="461" Top="39.37" Width="107.09" Height="18.67" Fill.Color="White" Text="Quotation No." VertAlign="Center" Font="Times New Roman, 11pt, style=Bold"/>
+          <TextObject Name="Text11" Left="571.01" Top="39.31" Width="141.41" Height="18.67" Fill.Color="White" Text="[Sp_Print_PurchaseQuote.Quotation No]" VertAlign="Center" Font="Times New Roman, 11pt"/>
+          <TextObject Name="date" Left="461.94" Top="63.89" Width="109.05" Height="18.67" Fill.Color="White" Text="Quotation Date" VertAlign="Center" Font="Times New Roman, 11pt, style=Bold"/>
+          <TextObject Name="Text12" Left="571.99" Top="63.88" Width="140.41" Height="18.67" Fill.Color="White" Text="[Sp_Print_PurchaseQuote.QuoteDate]" Format="Date" Format.Format="d" VertAlign="Center" Font="Times New Roman, 11pt"/>
+          <LineObject Name="Line3" Left="719.18" Top="85.05" Width="-264.6" Border.Width="0.5"/>
+          <TextObject Name="Text76" Left="460.93" Top="107.11" Width="253.52" Height="75.58" Text="[Sp_Print_PurchaseQuote.RefEnquiries]" Font="Arial, 10pt"/>
+          <TextObject Name="refeqno" Left="461.89" Top="85.48" Width="111.99" Height="18.67" Text="Ref Enq No's." Font="Times New Roman, 11pt, style=Bold"/>
+        </ChildBand>
+      </ChildBand>
+    </PageHeaderBand>
+    <DataBand Name="Data1" Top="388.06" Width="718.2" Height="24.58" Border.Lines="All" Border.Width="0.5" CanGrow="true" DataSource="Sp_Print_PurchaseQuote">
+      <TextObject Name="Text16" Left="173.96" Top="0.99" Width="124.73" Height="23.57" Border.Lines="Right" Fill.Color="White" CanGrow="true" GrowToBottom="true" CanBreak="false" Text="[Sp_Print_PurchaseQuote.ItemName]" VertAlign="Center" Font="Times New Roman, 10pt"/>
+      <TextObject Name="Text18" Left="303.69" Top="0.99" Width="48.29" Height="23.44" Border.Lines="Right" Fill.Color="White" CanGrow="true" GrowToBottom="true" CanBreak="false" Text="[Sp_Print_PurchaseQuote.UOM]" HorzAlign="Center" VertAlign="Center" Font="Times New Roman, 10pt"/>
+      <TextObject Name="Text20" Left="353.82" Top="0.99" Width="73.77" Height="23.44" Border.Lines="Right" Fill.Color="White" CanGrow="true" GrowToBottom="true" CanBreak="false" Text="[Sp_Print_PurchaseQuote.HSNCode]" HorzAlign="Center" VertAlign="Center" Font="Times New Roman, 11pt"/>
+      <TextObject Name="Text22" Left="429.52" Top="0.99" Width="67.89" Height="23.44" Border.Lines="Right" Border.Width="0.5" Fill.Color="White" CanGrow="true" GrowToBottom="true" CanBreak="false" Text="[Sp_Print_PurchaseQuote.Qty]" Format="Number" Format.UseLocale="true" Format.DecimalDigits="2" HorzAlign="Right" VertAlign="Center" Font="Times New Roman, 11pt" Trimming="EllipsisCharacter"/>
+      <TextObject Name="Text26" Left="498.24" Top="1.01" Width="71.82" Height="23.44" Border.Lines="Right" CanGrow="true" GrowToBottom="true" CanBreak="false" Text="[Sp_Print_PurchaseQuote.UnitPrice]" Format="Number" Format.UseLocale="true" Format.DecimalDigits="2" HorzAlign="Right" VertAlign="Center" Font="Times New Roman, 11pt" Trimming="EllipsisCharacter"/>
+      <TextObject Name="Text29" Left="570.97" Top="1.07" Width="60.86" Height="23.44" Border.Lines="Right" CanGrow="true" GrowToBottom="true" CanBreak="false" Text="[Sp_Print_PurchaseQuote.DiscValue]" Format="Number" Format.UseLocale="true" Format.DecimalDigits="2" HorzAlign="Right" VertAlign="Center" Font="Times New Roman, 11pt" Trimming="EllipsisCharacter"/>
+      <TextObject Name="Text30" Left="633" Top="1.09" Width="83.46" Height="23.44" CanGrow="true" GrowToBottom="true" CanBreak="false" Text="[Sp_Print_PurchaseQuote.LineBasicAmount]" Format="Number" Format.UseLocale="true" Format.DecimalDigits="2" HorzAlign="Right" VertAlign="Center" Font="Times New Roman, 11pt" Trimming="EllipsisCharacter"/>
+      <TextObject Name="Text33" Left="2.88" Top="1" Width="33.49" Height="21.48" Border.Lines="Right" Fill.Color="White" CanGrow="true" GrowToBottom="true" CanBreak="false" Text="[Sp_Print_PurchaseQuote.SlNo]" HorzAlign="Center" VertAlign="Center" Font="Times New Roman, 10pt"/>
+      <TextObject Name="Text34" Left="39.4" Top="0.97" Width="133.56" Height="23.44" Border.Lines="Right" Fill.Color="White" CanGrow="true" GrowToBottom="true" CanBreak="false" Text="[Sp_Print_PurchaseQuote.ItemCode]" VertAlign="Center" Font="Times New Roman, 10pt"/>
+      <DataHeaderBand Name="DataHeader1" Top="354.53" Width="718.2" Height="29.53" Border.Lines="All" Border.Width="0.5" Fill.Color="255, 223, 223">
+        <TextObject Name="slno" Left="2" Top="2.04" Width="32.48" Height="27.49" Fill.Color="255, 223, 223" Text="SL No" HorzAlign="Center" VertAlign="Center" Font="Times New Roman, 10pt, style=Bold"/>
+        <TextObject Name="Text15" Left="36.37" Width="136.49" Height="28.47" Border.Lines="Left, Right" Fill.Color="255, 223, 223" Text="ItemCode" HorzAlign="Center" VertAlign="Center" Font="Times New Roman, 11pt, style=Bold"/>
+        <TextObject Name="Text17" Left="174.94" Width="123.75" Height="28.47" Border.Lines="Right" Fill.Color="255, 223, 223" Text="ItemName" HorzAlign="Center" VertAlign="Center" Font="Times New Roman, 11pt, style=Bold"/>
+        <TextObject Name="Text19" Left="305.65" Top="0.98" Width="46.33" Height="27.49" Border.Lines="Right" Fill.Color="255, 223, 223" Text="UOM" HorzAlign="Center" VertAlign="Center" Font="Times New Roman, 10pt, style=Bold"/>
+        <TextObject Name="Text21" Left="353.82" Width="73.77" Height="28.47" Border.Lines="Right" Fill.Color="255, 223, 223" Text="HSNCode" HorzAlign="Center" VertAlign="Center" Font="Times New Roman, 11pt, style=Bold"/>
+        <TextObject Name="Text23" Left="431.48" Width="65.93" Height="28.47" Border.Lines="Right" Border.Width="0.5" Fill.Color="255, 223, 223" Text="Qty" HorzAlign="Center" VertAlign="Center" Font="Times New Roman, 11pt, style=Bold"/>
+        <TextObject Name="unitprice" Left="498.3" Top="0.07" Width="71.81" Height="28.35" Border.Lines="Right" Text="UnitPrice" HorzAlign="Center" VertAlign="Center" Font="Times New Roman, 11pt, style=Bold"/>
+        <TextObject Name="Text27" Left="571.1" Top="0.11" Width="61" Height="28.35" Border.Lines="Right" Text="[Sp_Print_PurchaseQuote.DispDisc]" HorzAlign="Center" VertAlign="Center" Font="Times New Roman, 11pt, style=Bold"/>
+        <TextObject Name="Amount" Left="632.05" Top="1.93" Width="81.61" Height="11.69" Text="Amount In" HorzAlign="Center" VertAlign="Center" Font="Times New Roman, 11pt, style=Bold"/>
+        <TextObject Name="Text28" Left="662.34" Top="11.86" Width="19.76" Height="15.64" Text="[Sp_Print_PurchaseQuote.Symbol]" HorzAlign="Center" VertAlign="Center" Font="Times New Roman, 10pt, style=Bold"/>
+      </DataHeaderBand>
+      <DataFooterBand Name="DataFooter1" Top="416.64" Width="718.2" Height="25.06" Border.Lines="All" Border.Width="0.5" Fill.Color="127, 255, 228, 196" CanGrow="true">
+        <TextObject Name="Text31" Left="633.82" Top="3.93" Width="82.59" Height="18.67" Fill.Color="127, 255, 228, 196" Text="[TotalBasic]" Format="Number" Format.UseLocale="true" Format.DecimalDigits="2" HorzAlign="Right" VertAlign="Center" Font="Times New Roman, 11pt, style=Bold"/>
+        <TextObject Name="Text32" Left="427.46" Top="3" Width="69.85" Height="18.67" Fill.Color="127, 255, 228, 196" Text="[QtySum]" Format="Number" Format.UseLocale="true" Format.DecimalDigits="2" HorzAlign="Right" VertAlign="Center" Font="Times New Roman, 11pt, style=Bold"/>
+      </DataFooterBand>
+    </DataBand>
+    <ReportSummaryBand Name="ReportSummary1" Top="445.7" Width="718.2" Height="323.28" Border.Lines="Left, Right, Top" Border.Width="0.5" CanGrow="true" CanBreak="true" KeepWithData="true">
+      <TableObject Name="Table3" Left="427.11" Top="1.05" Width="290.16" Height="320.95" Border.Lines="Left, Bottom" Border.Width="0.5" Fill.Color="White">
+        <TableColumn Name="Column3" Width="113.83"/>
+        <TableColumn Name="Column4" Width="61.69"/>
+        <TableColumn Name="Column5" Width="114.64"/>
+        <TableRow Name="Row4" Height="24.75">
+          <TableCell Name="Cell8" Border.Lines="Left, Right, Bottom" Border.Width="0.5" Fill.Color="Beige" Font="Times New Roman, 10pt">
+            <TextObject Name="TotalGross" Left="13.71" Top="3.03" Width="94.35" Height="18.67" Fill.Color="Beige" Text="Total Gross" HorzAlign="Right" VertAlign="Center" Font="Times New Roman, 12pt, style=Bold"/>
+          </TableCell>
+          <TableCell Name="Cell9" Border.Lines="Left, Right, Bottom" Border.Width="0.5" Fill.Color="Beige" Font="Times New Roman, 10pt">
+            <TextObject Name="Text35" Left="15.68" Top="1.99" Width="31.55" Height="18.67" Anchor="Left, Right" Fill.Color="Beige" Text="[Sp_Print_PurchaseQuote.Symbol]" HorzAlign="Center" VertAlign="Center" Font="Times New Roman, 12pt, style=Bold"/>
+          </TableCell>
+          <TableCell Name="Cell10" Border.Lines="Bottom" Fill.Color="Beige" Format="Number" Format.UseLocale="true" Format.DecimalDigits="2" HorzAlign="Right" VertAlign="Center" Font="Times New Roman, 12pt, style=Bold">
+            <TextObject Name="Text40" Left="2.97" Top="0.02" Width="111.13" Height="21.61" Anchor="Left, Right" Fill.Color="Beige" Text="[Sp_Print_PurchaseQuote.TotalGrossAmount]" Format="Number" Format.UseLocale="true" Format.DecimalDigits="2" HorzAlign="Right" VertAlign="Center" WordWrap="false" Font="Times New Roman, 12pt, style=Bold" Trimming="EllipsisCharacter"/>
+          </TableCell>
+        </TableRow>
+        <TableRow Name="Row5" VisibleExpression="[Sp_Print_PurchaseQuote.DiscountAmount]&gt;0" Height="24.75">
+          <TableCell Name="Cell13" Border.Lines="Right, Bottom" Font="Arial, 10pt">
+            <TextObject Name="Discount" Left="39.31" Top="2.12" Width="69.85" Height="20.63" Fill.Color="White" Text="Discount" HorzAlign="Right" VertAlign="Center" Font="Times New Roman, 11pt"/>
+          </TableCell>
+          <TableCell Name="Cell14" Border.Lines="Bottom" Font="Arial, 10pt">
+            <TextObject Name="Text36" Left="3.97" Top="2.02" Width="54.07" Height="20.63" Anchor="Left, Right" Fill.Color="White" Text="[Sp_Print_PurchaseQuote.Disc]" HorzAlign="Center" VertAlign="Center" Font="Times New Roman, 11pt"/>
+          </TableCell>
+          <TableCell Name="Cell15" Border.Lines="Left, Bottom" Font="Arial, 10pt">
+            <TextObject Name="Text37" Left="3.04" Top="2.02" Width="111.01" Height="19.65" Anchor="Left, Right" Fill.Color="White" Text="[Sp_Print_PurchaseQuote.DiscountAmount]" Format="Number" Format.UseLocale="true" Format.DecimalDigits="2" HorzAlign="Right" VertAlign="Center" WordWrap="false" Font="Times New Roman, 11pt" Trimming="EllipsisCharacter"/>
+          </TableCell>
+        </TableRow>
+        <TableRow Name="Row6" VisibleExpression="([Sp_Print_PurchaseQuote.DiscountAmount]&gt;0) &amp;&amp; ([Sp_Print_PurchaseQuote.FreightCharges]&gt;0 || [Sp_Print_PurchaseQuote.PackingCharges]&gt;0||[Sp_Print_PurchaseQuote.InsuranceCharges]&gt;0)" Height="24.75">
+          <TableCell Name="Cell18" Border.Lines="Right, Bottom" Fill.Color="Beige" Font="Arial, 10pt">
+            <TextObject Name="subtot" Left="14.81" Top="2.95" Width="94.35" Height="18.67" Fill.Color="Beige" Text="Sub Total" HorzAlign="Right" VertAlign="Center" Font="Times New Roman, 12pt, style=Bold"/>
+          </TableCell>
+          <TableCell Name="Cell19" Border.Lines="Right, Bottom" Fill.Color="Beige" Font="Arial, 10pt">
+            <TextObject Name="Text38" Left="15.5" Top="2.95" Width="31.55" Height="18.67" Anchor="Left, Right" Fill.Color="Beige" Text="[Sp_Print_PurchaseQuote.Symbol]" HorzAlign="Center" VertAlign="Center" Font="Times New Roman, 12pt, style=Bold"/>
+          </TableCell>
+          <TableCell Name="Cell20" Border.Lines="Bottom" Fill.Color="Beige" Font="Arial, 10pt">
+            <TextObject Name="Text39" Left="3.01" Top="3.02" Width="111.13" Height="18.67" Anchor="Left, Right" Fill.Color="Beige" Text="[Sp_Print_PurchaseQuote.TotalBasicAmount]" Format="Number" Format.UseLocale="true" Format.DecimalDigits="2" HorzAlign="Right" VertAlign="Center" WordWrap="false" Font="Times New Roman, 12pt, style=Bold" Trimming="EllipsisCharacter"/>
+          </TableCell>
+        </TableRow>
+        <TableRow Name="Row7" VisibleExpression="[Sp_Print_PurchaseQuote.FreightCharges]&gt;0" Height="24.75">
+          <TableCell Name="Cell23" Border.Lines="All" Font="Arial, 10pt">
+            <TextObject Name="Freight" Left="3.88" Top="3.07" Width="106.19" Height="18.67" Fill.Color="White" Text="Freight Charges" HorzAlign="Right" VertAlign="Center" Font="Times New Roman, 11pt"/>
+          </TableCell>
+          <TableCell Name="Cell24" Border.Lines="All" Font="Arial, 10pt">
+            <TextObject Name="Text41" Left="15.72" Top="3.92" Width="31.55" Height="18.67" Anchor="Left, Right" Fill.Color="White" Text="[Sp_Print_PurchaseQuote.Symbol]" HorzAlign="Center" VertAlign="Center" Font="Times New Roman, 11pt"/>
+          </TableCell>
+          <TableCell Name="Cell25" Border.Lines="Left, Top, Bottom" Font="Arial, 10pt">
+            <TextObject Name="Text42" Left="3.94" Top="3.03" Width="111.13" Height="18.67" Fill.Color="White" Text="[Sp_Print_PurchaseQuote.FreightCharges]" Format="Number" Format.UseLocale="true" Format.DecimalDigits="2" HorzAlign="Right" VertAlign="Center" WordWrap="false" Font="Times New Roman, 11pt" Trimming="EllipsisCharacter"/>
+          </TableCell>
+        </TableRow>
+        <TableRow Name="Row8" VisibleExpression="[Sp_Print_PurchaseQuote.PackingCharges]&gt;0" Height="24.75">
+          <TableCell Name="Cell28" Border.Lines="All" Font="Arial, 10pt">
+            <TextObject Name="pandf" Left="3.99" Top="2.94" Width="106.19" Height="18.67" Fill.Color="White" Text="P &amp; F Charges" HorzAlign="Right" VertAlign="Center" Font="Times New Roman, 11pt"/>
+          </TableCell>
+          <TableCell Name="Cell29" Border.Lines="All" Font="Arial, 10pt">
+            <TextObject Name="Text43" Left="2.97" Top="3.03" Width="56.07" Height="18.67" Fill.Color="White" Text="[Sp_Print_PurchaseQuote.pk]" HorzAlign="Center" VertAlign="Center" Font="Times New Roman, 11pt"/>
+          </TableCell>
+          <TableCell Name="Cell30" Border.Lines="Left, Top, Bottom" Font="Arial, 10pt">
+            <TextObject Name="Text45" Left="4.05" Top="3.08" Width="111.01" Height="18.67" Fill.Color="White" Text="[Sp_Print_PurchaseQuote.PackingCharges]" Format="Number" Format.UseLocale="true" Format.DecimalDigits="2" HorzAlign="Right" VertAlign="Center" WordWrap="false" Font="Times New Roman, 11pt" Trimming="EllipsisCharacter"/>
+          </TableCell>
+        </TableRow>
+        <TableRow Name="Row9" VisibleExpression="[Sp_Print_PurchaseQuote.InsuranceCharges]&gt;0" Height="24.75">
+          <TableCell Name="Cell31" Border.Lines="All" Font="Arial, 10pt">
+            <TextObject Name="insurance" Left="3.92" Top="2.95" Width="106.19" Height="18.67" Fill.Color="White" Text="Ins. Charges" HorzAlign="Right" VertAlign="Center" Font="Times New Roman, 11pt"/>
+          </TableCell>
+          <TableCell Name="Cell32" Border.Lines="All" Font="Arial, 10pt">
+            <TextObject Name="Text44" Left="1.03" Top="3.1" Width="58.16" Height="18.67" Fill.Color="White" Text="[Sp_Print_PurchaseQuote.Ins]" HorzAlign="Center" VertAlign="Center" Font="Times New Roman, 11pt"/>
+          </TableCell>
+          <TableCell Name="Cell33" Border.Lines="Left, Top, Bottom" Font="Arial, 10pt">
+            <TextObject Name="Text46" Left="4.96" Top="3.06" Width="110.15" Height="18.67" Fill.Color="White" Text="[Sp_Print_PurchaseQuote.InsuranceCharges]" Format="Number" Format.UseLocale="true" Format.DecimalDigits="2" HorzAlign="Right" VertAlign="Center" WordWrap="false" Font="Times New Roman, 11pt" Trimming="EllipsisCharacter"/>
+          </TableCell>
+        </TableRow>
+        <TableRow Name="Row16" VisibleExpression="[Sp_Print_PurchaseQuote.DiscountAmount]&gt;0||[Sp_Print_PurchaseQuote.FreightCharges]&gt;0||[Sp_Print_PurchaseQuote.PackingCharges]&gt;0||[Sp_Print_PurchaseQuote.InsuranceCharges]&gt;0" Height="23.95">
+          <TableCell Name="Cell52" Border.Lines="All" Fill.Color="Beige" Font="Arial, 10pt">
+            <TextObject Name="Taxable" Left="4.89" Top="3.07" Width="105.13" Height="18.67" Fill.Color="Beige" Text="Total Taxable" HorzAlign="Right" VertAlign="Center" Font="Times New Roman, 12pt, style=Bold"/>
+          </TableCell>
+          <TableCell Name="Cell53" Border.Lines="All" Fill.Color="Beige" Font="Arial, 10pt">
+            <TextObject Name="Text47" Left="15.5" Top="2.95" Width="31.55" Height="18.67" Anchor="Left, Right" Fill.Color="Beige" Text="[Sp_Print_PurchaseQuote.Symbol]" HorzAlign="Center" VertAlign="Center" Font="Times New Roman, 12pt, style=Bold"/>
+          </TableCell>
+          <TableCell Name="Cell54" Border.Lines="Left, Top, Bottom" Fill.Color="Beige" Font="Arial, 10pt">
+            <TextObject Name="Text48" Left="3.98" Top="3.02" Width="111.13" Height="18.67" Fill.Color="Beige" Text="[Sp_Print_PurchaseQuote.TotalTaxable]" Format="Number" Format.UseLocale="true" Format.DecimalDigits="2" HorzAlign="Right" VertAlign="Center" WordWrap="false" Font="Times New Roman, 12pt, style=Bold" Trimming="EllipsisCharacter"/>
+          </TableCell>
+        </TableRow>
+        <TableRow Name="Row10" VisibleExpression="[Sp_Print_PurchaseQuote.TotalCGSTAmount]&gt;0" Height="24.75">
+          <TableCell Name="Cell34" Border.Lines="All" Font="Arial, 10pt">
+            <TextObject Name="cgst" Left="3.78" Top="2.93" Width="106.19" Height="18.67" Fill.Color="White" Text="CGST(%)" HorzAlign="Right" VertAlign="Center" Font="Times New Roman, 11pt"/>
+          </TableCell>
+          <TableCell Name="Cell35" Border.Lines="All" Font="Arial, 10pt">
+            <TextObject Name="Text52" Left="1.99" Top="3.01" Width="58.21" Height="18.67" Fill.Color="White" Text="[Sp_Print_PurchaseQuote.CGstRate]" Format="Number" Format.UseLocale="true" Format.DecimalDigits="2" HorzAlign="Center" VertAlign="Center" WordWrap="false" Font="Times New Roman, 11pt" Trimming="EllipsisCharacter"/>
+          </TableCell>
+          <TableCell Name="Cell36" Border.Lines="Left, Top, Bottom" Font="Arial, 10pt">
+            <TextObject Name="Text55" Left="2.97" Top="2.92" Width="111.13" Height="18.67" Fill.Color="White" Text="[Sp_Print_PurchaseQuote.TotalCGSTAmount]" Format="Number" Format.UseLocale="true" Format.DecimalDigits="2" HorzAlign="Right" VertAlign="Center" WordWrap="false" Font="Times New Roman, 11pt" Trimming="EllipsisCharacter"/>
+          </TableCell>
+        </TableRow>
+        <TableRow Name="Row11" VisibleExpression="[Sp_Print_PurchaseQuote.TotalSGSTAmount]&gt;0" Height="24.75">
+          <TableCell Name="Cell37" Border.Lines="All" Font="Arial, 10pt">
+            <TextObject Name="Text50" Left="3.78" Top="3.92" Width="106.19" Height="18.67" Fill.Color="White" Text="SGST(%)" HorzAlign="Right" VertAlign="Center" Font="Times New Roman, 11pt"/>
+          </TableCell>
+          <TableCell Name="Cell38" Border.Lines="All" Font="Arial, 10pt">
+            <TextObject Name="Text54" Left="2.05" Top="3.05" Width="58.21" Height="18.67" Fill.Color="White" Text="[Sp_Print_PurchaseQuote.SGstRate]" Format="Number" Format.UseLocale="true" Format.DecimalDigits="2" HorzAlign="Center" WordWrap="false" Font="Times New Roman, 11pt" Trimming="EllipsisCharacter"/>
+          </TableCell>
+          <TableCell Name="Cell39" Border.Lines="Left, Top, Bottom" Font="Arial, 10pt">
+            <TextObject Name="Text56" Left="2.92" Top="3" Width="111.13" Height="18.67" Fill.Color="White" Text="[Sp_Print_PurchaseQuote.TotalSGSTAmount]" Format="Number" Format.UseLocale="true" Format.DecimalDigits="2" HorzAlign="Right" VertAlign="Center" WordWrap="false" Font="Times New Roman, 11pt" Trimming="EllipsisCharacter"/>
+          </TableCell>
+        </TableRow>
+        <TableRow Name="Row12" VisibleExpression="[Sp_Print_PurchaseQuote.TotalIGSTAmount]&gt;0" Height="24.75">
+          <TableCell Name="Cell40" Border.Lines="All" Font="Arial, 10pt">
+            <TextObject Name="Text51" Left="3.78" Top="2.95" Width="106.19" Height="18.67" Fill.Color="White" Text="IGST(%)" HorzAlign="Right" VertAlign="Center" Font="Times New Roman, 11pt"/>
+          </TableCell>
+          <TableCell Name="Cell41" Border.Lines="All" Font="Arial, 10pt">
+            <TextObject Name="Text53" Left="1.99" Top="3.02" Width="58.21" Height="18.67" Fill.Color="White" Text="[Sp_Print_PurchaseQuote.IGstRate]" Format="Number" Format.UseLocale="true" Format.DecimalDigits="2" HorzAlign="Center" WordWrap="false" Font="Times New Roman, 11pt" Trimming="EllipsisCharacter"/>
+          </TableCell>
+          <TableCell Name="Cell42" Border.Lines="Left, Top, Bottom" Font="Arial, 10pt">
+            <TextObject Name="Text57" Left="3.93" Top="3.06" Width="111.13" Height="18.67" Fill.Color="White" Text="[Sp_Print_PurchaseQuote.TotalIGSTAmount]" Format="Number" Format.UseLocale="true" Format.DecimalDigits="2" HorzAlign="Right" VertAlign="Center" WordWrap="false" Font="Times New Roman, 11pt" Trimming="EllipsisCharacter"/>
+          </TableCell>
+        </TableRow>
+        <TableRow Name="Row13" VisibleExpression="[Sp_Print_PurchaseQuote.TCSAmount]&gt;0" Height="24.75">
+          <TableCell Name="Cell43" Border.Lines="All" Font="Arial, 10pt">
+            <TextObject Name="Text58" Left="3.97" Top="2.93" Width="106.19" Height="18.67" Fill.Color="White" Text="TCS" HorzAlign="Right" VertAlign="Center" Font="Times New Roman, 11pt"/>
+          </TableCell>
+          <TableCell Name="Cell44" Border.Lines="All" Font="Arial, 10pt">
+            <TextObject Name="Text59" Left="1.07" Top="2.94" Width="58.21" Height="18.67" Fill.Color="White" Text="[Sp_Print_PurchaseQuote.tcs]" HorzAlign="Center" VertAlign="Center" Font="Times New Roman, 11pt"/>
+          </TableCell>
+          <TableCell Name="Cell45" Border.Lines="Left, Top, Bottom" Font="Arial, 10pt">
+            <TextObject Name="Text60" Left="2.93" Top="2.1" Width="111.13" Height="18.67" Fill.Color="White" Text="[Sp_Print_PurchaseQuote.TCSAmount]" Format="Number" Format.UseLocale="true" Format.DecimalDigits="2" HorzAlign="Right" VertAlign="Center" WordWrap="false" Font="Times New Roman, 11pt" Trimming="EllipsisCharacter"/>
+          </TableCell>
+        </TableRow>
+        <TableRow Name="Row14" VisibleExpression="[Sp_Print_PurchaseQuote.OtherCharges]&gt;0" Height="24.75">
+          <TableCell Name="Cell46" Border.Lines="All" Font="Arial, 10pt">
+            <TextObject Name="other" Left="3.93" Top="2.95" Width="106.19" Height="18.67" Fill.Color="White" Text="Other Charges" HorzAlign="Right" VertAlign="Center" Font="Times New Roman, 11pt"/>
+          </TableCell>
+          <TableCell Name="Cell47" Border.Lines="All" Font="Arial, 10pt">
+            <TextObject Name="Text62" Left="15.5" Top="2.93" Width="31.55" Height="18.67" Anchor="Left, Right" Fill.Color="White" Text="[Sp_Print_PurchaseQuote.Symbol]" HorzAlign="Center" VertAlign="Center" Font="Times New Roman, 11pt"/>
+          </TableCell>
+          <TableCell Name="Cell48" Border.Lines="Left, Top, Bottom" Font="Arial, 10pt">
+            <TextObject Name="Text61" Left="3.03" Top="3.01" Width="111.13" Height="18.67" Fill.Color="White" Text="[Sp_Print_PurchaseQuote.OtherCharges]" Format="Number" Format.UseLocale="true" Format.DecimalDigits="2" HorzAlign="Right" VertAlign="Center" WordWrap="false" Font="Times New Roman, 11pt" Trimming="EllipsisCharacter"/>
+          </TableCell>
+        </TableRow>
+        <TableRow Name="Row15" Height="24.75">
+          <TableCell Name="Cell49" Border.Lines="Left, Right, Top" Fill.Color="Beige" Font="Arial, 10pt">
+            <TextObject Name="grand" Left="3.93" Top="4.17" Width="106.22" Height="18.67" Fill.Color="Beige" Text="Grand Total" HorzAlign="Right" VertAlign="Center" Font="Times New Roman, 12pt, style=Bold"/>
+          </TableCell>
+          <TableCell Name="Cell50" Border.Lines="Left, Right, Top" Fill.Color="Beige" Font="Arial, 10pt">
+            <TextObject Name="Text63" Left="15.5" Top="3.93" Width="31.55" Height="18.67" Anchor="Left, Right" Fill.Color="Beige" Text="[Sp_Print_PurchaseQuote.Symbol]" HorzAlign="Center" VertAlign="Center" Font="Times New Roman, 12pt, style=Bold"/>
+          </TableCell>
+          <TableCell Name="Cell51" Border.Lines="Left, Top" Fill.Color="Beige" Font="Arial, 10pt">
+            <TextObject Name="Text64" Left="4" Top="3.93" Width="111.13" Height="18.67" Fill.Color="Beige" Text="[Sp_Print_PurchaseQuote.GrandTotal]" Format="Number" Format.UseLocale="true" Format.DecimalDigits="2" HorzAlign="Right" VertAlign="Center" WordWrap="false" Font="Times New Roman, 12pt, style=Bold" Trimming="EllipsisCharacter"/>
+          </TableCell>
+        </TableRow>
+      </TableObject>
+      <TextObject Name="words" Left="4.06" Top="5.94" Width="131.59" Height="13.77" Text="Amount In Words :" VertAlign="Center" Font="Arial, 10pt, style=Bold"/>
+      <TextObject Name="amtWords" Left="144.48" Top="1.98" Width="278.05" Height="18.67" CanGrow="true" GrowToBottom="true" CanBreak="false" Text="[AmountInWords([Sp_Print_PurchaseQuote.GrandTotal],[Sp_Print_PurchaseQuote.currname],[Sp_Print_PurchaseQuote.currsub])]&#13;&#10;" Font="Times New Roman, 10pt"/>
+      <TextObject Name="Text73" Left="4.03" Top="78.68" Width="131.59" Height="13.77" Text="Remarks :-" VertAlign="Center" Font="Arial, 10pt, style=Bold"/>
+      <TextObject Name="Text74" Left="138.57" Top="77.64" Width="283.03" Height="14.76" GrowToBottom="true" Text="[Sp_Print_PurchaseQuote.MainRemark]" Font="Times New Roman, 10pt"/>
+      <ChildBand Name="Child1" Top="772.98" Width="718.2" Height="53.03" CanGrow="true" CanShrink="true" PrintOn="LastPage, SinglePage">
+        <TextObject Name="Text72" Left="2.95" Top="22.55" Width="713.52" Height="28.47" CanGrow="true" GrowToBottom="true" Text="[Sp_Print_PurchaseQuote.Details]" Font="Times New Roman, 11pt"/>
+        <TextObject Name="terms" Left="3.93" Top="0.98" Width="166.94" Height="18.67" Text="Terms and Conditions :-" VertAlign="Center" Font="Times New Roman, 11pt, style=Bold"/>
+        <ChildBand Name="Child2" Top="830.01" Width="718.2" Height="100.69" Border.Lines="Top, Bottom" PrintOnBottom="true">
+          <TextObject Name="signatory" Left="434.39" Top="77.57" Width="280.97" Height="18.67" Fill.Color="White" Text="Authorized Signatory" HorzAlign="Center" VertAlign="Center" Font="Times New Roman, 12pt"/>
+          <TextObject Name="Text71" Left="432.43" Top="5.87" Width="282.91" Height="18.67" Text="FOR  [Sp_Print_MyCompany.CompanyName]" HorzAlign="Center" VertAlign="Center" Font="Times New Roman, 12pt, style=Bold"/>
+        </ChildBand>
+      </ChildBand>
+    </ReportSummaryBand>
+    <PageFooterBand Name="PageFooter1" Top="934.7" Width="718.2" Height="19.65" CanShrink="true" CanBreak="true">
+      <TextObject Name="Text75" Left="305.65" Top="0.98" Width="94.35" Height="18.67" Border.Lines="Right" Text="[PageNofM]" HorzAlign="Center" Font="Times New Roman, 10pt"/>
+    </PageFooterBand>
+  </ReportPage>
+</Report>

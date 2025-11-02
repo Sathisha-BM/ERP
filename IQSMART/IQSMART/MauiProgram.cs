@@ -81,6 +81,7 @@ using IQSMART.Shared.Repository.SettingsRepository;
 using IQSMART.Shared.Repository.UtilitiesRepository;
 using IQSMART.Shared.Services;
 using IQSMART.Shared.Services.MultiCompanyService;
+using IQSMART.Shared.Services.ReportViewer;
 using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -106,6 +107,10 @@ namespace IQSMART
             // Dependency Registrations
             // =========================
 
+            //Report Service
+            builder.Services.AddScoped<ReportService>();
+
+
             // Tenant-aware context factory
             builder.Services.AddScoped<ITenantProvider, TenantProvider>();
             builder.Services.AddScoped<ITenantDbContextFactory, TenantDbContextFactory>();
@@ -119,6 +124,16 @@ namespace IQSMART
                 var factory = sp.GetRequiredService<ITenantDbContextFactory>();
                 return factory.CreateDbContext();
             });
+
+            //Report Service
+            builder.Services.AddScoped<ReportService>(sp =>
+            {
+                var tenantProvider = sp.GetRequiredService<ITenantProvider>();
+                var common = sp.GetRequiredService<ICommonService>();
+                return new ReportService(tenantProvider, common);
+
+            });
+
 
             // Master Database (Cloud or Local)
             // Uncomment the one you want

@@ -1,4 +1,5 @@
-﻿using IQSMART.Shared.Data.Master.Accounts;
+﻿using IQSMART.Shared.Data.GeneralSettingsMaster;
+using IQSMART.Shared.Data.Master.Accounts;
 using IQSMART.Shared.Data.Master.Accounts_Module;
 using IQSMART.Shared.Data.Master.Admin_Module;
 using IQSMART.Shared.Data.Master.Company_Module;
@@ -149,6 +150,11 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService
 
         #region Process
         Task<IEnumerable<Process>> LoadAllProcessAsync();
+        #endregion
+
+        #region Print Settings
+        Task<List<PrintSetting>> GetPrintSettingsDetailsAsync(string screenName);
+
         #endregion
     }
 }
