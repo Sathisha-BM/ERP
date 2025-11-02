@@ -1967,6 +1967,17 @@ namespace IQSMART.Shared.Migrations
                             IsHide = false,
                             ScreenCode = 51,
                             UserId = 1
+                        },
+                        new
+                        {
+                            Id = 52,
+                            CanCreate = true,
+                            CanDelete = true,
+                            CanEdit = true,
+                            CanView = true,
+                            IsHide = false,
+                            ScreenCode = 52,
+                            UserId = 1
                         });
                 });
 
@@ -5622,6 +5633,13 @@ namespace IQSMART.Shared.Migrations
                             IsPrintRequired = false,
                             ScreenCode = 51,
                             ScreenName = "PrintManagement"
+                        },
+                        new
+                        {
+                            Id = 52,
+                            IsPrintRequired = false,
+                            ScreenCode = 52,
+                            ScreenName = "EnquiryFeasibility"
                         });
                 });
 
@@ -6070,6 +6088,142 @@ namespace IQSMART.Shared.Migrations
                     b.HasIndex("RecordId");
 
                     b.ToTable("ApprovalHistory");
+                });
+
+            modelBuilder.Entity("IQSMART.Shared.Data.SalesAndLabour.Fesibility.EnquiryFeasibility", b =>
+                {
+                    b.Property<int>("FesId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("FesId"));
+
+                    b.Property<bool>("CompatibilityConfm")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("CreatedBy")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<DateTime>("CreatedDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("CustId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("FesDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("FesDateNow")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("FesNo")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<string>("ModifiedBy")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<DateTime?>("ModifiedDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("PreparedBy")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<string>("QuotRefNo")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<DateTime>("RefEnqDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("RefEnqId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("RefEnqNo")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<string>("Remark")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<string>("Suffix")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.HasKey("FesId");
+
+                    b.HasIndex("CustId");
+
+                    b.ToTable("EnquiryFeasibility");
+                });
+
+            modelBuilder.Entity("IQSMART.Shared.Data.SalesAndLabour.Fesibility.EnquiryFeasibilitySub", b =>
+                {
+                    b.Property<int>("FesSubId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("FesSubId"));
+
+                    b.Property<string>("BaseMaterial")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("CompbltyConfm")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("DelvryTrms")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int>("FesId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("ItemId")
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("ManHrReq")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("Remarks")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("RiskIfAny")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int>("SlNo")
+                        .HasColumnType("int");
+
+                    b.Property<string>("SpclReqCustomer")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("SpclReqOutsource")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<decimal>("StockAvail")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("TechCapaBilities")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("ToolRequired")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("TypeOfProject")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.HasKey("FesSubId");
+
+                    b.HasIndex("FesId");
+
+                    b.HasIndex("ItemId");
+
+                    b.ToTable("EnquiryFeasibilitySub");
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.SalesAndLabour.Leads.Leads", b =>
@@ -8353,6 +8507,36 @@ namespace IQSMART.Shared.Migrations
                     b.Navigation("Item");
                 });
 
+            modelBuilder.Entity("IQSMART.Shared.Data.SalesAndLabour.Fesibility.EnquiryFeasibility", b =>
+                {
+                    b.HasOne("IQSMART.Shared.Data.Master.General.Customer", "Customer")
+                        .WithMany()
+                        .HasForeignKey("CustId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Customer");
+                });
+
+            modelBuilder.Entity("IQSMART.Shared.Data.SalesAndLabour.Fesibility.EnquiryFeasibilitySub", b =>
+                {
+                    b.HasOne("IQSMART.Shared.Data.SalesAndLabour.Fesibility.EnquiryFeasibility", "EnquiryFeasibility")
+                        .WithMany("EnquiryFeasibilitySub")
+                        .HasForeignKey("FesId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("IQSMART.Shared.Data.Master.Inventory.Item", "Item")
+                        .WithMany()
+                        .HasForeignKey("ItemId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("EnquiryFeasibility");
+
+                    b.Navigation("Item");
+                });
+
             modelBuilder.Entity("IQSMART.Shared.Data.SalesAndLabour.Leads.Leads", b =>
                 {
                     b.HasOne("IQSMART.Shared.Data.Master.Accounts.Currency", "Currency")
@@ -8734,6 +8918,11 @@ namespace IQSMART.Shared.Migrations
             modelBuilder.Entity("IQSMART.Shared.Data.OutSourcing.PurchaseEnquiry.EnquiryPurchase", b =>
                 {
                     b.Navigation("EnquiryPurchaseSub");
+                });
+
+            modelBuilder.Entity("IQSMART.Shared.Data.SalesAndLabour.Fesibility.EnquiryFeasibility", b =>
+                {
+                    b.Navigation("EnquiryFeasibilitySub");
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.SalesAndLabour.PerformaInvoice.PerformaInv", b =>

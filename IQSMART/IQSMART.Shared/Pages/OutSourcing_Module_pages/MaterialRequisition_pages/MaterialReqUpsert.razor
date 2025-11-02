@@ -786,9 +786,9 @@ else
             });
             await Task.WhenAll(attachmentTasks);
 
-            IsSomeItemsTransMade = CheckIsTransMade();
-            IsIndentGeneratedFromMRA = CheckIsIndentGeneratedFromMRA();
-            IsIndentGeneratedFromBOM = CheckIsIndentGeneratedFromBOM();
+            IsSomeItemsTransMade = await CheckIsTransMade();
+            IsIndentGeneratedFromMRA = await CheckIsIndentGeneratedFromMRA();
+            IsIndentGeneratedFromBOM = await CheckIsIndentGeneratedFromBOM();
         }
         catch (Exception ex)
         {
@@ -797,36 +797,66 @@ else
         }
     }
 
-    private bool CheckIsTransMade()
+    private async Task<bool> CheckIsTransMade()
     {
-        if (MaterialReqVMs?.MaterialReqSubVMs == null || MaterialReqVMs.MaterialReqSubVMs.Count == 0)
+        try
+        {
+            if (MaterialReqVMs?.MaterialReqSubVMs == null || MaterialReqVMs.MaterialReqSubVMs.Count == 0)
             return false;
 
-        decimal totalQty = MaterialReqVMs.MaterialReqSubVMs.Sum(i => i.PurchQty ?? 0);
-        decimal totalBalQty = MaterialReqVMs.MaterialReqSubVMs.Sum(i => i.BalQty ?? 0);
+            decimal totalQty = MaterialReqVMs.MaterialReqSubVMs.Sum(i => i.PurchQty ?? 0);
+            decimal totalBalQty = MaterialReqVMs.MaterialReqSubVMs.Sum(i => i.BalQty ?? 0);
 
-        return totalQty != totalBalQty;
+            return totalQty != totalBalQty;
+        }
+        catch(Exception ex)
+        {
+            await _logs.LogDeveloperError(ex, $"CheckIsTransMade failed for MReq No: {MaterialReqVMs.MReqNo}");
+            await _js.ToastrError("Failed to CheckIsTransMade Material Requisition.");
+            return false;
+        }
+    
     }
 
-    private bool CheckIsIndentGeneratedFromMRA()
+    private async Task<bool> CheckIsIndentGeneratedFromMRA()
     {
-        if (MaterialReqVMs?.MaterialReqSubVMs == null || MaterialReqVMs.MaterialReqSubVMs.Count == 0)
-            return false;
+        try
+        {
+            if (MaterialReqVMs?.MaterialReqSubVMs == null || MaterialReqVMs.MaterialReqSubVMs.Count == 0)
+                return false;
 
-        return MaterialReqVMs.MaterialReqSubVMs
-            .Any(sub => sub.RefPoSubId.HasValue && sub.RefPoSubId > 0
-                     && sub.MainAssyId.HasValue && sub.MainAssyId > 0);
+            return MaterialReqVMs.MaterialReqSubVMs
+                .Any(sub => sub.RefPoSubId.HasValue && sub.RefPoSubId > 0
+                         && sub.MainAssyId.HasValue && sub.MainAssyId > 0);
+        }
+        catch (Exception ex)
+        {
+            await _logs.LogDeveloperError(ex, $"CheckIsIndentGeneratedFromMRA failed for MReq No: {MaterialReqVMs.MReqNo}");
+            await _js.ToastrError("Failed to CheckIsIndentGeneratedFromMRA Material Requisition.");
+            return false;
+        }
+
 
     }
 
-    private bool CheckIsIndentGeneratedFromBOM()
+    private async Task<bool> CheckIsIndentGeneratedFromBOM()
     {
-        if (MaterialReqVMs?.MaterialReqSubVMs == null || MaterialReqVMs.MaterialReqSubVMs.Count == 0)
-            return false;
+        try
+        {
+            if (MaterialReqVMs?.MaterialReqSubVMs == null || MaterialReqVMs.MaterialReqSubVMs.Count == 0)
+                return false;
 
-        return MaterialReqVMs.MaterialReqSubVMs
-            .Any(sub => sub.RefBomId.HasValue && sub.RefBomId > 0
-                     && sub.MainAssyId.HasValue && sub.MainAssyId > 0);
+            return MaterialReqVMs.MaterialReqSubVMs
+                .Any(sub => sub.RefBomId.HasValue && sub.RefBomId > 0
+                         && sub.MainAssyId.HasValue && sub.MainAssyId > 0);
+
+        }
+        catch(Exception ex)
+        {
+            await _logs.LogDeveloperError(ex, $"CheckIsIndentGeneratedFromBOM failed for MReq No: {MaterialReqVMs.MReqNo}");
+            await _js.ToastrError("Failed to Get IsIndentGeneratedFromBOM Material Requisition.");
+            return false;
+        }
 
     }
 

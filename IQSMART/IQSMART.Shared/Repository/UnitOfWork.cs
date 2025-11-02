@@ -31,6 +31,7 @@ using IQSMART.Shared.Repository.IRepository.ISalesAndLabourRepository.IMfgQuotat
 using IQSMART.Shared.Repository.IRepository.ISalesAndLabourRepository.IPerformaInvoiceRepository;
 using IQSMART.Shared.Repository.IRepository.ISalesAndLabourRepository.ISalesDCRepoditory;
 using IQSMART.Shared.Repository.IRepository.ISalesAndLabourRepository.ISalesEnquiry;
+using IQSMART.Shared.Repository.IRepository.ISalesAndLabourRepository.ISalesFesiblityRepoSitory;
 using IQSMART.Shared.Repository.IRepository.ISalesAndLabourRepository.ISalesPoRepository;
 using IQSMART.Shared.Repository.IRepository.ISettingsRepository;
 using IQSMART.Shared.Repository.IRepository.IUtilitiesRepository;
@@ -54,6 +55,7 @@ using IQSMART.Shared.Repository.SalesAndLabourRepository.MfgQuotation;
 using IQSMART.Shared.Repository.SalesAndLabourRepository.PerformaInvoiceRepository;
 using IQSMART.Shared.Repository.SalesAndLabourRepository.SalesDCRepository;
 using IQSMART.Shared.Repository.SalesAndLabourRepository.SalesEnquiry;
+using IQSMART.Shared.Repository.SalesAndLabourRepository.SalesFesibilityRepository;
 using IQSMART.Shared.Repository.SalesAndLabourRepository.SalesPoRepository;
 using IQSMART.Shared.Repository.SettingsRepository;
 using IQSMART.Shared.Repository.UtilitiesRepository;
@@ -152,6 +154,9 @@ namespace IQSMART.Shared.Repository
 
         public IEnquirySalesRepository EnquirySaless { get; private set; }
         public IEnquirySalesSubRepository EnquirySalesSubs { get; private set; }
+
+        public IEnquiryFeasibilityRepository EnquiryFeasibilities { get; private set; }
+        public IEnquiryFeasibilitySubRepository EnquiryFeasibilitySubs { get; private set; }
 
         public IMfgQuoteRepository MfgQuotes { get; private set; }
         public IMfgQuoteSubRepository MfgQuoteSubs { get; private set; }
@@ -263,6 +268,9 @@ namespace IQSMART.Shared.Repository
 
             EnquirySaless = new EnquirySalesRepository(_db, loggingService, currentUserService);
             EnquirySalesSubs = new EnquirySalesSubRepository(_db, loggingService, currentUserService);
+
+            EnquiryFeasibilities = new EnquiryFeasibilityRepository(_db, loggingService, currentUserService);
+            EnquiryFeasibilitySubs = new EnquiryFeasibilitySubRepository(_db, loggingService, currentUserService);
 
             MfgQuotes = new MfgQuoteRepository(_db, loggingService, currentUserService);
             MfgQuoteSubs = new MfgQuoteSubRepository(_db, loggingService, currentUserService);

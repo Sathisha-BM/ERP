@@ -1,6 +1,7 @@
 ﻿@page "/enquirySales/create/{CustId:int}"
 @page "/enquirySales/update/{EnquiryId:int}"
 
+@using IQSMART.Shared.ViewModels.MfgAndlabourViewModel.FeasibilityVM
 @using MudBlazor
 
 @inherits BaseUserRightsComponent
@@ -654,6 +655,20 @@ else
                                     <i class="bi bi-arrow-bar-left me-1"></i> Back To List
                                 </a>
                             </div>
+
+                            @if (CanCreate || CanEdit)
+                            {
+                                @if (EnquirySalesVM.EnquiryId > 0 && EnquirySalesVM.EnquiryTally == false)
+                                {
+                                    <div class="col-xxl-3 col-12">
+                                        <button type="button" class="btn btn-success w-100"
+                                                @onclick="NavigateToFeasibility">
+                                            <i class="bi bi-lightbulb-fill me-1"></i> Feasibility
+                                        </button>
+                                    </div>
+                                }
+
+                            }
                         </div>
 
                     </EditForm>
@@ -678,6 +693,7 @@ else
     private EnquirySalesSubVM? rowToDelete;
     private EnquirySalesSubVM? rowToCancel;
 
+    private List<EnquiryFeasibilityVM> Feslst = new();
 
     private List<CustomerVM> Customers = new();
     private List<ContactPerson> ContactPersons { get; set; } = new List<ContactPerson>();
@@ -1607,4 +1623,33 @@ else
 
 
     #endregion
+
+
+    #region navigate To Fesibility
+
+    private async Task NavigateToFeasibility()
+    {
+        try
+        {
+            Feslst = await enquiryService.GetFeasibilityDetailsByEnqIdAsync(EnquirySalesVM.EnquiryNo);
+
+            var selectedFes = Feslst.FirstOrDefault(f => f.RefEnqId == EnquirySalesVM.EnquiryId);
+            if (selectedFes != null)
+            {
+                _navigationManager.NavigateTo($"/enquiryFeasibility/update/{selectedFes.FesId}");
+            }
+            else
+            {
+                _navigationManager.NavigateTo($"/enquiryFeasibility/create/{EnquirySalesVM.EnquiryId}");
+            }
+
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "NavigateToFeasibility");
+            await _js.ToastrError("Failed to load existing enquiryfeasibility details.");
+        }  
+    }
+
+    #endregion 
 }

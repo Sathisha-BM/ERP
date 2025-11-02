@@ -23,6 +23,7 @@ using IQSMART.Shared.Repository.IRepository.ISalesAndLabourRepository.IMfgQuotat
 using IQSMART.Shared.Repository.IRepository.ISalesAndLabourRepository.IPerformaInvoiceRepository;
 using IQSMART.Shared.Repository.IRepository.ISalesAndLabourRepository.ISalesDCRepoditory;
 using IQSMART.Shared.Repository.IRepository.ISalesAndLabourRepository.ISalesEnquiry;
+using IQSMART.Shared.Repository.IRepository.ISalesAndLabourRepository.ISalesFesiblityRepoSitory;
 using IQSMART.Shared.Repository.IRepository.ISalesAndLabourRepository.ISalesPoRepository;
 using IQSMART.Shared.Repository.IRepository.ISettingsRepository;
 using IQSMART.Shared.Repository.IRepository.IUtilitiesRepository;
@@ -116,6 +117,10 @@ namespace IQSMART.Shared.Repository.IRepository
         ILeadsRepository Leads { get; }
         IEnquirySalesRepository EnquirySaless { get; }
         IEnquirySalesSubRepository EnquirySalesSubs { get; }
+
+        IEnquiryFeasibilityRepository EnquiryFeasibilities { get; }
+        IEnquiryFeasibilitySubRepository EnquiryFeasibilitySubs { get; }
+
         IMfgQuoteRepository MfgQuotes { get; }
         IMfgQuoteSubRepository MfgQuoteSubs { get; }
         IMfgPoTypeRepository PoTypes { get; }

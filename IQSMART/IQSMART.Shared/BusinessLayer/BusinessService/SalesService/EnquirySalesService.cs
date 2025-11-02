@@ -11,6 +11,7 @@ using IQSMART.Shared.Data.SalesAndLabour_Module.SalesQuotation;
 using IQSMART.Shared.Repository.IRepository;
 using IQSMART.Shared.Services;
 using IQSMART.Shared.ViewModels;
+using IQSMART.Shared.ViewModels.MfgAndlabourViewModel.FeasibilityVM;
 using IQSMART.Shared.ViewModels.MfgAndlabourViewModel.QuotationVM;
 using IQSMART.Shared.ViewModels.MfgAndlabourViewModel.SalesEnquiryVM;
 using IQSMART.Shared.ViewModels.OutSourcingViewModel.MaterialRequisitionViewModel;
@@ -367,6 +368,30 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.SalesService
         #endregion
 
         #region Enquiry Subitem Operations
+
+        public async Task<List<EnquiryFeasibilityVM>> GetFeasibilityDetailsByEnqIdAsync(string enquiryNo)
+        {
+            try
+            {
+                var entities = await _unitOfWork.EnquiryFeasibilities
+               .GetQueryable()
+               .Where(q => q.RefEnqNo == enquiryNo)
+               .ToListAsync();
+
+                return entities.Select(e => new EnquiryFeasibilityVM
+                {
+                    RefEnqNo = e.RefEnqNo,
+                    RefEnqId = e.RefEnqId,
+                    FesId = e.FesId,
+                }).ToList();
+            }
+            catch (Exception ex)
+            {
+
+                await _loggingService.LogDeveloperError(ex, $"Failed to get enquiry details for enquiryNo: {enquiryNo}");
+                throw;
+            }
+        }
 
         public async Task UpdateItemCancelAndAddorRevertAsync(EnquirySalesSubVM subItem, int enqId)
         {

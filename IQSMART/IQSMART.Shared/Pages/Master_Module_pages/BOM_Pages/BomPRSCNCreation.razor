@@ -518,25 +518,36 @@ else
 
     #region OrRequired Qty change
 
-    private void OnReqQtyChanged(AssemblyDefVM row, ChangeEventArgs e)
+    private async Task OnReqQtyChanged(AssemblyDefVM row, ChangeEventArgs e)
     {
-        if (decimal.TryParse(e.Value?.ToString(), out decimal newValue))
+        try
         {
-            // Ensure value is not greater than BalQty
-            if (newValue > row.BalQty)
+            if (decimal.TryParse(e.Value?.ToString(), out decimal newValue))
             {
-                row.ReqQty = row.BalQty.GetValueOrDefault();
+                if (newValue > row.BalQty)
+                {
+                    row.ReqQty = row.BalQty.GetValueOrDefault();
+                }
+                else if (newValue < 0)
+                {
+                    row.ReqQty = 0;
+                }
+                else
+                {
+                    row.ReqQty = newValue;
+                }
             }
-            else if (newValue < 0)
-            {
-                row.ReqQty = 0;
-            }
-            else
-            {
-                row.ReqQty = newValue;
-            }
+
+            await InvokeAsync(StateHasChanged);
+        }
+        catch (Exception ex)
+        {
+            await _logs.LogDeveloperError(ex, "Error in OnReqQtyChanged");
+            await _js.ToastrError("An error occurred while updating Requested Quantity.");
         }
     }
+
+
     #endregion
 
     #region  Convert PR / SCN

@@ -20,6 +20,7 @@ using IQSMART.Shared.Data.Master.MasterScreeenManagement_Module;
 using IQSMART.Shared.Data.OutSourcing;
 using IQSMART.Shared.Data.OutSourcing.PurchaseEnquiry;
 using IQSMART.Shared.Data.Planning;
+using IQSMART.Shared.Data.SalesAndLabour.Fesibility;
 using IQSMART.Shared.Data.SalesAndLabour.Leads;
 using IQSMART.Shared.Data.SalesAndLabour.PerformaInvoice;
 using IQSMART.Shared.Data.SalesAndLabour.SalesDC;
@@ -113,6 +114,10 @@ namespace IQSMART.Shared.Data
         public DbSet<Leads> Leads { get; set; }
         public DbSet<EnquirySales> EnquirySales { get; set; }
         public DbSet<EnquirySalesSub> EnquirySalesSub { get; set; }
+
+        public DbSet<EnquiryFeasibility> EnquiryFeasibility { get; set; }
+        public DbSet<EnquiryFeasibilitySub> EnquiryFeasibilitySub { get; set; }
+
         public DbSet<MfgQuote> MfgQuote { get; set; }
         public DbSet<MfgQuoteSub> MfgQuoteSub { get; set; }
 
@@ -311,7 +316,8 @@ namespace IQSMART.Shared.Data
                 new Screens { Id = 48, ScreenCode = 48, ScreenName = "MaterialIssueNote", IsPrintRequired=false},
                 new Screens { Id = 49, ScreenCode = 49, ScreenName = "EnquiryPurchase", IsPrintRequired=false},
                 new Screens { Id =50, ScreenCode = 50, ScreenName = "Material-Req Analysis", IsPrintRequired=false},
-                new Screens { Id = 51, ScreenCode = 51, ScreenName = "PrintManagement", IsPrintRequired = false }
+                new Screens { Id = 51, ScreenCode = 51, ScreenName = "PrintManagement", IsPrintRequired = false },
+                new Screens { Id = 52, ScreenCode = 52, ScreenName = "EnquiryFeasibility", IsPrintRequired = false }
 
 
             );
@@ -367,7 +373,8 @@ namespace IQSMART.Shared.Data
                 new UserRight { Id = 48, UserId = 1, ScreenCode = 48, CanView = true, CanCreate = true, CanEdit = true, CanDelete = true },
                 new UserRight { Id = 49, UserId = 1, ScreenCode = 49, CanView = true, CanCreate = true, CanEdit = true, CanDelete = true },
                 new UserRight { Id = 50, UserId = 1, ScreenCode = 50, CanView = true, CanCreate = true, CanEdit = true, CanDelete = true },
-                new UserRight { Id = 51, UserId = 1, ScreenCode = 51, CanView = true, CanCreate = true, CanEdit = true, CanDelete = true }
+                new UserRight { Id = 51, UserId = 1, ScreenCode = 51, CanView = true, CanCreate = true, CanEdit = true, CanDelete = true },
+                new UserRight { Id = 52, UserId = 1, ScreenCode = 52, CanView = true, CanCreate = true, CanEdit = true, CanDelete = true }
 
             );
 

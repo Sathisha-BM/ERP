@@ -308,7 +308,6 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.MasterService.InventorySe
             {
                 if (assemblyDef.Id > 0)
                 {
-                    // Delete persisted entity
                     var entity = await _unitOfWork.AssmblyDefs.GetAsync(assemblyDef.Id);
                     if (entity == null)
                         throw new InvalidOperationException("Child item not found.");
@@ -316,7 +315,6 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.MasterService.InventorySe
                     await _unitOfWork.AssmblyDefs.DeleteAsync(entity);
                     await _unitOfWork.SaveAsync();
 
-                    // Log action
                     var username = await _userService.GetUsernameAsync();
                     await _logs.LogUserAction(
                         username,
@@ -328,7 +326,6 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.MasterService.InventorySe
                     );
                 }
 
-                // Resequence remaining items in DB for the same assembly
                 var remaining = await _unitOfWork.AssmblyDefs
                     .GetQueryable()
                     .Where(x => x.AssmblyID == assemblyDef.AssmblyID)
@@ -438,17 +435,17 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.MasterService.InventorySe
                 }
 
                     foreach (var row in bomRows)
-            {
+                    {
                         var entity = existingBOMs.FirstOrDefault(e => e.ItemId == row.ItemId);
 
                         if (entity != null)
-        {
-                    _mapper.Map(row, entity);
-                    entity.ModifiedBy = currentUser;
-                    entity.ModifiedDate = now;
-                }
-                else
-                {
+                        {
+                            _mapper.Map(row, entity);
+                            entity.ModifiedBy = currentUser;
+                            entity.ModifiedDate = now;
+                        }
+                        else
+                        {
                             var newEntity = _mapper.Map<AssmblyDef>(row);
                             newEntity.AssmblyID = parentAssyVM.AssmblyID ?? 0;
                             newEntity.CreatedBy = currentUser;
@@ -466,7 +463,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.MasterService.InventorySe
                             row.Remarks,
                             row.UtilQty
                         );
-                }
+                    }
 
                     changes.AppendLine("BOM Updated.");
                 }
@@ -616,7 +613,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.MasterService.InventorySe
             try
             {
                 var result = await _unitOfWork.AssemblyModifies.GetQueryable()
-                    .Where(am => am.AssyId == assyId) // filter by AssyId early
+                    .Where(am => am.AssyId == assyId)
                     .Join(_unitOfWork.ItemRepositories.GetQueryable(),
                           am => am.ItemId,
                           i => i.ItemId,
@@ -668,7 +665,11 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.MasterService.InventorySe
                     .ToList();
 
                 if (!selectedRows.Any())
-                    throw new InvalidOperationException("No valid BOM rows with required quantity greater than 0 for PR conversion.");
+                    throw new InvalidOperationException("No selected BOM rows with valid Qty.");
+
+
+                var prAuthorityExists = await _unitOfWork
+                    .UserAuthorities.AnyAsync(x => x.IsPR == true);
 
                 var materialReq = new MaterialReq
                 {
@@ -683,6 +684,30 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.MasterService.InventorySe
                     CreatedDate = now,
                     MaterialReqSubs = new List<MaterialReqSub>()
                 };
+
+                if (!prAuthorityExists)
+                {
+                    materialReq.IsAuthorized = true;
+                    materialReq.LastApproved = currentUser;
+                    materialReq.ApprovedDate = now;
+                }
+                else
+                {
+                    materialReq.IsAuthorized = false;
+                    materialReq.LastApproved = null;
+                    materialReq.ApprovedDate = null;
+
+                    materialReq.IsLevel1 = false;
+                    materialReq.IsLevel2 = false;
+                    materialReq.IsLevel3 = false;
+
+                    materialReq.Level1Sign = null;
+                    materialReq.Level2Sign = null;
+                    materialReq.Level3Sign = null;
+                }
+
+                materialReq.IsRejected = false;
+                materialReq.RejectReason = string.Empty;
 
                 int slNo = 1;
 
@@ -736,7 +761,6 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.MasterService.InventorySe
                             await _unitOfWork.SaveAsync();
                         }
                     }
-
                     row.ReqQty = 0;
                     row.IsSelected = false;
                 }
@@ -747,7 +771,9 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.MasterService.InventorySe
             {
                 await transaction.RollbackAsync();
                 await _logs.LogDeveloperError(ex, "ConvertBOMToPR failed.");
-                throw new InvalidOperationException("Failed to convert BOM to PR. Please try again.");
+
+                throw new InvalidOperationException(
+                    "Failed to convert BOM to PR. Please try again or contact admin.");
             }
         }
 
@@ -884,5 +910,6 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.MasterService.InventorySe
 
             return scn;
         }
+
     }
 }

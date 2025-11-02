@@ -1,0 +1,392 @@
+﻿@page "/enquiryfeasibility"
+@using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.ISalesService.IEnquiryFesibility
+@using IQSMART.Shared.ViewModels.MfgAndlabourViewModel.FeasibilityVM
+
+@inherits BaseUserRightsComponent
+
+@inject ILoggingService LoggingService
+@inject CurrentUserService CurrentUserService
+@inject IJSRuntime _JS
+@inject IColumnPreferenceService PreferenceService
+@inject NavigationManager _navigation
+@inject IEnqiryFeasibilityService _enquiryFeasibility
+
+@if (isProcessing)
+{
+    <div class="position-absolute w-75 h-75 d-flex flex-column align-items-center bg-white justify-content-center">
+        <img src="/_content/IQSMART.Shared/images/loading.gif" alt="loading.." />
+    </div>
+}
+else if (!CanView)
+{
+    <RedirectToLogin />
+    return;
+}
+else
+{
+    <div class="container-fluid px-2 px-md-5 mt-4">
+        <div class="card shadow-sm border-1">
+            <PageHeader TitleText="EnquiryFeasibilityList"
+                        TitleIcon="bi bi-list-check"
+                        Breadcrumbs="@EnquiryFeasibilityBreadcrumbs" />
+            <div class="card-body p-4">
+                <div class="row g-3 align-items-center mb-3">
+
+                    <div class="col-12 col-lg-3">
+                        <ColumnMenu Columns="Columns"
+                                    ScreenName="EnquirySalesList"
+                                    UserId="@UserName"
+                                    MaxVisible="int.MaxValue"
+                                    OnChanged="HandleColumnChange" />
+                    </div>
+
+                    <div class="col-12 col-lg-3">
+                        <div class="input-group input-group-sm">
+                            <span class="input-group-text bg-white border-end-0">
+                                <i class="bi bi-search text-muted"></i>
+                            </span>
+                            <InputText @bind-Value="searchText"
+                                       @bind-Value:event="oninput"
+                                       class="form-control border-start-0"
+                                       placeholder="Search data here"
+                                       title="Filter data by Customer, FeasibilityNo, FeasibilityDate,EnquiryNo., CreatedBy, etc." />
+                        </div>
+                    </div>
+
+                    <div class="col-12 col-lg-2">
+                        <select class="form-select form-select-sm shadow-sm"
+                                @onchange="OnPageSizeChanged"
+                                title="Select number of records per page">
+                            <option value="10" selected>10 per page</option>
+                            <option value="20">20 per page</option>
+                            <option value="50">50 per page</option>
+                        </select>
+                    </div>
+
+                    @if (CanCreate)
+                    {
+                        <div class="col-12 col-lg-2 ms-md-auto text-end">
+                            <a href="enquiryfeasibility/create"
+                               class="btn btn-success btn-sm shadow-sm d-block d-md-inline-block w-100 w-md-auto"
+                               title="Create New EnquiryFeasibility">
+                                <i class="bi bi-plus-square me-1"></i> Add New EnquiryFeasibility
+                            </a>
+
+                        </div>
+                    }
+                </div>
+
+                @if (filteredEnquiryFeasibility.Any())
+                {
+                    <div class="table-responsive">
+                        <QuickGrid Items="filteredEnquiryFeasibility.AsQueryable()"
+                                   Pagination="@pagination"
+                                   Class="quickgrid table table-bordered text-wrap">
+
+                            @if (Columns.Count(c => c.IsVisible) >= 1)
+                            {
+                                @foreach (var col in Columns.Where(c => c.IsVisible))
+                                {
+                                    <div>
+                                        @switch (col.Field)
+                                        {
+
+                                            case "FesId":
+                                                <PropertyColumn Title="Feasibility ID" Property="@(c => c.FesId)" Sortable="true" />
+                                                break;
+
+                                            case "FesNo":
+                                                <PropertyColumn Title="Feasibility No." Property="@(c => c.FesNo)" Sortable="true" />
+                                                break;
+                                            case "FesDate":
+                                                <PropertyColumn Title="Feasibility Date" Property="@(c => c.FesDate)" Sortable="true" />
+                                                break;
+                                            case "CustId":
+                                                <PropertyColumn Title="Customer Id" Property="@(c => c.CustId)" Sortable="true" />
+                                                break;
+                                            case "CustomerName":
+                                                <PropertyColumn Title="Customer Name" Property="@(c => c.CustomerName)" Sortable="true" />
+                                                break;
+
+                                            case "RefEnqNo":
+                                                <PropertyColumn Title="Ref Enquiry No." Property="@(c => c.RefEnqNo)" Sortable="true" />
+                                                break;
+
+                                            case "RefEnqDate":
+                                                <PropertyColumn Title="Ref Enquiry Date " Property="@(c => c.RefEnqDate)" />
+                                                break;
+
+                                            case "Remark":
+                                                <PropertyColumn Title="Remark" Property="@(c => c.Remark)" />
+                                                break;
+
+                                            case "CompatibilityConfm":
+                                                <PropertyColumn Title="Compatibility Confirm" Property="@(c => c.CompatibilityConfm)" Sortable="true" />
+                                                break;
+
+                                            case "QuotRefNo":
+                                                <PropertyColumn Title="Ref Quotation No." Property="@(c => c.QuotRefNo)" Format="dd/MM/yyyy" />
+                                                break;
+
+                                            case "CreatedBy":
+                                                <PropertyColumn Title="Created By" Property="@(c => c.CreatedBy)" Sortable="true" />
+                                                break;
+
+                                            case "CreatedDate":
+                                                <PropertyColumn Title="Created Date" Property="@(c => c.CreatedDate)" Format="dd/MM/yyyy" />
+                                                break;
+
+                                            case "ModifiedBy":
+                                                <PropertyColumn Title="Modified By" Property="@(c => c.ModifiedBy)" Sortable="true" />
+                                                break;
+
+                                            case "ModifiedDate":
+                                                <PropertyColumn Title="Modified Date" Property="@(c => c.ModifiedDate)" Format="dd/MM/yyyy" />
+                                                break;
+                                        }
+                                    </div>
+                                }
+
+                            }
+                            else
+                            {
+                                <PropertyColumn Title="Feasibility No" Property="@(c => c.FesNo)" Sortable="true" />
+                                <PropertyColumn Title="Feasibility Date" Property="@(c => c.FesDate)" Sortable="true" />
+                                <PropertyColumn Title="Customer Name" Property="@(c => c.CustomerName)" Sortable="true" />
+                                <PropertyColumn Title="Ref Enquiry No." Property="@(c => c.RefEnqNo)" Sortable="true" />
+                                <PropertyColumn Title="Ref Enquiry Date" Property="@(c => c.RefEnqDate)" />
+                                <PropertyColumn Title="Created By" Property="@(c => c.CreatedBy)" Sortable="true" />
+                                <PropertyColumn Title="Created Date" Property="@(c => c.CreatedDate)" Format="dd/MM/yyyy" />
+                            }
+                            <TemplateColumn Title="Actions" Context="c">
+                                <div class="d-flex gap-2">
+                                    @if (CanEdit)
+                                    {
+                                        <a href="@($"enquiryfeasibility/update/{c.FesId}")"
+                                           class="btn btn-sm btn-outline-primary"
+                                           title="Edit Enquiry">
+                                            <i class="bi bi-pencil-square"></i>
+                                        </a>
+                                    }
+                                    @if (CanView)
+                                    {
+                                        <a href="@($"enquiryFeasibiltyDetails/{c.FesId}")"
+                                           class="btn btn-sm btn-outline-info"
+                                           title="View Enquiry">
+                                            <i class="bi bi-eye"></i>
+                                        </a>
+                                    }
+                                    @if (CanDelete)
+                                    {
+                                        <button class="btn btn-sm btn-outline-danger"
+                                                title="Delete Enquiry"
+                                                @onclick="() => HandleDelete(c.FesId)">
+                                            <i class="bi bi-trash3"></i>
+                                        </button>
+                                    }
+                                </div>
+                            </TemplateColumn>
+                        </QuickGrid>
+                    </div>
+                    <div class="col-12 card-footer bg-white border-0 mt-3">
+                        <Paginator State="pagination" />
+                    </div>
+                }
+                else
+                {
+                    <p class="text-center">No EnquiryFeasibility found.</p>
+                }
+
+            </div>
+        </div>
+    </div>
+
+}
+
+@code
+{
+    protected override string ScreenName => "EnquiryFeasibility";
+    private bool isProcessing = true;
+    private string? searchText { get; set; } = string.Empty;
+    private string? UserName;
+    private int DeleteID = 0;
+    private PaginationState pagination = new() { ItemsPerPage = 10 };
+    public List<GridColumn> Columns { get; set; } = new();
+    private IEnumerable<EnquiryFeasibilityVM> EnquiryFeasibilityVM = new List<EnquiryFeasibilityVM>();
+    private string selectedStatus = string.Empty;
+
+    private List<PageHeader.BreadcrumbItem> EnquiryFeasibilityBreadcrumbs = new()
+    {
+        new PageHeader.BreadcrumbItem { Text = "Sales" },
+        new PageHeader.BreadcrumbItem { Text = "EnquiryFeasibility", IsLast = true }
+    };
+    private IEnumerable<EnquiryFeasibilityVM> filteredEnquiryFeasibility =>
+    EnquiryFeasibilityVM
+        .Where(c =>
+            string.IsNullOrWhiteSpace(searchText) ||
+            (!string.IsNullOrWhiteSpace(c.FesNo) && c.FesNo.Contains(searchText, StringComparison.OrdinalIgnoreCase)) ||
+            (!string.IsNullOrWhiteSpace(c.CustomerName) && c.CustomerName.Contains(searchText, StringComparison.OrdinalIgnoreCase)) ||
+            (!string.IsNullOrWhiteSpace(c.RefEnqNo) && c.RefEnqNo.Contains(searchText, StringComparison.OrdinalIgnoreCase)) ||
+            (!string.IsNullOrWhiteSpace(c.CreatedBy) && c.CreatedBy.Contains(searchText, StringComparison.OrdinalIgnoreCase)) ||
+            (!string.IsNullOrWhiteSpace(c.ModifiedBy) && c.ModifiedBy.Contains(searchText, StringComparison.OrdinalIgnoreCase)) ||
+            (!string.IsNullOrWhiteSpace(searchText) && c.FesDate.ToString("dd-MM-yyyy").Contains(searchText, StringComparison.OrdinalIgnoreCase))
+        );
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            await LoadRightsAsync();
+
+            if (!CanView)
+            {
+                _navigation.NavigateTo("/access-denied");
+                return;
+            }
+
+            await InitializeColumns(IsHidden);
+
+            UserName = await CurrentUserService.GetUsernameAsync();
+
+            await LoadAllEnquirySalesAsync();
+
+            var saved = await PreferenceService.LoadPreferencesAsync("EnquiryFeasibilityList", UserName);
+            if (saved?.Any() == true)
+            {
+                foreach (var col in Columns)
+                {
+                    var match = saved.FirstOrDefault(s => s.Field == col.Field);
+                    if (match != null)
+                        col.IsVisible = match.IsVisible;
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "Error in OnInitializedAsync()");
+        }
+        finally
+        {
+            isProcessing = false;
+        }
+    }
+    public async Task InitializeColumns(bool hidden)
+    {
+        try
+        {
+            Columns = new List<GridColumn>
+            {
+                new() { Title = "Feasibility ID", Field = "FesId", IsVisible = false },
+                new() { Title = "Feasibility No", Field = "FesNo", IsVisible = false },
+                new() { Title = "Feasibility Date", Field = "FesDate", IsVisible = false },
+                new() { Title = "Customer ID", Field = "CustId", IsVisible = false },
+                new() { Title = "Customer Name", Field = "CustomerName", IsVisible = false },
+                new() { Title = "Ref EnquiryNo.", Field = "RefEnqNo", IsVisible = false },
+                new() { Title = "Ref Enquiry Date", Field = "RefEnqNo", IsVisible = false },
+                new() { Title = "Remarks", Field = "Remark", IsVisible = false },
+                new() { Title = "CompatibilityConfirm", Field = "CompatibilityConfm", IsVisible = false },
+                new() { Title = "Ref Quotation No.", Field = "QuotRefNo", IsVisible = false },
+                new() { Title = "Created By", Field = "CreatedBy", IsVisible = false },
+                new() { Title = "Created Date", Field = "CreatedDate", IsVisible = false },
+                new() { Title = "Modified By", Field = "ModifiedBy", IsVisible = false },
+                new() { Title = "Modified Date", Field = "ModifiedDate", IsVisible = false },
+            };
+
+            if (!hidden)
+            {
+                // Add visible-specific columns here
+            }
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "Error in EnquiryFeasibilityList InitializeColumns()");
+            await _JS.ToastrError("Failed to initialize grid EnquiryFeasibilityList columns.");
+        }
+    }
+    private async Task LoadAllEnquirySalesAsync()
+    {
+        try
+        {
+            EnquiryFeasibilityVM = await _enquiryFeasibility.GetAllEnquiryFeasibilityAsync();
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "Error in EnquiryFeasibilityList LoadAllEnquirySalesAsync()");
+            await _JS.ToastrError("Failed to load EnquiryFeasibilityList data.");
+        }
+    }
+    private async Task HandleColumnChange(List<GridColumn> updated)
+    {
+        try
+        {
+            Columns = updated;
+            await InvokeAsync(StateHasChanged);
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "Error in EnquiryFeasibilityList HandleColumnChange()");
+            await _JS.ToastrError("Failed to update column preferences EnquiryFeasibilityList.");
+        }
+    }
+    private async Task OnPageSizeChanged(ChangeEventArgs e)
+    {
+        try
+        {
+            if (e.Value is not null && int.TryParse(e.Value.ToString(), out int pageSize))
+            {
+                pagination.ItemsPerPage = pageSize;
+                await InvokeAsync(StateHasChanged);
+            }
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "Error in EnquiryFeasibilityList OnPageSizeChanged()");
+            await _JS.ToastrError("Failed to update page size.");
+        }
+    }
+
+    private async Task HandleDelete(int FesId)
+    {
+        try
+        {
+
+            DeleteID = FesId;
+            await _JS.InvokeVoidAsync("ShowConfirmationModal");
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, $"Error initiating delete for EnquiryId: {FesId}");
+            await _JS.ToastrError("Failed to initiate delete operation.");
+        }
+    }
+    private async Task ConfirmDelete_Click(bool isConfirmed)
+    {
+        try
+        {
+            await _JS.InvokeVoidAsync("HideConfirmationModal");
+
+            if (!isConfirmed) return;
+
+            bool deleted = await _enquiryFeasibility.DeleteEnquiryAsync(DeleteID);
+            if (deleted)
+            {
+                await _JS.ToastrSuccess("Enquiry deleted successfully.");
+                await LoadAllEnquirySalesAsync();
+                await InvokeAsync(StateHasChanged);
+            }
+            else
+            {
+                await _JS.ToastrWarning("EnquiryFeasibilityList could not be deleted. It may have dependencies.");
+            }
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, $"Error deleting in EnquiryFeasibilityList FesId: {DeleteID}");
+            await _JS.ToastrError("Failed to delete EnquiryFeasibilityList.");
+        }
+        finally
+        {
+            DeleteID = 0;
+        }
+    }
+}

@@ -56,22 +56,5 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSour
         Task<Dictionary<int, decimal>> GetBulkLastUnitPricesAsync(List<int> itemIds, int? custId);
         Task UpdatedCancelStatusAndAddOrRevertQty(MaterialReqVM materialReqVM);
 
-
-
-
-
-
-        Task<int> GetPendingQuoteCountAsync(int custId);
-        Task<bool> IsDuplicatePoAsync(string poNo, string suffix, int? currentPoId = null, int? custId = null);
-        Task<string> GenerateNextWoNoAsync(IEnumerable<MfgPoSubVM> existingSubItems);
-        Task<MfgPo?> GetLastPoAsync(int custId);
-        Task<decimal> GetQuoteItemBalQtyFromQuoteSubId(int quoteSubId);
-        Task<MfgPoSubVM?> GetPoSubItemDetailByPoSubIdAsync(int PoSubId);
-        Task<List<Dictionary<string, object>>> GetQuoteDetailsByCustId(int custId);
-        Task<List<MfgQuoteSubVM>> GetDistinctRefEnquiriesByQuoteIdAsync(int quoteId);
-        Task<string> GetNextSaleOrderNoAsync(int poTypeId);
-        Task<string> GetNextOANumberAsync(string suffix);
-        Task<string> GetLastOATermsAsync();
-        Task<List<MfgPoSubVM>> GetDistinctRefQuoteByPoIdAsync(int poId);
     }
 }

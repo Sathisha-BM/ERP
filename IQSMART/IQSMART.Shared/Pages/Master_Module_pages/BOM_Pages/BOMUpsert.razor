@@ -405,60 +405,81 @@ else
 
     private async Task OnAssemblyChanged(ItemVM? item)
     {
-        if (item != null)
+        try
         {
-            assemblyDef.AssmblyID = item.ItemId;
-            assemblyDef.AssemblyItemCode = item.ItemCode;
-            assemblyDef.AssemblyItemName = item.ItemName;
-            assemblyDef.SelectedAssyItemVMs = item;
+            if (item != null)
+            {
+                assemblyDef.AssmblyID = item.ItemId;
+                assemblyDef.AssemblyItemCode = item.ItemCode;
+                assemblyDef.AssemblyItemName = item.ItemName;
+                assemblyDef.SelectedAssyItemVMs = item;
 
-            // ✅ Load BOM rows for this Assembly from DB/service
-            bomRows = await _assyDefService.GetAssemblyDefByAssemblyIdAsync(item.ItemId);
-            await ResetSlno();
+                bomRows = await _assyDefService.GetAssemblyDefByAssemblyIdAsync(item.ItemId);
+                await ResetSlno();
 
-            IsAssyExistsinAssydef = await _assyDefService.IsAssyExistsInAssyDefAsync(assemblyDef.AssmblyID.Value);
-            await AddRow();
+                IsAssyExistsinAssydef = await _assyDefService.IsAssyExistsInAssyDefAsync(assemblyDef.AssmblyID.Value);
+                await AddRow();
+            }
+            else
+            {
+                assemblyDef.AssmblyID = null;
+                assemblyDef.AssemblyItemCode = null;
+                assemblyDef.AssemblyItemName = null;
+                assemblyDef.SelectedAssyItemVMs = null;
+            }
+
+            await InvokeAsync(StateHasChanged);
         }
-        else
+        catch (Exception ex)
         {
-            assemblyDef.AssmblyID = null;
-            assemblyDef.AssemblyItemCode = null;
-            assemblyDef.AssemblyItemName = null;
-            assemblyDef.SelectedAssyItemVMs = null;
+            await _logs.LogDeveloperError(ex, "Error on OnAssemblyChanged");
+            await _js.ToastrError("Failed to process assembly selection. Please try again.");
         }
-        await InvokeAsync(StateHasChanged);
     }
+
 
     private async Task OnComponentChanged(ItemVM? item)
     {
-        if (item != null)
+        try
         {
-            assemblyDef.AssmblyID = item.ItemId;
-            assemblyDef.AssemblyItemCode = item.ItemCode;
-            assemblyDef.AssemblyItemName = item.ItemName;
-            assemblyDef.SelectedAssyItemVMs = item;
-
-            // ✅ Load BOM rows for this Assembly from DB/service
-            bomRows = await _assyDefService.GetAssemblyDefByAssemblyIdAsync(item.ItemId);
-            if(bomRows.Count == 0)
+            if (item != null)
             {
-                await AddRow();
+                assemblyDef.AssmblyID = item.ItemId;
+                assemblyDef.AssemblyItemCode = item.ItemCode;
+                assemblyDef.AssemblyItemName = item.ItemName;
+                assemblyDef.SelectedAssyItemVMs = item;
+
+                bomRows = await _assyDefService.GetAssemblyDefByAssemblyIdAsync(item.ItemId);
+
+                if (bomRows.Count == 0)
+                {
+                    await AddRow();
+                }
+
+                await ResetSlno();
+
+                IsAssyExistsinAssydef =
+                    await _assyDefService.IsAssyExistsInAssyDefAsync(assemblyDef.AssmblyID.Value);
+
+                await LoadSelectedProcessAsync(assemblyDef.AssmblyID.Value);
             }
-            await ResetSlno();
+            else
+            {
+                assemblyDef.AssmblyID = null;
+                assemblyDef.AssemblyItemCode = null;
+                assemblyDef.AssemblyItemName = null;
+                assemblyDef.SelectedAssyItemVMs = null;
+            }
 
-            IsAssyExistsinAssydef = await _assyDefService.IsAssyExistsInAssyDefAsync(assemblyDef.AssmblyID.Value);
-
-            await LoadSelectedProcessAsync(assemblyDef.AssmblyID.Value);
+            await InvokeAsync(StateHasChanged);
         }
-        else
+        catch (Exception ex)
         {
-            assemblyDef.AssmblyID = null;
-            assemblyDef.AssemblyItemCode = null;
-            assemblyDef.AssemblyItemName = null;
-            assemblyDef.SelectedAssyItemVMs = null;
+            await _logs.LogDeveloperError(ex, "Error in OnComponentChanged");
+            await _js.ToastrError("Failed to process component selection. Please try again.");
         }
-        await InvokeAsync(StateHasChanged);
     }
+
 
     private async Task<IEnumerable<ItemVM>> SearchSubAssyAndItemsAsync(string value, CancellationToken token)
     {
@@ -473,7 +494,6 @@ else
         }
         catch (OperationCanceledException)
         {
-            // Typing too fast, search canceled - silently ignore
             return Enumerable.Empty<ItemVM>();
         }
         catch (Exception ex)
@@ -579,15 +599,12 @@ else
             }
             else
             {
-                // Reset when deselected
                 subitem.SelectedItemVMs = null;
                 subitem.ItemId = null;
                 subitem.PartItemCode = null;
                 subitem.PartItemName = null;
                 subitem.UOM = null;
             }
-
-
 
             StateHasChanged();
         }
@@ -711,7 +728,6 @@ else
         {
             item.IsEditable = true;
 
-            // If the selected item object is missing but we have an ItemId, load it (optional)
             if (item.SelectedItemVMs == null && item.ItemId.HasValue && item.ItemId.Value > 0)
             {
                 try
@@ -720,7 +736,6 @@ else
                 }
                 catch
                 {
-                    // ignore load failure (optional toast)
                 }
             }
         }
@@ -781,9 +796,6 @@ else
                 return;
             }
 
-
-
-            // If it's a new unsaved row, just remove it
             if (item.Id == 0)
             {
                 bomRows.Remove(item);
@@ -795,7 +807,6 @@ else
                 return;
             }
 
-            // For persisted items, show confirmation modal before deletion
             rowToDelete = item;
             ModalTitle = "Are you sure you want to delete this row?";
             btnColor = "btn-danger";
@@ -852,33 +863,41 @@ else
 
     private async Task OnUtilQtyChanged(ChangeEventArgs e, AssemblyDefVM assyVM)
     {
-        if (!decimal.TryParse(e.Value?.ToString(), out var newQty)) return;
-
-        if (assyVM.Id == 0)
+        try
         {
-            assyVM.UtilQty = newQty;
-            assyVM.BalQty = newQty;
-        }
-        else
-        {
-            var original = await _assyDefService.GetUtiliyQtyById(assyVM.Id);
-            var alreadyTransacted = original.UtilQty - original.BalQty;
+            if (!decimal.TryParse(e.Value?.ToString(), out var newQty))
+                return;
 
-            if (newQty < alreadyTransacted)
+            if (assyVM.Id == 0)
             {
-                assyVM.UtilQty = alreadyTransacted;
-                assyVM.BalQty = 0;
-                await _js.ToastrWarning($"Qty cannot be less than {alreadyTransacted} as it is already transacted.");
+                assyVM.UtilQty = newQty;
+                assyVM.BalQty = newQty;
             }
             else
             {
-                var difference = newQty - original.UtilQty;
-                assyVM.UtilQty = newQty;
-                assyVM.BalQty = original.BalQty + difference;
+                var original = await _assyDefService.GetUtiliyQtyById(assyVM.Id);
+                var alreadyTransacted = original.UtilQty - original.BalQty;
+
+                if (newQty < alreadyTransacted)
+                {
+                    assyVM.UtilQty = alreadyTransacted;
+                    assyVM.BalQty = 0;
+                    await _js.ToastrWarning($"Qty cannot be less than {alreadyTransacted} as it is already transacted.");
+                }
+                else
+                {
+                    var difference = newQty - original.UtilQty;
+                    assyVM.UtilQty = newQty;
+                    assyVM.BalQty = original.BalQty + difference;
+                }
             }
         }
+        catch (Exception ex)
+        {
+            await _logs.LogDeveloperError(ex, "Error in OnUtilQtyChanged");
+            await _js.ToastrError("Unexpected error while updating Utility Qty.");
+        }
     }
-
 
     #endregion 
 
@@ -1034,8 +1053,6 @@ else
             }
             else
             {
-                // Handle the case when AssmblyID is null
-                // For example:
                 bomRows = new List<AssemblyDefVM>();
             }
 
@@ -1268,7 +1285,6 @@ else
         }
     }
 
-
     #endregion 
 
     #region Print BOM Modified Report
@@ -1301,14 +1317,12 @@ else
 
             var data = await _assyDefService.GetAssemblyModifyTrackByAssyId(assemblyDef.AssmblyID.Value);
 
-            // Call your service
             var fileBytes = await excelTemplateService.CreateTemplateAsync(
                 sheetName: "BOM Modify Track",
                 headers: headers,
                 sampleData: data
             );
 
-            // Convert to Base64 and trigger download via JS
             var base64 = Convert.ToBase64String(fileBytes);
             await _js.InvokeVoidAsync("downloadExcelFile", base64, "BOMModifyTrack.xlsx");
 

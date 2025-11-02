@@ -14,6 +14,7 @@ using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSourcing
 using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSourcingService.IPurchOrSubConEnquiryService;
 using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IPlanningService;
 using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.ISalesService;
+using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.ISalesService.IEnquiryFesibility;
 using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.ISettingsService;
 using IQSMART.Shared.BusinessLayer.BusinessService.InventoryService;
 using IQSMART.Shared.BusinessLayer.BusinessService.LeadService;
@@ -26,6 +27,7 @@ using IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.MaterialRe
 using IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.PurchOrSubConEnquiryService;
 using IQSMART.Shared.BusinessLayer.BusinessService.PlanningService;
 using IQSMART.Shared.BusinessLayer.BusinessService.SalesService;
+using IQSMART.Shared.BusinessLayer.BusinessService.SalesService.EnqiryFeasibility;
 using IQSMART.Shared.BusinessLayer.BusinessService.SettingsService;
 using IQSMART.Shared.Data;
 using IQSMART.Shared.Data.Master.Admin;
@@ -291,6 +293,8 @@ namespace IQSMART
 
             builder.Services.AddScoped<ILeadService, LeadService>();
             builder.Services.AddScoped<IEnquirySalesService, EnquirySalesService>();
+            builder.Services.AddScoped<IEnqiryFeasibilityService, EnqiryFeasibilityService>();
+
             builder.Services.AddScoped<IMfgQuotationService, MfgQuotationService>();
             builder.Services.AddScoped<IMfgPoService, MfgPoService>();
             builder.Services.AddScoped<IPerformaInvService, PerformaInvService>();
