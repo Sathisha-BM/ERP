@@ -59,17 +59,17 @@
     else if(ActiveModal == "OA")
     {
         <OrderAccecptance MfgPoVMs="MfgPoVMs" />
-            <div class="modal-footer">
-                <button class="btn btn-primary" @onclick="SaveOrderAcceptance" disabled="@isProcessing">
-                    <i class="bi bi-save me-1"></i> @OAbuttonText 
-                </button>
-                <button class="btn btn-info text-white" @onclick="PrintOrderAcceptance" disabled="@isProcessing">
-                    <i class="bi bi-printer me-1"></i> Print
-                </button>
-                <button class="btn btn-secondary" @onclick="CloseModal" disabled="@isProcessing">
-                    <i class="bi bi-x-circle me-1"></i> Close
-                </button>
-            </div>
+        <div class="modal-footer">
+            <button class="btn btn-primary" @onclick="SaveOrderAcceptance" disabled="@isProcessing">
+                <i class="bi bi-save me-1"></i> @OAbuttonText 
+            </button>
+            <button class="btn btn-info text-white" @onclick="PrintOrderAcceptance" disabled="@isProcessing">
+                <i class="bi bi-printer me-1"></i> Print
+            </button>
+            <button class="btn btn-secondary" @onclick="CloseModal" disabled="@isProcessing">
+                <i class="bi bi-x-circle me-1"></i> Close
+            </button>
+        </div>
     }
 </MasterModal>
 

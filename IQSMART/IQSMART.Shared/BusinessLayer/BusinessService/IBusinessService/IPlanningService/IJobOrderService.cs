@@ -57,11 +57,11 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IPlannin
         Task<(List<JobOrderVM> JobOrderVMs, int TotalCount)> GetPagedItemsAsync(int pageNumber, int pageSize);
         Task<List<JobOrderSubVM>> GetItemDetailsByAssySubAssyIdAsync(int assyId, decimal joQty);
         Task UpdateWoQtyToPO(int refPoSubId, decimal jobOrderQty);
-
         Task<bool> DeleteJobOrderByJobIdAsync(int jobId);
+        Task<bool> IsPoExists(int jobId, int? assyId);
         Task<(bool CanDelete, string Message)> CanDeleteJobOrderAsync(int jobId);
-
-
+        Task<List<BOMItem>> GetBOMSubAssyByAssyIdAsync(int assyId);
+        Task<bool> IsItemAndRefPoExistsAsync(int assyItemId, int refPoId);
 
         Task<bool> HasAnyItemOrPoCancelAsync(int poId);
         Task<IEnumerable<MfgPoVM>> GetAllPODetailsAsync();

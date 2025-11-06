@@ -11,6 +11,7 @@ using IQSMART.Shared.Data.Master.Inventory_module;
 using IQSMART.Shared.Data.Master.MasterScreeenManagement_Module;
 using IQSMART.Shared.Data.Planning.AssyJobOrder;
 using IQSMART.Shared.Data.SalesAndLabour.SalesPo;
+using IQSMART.Shared.Data.SalesAndLabour_Module.SalesQuotation;
 using IQSMART.Shared.Repository.IRepository;
 using IQSMART.Shared.Services;
 using IQSMART.Shared.ViewModels;
@@ -349,22 +350,20 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.PlanningService
                         .FirstOrDefaultAsync(q => q.JobId == jobOrderVM.JobId)
                         ?? throw new InvalidOperationException("Job Order not found.");
 
-                        //var parentChanges = GetPropertyChanges(entity, mfgPoVM);
-                        //if (!string.IsNullOrEmpty(parentChanges))
-                        //    changes.AppendLine("Parent Changes:\n" + parentChanges);
+                    var parentChanges = GetPropertyChanges(entity, jobOrderVM);
+                    if (!string.IsNullOrEmpty(parentChanges))
+                        changes.AppendLine("Parent Changes:\n" + parentChanges);
 
-                        //_mapper.Map(mfgPoVM, entity);
-                        //entity.ModifiedBy = currentUser;
-                        //entity.ModifiedDate = now;
+                    _mapper.Map(jobOrderVM, entity);
+                    entity.ModifiedBy = currentUser;
+                    entity.ModifiedDate = now;
 
-                        //await HandleChildUpdatesAsync(entity, mfgPoVM.MfgPOSubVMs, changes);
+                    await HandleChildUpdatesAsync(entity, jobOrderVM.JobOrderSubVMs, changes);
 
-                        //changes.AppendLine("Sals Order Updated.");
+                    changes.AppendLine("Job Order Updated.");
                 }
 
-                //await _unitOfWork.SaveAsync();
-
-                //await UpdatePoTallyStatusAsync(mfgPoVM.PoId);
+                await _unitOfWork.SaveAsync();
 
                 await transaction.CommitAsync();
 
@@ -384,6 +383,44 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.PlanningService
                 await transaction.RollbackAsync();
                 await _logs.LogDeveloperError(ex, $"Failed to upsert Job Order : {jobOrderVM.JobNo}");
                 throw new InvalidOperationException("Failed to save Job Order. Please try again.");
+            }
+        }
+
+        private async Task HandleChildUpdatesAsync(JobOrder existingJO, List<JobOrderSubVM> incomingSubVMs, StringBuilder changes)
+        {
+            var existingSubIds = existingJO.JobOrderSubs.Select(s => s.JobSubId).ToHashSet();
+            var incomingSubIds = incomingSubVMs.Select(s => s.JobSubId).ToHashSet();
+
+            foreach (var sub in existingJO.JobOrderSubs.Where(s => !incomingSubIds.Contains(s.JobSubId)).ToList())
+            {
+                changes.AppendLine($"Child Deleted - JobSubId: {sub.JobSubId}, Item: {sub.Item?.ItemCode}");
+                await _unitOfWork.JobOrderSubs.DeleteAsync(sub.JobSubId);
+                await _unitOfWork.SaveAsync();
+            }
+
+            foreach (var subVM in incomingSubVMs)
+            {
+                if (subVM.JobSubId == 0)
+                {
+                    var newSub = _mapper.Map<JobOrderSub>(subVM);
+                    newSub.JobId = existingJO.JobId;
+                    await _unitOfWork.JobOrderSubs.CreateAsync(newSub);
+                    await _unitOfWork.SaveAsync();
+
+                    changes.AppendLine($"Child Added - ItemCode: {subVM.ItemCode}");
+                }
+                else
+                {
+                    var existingSub = existingJO.JobOrderSubs.FirstOrDefault(s => s.JobSubId == subVM.JobSubId);
+                    if (existingSub != null)
+                    {
+                        var subChanges = GetPropertyChanges(existingSub, subVM);
+                        if (!string.IsNullOrEmpty(subChanges))
+                            changes.AppendLine($"Child Updated - ItemCode {subVM.ItemCode}:\n{subChanges}");
+
+                        _mapper.Map(subVM, existingSub);
+                    }
+                }
             }
         }
 
@@ -558,6 +595,66 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.PlanningService
             }
         }
 
+        public async Task<List<BOMItem>> GetBOMSubAssyByAssyIdAsync(int assyId)
+        {
+            var result = new List<BOMItem>();
+
+            try
+            {
+                async Task AddChildrenAsync(int parentAssyId)
+                {
+                    var children = await _unitOfWork.AssmblyDefs.GetQueryable()
+                        .Include(a => a.PartItem)
+                        .Where(a => a.AssmblyID == parentAssyId && a.PartItem != null)
+                        .Select(a => new BOMItem
+                        {
+                            Id = a.Id,
+                            AssmblyID = a.AssmblyID,
+                            ItemID = a.ItemId,
+                            UtilQty = a.UtilQty,
+                            ItemCode = a.PartItem.ItemCode,
+                            ItemName = a.PartItem.ItemName,
+                            MeasureUnit = a.PartItem.MeasureUnit
+                        })
+                        .ToListAsync();
+
+                    foreach (var child in children)
+                    {
+                        if (result.Any(r => r.ItemID == child.ItemID))
+                            continue;
+
+                        result.Add(child);
+
+                        await AddChildrenAsync(child.ItemID);
+                    }
+                }
+
+                await AddChildrenAsync(assyId);
+
+                return result;
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, $"Error while loading BOM hierarchy for AssyId: {assyId}");
+                return new List<BOMItem>();
+            }
+        }
+
+        public async Task<bool> IsItemAndRefPoExistsAsync(int assyItemId, int refPoId)
+        {
+            try
+            {
+                var exists = await _unitOfWork.JobOrders.GetQueryable()
+                    .AnyAsync(x => x.AssyId == assyItemId && x.RefPoId == refPoId);
+
+                return exists;
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, $"Error checking ItemId and RefPoId for AssyItemId: {assyItemId}, RefPoId: {refPoId}");
+                return false;
+            }
+        }
 
         public async Task<List<BOMItem>> GetBOMItemsByAssyIdAsync(int assyId)
         {
@@ -684,15 +781,13 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.PlanningService
 
                 var changes = new StringBuilder();
 
-                foreach (var sub in jobOrder.JobOrderSubs)
-                {
-                    //if (sub..GetValueOrDefault() > 0)
-                    //{
-                    //    await AdjustBOMBalanceAsync(sub.RefBomId.GetValueOrDefault(), sub.PurchQty, 0, "PR Deletion");
-                    //}
-                }
+                var isPOAssyItem = await _unitOfWork.MfgPoSubs.GetQueryable()
+                                    .AnyAsync(p => p.PoId == jobOrder.RefPoId && p.ItemId == jobOrder.AssyId);
 
-                //await RevertIndentBalanceGroupedAsync(mreq);
+                if(isPOAssyItem)
+                {
+                    await UpdatePOWOBalQtyAsync(jobOrder.RefPoId, jobOrder.RefPoSubId, jobOrder.AssyId,jobOrder.JobOrderQty);
+                }
 
                 await _unitOfWork.JobOrders.DeleteAsync(jobOrder);
 
@@ -715,6 +810,39 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.PlanningService
                 await transaction.RollbackAsync();
                 await _logs.LogDeveloperError(ex, $"Failed to delete Job Order. JobId: {jobId}");
                 throw;
+            }
+        }
+        public async Task UpdatePOWOBalQtyAsync(int? refPoId, int? refPoSubId, int? assyId, decimal jobQty)
+        {
+            if (!refPoId.HasValue || !assyId.HasValue)
+                return;
+
+            try
+            {
+                var poSub = await _unitOfWork.MfgPoSubs.GetQueryable()
+                    .FirstOrDefaultAsync(p =>
+                        p.PoId == refPoId.Value &&
+                        (p.PoSubId == refPoSubId || p.ItemId == assyId.Value));
+
+                if (poSub == null)
+                {
+                    await _logs.LogDeveloperInfo($"No matching PO Sub found for PoId={refPoId}, RefPoSubId={refPoSubId}, AssyId={assyId}");
+                    return;
+                }
+
+                poSub.WOBalQty += jobQty;
+
+                if (poSub.WOBalQty < 0)
+                    poSub.WOBalQty = 0;
+
+                await _unitOfWork.MfgPoSubs.UpdateAsync(poSub);
+                await _unitOfWork.SaveAsync();
+
+                await _logs.LogDeveloperInfo($"Updated WO Balance Qty for PO ID: {refPoId}, Item ID: {assyId}, New BalQty: {poSub.WOBalQty}");
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, $"Error updating WO Balance Qty for PoId={refPoId}, RefPoSubId={refPoSubId}, AssyId={assyId}");
             }
         }
 
@@ -766,6 +894,25 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.PlanningService
             {
                 await _logs.LogDeveloperError(ex, "GetAllPODetailsAsync");
                 return Enumerable.Empty<MfgPoVM>();
+            }
+        }
+
+        public async Task<bool> IsPoExists(int poId, int? assyId)
+        {
+            if (assyId == null)
+                return false;
+
+            try
+            {
+                var exists = await _unitOfWork.MfgPoSubs.GetQueryable()
+                    .AnyAsync(j => j.PoId == poId && j.ItemId == assyId);
+
+                return exists;
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, $"Error checking PO existence for RefPoId: {poId}, AssyId: {assyId}");
+                return false;
             }
         }
 

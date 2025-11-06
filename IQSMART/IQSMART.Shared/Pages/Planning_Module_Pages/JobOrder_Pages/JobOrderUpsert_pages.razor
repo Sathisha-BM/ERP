@@ -1736,19 +1736,36 @@ else
 
     private async Task OnPoChanged(ChangeEventArgs e)
     {
-        if (int.TryParse(e.Value?.ToString(), out int poId))
-        {
-            JobOrderVMs.RefPoId = poId;
-            JobOrderAssyPoItemVMs = await jobOrderService.GetAssemblyItemsByPoIdAsync(poId);
-
-            JobOrderVMs.JobOrderSubVMs = new();
-        }
-        else
-        {
-            JobOrderVMs.RefPoId = null;
-        }
-
+        isProcessing = true; 
         StateHasChanged();
+
+        try
+        {
+            if (int.TryParse(e.Value?.ToString(), out int poId))
+            {
+                JobOrderVMs.RefPoId = poId;
+
+                JobOrderAssyPoItemVMs = await jobOrderService.GetAssemblyItemsByPoIdAsync(poId);
+
+                JobOrderVMs.JobOrderSubVMs = new();
+            }
+            else
+            {
+                JobOrderVMs.RefPoId = null;
+                JobOrderAssyPoItemVMs = new();
+                JobOrderVMs.JobOrderSubVMs = new();
+            }
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "Error while processing PO change event");
+            await _js.ToastrError("Failed to load PO-related assembly items.");
+        }
+        finally
+        {
+            isProcessing = false;
+            StateHasChanged();
+        }
     }
 
     #endregion 
@@ -1763,21 +1780,31 @@ else
 
     private async Task OnReqQtyChanged(JobOrderAssyPoItemVM itm)
     {
-        decimal req = itm.ReqQty;
+        try
+        {
+            decimal req = itm.ReqQty;
 
-        if (req < 0)
-        {
-            itm.ReqQty = 0;
-            await _js.ToastrWarning("Required Qty cannot be negative.");
+            if (req < 0)
+            {
+                itm.ReqQty = 0;
+                await _js.ToastrWarning("Required Qty cannot be negative.");
+            }
+            else if (req > itm.WoBalQty)
+            {
+                itm.ReqQty = itm.WoBalQty;
+                await _js.ToastrWarning($"Required Qty cannot exceed {itm.WoBalQty} (PO Balance)");
+            }
         }
-        if (req > itm.WoBalQty)
+        catch (Exception ex)
         {
-            itm.ReqQty = itm.WoBalQty;
-            await _js.ToastrWarning($"Required Qty cannot exceed {itm.WoBalQty} (PO Balance)");
+            await LoggingService.LogDeveloperError(ex, $"Error in OnReqQtyChanged for Item: {itm?.AssyItemCode} (ItemId: {itm?.AssyItemId})");
+            await _js.ToastrError("Something went wrong while updating Required Quantity.");
         }
-        StateHasChanged();
+        finally
+        {
+            StateHasChanged();
+        }
     }
-
 
     #endregion 
 
@@ -1786,29 +1813,44 @@ else
 
     private async Task PreviewTempJobOrder()
     {
-        var selectedAssys = JobOrderAssyPoItemVMs.Where(x => x.IsSelected).ToList();
-        if (!selectedAssys.Any())
+        isProcessing = true;
+
+        try
         {
-            await _js.ToastrWarning("Please select at least one Assembly");
-            return;
-        }
+            var selectedAssys = JobOrderAssyPoItemVMs.Where(x => x.IsSelected).ToList();
+            if (!selectedAssys.Any())
+            {
+                await _js.ToastrWarning("Please select at least one Assembly");
+                return;
+            }
 
-        var zeroReqQtyItem = selectedAssys.FirstOrDefault(x => x.ReqQty <= 0);
-        if (zeroReqQtyItem != null)
+            var zeroReqQtyItem = selectedAssys.FirstOrDefault(x => x.ReqQty <= 0);
+            if (zeroReqQtyItem != null)
+            {
+                await _js.ToastrWarning("Required Qty must be greater than 0");
+                return;
+            }
+
+            var assyIds = selectedAssys
+                            .Select(x => x.AssyItemId)
+                            .Where(x => x.HasValue)
+                            .Select(x => x.Value)
+                            .ToList();
+
+            PreviewVMs = await jobOrderService.GetBOMHierarchyAsync(assyIds, selectedAssys);
+
+            await _js.ToastrSuccess("Preview generated successfully!");
+        }
+        catch (Exception ex)
         {
-            await _js.ToastrWarning("Required Qty must be greater than 0");
-            return;
+            await _js.ToastrError("Error generating preview. Please try again.");
+            await LoggingService.LogDeveloperError(ex, "Error generating PreviewTempJobOrder");
         }
-
-        var assyIds = selectedAssys
-                        .Select(x => x.AssyItemId)
-                        .Where(x => x.HasValue)
-                        .Select(x => x.Value)
-                        .ToList();
-
-        PreviewVMs = await jobOrderService.GetBOMHierarchyAsync(assyIds, selectedAssys );
-
-        StateHasChanged();
+        finally
+        {
+            isProcessing = false;
+            StateHasChanged();
+        }
     }
 
     private void OnPrevAssySelectChanged(JobOrderPreviewVM row, bool isChecked)
@@ -1823,13 +1865,15 @@ else
 
     private async Task GenerateJobOrder()
     {
+        isProcessing = true;
+
         try
         {
             var SelectedAssyRows = JobOrderAssyPoItemVMs.Where(x => x.IsSelected).ToList();
 
             if (!SelectedAssyRows.Any())
             {
-                await _js.ToastrWarning("Please select at least 1 Assembly to Generate Job order");
+                await _js.ToastrWarning("Please select at least 1 Assembly to generate Job Order");
                 return;
             }
 
@@ -1853,34 +1897,28 @@ else
                     JobOrderQty = AssyItem.ReqQty,
                     CreatedBy = await _userService.GetUsernameAsync(),
                     CreatedDate = DateTime.Now,
-
                     JobOrderSubVMs = new List<JobOrderSubVM>()
                 };
 
                 var BomItems = await jobOrderService.GetBOMItemsByAssyIdAsync(AssyItem.AssyItemId.Value);
-
                 int slno = 1;
 
                 foreach (var bomItem in BomItems)
                 {
                     AssyjobOrder.JobOrderSubVMs.Add(new JobOrderSubVM
                     {
-
                         JobId = AssyjobOrder.JobId,
                         SlNo = slno++,
                         ItemId = bomItem.ItemID,
                         UtilQty = bomItem.UtilQty,
                         ReqQty = bomItem.UtilQty * AssyItem.ReqQty,
                         BalQty = bomItem.UtilQty * AssyItem.ReqQty,
-                        CostId = AssyItem.CostId,
-
+                        CostId = AssyItem.CostId
                     });
                 }
 
                 await jobOrderService.UpsertJobOrderAsync(AssyjobOrder);
-
                 await jobOrderService.UpdateWoQtyToPO(AssyjobOrder.RefPoSubId.GetValueOrDefault(), AssyjobOrder.JobOrderQty);
-
             }
 
             var SelectedSubRows = PreviewVMs.Where(x => x.IsSelected).ToList();
@@ -1908,12 +1946,10 @@ else
                         JobOrderQty = subItem.JobOrderQty,
                         CreatedBy = await _userService.GetUsernameAsync(),
                         CreatedDate = DateTime.Now,
-
                         JobOrderSubVMs = new List<JobOrderSubVM>()
                     };
 
                     var BomItems = await jobOrderService.GetBOMItemsByAssyIdAsync(subItem.SubAssyId);
-
                     int slno = 1;
 
                     foreach (var bomItem in BomItems)
@@ -1935,12 +1971,17 @@ else
             }
 
             await _js.ToastrSuccess("Job Order Created Successfully!");
-            _navigationManager.NavigateTo($"/jobOrderList");
+            _navigationManager.NavigateTo("/jobOrderList");
         }
         catch (Exception ex)
         {
             await LoggingService.LogDeveloperError(ex, "GenerateJobOrder failed.");
-            await _js.ToastrError("Error generating Job Orders from preview.");
+            await _js.ToastrError("Error generating Job Orders from preview. Please try again.");
+        }
+        finally
+        {
+            isProcessing = false;
+            StateHasChanged();
         }
     }
 

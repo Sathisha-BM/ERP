@@ -20,10 +20,13 @@
     }
 </MasterModal>
 
-<BsModal OnModalConfirmation="confirmDelete_Click"
-         ButtonBootstrapStyle="btn-danger"
-         ButtonText="Delete"
-         Title="Are you sure you want to delete this Item?">
+<BsModal OnModalConfirmation="HandleModalConfirmation"
+         Title="@ModalTitle"
+         ButtonBootstrapStyle="@btnColor"
+         ButtonText="@btnText"
+         ShowReasonBox="@showCancelReasonBox"
+         Reason="@cancelReason"
+         OnReasonChanged="(value) => cancelReason = value">
 </BsModal>
 
 @if (isProcessing)
@@ -293,7 +296,8 @@ else
 
 @code {
 
-    //----------------------------
+    #region === Screen Configuration ===
+
     protected override string ScreenName => "JobOrder";
     private bool isProcessing = true;
     private bool preferencesLoaded = false;
@@ -304,26 +308,38 @@ else
 
     [Parameter]
     public int ItemsPerPage { get; set; } = 10;
-    //----------------------------
+
     private List<JobOrderVM> JobOrderVMs = new();
+    private List<BOMItem> bomItems = new();
 
     private Dictionary<string, string?> SearchFilters = new();
 
-    // Modal state
+    #endregion
+
+    #region === Modal State ===
+
     private bool isModalVisible = false;
     private string ActiveModal = "";
     private string MasterModalTitle = "";
 
-    //Instant Search
-    [Parameter] public EventCallback<Dictionary<string, string?>> OnSearch { get; set; }
+    private string ModalTitle = string.Empty;
+    private string btnText = string.Empty;
+    private string confirmation = string.Empty;
+    private string btnColor = string.Empty;
+    private bool showCancelReasonBox = false;
+    public string? cancelReason { get; set; }
 
+    #endregion
+
+    #region === Paging & Search ===
 
     private int totalItems;
     private int currentPage = 1;
     private int pageSize;
 
-
     private string searchTerm;
+    private System.Timers.Timer _debounceTimer;
+    private bool Disposed = false;
 
     private string SearchTerm
     {
@@ -331,15 +347,25 @@ else
         set
         {
             searchTerm = value;
-
             DebounceSearch();
             isModalVisible = true;
         }
-
     }
 
-    private System.Timers.Timer _debounceTimer;
-    private bool Disposed = false;
+    private int totalPages => (int)Math.Ceiling((double)totalItems / pageSize);
+
+    public void Dispose()
+    {
+        Disposed = true;
+        _debounceTimer?.Stop();
+        _debounceTimer?.Dispose();
+    }
+
+    public void Search()
+    {
+        isModalVisible = true;
+        ActiveModal = "InstantSearch";
+    }
 
     private void DebounceSearch()
     {
@@ -366,20 +392,16 @@ else
         _debounceTimer.Start();
     }
 
-    public void Dispose()
-    {
-        Disposed = true;
-        _debounceTimer?.Stop();
-        _debounceTimer?.Dispose();
-    }
+    #endregion
 
-    private int totalPages => (int)Math.Ceiling((double)totalItems / pageSize);
+    #region === Breadcrumbs & Columns ===
 
     private List<PageHeader.BreadcrumbItem> jobOrderBreadcrumbs = new()
     {
         new PageHeader.BreadcrumbItem { Text = "Planning" },
         new PageHeader.BreadcrumbItem { Text = "JobOrder", IsLast = true }
     };
+
     public List<GridColumn> Columns { get; set; }
 
     public async Task InitializeColumns(bool Hidden)
@@ -388,7 +410,7 @@ else
         {
             Columns = new List<GridColumn>
             {
-               new() { Title = "Job ID", Field = "JobId", IsVisible = false },
+                new() { Title = "Job ID", Field = "JobId", IsVisible = false },
                 new() { Title = "Job No", Field = "JobNo", IsVisible = true },
                 new() { Title = "Suffix", Field = "Suffix", IsVisible = false },
                 new() { Title = "Job Date", Field = "JobDate", IsVisible = true },
@@ -435,9 +457,13 @@ else
         }
         catch (Exception ex)
         {
-            await LoggingService.LogDeveloperError(ex, "An error occurred while handling the JobOrderList InitializeColumns() Method");
+            await LoggingService.LogDeveloperError(ex, "Error in InitializeColumns()");
         }
     }
+
+    #endregion
+
+    #region === Lifecycle ===
 
     protected override async Task OnInitializedAsync()
     {
@@ -456,6 +482,7 @@ else
 
             UserName = await CurrentUserService.GetUsernameAsync();
             await LoadAllJobOrders();
+
             var saved = await PreferenceService.LoadPreferencesAsync("JobOrderList", UserName);
             if (saved?.Any() == true)
             {
@@ -466,15 +493,73 @@ else
                         col.IsVisible = match.IsVisible;
                 }
             }
-
-            isProcessing = false;
-            preferencesLoaded = true;
         }
         catch (Exception ex)
         {
-            await LoggingService.LogDeveloperError(ex, "An error occurred while handling the ItemList OnInitializedAsync() Method");
+            await LoggingService.LogDeveloperError(ex, "Error in OnInitializedAsync()");
+        }
+        finally
+        {
+            isProcessing = false;
+            preferencesLoaded = true;
         }
     }
+
+    #endregion
+
+    #region === Paging Controls ===
+
+    private async Task FirstPage()
+    {
+        if (currentPage != 1)
+        {
+            currentPage = 1;
+            await LoadAllJobOrders();
+        }
+    }
+
+    private async Task PreviousPage()
+    {
+        if (currentPage > 1)
+        {
+            currentPage--;
+            await LoadAllJobOrders();
+        }
+    }
+
+    private async Task NextPage()
+    {
+        if (currentPage < totalPages)
+        {
+            currentPage++;
+            await LoadAllJobOrders();
+        }
+    }
+
+    private async Task LastPage()
+    {
+        if (currentPage != totalPages)
+        {
+            currentPage = totalPages;
+            await LoadAllJobOrders();
+        }
+    }
+
+    private async Task OnPageSizeChanged(ChangeEventArgs e)
+    {
+        try
+        {
+            if (e.Value is not null)
+            {
+                pageSize = int.Parse(e.Value.ToString());
+            }
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "An error occurred while handling the ItemList OnPageSizeChanged() Event");
+        }
+    }
+
     private async Task HandleColumnChange(List<GridColumn> updated)
     {
         try
@@ -487,21 +572,10 @@ else
             await LoggingService.LogDeveloperError(ex, "An error occurred while handling the ItemList HandleColumnChange() Method");
         }
     }
-    private async Task OnPageSizeChanged(ChangeEventArgs e)
-    {
-        try
-        {
-            if (e.Value is not null)
-            {
-                pageSize = int.Parse(e.Value.ToString());
-                await InvokeAsync(StateHasChanged); // Re-render the grid
-            }
-        }
-        catch (Exception ex)
-        {
-            await LoggingService.LogDeveloperError(ex, "An error occurred while handling the ItemList OnPageSizeChanged() Event");
-        }
-    }
+
+    #endregion
+
+    #region === Data Loading ===
 
     private async Task LoadAllJobOrders()
     {
@@ -515,11 +589,19 @@ else
             JobOrderVMs = result.JobOrderVMs ?? new List<JobOrderVM>();
             totalItems = result.TotalCount;
         }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "Error loading Job Orders");
+        }
         finally
         {
             isProcessing = false;
         }
     }
+
+    #endregion
+
+    #region === Status Filter ===
 
     private async Task OnStatusChanged(ChangeEventArgs e)
     {
@@ -528,78 +610,56 @@ else
             selectedStatus = e.Value?.ToString() ?? "";
 
             if (SearchFilters.ContainsKey("Inactive"))
-                SearchFilters["Inactive"] = selectedStatus == "Inactive" ? "true" :
-                                           selectedStatus == "Active" ? "false" :
-                                           null;
+                SearchFilters["Inactive"] = selectedStatus switch
+                {
+                    "Inactive" => "true",
+                    "Active" => "false",
+                    _ => null
+                };
             else
                 SearchFilters.Add("Inactive", selectedStatus == "Inactive" ? "true" :
-                                                  selectedStatus == "Active" ? "false" :
-                                                  null);
+                                                 selectedStatus == "Active" ? "false" : null);
 
             await HandleInstantSearch(SearchFilters);
         }
         catch (Exception ex)
         {
-            await LoggingService.LogDeveloperError(ex, "An error occurred while handling the ItemList OnStatusChanged() Event");
+            await LoggingService.LogDeveloperError(ex, "Error in OnStatusChanged()");
         }
     }
 
-    //------------------Navigation Buttons------------------
-    private async Task FirstPage()
-    {
-        isProcessing = true;
-        if (currentPage != 1)
-        {
-            currentPage = 1;
-            await LoadAllJobOrders();
-        }
-        isProcessing = false;
-    }
+    #endregion
 
-    private async Task PreviousPage()
-    {
-        isProcessing = true;
-        if (currentPage > 1)
-        {
-            currentPage--;
-            await LoadAllJobOrders();
-        }
-        isProcessing = false;
-
-    }
-
-    private async Task NextPage()
-    {
-        isProcessing = true;
-        if (currentPage < totalPages)
-        {
-            currentPage++;
-            await LoadAllJobOrders();
-        }
-        isProcessing = false;
-    }
-
-    private async Task LastPage()
-    {
-        isProcessing = true;
-        if (currentPage != totalPages)
-        {
-            currentPage = totalPages;
-            await LoadAllJobOrders();
-        }
-        isProcessing = false;
-    }
-    //------------------------------------------------------
-
-    private void AddNewItem()
-    {
-        _navigation.NavigateTo("/itemform");
-    }
+    #region === Deletion Flow ===
 
     private async Task HandleDelete(int jobOrderId)
     {
         try
         {
+            var jobOrder = await jobOrderService.GetJobOrderByJobIdAsync(jobOrderId);
+            var isPoExists = await jobOrderService.IsPoExists(jobOrder.RefPoId.GetValueOrDefault(), jobOrder.AssyId);
+
+            if (isPoExists)
+            {
+                bomItems = await jobOrderService.GetBOMSubAssyByAssyIdAsync(jobOrder.AssyId.GetValueOrDefault());
+                var itemIds = bomItems.Select(b => b.ItemID).Distinct().ToList();
+
+                ModalTitle = "Are you sure you want to delete this Assembly Job Order?\nDeleting it will also remove all related or generated Job Orders linked to this assembly.";
+                btnColor = "btn-danger";
+                btnText = "Yes! Delete";
+                confirmation = "Delete";
+                showCancelReasonBox = false;
+            }
+            else
+            {
+                ModalTitle = "Are you sure you want to delete this Job Order?";
+                btnColor = "btn-danger";
+                btnText = "Yes, Delete";
+                confirmation = "Delete";
+                showCancelReasonBox = false;
+                bomItems = new();
+            }
+
             var (canDelete, message) = await jobOrderService.CanDeleteJobOrderAsync(jobOrderId);
 
             if (!canDelete)
@@ -618,11 +678,76 @@ else
         }
     }
 
-    public void Search()
+    private async Task HandleModalConfirmation(bool isConfirmed)
     {
-        isModalVisible = true;
-        ActiveModal = "InstantSearch";
+        try
+        {
+            await _JS.InvokeVoidAsync("HideConfirmationModal");
+
+            if (!isConfirmed)
+                return;
+
+            if (confirmation == "Delete")
+                await ConfirmDelete_Click(isConfirmed);
+            else
+                await _JS.ToastrWarning("Unknown confirmation action.");
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, $"HandleModalConfirmation failed for action: {confirmation}");
+            await _JS.ToastrError("An error occurred while processing your action. Please try again.");
+        }
     }
+
+    private async Task ConfirmDelete_Click(bool isConfirmed)
+    {
+        try
+        {
+            if (!isConfirmed) return;
+            bool deleted = await jobOrderService.DeleteJobOrderByJobIdAsync(DeleteJobId);
+
+            if (deleted)
+            {
+                await _JS.ToastrSuccess("Job Order deleted successfully.");
+                await LoadAllJobOrders();
+            }
+            else
+            {
+                await _JS.ToastrWarning("Job Order could not be deleted. It may not exist or has dependencies.");
+            }
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, $"Error deleting JobId: {DeleteJobId}");
+            await _JS.ToastrError("Failed to delete Job Order.");
+        }
+        finally
+        {
+            DeleteJobId = 0;
+        }
+    }
+
+    #endregion
+
+    #region === Modal Management ===
+
+    private async Task CloseModal()
+    {
+        try
+        {
+            isModalVisible = false;
+            ActiveModal = "";
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, $"CloseModal failed for type: {ActiveModal}");
+            await _JS.ToastrError("Failed to close modal. Please try again.");
+        }
+    }
+
+    #endregion
+
+    #region ===== Instant Search =======
 
     private async Task HandleInstantSearch(Dictionary<string, string?> filters)
     {
@@ -673,93 +798,5 @@ else
         }
     }
 
-
-    // private IEnumerable<JobOrderVM> ApplyFilters(IQueryable<JobOrderVM> query)
-    // {
-    //     foreach (var filter in SearchFilters)
-    //     {
-    //         var key = filter.Key;
-    //         var value = filter.Value;
-
-    //         if (string.IsNullOrWhiteSpace(value))
-    //             continue;
-    //         if (key == "TypeOfItem")
-    //         {
-    //             if (value == "Brought-Out")
-    //             {
-    //                 value = "BtOt";
-    //             }
-    //             else
-    //             {
-    //                 value = "Mfg";
-    //             }
-    //         }
-    //         query = key switch
-    //         {
-    //             "ItemCode" => query.Where(i => i.ItemCode != null && i.ItemCode.Contains(value, StringComparison.OrdinalIgnoreCase)),
-    //             "ItemName" => query.Where(i => i.ItemName != null && i.ItemName.Contains(value, StringComparison.OrdinalIgnoreCase)),
-    //             "Specification" => query.Where(i => i.Specification != null && i.Specification.Contains(value, StringComparison.OrdinalIgnoreCase)),
-    //             "UOM" => query.Where(i => i.UOM != null && i.MeasureUnit.Contains(value, StringComparison.OrdinalIgnoreCase)),
-    //             "HSN" => query.Where(i => i.HSNCode != null && i.HSNCode.Contains(value, StringComparison.OrdinalIgnoreCase)),
-    //             "SAC" => query.Where(i => i.SACCode != null && i.SACCode.Contains(value, StringComparison.OrdinalIgnoreCase)),
-    //             "Rate" => float.TryParse(value, out var rate) ? query.Where(i => i.Rate.Equals(rate)) : query,
-    //             "TypeOfItem" => query.Where(i => i.BtOtorMfg != null && i.BtOtorMfg.Contains(value, StringComparison.OrdinalIgnoreCase)),
-    //             "DrawingNo" => query.Where(i => i.DrawingNo != null && i.DrawingNo.Contains(value, StringComparison.OrdinalIgnoreCase)),
-    //             "CreatedBy" => query.Where(i => i.CreatedBy != null && i.CreatedBy.Contains(value, StringComparison.OrdinalIgnoreCase)),
-    //             "ModifiedBy" => query.Where(i => i.ModifiedBy != null && i.ModifiedBy.Contains(value, StringComparison.OrdinalIgnoreCase)),
-    //             "FromDate" => DateTime.TryParse(value, out var fromDate) ? query.Where(i => i.CreatedDate >= fromDate.Date) : query,
-    //             "ToDate" => DateTime.TryParse(value, out var toDate) ? query.Where(i => i.CreatedDate <= toDate.Date) : query,
-    //             _ => query
-    //         };
-    //     }
-
-    //     return query.ToList();
-    // }
-
-    private async Task confirmDelete_Click(bool isConfirmed)
-    {
-        try
-        {
-            await _JS.InvokeVoidAsync("HideConfirmationModal");
-
-            if (!isConfirmed) return;
-
-            var deleted = await jobOrderService.DeleteJobOrderByJobIdAsync(DeleteJobId);
-            if (deleted)
-            {
-                await _JS.ToastrSuccess("Job-Order deleted successfully.");
-                await LoadAllJobOrders();
-                await InvokeAsync(StateHasChanged);
-            }
-            else
-            {
-                await _JS.ToastrWarning("Job-Order could not be deleted. It may not exist or has dependencies.");
-            }
-        }
-        catch (Exception ex)
-        {
-            await LoggingService.LogDeveloperError(ex, $"Error deleting JobId: {DeleteJobId}");
-            await _JS.ToastrError("Failed to delete Job Order.");
-        }
-        finally
-        {
-            DeleteJobId = 0;
-        }
-    }
-
-    private async Task CloseModal()
-    {
-        try
-        {
-            isModalVisible = false;
-            ActiveModal = "";
-        }
-        catch (Exception ex)
-        {
-            await LoggingService.LogDeveloperError(ex, $"CloseModal failed for type: {ActiveModal}");
-            await _JS.ToastrError("Failed to close modal. Please try again.");
-        }
-    }
-
+    #endregion 
 }
-
