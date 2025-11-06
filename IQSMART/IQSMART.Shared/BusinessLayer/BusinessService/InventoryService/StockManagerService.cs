@@ -358,15 +358,21 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.InventoryService
             return stocks;
         }
 
-        public async Task<decimal> GetStockForItemAsync(int itemId, int storeId)
+        public async Task<decimal> GetStockForItemAsync(int itemId, int? storeId)
         {
-            var stock = await _unitOfWork.StockAdds.GetQueryable()
-                .Where(s => s.ItemId == itemId && s.StoreId == storeId)
-                .Select(s => s.BalQty)
-                .FirstOrDefaultAsync();
+            var query = _unitOfWork.StockAdds.GetQueryable()
+                             .Where(s => s.ItemId == itemId);
+
+            if (storeId.HasValue && storeId.Value > 0)
+            {
+                query = query.Where(s => s.StoreId == storeId);
+            }
+
+            var stock = await query.SumAsync(s => s.BalQty);
 
             return stock;
         }
+
 
     }
 }

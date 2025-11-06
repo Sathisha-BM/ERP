@@ -1,4 +1,5 @@
-﻿using IQSMART.Shared.Data;
+﻿using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IPlanningService;
+using IQSMART.Shared.Data;
 using IQSMART.Shared.Data.GeneralSettingsMaster;
 using IQSMART.Shared.Data.Master.Admin;
 using IQSMART.Shared.Data.Planning;
@@ -26,6 +27,7 @@ using IQSMART.Shared.Repository.IRepository.IMasterRepository.ITermsAndCondition
 using IQSMART.Shared.Repository.IRepository.IOutSourcingRepository.IMaterialRequisitionRepo;
 using IQSMART.Shared.Repository.IRepository.IOutSourcingRepository.IPurchOrSubConRepository;
 using IQSMART.Shared.Repository.IRepository.IPlanningRepository;
+using IQSMART.Shared.Repository.IRepository.IPlanningRepository.IJobOrderRepo;
 using IQSMART.Shared.Repository.IRepository.ISalesAndLabourRepository.IMfgLeads;
 using IQSMART.Shared.Repository.IRepository.ISalesAndLabourRepository.IMfgQuotation;
 using IQSMART.Shared.Repository.IRepository.ISalesAndLabourRepository.IPerformaInvoiceRepository;
@@ -50,6 +52,7 @@ using IQSMART.Shared.Repository.MasterRepository.TermsAndCondition;
 using IQSMART.Shared.Repository.OutSourcingRepository.MaterialRequsiationRepo;
 using IQSMART.Shared.Repository.OutSourcingRepository.PurchOrSubConEnquiryRepository;
 using IQSMART.Shared.Repository.PlanningRepository;
+using IQSMART.Shared.Repository.PlanningRepository.JobOrderRepo;
 using IQSMART.Shared.Repository.SalesAndLabourRepository.MfgLeads;
 using IQSMART.Shared.Repository.SalesAndLabourRepository.MfgQuotation;
 using IQSMART.Shared.Repository.SalesAndLabourRepository.PerformaInvoiceRepository;
@@ -194,6 +197,10 @@ namespace IQSMART.Shared.Repository
         public IApprovalHistoryRepository ApprovalHistories { get; private set; }
 
 
+        public IJobOrderRepository JobOrders { get; private set; }
+        public IJobOrderSubRepository JobOrderSubs { get; private set; }
+
+
         public UnitOfWork(ITenantDbContextFactory dbFactory, IPasswordHasher<User> passwordHasher, ILoggingService loggingService,
                             CurrentUserService currentUserService)
         {
@@ -305,6 +312,8 @@ namespace IQSMART.Shared.Repository
 
             //Planning
             ApprovalHistories = new ApprovalHistoryRepository(_db, loggingService, currentUserService);
+            JobOrders = new JobOrderRepository(_db, loggingService);
+            JobOrderSubs = new JobOrderSubRepository(_db, loggingService);
 
 
             //Correspondence

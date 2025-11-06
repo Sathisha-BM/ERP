@@ -1,4 +1,5 @@
-﻿using System;
+﻿using Microsoft.EntityFrameworkCore;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
@@ -15,5 +16,18 @@ namespace IQSMART.Shared.ViewModels
         public string ItemCode { get; set; } = string.Empty;
         public string ItemName { get; set; } = string.Empty;
         public int? categoryCode { get; set; }
+        public string MeasureUnit { get; set; }
+
+        [Precision(18,3)]
+        public decimal ReqQty { get; set; }
+
+
+        // New PO fields
+        public int RefPoSubId { get; set; }
+        public string RefPoNo { get; set; }
+        public decimal PoQty { get; set; }
+        public decimal JobOrderQty { get; set; }
+        public int? CostId { get; set; }
+        public string? ProjectNo { get; set; }
     }
 }

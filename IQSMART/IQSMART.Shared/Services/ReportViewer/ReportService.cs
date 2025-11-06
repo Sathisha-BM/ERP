@@ -7,6 +7,7 @@ using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService;
 using IQSMART.Shared.Services.MultiCompanyService;
 using System;
 using System.Collections.Generic;
+using System.Data;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
@@ -57,7 +58,7 @@ namespace IQSMART.Shared.Services.ReportViewer
             }
         }
 
-        public async Task<byte[]> Generate_Report(int id, string fileName, string parameter, bool cancel, string ScreenName)
+        public async Task<byte[]> Generate_Report(int id, string fileName, string parameter, bool cancel, string ScreenName, string procedureName)
         {
 
             try
@@ -73,9 +74,36 @@ namespace IQSMART.Shared.Services.ReportViewer
                 RegisteredObjects.AddConnection(typeof(MsSqlDataConnection));
                 using Report report = new Report();
                 report.Load(frxFile);
-                report.SetParameterValue("CONN", tenant.ConnectionString);
-                report.SetParameterValue(parameter, id);
 
+                //report.SetParameterValue("CONN", tenant.ConnectionString);
+                //report.SetParameterValue(parameter, id);
+
+                //---------------------------------------------------------
+                report.Dictionary.Connections[0].ConnectionString = tenant.ConnectionString;
+                // ✅ Ensure stored procedures / queries are available
+
+
+                TableDataSource dsCompany = report.GetDataSource($"Sp_Print_MyCompany") as TableDataSource;
+                if (dsCompany != null)
+                {
+                    dsCompany.SelectCommand = "Sp_Print_MyCompany";
+                    dsCompany.Parameters.Clear();
+                }
+
+                TableDataSource dsMain = report.GetDataSource($"{procedureName}") as TableDataSource;
+                if (dsMain != null)
+                {
+                    dsMain.SelectCommand = $"{procedureName}";
+                    dsMain.Parameters.Clear();
+                    dsMain.Parameters.Add(new CommandParameter()
+                    {
+                        Name = $"@{parameter}",
+                        DataType = (int)DbType.String,
+                        Value = id.ToString()
+                    });
+
+                }
+                //-----------------------------------------------------------------------------------------
 
                 // -------------------------------------------------------NoOfCopies--------
                 using var ms = new MemoryStream();

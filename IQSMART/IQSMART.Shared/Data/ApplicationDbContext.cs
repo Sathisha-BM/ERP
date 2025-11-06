@@ -20,6 +20,7 @@ using IQSMART.Shared.Data.Master.MasterScreeenManagement_Module;
 using IQSMART.Shared.Data.OutSourcing;
 using IQSMART.Shared.Data.OutSourcing.PurchaseEnquiry;
 using IQSMART.Shared.Data.Planning;
+using IQSMART.Shared.Data.Planning.AssyJobOrder;
 using IQSMART.Shared.Data.SalesAndLabour.Fesibility;
 using IQSMART.Shared.Data.SalesAndLabour.Leads;
 using IQSMART.Shared.Data.SalesAndLabour.PerformaInvoice;
@@ -47,13 +48,16 @@ namespace IQSMART.Shared.Data
         public DbSet<TermsAndConditions> TermsAndConditions { get; set; }
         public DbSet<StoreMap> StoreMap { get; set; }
 
+
         //Correspondence
         public DbSet<Correspondence> Correspondences { get; set; }
+
 
         //Users
         public DbSet<User> Users { get; set; }
         public DbSet<UserRight> UserRights { get; set; }
         public DbSet<UserAuthority> UserAuthority { get; set; }
+
 
         //Inventory
         public DbSet<Category> Category { get; set; }
@@ -76,6 +80,7 @@ namespace IQSMART.Shared.Data
         public DbSet<ItemSub> ItemSub { get; set; }
         public DbSet<ProcessFlowChart> ProcessFlowChart { get; set; }
 
+
         //General
         public DbSet<State> State { get; set; }
         public DbSet<Customer> Customer { get; set; }
@@ -85,6 +90,7 @@ namespace IQSMART.Shared.Data
         public DbSet<VendorContact> VendorContact { get; set; }
         public DbSet<VendorInDirect> VendorInDirect { get; set; }
 
+
         //Accounts
         public DbSet<Expense> Expense { get; set; }
         public DbSet<Income> Income { get; set; }
@@ -93,6 +99,7 @@ namespace IQSMART.Shared.Data
         public DbSet<Banks> Bank { get; set; }
         public DbSet<ProjectTypeMaster> ProjectTypeMaster { get; set; }
         public DbSet<CostCenter> CostCenter { get; set; }
+
 
         //Human Resources
         public DbSet<Staff> Staff { get; set; }
@@ -151,9 +158,12 @@ namespace IQSMART.Shared.Data
         public DbSet<EnquiryPurchaseSub> EnquiryPurchaseSub { get; set; }
 
 
-
         //Planning
         public DbSet<ApprovalHistory> ApprovalHistory { get; set; }
+
+        public DbSet<JobOrder> JobOrder { get; set; }
+        public DbSet<JobOrderSub> JobOrderSub { get; set; }
+
 
         protected override void OnModelCreating(ModelBuilder builder)
         {
@@ -317,7 +327,8 @@ namespace IQSMART.Shared.Data
                 new Screens { Id = 49, ScreenCode = 49, ScreenName = "EnquiryPurchase", IsPrintRequired=false},
                 new Screens { Id =50, ScreenCode = 50, ScreenName = "Material-Req Analysis", IsPrintRequired=false},
                 new Screens { Id = 51, ScreenCode = 51, ScreenName = "PrintManagement", IsPrintRequired = false },
-                new Screens { Id = 52, ScreenCode = 52, ScreenName = "EnquiryFeasibility", IsPrintRequired = false }
+                new Screens { Id = 52, ScreenCode = 52, ScreenName = "EnquiryFeasibility", IsPrintRequired = false },
+                new Screens { Id = 53, ScreenCode = 53, ScreenName = "JobOrder", IsPrintRequired = false }
 
 
             );
@@ -333,6 +344,7 @@ namespace IQSMART.Shared.Data
                 new UserRight { Id = 8, UserId = 1, ScreenCode = 8, CanView = true, CanCreate = true, CanEdit = true, CanDelete = true },
                 new UserRight { Id = 9, UserId = 1, ScreenCode = 9, CanView = true, CanCreate = true, CanEdit = true, CanDelete = true },
                 new UserRight { Id = 10, UserId = 1, ScreenCode = 10, CanView = true, CanCreate = true, CanEdit = true, CanDelete = true },
+
                 new UserRight { Id = 11, UserId = 1, ScreenCode = 11, CanView = true, CanCreate = true, CanEdit = true, CanDelete = true },
                 new UserRight { Id = 12, UserId = 1, ScreenCode = 12, CanView = true, CanCreate = true, CanEdit = true, CanDelete = true },
                 new UserRight { Id = 13, UserId = 1, ScreenCode = 13, CanView = true, CanCreate = true, CanEdit = true, CanDelete = true },
@@ -343,6 +355,7 @@ namespace IQSMART.Shared.Data
                 new UserRight { Id = 18, UserId = 1, ScreenCode = 18, CanView = true, CanCreate = true, CanEdit = true, CanDelete = true },
                 new UserRight { Id = 19, UserId = 1, ScreenCode = 19, CanView = true, CanCreate = true, CanEdit = true, CanDelete = true },
                 new UserRight { Id = 20, UserId = 1, ScreenCode = 20, CanView = true, CanCreate = true, CanEdit = true, CanDelete = true },
+
                 new UserRight { Id = 21, UserId = 1, ScreenCode = 21, CanView = true, CanCreate = true, CanEdit = true, CanDelete = true },
                 new UserRight { Id = 22, UserId = 1, ScreenCode = 22, CanView = true, CanCreate = true, CanEdit = true, CanDelete = true },
                 new UserRight { Id = 23, UserId = 1, ScreenCode = 23, CanView = true, CanCreate = true, CanEdit = true, CanDelete = true },
@@ -353,6 +366,7 @@ namespace IQSMART.Shared.Data
                 new UserRight { Id = 28, UserId = 1, ScreenCode = 28, CanView = true, CanCreate = true, CanEdit = true, CanDelete = true },
                 new UserRight { Id = 29, UserId = 1, ScreenCode = 29, CanView = true, CanCreate = true, CanEdit = true, CanDelete = true },
                 new UserRight { Id = 30, UserId = 1, ScreenCode = 30, CanView = true, CanCreate = true, CanEdit = true, CanDelete = true },
+
                 new UserRight { Id = 31, UserId = 1, ScreenCode = 31, CanView = true, CanCreate = true, CanEdit = true, CanDelete = true },
                 new UserRight { Id = 32, UserId = 1, ScreenCode = 32, CanView = true, CanCreate = true, CanEdit = true, CanDelete = true },
                 new UserRight { Id = 33, UserId = 1, ScreenCode = 33, CanView = true, CanCreate = true, CanEdit = true, CanDelete = true },
@@ -363,6 +377,7 @@ namespace IQSMART.Shared.Data
                 new UserRight { Id = 38, UserId = 1, ScreenCode = 38, CanView = true, CanCreate = true, CanEdit = true, CanDelete = true },
                 new UserRight { Id = 39, UserId = 1, ScreenCode = 39, CanView = true, CanCreate = true, CanEdit = true, CanDelete = true },
                 new UserRight { Id = 40, UserId = 1, ScreenCode = 40, CanView = true, CanCreate = true, CanEdit = true, CanDelete = true },
+
                 new UserRight { Id = 41, UserId = 1, ScreenCode = 41, CanView = true, CanCreate = true, CanEdit = true, CanDelete = true },
                 new UserRight { Id = 42, UserId = 1, ScreenCode = 42, CanView = true, CanCreate = true, CanEdit = true, CanDelete = true },
                 new UserRight { Id = 43, UserId = 1, ScreenCode = 43, CanView = true, CanCreate = true, CanEdit = true, CanDelete = true },
@@ -373,8 +388,10 @@ namespace IQSMART.Shared.Data
                 new UserRight { Id = 48, UserId = 1, ScreenCode = 48, CanView = true, CanCreate = true, CanEdit = true, CanDelete = true },
                 new UserRight { Id = 49, UserId = 1, ScreenCode = 49, CanView = true, CanCreate = true, CanEdit = true, CanDelete = true },
                 new UserRight { Id = 50, UserId = 1, ScreenCode = 50, CanView = true, CanCreate = true, CanEdit = true, CanDelete = true },
+
                 new UserRight { Id = 51, UserId = 1, ScreenCode = 51, CanView = true, CanCreate = true, CanEdit = true, CanDelete = true },
-                new UserRight { Id = 52, UserId = 1, ScreenCode = 52, CanView = true, CanCreate = true, CanEdit = true, CanDelete = true }
+                new UserRight { Id = 52, UserId = 1, ScreenCode = 52, CanView = true, CanCreate = true, CanEdit = true, CanDelete = true },
+                new UserRight { Id = 53, UserId = 1, ScreenCode = 53, CanView = true, CanCreate = true, CanEdit = true, CanDelete = true }
 
             );
 
@@ -406,12 +423,6 @@ namespace IQSMART.Shared.Data
                     Description = "When enabled, the system will automatically assign a unique SalesOrder number to each new quote created, following a predefined format or sequence.",
                     Required = false
                 }
-
-
-
-
-
-
             );  
 
             builder.Entity<Category>().HasData(
@@ -433,6 +444,7 @@ namespace IQSMART.Shared.Data
                 new Category { CategoryCode = 16, CategoryName = "HARDWARE", CategoryDesc = "General tools and equipment used in manufacturing or maintenance.", IsSystemDefined = true }
             );
 
+
             builder.Entity<Store>().ToTable("Stores");
             builder.Entity<Store>().HasData(
             new Store { StoreId = 1, StoreName = "MAIN STORE", StoreDesc = "Central store for all incoming and outgoing materials.", CanIssue = true, CanAdd = true, IsSystemDefined = true },
@@ -445,6 +457,7 @@ namespace IQSMART.Shared.Data
             new Store { StoreId = 8, StoreName = "FINISH GOODS (FG) STORE", StoreDesc = "Stores finished products ready for dispatch or delivery.", CanIssue = true, CanAdd = true, IsSystemDefined = true },
             new Store { StoreId = 9, StoreName = "ROUTECARD STORE", StoreDesc = "Handles items tracked and moved via route cards in production.", CanIssue = true, CanAdd = true, IsSystemDefined = true }
             );
+
 
             builder.Entity<UOM>().ToTable("UOM");
             builder.Entity<UOM>().HasData(
@@ -499,6 +512,7 @@ namespace IQSMART.Shared.Data
                 new UOM { UnitCode = "SCM", UnitDescription = "Square Centimeter", IsSystemDefined = true }
             );
 
+
             builder.Entity<State>().ToTable("State");
             builder.Entity<State>().HasData(
                 new State { StateCode = 1, StateName = "JAMMU AND KASHMIR", IsSystemDefined = true },
@@ -542,6 +556,7 @@ namespace IQSMART.Shared.Data
                 new State { StateCode = 97, StateName = "Other Territory", IsSystemDefined = true },
                 new State { StateCode = 99, StateName = "OTHER COUNTRIES", IsSystemDefined = true }
             );
+
 
             builder.Entity<Currency>().ToTable("Currency");
             builder.Entity<Currency>().HasData(

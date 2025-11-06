@@ -18,6 +18,7 @@ using IQSMART.Shared.Repository.IRepository.IMasterRepository.ITermsAndCondition
 using IQSMART.Shared.Repository.IRepository.IOutSourcingRepository.IMaterialRequisitionRepo;
 using IQSMART.Shared.Repository.IRepository.IOutSourcingRepository.IPurchOrSubConRepository;
 using IQSMART.Shared.Repository.IRepository.IPlanningRepository;
+using IQSMART.Shared.Repository.IRepository.IPlanningRepository.IJobOrderRepo;
 using IQSMART.Shared.Repository.IRepository.ISalesAndLabourRepository.IMfgLeads;
 using IQSMART.Shared.Repository.IRepository.ISalesAndLabourRepository.IMfgQuotation;
 using IQSMART.Shared.Repository.IRepository.ISalesAndLabourRepository.IPerformaInvoiceRepository;
@@ -153,7 +154,13 @@ namespace IQSMART.Shared.Repository.IRepository
 
         //Planning
         IApprovalHistoryRepository ApprovalHistories { get; }
-    }
+        IJobOrderRepository JobOrders { get; }
+        IJobOrderSubRepository JobOrderSubs
+        {
+            get;
 
+
+        }
+    }
 
 }

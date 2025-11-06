@@ -12,7 +12,7 @@ using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 namespace IQSMART.Shared.Migrations
 {
     [DbContext(typeof(ApplicationDbContext))]
-    [Migration("20251101115323_InitialCreate")]
+    [Migration("20251104080039_InitialCreate")]
     partial class InitialCreate
     {
         /// <inheritdoc />
@@ -24,6 +24,59 @@ namespace IQSMART.Shared.Migrations
                 .HasAnnotation("Relational:MaxIdentifierLength", 128);
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
+
+            modelBuilder.Entity("IQSMART.Shared.Data.GeneralSettingsMaster.PrintSetting", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("CopyName")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<string>("CreatedBy")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime>("CreatedDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsoLogoRequired")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("LogoRequired")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("ModifiedBy")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime?>("ModifiedDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("NoOfCopies")
+                        .HasColumnType("int");
+
+                    b.Property<string>("ScreenName")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<string>("WatermarkLable")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<bool>("WatermarkRequired")
+                        .HasColumnType("bit");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("PrintSetting");
+                });
 
             modelBuilder.Entity("IQSMART.Shared.Data.GeneralSettingsMaster.StoreMap", b =>
                 {
@@ -1905,6 +1958,39 @@ namespace IQSMART.Shared.Migrations
                             CanView = true,
                             IsHide = false,
                             ScreenCode = 50,
+                            UserId = 1
+                        },
+                        new
+                        {
+                            Id = 51,
+                            CanCreate = true,
+                            CanDelete = true,
+                            CanEdit = true,
+                            CanView = true,
+                            IsHide = false,
+                            ScreenCode = 51,
+                            UserId = 1
+                        },
+                        new
+                        {
+                            Id = 52,
+                            CanCreate = true,
+                            CanDelete = true,
+                            CanEdit = true,
+                            CanView = true,
+                            IsHide = false,
+                            ScreenCode = 52,
+                            UserId = 1
+                        },
+                        new
+                        {
+                            Id = 53,
+                            CanCreate = true,
+                            CanDelete = true,
+                            CanEdit = true,
+                            CanView = true,
+                            IsHide = false,
+                            ScreenCode = 53,
                             UserId = 1
                         });
                 });
@@ -5190,6 +5276,9 @@ namespace IQSMART.Shared.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
+                    b.Property<bool>("IsPrintRequired")
+                        .HasColumnType("bit");
+
                     b.Property<int>("ScreenCode")
                         .HasColumnType("int");
 
@@ -5205,302 +5294,373 @@ namespace IQSMART.Shared.Migrations
                         new
                         {
                             Id = 1,
+                            IsPrintRequired = false,
                             ScreenCode = 1,
                             ScreenName = "User"
                         },
                         new
                         {
                             Id = 2,
+                            IsPrintRequired = false,
                             ScreenCode = 2,
                             ScreenName = "Category"
                         },
                         new
                         {
                             Id = 3,
+                            IsPrintRequired = false,
                             ScreenCode = 3,
                             ScreenName = "UOM"
                         },
                         new
                         {
                             Id = 4,
+                            IsPrintRequired = false,
                             ScreenCode = 4,
                             ScreenName = "State"
                         },
                         new
                         {
                             Id = 5,
+                            IsPrintRequired = false,
                             ScreenCode = 5,
                             ScreenName = "Currency"
                         },
                         new
                         {
                             Id = 6,
+                            IsPrintRequired = false,
                             ScreenCode = 6,
                             ScreenName = "User Rights"
                         },
                         new
                         {
                             Id = 7,
+                            IsPrintRequired = false,
                             ScreenCode = 7,
                             ScreenName = "Store"
                         },
                         new
                         {
                             Id = 8,
+                            IsPrintRequired = false,
                             ScreenCode = 8,
                             ScreenName = "Raw Material"
                         },
                         new
                         {
                             Id = 9,
+                            IsPrintRequired = false,
                             ScreenCode = 9,
                             ScreenName = "Factors"
                         },
                         new
                         {
                             Id = 10,
+                            IsPrintRequired = false,
                             ScreenCode = 10,
                             ScreenName = "Process"
                         },
                         new
                         {
                             Id = 11,
+                            IsPrintRequired = false,
                             ScreenCode = 11,
                             ScreenName = "Machine"
                         },
                         new
                         {
                             Id = 12,
+                            IsPrintRequired = false,
                             ScreenCode = 12,
                             ScreenName = "Grouping"
                         },
                         new
                         {
                             Id = 13,
+                            IsPrintRequired = false,
                             ScreenCode = 13,
                             ScreenName = "Item"
                         },
                         new
                         {
                             Id = 14,
+                            IsPrintRequired = false,
                             ScreenCode = 14,
                             ScreenName = "HSNMaster"
                         },
                         new
                         {
                             Id = 15,
+                            IsPrintRequired = false,
                             ScreenCode = 15,
                             ScreenName = "Customer"
                         },
                         new
                         {
                             Id = 16,
+                            IsPrintRequired = false,
                             ScreenCode = 16,
                             ScreenName = "Expense"
                         },
                         new
                         {
                             Id = 17,
+                            IsPrintRequired = false,
                             ScreenCode = 17,
                             ScreenName = "Screen Management"
                         },
                         new
                         {
                             Id = 18,
+                            IsPrintRequired = false,
                             ScreenCode = 18,
                             ScreenName = "Vendor"
                         },
                         new
                         {
                             Id = 19,
+                            IsPrintRequired = false,
                             ScreenCode = 19,
                             ScreenName = "BOM"
                         },
                         new
                         {
                             Id = 20,
+                            IsPrintRequired = false,
                             ScreenCode = 20,
                             ScreenName = "Income"
                         },
                         new
                         {
                             Id = 21,
+                            IsPrintRequired = false,
                             ScreenCode = 21,
                             ScreenName = "CurrencyToday"
                         },
                         new
                         {
                             Id = 22,
+                            IsPrintRequired = false,
                             ScreenCode = 22,
                             ScreenName = "Bank"
                         },
                         new
                         {
                             Id = 23,
+                            IsPrintRequired = false,
                             ScreenCode = 23,
                             ScreenName = "Company"
                         },
                         new
                         {
                             Id = 24,
+                            IsPrintRequired = false,
                             ScreenCode = 24,
                             ScreenName = "Correspondences"
                         },
                         new
                         {
                             Id = 25,
+                            IsPrintRequired = false,
                             ScreenCode = 25,
                             ScreenName = "MasterUpload"
                         },
                         new
                         {
                             Id = 26,
+                            IsPrintRequired = false,
                             ScreenCode = 26,
                             ScreenName = "HolidayList"
                         },
                         new
                         {
                             Id = 27,
+                            IsPrintRequired = false,
                             ScreenCode = 27,
                             ScreenName = "Staff"
                         },
                         new
                         {
                             Id = 28,
+                            IsPrintRequired = false,
                             ScreenCode = 28,
                             ScreenName = "LeaveType"
                         },
                         new
                         {
                             Id = 29,
+                            IsPrintRequired = false,
                             ScreenCode = 29,
                             ScreenName = "EmployeeLeaveBalance"
                         },
                         new
                         {
                             Id = 30,
+                            IsPrintRequired = false,
                             ScreenCode = 30,
                             ScreenName = "LeaveApplication"
                         },
                         new
                         {
                             Id = 31,
+                            IsPrintRequired = false,
                             ScreenCode = 31,
                             ScreenName = "ProjectTypeMaster"
                         },
                         new
                         {
                             Id = 32,
+                            IsPrintRequired = false,
                             ScreenCode = 32,
                             ScreenName = "CostCenter"
                         },
                         new
                         {
                             Id = 33,
+                            IsPrintRequired = false,
                             ScreenCode = 33,
                             ScreenName = "UserLevelAuthorization"
                         },
                         new
                         {
                             Id = 34,
+                            IsPrintRequired = false,
                             ScreenCode = 34,
                             ScreenName = "ShiftAllocation"
                         },
                         new
                         {
                             Id = 35,
+                            IsPrintRequired = false,
                             ScreenCode = 35,
                             ScreenName = "ItemRateUpdation"
                         },
                         new
                         {
                             Id = 36,
+                            IsPrintRequired = true,
                             ScreenCode = 36,
                             ScreenName = "Mfg-Quotation"
                         },
                         new
                         {
                             Id = 37,
+                            IsPrintRequired = false,
                             ScreenCode = 37,
                             ScreenName = "TermsAndConditions"
                         },
                         new
                         {
                             Id = 38,
+                            IsPrintRequired = false,
                             ScreenCode = 38,
                             ScreenName = "Leads"
                         },
                         new
                         {
                             Id = 39,
+                            IsPrintRequired = true,
                             ScreenCode = 39,
                             ScreenName = "EnquirySales"
                         },
                         new
                         {
                             Id = 40,
+                            IsPrintRequired = false,
                             ScreenCode = 40,
                             ScreenName = "Authorization"
                         },
                         new
                         {
                             Id = 41,
+                            IsPrintRequired = false,
                             ScreenCode = 41,
                             ScreenName = "Mfg-PurchaseOrder"
                         },
                         new
                         {
                             Id = 42,
+                            IsPrintRequired = false,
                             ScreenCode = 42,
                             ScreenName = "Mfg-DC"
                         },
                         new
                         {
                             Id = 43,
+                            IsPrintRequired = false,
                             ScreenCode = 43,
                             ScreenName = "General Settings"
                         },
                         new
                         {
                             Id = 44,
+                            IsPrintRequired = false,
                             ScreenCode = 44,
                             ScreenName = "Store Map"
                         },
                         new
                         {
                             Id = 45,
+                            IsPrintRequired = false,
                             ScreenCode = 45,
                             ScreenName = "PerformaInvoice"
                         },
                         new
                         {
                             Id = 46,
+                            IsPrintRequired = false,
                             ScreenCode = 46,
                             ScreenName = "Stock-Add"
                         },
                         new
                         {
                             Id = 47,
+                            IsPrintRequired = false,
                             ScreenCode = 47,
                             ScreenName = "MaterialRequisition"
                         },
                         new
                         {
                             Id = 48,
+                            IsPrintRequired = false,
                             ScreenCode = 48,
                             ScreenName = "MaterialIssueNote"
                         },
                         new
                         {
                             Id = 49,
+                            IsPrintRequired = false,
                             ScreenCode = 49,
                             ScreenName = "EnquiryPurchase"
                         },
                         new
                         {
                             Id = 50,
+                            IsPrintRequired = false,
                             ScreenCode = 50,
                             ScreenName = "Material-Req Analysis"
+                        },
+                        new
+                        {
+                            Id = 51,
+                            IsPrintRequired = false,
+                            ScreenCode = 51,
+                            ScreenName = "PrintManagement"
+                        },
+                        new
+                        {
+                            Id = 52,
+                            IsPrintRequired = false,
+                            ScreenCode = 52,
+                            ScreenName = "EnquiryFeasibility"
+                        },
+                        new
+                        {
+                            Id = 53,
+                            IsPrintRequired = false,
+                            ScreenCode = 53,
+                            ScreenName = "JobOrder"
                         });
                 });
 
@@ -5949,6 +6109,287 @@ namespace IQSMART.Shared.Migrations
                     b.HasIndex("RecordId");
 
                     b.ToTable("ApprovalHistory");
+                });
+
+            modelBuilder.Entity("IQSMART.Shared.Data.Planning.AssyJobOrder.JobOrder", b =>
+                {
+                    b.Property<int>("JobId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("JobId"));
+
+                    b.Property<int?>("AssyId")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("Cancel")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("CancelReason")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("CreatedBy")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime>("CreatedDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("CustId")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("IsManual")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTime>("JobDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("JobNo")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("nvarchar(10)");
+
+                    b.Property<decimal>("JobOrderQty")
+                        .HasPrecision(18, 3)
+                        .HasColumnType("decimal(18,3)");
+
+                    b.Property<bool>("JobTally")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("MfgORLab")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("ModifiedBy")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime?>("ModifiedDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<decimal>("POQty")
+                        .HasPrecision(18, 3)
+                        .HasColumnType("decimal(18,3)");
+
+                    b.Property<int?>("RefPoId")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("RefPoSubId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Remark")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Suffix")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("nvarchar(10)");
+
+                    b.Property<decimal>("UtilQty")
+                        .HasPrecision(18, 3)
+                        .HasColumnType("decimal(18,3)");
+
+                    b.HasKey("JobId");
+
+                    b.HasIndex("AssyId");
+
+                    b.HasIndex("CustId");
+
+                    b.HasIndex("RefPoId");
+
+                    b.HasIndex("RefPoSubId");
+
+                    b.ToTable("JobOrder");
+                });
+
+            modelBuilder.Entity("IQSMART.Shared.Data.Planning.AssyJobOrder.JobOrderSub", b =>
+                {
+                    b.Property<int>("JobSubId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("JobSubId"));
+
+                    b.Property<decimal>("BalQty")
+                        .HasPrecision(18, 3)
+                        .HasColumnType("decimal(18,3)");
+
+                    b.Property<int?>("CostCenterId")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("CostId")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("ItemCancel")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("ItemCancelReason")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int>("ItemId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("JobId")
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("ReqQty")
+                        .HasPrecision(18, 3)
+                        .HasColumnType("decimal(18,3)");
+
+                    b.Property<int>("SlNo")
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("StockQty")
+                        .HasPrecision(18, 3)
+                        .HasColumnType("decimal(18,3)");
+
+                    b.Property<decimal>("UtilQty")
+                        .HasPrecision(18, 3)
+                        .HasColumnType("decimal(18,3)");
+
+                    b.HasKey("JobSubId");
+
+                    b.HasIndex("CostCenterId");
+
+                    b.HasIndex("ItemId");
+
+                    b.HasIndex("JobId");
+
+                    b.ToTable("JobOrderSub");
+                });
+
+            modelBuilder.Entity("IQSMART.Shared.Data.SalesAndLabour.Fesibility.EnquiryFeasibility", b =>
+                {
+                    b.Property<int>("FesId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("FesId"));
+
+                    b.Property<bool>("CompatibilityConfm")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("CreatedBy")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<DateTime>("CreatedDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("CustId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("FesDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("FesDateNow")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("FesNo")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<string>("ModifiedBy")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<DateTime?>("ModifiedDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("PreparedBy")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<string>("QuotRefNo")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<DateTime>("RefEnqDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("RefEnqId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("RefEnqNo")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<string>("Remark")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<string>("Suffix")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.HasKey("FesId");
+
+                    b.HasIndex("CustId");
+
+                    b.ToTable("EnquiryFeasibility");
+                });
+
+            modelBuilder.Entity("IQSMART.Shared.Data.SalesAndLabour.Fesibility.EnquiryFeasibilitySub", b =>
+                {
+                    b.Property<int>("FesSubId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("FesSubId"));
+
+                    b.Property<string>("BaseMaterial")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("CompbltyConfm")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("DelvryTrms")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int>("FesId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("ItemId")
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("ManHrReq")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("Remarks")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("RiskIfAny")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int>("SlNo")
+                        .HasColumnType("int");
+
+                    b.Property<string>("SpclReqCustomer")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("SpclReqOutsource")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<decimal>("StockAvail")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("TechCapaBilities")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("ToolRequired")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("TypeOfProject")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.HasKey("FesSubId");
+
+                    b.HasIndex("FesId");
+
+                    b.HasIndex("ItemId");
+
+                    b.ToTable("EnquiryFeasibilitySub");
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.SalesAndLabour.Leads.Leads", b =>
@@ -8232,6 +8673,93 @@ namespace IQSMART.Shared.Migrations
                     b.Navigation("Item");
                 });
 
+            modelBuilder.Entity("IQSMART.Shared.Data.Planning.AssyJobOrder.JobOrder", b =>
+                {
+                    b.HasOne("IQSMART.Shared.Data.Master.Inventory.Item", "AssyItem")
+                        .WithMany()
+                        .HasForeignKey("AssyId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("IQSMART.Shared.Data.Master.General.Customer", "Customer")
+                        .WithMany()
+                        .HasForeignKey("CustId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("IQSMART.Shared.Data.SalesAndLabour.SalesPo.MfgPo", "MfgPo")
+                        .WithMany()
+                        .HasForeignKey("RefPoId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("IQSMART.Shared.Data.SalesAndLabour.SalesPo.MfgPoSub", "MfgPoSub")
+                        .WithMany()
+                        .HasForeignKey("RefPoSubId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("AssyItem");
+
+                    b.Navigation("Customer");
+
+                    b.Navigation("MfgPo");
+
+                    b.Navigation("MfgPoSub");
+                });
+
+            modelBuilder.Entity("IQSMART.Shared.Data.Planning.AssyJobOrder.JobOrderSub", b =>
+                {
+                    b.HasOne("IQSMART.Shared.Data.Master.Accounts_Module.CostCenter", "CostCenter")
+                        .WithMany()
+                        .HasForeignKey("CostCenterId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("IQSMART.Shared.Data.Master.Inventory.Item", "Item")
+                        .WithMany()
+                        .HasForeignKey("ItemId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("IQSMART.Shared.Data.Planning.AssyJobOrder.JobOrder", "JobOrder")
+                        .WithMany("JobOrderSubs")
+                        .HasForeignKey("JobId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("CostCenter");
+
+                    b.Navigation("Item");
+
+                    b.Navigation("JobOrder");
+                });
+
+            modelBuilder.Entity("IQSMART.Shared.Data.SalesAndLabour.Fesibility.EnquiryFeasibility", b =>
+                {
+                    b.HasOne("IQSMART.Shared.Data.Master.General.Customer", "Customer")
+                        .WithMany()
+                        .HasForeignKey("CustId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Customer");
+                });
+
+            modelBuilder.Entity("IQSMART.Shared.Data.SalesAndLabour.Fesibility.EnquiryFeasibilitySub", b =>
+                {
+                    b.HasOne("IQSMART.Shared.Data.SalesAndLabour.Fesibility.EnquiryFeasibility", "EnquiryFeasibility")
+                        .WithMany("EnquiryFeasibilitySub")
+                        .HasForeignKey("FesId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("IQSMART.Shared.Data.Master.Inventory.Item", "Item")
+                        .WithMany()
+                        .HasForeignKey("ItemId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("EnquiryFeasibility");
+
+                    b.Navigation("Item");
+                });
+
             modelBuilder.Entity("IQSMART.Shared.Data.SalesAndLabour.Leads.Leads", b =>
                 {
                     b.HasOne("IQSMART.Shared.Data.Master.Accounts.Currency", "Currency")
@@ -8613,6 +9141,16 @@ namespace IQSMART.Shared.Migrations
             modelBuilder.Entity("IQSMART.Shared.Data.OutSourcing.PurchaseEnquiry.EnquiryPurchase", b =>
                 {
                     b.Navigation("EnquiryPurchaseSub");
+                });
+
+            modelBuilder.Entity("IQSMART.Shared.Data.Planning.AssyJobOrder.JobOrder", b =>
+                {
+                    b.Navigation("JobOrderSubs");
+                });
+
+            modelBuilder.Entity("IQSMART.Shared.Data.SalesAndLabour.Fesibility.EnquiryFeasibility", b =>
+                {
+                    b.Navigation("EnquiryFeasibilitySub");
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.SalesAndLabour.PerformaInvoice.PerformaInv", b =>

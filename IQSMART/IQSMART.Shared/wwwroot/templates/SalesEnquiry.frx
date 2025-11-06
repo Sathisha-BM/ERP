@@ -1,5 +1,5 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
-<Report ScriptLanguage="CSharp" DoublePass="true" ReportInfo.Created="09/10/2025 17:52:46" ReportInfo.Modified="11/02/2025 10:33:56" ReportInfo.CreatorVersion="2025.2.0.0">
+<Report ScriptLanguage="CSharp" DoublePass="true" ReportInfo.Created="09/10/2025 17:52:46" ReportInfo.Modified="11/04/2025 18:01:54" ReportInfo.CreatorVersion="2025.2.0.0">
   <Styles Name="Green">
     <Style Name="Title" Font="Arial, 12pt, style=Bold"/>
     <Style Name="Header" Fill.Color="PaleGreen" Font="Arial, 10pt, style=Bold"/>
@@ -9,7 +9,7 @@
     <Style Name="EvenRows" Fill.Color="Honeydew" Font="Arial, 10pt"/>
   </Styles>
   <Dictionary>
-    <MsSqlDataConnection Name="Connection" ConnectionString="rijcmlqM7gJFg/iaLrqMhRfGy5lGjCqrN9Yc0b2bQDQXp4Swbcwv9kKwZZI2F4xqvb6JPRg16Bb/uP8lxSap9Y35gL+JimGaRUGVSGzFAEv4VVBm5lUwnh9ffh5WgleZYg0w7SbBca3nZY1VbaA4DJYx774EvOf2dhoPX6/uMXnqnU8gVPBEZuVDCLcFGiKWLPGXi0yOZ2XCbkoNgcbZpREhVoCzQ==">
+    <MsSqlDataConnection Name="Connection" ConnectionString="rijcmlqM7gJFg/iaLrqMhRfGy5lGjCqrN9Yc0b2bQDQXp4Swbcwv9kKwZZI2F4xqvb6JPRg16Bb/uP8lxSap9Y35gL+JimGaRUGVSGzFAEv4VVBm5lUwnh9ffh5WgleZYg0w7SbBca3nZY1VbaA4DJYx774EvOf2dhoPX6/uMXnqnU8gVPBEZuVDCLcFGiKWLPGXi0yOCzggor9tEVfCyb/kxATpQ==">
       <ProcedureDataSource Name="Sp_Print_EnquirySales" DataType="System.Int32" Enabled="true" TableName="Sp_Print_EnquirySales" SelectCommand="Sp_Print_EnquirySales">
         <Column Name="EnquiryId" DataType="System.Int32"/>
         <Column Name="EnquiryNo" DataType="System.String"/>
@@ -114,14 +114,14 @@
         </ChildBand>
       </ChildBand>
     </PageHeaderBand>
-    <DataBand Name="Data1" Top="352.98" Width="718.2" Height="28.35" Border.Lines="All" Border.Width="0.5">
-      <TextObject Name="Text23" Width="37.8" Height="28.35" Border.Lines="Right" Border.Width="0.5" Text="[Sp_Print_EnquirySales.SlNo]" HorzAlign="Center" VertAlign="Center" Font="Times New Roman, 10pt"/>
-      <TextObject Name="Text24" Left="37.8" Width="189" Height="28.35" Border.Lines="Right" Border.Width="0.5" Text="[Sp_Print_EnquirySales.ItemCode]" VertAlign="Center" Font="Times New Roman, 10pt"/>
-      <TextObject Name="Text25" Left="226.8" Width="179.55" Height="28.35" Border.Lines="Right" Border.Width="0.5" Text="[Sp_Print_EnquirySales.ItemName]" VertAlign="Center" Font="Times New Roman, 10pt"/>
-      <TextObject Name="Text26" Left="406.35" Width="47.25" Height="28.35" Border.Lines="Right" Border.Width="0.5" Text="[Sp_Print_EnquirySales.UOM]" HorzAlign="Center" VertAlign="Center" Font="Times New Roman, 10pt"/>
-      <TextObject Name="Text27" Left="453.6" Width="56.7" Height="28.35" Border.Lines="Right" Border.Width="0.5" Text="[Sp_Print_EnquirySales.HSNCode]" HorzAlign="Center" VertAlign="Center" Font="Times New Roman, 10pt"/>
-      <TextObject Name="Text28" Left="510.3" Width="56.7" Height="28.35" Border.Lines="Right" Border.Width="0.5" Text="[Sp_Print_EnquirySales.Qty]" Format="Number" Format.UseLocale="true" Format.DecimalDigits="2" HorzAlign="Right" VertAlign="Center" WordWrap="false" Font="Times New Roman, 10pt" Trimming="EllipsisCharacter"/>
-      <TextObject Name="Text30" Left="567" Width="151.2" Height="28.35" Border.Lines="Right" Border.Width="0.5" Text="[Sp_Print_EnquirySales.Remark]" VertAlign="Center" Font="Times New Roman, 10pt"/>
+    <DataBand Name="Data1" Top="352.98" Width="718.2" Height="28.35" Border.Lines="All" Border.Width="0.5" CanGrow="true">
+      <TextObject Name="Text23" Width="37.8" Height="28.35" Border.Lines="Right" Border.Width="0.5" GrowToBottom="true" Text="[Sp_Print_EnquirySales.SlNo]" HorzAlign="Center" VertAlign="Center" Font="Times New Roman, 10pt"/>
+      <TextObject Name="Text24" Left="37.8" Width="189" Height="28.35" Border.Lines="Right" Border.Width="0.5" GrowToBottom="true" Text="[Sp_Print_EnquirySales.ItemCode]" VertAlign="Center" Font="Times New Roman, 10pt"/>
+      <TextObject Name="Text25" Left="226.8" Width="179.55" Height="28.35" Border.Lines="Right" Border.Width="0.5" GrowToBottom="true" Text="[Sp_Print_EnquirySales.ItemName]" VertAlign="Center" Font="Times New Roman, 10pt"/>
+      <TextObject Name="Text26" Left="406.35" Width="47.25" Height="28.35" Border.Lines="Right" Border.Width="0.5" GrowToBottom="true" Text="[Sp_Print_EnquirySales.UOM]" HorzAlign="Center" VertAlign="Center" Font="Times New Roman, 10pt"/>
+      <TextObject Name="Text27" Left="453.6" Width="56.7" Height="28.35" Border.Lines="Right" Border.Width="0.5" GrowToBottom="true" Text="[Sp_Print_EnquirySales.HSNCode]" HorzAlign="Center" VertAlign="Center" Font="Times New Roman, 10pt"/>
+      <TextObject Name="Text28" Left="510.3" Width="56.7" Height="28.35" Border.Lines="Right" Border.Width="0.5" GrowToBottom="true" Text="[Sp_Print_EnquirySales.Qty]" Format="Number" Format.UseLocale="true" Format.DecimalDigits="2" HorzAlign="Right" VertAlign="Center" WordWrap="false" Font="Times New Roman, 10pt" Trimming="EllipsisCharacter"/>
+      <TextObject Name="Text30" Left="567" Width="151.2" Height="28.35" Border.Lines="Right" Border.Width="0.5" GrowToBottom="true" Text="[Sp_Print_EnquirySales.Remark]" VertAlign="Center" Font="Times New Roman, 10pt"/>
       <DataHeaderBand Name="DataHeader1" Top="320.63" Width="718.2" Height="28.35" Border.Lines="All" Border.Width="0.5">
         <TextObject Name="Text1" Width="37.8" Height="28.35" Border.Lines="Right" Border.Width="0.5" Text="SlNo" HorzAlign="Center" VertAlign="Center" Font="Times New Roman, 10pt, style=Bold"/>
         <TextObject Name="Text2" Left="37.8" Width="189" Height="28.35" Border.Lines="Right" Border.Width="0.5" Text="ItemCode/Part No." HorzAlign="Center" VertAlign="Center" Font="Times New Roman, 10pt, style=Bold"/>

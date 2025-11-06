@@ -188,7 +188,7 @@ else
     {
         try
         {
-            var pdfBytes = await _reportService.Generate_Report(EnquiryId, "SalesEnquiry.frx", "EnquiryId", EnquirySalesVM.Cancel, "EnquirySales");
+            var pdfBytes = await _reportService.Generate_Report(EnquiryId, "SalesEnquiry.frx", "EnquiryId", EnquirySalesVM.Cancel, "EnquirySales", "Sp_Print_EnquirySales");
             if (pdfBytes != null && pdfBytes.Length > 0)
             {
                 pdfBase64 = Convert.ToBase64String(pdfBytes);

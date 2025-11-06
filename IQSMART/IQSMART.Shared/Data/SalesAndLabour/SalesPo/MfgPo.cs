@@ -57,7 +57,7 @@ namespace IQSMART.Shared.Data.SalesAndLabour.SalesPo
         public string Suffix { get; set; }
 
         [Required]
-        public DateTime PODate { get; set; }
+        public DateTime? PODate { get; set; }
         public DateTime PODateNow { get; set; } = DateTime.Now;
 
         [Range(1, int.MaxValue)]

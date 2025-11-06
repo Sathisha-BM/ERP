@@ -314,6 +314,7 @@ namespace IQSMART
             //Planning -Service
             builder.Services.AddScoped<IApprovalService, ApprovalService>();
             builder.Services.AddScoped<IMaterialReqAnalysisService, MaterialReqAnalysisService>();
+            builder.Services.AddScoped<IJobOrderService, JobOrderService>();
 
 
             //Settings service

@@ -309,7 +309,6 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService
                         ItemName = i.ItemName
                     });
 
-                // Print raw SQL to console (parameterized)
                 Console.WriteLine(query.ToQueryString());
 
                 return await query.ToListAsync();
@@ -320,8 +319,6 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService
                 return Enumerable.Empty<ItemVM>();
             }
         }
-
-
 
         public async Task<IEnumerable<ItemVM>> SearchSubAssyAndItemsAsync(string searchText)
         {
@@ -359,7 +356,6 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService
                 return Enumerable.Empty<ItemVM>();
             }
         }
-
 
         public async Task<Dictionary<string, int>> GetItemIdsByItemCodesAsync(List<string> itemCodes)
         {

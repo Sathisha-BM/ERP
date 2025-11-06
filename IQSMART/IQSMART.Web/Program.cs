@@ -303,7 +303,7 @@ builder.Services.AddScoped<IMINService, MINService>();
 
 //Planning Service
 builder.Services.AddScoped<IMaterialReqAnalysisService, MaterialReqAnalysisService>();
-
+builder.Services.AddScoped<IJobOrderService, JobOrderService>();
 
 builder.Services.AddScoped<IApprovalService, ApprovalService>();
 

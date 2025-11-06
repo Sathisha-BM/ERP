@@ -96,13 +96,10 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.PlanningService
             }
         }
 
-
-        // Get PO Items with stock data safely
         public async Task<List<MRAPoItems>> GetPOItemsAsync(List<int> poIds, int? storeId = null)
         {
             try
             {
-                // Step 1: Get PO items
                 var poItems = await _unitOfWork.MfgPoSubs.GetQueryable()
                                 .Where(sub => poIds.Contains(sub.PoId)  && sub.IndentBalQty > 0 && !sub.ItemCancel)
                                 .Select(sub => new MRAPoItems
@@ -117,10 +114,9 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.PlanningService
                                     Type = "",
                                     ItemId = sub.ItemId,
                                     RefPoSubId = sub.PoSubId,
-                                    // Fields from parent MfgPo
                                     RefPoId = sub.PoId,
                                     RefPoNo = sub.MfgPo.PONo + "" + sub.MfgPo.Suffix,
-                                    RefPoDate = sub.MfgPo.PODate
+                                    RefPoDate = sub.MfgPo.PODate.GetValueOrDefault()
                                 })
                                 .ToListAsync();
 
@@ -128,7 +124,6 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.PlanningService
                 if (!poItems.Any())
                     return new List<MRAPoItems>();
 
-                // Step 2: Load stock balances
                 var itemIds = poItems.Select(x => x.ItemId).Distinct().ToList();
                 var stockBalances = await _stockManagerService.GetStockForItemsAsync(itemIds, storeId);
 
@@ -136,7 +131,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.PlanningService
                 {
                     stockBalances.TryGetValue(item.ItemId, out var stockQty);
                     item.StockQty = stockQty;
-                    decimal indentBalQty = item.IndentBalQty ?? 0; // in case of null
+                    decimal indentBalQty = item.IndentBalQty ?? 0;
                 }
 
                 return poItems;

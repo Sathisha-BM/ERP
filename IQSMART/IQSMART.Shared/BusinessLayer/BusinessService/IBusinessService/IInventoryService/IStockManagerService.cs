@@ -33,7 +33,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IInvento
                             int subItemRefId);
 
         Task<Dictionary<int, decimal>> GetStockForItemsAsync(IEnumerable<int> itemIds, int? storeId);
-        Task<decimal> GetStockForItemAsync(int itemId, int storeId);
+        Task<decimal> GetStockForItemAsync(int itemId, int? storeId);
 
     }
 }

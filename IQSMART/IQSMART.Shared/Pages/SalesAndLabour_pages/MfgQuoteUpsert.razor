@@ -2891,7 +2891,7 @@ else
             else
             {
                 rowToCancel.ItemCancel = false;
-                rowToCancel.ItemCancelReason = cancelReason;
+                rowToCancel.ItemCancelReason = string.Empty;
 
                 await mfgQuotationService.UpdateItemCancelAndAddorRevertAsync(rowToCancel, QuoteId.GetValueOrDefault());
 
