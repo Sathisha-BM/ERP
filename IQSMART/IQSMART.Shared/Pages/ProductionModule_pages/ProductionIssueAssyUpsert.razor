@@ -1,0 +1,1203 @@
+﻿@page "/productionIssue/create"
+@page "/productionIssue/update/{IssueId:int}"
+
+
+@using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IProductionService
+@using IQSMART.Shared.ViewModels.PlanningViewModel.JobOrderViewModel
+@using IQSMART.Shared.ViewModels.ProductionViewModel.ProductionIssueWOAssyVM
+@using MudBlazor
+
+@inherits BaseUserRightsComponent
+
+@inject ICalculationService _calculationService
+@inject IProductionIssueAssyService prodIssueAssyService
+@inject ILoggingService logs
+
+@inject NavigationManager _navigationManager
+@inject IJSRuntime _js
+
+<BsModal OnModalConfirmation="HandleModalConfirmation"
+         Title="@ModalTitle"
+         ButtonBootstrapStyle="@btnColor"
+         ButtonText="@btnText"
+         ShowReasonBox="@showCancelReasonBox"
+         Reason="@cancelReason"
+         OnReasonChanged="(value) => cancelReason = value">
+</BsModal>
+
+<!-- Shared Modal -->
+<MasterModal IsVisible="isModalVisible" Title="@MasterModalTitle" MaxWidth="800px" OnClose="CloseModal">
+    @if (ActiveModal == "Customer")
+    {
+        <CustomerUpsert isCustModelVisible=true OnClose="CloseModal" />
+    }
+    else if (ActiveModal == "Item")
+    {
+        <ItemUpsert isModelVisible=true OnClose="CloseModal" />
+    }
+    else if(ActiveModal == "Terms")
+    {
+        <TermsUpsert isModelVisible=true OnClose="CloseModal" />
+    }
+    else if (ActiveModal == "Attachments")
+    {
+        <CorrespondenceListByReference refType="Item" refId="@AttachItemSelected.ItemId"
+                                       refName="@AttachItemSelected.ItemCode" docType="Drawing" isModelVisible="true" />
+    }
+</MasterModal>
+
+<style>
+    .freeze-last-col {
+  position: sticky;
+  right: 0;
+  background-color: #f8f9fa;
+  z-index: 10;
+}
+</style>
+
+
+@if (isProcessing)
+{
+    <div class="position-fixed top-50 start-50 translate-middle d-flex align-items-center justify-content-center"
+         style="width: 100vw; height: 100vh; background-color: rgba(255,255,255,0.5); z-index: 1050;">
+        <img src="/_content/IQSMART.Shared/images/loading.gif" alt="Loading..." />
+    </div>
+}
+else if (!CanView)
+{
+    <RedirectToLogin />
+}
+else
+{
+    <div class="container-fluid px-2 px-md-5 mt-4">
+        <div class="card shadow-sm border-1">
+
+            <PageHeader TitleText="@(ProductionIssueAssyVMs.IssueId > 0 ? "Update Production Issue Assembly" : "Create Production Issue Assembly")"
+                        TitleIcon="bi bi-tag"
+                        Breadcrumbs="@ProdFormBreadcrumbs" />
+
+            <div class="card-body bg-light">
+                <EditForm Model="ProductionIssueAssyVMs" OnValidSubmit="UpsertProdIssueAssy">
+                    <ObjectGraphDataAnnotationsValidator  />
+                    <ValidationSummary />
+
+                    <div class="row g-3 mb-2 align-items-center">
+
+                        <!-- Correspondence Status -->
+                        <div class="col-12 col-md-6 d-flex justify-content-end align-items-center">
+                            @if (ProductionIssueAssyVMs.IssueId > 0 && !string.IsNullOrWhiteSpace(ProductionIssueAssyVMs.IssueNo))
+                            {
+                                <CorrespondenceStatus 
+                                    ReferenceType="Production Issue Assembly"
+                                    ReferenceId="@ProductionIssueAssyVMs.IssueId"
+                                    ReferenceTypeName="@ProductionIssueAssyVMs.IssueNo" />
+                            }
+                        </div>
+                    </div>
+
+                    <div class="row g-3 mb-2">
+                        <!-- =================== Customer Information Card =================== -->
+                        <div class="col-12 col-lg-6 mb-2">
+                            <div class="card h-100 shadow-sm">
+
+                                <!-- Header -->
+                                <div class="card-header d-flex justify-content-between align-items-center bg-primary-subtle text-dark">
+                                    <span class="fw-bold fs-6">Job Order details</span>
+                                </div>
+
+                                <div class="card-body">
+                                  
+                                    <div class="col-12">
+                                        <!-- Stock Filter Options -->
+                                        <div class="d-flex align-items-center mb-2">
+                                            <div class="form-check me-3">
+                                                <input class="form-check-input"
+                                                       type="radio"
+                                                       id="onlyStock"
+                                                       name="itemType"
+                                                       value="Stock"
+                                                       checked="@(SelectedOption == "Stock")"
+                                                       @onchange="OnStockFilterChanged" />
+                                                <label class="form-check-label" for="onlyStock">Only Stock Items</label>
+                                            </div>
+
+                                            <div class="form-check">
+                                                <input class="form-check-input"
+                                                       type="radio"
+                                                       id="allItems"
+                                                       name="itemType"
+                                                       value="All"
+                                                       checked="@(SelectedOption == "All")"
+                                                       @onchange="OnStockFilterChanged" />
+                                                <label class="form-check-label" for="allItems">All Items</label>
+                                            </div>
+                                        </div>
+
+                                    </div>
+
+                                     <!-- Job No -->
+                                    <div class="mb-2 row">
+                                        <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
+                                            <small>Job Order No</small>
+                                        </label>
+                                        <div class="col-12 col-sm-9">
+                                             <select class="form-select form-select-sm rounded-3 w-100"
+                                                        value="@ProductionIssueAssyVMs.JobId"
+                                                        @onchange="OnJobOrderChanged">
+                                                    <option value="">Select Job Order</option>
+                                                    @foreach (var job in JobOrderVMs)
+                                                    {
+                                                        <option value="@job.JobId">@job.JobNo</option>
+                                                    }
+                                            </select>
+                                            <ValidationMessage For="@(() => ProductionIssueAssyVMs.JobId)" />
+                                        </div>
+                                    </div>
+
+                                     <!-- Qty To Issue -->
+                                    <div class="mb-2 row">
+                                        <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
+                                            <small>Qty To Issue</small>
+                                        </label>
+                                        <div class="col-12 col-sm-9">
+                                            <input type="number" class="form-control form-control-sm rounded-3 w-100"
+                                                   value="@ProductionIssueAssyVMs.JobQty" />
+                                            <ValidationMessage For="@(() => ProductionIssueAssyVMs.JobQty)" />
+                                        </div>
+                                    </div>
+
+                                    <!-- Customer Name -->
+                                    <div class="mb-2 row">
+                                        <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
+                                            <small>Customer</small>
+                                        </label>
+                                        <div class="col-12 col-sm-9">
+                                            <input type="text" class="form-control form-control-sm rounded-3 w-100"
+                                                   value="@ProductionIssueAssyVMs.CustName" readonly />
+                                        </div>
+                                    </div>
+
+                                    <!-- Assembly Name -->
+                                    <div class="mb-2 row">
+                                        <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
+                                            <small>Assy/SubAssy. </small>
+                                        </label>
+                                        <div class="col-12 col-sm-9">
+                                            <input type="text" class="form-control form-control-sm rounded-3 w-100"
+                                                   value="@ProductionIssueAssyVMs.AssyItemCode" readonly />
+                                        </div>
+                                    </div>
+
+                                    <!-- Issue To Whom -->
+                                    <div class="mb-2 row">
+                                        <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
+                                            <small>Issued To Whom </small>
+                                        </label>
+                                        <div class="col-12 col-sm-9">
+                                            <input type="text" class="form-control form-control-sm rounded-3 w-100"
+                                                   value="@ProductionIssueAssyVMs.IssueToWhom" />
+                                            <ValidationMessage For="@(() => ProductionIssueAssyVMs.IssueToWhom)" />
+                                        </div>
+                                    </div>
+                                    
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- =================== Production Material Issue Detail =================== -->
+                        <div class="col-12 col-lg-6 mb-2">
+                            <div class="card h-100 shadow-sm">
+
+                                <!-- Header -->
+                                <div class="card-header d-flex justify-content-between align-items-center bg-primary-subtle text-dark">
+                                    <span class="fw-bold fs-6">Production Issue Details</span>
+                                </div>
+
+                                <div class="card-body">
+
+                                    <!-- Material issue No -->
+                                    <div class="mb-2 row">
+                                        <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
+                                            <small>Material Issue No.</small>
+                                        </label>
+                                        <div class="col-12 col-sm-9">
+                                            <div class="input-group input-group-sm w-100 rounded-3">
+                                                <InputText class="form-control form-control-sm rounded-3"
+                                                            placeholder="Material Issue No."
+                                                            maxlength="30"
+                                                            @bind-Value="@ProductionIssueAssyVMs.IssueNo" 
+                                                            readonly />
+
+                                                <span class="input-group-text rounded-3">@ProductionIssueAssyVMs.Suffix</span>
+                                            </div>
+                                            <ValidationMessage For="@(() => ProductionIssueAssyVMs.IssueNo)" />
+                                            <ValidationMessage For="@(() => ProductionIssueAssyVMs.Suffix)" />
+                                        </div>
+                                    </div>
+
+                                    <!-- Material issue Date -->
+                                    <div class="mb-2 row">
+                                        <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
+                                            <small>Material Issue Date</small>
+                                        </label>
+                                        <div class="col-12 col-sm-9">
+                                            <InputDate class="form-control form-control-sm rounded-3"
+                                                        @bind-Value="@ProductionIssueAssyVMs.IssueDate" />
+                                            <ValidationMessage For="@(() => ProductionIssueAssyVMs.IssueDate)" />
+                                        </div>
+                                    </div>
+
+                                    <!-- Stores -->
+                                    <div class="mb-2 row">
+                                        <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
+                                            <small>Issue From Store</small>
+                                        </label>
+                                        <div class="col-12 col-sm-9">
+                                            <select class="form-select form-select-sm rounded-3 w-100"
+                                                    value="@ProductionIssueAssyVMs.StoreIssId">
+                                                @foreach (var store in Stores)
+                                                {
+                                                    <option value="@store.StoreId">@store.StoreName</option>
+                                                }
+                                            </select>
+                                        </div>
+                                    </div>
+
+                                    <!-- PO Number -->
+                                    <div class="mb-2 row">
+                                        <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
+                                            <small>PO Number </small>
+                                        </label>
+                                        <div class="col-12 col-sm-9">
+                                            <input type="text" class="form-control form-control-sm rounded-3 w-100"
+                                                   value="@ProductionIssueAssyVMs.RefPONo" readonly />
+                                        </div>
+                                    </div>
+
+                                    <!-- PO Date -->
+                                    <div class="mb-2 row">
+                                        <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
+                                            <small>PO Date </small>
+                                        </label>
+                                        <div class="col-12 col-sm-9">
+                                            <input type="datetime"
+                                                   class="form-control form-control-sm rounded-3 w-100"
+                                                   value="@ProductionIssueAssyVMs.RefPODate?.ToString("dd/MM/yyyy")"
+                                                   readonly />
+                                        </div>
+                                    </div>
+
+                                    <!-- Remarks -->
+                                    <div class="mb-2 row">
+                                        <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
+                                            <small>Remarks</small>
+                                        </label>
+                                        <div class="col-12 col-sm-9">
+                                            <textarea class="form-control form-control-sm rounded-3 w-100"
+                                                        rows="1"
+                                                        @bind="ProductionIssueAssyVMs.MainRemark"></textarea>
+                                            <ValidationMessage For="@(() => ProductionIssueAssyVMs.MainRemark)" />
+                                        </div>
+                                    </div>
+
+
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- =================== Item Details =================== -->
+                        <div class="col-12">
+                            <div class="card shadow-sm border-1" style="background: linear-gradient(135deg, #f9f9f9, #ffffff); border: 1px solid #e0e6ed;">
+                                <div class="card-header d-flex justify-content-between align-items-center bg-primary-subtle text-dark">
+                                    <span class="fw-bold fs-6">Item Details</span>
+                                </div>
+
+                                <div class="card-body p-2">
+                                    <div class="table-responsive" style="overflow-x:auto;">
+                                        <table class="table table-bordered table-sm align-middle text-center mb-0" style="table-layout: fixed; min-width: 1700px;">
+                                            <thead class="custom-blue">
+                                                <tr>
+                                                    <th style="width:50px;">Sl.No</th>
+                                                    <th style="width:200px;">Item Code</th>
+                                                    <th style="width:170px;">Item Name</th>
+                                                    <th style="width:60px;">UOM</th>
+                                                    <th style="width:120px;">Issue Qty</th>
+                                                    <th style="width:120px;">Bal Qty</th>
+                                                    <th style="width:130px;">Stock Qty</th>
+                                                    <th style="width:130px;">Batch No</th>
+                                                    <th style="width:200px;">Remarks</th>
+                                                    <th style="width:120px;">Cost Center</th>
+                                                    <th style="width:90px;" class="freeze-last-col text-end">Action</th>
+                                                </tr>
+                                            </thead>
+
+                                            <tbody class="custom-size">
+                                                @foreach (var subitem in ProductionIssueAssyVMs.ProductionIssueAssySubVMs)
+                                                {
+                                                    <tr @key="subitem">
+                                                        <td>@subitem.SlNo</td>
+
+                                                        <!-- Item Code + Attachments -->
+                                                        <td>
+                                                            <div class="row g-1 align-items-center">
+                                                                <div class="col-10">
+                                                                    @subitem.ItemCode
+                                                                </div>
+                                                                <div class="col-2 text-center">
+                                                                    @if (subitem.ItemId is not null && subitem.ItemId > 0
+                                                                            && attachmentCounts.TryGetValue(subitem.ItemId.Value, out var count) && count > 0)
+                                                                    {
+                                                                        <MudIconButton Icon="@Icons.Material.Filled.AttachFile"
+                                                                                        Size="Size.Small"
+                                                                                        Color="Color.Primary"
+                                                                                        OnClick="@(async () => await OpenAttachmentButton(subitem.ItemId.Value, count))"
+                                                                                        Edge="Edge.End"
+                                                                                        Title=@($"This Item has {count} attachment(s). Click to view.") />
+                                                                    }
+                                                                </div>
+                                                            </div>
+                                                        </td>
+
+                                                        <td>@subitem.ItemName</td>
+                                                        <td>@subitem.MeasureUnit</td>
+
+                                                        <!-- Qty -->
+                                                        <td>
+                                                            <span>@subitem.IssueQty</span>
+                                                        </td>
+
+                                                        <!-- Unit Price -->
+                                                        <td>
+                                                            @subitem.BalQty
+                                                        </td>
+
+                                                        <!-- Unit Price -->
+                                                        <td>
+                                                            @subitem.StockQty
+                                                        </td>
+
+                                                        <!-- Line Gross -->
+                                                        <td>@(subitem.BatchNo)</td>
+
+                                                        
+                                                        <!-- Remarks -->
+                                                        <td>
+                                                            @if (subitem.IsEditable)
+                                                            {
+                                                                <InputText @bind-Value="subitem.Remark" 
+                                                                    class="form-control form-control-sm" 
+                                                                    placeholder="Enter Remarks" />
+                                                            }
+                                                            else
+                                                            {
+                                                                @subitem.Remark
+                                                            }
+                                                        </td>
+
+                                                        <!-- Cost Center -->
+                                                        <td>
+                                                            @subitem.ProjectNo
+                                                        </td>
+
+                                                        <!-- Action Buttons -->
+                                                        <td class="freeze-last-col text-end">
+                                                            @if (subitem.IsEditable)
+                                                            {
+                                                                <button type="button" class="btn btn-success btn-icon btn-sm" title="Save" 
+                                                                        @onclick="async () => await SaveRow(subitem)">
+                                                                    <i class="bi bi-check-lg"></i>
+                                                                </button>
+                                                                <button type="button" class="btn btn-secondary btn-icon btn-sm" title="Cancel" 
+                                                                        @onclick="async () => await CancelEdit(subitem, ProductionIssueAssyVMs)">
+                                                                    <i class="bi bi-x-lg"></i>
+                                                                </button>
+                                                            }
+                                                            else
+                                                            {
+                                                                <button type="button" class="btn btn-primary btn-icon btn-sm" title="Edit" 
+                                                                        @onclick="async () => await EditRowAsync(subitem)">
+                                                                    <i class="bi bi-pencil"></i>
+                                                                </button>
+                                                                <button type="button" class="btn btn-danger btn-icon btn-sm" title="Delete" 
+                                                                        @onclick="async () => await RemoveRow(subitem)">
+                                                                    <i class="bi bi-trash"></i>
+                                                                </button>
+                                                            }
+                                                            
+                                                        </td>
+                                                    </tr>
+                                                }
+                                            </tbody>
+
+                                            <!-- Totals -->
+                                            @if (ProductionIssueAssyVMs.ProductionIssueAssySubVMs?.Any() == true)
+                                            {
+                                                <tfoot class="table-warning text-dark">
+                                                    <tr>
+                                                        <td colspan="6" class="text-end fw-bold">Totals:</td>
+                                                        @* <td>@ProductionIssueAssyVMs.TotalQty</td> *@
+                                                        
+                                                        <td colspan="5"></td>
+                                                    </tr>
+                                                </tfoot>
+                                            }
+
+                                        </table>
+                                    </div>
+
+                                </div>
+                            </div>
+                        </div>
+
+
+                        <!--Action Buttons -->
+                        @if (CanCreate || CanEdit)
+                        {
+                            <div class="col-6 col-md-3 mt-3">
+                                <button type="submit" class="btn btn-primary w-100 rounded-3" disabled="@isProcessing">
+                                    <i class="bi bi-floppy2-fill me-1"></i> @(ProductionIssueAssyVMs.IssueId > 0 ? "Update" : "Create")
+                                </button>
+                            </div>
+                        }
+
+                        <div class="col-6 col-md-3 mt-3">
+                            <a href="/mfgQuoteList" class="btn btn-secondary w-100 rounded-3" disabled="@isProcessing">
+                                <i class="bi bi-arrow-bar-left me-1"></i> Back To List
+                            </a>
+                        </div>
+                    </div>
+                   
+                </EditForm>
+            </div>
+        </div>
+    </div>
+} 
+
+
+@code {
+
+    #region Parameters & Properties
+
+    protected override string ScreenName => "ProductionIssueWOAssy";
+
+    [Parameter] public int? IssueId { get; set; }
+
+    private bool isProcessing = true;
+    private ProductionIssueAssyVM ProductionIssueAssyVMs { get; set; } = new();
+    private List<JobOrderVM> JobOrderVMs = new();
+    private List<Store> Stores = new();
+
+    private ProductionIssueAssySubVM? rowToDelete;
+
+    private bool IsSomeItemsTransMade { get; set; } = false;
+
+    private string SelectedOption = "Stock";
+
+    // Modal properties
+    private string ModalTitle = string.Empty;
+    private string btnText = string.Empty;
+    private string confirmation = string.Empty;
+    private string btnColor = string.Empty;
+    private bool showCancelReasonBox = false;
+    public string? cancelReason { get; set; }
+
+    private ItemVM? AttachItemSelected = null;
+    private Dictionary<int, int> attachmentCounts = new();
+
+    private List<PageHeader.BreadcrumbItem> ProdFormBreadcrumbs = new()
+    {
+        new() { Text = "Production" },
+        new() { Text = "Production Material Issue-Assembly", IsLast = true }
+    };
+
+    // Modal state
+    private bool isModalVisible = false;
+    private string ActiveModal = "";
+    private string MasterModalTitle = "";
+
+    #endregion
+
+    #region Initialization
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            isProcessing = true;
+            await LoadRightsAsync();
+            if (!CanView)
+            {
+                _navigationManager.NavigateTo("/access-denied");
+                return;
+            }
+
+            JobOrderVMs = await prodIssueAssyService.GetAllExistingJobIdAndJobNoAsync();
+            Stores = await prodIssueAssyService.GetAllActiveStoresAsync();
+
+            if (IssueId.HasValue)
+            {
+                await LoadExistingProductionIssue(IssueId.Value);
+            }
+            else
+            {
+                await InitializeNewProductionIssueAssy();
+            }
+        }
+        catch (Exception ex)
+        {
+            await logs.LogDeveloperError(ex, "OnInitializedAsync failed.");
+        }
+        finally
+        {
+            isProcessing = false;
+            StateHasChanged();
+        }
+    }
+
+    private async Task LoadExistingProductionIssue(int issueId)
+    {
+        try
+        {
+            ProductionIssueAssyVMs = await prodIssueAssyService.GetProductionByIssueIdAsync(issueId);
+            if (ProductionIssueAssyVMs == null)
+            {
+                await _js.ToastrWarning("Production Issue Assembly not found.");
+                return;
+            }
+
+            foreach (var prodSub in ProductionIssueAssyVMs.ProductionIssueAssySubVMs.Where(q => q.ItemId > 0))
+            {
+                attachmentCounts[prodSub.ItemId.Value] =
+                    await prodIssueAssyService.GetCorrespondenceAttachmentsCountAsync(prodSub.ItemId.Value, "Item");
+            }
+
+            IsSomeItemsTransMade = CheckIsTransMade();
+        }
+        catch (Exception ex)
+        {
+            await _js.ToastrError("Failed to load existing production Issue Assembly.");
+            await logs.LogDeveloperError(ex, $"LoadExistingProductionIssue failed for IssueId: {issueId}");
+        }
+    }
+
+    private bool CheckIsTransMade()
+    {
+        var list = ProductionIssueAssyVMs?.ProductionIssueAssySubVMs;
+        if (list == null || list.Count == 0)
+            return false;
+
+        decimal totalQty = 0, totalBalQty = 0;
+
+        for (int i = 0; i < list.Count; i++)
+        {
+            totalQty += list[i].IssueQty.GetValueOrDefault();
+            totalBalQty += list[i].BalQty.GetValueOrDefault();
+        }
+
+        return totalQty != totalBalQty;
+    }
+
+    private async Task InitializeNewProductionIssueAssy()
+    {
+        try
+        {
+            if (ProductionIssueAssyVMs == null)
+                ProductionIssueAssyVMs = new ProductionIssueAssyVM();
+
+            ProductionIssueAssyVMs.Suffix = FinancialYearHelper.GetFinancialYearSuffix(DateTime.Now);
+            ProductionIssueAssyVMs.IssueNo = await prodIssueAssyService.GetProductionIssueNumberAsync(ProductionIssueAssyVMs.Suffix);
+
+            var MapStoreForProdIssue = await prodIssueAssyService.GetMappedStoreForFormAsync("PMIssueAssyForm");
+
+            if (MapStoreForProdIssue.StoreId > 0)
+            {
+                ProductionIssueAssyVMs.StoreIssId = MapStoreForProdIssue.StoreId;
+                ProductionIssueAssyVMs.StoreIssName = MapStoreForProdIssue.StoreName;
+            }
+            else
+            {
+                ProductionIssueAssyVMs.StoreIssId = null;
+                ProductionIssueAssyVMs.StoreIssName = null;
+            }
+
+        }
+        catch (Exception ex)
+        {
+            await _js.ToastrError("Failed to initialize new Production Issue Number.");
+            await logs.LogDeveloperError(ex, "InitializeNewProductionIssueAssy failed");
+        }
+    }
+
+    private async Task OnStockFilterChanged(ChangeEventArgs e)
+    {
+        SelectedOption = e.Value?.ToString();
+        if (ProductionIssueAssyVMs.JobId > 0)
+        {
+            await OnJobOrderChanged(new ChangeEventArgs { Value = ProductionIssueAssyVMs.JobId });
+        }
+    }
+
+    #endregion
+
+    #region Row Operations
+
+    private async Task<bool> ValidateRowAsync(ProductionIssueAssySubVM row)
+    {
+        try
+        {
+            var errors = new List<string>();
+
+            if (row.ItemId == null)
+                errors.Add("Please select an Item.");
+
+            if (row.IssueQty == null || row.IssueQty <= 0)
+                errors.Add("Issue Quantity must be greater than 0.");
+
+            if (errors.Any())
+            {
+                var message = string.Join("<br>", errors);
+                await _js.ToastrInfo(message);
+                return false;
+            }
+
+            return true;
+        }
+        catch (Exception ex)
+        {
+            await _js.ToastrError("Error validating row.");
+            await logs.LogDeveloperError(ex, "ValidateRowAsync failed.");
+            return false;
+        }
+    }
+
+    private async Task<bool> ValidateLastRowAsync()
+    {
+        try
+        {
+            var lastRow = ProductionIssueAssyVMs.ProductionIssueAssySubVMs.LastOrDefault();
+            if (lastRow == null) return true;
+
+            if (!await ValidateRowAsync(lastRow)) return false;
+
+            lastRow.IsEditable = false;
+            return true;
+        }
+        catch (Exception ex)
+        {
+            await _js.ToastrError("Error validating last row.");
+            await logs.LogDeveloperError(ex, "ValidateLastRowAsync failed.");
+            return false;
+        }
+    }
+
+    private async Task AddRow()
+    {
+        try
+        {
+            if (!await ValidateLastRowAsync()) return;
+
+            ProductionIssueAssyVMs.ProductionIssueAssySubVMs.Add(new ProductionIssueAssySubVM
+            {
+                IssueId = ProductionIssueAssyVMs.IssueId,
+                IsEditable = true
+            });
+
+            await ResetSlno();
+            StateHasChanged();
+        }
+        catch (Exception ex)
+        {
+            await _js.ToastrError("Error adding new row.");
+            await logs.LogDeveloperError(ex, "AddRow failed.");
+        }
+    }
+
+    private async Task SaveRow(ProductionIssueAssySubVM item)
+    {
+        try
+        {
+            if (!await ValidateRowAsync(item))
+            {
+                item.IsEditable = true;
+                return;
+            }
+
+            item.IsEditable = false;
+
+            if (!ProductionIssueAssyVMs.ProductionIssueAssySubVMs.Any(x => x.IsEditable))
+            {
+                ProductionIssueAssyVMs.ProductionIssueAssySubVMs.Add(new ProductionIssueAssySubVM
+                {
+                    IssueId = ProductionIssueAssyVMs.IssueId,
+                    IsEditable = true
+                });
+            }
+
+            await ResetSlno();
+            StateHasChanged();
+        }
+        catch (Exception ex)
+        {
+            await logs.LogDeveloperError(ex, $"SaveRow failed for IssueSubId: {item?.IssueSubId}");
+            await _js.ToastrError("Failed to save the row. Please try again.");
+        }
+    }
+
+    private async Task EditRowAsync(ProductionIssueAssySubVM item)
+    {
+        try
+        {
+            item.IsEditable = true;
+        }
+        catch (Exception ex)
+        {
+            await logs.LogDeveloperError(ex, $"EditRowAsync failed for IssueSubId: {item?.IssueSubId}");
+            await _js.ToastrError("Failed to edit the row. Please try again.");
+        }
+    }
+
+    private async Task CancelEdit(ProductionIssueAssySubVM? item, ProductionIssueAssyVM? parentProdIssueAssy)
+    {
+        try
+        {
+            if (item == null || parentProdIssueAssy == null)
+                return;
+
+            bool isEmptyOrInvalid =
+                (item.ItemId <= 0) ||
+                (!item.IssueQty.HasValue || item.IssueQty.Value <= 0);
+
+            if (isEmptyOrInvalid)
+            {
+                parentProdIssueAssy.ProductionIssueAssySubVMs.Remove(item);
+                await ResetSlno();
+            }
+            else
+            {
+                item.IsEditable = false;
+            }
+        }
+        catch (Exception ex)
+        {
+            await logs.LogDeveloperError(ex, $"CancelEdit failed for IssueSubId: {item?.IssueSubId}");
+            await _js.ToastrError("Failed to cancel edit. Please try again.");
+        }
+    }
+
+    private async Task RemoveRow(ProductionIssueAssySubVM item)
+    {
+        try
+        {
+            if (ProductionIssueAssyVMs.ProductionIssueAssySubVMs.Count == 1 && item.IssueSubId > 0)
+            {
+                await _js.ToastrWarning("At least 1 row item is required.");
+                return;
+            }
+
+            if(IsSomeItemsTransMade)
+            {
+                await _js.ToastrWarning("One or more items have associated transactions. Row deletion is not allowed to maintain transaction history.");
+                return;
+            }
+
+            if (item.IssueQty.GetValueOrDefault() != item.BalQty)
+            {
+                await _js.ToastrWarning("This row cannot be deleted because some transactions are done.");
+                return;
+            }
+
+            if (item.ItemId == 0)
+            {
+                ProductionIssueAssyVMs.ProductionIssueAssySubVMs.Remove(item);
+                await _js.ToastrSuccess("New item row removed successfully.");
+
+                if (!ProductionIssueAssyVMs.ProductionIssueAssySubVMs.Any())
+                    ProductionIssueAssyVMs.ProductionIssueAssySubVMs = new List<ProductionIssueAssySubVM>();
+
+                await ResetSlno();
+                StateHasChanged();
+                return;
+            }
+
+            rowToDelete = item;
+            ModalTitle = "Are you sure you want to delete this row?";
+            btnColor = "btn-danger";
+            btnText = "Yes! Delete";
+            confirmation = "confirmDeleteRow_Click";
+            showCancelReasonBox = false;
+
+            await _js.InvokeVoidAsync("ShowConfirmationModal");
+        }
+        catch (Exception ex)
+        {
+            await logs.LogDeveloperError(ex, $"RemoveRow failed for IssueSubId: {item?.IssueSubId}");
+            await _js.ToastrError("Failed to remove the row. Please try again.");
+        }
+    }
+
+    private async Task ResetSlno()
+    {
+        try
+        {
+            int counter = 1;
+            foreach (var sub in ProductionIssueAssyVMs.ProductionIssueAssySubVMs)
+            {
+                sub.SlNo = counter++;
+            }
+        }
+        catch (Exception ex)
+        {
+            await logs.LogDeveloperError(ex, "ResetSlno failed.");
+            await _js.ToastrError("Failed to reset row serial numbers.");
+        }
+    }
+
+    #endregion
+
+    #region Modal Handlers
+
+    private async Task OpenModal(string type)
+    {
+        try
+        {
+            ActiveModal = type;
+            MasterModalTitle = type switch
+            {
+                "Attachments" => "Attached Drawings",
+                _ => "Modal"
+            };
+            isModalVisible = true;
+
+            await Task.CompletedTask;
+        }
+        catch (Exception ex)
+        {
+            await logs.LogDeveloperError(ex, $"OpenModal failed for type: {type}");
+            await _js.ToastrError("Failed to open modal. Please try again.");
+        }
+    }
+
+    private async Task CloseModal()
+    {
+        try
+        {
+            if (ActiveModal == "Attachments")
+            {
+                AttachItemSelected = null;
+            }
+
+            isModalVisible = false;
+            ActiveModal = "";
+        }
+        catch (Exception ex)
+        {
+            await logs.LogDeveloperError(ex, $"CloseModal failed for type: {ActiveModal}");
+            await _js.ToastrError("Failed to close modal. Please try again.");
+        }
+    }
+
+    private async Task HandleModalConfirmation(bool isConfirmed)
+    {
+        try
+        {
+            await _js.InvokeVoidAsync("HideConfirmationModal");
+
+            if (!isConfirmed)
+                return;
+
+            switch (confirmation)
+            {
+                case "confirmDeleteRow_Click":
+                    await confirmDeleteRow_Click(true);
+                    break;
+
+                case "OpenFiles":
+                    if (AttachItemSelected != null)
+                        await OpenModal("Attachments");
+                    break;
+
+                default:
+                    await _js.ToastrWarning("Unknown confirmation action.");
+                    break;
+            }
+        }
+        catch (Exception ex)
+        {
+            await logs.LogDeveloperError(ex, $"HandleModalConfirmation failed for action: {confirmation}");
+            await _js.ToastrError("An error occurred while processing your action. Please try again.");
+        }
+    }
+
+    private async Task confirmDeleteRow_Click(bool isConfirmed)
+    {
+        try
+        {
+            await _js.InvokeVoidAsync("HideConfirmationModal");
+
+            if (!isConfirmed || rowToDelete == null)
+            {
+                await _js.ToastrInfo("Action was not confirmed.");
+                return;
+            }
+
+            var deletedItemCode = rowToDelete.ItemCode;
+
+            if (rowToDelete.IssueSubId > 0)
+            {
+                await prodIssueAssyService.DeleteAndResequenceAsync(rowToDelete, ProductionIssueAssyVMs);
+
+                ProductionIssueAssyVMs.ProductionIssueAssySubVMs = await prodIssueAssyService.GetProductionIssueSubByIssueIdAsync(ProductionIssueAssyVMs.IssueId);
+            }
+            else
+            {
+                ProductionIssueAssyVMs.ProductionIssueAssySubVMs.Remove(rowToDelete);
+
+                if (!ProductionIssueAssyVMs.ProductionIssueAssySubVMs.Any())
+                {
+                    ProductionIssueAssyVMs.ProductionIssueAssySubVMs.Add(new ProductionIssueAssySubVM
+                    {
+                        IssueId = ProductionIssueAssyVMs.IssueId,
+                        IsEditable = true,
+                        SlNo = 1
+                    });
+                }
+                else
+                {
+                    // Resequence remaining rows
+                    for (int i = 0; i < ProductionIssueAssyVMs.ProductionIssueAssySubVMs.Count; i++)
+                        ProductionIssueAssyVMs.ProductionIssueAssySubVMs[i].SlNo = i + 1;
+                }
+            }
+
+            await _js.ToastrSuccess($"{deletedItemCode} deleted successfully.");
+        }
+        catch (Exception ex)
+        {
+            await logs.LogDeveloperError(ex, $"Error confirming deletion for IssueId: {ProductionIssueAssyVMs.IssueId}");
+            await _js.ToastrError("An error occurred during deletion. Please try again.");
+        }
+        finally
+        {
+            rowToDelete = null;
+            StateHasChanged();
+        }
+    }
+
+    private async Task OpenAttachmentButton(int ItemId, int count)
+    {
+        try
+        {
+            if (ItemId == 0)
+            {
+                await _js.ToastrWarning("Please select an ItemCode/Part No.!");
+                return;
+            }
+
+            if (count == 0)
+            {
+                await _js.ToastrWarning("There are no attachments for this ItemCode/Part No.!");
+                return;
+            }
+
+            ModalTitle = "Are you sure you want to open these attachments?";
+            btnColor = "btn-success";
+            btnText = "Yes! Open";
+            confirmation = "OpenFiles";
+
+            await _js.InvokeVoidAsync("ShowConfirmationModal");
+        }
+        catch (Exception ex)
+        {
+            await logs.LogDeveloperError(ex, $"OpenAttachmentButton failed for ItemId: {ItemId}");
+            await _js.ToastrError("Error while opening attachments.");
+        }
+        finally
+        {
+            isProcessing = false;
+        }
+    }
+
+
+    #endregion
+
+    #region Production Issue Assembly Operations
+
+    private async Task UpsertProdIssueAssy()
+    {
+        try
+        {
+            isProcessing = true;
+
+            ProductionIssueAssyVMs.ProductionIssueAssySubVMs.RemoveAll(x =>
+                !x.ItemId.HasValue ||                
+                !x.IssueQty.HasValue || x.IssueQty == 0
+            );
+
+            if (!ProductionIssueAssyVMs.ProductionIssueAssySubVMs.Any())
+            {
+                await _js.ToastrError("Cannot save a Job Order without valid items.");
+                return;
+            }
+
+            foreach (var line in ProductionIssueAssyVMs.ProductionIssueAssySubVMs)
+            {
+                bool isValid = await ValidateProdIssueSubAsync(line);
+                if (!isValid) return;
+            }
+
+            // Save
+            var isNewProdIsssue = ProductionIssueAssyVMs.IssueId == 0;
+
+            try
+            {
+                await prodIssueAssyService.UpsertProductionIssueAsync(ProductionIssueAssyVMs);
+            }
+            catch (Exception ex)
+            {
+                await _js.ToastrError(ex.Message);
+                return;
+            }
+
+            if (isNewProdIsssue)
+                await _js.ToastrSuccess("Production Issue Assembly saved successfully.");
+            else
+                await _js.ToastrSuccess("Production Issue Assembly updated successfully.");
+
+            _navigationManager.NavigateTo("/productionIssueList");
+        }
+        catch (Exception ex)
+        {
+            await logs.LogDeveloperError(ex, "UpsertProdIssueAssy failed.");
+            await _js.ToastrError("Error saving Production Issue Assembly.");
+        }
+        finally
+        {
+            isProcessing = false;
+        }
+    }
+
+    private async Task<bool> ValidateProdIssueSubAsync(ProductionIssueAssySubVM line)
+    {
+        try
+        {
+            if (!line.ItemId.HasValue)
+            {
+                await _js.ToastrError("One or more items are missing Item selection.");
+                return false;
+            }
+
+            if (!line.IssueQty.HasValue || line.IssueQty <= 0)
+            {
+                await _js.ToastrError($"Item {line.ItemId}: Issue Quantity must be greater than 0.");
+                return false;
+            }
+
+            if (line.IssueSubId == 0 && line.RefJobOrderSubId > 0)
+            {
+                var jobBalQty = await prodIssueAssyService.GetJobOrderItemBalQtyFromJobSubId(line.RefJobOrderSubId);
+                if (line.IssueQty > jobBalQty)
+                {
+                    line.IssueQty = jobBalQty;
+                    line.BalQty = jobBalQty;
+                    await _js.ToastrWarning($"Qty cannot exceed Job Order Balance Qty ({jobBalQty}).");
+                }
+            }
+            else if (line.IssueSubId > 0)
+            {
+                var original = await prodIssueAssyService.GetProductionIssueSubItemDetailByIssueSubIdAsync(line.IssueSubId);
+                if (original != null)
+                {
+                    decimal origBalQty = original.BalQty ?? 0m;
+                    decimal origQty = original.IssueQty ?? 0m;
+                    var alreadyTransacted = origQty - origBalQty;
+
+                    if (line.IssueQty < alreadyTransacted)
+                    {
+                        line.IssueQty = alreadyTransacted;
+                        line.BalQty = 0m;
+                        await _js.ToastrWarning($"Qty cannot be less than {alreadyTransacted} (already transacted).");
+                    }
+                    else
+                    {
+                        var difference = line.IssueQty.GetValueOrDefault() - origQty;
+                        line.BalQty = Math.Max(0m, origBalQty + difference);
+                    }
+                }
+            }
+
+            return true;
+        }
+        catch (Exception ex)
+        {
+            await logs.LogDeveloperError(ex, "ValidateProdIssueSubAsync failed.");
+            await _js.ToastrError("Error Validate Production Issue line.");
+            return false;
+        }
+    }
+
+    #endregion
+
+    #region Job Order selection Bind Data
+
+    private async Task OnJobOrderChanged(ChangeEventArgs e)
+    {
+        try
+        {
+            var selectedJobId = Convert.ToInt32(e.Value);
+            if (selectedJobId == 0)
+            {
+                ProductionIssueAssyVMs = new ProductionIssueAssyVM();
+                return;
+            }
+
+            if (ProductionIssueAssyVMs.StoreIssId.GetValueOrDefault() == 0)
+            {
+                await _js.ToastrWarning("Please select an 'Issue From Store' before choosing a Job Order.");
+                return;
+            }
+
+            var jobDetails = await prodIssueAssyService.GetJobOrderDetailsByIdAsync(
+                selectedJobId,
+                ProductionIssueAssyVMs.StoreIssId.GetValueOrDefault()
+            );
+
+            if (jobDetails == null)
+            {
+                await _js.ToastrError("No job order details found for the selected Job.");
+                return;
+            }
+
+            if (SelectedOption == "Stock")
+            {
+                jobDetails.ProductionIssueAssySubVMs = jobDetails.ProductionIssueAssySubVMs
+                    .Where(x => x.StockQty > 0)
+                    .ToList();
+            }
+            ProductionIssueAssyVMs.JobId = jobDetails.JobId;
+            ProductionIssueAssyVMs.JobNo = jobDetails.JobNo;
+            ProductionIssueAssyVMs.RefPONo = jobDetails.RefPONo;
+            ProductionIssueAssyVMs.RefPODate = jobDetails.RefPODate;
+
+            ProductionIssueAssyVMs.AssyId = jobDetails.AssyId;
+            ProductionIssueAssyVMs.AssyItemCode = jobDetails.AssyItemCode;
+            ProductionIssueAssyVMs.CustId = jobDetails.CustId;
+            ProductionIssueAssyVMs.CustName = jobDetails.CustName;
+            ProductionIssueAssyVMs.JobQty = jobDetails.JobQty;
+            ProductionIssueAssyVMs.IssueDate = DateTime.Now;
+
+            ProductionIssueAssyVMs.ProductionIssueAssySubVMs =
+                jobDetails.ProductionIssueAssySubVMs ?? new List<ProductionIssueAssySubVM>();
+
+            await _js.ToastrSuccess("Job Order details loaded successfully.");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error loading job order details: {ex.Message}");
+            await _js.ToastrError("An error occurred while loading job order details.");
+        }
+    }
+
+
+    #endregion
+
+}

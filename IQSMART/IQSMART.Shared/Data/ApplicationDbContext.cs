@@ -21,6 +21,7 @@ using IQSMART.Shared.Data.OutSourcing;
 using IQSMART.Shared.Data.OutSourcing.PurchaseEnquiry;
 using IQSMART.Shared.Data.Planning;
 using IQSMART.Shared.Data.Planning.AssyJobOrder;
+using IQSMART.Shared.Data.Production.ProductionIssueWOAssy;
 using IQSMART.Shared.Data.SalesAndLabour.Fesibility;
 using IQSMART.Shared.Data.SalesAndLabour.Leads;
 using IQSMART.Shared.Data.SalesAndLabour.PerformaInvoice;
@@ -164,6 +165,9 @@ namespace IQSMART.Shared.Data
         public DbSet<JobOrder> JobOrder { get; set; }
         public DbSet<JobOrderSub> JobOrderSub { get; set; }
 
+        public DbSet<ProductionIssueAssy> ProductionIssueAssy { get; set; }
+        public DbSet<ProductionIssueAssySub> ProductionIssueAssySub { get; set; }
+
 
         protected override void OnModelCreating(ModelBuilder builder)
         {
@@ -197,11 +201,22 @@ namespace IQSMART.Shared.Data
                 .OnDelete(DeleteBehavior.NoAction); // Prevent cascade delete
 
 
+            builder.Entity<ProductionIssueAssySub>()
+                .HasOne(s => s.ProductionIssueAssyParent)
+                .WithMany(h => h.ProductionIssueAssySubs)
+                .HasForeignKey(s => s.IssueId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            builder.Entity<ProductionIssueAssySub>()
+                .HasOne(p => p.JobOrderSub)
+                .WithMany()
+                .HasForeignKey(p => p.RefJobOrderSubId)
+                .OnDelete(DeleteBehavior.Restrict);
 
             //Unique MfgQuoteNo
             builder.Entity<MfgQuote>()
-                .HasIndex(q => new { q.QuoteNo, q.Suffix })
-                .IsUnique();
+                    .HasIndex(q => new { q.QuoteNo, q.Suffix })
+                    .IsUnique();
 
 
             builder.Entity<ApprovalHistory>()
@@ -328,7 +343,8 @@ namespace IQSMART.Shared.Data
                 new Screens { Id =50, ScreenCode = 50, ScreenName = "Material-Req Analysis", IsPrintRequired=false},
                 new Screens { Id = 51, ScreenCode = 51, ScreenName = "PrintManagement", IsPrintRequired = false },
                 new Screens { Id = 52, ScreenCode = 52, ScreenName = "EnquiryFeasibility", IsPrintRequired = false },
-                new Screens { Id = 53, ScreenCode = 53, ScreenName = "JobOrder", IsPrintRequired = false }
+                new Screens { Id = 53, ScreenCode = 53, ScreenName = "JobOrder", IsPrintRequired = false },
+                new Screens { Id = 54, ScreenCode = 54, ScreenName = "ProductionIssueWOAssy", IsPrintRequired = false }
 
 
             );
@@ -391,7 +407,8 @@ namespace IQSMART.Shared.Data
 
                 new UserRight { Id = 51, UserId = 1, ScreenCode = 51, CanView = true, CanCreate = true, CanEdit = true, CanDelete = true },
                 new UserRight { Id = 52, UserId = 1, ScreenCode = 52, CanView = true, CanCreate = true, CanEdit = true, CanDelete = true },
-                new UserRight { Id = 53, UserId = 1, ScreenCode = 53, CanView = true, CanCreate = true, CanEdit = true, CanDelete = true }
+                new UserRight { Id = 53, UserId = 1, ScreenCode = 53, CanView = true, CanCreate = true, CanEdit = true, CanDelete = true },
+                new UserRight { Id = 54, UserId = 1, ScreenCode = 54, CanView = true, CanCreate = true, CanEdit = true, CanDelete = true }
 
             );
 

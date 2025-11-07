@@ -8,7 +8,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 namespace IQSMART.Shared.Migrations
 {
     /// <inheritdoc />
-    public partial class InitialCreate : Migration
+    public partial class AddProductionIssueAndSubToDb : Migration
     {
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
@@ -2707,7 +2707,6 @@ namespace IQSMART.Shared.Migrations
                     UtilQty = table.Column<decimal>(type: "decimal(18,3)", precision: 18, scale: 3, nullable: false),
                     ReqQty = table.Column<decimal>(type: "decimal(18,3)", precision: 18, scale: 3, nullable: false),
                     BalQty = table.Column<decimal>(type: "decimal(18,3)", precision: 18, scale: 3, nullable: false),
-                    StockQty = table.Column<decimal>(type: "decimal(18,3)", precision: 18, scale: 3, nullable: false),
                     ItemCancel = table.Column<bool>(type: "bit", nullable: false),
                     ItemCancelReason = table.Column<string>(type: "nvarchar(max)", nullable: true),
                     CostId = table.Column<int>(type: "int", nullable: true),
@@ -2734,6 +2733,104 @@ namespace IQSMART.Shared.Migrations
                         principalTable: "JobOrder",
                         principalColumn: "JobId",
                         onDelete: ReferentialAction.Cascade);
+                });
+
+            migrationBuilder.CreateTable(
+                name: "ProductionIssueAssy",
+                columns: table => new
+                {
+                    IssueId = table.Column<int>(type: "int", nullable: false)
+                        .Annotation("SqlServer:Identity", "1, 1"),
+                    IssueNo = table.Column<string>(type: "nvarchar(50)", maxLength: 50, nullable: false),
+                    Suffix = table.Column<string>(type: "nvarchar(10)", maxLength: 10, nullable: false),
+                    IssueDate = table.Column<DateTime>(type: "datetime2", nullable: false),
+                    IssueDateNow = table.Column<DateTime>(type: "datetime2", nullable: false),
+                    CustId = table.Column<int>(type: "int", nullable: true),
+                    IssueToWhom = table.Column<string>(type: "nvarchar(max)", nullable: true),
+                    StoreIssId = table.Column<int>(type: "int", nullable: false),
+                    NoOfItems = table.Column<int>(type: "int", nullable: false),
+                    MainRemark = table.Column<string>(type: "nvarchar(300)", maxLength: 300, nullable: true),
+                    IssueTally = table.Column<bool>(type: "bit", nullable: false),
+                    AssyId = table.Column<int>(type: "int", nullable: false),
+                    JobId = table.Column<int>(type: "int", nullable: false),
+                    IssueQty = table.Column<decimal>(type: "decimal(18,3)", precision: 18, scale: 3, nullable: false),
+                    CreatedBy = table.Column<string>(type: "nvarchar(100)", maxLength: 100, nullable: false),
+                    CreatedDate = table.Column<DateTime>(type: "datetime2", nullable: false),
+                    ModifiedBy = table.Column<string>(type: "nvarchar(100)", maxLength: 100, nullable: true),
+                    ModifiedDate = table.Column<DateTime>(type: "datetime2", nullable: true)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_ProductionIssueAssy", x => x.IssueId);
+                    table.ForeignKey(
+                        name: "FK_ProductionIssueAssy_Customer_CustId",
+                        column: x => x.CustId,
+                        principalTable: "Customer",
+                        principalColumn: "CustId",
+                        onDelete: ReferentialAction.Restrict);
+                    table.ForeignKey(
+                        name: "FK_ProductionIssueAssy_Item_AssyId",
+                        column: x => x.AssyId,
+                        principalTable: "Item",
+                        principalColumn: "ItemId",
+                        onDelete: ReferentialAction.Cascade);
+                    table.ForeignKey(
+                        name: "FK_ProductionIssueAssy_JobOrder_JobId",
+                        column: x => x.JobId,
+                        principalTable: "JobOrder",
+                        principalColumn: "JobId",
+                        onDelete: ReferentialAction.Cascade);
+                    table.ForeignKey(
+                        name: "FK_ProductionIssueAssy_Stores_StoreIssId",
+                        column: x => x.StoreIssId,
+                        principalTable: "Stores",
+                        principalColumn: "StoreId",
+                        onDelete: ReferentialAction.Cascade);
+                });
+
+            migrationBuilder.CreateTable(
+                name: "ProductionIssueAssySub",
+                columns: table => new
+                {
+                    IssueSubId = table.Column<int>(type: "int", nullable: false)
+                        .Annotation("SqlServer:Identity", "1, 1"),
+                    IssueId = table.Column<int>(type: "int", nullable: false),
+                    SlNo = table.Column<int>(type: "int", nullable: false),
+                    ItemId = table.Column<int>(type: "int", nullable: false),
+                    IssueQty = table.Column<decimal>(type: "decimal(18,3)", precision: 18, scale: 3, nullable: false),
+                    BalQty = table.Column<decimal>(type: "decimal(18,3)", precision: 18, scale: 3, nullable: false),
+                    Remark = table.Column<string>(type: "nvarchar(300)", maxLength: 300, nullable: true),
+                    BatchNo = table.Column<string>(type: "nvarchar(100)", maxLength: 100, nullable: true),
+                    RefJobOrderSubId = table.Column<int>(type: "int", nullable: false),
+                    CostId = table.Column<int>(type: "int", nullable: true)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_ProductionIssueAssySub", x => x.IssueSubId);
+                    table.ForeignKey(
+                        name: "FK_ProductionIssueAssySub_CostCenter_CostId",
+                        column: x => x.CostId,
+                        principalTable: "CostCenter",
+                        principalColumn: "Id",
+                        onDelete: ReferentialAction.Restrict);
+                    table.ForeignKey(
+                        name: "FK_ProductionIssueAssySub_Item_ItemId",
+                        column: x => x.ItemId,
+                        principalTable: "Item",
+                        principalColumn: "ItemId",
+                        onDelete: ReferentialAction.Cascade);
+                    table.ForeignKey(
+                        name: "FK_ProductionIssueAssySub_JobOrderSub_RefJobOrderSubId",
+                        column: x => x.RefJobOrderSubId,
+                        principalTable: "JobOrderSub",
+                        principalColumn: "JobSubId",
+                        onDelete: ReferentialAction.Restrict);
+                    table.ForeignKey(
+                        name: "FK_ProductionIssueAssySub_ProductionIssueAssy_IssueId",
+                        column: x => x.IssueId,
+                        principalTable: "ProductionIssueAssy",
+                        principalColumn: "IssueId",
+                        onDelete: ReferentialAction.Restrict);
                 });
 
             migrationBuilder.CreateTable(
@@ -3172,7 +3269,8 @@ namespace IQSMART.Shared.Migrations
                     { 50, false, 50, "Material-Req Analysis" },
                     { 51, false, 51, "PrintManagement" },
                     { 52, false, 52, "EnquiryFeasibility" },
-                    { 53, false, 53, "JobOrder" }
+                    { 53, false, 53, "JobOrder" },
+                    { 54, false, 54, "ProductionIssueWOAssy" }
                 });
 
             migrationBuilder.InsertData(
@@ -3389,7 +3487,8 @@ namespace IQSMART.Shared.Migrations
                     { 50, true, true, true, true, null, null, false, null, 50, null, null, 1 },
                     { 51, true, true, true, true, null, null, false, null, 51, null, null, 1 },
                     { 52, true, true, true, true, null, null, false, null, 52, null, null, 1 },
-                    { 53, true, true, true, true, null, null, false, null, 53, null, null, 1 }
+                    { 53, true, true, true, true, null, null, false, null, 53, null, null, 1 },
+                    { 54, true, true, true, true, null, null, false, null, 54, null, null, 1 }
                 });
 
             migrationBuilder.CreateIndex(
@@ -3955,6 +4054,46 @@ namespace IQSMART.Shared.Migrations
                 column: "VendorCode");
 
             migrationBuilder.CreateIndex(
+                name: "IX_ProductionIssueAssy_AssyId",
+                table: "ProductionIssueAssy",
+                column: "AssyId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_ProductionIssueAssy_CustId",
+                table: "ProductionIssueAssy",
+                column: "CustId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_ProductionIssueAssy_JobId",
+                table: "ProductionIssueAssy",
+                column: "JobId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_ProductionIssueAssy_StoreIssId",
+                table: "ProductionIssueAssy",
+                column: "StoreIssId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_ProductionIssueAssySub_CostId",
+                table: "ProductionIssueAssySub",
+                column: "CostId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_ProductionIssueAssySub_IssueId",
+                table: "ProductionIssueAssySub",
+                column: "IssueId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_ProductionIssueAssySub_ItemId",
+                table: "ProductionIssueAssySub",
+                column: "ItemId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_ProductionIssueAssySub_RefJobOrderSubId",
+                table: "ProductionIssueAssySub",
+                column: "RefJobOrderSubId");
+
+            migrationBuilder.CreateIndex(
                 name: "IX_SCNGen_AssyId",
                 table: "SCNGen",
                 column: "AssyId");
@@ -4188,9 +4327,6 @@ namespace IQSMART.Shared.Migrations
                 name: "ItemSub");
 
             migrationBuilder.DropTable(
-                name: "JobOrderSub");
-
-            migrationBuilder.DropTable(
                 name: "MaterialIssNoteSub");
 
             migrationBuilder.DropTable(
@@ -4207,6 +4343,9 @@ namespace IQSMART.Shared.Migrations
 
             migrationBuilder.DropTable(
                 name: "ProcessFlowChart");
+
+            migrationBuilder.DropTable(
+                name: "ProductionIssueAssySub");
 
             migrationBuilder.DropTable(
                 name: "SCNGenSub");
@@ -4263,9 +4402,6 @@ namespace IQSMART.Shared.Migrations
                 name: "Grouping");
 
             migrationBuilder.DropTable(
-                name: "JobOrder");
-
-            migrationBuilder.DropTable(
                 name: "MaterialIssNote");
 
             migrationBuilder.DropTable(
@@ -4284,6 +4420,12 @@ namespace IQSMART.Shared.Migrations
                 name: "Machine");
 
             migrationBuilder.DropTable(
+                name: "JobOrderSub");
+
+            migrationBuilder.DropTable(
+                name: "ProductionIssueAssy");
+
+            migrationBuilder.DropTable(
                 name: "AssmblyDef");
 
             migrationBuilder.DropTable(
@@ -4299,13 +4441,13 @@ namespace IQSMART.Shared.Migrations
                 name: "Users");
 
             migrationBuilder.DropTable(
-                name: "MfgPoSub");
-
-            migrationBuilder.DropTable(
                 name: "Vendor");
 
             migrationBuilder.DropTable(
                 name: "Bank");
+
+            migrationBuilder.DropTable(
+                name: "JobOrder");
 
             migrationBuilder.DropTable(
                 name: "Process");
@@ -4315,6 +4457,9 @@ namespace IQSMART.Shared.Migrations
 
             migrationBuilder.DropTable(
                 name: "Stores");
+
+            migrationBuilder.DropTable(
+                name: "MfgPoSub");
 
             migrationBuilder.DropTable(
                 name: "MfgPo");

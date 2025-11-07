@@ -9,17 +9,19 @@
 
     <AuthorizeView Roles="Administrator,ERPAdmin,User">
         <Authorized>
+
+            <!-- Master -->
             <MudNavGroup Title="Master" Icon="@Icons.Material.Filled.MenuBook">
 
                 <!-- Admin -->
-                <MudNavGroup Title="Admin">
+                <MudNavGroup Title="Admin" Icon="@Icons.Material.Filled.AdminPanelSettings">
                     <MudNavLink Href="user">Users</MudNavLink>
                     <MudNavLink Href="userRights">User Rights</MudNavLink>
                     <MudNavLink Href="userLevelAuthorization">User Authority</MudNavLink>
                 </MudNavGroup>
 
                 <!-- Inventory -->
-                <MudNavGroup Title="Inventory">
+                <MudNavGroup Title="Inventory" Icon="@Icons.Material.Filled.Inventory">
                     <MudNavLink Href="category">Category</MudNavLink>
                     <MudNavLink Href="uom">Unit Of Measurement</MudNavLink>
                     <MudNavLink Href="stores">Stores</MudNavLink>
@@ -35,7 +37,7 @@
                 </MudNavGroup>
 
                 <!-- General -->
-                <MudNavGroup Title="General">
+                <MudNavGroup Title="General" Icon="@Icons.Material.Filled.SettingsApplications">
                     <MudNavLink Href="state">States</MudNavLink>
                     <MudNavLink Href="customer">Customer</MudNavLink>
                     <MudNavLink Href="machineList">Machine</MudNavLink>
@@ -44,7 +46,7 @@
                 </MudNavGroup>
 
                 <!-- Account -->
-                <MudNavGroup Title="Account">
+                <MudNavGroup Title="Account" Icon="@Icons.Material.Filled.AccountBalance">
                     <MudNavLink Href="expense">Expense</MudNavLink>
                     <MudNavLink Href="income">Income</MudNavLink>
                     <MudNavLink Href="currency">Currency</MudNavLink>
@@ -55,7 +57,7 @@
                 </MudNavGroup>
 
                 <!-- Human Resource -->
-                <MudNavGroup Title="Human Resource">
+                <MudNavGroup Title="Human Resource" Icon="@Icons.Material.Filled.People">
                     <MudNavLink Href="hrMaster/holidayList">Holiday List</MudNavLink>
                     <MudNavLink Href="Staff">Employee Entry</MudNavLink>
                     <MudNavLink Href="leaveType">Leave Type</MudNavLink>
@@ -65,49 +67,55 @@
                 </MudNavGroup>
 
                 <!-- Company Details -->
-                <MudNavLink Href="myCompany">My Company Details</MudNavLink>
+                <MudNavLink Href="myCompany">
+                    <MudIcon Icon="@Icons.Material.Filled.Business" /> My Company Details
+                </MudNavLink>
 
                 <!-- Terms And Conditions -->
-                <MudNavLink Href="terms-and-conditions">Terms and Conditions</MudNavLink>
+                <MudNavLink Href="terms-and-conditions">
+                    <MudIcon Icon="@Icons.Material.Filled.Description" /> Terms and Conditions
+                </MudNavLink>
 
                 <!-- Settings -->
-                <MudNavGroup Title="Settings">
+                <MudNavGroup Title="Settings" Icon="@Icons.Material.Filled.ManageAccounts">
                     <MudNavLink Href="screenManagement">Screen Management</MudNavLink>
                     <MudNavLink Href="generalSettings">General Settings</MudNavLink>
                 </MudNavGroup>
             </MudNavGroup>
 
-            <!-- Sales And Labour -->
+            <!-- Sales -->
             <MudNavGroup Title="Sales" Icon="@Icons.Material.Filled.RequestQuote">
                 <MudNavLink Href="Leads">Leads</MudNavLink>
                 <MudNavLink Href="enquirySales">Enquiry Sales</MudNavLink>
-
                 <MudNavLink Href="enquiryFeasibility">Enquiry Feasibility</MudNavLink>
-
                 <MudNavLink Href="mfgQuoteList">Quotation-Outgoing</MudNavLink>
                 <MudNavLink Href="mfgPOList">SalesOrder-Incoming</MudNavLink>
                 <MudNavLink Href="PerformaInvList">Performa-Invoice</MudNavLink>
                 <MudNavLink Href="mfgDcList">DC-Outgoing</MudNavLink>
-
             </MudNavGroup>
 
-            <!-- Purchase and Sub-Contract -->
-            <MudNavGroup Title="OutSourcing" Icon="@Icons.Material.Filled.Assignment">
+            <!-- OutSourcing -->
+            <MudNavGroup Title="OutSourcing" Icon="@Icons.Material.Filled.LocalShipping">
                 <MudNavLink Href="materialRequisitionList">Material Requisition</MudNavLink>
                 <MudNavLink Href="EnquiryPurchase">Enquiry-OutWards</MudNavLink>
             </MudNavGroup>
 
             <!-- Inventory-Stock -->
-            <MudNavGroup Title="Inventory" Icon="@Icons.Material.Filled.Assignment">
-                <MudNavLink Href="scnGenList">Store Transfer Note(Addition)</MudNavLink>
-                <MudNavLink Href="minIssList">Material Issue Note(Reduction)</MudNavLink>
+            <MudNavGroup Title="Inventory" Icon="@Icons.Material.Filled.Warehouse">
+                <MudNavLink Href="scnGenList">Store Transfer Note (Addition)</MudNavLink>
+                <MudNavLink Href="minIssList">Material Issue Note (Reduction)</MudNavLink>
             </MudNavGroup>
 
             <!-- Planning -->
-            <MudNavGroup Title="Planning" Icon="@Icons.Material.Filled.Assignment">
+            <MudNavGroup Title="Planning" Icon="@Icons.Material.Filled.EventNote">
                 <MudNavLink Href="approval">Authorization</MudNavLink>
                 <MudNavLink Href="materialReqAnalysis">Material Requirement Analysis</MudNavLink>
                 <MudNavLink Href="jobOrderList">Job Order</MudNavLink>
+            </MudNavGroup>
+
+            <!-- Production -->
+            <MudNavGroup Title="Production" Icon="@Icons.Material.Filled.BuildCircle">
+                <MudNavLink Href="productionIssueList">Production Assembly Issue</MudNavLink>
             </MudNavGroup>
 
             <!-- Utilities -->
@@ -118,9 +126,12 @@
         </Authorized>
 
         <NotAuthorized>
-            <MudNavLink Href="login">Login</MudNavLink>
+            <MudNavLink Href="login">
+                <MudIcon Icon="@Icons.Material.Filled.Login" /> Login
+            </MudNavLink>
         </NotAuthorized>
 
     </AuthorizeView>
 
 </MudNavMenu>
+

@@ -1,4 +1,5 @@
 ﻿using IQSMART.Shared.Data.Planning;
+using IQSMART.Shared.Repository.IProductionRepository.IProductionIssueWOAssyRepo;
 using IQSMART.Shared.Repository.IRepository.IInventoryStockRepository;
 using IQSMART.Shared.Repository.IRepository.IInventoryStockRepository.IMaterialIssueNoteRepository;
 using IQSMART.Shared.Repository.IRepository.IInventoryStockRepository.IStockAdditionRepository;
@@ -155,12 +156,12 @@ namespace IQSMART.Shared.Repository.IRepository
         //Planning
         IApprovalHistoryRepository ApprovalHistories { get; }
         IJobOrderRepository JobOrders { get; }
-        IJobOrderSubRepository JobOrderSubs
-        {
-            get;
+        IJobOrderSubRepository JobOrderSubs{ get; }
+
+        IProductionIssueAssyRepository ProductionIssueAssys { get; }
+        IProductionIssueAssySubRepository ProductionIssueAssySubs { get; }
 
 
-        }
     }
 
 }

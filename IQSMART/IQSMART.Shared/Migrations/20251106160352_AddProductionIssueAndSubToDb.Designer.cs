@@ -12,8 +12,8 @@ using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 namespace IQSMART.Shared.Migrations
 {
     [DbContext(typeof(ApplicationDbContext))]
-    [Migration("20251104080039_InitialCreate")]
-    partial class InitialCreate
+    [Migration("20251106160352_AddProductionIssueAndSubToDb")]
+    partial class AddProductionIssueAndSubToDb
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -1991,6 +1991,17 @@ namespace IQSMART.Shared.Migrations
                             CanView = true,
                             IsHide = false,
                             ScreenCode = 53,
+                            UserId = 1
+                        },
+                        new
+                        {
+                            Id = 54,
+                            CanCreate = true,
+                            CanDelete = true,
+                            CanEdit = true,
+                            CanView = true,
+                            IsHide = false,
+                            ScreenCode = 54,
                             UserId = 1
                         });
                 });
@@ -5661,6 +5672,13 @@ namespace IQSMART.Shared.Migrations
                             IsPrintRequired = false,
                             ScreenCode = 53,
                             ScreenName = "JobOrder"
+                        },
+                        new
+                        {
+                            Id = 54,
+                            IsPrintRequired = false,
+                            ScreenCode = 54,
+                            ScreenName = "ProductionIssueWOAssy"
                         });
                 });
 
@@ -6237,10 +6255,6 @@ namespace IQSMART.Shared.Migrations
                     b.Property<int>("SlNo")
                         .HasColumnType("int");
 
-                    b.Property<decimal>("StockQty")
-                        .HasPrecision(18, 3)
-                        .HasColumnType("decimal(18,3)");
-
                     b.Property<decimal>("UtilQty")
                         .HasPrecision(18, 3)
                         .HasColumnType("decimal(18,3)");
@@ -6254,6 +6268,139 @@ namespace IQSMART.Shared.Migrations
                     b.HasIndex("JobId");
 
                     b.ToTable("JobOrderSub");
+                });
+
+            modelBuilder.Entity("IQSMART.Shared.Data.Production.ProductionIssueWOAssy.ProductionIssueAssy", b =>
+                {
+                    b.Property<int>("IssueId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("IssueId"));
+
+                    b.Property<int>("AssyId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("CreatedBy")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<DateTime>("CreatedDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("CustId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("IssueDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("IssueDateNow")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("IssueNo")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<decimal>("IssueQty")
+                        .HasPrecision(18, 3)
+                        .HasColumnType("decimal(18,3)");
+
+                    b.Property<bool>("IssueTally")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("IssueToWhom")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int>("JobId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("MainRemark")
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<string>("ModifiedBy")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<DateTime?>("ModifiedDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("NoOfItems")
+                        .HasColumnType("int");
+
+                    b.Property<int>("StoreIssId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Suffix")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("nvarchar(10)");
+
+                    b.HasKey("IssueId");
+
+                    b.HasIndex("AssyId");
+
+                    b.HasIndex("CustId");
+
+                    b.HasIndex("JobId");
+
+                    b.HasIndex("StoreIssId");
+
+                    b.ToTable("ProductionIssueAssy");
+                });
+
+            modelBuilder.Entity("IQSMART.Shared.Data.Production.ProductionIssueWOAssy.ProductionIssueAssySub", b =>
+                {
+                    b.Property<int>("IssueSubId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("IssueSubId"));
+
+                    b.Property<decimal>("BalQty")
+                        .HasPrecision(18, 3)
+                        .HasColumnType("decimal(18,3)");
+
+                    b.Property<string>("BatchNo")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<int?>("CostId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("IssueId")
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("IssueQty")
+                        .HasPrecision(18, 3)
+                        .HasColumnType("decimal(18,3)");
+
+                    b.Property<int>("ItemId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("RefJobOrderSubId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Remark")
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<int>("SlNo")
+                        .HasColumnType("int");
+
+                    b.HasKey("IssueSubId");
+
+                    b.HasIndex("CostId");
+
+                    b.HasIndex("IssueId");
+
+                    b.HasIndex("ItemId");
+
+                    b.HasIndex("RefJobOrderSubId");
+
+                    b.ToTable("ProductionIssueAssySub");
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.SalesAndLabour.Fesibility.EnquiryFeasibility", b =>
@@ -8730,6 +8877,74 @@ namespace IQSMART.Shared.Migrations
                     b.Navigation("JobOrder");
                 });
 
+            modelBuilder.Entity("IQSMART.Shared.Data.Production.ProductionIssueWOAssy.ProductionIssueAssy", b =>
+                {
+                    b.HasOne("IQSMART.Shared.Data.Master.Inventory.Item", "AssyItem")
+                        .WithMany()
+                        .HasForeignKey("AssyId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("IQSMART.Shared.Data.Master.General.Customer", "Customer")
+                        .WithMany()
+                        .HasForeignKey("CustId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("IQSMART.Shared.Data.Planning.AssyJobOrder.JobOrder", "JobOrder")
+                        .WithMany()
+                        .HasForeignKey("JobId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("IQSMART.Shared.Data.Master.Inventory.Store", "StoreIssue")
+                        .WithMany()
+                        .HasForeignKey("StoreIssId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("AssyItem");
+
+                    b.Navigation("Customer");
+
+                    b.Navigation("JobOrder");
+
+                    b.Navigation("StoreIssue");
+                });
+
+            modelBuilder.Entity("IQSMART.Shared.Data.Production.ProductionIssueWOAssy.ProductionIssueAssySub", b =>
+                {
+                    b.HasOne("IQSMART.Shared.Data.Master.Accounts_Module.CostCenter", "CostCenter")
+                        .WithMany()
+                        .HasForeignKey("CostId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("IQSMART.Shared.Data.Production.ProductionIssueWOAssy.ProductionIssueAssy", "ProductionIssueAssyParent")
+                        .WithMany("ProductionIssueAssySubs")
+                        .HasForeignKey("IssueId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("IQSMART.Shared.Data.Master.Inventory.Item", "Item")
+                        .WithMany()
+                        .HasForeignKey("ItemId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("IQSMART.Shared.Data.Planning.AssyJobOrder.JobOrderSub", "JobOrderSub")
+                        .WithMany()
+                        .HasForeignKey("RefJobOrderSubId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("CostCenter");
+
+                    b.Navigation("Item");
+
+                    b.Navigation("JobOrderSub");
+
+                    b.Navigation("ProductionIssueAssyParent");
+                });
+
             modelBuilder.Entity("IQSMART.Shared.Data.SalesAndLabour.Fesibility.EnquiryFeasibility", b =>
                 {
                     b.HasOne("IQSMART.Shared.Data.Master.General.Customer", "Customer")
@@ -9146,6 +9361,11 @@ namespace IQSMART.Shared.Migrations
             modelBuilder.Entity("IQSMART.Shared.Data.Planning.AssyJobOrder.JobOrder", b =>
                 {
                     b.Navigation("JobOrderSubs");
+                });
+
+            modelBuilder.Entity("IQSMART.Shared.Data.Production.ProductionIssueWOAssy.ProductionIssueAssy", b =>
+                {
+                    b.Navigation("ProductionIssueAssySubs");
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.SalesAndLabour.Fesibility.EnquiryFeasibility", b =>

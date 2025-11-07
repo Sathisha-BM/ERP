@@ -13,6 +13,7 @@ using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IMasterServi
 using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSourcingService.IMaterialRequisitionService;
 using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSourcingService.IPurchOrSubConEnquiryService;
 using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IPlanningService;
+using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IProductionService;
 using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.ISalesService;
 using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.ISalesService.IEnquiryFesibility;
 using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.ISettingsService;
@@ -26,6 +27,7 @@ using IQSMART.Shared.BusinessLayer.BusinessService.MasterService.InventoryServic
 using IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.MaterialRequisitionService;
 using IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.PurchOrSubConEnquiryService;
 using IQSMART.Shared.BusinessLayer.BusinessService.PlanningService;
+using IQSMART.Shared.BusinessLayer.BusinessService.ProductionService;
 using IQSMART.Shared.BusinessLayer.BusinessService.SalesService;
 using IQSMART.Shared.BusinessLayer.BusinessService.SalesService.EnqiryFeasibility;
 using IQSMART.Shared.BusinessLayer.BusinessService.SettingsService;
@@ -35,6 +37,7 @@ using IQSMART.Shared.Mappings;
 using IQSMART.Shared.Repository;
 using IQSMART.Shared.Repository.InventoryStockRepository;
 using IQSMART.Shared.Repository.InventoryStockRepository.StockAdditionRepository;
+using IQSMART.Shared.Repository.IProductionRepository.IProductionIssueWOAssyRepo;
 using IQSMART.Shared.Repository.IRepository;
 using IQSMART.Shared.Repository.IRepository.IInventoryStockRepository;
 using IQSMART.Shared.Repository.IRepository.IInventoryStockRepository.IStockAdditionRepository;
@@ -73,6 +76,7 @@ using IQSMART.Shared.Repository.MasterRepository.ItemsRepository;
 using IQSMART.Shared.Repository.MasterRepository.MasterSettings;
 using IQSMART.Shared.Repository.MasterRepository.TermsAndCondition;
 using IQSMART.Shared.Repository.PlanningRepository;
+using IQSMART.Shared.Repository.ProductionRepository.ProductionIssueWOAssyRepo;
 using IQSMART.Shared.Repository.SalesAndLabourRepository.MfgLeads;
 using IQSMART.Shared.Repository.SalesAndLabourRepository.MfgQuotation;
 using IQSMART.Shared.Repository.SalesAndLabourRepository.PerformaInvoiceRepository;
@@ -262,10 +266,15 @@ namespace IQSMART
             // Approval
             builder.Services.AddScoped<IApprovalHistoryRepository, ApprovalHistoryRepository>();
 
+            //Planning
+            builder.Services.AddScoped<IProductionIssueAssyRepository, ProductionIssueAssyRepository>();
+            builder.Services.AddScoped<IProductionIssueAssySubRepository, ProductionIssueAssySubRepository>();
+
             // Terms & Correspondence
             builder.Services.AddScoped<ITermsAndConditionsRepository, TermsAndConditionsRepository>();
             builder.Services.AddScoped<ICorrespondanceRepository, CorrespondanceRepository>();
             builder.Services.AddScoped<IStoreMapRepository, StoreMapRepository>();
+
 
 
             // =========================
@@ -315,6 +324,7 @@ namespace IQSMART
             builder.Services.AddScoped<IApprovalService, ApprovalService>();
             builder.Services.AddScoped<IMaterialReqAnalysisService, MaterialReqAnalysisService>();
             builder.Services.AddScoped<IJobOrderService, JobOrderService>();
+            builder.Services.AddScoped<IProductionIssueAssyService, ProductionIssueAssyService>();
 
 
             //Settings service

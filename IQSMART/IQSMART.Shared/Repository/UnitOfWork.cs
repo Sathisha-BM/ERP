@@ -7,6 +7,7 @@ using IQSMART.Shared.Data.Utilities;
 using IQSMART.Shared.Repository.InventoryStockRepository;
 using IQSMART.Shared.Repository.InventoryStockRepository.MaterialIssueNoteRepository;
 using IQSMART.Shared.Repository.InventoryStockRepository.StockAdditionRepository;
+using IQSMART.Shared.Repository.IProductionRepository.IProductionIssueWOAssyRepo;
 using IQSMART.Shared.Repository.IRepository;
 using IQSMART.Shared.Repository.IRepository.IInventoryStockRepository;
 using IQSMART.Shared.Repository.IRepository.IInventoryStockRepository.IMaterialIssueNoteRepository;
@@ -53,6 +54,7 @@ using IQSMART.Shared.Repository.OutSourcingRepository.MaterialRequsiationRepo;
 using IQSMART.Shared.Repository.OutSourcingRepository.PurchOrSubConEnquiryRepository;
 using IQSMART.Shared.Repository.PlanningRepository;
 using IQSMART.Shared.Repository.PlanningRepository.JobOrderRepo;
+using IQSMART.Shared.Repository.ProductionRepository.ProductionIssueWOAssyRepo;
 using IQSMART.Shared.Repository.SalesAndLabourRepository.MfgLeads;
 using IQSMART.Shared.Repository.SalesAndLabourRepository.MfgQuotation;
 using IQSMART.Shared.Repository.SalesAndLabourRepository.PerformaInvoiceRepository;
@@ -200,6 +202,9 @@ namespace IQSMART.Shared.Repository
         public IJobOrderRepository JobOrders { get; private set; }
         public IJobOrderSubRepository JobOrderSubs { get; private set; }
 
+        public IProductionIssueAssyRepository ProductionIssueAssys { get; private set; }
+        public IProductionIssueAssySubRepository ProductionIssueAssySubs { get; private set; }
+
 
         public UnitOfWork(ITenantDbContextFactory dbFactory, IPasswordHasher<User> passwordHasher, ILoggingService loggingService,
                             CurrentUserService currentUserService)
@@ -314,6 +319,9 @@ namespace IQSMART.Shared.Repository
             ApprovalHistories = new ApprovalHistoryRepository(_db, loggingService, currentUserService);
             JobOrders = new JobOrderRepository(_db, loggingService);
             JobOrderSubs = new JobOrderSubRepository(_db, loggingService);
+
+            ProductionIssueAssys = new ProductionIssueAssyRepository(_db, loggingService);
+            ProductionIssueAssySubs = new ProductionIssueAssySubRepository(_db, loggingService);
 
 
             //Correspondence
