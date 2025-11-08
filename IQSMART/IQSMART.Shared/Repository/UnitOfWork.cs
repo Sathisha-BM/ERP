@@ -202,8 +202,13 @@ namespace IQSMART.Shared.Repository
         public IJobOrderRepository JobOrders { get; private set; }
         public IJobOrderSubRepository JobOrderSubs { get; private set; }
 
+
+        //Production
         public IProductionIssueAssyRepository ProductionIssueAssys { get; private set; }
         public IProductionIssueAssySubRepository ProductionIssueAssySubs { get; private set; }
+
+        public IProductionIssueAssyTrackRepository ProductionIssueAssyTracks { get; private set; }
+
 
 
         public UnitOfWork(ITenantDbContextFactory dbFactory, IPasswordHasher<User> passwordHasher, ILoggingService loggingService,
@@ -320,8 +325,10 @@ namespace IQSMART.Shared.Repository
             JobOrders = new JobOrderRepository(_db, loggingService);
             JobOrderSubs = new JobOrderSubRepository(_db, loggingService);
 
+            //Production
             ProductionIssueAssys = new ProductionIssueAssyRepository(_db, loggingService);
             ProductionIssueAssySubs = new ProductionIssueAssySubRepository(_db, loggingService);
+            ProductionIssueAssyTracks = new ProductionIssueAssyTrakRepository(_db, loggingService);
 
 
             //Correspondence

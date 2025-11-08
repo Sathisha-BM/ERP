@@ -14,18 +14,17 @@ namespace IQSMART.Shared.ViewModels.ProductionViewModel.ProductionIssueWOAssyVM
     {
         public int IssueSubId { get; set; }
 
-        [Required]
+        [Required(ErrorMessage = "IssueId is required.")]
         public int IssueId { get; set; }
-        public string ItemCode { get; set; }
-        public string ItemName { get; set; }
-        public string MeasureUnit { get; set; }
 
+        public string? ItemCode { get; set; }
+        public string? ItemName { get; set; }
+        public string? MeasureUnit { get; set; }
 
-
-        [Required]
+        [Required(ErrorMessage = "Serial Number (SlNo) is required.")]
         public int SlNo { get; set; }
 
-        [Required]
+        [Required(ErrorMessage = "Item selection is required.")]
         public int? ItemId { get; set; }
 
         [Precision(18, 3)]
@@ -37,12 +36,10 @@ namespace IQSMART.Shared.ViewModels.ProductionViewModel.ProductionIssueWOAssyVM
         [Precision(18, 3)]
         public decimal? StockQty { get; set; }
 
-
-
-        [MaxLength(300)]
+        [MaxLength(300, ErrorMessage = "Remark cannot exceed 300 characters.")]
         public string? Remark { get; set; }
 
-        [MaxLength(100)]
+        [MaxLength(100, ErrorMessage = "Batch Number cannot exceed 100 characters.")]
         public string? BatchNo { get; set; }
 
         public int? CostId { get; set; }
@@ -50,8 +47,10 @@ namespace IQSMART.Shared.ViewModels.ProductionViewModel.ProductionIssueWOAssyVM
 
         public int RefJobOrderSubId { get; set; }
 
-
         public bool IsEditable { get; set; } = false;
 
+      
     }
+
+
 }

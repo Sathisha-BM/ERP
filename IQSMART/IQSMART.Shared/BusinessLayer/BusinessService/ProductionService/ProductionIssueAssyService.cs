@@ -128,16 +128,18 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
             try
             {
                 var entity = await _unitOfWork.ProductionIssueAssys.GetQueryable()
-                    .Include(q => q.Customer)
                     .Include(q => q.StoreIssue)
-                    .Include(q => q.AssyItem)
-                    .Include(q => q.JobOrder)
                     .Include(q => q.ProductionIssueAssySubs)
-                    .Include(q => q.ProductionIssueAssySubs).ThenInclude(s => s.Item)
-                    .Include(q => q.ProductionIssueAssySubs).ThenInclude(s => s.CostCenter)
+                    .ThenInclude(s => s.Item)
+                    .Include(q => q.ProductionIssueAssySubs)
+                    .ThenInclude(s => s.CostCenter)
                     .FirstOrDefaultAsync(q => q.IssueId == issueId);
 
-                return _mapper.Map<ProductionIssueAssyVM?>(entity);
+                if (entity == null)
+                    return null;
+
+                var vm = _mapper.Map<ProductionIssueAssyVM>(entity);
+                return vm;
             }
             catch (Exception ex)
             {
@@ -328,15 +330,33 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
                 {
                     entity = _mapper.Map<ProductionIssueAssy>(prodIssueAssyVM);
 
-
-                    // 🔹 Get last number with locking from repository
-                    var NextNumber = await _unitOfWork.ProductionIssueAssys.GetLastIssueNoAsync(entity.Suffix);
-                    entity.IssueNo = NextNumber;
-
+                    var nextNumber = await _unitOfWork.ProductionIssueAssys.GetLastIssueNoAsync(entity.Suffix);
+                    entity.IssueNo = nextNumber;
 
                     entity.CreatedBy = currentUser;
                     entity.CreatedDate = now;
-                    entity.ProductionIssueAssySubs = prodIssueAssyVM.ProductionIssueAssySubVMs.Select(s => _mapper.Map<ProductionIssueAssySub>(s)).ToList();
+
+                    entity.ProductionIssueAssySubs = prodIssueAssyVM.ProductionIssueAssySubVMs
+                        .Select(s => _mapper.Map<ProductionIssueAssySub>(s))
+                        .ToList();
+
+                    if (prodIssueAssyVM.SelectedJobOrderIds != null && prodIssueAssyVM.SelectedJobOrderIds.Any())
+                    {
+                        entity.ProductionIssueAssyTracks = prodIssueAssyVM.SelectedJobOrderIds
+                            .Select(jobId => new ProductionIssueAssyTrack
+                            {
+                                RefIssueId = entity.IssueId,
+                                RefJobOrderId = jobId,
+                                CreatedBy = currentUser,
+                                CreatedDate = DateTime.Now
+                            })
+                            .ToList();
+                    }
+                    else
+                    {
+                        entity.ProductionIssueAssyTracks = new List<ProductionIssueAssyTrack>();
+                    }
+
 
                     await _unitOfWork.ProductionIssueAssys.CreateAsync(entity);
                     await _unitOfWork.SaveAsync();
@@ -349,41 +369,52 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
 
                     changes.AppendLine("Production Issue Assembly Created.");
                 }
-                else
+                else // ===== EXISTING RECORD =====
                 {
                     entity = await _unitOfWork.ProductionIssueAssys.GetQueryable()
                         .Include(q => q.ProductionIssueAssySubs)
+                        .Include(q => q.ProductionIssueAssyTracks)
                         .FirstOrDefaultAsync(q => q.IssueId == prodIssueAssyVM.IssueId)
                         ?? throw new InvalidOperationException("Production Issue Assembly not found.");
 
+                    // Parent property changes
                     var parentChanges = GetPropertyChanges(entity, prodIssueAssyVM);
                     if (!string.IsNullOrEmpty(parentChanges))
                         changes.AppendLine("Parent Changes:\n" + parentChanges);
 
+                    // Map parent fields
                     _mapper.Map(prodIssueAssyVM, entity);
                     entity.ModifiedBy = currentUser;
                     entity.ModifiedDate = now;
 
+                    // Handle child ProductionIssueAssySub updates
                     await HandleChildUpdatesAsync(entity, prodIssueAssyVM.ProductionIssueAssySubVMs, changes);
+
+                    // Handle child ProductionIssueAssyTrack updates
+                    await HandleTrackUpdatesAsync(entity, prodIssueAssyVM.SelectedJobOrderIds, changes, currentUser);
+
 
                     changes.AppendLine("Production Issue Assembly Updated.");
                 }
 
+                // Save changes
                 await _unitOfWork.SaveAsync();
 
-                await UpdateProductionIssueTallyStatusAsync(prodIssueAssyVM.IssueId);
+                // Update tally status if needed
+                await UpdateProductionIssueTallyStatusAsync(entity.IssueId);
 
+                // Commit transaction
                 await transaction.CommitAsync();
 
+                // Log changes
                 await LogChangesAsync(changes, prodIssueAssyVM.IssueId == 0 ? "Production Issue Assembly Created" : "Production Issue Assembly Updated");
 
+                // Reload and return VM
                 var savedEntity = await _unitOfWork.ProductionIssueAssys.GetQueryable()
                     .Include(q => q.ProductionIssueAssySubs).ThenInclude(s => s.Item)
-                    .Include(q => q.Customer)
-                    .Include(q => q.AssyItem)
                     .Include(q => q.StoreIssue)
-                    .Include(q => q.JobOrder)
                     .Include(q => q.ProductionIssueAssySubs).ThenInclude(s => s.CostCenter)
+                    .Include(q => q.ProductionIssueAssyTracks)
                     .FirstOrDefaultAsync(q => q.IssueId == entity.IssueId);
 
                 return _mapper.Map<ProductionIssueAssyVM>(savedEntity!);
@@ -396,68 +427,114 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
             }
         }
 
-        public async Task<ProductionIssueAssyVM> GetJobOrderDetailsByIdAsync(int jobId, int storeId)
+        private async Task HandleTrackUpdatesAsync(
+            ProductionIssueAssy entity,
+            List<int>? selectedJobOrderIds,
+            StringBuilder changes, string currentUser)
         {
-            var job = await _unitOfWork.JobOrders.GetQueryable()
-                .Include(j => j.Customer)
-                .Include(j => j.AssyItem)
-                .Include(j => j.MfgPo)
-                .Include(j => j.JobOrderSubs)
-                    .ThenInclude(i => i.Item)
-                .Include(j => j.JobOrderSubs)
-                    .ThenInclude(i => i.CostCenter)
-                .FirstOrDefaultAsync(j => j.JobId == jobId)
-                ;
+            selectedJobOrderIds ??= new List<int>();
 
-            if (job == null)
-                return null;
+            // Load existing DB tracks for this Issue
+            var existingTracks = entity.ProductionIssueAssyTracks?.ToList() ?? new List<ProductionIssueAssyTrack>();
 
-            var itemIds = job.JobOrderSubs
-                .Select(sub => sub.ItemId)
-                .Distinct()
+            // 1️⃣ Identify tracks to delete (those no longer selected)
+            var toDelete = existingTracks
+                .Where(t => !selectedJobOrderIds.Contains(t.RefJobOrderId ?? 0))
                 .ToList();
 
-            var storeStock = await _unitOfWork.StockAdds.GetQueryable()
-                .Where(s => s.StoreId == storeId && itemIds.Contains(s.ItemId))
-                .GroupBy(s => s.ItemId)
-                .Select(g => new
-                {
-                    ItemId = g.Key,
-                    StockQty = g.Sum(x => x.BalQty)
-                })
-                .ToDictionaryAsync(x => x.ItemId, x => x.StockQty);
-
-            int slno = 1;
-            return new ProductionIssueAssyVM
+            foreach (var del in toDelete)
             {
-                JobId = job.JobId,
-                JobNo = job.JobNo,
-                RefPONo = job.MfgPo?.PONo,
-                RefPODate = job.MfgPo?.PODate,
-                CustId = job.CustId,
-                CustName = job.Customer?.CustName,
-                AssyId = job.AssyId,
-                AssyItemCode = job.AssyItem?.ItemCode,
-                JobQty = job.JobOrderQty,
+                await _unitOfWork.ProductionIssueAssyTracks.DeleteAsync(del);
+                changes.AppendLine($"Removed Track for JobOrderId {del.RefJobOrderId}");
+            }
 
-                ProductionIssueAssySubVMs = job.JobOrderSubs.Select(sub => new ProductionIssueAssySubVM
+            // 2️⃣ Identify new tracks to add
+            var toAdd = selectedJobOrderIds
+                .Where(jobId => !existingTracks.Any(t => t.RefJobOrderId == jobId))
+                .Select(jobId => new ProductionIssueAssyTrack
                 {
-                    SlNo = slno++,
-                    ItemId = sub.ItemId,
-                    ItemCode = sub.Item?.ItemCode,
-                    ItemName = sub.Item?.ItemName,
-                    MeasureUnit = sub.Item?.MeasureUnit,
-                    IssueQty = sub.BalQty,
-                    BalQty = sub.BalQty,
-                    RefJobOrderSubId = sub.JobSubId,
-                    CostId = sub.CostId,
-                    ProjectNo = sub.CostCenter?.ProjectNo,
-                    BatchNo = null,
+                    RefIssueId = entity.IssueId,
+                    RefJobOrderId = jobId,
+                    CreatedBy = currentUser,
+                    CreatedDate = DateTime.Now
+                })
+                .ToList();
 
-                    StockQty = storeStock.TryGetValue(sub.ItemId.GetValueOrDefault(), out var qty) ? qty : 0
-                }).ToList()
-            };
+            foreach (var add in toAdd)
+            {
+                await _unitOfWork.ProductionIssueAssyTracks.CreateAsync(add);
+                changes.AppendLine($"Added Track for JobOrderId {add.RefJobOrderId}");
+            }
+
+            // Update entity’s collection (keep it in sync)
+            entity.ProductionIssueAssyTracks = existingTracks
+                .Where(t => !toDelete.Contains(t))
+                .Concat(toAdd)
+                .ToList();
         }
+
+
+        public async Task<ProductionIssueAssyVM> GetJobOrderDetailsByIdAsync(int jobId, int storeId)
+        {
+            try
+            {
+                var jobSubs = await _unitOfWork.JobOrderSubs.GetQueryable()
+                    .Include(i => i.Item)
+                    .Include(i => i.CostCenter)
+                    .Where(j => j.JobId == jobId)
+                    .ToListAsync();
+
+                if (!jobSubs.Any())
+                {
+                    await _logs.LogDeveloperError(null, $"No JobOrderSubs found for JobId: {jobId}");
+                    return null;
+                }
+
+                var itemIds = jobSubs
+                    .Where(sub => sub.ItemId.HasValue)
+                    .Select(sub => sub.ItemId.Value)
+                    .Distinct()
+                    .ToList();
+
+                var storeStock = await _unitOfWork.StockAdds.GetQueryable()
+                    .Where(s => s.StoreId == storeId && itemIds.Contains(s.ItemId))
+                    .GroupBy(s => s.ItemId)
+                    .Select(g => new
+                    {
+                        ItemId = g.Key,
+                        StockQty = g.Sum(x => x.BalQty)
+                    })
+                    .ToDictionaryAsync(x => x.ItemId, x => x.StockQty);
+
+                int slno = 1;
+
+                var result = new ProductionIssueAssyVM
+                {
+                    ProductionIssueAssySubVMs = jobSubs.Select(sub => new ProductionIssueAssySubVM
+                    {
+                        SlNo = slno++,
+                        ItemId = sub.ItemId,
+                        ItemCode = sub.Item?.ItemCode,
+                        ItemName = sub.Item?.ItemName,
+                        MeasureUnit = sub.Item?.MeasureUnit,
+                        IssueQty = sub.BalQty,
+                        BalQty = sub.BalQty,
+                        RefJobOrderSubId = sub.JobSubId,
+                        CostId = sub.CostId,
+                        ProjectNo = sub.CostCenter?.ProjectNo,
+                        StockQty = storeStock.TryGetValue(sub.ItemId ?? 0, out var qty) ? qty : 0
+                    }).ToList()
+                };
+
+                return result;
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, $"Error loading Job Order details for JobId: {jobId}");
+                throw new InvalidOperationException($"Failed to load Job Order details for ID: {jobId}", ex);
+            }
+        }
+
 
 
 
@@ -560,21 +637,31 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
             }
         }
 
-        public async Task<List<JobOrderVM>> GetAllExistingJobIdAndJobNoAsync()
+        public async Task<List<ProductionIssueAssyTrackVM>> GetAllExistingJobOrderAsync()
         {
             try
             {
                 var jobOrders = await _unitOfWork.JobOrders.GetQueryable()
                     .Where(j => j.JobTally == false)
-                    .Select(j => new JobOrderVM
+                    .Select(j => new
                     {
-                        JobId = j.JobId,
-                        JobNo = j.JobNo +""+j.Suffix
+                        j.JobId,
+                        j.JobNo,
+                        j.Suffix,
+                        ItemCode = j.AssyItem.ItemCode
                     })
-                    .OrderBy(j => j.JobNo)
-                    .ToListAsync();
+                    .ToListAsync(); 
 
-                return jobOrders;
+                var result = jobOrders
+                    .Select(j => new ProductionIssueAssyTrackVM
+                    {
+                        RefJobOrderId = j.JobId,
+                        RefJobNo = $"{j.JobNo}{j.Suffix} ({j.ItemCode})"
+                    })
+                    .OrderBy(j => j.RefJobNo)
+                    .ToList();
+
+                return result;
             }
             catch (Exception ex)
             {
@@ -582,6 +669,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
                 throw;
             }
         }
+
 
         // CostCenter update helper
         private async Task UpdateCostCenterAsync(int? costCenterId, bool assign, StringBuilder changes)

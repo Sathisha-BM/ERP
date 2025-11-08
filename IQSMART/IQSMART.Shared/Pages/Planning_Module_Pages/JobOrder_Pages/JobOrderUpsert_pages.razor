@@ -1788,11 +1788,13 @@ else
             {
                 itm.ReqQty = 0;
                 await _js.ToastrWarning("Required Qty cannot be negative.");
+                return;
             }
             else if (req > itm.WoBalQty)
             {
                 itm.ReqQty = itm.WoBalQty;
                 await _js.ToastrWarning($"Required Qty cannot exceed {itm.WoBalQty} (PO Balance)");
+                return;
             }
         }
         catch (Exception ex)

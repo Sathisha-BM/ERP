@@ -22,8 +22,6 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IProduct
         Task<List<CustomerVM>> GetCustomersAsync(int? custId = null);
         Task<CustomerVM?> GetCustomerByIdAsync(int custId);
         Task<IEnumerable<CustomerVM>> SearchCustomersAsync(string searchText);
-
-
         Task<IEnumerable<ItemVM>> SearchItemsAsync(string searchText);
         Task<ItemVM?> GetItemByItemIdAsync(int? itemId);
         Task<List<TermsAndConditions>> GetTermsAsync();
@@ -43,18 +41,16 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IProduct
         Task<(int StoreId, string StoreName)> GetMappedStoreForFormAsync(string formName);
 
 
-        // 🔹 Production Assembly - specific logic
 
+        // 🔹 Production Assembly - specific logic
         Task<ProductionIssueAssyVM?> GetProductionByIssueIdAsync(int issueId);
         Task<string> GetProductionIssueNumberAsync(string suffix);
         Task DeleteAndResequenceAsync(ProductionIssueAssySubVM subitem, ProductionIssueAssyVM productionIssueAssyVM);
         Task<ProductionIssueAssySubVM?> GetProductionIssueSubItemDetailByIssueSubIdAsync(int issueSubId);
         Task<ProductionIssueAssyVM> UpsertProductionIssueAsync(ProductionIssueAssyVM prodIssueAssyVM);
-        Task<List<JobOrderVM>> GetAllExistingJobIdAndJobNoAsync();
+        Task<List<ProductionIssueAssyTrackVM>> GetAllExistingJobOrderAsync();
+
         Task<ProductionIssueAssyVM> GetJobOrderDetailsByIdAsync(int jobId, int storeId);
-
-
-
         Task<List<ProductionIssueAssySubVM>> GetProductionIssueSubByIssueIdAsync(int issueId);
         Task<decimal> GetJobOrderItemBalQtyFromJobSubId(int jobSubId);
         Task<bool> HasAnyItemOrQuoteCancelAsync(int quoteId);

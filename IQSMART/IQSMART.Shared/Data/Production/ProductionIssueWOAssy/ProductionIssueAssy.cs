@@ -38,9 +38,6 @@ namespace IQSMART.Shared.Data.Production.ProductionIssueWOAssy
         public DateTime IssueDateNow { get; set; } = DateTime.Now;
 
 
-        public int? CustId { get; set; }
-        [ForeignKey(nameof(CustId))]
-        public virtual Customer? Customer { get; set; }
         public string? IssueToWhom { get; set; }
 
         [Required]
@@ -56,15 +53,6 @@ namespace IQSMART.Shared.Data.Production.ProductionIssueWOAssy
 
         public bool IssueTally { get; set; } = false;
 
-        [Required]
-        public int? AssyId { get; set; }
-        [ForeignKey(nameof(AssyId))]
-        public virtual Item? AssyItem { get; set; }
-
-        [Required]
-        public int? JobId { get; set; }
-        [ForeignKey(nameof(JobId))]
-        public virtual JobOrder? JobOrder { get; set; }
 
         [Precision(18, 3)]
         public decimal IssueQty { get; set; }
@@ -81,6 +69,7 @@ namespace IQSMART.Shared.Data.Production.ProductionIssueWOAssy
         public DateTime? ModifiedDate { get; set; }
 
         public virtual ICollection<ProductionIssueAssySub> ProductionIssueAssySubs { get; set; }
+        public virtual ICollection<ProductionIssueAssyTrack> ProductionIssueAssyTracks { get; set; }
     }
 
 }
