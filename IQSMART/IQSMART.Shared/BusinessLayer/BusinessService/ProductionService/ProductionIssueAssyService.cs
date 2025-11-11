@@ -328,47 +328,69 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
 
                 if (prodIssueAssyVM.IssueId == 0)
                 {
+                    // 1️⃣ Map main entity
                     entity = _mapper.Map<ProductionIssueAssy>(prodIssueAssyVM);
 
+                    // 2️⃣ Generate next Issue No
                     var nextNumber = await _unitOfWork.ProductionIssueAssys.GetLastIssueNoAsync(entity.Suffix);
                     entity.IssueNo = nextNumber;
 
                     entity.CreatedBy = currentUser;
                     entity.CreatedDate = now;
 
+                    // 3️⃣ Map sub-items
                     entity.ProductionIssueAssySubs = prodIssueAssyVM.ProductionIssueAssySubVMs
                         .Select(s => _mapper.Map<ProductionIssueAssySub>(s))
                         .ToList();
 
+                    await _unitOfWork.ProductionIssueAssys.CreateAsync(entity);
+                    await _unitOfWork.SaveAsync();  
+
+                    var tracks = new List<ProductionIssueAssyTrack>();
+
                     if (prodIssueAssyVM.SelectedJobOrderIds != null && prodIssueAssyVM.SelectedJobOrderIds.Any())
                     {
-                        entity.ProductionIssueAssyTracks = prodIssueAssyVM.SelectedJobOrderIds
-                            .Select(jobId => new ProductionIssueAssyTrack
+                        foreach (var sub in entity.ProductionIssueAssySubs)
+                        {
+                            foreach (var jobId in prodIssueAssyVM.SelectedJobOrderIds)
                             {
-                                RefIssueId = entity.IssueId,
-                                RefJobOrderId = jobId,
-                                CreatedBy = currentUser,
-                                CreatedDate = DateTime.Now
-                            })
-                            .ToList();
+                                var track = new ProductionIssueAssyTrack
+                                {
+                                    RefIssueId = entity.IssueId,
+                                    RefIssueSubId = sub.IssueSubId,
+                                    RefJobOrderId = jobId,
+                                    ItemId = sub.ItemId,
+                                    IssuedQty = sub.IssueQty,
+                                    CreatedBy = currentUser,
+                                    CreatedDate = DateTime.Now
+                                };
+
+                                await _unitOfWork.ProductionIssueAssyTracks.CreateAsync(track);
+                                tracks.Add(track);
+                            }
+                        }
+
+                        await _unitOfWork.SaveAsync();
                     }
-                    else
-                    {
-                        entity.ProductionIssueAssyTracks = new List<ProductionIssueAssyTrack>();
-                    }
 
 
-                    await _unitOfWork.ProductionIssueAssys.CreateAsync(entity);
-                    await _unitOfWork.SaveAsync();
-
+                    // 6️⃣ Adjust Job Order Balances
                     foreach (var subVM in prodIssueAssyVM.ProductionIssueAssySubVMs)
                     {
                         if (subVM.RefJobOrderSubId > 0)
-                            await AdjustJobOrderBalanceAsync(subVM.RefJobOrderSubId, 0, subVM.IssueQty ?? 0, "Production Issue Assembly Creation");
+                        {
+                            await AdjustJobOrderBalanceAsync(
+                                subVM.RefJobOrderSubId,
+                                0,
+                                subVM.IssueQty ?? 0,
+                                "Production Issue Assembly Creation"
+                            );
+                        }
                     }
 
                     changes.AppendLine("Production Issue Assembly Created.");
                 }
+
                 else // ===== EXISTING RECORD =====
                 {
                     entity = await _unitOfWork.ProductionIssueAssys.GetQueryable()

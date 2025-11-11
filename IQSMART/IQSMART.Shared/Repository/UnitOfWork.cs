@@ -1,4 +1,5 @@
 ﻿using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IPlanningService;
+using IQSMART.Shared.BusinessLayer.BusinessService.ProductionService;
 using IQSMART.Shared.Data;
 using IQSMART.Shared.Data.GeneralSettingsMaster;
 using IQSMART.Shared.Data.Master.Admin;
@@ -7,7 +8,6 @@ using IQSMART.Shared.Data.Utilities;
 using IQSMART.Shared.Repository.InventoryStockRepository;
 using IQSMART.Shared.Repository.InventoryStockRepository.MaterialIssueNoteRepository;
 using IQSMART.Shared.Repository.InventoryStockRepository.StockAdditionRepository;
-using IQSMART.Shared.Repository.IProductionRepository.IProductionIssueWOAssyRepo;
 using IQSMART.Shared.Repository.IRepository;
 using IQSMART.Shared.Repository.IRepository.IInventoryStockRepository;
 using IQSMART.Shared.Repository.IRepository.IInventoryStockRepository.IMaterialIssueNoteRepository;
@@ -29,6 +29,8 @@ using IQSMART.Shared.Repository.IRepository.IOutSourcingRepository.IMaterialRequ
 using IQSMART.Shared.Repository.IRepository.IOutSourcingRepository.IPurchOrSubConRepository;
 using IQSMART.Shared.Repository.IRepository.IPlanningRepository;
 using IQSMART.Shared.Repository.IRepository.IPlanningRepository.IJobOrderRepo;
+using IQSMART.Shared.Repository.IRepository.IProductionRepository.IProductionIssueWOAssyRepo;
+using IQSMART.Shared.Repository.IRepository.IProductionRepository.IProductionReturnAssyRepo;
 using IQSMART.Shared.Repository.IRepository.ISalesAndLabourRepository.IMfgLeads;
 using IQSMART.Shared.Repository.IRepository.ISalesAndLabourRepository.IMfgQuotation;
 using IQSMART.Shared.Repository.IRepository.ISalesAndLabourRepository.IPerformaInvoiceRepository;
@@ -55,6 +57,7 @@ using IQSMART.Shared.Repository.OutSourcingRepository.PurchOrSubConEnquiryReposi
 using IQSMART.Shared.Repository.PlanningRepository;
 using IQSMART.Shared.Repository.PlanningRepository.JobOrderRepo;
 using IQSMART.Shared.Repository.ProductionRepository.ProductionIssueWOAssyRepo;
+using IQSMART.Shared.Repository.ProductionRepository.ProductionReturnAssyRepo;
 using IQSMART.Shared.Repository.SalesAndLabourRepository.MfgLeads;
 using IQSMART.Shared.Repository.SalesAndLabourRepository.MfgQuotation;
 using IQSMART.Shared.Repository.SalesAndLabourRepository.PerformaInvoiceRepository;
@@ -206,8 +209,13 @@ namespace IQSMART.Shared.Repository
         //Production
         public IProductionIssueAssyRepository ProductionIssueAssys { get; private set; }
         public IProductionIssueAssySubRepository ProductionIssueAssySubs { get; private set; }
-
         public IProductionIssueAssyTrackRepository ProductionIssueAssyTracks { get; private set; }
+
+
+        public IProductionReturnAssyRepository ProductionReturnAssys { get; private set; }
+        public IProductionReturnAssySubRepository ProductionReturnAssySubs { get; private set; }
+        public IProductionReturnAssyTrackRepository ProductionReturnAssyTracks { get; private set; }
+
 
 
 
@@ -330,6 +338,9 @@ namespace IQSMART.Shared.Repository
             ProductionIssueAssySubs = new ProductionIssueAssySubRepository(_db, loggingService);
             ProductionIssueAssyTracks = new ProductionIssueAssyTrakRepository(_db, loggingService);
 
+            ProductionReturnAssys = new ProductionReturnAssyRepository(_db, loggingService);
+            ProductionReturnAssySubs = new ProductionReturnAssySubRepository(_db, loggingService);
+            ProductionReturnAssyTracks = new ProductionReturnAssyTrackRepository(_db, loggingService);
 
             //Correspondence
             Correspondances = new CorrespondanceRepository(_db, loggingService, currentUserService);

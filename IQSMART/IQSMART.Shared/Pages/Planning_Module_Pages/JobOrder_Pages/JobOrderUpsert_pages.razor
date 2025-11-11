@@ -1897,6 +1897,7 @@ else
                     AssyId = AssyItem.AssyItemId,
                     POQty = AssyItem.PoQty,
                     JobOrderQty = AssyItem.ReqQty,
+                    JobBalQty = AssyItem.ReqQty,
                     CreatedBy = await _userService.GetUsernameAsync(),
                     CreatedDate = DateTime.Now,
                     JobOrderSubVMs = new List<JobOrderSubVM>()
@@ -1946,6 +1947,7 @@ else
                         UtilQty = subItem.UtilQty,
                         POQty = subItem.PoQty,
                         JobOrderQty = subItem.JobOrderQty,
+                        JobBalQty = subItem.JobOrderQty,
                         CreatedBy = await _userService.GetUsernameAsync(),
                         CreatedDate = DateTime.Now,
                         JobOrderSubVMs = new List<JobOrderSubVM>()

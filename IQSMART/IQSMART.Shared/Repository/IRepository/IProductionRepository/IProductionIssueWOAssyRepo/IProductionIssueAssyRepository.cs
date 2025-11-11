@@ -6,7 +6,7 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 
-namespace IQSMART.Shared.Repository.IProductionRepository.IProductionIssueWOAssyRepo
+namespace IQSMART.Shared.Repository.IRepository.IProductionRepository.IProductionIssueWOAssyRepo
 {
     public interface IProductionIssueAssyRepository : IRepository<ProductionIssueAssy>
     {

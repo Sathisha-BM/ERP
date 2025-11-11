@@ -15,8 +15,10 @@ namespace IQSMART.Shared.Mappings.ProductionMappingProfile.ProductionIssueAssyMa
         {
             // VM → Entity
             CreateMap<ProductionIssueAssyTrackVM, ProductionIssueAssyTrack>()
-                .ForMember(dest => dest.ProductionIssueAssy, opt => opt.Ignore()) // navigation property
-                .ForMember(dest => dest.JobOrder, opt => opt.Ignore()); // navigation property
+                .ForMember(dest => dest.ProductionIssueAssy, opt => opt.Ignore())
+                .ForMember(dest => dest.ProductionIssueAssySub, opt => opt.Ignore())
+                .ForMember(dest => dest.Item, opt => opt.Ignore())
+                .ForMember(dest => dest.JobOrder, opt => opt.Ignore());
 
             // Entity → VM
             CreateMap<ProductionIssueAssyTrack, ProductionIssueAssyTrackVM>()

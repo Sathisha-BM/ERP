@@ -49,6 +49,8 @@ namespace IQSMART.Shared.Data.Planning.AssyJobOrder
         [Precision(18, 3)]
         public decimal JobOrderQty { get; set; }
 
+        public decimal JobBalQty { get; set; }
+
         public bool JobTally { get; set; } = false;
         public string? Remark { get; set; }
 

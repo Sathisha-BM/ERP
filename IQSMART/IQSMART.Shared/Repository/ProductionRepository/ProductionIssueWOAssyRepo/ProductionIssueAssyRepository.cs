@@ -1,8 +1,8 @@
 ﻿using IQSMART.Shared.Data;
 using IQSMART.Shared.Data.Planning.AssyJobOrder;
 using IQSMART.Shared.Data.Production.ProductionIssueWOAssy;
-using IQSMART.Shared.Repository.IProductionRepository.IProductionIssueWOAssyRepo;
 using IQSMART.Shared.Repository.IRepository.IPlanningRepository.IJobOrderRepo;
+using IQSMART.Shared.Repository.IRepository.IProductionRepository.IProductionIssueWOAssyRepo;
 using IQSMART.Shared.Services;
 using Microsoft.EntityFrameworkCore;
 using System;

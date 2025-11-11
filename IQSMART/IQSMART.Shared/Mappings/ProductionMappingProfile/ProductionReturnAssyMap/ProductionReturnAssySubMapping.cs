@@ -1,0 +1,37 @@
+﻿using AutoMapper;
+using IQSMART.Shared.Data.Production.ProductionIssueWOAssy;
+using IQSMART.Shared.Data.Production.ProductionReturnGrnAssy;
+using IQSMART.Shared.ViewModels.ProductionViewModel.ProductionIssueWOAssyVM;
+using IQSMART.Shared.ViewModels.ProductionViewModel.ProductionReturnAssyViewModel;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text;
+using System.Threading.Tasks;
+
+namespace IQSMART.Shared.Mappings.ProductionMappingProfile.ProductionReturnAssyMap
+{
+    public class ProductionReturnAssySubMapping : Profile
+    {
+        public ProductionReturnAssySubMapping()
+        {
+            // ===================== Entity -> VM =====================
+            CreateMap<ProductionReturnAssySub, ProductionReturnAssySubVM>()
+                .ForMember(dest => dest.ItemCode, opt => opt.MapFrom(src => src.Item != null ? src.Item.ItemCode : string.Empty))
+                .ForMember(dest => dest.ItemName, opt => opt.MapFrom(src => src.Item != null ? src.Item.ItemName : string.Empty))
+                .ForMember(dest => dest.MeasureUnit, opt => opt.MapFrom(src => src.Item != null ? src.Item.MeasureUnit : string.Empty))
+
+                .ForMember(dest => dest.ProjectNo, opt => opt.MapFrom(src => src.CostCenter != null ? src.CostCenter.ProjectNo : string.Empty));
+
+
+            // ===================== VM -> Entity =====================
+            CreateMap<ProductionReturnAssySubVM, ProductionReturnAssySub>()
+                .ForMember(dest => dest.ProductionReturnAssy, opt => opt.Ignore())
+                .ForMember(dest => dest.Item, opt => opt.Ignore())
+                .ForMember(dest => dest.JobOrder, opt => opt.Ignore())
+                .ForMember(dest => dest.CostCenter, opt => opt.Ignore());
+
+
+        }
+    }
+}

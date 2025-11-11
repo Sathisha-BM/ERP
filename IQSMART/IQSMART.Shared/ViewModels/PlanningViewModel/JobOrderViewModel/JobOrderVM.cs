@@ -48,6 +48,9 @@ namespace IQSMART.Shared.ViewModels.PlanningViewModel.JobOrderViewModel
         [Range(0.001, double.MaxValue, ErrorMessage = "Job Order Qty must be greater than zero.")]
         public decimal JobOrderQty { get; set; }
 
+        public decimal JobBalQty { get; set; }
+
+
         public bool JobTally { get; set; }
 
         [StringLength(500, ErrorMessage = "Remark cannot exceed 500 characters.")]
