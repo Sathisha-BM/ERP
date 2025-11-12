@@ -314,6 +314,7 @@ builder.Services.AddScoped<IJobOrderService, JobOrderService>();
 builder.Services.AddScoped<IProductionIssueAssyService, ProductionIssueAssyService>();
 
 builder.Services.AddScoped<IProductionReturnAssyService, ProductionReturnAssyService>();
+builder.Services.AddScoped<IProductionSCNAssyservice, ProductionSCNAssyService>();
 
 builder.Services.AddScoped<IApprovalService, ApprovalService>();
 

@@ -23,6 +23,7 @@ using IQSMART.Shared.Data.Planning;
 using IQSMART.Shared.Data.Planning.AssyJobOrder;
 using IQSMART.Shared.Data.Production.ProductionIssueWOAssy;
 using IQSMART.Shared.Data.Production.ProductionReturnGrnAssy;
+using IQSMART.Shared.Data.Production.ProductionSCNAssembly;
 using IQSMART.Shared.Data.SalesAndLabour.Fesibility;
 using IQSMART.Shared.Data.SalesAndLabour.Leads;
 using IQSMART.Shared.Data.SalesAndLabour.PerformaInvoice;
@@ -166,11 +167,21 @@ namespace IQSMART.Shared.Data
         public DbSet<JobOrder> JobOrder { get; set; }
         public DbSet<JobOrderSub> JobOrderSub { get; set; }
 
+
+        //Production
         public DbSet<ProductionIssueAssy> ProductionIssueAssy { get; set; }
         public DbSet<ProductionIssueAssySub> ProductionIssueAssySub { get; set; }
+        public DbSet<ProductionIssueAssyTrack> ProductionIssueAssyTrack { get; set; }
 
         public DbSet<ProductionReturnAssy> ProductionReturnAssy { get; set; }
         public DbSet<ProductionReturnAssySub> ProductionReturnAssySub { get; set; }
+        public DbSet<ProductionReturnAssyTrack> ProductionReturnAssyTrack { get; set; }
+
+        public DbSet<ProductionSCNAssy> ProductionSCNAssy { get; set; }
+        public DbSet<ProductionSCNAssySub> ProductionSCNAssySub { get; set; }
+
+
+
 
         protected override void OnModelCreating(ModelBuilder builder)
         {
@@ -343,12 +354,13 @@ namespace IQSMART.Shared.Data
                 new Screens { Id = 47, ScreenCode = 47, ScreenName = "MaterialRequisition", IsPrintRequired=false},
                 new Screens { Id = 48, ScreenCode = 48, ScreenName = "MaterialIssueNote", IsPrintRequired=false},
                 new Screens { Id = 49, ScreenCode = 49, ScreenName = "EnquiryPurchase", IsPrintRequired=false},
-                new Screens { Id =50, ScreenCode = 50, ScreenName = "Material-Req Analysis", IsPrintRequired=false},
+                new Screens { Id = 50, ScreenCode = 50, ScreenName = "Material-Req Analysis", IsPrintRequired=false},
                 new Screens { Id = 51, ScreenCode = 51, ScreenName = "PrintManagement", IsPrintRequired = false },
                 new Screens { Id = 52, ScreenCode = 52, ScreenName = "EnquiryFeasibility", IsPrintRequired = false },
                 new Screens { Id = 53, ScreenCode = 53, ScreenName = "JobOrder", IsPrintRequired = false },
                 new Screens { Id = 54, ScreenCode = 54, ScreenName = "ProductionIssueWOAssy", IsPrintRequired = false },
-                new Screens { Id = 55, ScreenCode = 55, ScreenName = "ProductionReturnGrnAssy", IsPrintRequired = false }
+                new Screens { Id = 55, ScreenCode = 55, ScreenName = "ProductionReturnGrnAssy", IsPrintRequired = false },
+                new Screens { Id = 56, ScreenCode = 56, ScreenName = "ProductionSCNAssy", IsPrintRequired = false }
 
 
             );
@@ -413,7 +425,8 @@ namespace IQSMART.Shared.Data
                 new UserRight { Id = 52, UserId = 1, ScreenCode = 52, CanView = true, CanCreate = true, CanEdit = true, CanDelete = true },
                 new UserRight { Id = 53, UserId = 1, ScreenCode = 53, CanView = true, CanCreate = true, CanEdit = true, CanDelete = true },
                 new UserRight { Id = 54, UserId = 1, ScreenCode = 54, CanView = true, CanCreate = true, CanEdit = true, CanDelete = true },
-                new UserRight { Id = 55, UserId = 1, ScreenCode = 55, CanView = true, CanCreate = true, CanEdit = true, CanDelete = true }
+                new UserRight { Id = 55, UserId = 1, ScreenCode = 55, CanView = true, CanCreate = true, CanEdit = true, CanDelete = true },
+                new UserRight { Id = 56, UserId = 1, ScreenCode = 56, CanView = true, CanCreate = true, CanEdit = true, CanDelete = true }
 
             );
 

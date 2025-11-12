@@ -114,6 +114,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService
 
         #region Stores
 
+        Task<IEnumerable<Store>> GetAllAddStoresAsync();
         Task<List<(int StoreId, string StoreName)>> GetAllStoreNameAndIdAsync();
         Task<IEnumerable<Store>> GetAllActiveStoresAsync();
         Task<IEnumerable<Store>> GetAllIssueStoresAsync();

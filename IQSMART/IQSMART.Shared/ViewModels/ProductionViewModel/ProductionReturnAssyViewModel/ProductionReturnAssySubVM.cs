@@ -48,7 +48,7 @@ namespace IQSMART.Shared.ViewModels.ProductionViewModel.ProductionReturnAssyView
 
 
         // UI-only fields
-        public bool IsEditable { get; set; } = true;
+        public bool IsEditable { get; set; } = false;
     }
 
 }

@@ -325,10 +325,11 @@ namespace IQSMART
             builder.Services.AddScoped<IMaterialReqAnalysisService, MaterialReqAnalysisService>();
             builder.Services.AddScoped<IJobOrderService, JobOrderService>();
 
+
             //production Service
             builder.Services.AddScoped<IProductionIssueAssyService, ProductionIssueAssyService>();
             builder.Services.AddScoped<IProductionReturnAssyService, ProductionReturnAssyService>();
-
+            builder.Services.AddScoped<IProductionSCNAssyservice, ProductionSCNAssyService>();
 
 
             //Settings service

@@ -805,6 +805,21 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService
             }
         }
 
+        public async Task<IEnumerable<Store>> GetAllAddStoresAsync()
+        {
+            try
+            {
+                return await _unitOfWork.Stores.GetQueryable()
+                        .Where(x => x.CanAdd == true)
+                        .ToListAsync();
+            }
+            catch (Exception ex)
+            {
+                await _loggingService.LogDeveloperError(ex, "Error fetching stores");
+                return Enumerable.Empty<Store>();
+            }
+        }
+
         public async Task<IEnumerable<Store>> GetAllActiveStoresAsync()
         {
             try

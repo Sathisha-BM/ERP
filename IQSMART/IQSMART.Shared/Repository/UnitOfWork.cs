@@ -31,6 +31,7 @@ using IQSMART.Shared.Repository.IRepository.IPlanningRepository;
 using IQSMART.Shared.Repository.IRepository.IPlanningRepository.IJobOrderRepo;
 using IQSMART.Shared.Repository.IRepository.IProductionRepository.IProductionIssueWOAssyRepo;
 using IQSMART.Shared.Repository.IRepository.IProductionRepository.IProductionReturnAssyRepo;
+using IQSMART.Shared.Repository.IRepository.IProductionRepository.IProductionSCNAssyRepo;
 using IQSMART.Shared.Repository.IRepository.ISalesAndLabourRepository.IMfgLeads;
 using IQSMART.Shared.Repository.IRepository.ISalesAndLabourRepository.IMfgQuotation;
 using IQSMART.Shared.Repository.IRepository.ISalesAndLabourRepository.IPerformaInvoiceRepository;
@@ -58,6 +59,7 @@ using IQSMART.Shared.Repository.PlanningRepository;
 using IQSMART.Shared.Repository.PlanningRepository.JobOrderRepo;
 using IQSMART.Shared.Repository.ProductionRepository.ProductionIssueWOAssyRepo;
 using IQSMART.Shared.Repository.ProductionRepository.ProductionReturnAssyRepo;
+using IQSMART.Shared.Repository.ProductionRepository.ProductionSCNAssyRepo;
 using IQSMART.Shared.Repository.SalesAndLabourRepository.MfgLeads;
 using IQSMART.Shared.Repository.SalesAndLabourRepository.MfgQuotation;
 using IQSMART.Shared.Repository.SalesAndLabourRepository.PerformaInvoiceRepository;
@@ -211,10 +213,14 @@ namespace IQSMART.Shared.Repository
         public IProductionIssueAssySubRepository ProductionIssueAssySubs { get; private set; }
         public IProductionIssueAssyTrackRepository ProductionIssueAssyTracks { get; private set; }
 
-
         public IProductionReturnAssyRepository ProductionReturnAssys { get; private set; }
         public IProductionReturnAssySubRepository ProductionReturnAssySubs { get; private set; }
         public IProductionReturnAssyTrackRepository ProductionReturnAssyTracks { get; private set; }
+
+
+        public IProductionSCNAssyRepository ProductionSCNAssys { get; private set; }
+        public IProductionSCNAssySubRepository ProductionSCNAssySubs { get; private set; }
+
 
 
 
@@ -341,6 +347,9 @@ namespace IQSMART.Shared.Repository
             ProductionReturnAssys = new ProductionReturnAssyRepository(_db, loggingService);
             ProductionReturnAssySubs = new ProductionReturnAssySubRepository(_db, loggingService);
             ProductionReturnAssyTracks = new ProductionReturnAssyTrackRepository(_db, loggingService);
+
+            ProductionSCNAssys = new ProductionSCNAssyRepository(_db, loggingService);
+            ProductionSCNAssySubs = new ProductionSCNAssySubRepository(_db, loggingService);
 
             //Correspondence
             Correspondances = new CorrespondanceRepository(_db, loggingService, currentUserService);

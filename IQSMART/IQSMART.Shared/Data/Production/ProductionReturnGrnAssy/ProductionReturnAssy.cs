@@ -34,6 +34,8 @@ namespace IQSMART.Shared.Data.Production.ProductionReturnGrnAssy
         [ForeignKey(nameof(AddStoreId))]
         public virtual Store? AddStore { get; set; }
 
+        public bool ReturnTally { get; set; } = false;
+
         public virtual ICollection<ProductionReturnAssySub>? ProductionReturnAssySubs { get; set; }
         public virtual ICollection<ProductionReturnAssyTrack>? ProductionReturnAssyTracks { get; set; }
 

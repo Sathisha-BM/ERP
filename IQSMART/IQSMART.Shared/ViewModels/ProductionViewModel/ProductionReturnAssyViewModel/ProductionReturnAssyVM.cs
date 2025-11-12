@@ -35,6 +35,8 @@ namespace IQSMART.Shared.ViewModels.ProductionViewModel.ProductionReturnAssyView
         public int? AddStoreId { get; set; }
         public string? AddStoreName { get; set; }
 
+        public bool ReturnTally { get; set; } = false;
+
         [MaxLength(50)]
         public string? CreatedBy { get; set; }
         public DateTime CreatedDate { get; set; }
