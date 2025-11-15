@@ -68,6 +68,10 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService
         #endregion
 
 
+        #region Categories
+        Task<List<Category>> GetAllActiveCategoriesAsync();
+
+        #endregion
         #region Item
 
         Task<List<ItemVM>> GetAllActiveItemsAsync();

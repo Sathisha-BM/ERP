@@ -4,6 +4,7 @@ using IQSMART.Shared.Data.GeneralSettingsMaster;
 using IQSMART.Shared.Data.Inventory_Stock_;
 using IQSMART.Shared.Data.Inventory_Stock_.MaterialIssueNote;
 using IQSMART.Shared.Data.Inventory_Stock_.StoreTransferNote;
+using IQSMART.Shared.Data.Inventory_Stock_.ToolCrib;
 using IQSMART.Shared.Data.Master.Accounts;
 using IQSMART.Shared.Data.Master.Accounts_Module;
 using IQSMART.Shared.Data.Master.Admin;
@@ -152,6 +153,13 @@ namespace IQSMART.Shared.Data
         public DbSet<StockAdd> StockAdd { get; set; }
         public DbSet<StockIssue> StockIssue { get; set; }
         public DbSet<StockIssueTrack> StockIssueTrack { get; set; }
+
+
+        public DbSet<ToolCribIssue> ToolCribIssue { get; set; }
+        public DbSet<ToolCribIssueSub> ToolCribIssueSub { get; set; }
+        public DbSet<ToolCribReturn> ToolCribReturns { get; set; }
+        public DbSet<ToolCribReturnSub> ToolCribReturnSubs { get; set; }
+
 
 
         //OutSourcing
@@ -360,7 +368,9 @@ namespace IQSMART.Shared.Data
                 new Screens { Id = 53, ScreenCode = 53, ScreenName = "JobOrder", IsPrintRequired = false },
                 new Screens { Id = 54, ScreenCode = 54, ScreenName = "ProductionIssueWOAssy", IsPrintRequired = false },
                 new Screens { Id = 55, ScreenCode = 55, ScreenName = "ProductionReturnGrnAssy", IsPrintRequired = false },
-                new Screens { Id = 56, ScreenCode = 56, ScreenName = "ProductionSCNAssy", IsPrintRequired = false }
+                new Screens { Id = 56, ScreenCode = 56, ScreenName = "ProductionSCNAssy", IsPrintRequired = false },
+                new Screens { Id = 57, ScreenCode = 57, ScreenName = "ToolCribIssue", IsPrintRequired = false },
+                new Screens { Id = 58, ScreenCode = 58, ScreenName = "ToolCribReturn", IsPrintRequired = false }
 
 
             );
@@ -426,7 +436,9 @@ namespace IQSMART.Shared.Data
                 new UserRight { Id = 53, UserId = 1, ScreenCode = 53, CanView = true, CanCreate = true, CanEdit = true, CanDelete = true },
                 new UserRight { Id = 54, UserId = 1, ScreenCode = 54, CanView = true, CanCreate = true, CanEdit = true, CanDelete = true },
                 new UserRight { Id = 55, UserId = 1, ScreenCode = 55, CanView = true, CanCreate = true, CanEdit = true, CanDelete = true },
-                new UserRight { Id = 56, UserId = 1, ScreenCode = 56, CanView = true, CanCreate = true, CanEdit = true, CanDelete = true }
+                new UserRight { Id = 56, UserId = 1, ScreenCode = 56, CanView = true, CanCreate = true, CanEdit = true, CanDelete = true },
+                new UserRight { Id = 57, UserId = 1, ScreenCode = 57, CanView = true, CanCreate = true, CanEdit = true, CanDelete = true },
+                new UserRight { Id = 58, UserId = 1, ScreenCode = 58, CanView = true, CanCreate = true, CanEdit = true, CanDelete = true }
 
             );
 

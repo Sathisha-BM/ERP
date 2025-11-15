@@ -6,16 +6,11 @@ using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.ISalesServic
 using IQSMART.Shared.Data.Inventory_Stock_.StoreTransferNote;
 using IQSMART.Shared.Data.Master.Accounts;
 using IQSMART.Shared.Data.Master.Company_Module;
-using IQSMART.Shared.Data.Master.General;
 using IQSMART.Shared.Data.Master.Inventory;
-using IQSMART.Shared.Data.Master.MasterScreeenManagement_Module;
-using IQSMART.Shared.Data.SalesAndLabour.SalesPo;
 using IQSMART.Shared.Repository.IRepository;
 using IQSMART.Shared.Services;
 using IQSMART.Shared.ViewModels;
 using IQSMART.Shared.ViewModels.InventoryViewModel.SCNGenViewModel;
-using IQSMART.Shared.ViewModels.MfgAndlabourViewModel.ManufacturingPoVM;
-using IQSMART.Shared.ViewModels.MfgAndlabourViewModel.QuotationVM;
 using Microsoft.EntityFrameworkCore;
 using MudBlazor;
 using System;
@@ -487,7 +482,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.InventoryService
                     foreach (var subVM in entity.SCNGenSubs)
                     {
                         await _stockManagerService.AddOrUpdateStockAsync(subVM.ItemId.Value, entity.StoreId, subVM.Qty,
-                            subVM.UnitPrice, subVM.BatchNo,screenCode, subVM.SCNGenSubId, entity.SCNGenNo,entity.SCNGenDate);
+                            subVM.UnitPrice, subVM.BatchNo,screenCode, subVM.SCNGenSubId, entity.SCNGenNo,entity.SCNGenDate,subVM.Remark);
                     }
 
                     changes.AppendLine("SCN General Created.");
@@ -563,7 +558,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.InventoryService
                     changes.AppendLine($"Child Added - ItemCode: {subVM.ItemCode}, Qty: {subVM.Qty}");
 
                     await _stockManagerService.AddOrUpdateStockAsync(subVM.ItemId.Value, existingScn.StoreId, newSub.Qty,
-                            subVM.UnitPrice.GetValueOrDefault(), newSub.BatchNo, screenCode, newSub.SCNGenSubId, existingScn.SCNGenNo, existingScn.SCNGenDate);
+                            subVM.UnitPrice.GetValueOrDefault(), newSub.BatchNo, screenCode, newSub.SCNGenSubId, existingScn.SCNGenNo, existingScn.SCNGenDate,newSub.Remark);
 
                 }
                 else
@@ -573,7 +568,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.InventoryService
                     {
 
                         await _stockManagerService.AddOrUpdateStockAsync(subVM.ItemId.Value, existingScn.StoreId, subVM.Qty.GetValueOrDefault(),
-                           subVM.UnitPrice.GetValueOrDefault(), subVM.BatchNo, screenCode, subVM.SCNGenSubId, existingScn.SCNGenNo, existingScn.SCNGenDate);
+                           subVM.UnitPrice.GetValueOrDefault(), subVM.BatchNo, screenCode, subVM.SCNGenSubId, existingScn.SCNGenNo, existingScn.SCNGenDate,subVM.Remark);
 
                         var subChanges = GetPropertyChanges(existingSub, subVM);
                         if (!string.IsNullOrEmpty(subChanges))

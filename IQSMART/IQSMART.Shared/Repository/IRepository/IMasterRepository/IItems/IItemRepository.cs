@@ -10,5 +10,7 @@ namespace IQSMART.Shared.Repository.IRepository.IMasterRepository.IItemRepositor
         Task UpdateRateByItemIdAsync(int itemId, float rate);
         Task<List<ItemVM>> SearchItemsAsync(string keyword);
         Task<List<Item>> InstantSearchItemsAsync(ItemVM search);
+
+        Task<List<ItemVM>> SearchItemsByCategoryAsync(int? categoryCode, string keyword);
     }
 }

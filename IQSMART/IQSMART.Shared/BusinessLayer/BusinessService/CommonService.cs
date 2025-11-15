@@ -394,6 +394,23 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService
 
         #endregion
 
+        #region Categories
+        public async Task<List<Category>> GetAllActiveCategoriesAsync()
+        {
+            var categories = await _unitOfWork.Categories
+                .GetQueryable()
+                .Select(c => new Category
+                {
+                    CategoryCode = c.CategoryCode,
+                    CategoryName = c.CategoryName
+                })
+                .ToListAsync();
+
+            return categories;
+        }
+
+        #endregion
+
         #region Customer
 
         public async Task<bool> GetLineIdByCustomerAsync(int custId)

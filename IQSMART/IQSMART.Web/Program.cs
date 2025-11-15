@@ -307,6 +307,8 @@ builder.Services.AddScoped<ISCNGenService, SCNGenService>();
 builder.Services.AddScoped<IStockManagerService, StockManagerService>();
 builder.Services.AddScoped<IMINService, MINService>();
 
+builder.Services.AddScoped<IToolCribIssueService, ToolCribIssueService>();
+builder.Services.AddScoped<IToolCribReturnService, ToolCribReturnService>();
 
 //Planning Service
 builder.Services.AddScoped<IMaterialReqAnalysisService, MaterialReqAnalysisService>();

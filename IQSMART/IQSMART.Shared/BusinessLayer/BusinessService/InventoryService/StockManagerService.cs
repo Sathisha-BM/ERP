@@ -37,21 +37,21 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.InventoryService
             int screenCode,
             int subItemRefId,
             string refNo,
-            DateTime refDate)
+            DateTime refDate,
+            string? remarks)
         {
             try
             {
-                // 🔹 Check for existing stock (tracked entity)
                 var existingStock = await _unitOfWork.StockAdds.GetQueryable()
                     .Where(x =>
                         x.ItemId == itemId &&
                         x.RefNo == refNo &&
                         x.SubItemRefID == subItemRefId &&
+                        x.StoreId == storeId &&
                         x.ScreenCode == screenCode).FirstOrDefaultAsync();
 
                 if (existingStock != null)
                 {
-                    // ✅ Update tracked entity
                     decimal usedQty = existingStock.AddQty - existingStock.BalQty;
                     existingStock.StoreId = storeId;
                     existingStock.AddQty = qty;
@@ -61,12 +61,12 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.InventoryService
                     existingStock.RefDate = refDate;
                     existingStock.AddedBy = await _userService.GetUsernameAsync();
                     existingStock.CreatedDate = DateTime.Now;
+                    existingStock.Remarks = remarks;
 
                     await _unitOfWork.StockAdds.UpdateAsync(existingStock);
                 }
                 else
                 {
-                    // ✅ Create new stock entry
                     var stockAdd = new StockAdd
                     {
                         AddDate = DateTime.Now,
@@ -80,6 +80,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.InventoryService
                         SubItemRefID = subItemRefId,
                         RefNo = refNo,
                         RefDate = refDate,
+                        Remarks = remarks,
                         AddedBy = await _userService.GetUsernameAsync(),
                         CreatedDate = DateTime.Now
                     };
@@ -102,27 +103,27 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.InventoryService
 
         #region Issue Stock
 
-        public async Task IssueStockAsync(int itemId, int storeId, decimal issueQty, decimal unitPrice,
-                                 string? batchNo, int screenCode, int? subItemRefId,
-                                 string? refNo, DateTime? refDate)
+        public async Task IssueStockAsync(int itemId,int storeId,decimal issueQty,decimal unitPrice,string? batchNo,int screenCode,
+                                            int? subItemRefId,string? refNo,DateTime? refDate,bool allowMultipleIssue = false)
         {
             try
             {
+                StockIssue? existingIssue = null;
 
-                // 🔹 Check for existing stock issue
-                var existingIssue = await _unitOfWork.StockIssues.GetQueryable()
-                    .Where(x =>
-                        x.ItemId == itemId &&
-                        x.SubItemRefID == subItemRefId &&
-                        x.RefNo == refNo &&
-                        x.ScreenCode == screenCode)
-                    .FirstOrDefaultAsync();
+                if (!allowMultipleIssue)
+                {
+                    existingIssue = await _unitOfWork.StockIssues.GetQueryable()
+                        .FirstOrDefaultAsync(x =>
+                            x.ItemId == itemId &&
+                            x.SubItemRefID == subItemRefId &&
+                            x.RefNo == refNo &&
+                            x.StoreId == storeId &&
+                            x.ScreenCode == screenCode);
+                }
 
                 if (existingIssue != null)
                 {
-                    // ✅ Update existing issue
-                    existingIssue.StoreId = storeId;
-                    existingIssue.IssueQty = issueQty;
+                    existingIssue.IssueQty += issueQty;
                     existingIssue.UnitPrice = unitPrice;
                     existingIssue.BatchNo = batchNo;
                     existingIssue.RefDate = refDate;
@@ -130,13 +131,10 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.InventoryService
                     existingIssue.CreatedDate = DateTime.Now;
 
                     await _unitOfWork.StockIssues.UpdateAsync(existingIssue);
-
-                    // Re-track FIFO usage if quantity changed
                     await TrackStockUsageAsync(existingIssue, issueQty, itemId, storeId);
                 }
                 else
                 {
-                    // ✅ Create new stock issue
                     var stockIssue = new StockIssue
                     {
                         IssueDate = DateTime.Now,
@@ -167,6 +165,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.InventoryService
                 throw;
             }
         }
+
         #endregion
 
 
@@ -264,13 +263,26 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.InventoryService
             }
         }
 
-
         public async Task DeleteStockIssueAsync(int issueId)
         {
             try
             {
                 var issue = await _unitOfWork.StockIssues.GetAsync(issueId)
                              ?? throw new Exception("Stock Issue not found.");
+
+                bool isAddTrackExist = await _unitOfWork.StockAdds.GetQueryable()
+                    .AnyAsync(x => x.SubItemRefID == issue.SubItemRefID && x.ScreenCode == issue.ScreenCode);
+
+                if (isAddTrackExist)
+                {
+                    var AddTrack = await _unitOfWork.StockAdds.GetQueryable()
+                        .Where(x => x.SubItemRefID == issue.SubItemRefID && x.ScreenCode == issue.ScreenCode).ToListAsync();
+                    foreach (var track in AddTrack)
+                    {
+                        await _unitOfWork.StockAdds.DeleteAsync(track);
+                        await _unitOfWork.SaveAsync();
+                    }
+                }
 
                 var tracks = await _unitOfWork.StockIssueTracks.GetQueryable()
                     .Where(t => t.IssueId == issueId)
@@ -299,8 +311,8 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.InventoryService
                 throw;
             }
         }
-        #endregion
 
+        #endregion
 
         public async Task<(decimal AddQty, decimal BalQty)> GetQtyBalQtyByStockAddAsync(
                             int screenCode,
@@ -332,7 +344,6 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.InventoryService
                 throw new InvalidOperationException("Failed to retrieve stock details.");
             }
         }
-
 
         public async Task<Dictionary<int, decimal>> GetStockForItemsAsync(IEnumerable<int> itemIds, int? storeId)
         {

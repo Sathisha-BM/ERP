@@ -225,6 +225,26 @@ namespace IQSMART.Shared.Repository.MasterRepository.ItemsRepository
 
 
 
+        public async Task<List<ItemVM>> SearchItemsByCategoryAsync(int? categoryCode, string keyword)
+        {
+            if (categoryCode == null || categoryCode == 0)
+                return new List<ItemVM>();
+
+            return await _db.Item
+                .Where(i => i.CategoryCode == categoryCode &&
+                            (i.ItemCode.Contains(keyword) || i.ItemName.Contains(keyword)))
+                .Select(i => new ItemVM
+                {
+                    ItemId = i.ItemId,
+                    ItemCode = i.ItemCode,
+                    ItemName = i.ItemName,
+                    HsnCode = i.HSNCode,
+                    measureUnit = i.MeasureUnit
+                })
+                .Take(50)
+                .ToListAsync();
+        }
+
 
     }
 }

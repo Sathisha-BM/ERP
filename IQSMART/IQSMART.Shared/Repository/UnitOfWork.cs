@@ -8,10 +8,14 @@ using IQSMART.Shared.Data.Utilities;
 using IQSMART.Shared.Repository.InventoryStockRepository;
 using IQSMART.Shared.Repository.InventoryStockRepository.MaterialIssueNoteRepository;
 using IQSMART.Shared.Repository.InventoryStockRepository.StockAdditionRepository;
+using IQSMART.Shared.Repository.InventoryStockRepository.TooCribIssueRepo;
+using IQSMART.Shared.Repository.InventoryStockRepository.ToolCribReturnRepo;
 using IQSMART.Shared.Repository.IRepository;
 using IQSMART.Shared.Repository.IRepository.IInventoryStockRepository;
 using IQSMART.Shared.Repository.IRepository.IInventoryStockRepository.IMaterialIssueNoteRepository;
 using IQSMART.Shared.Repository.IRepository.IInventoryStockRepository.IStockAdditionRepository;
+using IQSMART.Shared.Repository.IRepository.IInventoryStockRepository.IToolCribIssueRepo;
+using IQSMART.Shared.Repository.IRepository.IInventoryStockRepository.IToolCribReturnRepo;
 using IQSMART.Shared.Repository.IRepository.IMasterRepository.IAccounts;
 using IQSMART.Shared.Repository.IRepository.IMasterRepository.IAccountsRepository;
 using IQSMART.Shared.Repository.IRepository.IMasterRepository.IAdminRepository;
@@ -198,6 +202,12 @@ namespace IQSMART.Shared.Repository
         public IStockIssueRepository StockIssues { get; private set; }
         public IStockIssueTrackRepository StockIssueTracks { get; private set; }
 
+        public IToolCribIssueRepository ToolCribIssues { get; private set; }
+        public IToolCribIssueSubRepository ToolCribIssueSubs { get; private set; }
+        public IToolCribReturnRepository ToolCribReturns { get; private set; }
+        public IToolCribReturnSubRepository ToolCribReturnSubs { get; private set; }
+
+
 
 
         //Planning 
@@ -333,6 +343,11 @@ namespace IQSMART.Shared.Repository
             StockAdds = new StockAddRepository(_db, loggingService);
             StockIssues = new StockIssueRepository(_db, loggingService);
             StockIssueTracks = new StockIssueTrackRepository(_db, loggingService);
+
+            ToolCribIssues = new ToolCribIssueRepository(_db, loggingService, currentUserService);
+            ToolCribIssueSubs = new ToolCribIssueSubRepository(_db, loggingService, currentUserService);
+            ToolCribReturns = new ToolCribReturnRepository(_db, loggingService, currentUserService);
+            ToolCribReturnSubs = new ToolCribReturnSubRepository(_db, loggingService, currentUserService);
 
             //Planning
             ApprovalHistories = new ApprovalHistoryRepository(_db, loggingService, currentUserService);

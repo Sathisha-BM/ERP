@@ -763,6 +763,239 @@ namespace IQSMART.Shared.Migrations
                     b.ToTable("StockAdd");
                 });
 
+            modelBuilder.Entity("IQSMART.Shared.Data.Inventory_Stock_.ToolCrib.ToolCribIssue", b =>
+                {
+                    b.Property<int>("TCIssueId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("TCIssueId"));
+
+                    b.Property<int?>("CategoryCode")
+                        .HasColumnType("int");
+
+                    b.Property<string>("CreatedBy")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<DateTime?>("CreatedDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<bool>("IsReturn")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("IssuedToWhom")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("MainRemarks")
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<string>("ModifiedBy")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<DateTime?>("ModifiedDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("NoOfItems")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("StoreId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Suffix")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<DateTime>("TCIssueDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("TCIssueDateNow")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("TCIssueNo")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<bool>("TCIssueTally")
+                        .HasColumnType("bit");
+
+                    b.HasKey("TCIssueId");
+
+                    b.HasIndex("CategoryCode");
+
+                    b.HasIndex("StoreId");
+
+                    b.ToTable("ToolCribIssue");
+                });
+
+            modelBuilder.Entity("IQSMART.Shared.Data.Inventory_Stock_.ToolCrib.ToolCribIssueSub", b =>
+                {
+                    b.Property<int>("TCIssueSubId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("TCIssueSubId"));
+
+                    b.Property<decimal>("BalQty")
+                        .HasPrecision(18, 3)
+                        .HasColumnType("decimal(18,3)");
+
+                    b.Property<int>("ItemId")
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("QtyOut")
+                        .HasPrecision(18, 3)
+                        .HasColumnType("decimal(18,3)");
+
+                    b.Property<string>("Remark")
+                        .HasMaxLength(250)
+                        .HasColumnType("nvarchar(250)");
+
+                    b.Property<int>("SlNo")
+                        .HasColumnType("int");
+
+                    b.Property<int>("TCIssueId")
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("UnitPrice")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
+
+                    b.HasKey("TCIssueSubId");
+
+                    b.HasIndex("ItemId");
+
+                    b.HasIndex("TCIssueId");
+
+                    b.ToTable("ToolCribIssueSub");
+                });
+
+            modelBuilder.Entity("IQSMART.Shared.Data.Inventory_Stock_.ToolCrib.ToolCribReturn", b =>
+                {
+                    b.Property<int>("TCReturnId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("TCReturnId"));
+
+                    b.Property<string>("BreakageRemarks")
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<string>("CreatedBy")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<DateTime?>("CreatedDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("FromWhom")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("MainRemarks")
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<string>("ModifiedBy")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<DateTime?>("ModifiedDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("NoOfItems")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("StoreId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Suffix")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime>("TCReturnDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("TCReturnDateNow")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("TCReturnNo")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.HasKey("TCReturnId");
+
+                    b.HasIndex("StoreId");
+
+                    b.ToTable("ToolCribReturns");
+                });
+
+            modelBuilder.Entity("IQSMART.Shared.Data.Inventory_Stock_.ToolCrib.ToolCribReturnSub", b =>
+                {
+                    b.Property<int>("TCReturnSubId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("TCReturnSubId"));
+
+                    b.Property<decimal>("AccpQty")
+                        .HasPrecision(18, 3)
+                        .HasColumnType("decimal(18,3)");
+
+                    b.Property<int>("ItemId")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("RefTCIssueSubId")
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("RejQty")
+                        .HasPrecision(18, 3)
+                        .HasColumnType("decimal(18,3)");
+
+                    b.Property<string>("RejRemark")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("Remark")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<decimal>("RewQty")
+                        .HasPrecision(18, 3)
+                        .HasColumnType("decimal(18,3)");
+
+                    b.Property<string>("RewRemark")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<int>("SlNo")
+                        .HasColumnType("int");
+
+                    b.Property<int>("TCReturnId")
+                        .HasColumnType("int");
+
+                    b.HasKey("TCReturnSubId");
+
+                    b.HasIndex("ItemId");
+
+                    b.HasIndex("RefTCIssueSubId");
+
+                    b.HasIndex("TCReturnId");
+
+                    b.ToTable("ToolCribReturnSubs");
+                });
+
             modelBuilder.Entity("IQSMART.Shared.Data.Master.Accounts.Currency", b =>
                 {
                     b.Property<int>("CurrId")
@@ -2021,6 +2254,28 @@ namespace IQSMART.Shared.Migrations
                             CanView = true,
                             IsHide = false,
                             ScreenCode = 56,
+                            UserId = 1
+                        },
+                        new
+                        {
+                            Id = 57,
+                            CanCreate = true,
+                            CanDelete = true,
+                            CanEdit = true,
+                            CanView = true,
+                            IsHide = false,
+                            ScreenCode = 57,
+                            UserId = 1
+                        },
+                        new
+                        {
+                            Id = 58,
+                            CanCreate = true,
+                            CanDelete = true,
+                            CanEdit = true,
+                            CanView = true,
+                            IsHide = false,
+                            ScreenCode = 58,
                             UserId = 1
                         });
                 });
@@ -5712,6 +5967,20 @@ namespace IQSMART.Shared.Migrations
                             IsPrintRequired = false,
                             ScreenCode = 56,
                             ScreenName = "ProductionSCNAssy"
+                        },
+                        new
+                        {
+                            Id = 57,
+                            IsPrintRequired = false,
+                            ScreenCode = 57,
+                            ScreenName = "ToolCribIssue"
+                        },
+                        new
+                        {
+                            Id = 58,
+                            IsPrintRequired = false,
+                            ScreenCode = 58,
+                            ScreenName = "ToolCribReturn"
                         });
                 });
 
@@ -8606,6 +8875,78 @@ namespace IQSMART.Shared.Migrations
                     b.Navigation("Store");
                 });
 
+            modelBuilder.Entity("IQSMART.Shared.Data.Inventory_Stock_.ToolCrib.ToolCribIssue", b =>
+                {
+                    b.HasOne("IQSMART.Shared.Data.Master.Inventory.Category", "Category")
+                        .WithMany()
+                        .HasForeignKey("CategoryCode")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("IQSMART.Shared.Data.Master.Inventory.Store", "Store")
+                        .WithMany()
+                        .HasForeignKey("StoreId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("Category");
+
+                    b.Navigation("Store");
+                });
+
+            modelBuilder.Entity("IQSMART.Shared.Data.Inventory_Stock_.ToolCrib.ToolCribIssueSub", b =>
+                {
+                    b.HasOne("IQSMART.Shared.Data.Master.Inventory.Item", "Item")
+                        .WithMany()
+                        .HasForeignKey("ItemId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("IQSMART.Shared.Data.Inventory_Stock_.ToolCrib.ToolCribIssue", "ToolCribIssue")
+                        .WithMany("ToolCribIssueSubs")
+                        .HasForeignKey("TCIssueId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Item");
+
+                    b.Navigation("ToolCribIssue");
+                });
+
+            modelBuilder.Entity("IQSMART.Shared.Data.Inventory_Stock_.ToolCrib.ToolCribReturn", b =>
+                {
+                    b.HasOne("IQSMART.Shared.Data.Master.Inventory.Store", "Store")
+                        .WithMany()
+                        .HasForeignKey("StoreId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("Store");
+                });
+
+            modelBuilder.Entity("IQSMART.Shared.Data.Inventory_Stock_.ToolCrib.ToolCribReturnSub", b =>
+                {
+                    b.HasOne("IQSMART.Shared.Data.Master.Inventory.Item", "Item")
+                        .WithMany()
+                        .HasForeignKey("ItemId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("IQSMART.Shared.Data.Inventory_Stock_.ToolCrib.ToolCribIssueSub", "ToolCribIssueSub")
+                        .WithMany()
+                        .HasForeignKey("RefTCIssueSubId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("IQSMART.Shared.Data.Inventory_Stock_.ToolCrib.ToolCribReturn", "ToolCribReturn")
+                        .WithMany("ToolCribReturnSubs")
+                        .HasForeignKey("TCReturnId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Item");
+
+                    b.Navigation("ToolCribIssueSub");
+
+                    b.Navigation("ToolCribReturn");
+                });
+
             modelBuilder.Entity("IQSMART.Shared.Data.Master.Accounts_Module.CostCenter", b =>
                 {
                     b.HasOne("IQSMART.Shared.Data.Master.General.Customer", "Customer")
@@ -9803,6 +10144,16 @@ namespace IQSMART.Shared.Migrations
             modelBuilder.Entity("IQSMART.Shared.Data.Inventory_Stock_.StoreTransferNote.SCNGen", b =>
                 {
                     b.Navigation("SCNGenSubs");
+                });
+
+            modelBuilder.Entity("IQSMART.Shared.Data.Inventory_Stock_.ToolCrib.ToolCribIssue", b =>
+                {
+                    b.Navigation("ToolCribIssueSubs");
+                });
+
+            modelBuilder.Entity("IQSMART.Shared.Data.Inventory_Stock_.ToolCrib.ToolCribReturn", b =>
+                {
+                    b.Navigation("ToolCribReturnSubs");
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.Master.Accounts.Currency", b =>

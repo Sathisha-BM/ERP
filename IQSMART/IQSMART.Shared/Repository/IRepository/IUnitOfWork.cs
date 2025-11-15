@@ -2,6 +2,8 @@
 using IQSMART.Shared.Repository.IRepository.IInventoryStockRepository;
 using IQSMART.Shared.Repository.IRepository.IInventoryStockRepository.IMaterialIssueNoteRepository;
 using IQSMART.Shared.Repository.IRepository.IInventoryStockRepository.IStockAdditionRepository;
+using IQSMART.Shared.Repository.IRepository.IInventoryStockRepository.IToolCribIssueRepo;
+using IQSMART.Shared.Repository.IRepository.IInventoryStockRepository.IToolCribReturnRepo;
 using IQSMART.Shared.Repository.IRepository.IMasterRepository.IAccounts;
 using IQSMART.Shared.Repository.IRepository.IMasterRepository.IAccountsRepository;
 using IQSMART.Shared.Repository.IRepository.IMasterRepository.IAdminRepository;
@@ -153,6 +155,11 @@ namespace IQSMART.Shared.Repository.IRepository
         IStockAddRepository StockAdds { get; }
         IStockIssueRepository StockIssues { get; }
         IStockIssueTrackRepository StockIssueTracks { get; }
+
+        IToolCribIssueRepository ToolCribIssues { get; }
+        IToolCribIssueSubRepository ToolCribIssueSubs { get; }
+        IToolCribReturnRepository ToolCribReturns { get; }
+        IToolCribReturnSubRepository ToolCribReturnSubs { get; }
 
 
         //Planning
