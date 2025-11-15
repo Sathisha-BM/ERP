@@ -38,11 +38,7 @@
 
 <!-- Shared Modal -->
 <MasterModal IsVisible="isModalVisible" Title="@MasterModalTitle" MaxWidth="1200px" OnClose="CloseModal">
-    @*  @if (ActiveModal == "User")
-    {
-        <UserUpsert isModelVisible=true OnClose="CloseModal" />
-    } *@
-    else if (ActiveModal == "Item")
+    @if (ActiveModal == "Item")
     {
     <ItemUpsert isModelVisible=true OnClose="CloseModal" />
     }
@@ -442,7 +438,6 @@ else
     private List<Category> categories = new();
     private List<string> UserList = new();
     public List<string> allToolCribNumbers = new();
-    // private bool IsReturnable { get; set; }
 
     // Modal properties
     private string ModalTitle = string.Empty;
@@ -533,7 +528,6 @@ else
                     await tcReturnService.GetCorrespondenceAttachmentsCountAsync(tcrSub.ItemId.Value, "Item");
             }
 
-            //Check Transaction Completed flag
             IsSomeItemsTransMade = CheckIsTransMade();
         }
         catch (Exception ex)
@@ -736,7 +730,6 @@ else
         }
         catch (OperationCanceledException)
         {
-            // Typing too fast, search canceled - silently ignore
             return Enumerable.Empty<ItemVM>();
         }
         catch (Exception ex)
@@ -747,11 +740,6 @@ else
         }
     }
 
-
-    private bool IsItemAlreadySelected(int itemId, int? currentItemId)
-    {
-        return TCRVMs.ToolCribReturnSubVMs?.Any(q => q.ItemId == itemId && q.ItemId != currentItemId) == true;
-    }
 
     #endregion
 
@@ -1202,7 +1190,6 @@ else
         {
             isProcessing = true;
 
-            // Remove empty/invalid rows
             TCRVMs.ToolCribReturnSubVMs.RemoveAll(x =>
                 !x.ItemId.HasValue &&
                 (x.AccpQty == 0));
@@ -1276,9 +1263,13 @@ else
                 return false;
             }
 
-            if (line.AccpQty <= 0)
+            var totalQty = (line.AccpQty ?? 0) + (line.RejQty ?? 0) + (line.RewQty ?? 0);
+
+            if (totalQty <= 0)
             {
-                await _JS.ToastrError($"Item {line.ItemCode}: Quantity must be greater than 0.");
+                await _JS.ToastrError(
+                    $"Item {line.ItemCode}: Accepted + Rejected + Reworked Qty must be greater than 0."
+                );
                 return false;
             }
 
@@ -1286,11 +1277,13 @@ else
         }
         catch (Exception ex)
         {
-            await LoggingService.LogDeveloperError(ex, "ValidatePOLineAsync failed.");
-            await _JS.ToastrError("Error Validate Manufacturing-PO line.");
+            await LoggingService.LogDeveloperError(ex, "ValidateToolCribReturnLineAsync failed.");
+            await _JS.ToastrError("Error validating Tool Crib Return line.");
             return false;
         }
     }
+
+
     // #endregion
 
     #region Formatting
@@ -1299,13 +1292,6 @@ else
     private string FormatDecimal(decimal? value)
     {
         return value?.ToString($"F{DecimalPlaces}") ?? (0m).ToString($"F{DecimalPlaces}");
-    }
-
-
-    private string GetToolCribNo(string refDcNo)
-    {
-        var data = tcinos.FirstOrDefault(x => x.TCIssueId.ToString() == refDcNo);
-        return data != null ? data.TCIssueNo : refDcNo;
     }
 
     #endregion

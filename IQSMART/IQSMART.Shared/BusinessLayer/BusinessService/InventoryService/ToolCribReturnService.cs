@@ -40,8 +40,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.InventoryService
 
 
         // 🔹 Items
-        public async Task<IEnumerable<ItemVM>> SearchItemsAsync(string searchText)
-            => await _commonService.SearchItemsAsync(searchText);
+
         public async Task<ItemVM?> GetItemByItemIdAsync(int? itemId)
             => await _commonService.GetItemByItemIdAsync(itemId);
         public Task<int> GetCorrespondenceAttachmentsCountAsync(int refId, string refType)
@@ -52,14 +51,6 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.InventoryService
 
         public async Task<(int StoreId, string StoreName)> GetMappedStoreForFormAsync(string formName)
             => await _commonService.GetMappedStoreForFormAsync(formName);
-
-        public async Task<int> GetPendingToolCribIssueCountAsync(int tcId)
-        {
-            return await _unitOfWork.ToolCribIssues
-                .GetQueryable()
-                .Where(e => e.TCIssueId == tcId && e.TCIssueTally == false)
-                .CountAsync();
-        }
 
         public async Task<ToolCribReturnVM?> GetToolCribReturnByDcIdAsync(int tcReturnId)
         {
@@ -73,8 +64,6 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.InventoryService
                             .Include(q => q.ToolCribReturnSubs)
                             .ThenInclude(s => s.ToolCribIssueSub.ToolCribIssue)
                             .FirstOrDefaultAsync(q => q.TCReturnId == tcReturnId);
-
-
                 return _mapper.Map<ToolCribReturnVM?>(entity);
             }
             catch (Exception ex)
@@ -120,36 +109,6 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.InventoryService
             {
                 await _logs.LogDeveloperError(ex, $"Error fetching ToolCrib Return sub item detail for TCReturnSubId: {tcReturnSubId}");
                 throw new InvalidOperationException("Failed to retrieve ToolCrib Return sub-item details.");
-            }
-        }
-
-        public async Task<IEnumerable<ToolCribReturnVM>> GetAllToolCribReturnAsync()
-        {
-            try
-            {
-                var entities = await _unitOfWork.ToolCribReturns.GetAllWithIncludeAsync(q => true,
-                     q => q.ToolCribReturnSubs);
-                return _mapper.Map<IEnumerable<ToolCribReturnVM>>(entities);
-            }
-            catch (Exception ex)
-            {
-                await _logs.LogDeveloperError(ex, "GetAllToolCribReturnAsync");
-                return Enumerable.Empty<ToolCribReturnVM>();
-            }
-        }
-
-        public async Task<ToolCribReturn?> GetLastToolCribReturnAsync(int tcReturnId)
-        {
-            try
-            {
-                return await _unitOfWork.ToolCribReturns.GetLatestAsync(
-                    q => q.TCReturnId == tcReturnId,
-                    q => q.TCReturnId);
-            }
-            catch (Exception ex)
-            {
-                await _logs.LogDeveloperError(ex, $"Error in GetLastToolCribReturnAsync for TCReturnId: {tcReturnId}");
-                throw new InvalidOperationException("Failed to retrieve last return. Please try again.");
             }
         }
 
@@ -544,38 +503,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.InventoryService
                 throw;
             }
         }
-
-        public async Task<(bool CanDelete, string Message)> CanDeleteToolCribReturnByDcIdAsync(int tcReturnId, int screenCode)
-        {
-            try
-            {
-                //var scnGenSubIds = await _unitOfWork.ToolCribIssueSubs
-                //    .GetQueryable()
-                //    .Where(s => s.TCIssueId == tcIssueId)
-                //    .Select(s => s.TCIssueSubId)
-                //    .ToListAsync();
-
-                //if (!scnGenSubIds.Any())
-                //    return (true, "Tool-Crib Issue can be safely deleted (no sub-items found).");
-
-                //var usedStock = await _unitOfWork.StockAdds.GetQueryable()
-                //    .Where(sa =>
-                //        scnGenSubIds.Contains(sa.SubItemRefID) &&
-                //        sa.ScreenCode == screenCode &&
-                //        sa.BalQty < sa.AddQty)
-                //    .AnyAsync();
-
-                //if (usedStock)
-                //    return (false, "Cannot delete Tool-Crib Issue. Some sub-items have already been transacted.");
-
-                return (true, "Tool-Crib Issue can be safely deleted.");
-            }
-            catch (Exception ex)
-            {
-                await _logs.LogDeveloperError(ex, $"Error in CanDeleteToolCribIssueAsync for TCReturnId: {tcReturnId}");
-                throw new Exception("Error checking Tool-Crib Issue delete eligibility", ex);
-            }
-        }
+       
 
         public async Task<(bool CanDelete, string Message)> CanDeleteToolCribReturnAsync(int tcReturnId, int screenCode)
         {
@@ -681,64 +609,6 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.InventoryService
             }
         }
 
-        public async Task<List<Dictionary<string, object>>> GetToolCribIssueDetailsByTCId(int tcId)
-        {
-            try
-            {
-                var query = _unitOfWork.ToolCribIssues.GetQueryable()
-                    .Include(e => e.ToolCribIssueSubs)
-                        .ThenInclude(es => es.Item)
-                    .Where(e => e.TCIssueId == tcId
-                                && e.IsReturn == true)
-                    .SelectMany(e => e.ToolCribIssueSubs
-                        .Select(sub => new
-                        {
-                            e.TCIssueId,
-                            RefTCIssueSubId = sub.TCIssueSubId,
-                            e.TCIssueNo,
-                            e.TCIssueDate,
-                            sub.ItemId,
-                            ItemCode = sub.Item != null ? sub.Item.ItemCode : "",
-                            ItemName = sub.Item != null ? sub.Item.ItemName : "",
-                            UOM = sub.Item != null ? sub.Item.MeasureUnit : "",
-                            Qty = sub.BalQty,
-                            TCRowRemarks = sub.Remark ?? "",
-                            BalQty = sub.BalQty
-                        }));
-
-                var result = await query.ToListAsync();
-
-               
-                if (!result.Any())
-                {
-                    return new List<Dictionary<string, object>>();
-                }
-
-                return result.Select(r => new Dictionary<string, object>
-                {
-                    ["TcIssueId"] = r.TCIssueId,
-                    ["TciSubId"] = r.RefTCIssueSubId,
-                    ["TCNo"] = r.TCIssueNo,
-                    ["TCDate"] = r.TCIssueDate,
-                    ["ItemId"] = r.ItemId,
-                    ["ItemCode"] = r.ItemCode ?? "",
-                    ["ItemName"] = r.ItemName ?? "",
-                    ["MeasureUnit"] = r.UOM ?? "",
-                    ["QtyOut"] = r.BalQty,
-                    ["BalQty"] = r.BalQty,
-                    ["TCRowRemarks"] = r.TCRowRemarks ?? ""
-                }).ToList();
-            }
-            catch (Exception ex)
-            {
-                await _logs.LogDeveloperError(ex, $"Error fetching issue details for TcIssueId: {tcId}");
-                throw new InvalidOperationException("Failed to retrieve issue details. Please try again.");
-            }
-        }
-
-
-
-
         public async Task<string> GetToolCribReturnNumberAsync(string suffix)
         {
             try
@@ -779,102 +649,6 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.InventoryService
                     RefTCIssueDate = g.Key.TCReturnDate
                 })
                 .ToListAsync();
-        }
-
-        public async Task<decimal> GetToolCribIssueItemBalQtyFromTCSubId(int tcSubId)
-        {
-            try
-            {
-                return await _unitOfWork.ToolCribIssueSubs.GetQueryable()
-                    .Where(e => e.TCIssueSubId == tcSubId)
-                    .Select(e => e.BalQty)
-                    .FirstOrDefaultAsync();
-            }
-            catch (Exception ex)
-            {
-                await _logs.LogDeveloperError(ex, $"Error fetching BalQty for TCSubId: {tcSubId}");
-                throw new InvalidOperationException("Failed to retrieve issue balance quantity.");
-            }
-        }
-
-        public async Task<Dictionary<int, decimal>> GetBulkLastUnitPricesAsync(List<int> itemIds)
-        {
-            var result = new Dictionary<int, decimal>();
-
-            try
-            {
-                foreach (var itemId in itemIds.Distinct())
-                {
-                    decimal rate = 0;
-
-                    rate = await (from qs in _unitOfWork.ToolCribIssueSubs.GetQueryable()
-                                    where qs.ItemId == itemId
-                                    orderby qs.TCIssueSubId descending
-                                    select qs.UnitPrice)
-                                    .FirstOrDefaultAsync();
-                    
-
-                    if (rate == 0)
-                    {
-                        rate = await (from isub in _unitOfWork.ItemSubs.GetQueryable()
-                                      where isub.ItemId == itemId 
-                                      select isub.Rate)
-                                     .FirstOrDefaultAsync();
-                    }
-
-                    if (rate == 0)
-                    {
-                        rate = await (from i in _unitOfWork.ItemRepositories.GetQueryable()
-                                      where i.ItemId == itemId
-                                      select i.Rate)
-                                     .FirstOrDefaultAsync();
-                    }
-
-                    result[itemId] = rate;
-                }
-
-                return result;
-            }
-            catch (Exception ex)
-            {
-                await _logs.LogDeveloperError(ex, $"Error fetching bulk last unit prices");
-                throw new InvalidOperationException("Failed to fetch last unit prices. Please try again.");
-            }
-        }
-
-
-        public async Task<bool> GetAutoGenerateToolCribReturnFlagAsync()
-        {
-            try
-            {
-                var screenSetting = await _unitOfWork.ScreenManagements.GetQueryable()
-                    .Where(s => s.ScreenName == "ToolCribReturn" && s.Display == "Auto Generate ToolCribReturn No.")
-                    .Select(s => s.Required)
-                    .FirstOrDefaultAsync();
-
-                return screenSetting;
-            }
-            catch (Exception ex)
-            {
-                await _logs.LogDeveloperError(ex, "GetAutoGenerateToolCribReturnFlagAsync");
-                return false;
-            }
-        }
-
-        public async Task<IEnumerable<ToolCribReturnVM>> GetAllToolCribReturnDetailsAsync()
-        {
-            try
-            {
-                var entities = await _unitOfWork.ToolCribReturns.GetAllWithIncludeAsync(q => true,
-                    //q => q.User,
-                    q => q.ToolCribReturnSubs);
-                return _mapper.Map<IEnumerable<ToolCribReturnVM>>(entities);
-            }
-            catch (Exception ex)
-            {
-                await _logs.LogDeveloperError(ex, "GetAllToolCribReturnDetailsAsync");
-                return Enumerable.Empty<ToolCribReturnVM>();
-            }
         }
 
         public async Task<List<Dictionary<string, object>>> GetAllOpenToolCribIssuesAsync()
@@ -923,27 +697,6 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.InventoryService
             {
                 await _logs.LogDeveloperError(ex, "Error fetching open ToolCribIssues");
                 throw new InvalidOperationException("Failed to retrieve open ToolCribIssues. Please try again.");
-            }
-        }
-
-        public async Task<bool> IsDuplicateToolCribReturnAsync(string dcNo, string suffix, int? currentDcId = null)
-        {
-            if (string.IsNullOrWhiteSpace(dcNo))
-                return false;
-
-            try
-            {
-                return await _unitOfWork.ToolCribReturns
-                    .GetQueryable()
-                    .AnyAsync(x => x.TCReturnNo == dcNo
-                                && x.Suffix == suffix
-                                //&& x.UserId == userId
-                                && (currentDcId == null || x.TCReturnId != currentDcId));
-            }
-            catch (Exception ex)
-            {
-                await _logs.LogDeveloperError(ex, $"Error in IsDuplicateToolCribReturnAsync for DcNO: {dcNo}");
-                throw new InvalidOperationException("Failed to check duplicate TCR.");
             }
         }
 
@@ -1009,25 +762,6 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.InventoryService
             }
         }
 
-        public async Task<List<ToolCribIssueSub>> GetToolCribIssueSubByTCIdAsync(int tcId)
-        {
-            try
-            {
-                var subs = await _unitOfWork.ToolCribIssueSubs
-                    .GetQueryable()
-                    .Include(s => s.Item)
-                    .Where(s => s.TCIssueId == tcId)
-                    .OrderBy(s => s.SlNo)
-                    .ToListAsync();
-
-                return _mapper.Map<List<ToolCribIssueSub>>(subs);
-            }
-            catch (Exception ex)
-            {
-                await _logs.LogDeveloperError(ex, $"Error fetching Inventory ToolCribReturn items for TcIssueId: {tcId}");
-                throw new InvalidOperationException("Failed to retrieve Tool Crib Return sub-items. Please try again.");
-            }
-        }
 
     }
 
