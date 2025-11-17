@@ -170,7 +170,6 @@ namespace IQSMART.Shared.Repository.IRepository
 
         IProductionIssueAssyRepository ProductionIssueAssys { get; }
         IProductionIssueAssySubRepository ProductionIssueAssySubs { get; }
-        IProductionIssueAssyTrackRepository ProductionIssueAssyTracks { get; }
 
         IProductionReturnAssyRepository ProductionReturnAssys { get; }
         IProductionReturnAssySubRepository ProductionReturnAssySubs { get; }

@@ -47,6 +47,13 @@ namespace IQSMART.Shared.ViewModels.ProductionViewModel.ProductionIssueWOAssyVM
 
         public int RefJobOrderSubId { get; set; }
 
+        public int RefJobId { get; set; }   
+        public string? JobOrderNo { get; set; }
+        public DateTime? JobOrderDate { get; set; }
+
+        public int AssyId { get; set; }
+        public string? AssyItemCode { get; set; }
+
         public bool IsEditable { get; set; } = false;
 
       

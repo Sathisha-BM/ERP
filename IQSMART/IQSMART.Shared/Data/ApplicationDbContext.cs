@@ -179,11 +179,12 @@ namespace IQSMART.Shared.Data
         //Production
         public DbSet<ProductionIssueAssy> ProductionIssueAssy { get; set; }
         public DbSet<ProductionIssueAssySub> ProductionIssueAssySub { get; set; }
-        public DbSet<ProductionIssueAssyTrack> ProductionIssueAssyTrack { get; set; }
+
 
         public DbSet<ProductionReturnAssy> ProductionReturnAssy { get; set; }
         public DbSet<ProductionReturnAssySub> ProductionReturnAssySub { get; set; }
         public DbSet<ProductionReturnAssyTrack> ProductionReturnAssyTrack { get; set; }
+
 
         public DbSet<ProductionSCNAssy> ProductionSCNAssy { get; set; }
         public DbSet<ProductionSCNAssySub> ProductionSCNAssySub { get; set; }
@@ -222,7 +223,6 @@ namespace IQSMART.Shared.Data
                 .HasForeignKey(cm => cm.RMId)
                 .OnDelete(DeleteBehavior.NoAction); // Prevent cascade delete
 
-
             builder.Entity<ProductionIssueAssySub>()
                 .HasOne(s => s.ProductionIssueAssyParent)
                 .WithMany(h => h.ProductionIssueAssySubs)
@@ -234,6 +234,32 @@ namespace IQSMART.Shared.Data
                 .WithMany()
                 .HasForeignKey(p => p.RefJobOrderSubId)
                 .OnDelete(DeleteBehavior.Restrict);
+
+            builder.Entity<ProductionIssueAssySub>()
+                .HasOne(p => p.JobOrder)
+                .WithMany()
+                .HasForeignKey(p => p.RefJobId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            builder.Entity<ProductionIssueAssySub>()
+                .HasOne(p => p.Item)
+                .WithMany()
+                .HasForeignKey(p => p.ItemId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            builder.Entity<ProductionIssueAssySub>()
+                .HasOne(p => p.AssyItem)
+                .WithMany()
+                .HasForeignKey(p => p.AssyId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+
+
+
+
+
+
+
 
             //Unique MfgQuoteNo
             builder.Entity<MfgQuote>()

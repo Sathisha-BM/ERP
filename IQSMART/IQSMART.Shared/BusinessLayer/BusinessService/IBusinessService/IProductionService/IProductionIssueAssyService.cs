@@ -27,7 +27,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IProduct
         Task<List<TermsAndConditions>> GetTermsAsync();
         Task<List<Currency>> GetCurrenciesAsync();
         Task<Currency?> GetCurrencyByIdAsync(int currId);
-
+        Task<int> GetScreenCodeByScreenNameAsync(string screenName);
         Task<decimal?> GetLatestCurrencyValueAsync(int currId);
         Task<int> GetDecimalPlacesAsync();
 
@@ -40,16 +40,19 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IProduct
         Task<List<Store>> GetAllActiveStoresAsync();
         Task<(int StoreId, string StoreName)> GetMappedStoreForFormAsync(string formName);
 
-
+        Task<decimal> GetStockForItemAsync(int itemId, int storeId);
+        Task<Dictionary<int, decimal>> GetStockForItemsAsync(IEnumerable<int> itemIds, int storeId);
 
         // 🔹 Production Assembly - specific logic
+        Task<bool> HasAnyProdReturnAssyTransactionMadeAsync(int issueId);
+        Task<bool> DeleteProdAssyIssueByIssueIdAsync(int issueId, int screenCode);
+        Task<(List<ProductionIssueAssyVM> productionIssueAssyVMs, int TotalCount)> GetPagedItemsAsync(int pageNumber, int pageSize);
+        Task<ProductionIssueAssyVM> UpsertProdIssueAssy(ProductionIssueAssyVM issueVM, int screenCode);
+        Task<List<Dictionary<string, object>>> GetAllOpenJobOrdersAsync();
         Task<ProductionIssueAssyVM?> GetProductionByIssueIdAsync(int issueId);
         Task<string> GetProductionIssueNumberAsync(string suffix);
-        Task DeleteAndResequenceAsync(ProductionIssueAssySubVM subitem, ProductionIssueAssyVM productionIssueAssyVM);
+        Task DeleteAndResequenceAsync(ProductionIssueAssySubVM subitem, ProductionIssueAssyVM productionIssueAssyVM, int screenCode);
         Task<ProductionIssueAssySubVM?> GetProductionIssueSubItemDetailByIssueSubIdAsync(int issueSubId);
-        Task<ProductionIssueAssyVM> UpsertProductionIssueAsync(ProductionIssueAssyVM prodIssueAssyVM);
-        Task<List<ProductionIssueAssyTrackVM>> GetAllExistingJobOrderAsync();
-
         Task<ProductionIssueAssyVM> GetJobOrderDetailsByIdAsync(int jobId, int storeId);
         Task<List<ProductionIssueAssySubVM>> GetProductionIssueSubByIssueIdAsync(int issueId);
         Task<decimal> GetJobOrderItemBalQtyFromJobSubId(int jobSubId);
@@ -57,7 +60,6 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IProduct
         Task<IEnumerable<MfgQuoteVM>> GetAllQuoteAsync();
         Task<MfgQuote?> GetLastQuoteAsync(int custId);
 
-        Task<bool> HasAnyPOTransactionMadeAsync(int quoteId);
 
         Task<List<Dictionary<string, object>>> GetEnquiryDetailsByCustId(int custId);
 

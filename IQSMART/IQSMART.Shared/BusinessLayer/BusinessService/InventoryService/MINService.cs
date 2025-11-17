@@ -424,7 +424,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.InventoryService
 
             try
             {
-                if (subitem.MINSubId > 0) // persisted subitem
+                if (subitem.MINSubId > 0)
                 {
                     var existingMINSubItem = await _unitOfWork.MINSubs.GetAsync(subitem.MINSubId);
                     if (existingMINSubItem == null)

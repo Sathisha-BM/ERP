@@ -31,7 +31,7 @@ namespace IQSMART.Shared.ViewModels.ProductionViewModel.ProductionIssueWOAssyVM
         [Required(ErrorMessage = "Current Issue Date is required.")]
         public DateTime IssueDateNow { get; set; } = DateTime.Now;
 
-        public string? IssueToWhom { get; set; }
+        public string IssueToWhom { get; set; }
 
         [Required(ErrorMessage = " Issue From Store is required.")]
         public int? StoreIssId { get; set; }
@@ -58,7 +58,6 @@ namespace IQSMART.Shared.ViewModels.ProductionViewModel.ProductionIssueWOAssyVM
         public List<ProductionIssueAssySubVM>? ProductionIssueAssySubVMs { get; set; } = new();
 
         public List<int> SelectedJobOrderIds { get; set; } = new();
-        public List<ProductionIssueAssyTrackVM>? ProductionIssueAssyTrackVMs { get; set; } = new();
 
     }
 

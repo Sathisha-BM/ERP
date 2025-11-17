@@ -13,8 +13,24 @@ namespace IQSMART.Shared.Mappings.ProductionMappingProfile.ProductionIssueAssyMa
     {
         public ProductionIssAssySubMapping()
         {
+
             // ===================== Entity -> VM =====================
             CreateMap<ProductionIssueAssySub, ProductionIssueAssySubVM>()
+
+                .ForMember(dest => dest.JobOrderNo,
+                    opt => opt.MapFrom(src =>
+                        src.JobOrder != null
+                            ? src.JobOrder.JobNo + "" + src.JobOrder.Suffix
+                            : string.Empty))
+
+                .ForMember(dest => dest.JobOrderDate,
+                    opt => opt.MapFrom(src =>
+                        src.JobOrder != null
+                            ? src.JobOrder.JobDate
+                            : (DateTime?)null))
+
+                .ForMember(dest => dest.AssyItemCode, opt => opt.MapFrom(src => src.AssyItem != null ? src.AssyItem.ItemCode : string.Empty))
+
                 .ForMember(dest => dest.ItemCode, opt => opt.MapFrom(src => src.Item != null ? src.Item.ItemCode : string.Empty))
                 .ForMember(dest => dest.ItemName, opt => opt.MapFrom(src => src.Item != null ? src.Item.ItemName : string.Empty))
                 .ForMember(dest => dest.MeasureUnit, opt => opt.MapFrom(src => src.Item != null ? src.Item.MeasureUnit : string.Empty))

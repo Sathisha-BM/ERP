@@ -44,9 +44,16 @@ namespace IQSMART.Shared.Data.Production.ProductionIssueWOAssy
         public string? BatchNo { get; set; }
 
         public int RefJobOrderSubId { get; set; }
-
         [ForeignKey(nameof(RefJobOrderSubId))]
         public virtual JobOrderSub? JobOrderSub { get; set; }
+
+        public  int RefJobId { get; set; }
+        [ForeignKey(nameof(RefJobId))]
+        public virtual JobOrder? JobOrder { get; set; }
+
+        public int? AssyId { get; set; }
+        [ForeignKey(nameof(AssyId))]
+        public virtual Item? AssyItem { get; set; }
 
         public int? CostId { get; set; }
 

@@ -209,6 +209,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.InventoryService
             }
         }
 
+
         public async Task<bool> DeleteToolCribIssueByTCIssueIdAsync(int tcIssueId, int screenCode)
         {
             using var transaction = await _unitOfWork.BeginTransactionAsync();

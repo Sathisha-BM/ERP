@@ -25,7 +25,7 @@ namespace IQSMART.Shared.Mappings.ProductionMappingProfile.ProductionReturnAssyM
                 .ForMember(dest => dest.JobOrder, opt => opt.Ignore());
 
             // Entity → VM
-            CreateMap<ProductionIssueAssyTrack, ProductionIssueAssyTrackVM>()
+            CreateMap<ProductionReturnAssyTrack, ProductionReturnAssyTrackVM>()
                 .ForMember(dest => dest.RefJobNo, opt => opt.MapFrom(src => src.JobOrder != null ? src.JobOrder.JobNo : null));
         }
     }

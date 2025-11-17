@@ -40,12 +40,12 @@
 <MasterModal IsVisible="isModalVisible" Title="@MasterModalTitle" MaxWidth="1200px" OnClose="CloseModal">
     @if (ActiveModal == "Item")
     {
-    <ItemUpsert isModelVisible=true OnClose="CloseModal" />
+        <ItemUpsert isModelVisible=true OnClose="CloseModal" />
     }
     else if (ActiveModal == "Attachments")
     {
-    <CorrespondenceListByReference refType="Item" refId="@AttachItemSelected.ItemId"
-                                   refName="@AttachItemSelected.ItemCode" docType="Drawing" isModelVisible="true" />
+        <CorrespondenceListByReference refType="Item" refId="@AttachItemSelected.ItemId"
+            refName="@AttachItemSelected.ItemCode" docType="Drawing" isModelVisible="true" />
     }
 </MasterModal>
 

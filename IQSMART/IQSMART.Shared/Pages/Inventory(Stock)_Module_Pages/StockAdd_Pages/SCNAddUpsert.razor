@@ -143,7 +143,7 @@ else
                                                     id="storeId"
                                                     value="@SCNGenVMs.StoreId"
                                                     @onchange="OnStoreChanged"
-                                                    disabled="@IsSomeTransMade">
+                                                    disabled="@(SCNGenVMs.SCNGenId > 0)">
                                                 <!-- 🔹 Disabled if transactions made -->
                                                 <option value="0">--Select Store--</option>
                                                 @foreach (var storeid in stores)
@@ -154,6 +154,7 @@ else
                                             <ValidationMessage For="@(() => SCNGenVMs.StoreId)" />
                                         </div>
                                     </div>
+
                                 </div>
                             </div>
                         </div>
@@ -881,7 +882,6 @@ else
             await LoggingService.LogDeveloperError(ex, $"InitializeNewSCN failed!.. ");
         }
     }
-
 
     #endregion
 

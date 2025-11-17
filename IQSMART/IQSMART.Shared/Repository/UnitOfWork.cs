@@ -221,7 +221,6 @@ namespace IQSMART.Shared.Repository
         //Production
         public IProductionIssueAssyRepository ProductionIssueAssys { get; private set; }
         public IProductionIssueAssySubRepository ProductionIssueAssySubs { get; private set; }
-        public IProductionIssueAssyTrackRepository ProductionIssueAssyTracks { get; private set; }
 
         public IProductionReturnAssyRepository ProductionReturnAssys { get; private set; }
         public IProductionReturnAssySubRepository ProductionReturnAssySubs { get; private set; }
@@ -357,7 +356,6 @@ namespace IQSMART.Shared.Repository
             //Production
             ProductionIssueAssys = new ProductionIssueAssyRepository(_db, loggingService);
             ProductionIssueAssySubs = new ProductionIssueAssySubRepository(_db, loggingService);
-            ProductionIssueAssyTracks = new ProductionIssueAssyTrakRepository(_db, loggingService);
 
             ProductionReturnAssys = new ProductionReturnAssyRepository(_db, loggingService);
             ProductionReturnAssySubs = new ProductionReturnAssySubRepository(_db, loggingService);

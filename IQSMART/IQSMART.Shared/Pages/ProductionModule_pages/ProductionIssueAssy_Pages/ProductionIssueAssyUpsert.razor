@@ -25,6 +25,47 @@
          OnReasonChanged="(value) => cancelReason = value">
 </BsModal>
 
+
+<DetailsModal Title="Job Order Details"
+              Columns="@JobOrderColumns"
+              ColumnFields="@JobOrderFields"
+              HiddenColumns="@JobOrderHiddenColumns"
+              Data="@JobOrderData"
+              IsVisible="@IsJobOrderModalVisible"
+              IsVisibleChanged="@((val) => IsJobOrderModalVisible = val)"
+              OnSelectedItems="OnJobOrderSelectedAsync">
+
+
+    <HeaderContent>
+        <div class="d-flex justify-content-end gap-2 mb-2">
+
+            <label class="d-flex align-items-center cursor-pointer px-2 py-1
+                          rounded-pill
+                          @(SelectedOption == "Stock" ? "bg-primary text-white" : "bg-light text-dark")"
+                   style="font-size: 0.75rem;">
+                <input type="radio" class="d-none" name="itemType" id="onlyStock" value="Stock"
+                       checked="@(SelectedOption == "Stock")"
+                       @onchange="OnStockFilterChanged" />
+                <i class="bi bi-box-seam fs-6 me-1"></i>
+                Load only Stock exists Items
+            </label>
+
+            <label class="d-flex align-items-center cursor-pointer px-2 py-1
+                          rounded-pill
+                          @(SelectedOption == "All" ? "bg-success text-white" : "bg-light text-dark")"
+                   style="font-size: 0.75rem;">
+                <input type="radio" class="d-none" name="itemType" id="allItems" value="All"
+                       checked="@(SelectedOption == "All")"
+                       @onchange="OnStockFilterChanged" />
+                <i class="bi bi-list-ul fs-6 me-1"></i>
+                Load All Items related Assembly
+            </label>
+
+        </div>
+    </HeaderContent>
+
+</DetailsModal>
+
 <!-- Shared Modal -->
 
 <MasterModal IsVisible="isModalVisible" Title="@MasterModalTitle" MaxWidth="800px" OnClose="CloseModal">
@@ -70,53 +111,61 @@ else
                     <ObjectGraphDataAnnotationsValidator  />
                     <ValidationSummary />
 
+
+                    <!-- Correspondence Status -->
                     <div class="row g-3 mb-2 align-items-center">
 
-                        <!-- Correspondence Status -->
-                        <div class="col-12 col-md-6 d-flex justify-content-end align-items-center">
-                            @if (ProductionIssueAssyVMs.IssueId > 0 && !string.IsNullOrWhiteSpace(ProductionIssueAssyVMs.IssueNo))
-                            {
-                                <CorrespondenceStatus 
-                                    ReferenceType="Production Issue Assembly"
-                                    ReferenceId="@ProductionIssueAssyVMs.IssueId"
-                                    ReferenceTypeName="@ProductionIssueAssyVMs.IssueNo" />
-                            }
-                        </div>
+                        @if (ProductionIssueAssyVMs.IssueId > 0 && !string.IsNullOrWhiteSpace(ProductionIssueAssyVMs.IssueNo))
+                        {
+                            <CorrespondenceStatus ReferenceType="Production Issue Assembly"
+                                                  ReferenceId="@ProductionIssueAssyVMs.IssueId"
+                                                  ReferenceTypeName="@ProductionIssueAssyVMs.IssueNo" />
+                        }
                     </div>
 
                     <div class="row g-3 mb-2">
 
-                        <!-- =================== Customer Information Card =================== -->
+                        <!-- =================== Production Issue Details Card =================== -->
                         <div class="col-12 col-lg-6 mb-2">
                             <div class="card h-100 shadow-sm">
 
                                 <!-- Header -->
                                 <div class="card-header d-flex justify-content-between align-items-center bg-primary-subtle text-dark">
-                                    <span class="fw-bold fs-6">Job Order details</span>
+                                    <span class="fw-bold fs-6">Document Details</span>
                                 </div>
 
                                 <div class="card-body">
 
-                                    <div class="d-flex justify-content-end gap-2 mb-2">
-                                        <label class="d-flex align-items-center cursor-pointer px-2 py-1
-                                                rounded-pill
-                                                @(SelectedOption == "Stock" ? "bg-primary text-white" : "bg-light text-dark")"
-                                               style="font-size: 0.75rem;">
-                                            <input type="radio" class="d-none" name="itemType" id="onlyStock" value="Stock"
-                                                   checked="@(SelectedOption == "Stock")" @onchange="OnStockFilterChanged" />
-                                            <i class="bi bi-box-seam fs-6 me-1"></i>
-                                            Load only Stock exists Items
+                                    <!-- Material issue No -->
+                                    <div class="mb-2 row">
+                                        <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
+                                            <small>Material Issue No.</small>
                                         </label>
+                                        <div class="col-12 col-sm-9">
+                                            <div class="input-group input-group-sm w-100 rounded-3">
+                                                <InputText class="form-control form-control-sm rounded-3"
+                                                           placeholder="Material Issue No."
+                                                           maxlength="30"
+                                                           @bind-Value="@ProductionIssueAssyVMs.IssueNo"
+                                                           readonly />
 
-                                        <label class="d-flex align-items-center cursor-pointer px-2 py-1
-                                                rounded-pill
-                                                    @(SelectedOption == "All" ? "bg-success text-white" : "bg-light text-dark")"
-                                               style="font-size: 0.75rem;">
-                                            <input type="radio" class="d-none" name="itemType" id="allItems" value="All"
-                                                   checked="@(SelectedOption == "All")" @onchange="OnStockFilterChanged" />
-                                            <i class="bi bi-list-ul fs-6 me-1"></i>
-                                            Load All Items related Assembly
+                                                <span class="input-group-text rounded-3">@ProductionIssueAssyVMs.Suffix</span>
+                                            </div>
+                                            <ValidationMessage For="@(() => ProductionIssueAssyVMs.IssueNo)" />
+                                            <ValidationMessage For="@(() => ProductionIssueAssyVMs.Suffix)" />
+                                        </div>
+                                    </div>
+
+                                    <!-- Material issue Date -->
+                                    <div class="mb-2 row">
+                                        <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
+                                            <small>Material Issue Date</small>
                                         </label>
+                                        <div class="col-12 col-sm-9">
+                                            <InputDate class="form-control form-control-sm rounded-3"
+                                                       @bind-Value="@ProductionIssueAssyVMs.IssueDate" />
+                                            <ValidationMessage For="@(() => ProductionIssueAssyVMs.IssueDate)" />
+                                        </div>
                                     </div>
 
                                      <!-- Job No -->
@@ -125,44 +174,14 @@ else
                                             <small>Job Orders</small>
                                         </label>
                                         <div class="col-12 col-sm-9 position-relative">
-                                            <select class="form-select form-select-sm rounded-3 w-100"
-                                                    multiple
-                                                    @onchange="OnJobSelectionChanged"
-                                                    style="@((isProcessing ? "pointer-events:none;opacity:0.6;" : ""))">
-                                                @foreach (var job in ProductionIssueAssyVMs.ProductionIssueAssyTrackVMs)
-                                                {
-                                                    <option value="@job.RefJobOrderId"
-                                                            selected="@ProductionIssueAssyVMs.SelectedJobOrderIds.Contains(job.RefJobOrderId.GetValueOrDefault())">
-                                                        @job.RefJobNo
-                                                    </option>
-                                                }
-                                            </select>
-
-                                            <small class="text-danger">Hold Ctrl (Cmd) to select multiple Job Orders</small>
-
-                                            <div class="mt-2">
-                                                <button class="btn btn-primary btn-sm rounded-3"
-                                                        @onclick="LoadSelectedJobOrders">
-                                                    @(isProcessing ? "Loading..." : "Load Selected Job Orders")
-                                                </button>
-                                            </div>
+                                            <button type="button"
+                                                    class="btn btn-sm btn-primary w-100 d-flex align-items-center justify-content-center"
+                                                    @onclick="ShowJobOrderDetails">
+                                                <i class="bi bi-list-ul me-1"></i> Job Order Details
+                                            </button>
                                         </div>
                                     </div>
 
-
-
-                                    <!-- Issue To Whom -->
-                                    <div class="mb-2 row">
-                                        <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
-                                            <small>Issued To Whom </small>
-                                        </label>
-                                        <div class="col-12 col-sm-9">
-                                            <input type="text" class="form-control form-control-sm rounded-3 w-100"
-                                                   value="@ProductionIssueAssyVMs.IssueToWhom" />
-                                            <ValidationMessage For="@(() => ProductionIssueAssyVMs.IssueToWhom)" />
-                                        </div>
-                                    </div>
-                                    
                                 </div>
                             </div>
                         </div>
@@ -179,38 +198,6 @@ else
 
                                 <div class="card-body">
 
-                                    <!-- Material issue No -->
-                                    <div class="mb-2 row">
-                                        <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
-                                            <small>Material Issue No.</small>
-                                        </label>
-                                        <div class="col-12 col-sm-9">
-                                            <div class="input-group input-group-sm w-100 rounded-3">
-                                                <InputText class="form-control form-control-sm rounded-3"
-                                                            placeholder="Material Issue No."
-                                                            maxlength="30"
-                                                            @bind-Value="@ProductionIssueAssyVMs.IssueNo" 
-                                                            readonly />
-
-                                                <span class="input-group-text rounded-3">@ProductionIssueAssyVMs.Suffix</span>
-                                            </div>
-                                            <ValidationMessage For="@(() => ProductionIssueAssyVMs.IssueNo)" />
-                                            <ValidationMessage For="@(() => ProductionIssueAssyVMs.Suffix)" />
-                                        </div>
-                                    </div>
-
-                                    <!-- Material issue Date -->
-                                    <div class="mb-2 row">
-                                        <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
-                                            <small>Material Issue Date</small>
-                                        </label>
-                                        <div class="col-12 col-sm-9">
-                                            <InputDate class="form-control form-control-sm rounded-3"
-                                                        @bind-Value="@ProductionIssueAssyVMs.IssueDate" />
-                                            <ValidationMessage For="@(() => ProductionIssueAssyVMs.IssueDate)" />
-                                        </div>
-                                    </div>
-
                                     <!-- Stores -->
                                     <div class="mb-2 row">
                                         <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
@@ -218,12 +205,28 @@ else
                                         </label>
                                         <div class="col-12 col-sm-9">
                                             <select class="form-select form-select-sm rounded-3 w-100"
-                                                    value="@ProductionIssueAssyVMs.StoreIssId">
-                                                @foreach (var store in Stores)
+                                                    id="storeId"
+                                                    value="@ProductionIssueAssyVMs.StoreIssId"
+                                                    @onchange="OnStoreChanged"
+                                                    disabled="@(ProductionIssueAssyVMs.IssueId > 0)">
+                                                <option value="0">--Select Store--</option>
+                                                @foreach (var storeid in Stores)
                                                 {
-                                                    <option value="@store.StoreId">@store.StoreName</option>
+                                                    <option value="@storeid.StoreId">@storeid.StoreName</option>
                                                 }
                                             </select>
+                                        </div>
+                                    </div>
+
+                                    <!-- Issue To Whom -->
+                                    <div class="mb-2 row">
+                                        <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
+                                            <small>Issued To Whom </small>
+                                        </label>
+                                        <div class="col-12 col-sm-9">
+                                            <input type="text" class="form-control form-control-sm rounded-3 w-100"
+                                                   @bind="ProductionIssueAssyVMs.IssueToWhom" />
+                                            <ValidationMessage For="@(() => ProductionIssueAssyVMs.IssueToWhom)" />
                                         </div>
                                     </div>
 
@@ -248,7 +251,9 @@ else
 
                         <!-- =================== Item Details =================== -->
                         <div class="col-12">
-                            <div class="card shadow-sm border-1" style="background: linear-gradient(135deg, #f9f9f9, #ffffff); border: 1px solid #e0e6ed;">
+                            <div class="card shadow-sm border-1"
+                                 style="background: linear-gradient(135deg, #f9f9f9, #ffffff); border: 1px solid #e0e6ed;">
+
                                 <div class="card-header d-flex justify-content-between align-items-center bg-primary-subtle text-dark">
                                     <span class="fw-bold fs-6">Item Details</span>
                                 </div>
@@ -257,10 +262,12 @@ else
                                     <div class="table-responsive" style="overflow-x:auto;">
                                         <table class="table table-bordered table-sm align-middle text-center mb-0"
                                                style="table-layout: fixed; min-width: 1700px;">
-
                                             <thead class="custom-blue">
                                                 <tr>
                                                     <th style="width:50px;">Sl.No</th>
+                                                    <th style="width:120px;">Job No.</th>
+                                                    <th style="width:110px;">Job Date</th>
+                                                    <th style="width:140px;">Assy/SubAssy</th>
                                                     <th style="width:200px;">Item Code</th>
                                                     <th style="width:170px;">Item Name</th>
                                                     <th style="width:60px;">UOM</th>
@@ -281,7 +288,9 @@ else
                                                     {
                                                         <tr @key="subitem">
                                                             <td>@subitem.SlNo</td>
-
+                                                            <td>@subitem.JobOrderNo</td>
+                                                            <td>@subitem.JobOrderDate</td>
+                                                            <td>@subitem.AssyItemCode</td>
                                                             <td>
                                                                 <div class="row g-1 align-items-center">
                                                                     <div class="col-10">@subitem.ItemCode</div>
@@ -307,13 +316,12 @@ else
                                                                 @if (subitem.IsEditable)
                                                                 {
                                                                     <input type="number"
-                                                                           class="form-control text-center"
-                                                                           min="0"
-                                                                           step="any"
-                                                                           max="@subitem.BalQty"
+                                                                           class="form-control form-control-sm"
+                                                                           placeholder="Issue Qty"
+                                                                           title="Enter Issue Quantity"
                                                                            @bind="subitem.IssueQty"
                                                                            @bind:event="oninput"
-                                                                           @bind:after='() => OnIssueQtyChanged(subitem)' />
+                                                                           @onchange="@(e => OnIssueQtyChanged(e, subitem))" />
                                                                     <ValidationMessage For="@(() => subitem.IssueQty)" />
                                                                 }
                                                                 else
@@ -323,8 +331,22 @@ else
                                                             </td>
 
                                                             <td>@subitem.BalQty</td>
+
                                                             <td class="text-danger fw-bold">@subitem.StockQty</td>
-                                                            <td>@subitem.BatchNo</td>
+
+                                                            <td>
+                                                                @if (subitem.IsEditable)
+                                                                {
+                                                                    <InputText @bind-Value="subitem.Remark"
+                                                                               class="form-control form-control-sm"
+                                                                               placeholder="BatchNo" />
+                                                                    <ValidationMessage For="@(() => subitem.BatchNo)" />
+                                                                }
+                                                                else
+                                                                {
+                                                                    @subitem.BatchNo
+                                                                }
+                                                            </td>
 
                                                             <td>
                                                                 @if (subitem.IsEditable)
@@ -332,6 +354,7 @@ else
                                                                     <InputText @bind-Value="subitem.Remark"
                                                                                class="form-control form-control-sm"
                                                                                placeholder="Enter Remarks" />
+                                                                    <ValidationMessage For="@(() => subitem.IssueQty)" />
                                                                 }
                                                                 else
                                                                 {
@@ -367,7 +390,6 @@ else
                                                                     }
                                                                 </div>
                                                             </td>
-
                                                         </tr>
                                                     }
                                                 }
@@ -389,7 +411,7 @@ else
                                             {
                                                 <tfoot class="table-warning text-dark fw-bold">
                                                     <tr>
-                                                        <td colspan="4" class="text-end">Totals:</td>
+                                                        <td colspan="7" class="text-end">Totals:</td>
                                                         <td>@ProductionIssueAssyVMs.ProductionIssueAssySubVMs.Sum(x => x.IssueQty)</td>
                                                         <td>@ProductionIssueAssyVMs.ProductionIssueAssySubVMs.Sum(x => x.BalQty)</td>
                                                         <td>@ProductionIssueAssyVMs.ProductionIssueAssySubVMs.Sum(x => x.StockQty)</td>
@@ -414,7 +436,7 @@ else
                         }
 
                         <div class="col-6 col-md-3 mt-3">
-                            <a href="/mfgQuoteList" class="btn btn-secondary w-100 rounded-3" disabled="@isProcessing">
+                            <a href="/productionIssueList" class="btn btn-secondary w-100 rounded-3" disabled="@isProcessing">
                                 <i class="bi bi-arrow-bar-left me-1"></i> Back To List
                             </a>
                         </div>
@@ -440,6 +462,8 @@ else
     private List<Store> Stores = new();
 
     private ProductionIssueAssySubVM? rowToDelete;
+
+    private int screenCode { get; set; }
 
     private bool IsSomeItemsTransMade { get; set; } = false;
 
@@ -467,6 +491,15 @@ else
     private string ActiveModal = "";
     private string MasterModalTitle = "";
 
+    //Detail Modal
+    private int jobOrderPendingCount = 0;
+
+    private bool IsJobOrderModalVisible = false;
+    private List<Dictionary<string, object>>? JobOrderData;
+    private List<string> JobOrderColumns = new() { "RefJobId", "RefJobNo", "RefJobDate", "Assy/SubAssyId", "Assy/SubAssyCode", "ItemName", "MeasureUnit", "JobOrderQty"};
+    private List<string> JobOrderFields = new() { "RefJobId", "RefJobNo", "RefJobDate", "Assy/SubAssyId", "Assy/SubAssyCode", "ItemName", "MeasureUnit", "JobOrderQty"};
+    private List<string> JobOrderHiddenColumns = new() { "RefJobId", "Assy/SubAssyId" };
+
     #endregion
 
     #region Initialization
@@ -484,7 +517,7 @@ else
                 return;
             }
 
-            ProductionIssueAssyVMs.ProductionIssueAssyTrackVMs = await prodIssueAssyService.GetAllExistingJobOrderAsync();
+            screenCode = await prodIssueAssyService.GetScreenCodeByScreenNameAsync(ScreenName);
             Stores = await prodIssueAssyService.GetAllActiveStoresAsync();
 
             if (IssueId.HasValue)
@@ -572,7 +605,6 @@ else
                 ProductionIssueAssyVMs.StoreIssId = null;
                 ProductionIssueAssyVMs.StoreIssName = null;
             }
-
         }
         catch (Exception ex)
         {
@@ -588,37 +620,314 @@ else
 
     #endregion
 
-    #region Quantity Change Handler
+    #region Store Handlers
 
-    private async Task OnIssueQtyChanged(ProductionIssueAssySubVM itm)
+    private async Task OnStoreChanged(ChangeEventArgs e)
     {
         try
         {
-            decimal req = itm.IssueQty.GetValueOrDefault();
+            if (!int.TryParse(e.Value?.ToString(), out var newStoreId))
+                return;
 
-            if (req < 0)
+            ProductionIssueAssyVMs.StoreIssId = newStoreId;
+
+            if (newStoreId == 0)
             {
-                itm.IssueQty = 0;
-                await _js.ToastrWarning("Issue Qty cannot be negative.");
+                await _js.ToastrWarning("Please select a valid Store. Store is required.");
+
+                if (ProductionIssueAssyVMs.ProductionIssueAssySubVMs != null)
+                {
+                    foreach (var sub in ProductionIssueAssyVMs.ProductionIssueAssySubVMs)
+                        sub.StockQty = 0;
+                }
+                StateHasChanged();
                 return;
             }
-            else if (req > itm.BalQty)
+
+            if (ProductionIssueAssyVMs.ProductionIssueAssySubVMs != null && ProductionIssueAssyVMs.ProductionIssueAssySubVMs.Any())
             {
-                itm.IssueQty = itm.BalQty;
-                await _js.ToastrWarning($"Issue Qty cannot exceed {itm.BalQty} (Job Qty Balance)");
+                var itemIds = ProductionIssueAssyVMs.ProductionIssueAssySubVMs
+                    .Where(s => s.ItemId.HasValue)
+                    .Select(s => s.ItemId!.Value)
+                    .Distinct()
+                    .ToList();
+
+                if (itemIds.Count == 0)
+                {
+                    await _js.ToastrInfo("No items found to update stock for this store.");
+                    return;
+                }
+
+                var stockDict = await prodIssueAssyService.GetStockForItemsAsync(itemIds, newStoreId);
+
+                foreach (var sub in ProductionIssueAssyVMs.ProductionIssueAssySubVMs)
+                {
+                    if (sub.ItemId.HasValue && stockDict.TryGetValue(sub.ItemId.Value, out var qty))
+                        sub.StockQty = qty;
+                    else
+                        sub.StockQty = 0;
+                }
+
+                await _js.ToastrSuccess("Stock quantities updated based on selected store.");
+            }
+            else
+            {
+                await _js.ToastrInfo("No sub-items available to update stock.");
+            }
+
+            StateHasChanged();
+        }
+        catch (Exception ex)
+        {
+            await logs.LogDeveloperError(ex, "Error occurred in OnStoreChanged while updating stock quantities.");
+            await _js.ToastrError("An unexpected error occurred while updating stock. Please try again.");
+        }
+    }
+
+    #endregion
+
+    #region Quantity Change Handler
+
+    private async Task OnIssueQtyChanged(ChangeEventArgs e, ProductionIssueAssySubVM SubVM)
+    {
+        try
+        {
+            if (!decimal.TryParse(e.Value?.ToString(), out var newQty) || newQty <= 0)
+            {
+                SubVM.IssueQty = 0;
+                SubVM.BalQty = 0;
+                await _js.ToastrWarning("IssueQty must be a positive number.");
                 return;
+            }
+
+            var stockQty = SubVM.StockQty;
+
+            if (stockQty <= 0 && SubVM.IssueSubId == 0)
+            {
+                SubVM.IssueQty = 0;
+                SubVM.BalQty = 0;
+                await _js.ToastrError("No stock available for this item.");
+                return;
+            }
+
+            if (SubVM.IssueSubId == 0)
+            {
+                if (SubVM.RefJobOrderSubId > 0)
+                {
+                    var JobItemBalQty = await prodIssueAssyService
+                        .GetJobOrderItemBalQtyFromJobSubId(SubVM.RefJobOrderSubId);
+
+                    var allowedQty = Math.Min(JobItemBalQty, stockQty.GetValueOrDefault());
+
+                    if (newQty <= allowedQty)
+                    {
+                        SubVM.IssueQty = newQty;
+                        SubVM.BalQty = newQty;
+                    }
+                    else
+                    {
+                        SubVM.IssueQty = allowedQty;
+                        SubVM.BalQty = allowedQty;
+
+                        await _js.ToastrWarning(
+                            $"Issue Qty cannot exceed JobOrder Qty ({JobItemBalQty}) OR Stock Qty ({stockQty})."
+                        );
+                    }
+                }
+                else
+                {
+                    if (newQty > stockQty)
+                    {
+                        SubVM.IssueQty = stockQty;
+                        SubVM.BalQty = stockQty;
+                        await _js.ToastrWarning($"Issue Qty cannot exceed Stock Qty ({stockQty}).");
+                    }
+                    else
+                    {
+                        SubVM.IssueQty = newQty;
+                        SubVM.BalQty = newQty;
+                    }
+                }
+            }
+            else
+            {
+                var original = await prodIssueAssyService
+                    .GetProductionIssueSubItemDetailByIssueSubIdAsync(SubVM.IssueSubId);
+                if (original == null) return;
+
+                var alreadyTransacted = original.IssueQty - original.BalQty;
+
+                var effectiveStock = (stockQty.GetValueOrDefault() + original.IssueQty);
+
+                if (newQty < alreadyTransacted)
+                {
+                    SubVM.IssueQty = alreadyTransacted;
+                    SubVM.BalQty = 0;
+                    await _js.ToastrWarning(
+                        $"Qty cannot be less than {alreadyTransacted} (already transacted)."
+                    );
+                    return;
+                }
+
+                if (SubVM.RefJobOrderSubId > 0)
+                {
+                    var JobItemBalQty = await prodIssueAssyService
+                        .GetJobOrderItemBalQtyFromJobSubId(SubVM.RefJobOrderSubId);
+
+                    var maxAllowedQty = original.IssueQty + JobItemBalQty;
+
+                    var allowedQty = Math.Min(maxAllowedQty.GetValueOrDefault(), effectiveStock.GetValueOrDefault());
+
+                    if (newQty > allowedQty)
+                    {
+                        SubVM.IssueQty = allowedQty;
+                        SubVM.BalQty = allowedQty - alreadyTransacted;
+
+                        await _js.ToastrWarning(
+                            $"Issue Qty cannot exceed JobOrder Allowed Qty ({maxAllowedQty}) OR Available Stock ({effectiveStock})."
+                        );
+                    }
+                    else
+                    {
+                        SubVM.IssueQty = newQty;
+                        SubVM.BalQty = newQty - alreadyTransacted;
+                    }
+                }
+                else
+                {
+                    var allowedQty = effectiveStock;
+
+                    if (newQty > allowedQty)
+                    {
+                        SubVM.IssueQty = allowedQty;
+                        SubVM.BalQty = allowedQty - alreadyTransacted;
+
+                        await _js.ToastrWarning(
+                            $"Issue Qty cannot exceed Stock Qty ({effectiveStock})."
+                        );
+                    }
+                    else
+                    {
+                        SubVM.IssueQty = newQty;
+                        SubVM.BalQty = newQty - alreadyTransacted;
+                    }
+                }
             }
         }
         catch (Exception ex)
         {
-            await logs.LogDeveloperError(ex, $"Error in OnIssueQtyChanged for Item: {itm?.ItemCode} (ItemId: {itm?.ItemId})");
-            await _js.ToastrError("Something went wrong while updating Issue Quantity.");
+            await logs.LogDeveloperError(ex, $"OnQtyChange failed for IssueSubId: {SubVM?.IssueSubId}");
+            await _js.ToastrError("Failed to update quantity. Please try again.");
+        }
+    }
+
+    #endregion
+
+
+    #region Job Order Details
+
+    private async Task ShowJobOrderDetails()
+    {
+        try
+        {
+            isProcessing = true;
+            JobOrderData = await prodIssueAssyService.GetAllOpenJobOrdersAsync();
+            if (JobOrderData != null && JobOrderData.Count > 0)
+            {
+                IsJobOrderModalVisible = true;
+            }
+            else
+            {
+                await _js.ToastrWarning("No open Job Orders found.");
+            }
+        }
+        catch (Exception ex)
+        {
+            await logs.LogDeveloperError(ex, "ShowJobOrderDetails failed.");
+            await _js.ToastrError("Error fetching JobOrder Details list.");
         }
         finally
         {
+            isProcessing = false;
+        }
+    }
+
+    private async Task OnJobOrderSelectedAsync(List<Dictionary<string, object>> selectedItems)
+    {
+        if (selectedItems == null || selectedItems.Count == 0)
+            return;
+
+        try
+        {
+            isProcessing = true;
+            StateHasChanged();
+
+            if (ProductionIssueAssyVMs.StoreIssId.GetValueOrDefault() == 0)
+            {
+                await _js.ToastrWarning("Please select 'Issue From Store' before loading Job Orders.");
+                return;
+            }
+
+            // Ensure list exists (do NOT reassign later!)
+            if (ProductionIssueAssyVMs.ProductionIssueAssySubVMs == null)
+                ProductionIssueAssyVMs.ProductionIssueAssySubVMs = new List<ProductionIssueAssySubVM>();
+
+            // --- IMPORTANT: Create temp list to store newly added rows only ---
+            List<ProductionIssueAssySubVM> newlyAddedSubs = new();
+
+            foreach (var row in selectedItems)
+            {
+                int jobId = Convert.ToInt32(row["RefJobId"]);
+
+                var jobDetails = await prodIssueAssyService.GetJobOrderDetailsByIdAsync(
+                    jobId,
+                    ProductionIssueAssyVMs.StoreIssId.GetValueOrDefault()
+                );
+
+                if (jobDetails?.ProductionIssueAssySubVMs?.Any() == true)
+                {
+                    foreach (var sub in jobDetails.ProductionIssueAssySubVMs)
+                    {
+                        bool exists = ProductionIssueAssyVMs.ProductionIssueAssySubVMs.Any(x =>
+                            x.ItemId == sub.ItemId &&
+                            x.RefJobId == sub.RefJobId &&
+                            x.RefJobOrderSubId == sub.RefJobOrderSubId
+                        );
+
+                        if (!exists)
+                        {
+                            // Collect new rows in a temp list
+                            newlyAddedSubs.Add(sub);
+                        }
+                    }
+                }
+            }
+
+            // --- DO NOT FILTER THE ENTIRE LIST ---
+            // Only filter new rows if "Stock" option is selected
+            if (SelectedOption == "Stock")
+            {
+                newlyAddedSubs = newlyAddedSubs.Where(x => x.StockQty > 0).ToList();
+            }
+
+            // Add new rows to main list (old rows remain untouched)
+            ProductionIssueAssyVMs.ProductionIssueAssySubVMs.AddRange(newlyAddedSubs);
+
+            await ResetSlno();
+            await _js.ToastrSuccess("Job Order items added successfully.");
+        }
+        catch (Exception ex)
+        {
+            await logs.LogDeveloperError(ex, "OnJobOrderSelectedAsync failed.");
+            await _js.ToastrError("Error loading Job Order items.");
+        }
+        finally
+        {
+            isProcessing = false;
             StateHasChanged();
         }
     }
+
 
     #endregion
 
@@ -994,7 +1303,7 @@ else
 
             if (rowToDelete.IssueSubId > 0)
             {
-                await prodIssueAssyService.DeleteAndResequenceAsync(rowToDelete, ProductionIssueAssyVMs);
+                await prodIssueAssyService.DeleteAndResequenceAsync(rowToDelete, ProductionIssueAssyVMs,screenCode);
 
                 ProductionIssueAssyVMs.ProductionIssueAssySubVMs = await prodIssueAssyService.GetProductionIssueSubByIssueIdAsync(ProductionIssueAssyVMs.IssueId);
             }
@@ -1076,16 +1385,28 @@ else
     {
         try
         {
+
             isProcessing = true;
 
             ProductionIssueAssyVMs.ProductionIssueAssySubVMs.RemoveAll(x =>
-                !x.ItemId.HasValue ||                
-                !x.IssueQty.HasValue || x.IssueQty == 0
-            );
+                !x.ItemId.HasValue &&
+                (x.IssueQty.GetValueOrDefault() == 0));
 
             if (!ProductionIssueAssyVMs.ProductionIssueAssySubVMs.Any())
             {
-                await _js.ToastrError("Cannot save a Job Order without valid items.");
+                await _js.ToastrError("Cannot save a Production Issue Assembly without valid items.");
+                return;
+            }
+
+            if (ProductionIssueAssyVMs.StoreIssId == null)
+            {
+                await _js.ToastrError("Store selection is Required");
+                return;
+            }
+
+            if (string.IsNullOrEmpty(ProductionIssueAssyVMs.IssueToWhom))
+            {
+                await _js.ToastrError("Issue To Whom is required.");
                 return;
             }
 
@@ -1095,12 +1416,11 @@ else
                 if (!isValid) return;
             }
 
-            // Save
-            var isNewProdIsssue = ProductionIssueAssyVMs.IssueId == 0;
+            var isNewTCIssue = ProductionIssueAssyVMs.IssueId == 0;
 
             try
             {
-                await prodIssueAssyService.UpsertProductionIssueAsync(ProductionIssueAssyVMs);
+                await prodIssueAssyService.UpsertProdIssueAssy(ProductionIssueAssyVMs, screenCode);
             }
             catch (Exception ex)
             {
@@ -1108,7 +1428,7 @@ else
                 return;
             }
 
-            if (isNewProdIsssue)
+            if (isNewTCIssue)
                 await _js.ToastrSuccess("Production Issue Assembly saved successfully.");
             else
                 await _js.ToastrSuccess("Production Issue Assembly updated successfully.");
@@ -1117,7 +1437,7 @@ else
         }
         catch (Exception ex)
         {
-            await logs.LogDeveloperError(ex, "UpsertProdIssueAssy failed.");
+            await logs.LogDeveloperError(ex, "Upsert Production Issue Assembly failed.");
             await _js.ToastrError("Error saving Production Issue Assembly.");
         }
         finally
@@ -1138,46 +1458,85 @@ else
 
             if (!line.IssueQty.HasValue || line.IssueQty <= 0)
             {
-                await _js.ToastrError($"Item {line.ItemId}: Issue Quantity must be greater than 0.");
+                await _js.ToastrError($"Item {line.ItemCode}: Issue Quantity must be greater than 0.");
                 return false;
             }
 
-            if (line.StockQty.HasValue && line.IssueQty > line.StockQty)
-            {
-                await _js.ToastrError($"Item {line.ItemId}: Issue Quantity ({line.IssueQty}) cannot exceed Stock Quantity ({line.StockQty}).");
-                return false;
-            }
+            decimal issueQty = line.IssueQty.GetValueOrDefault();
+            decimal stockQty = await prodIssueAssyService
+                        .GetStockForItemAsync(line.ItemId.Value , ProductionIssueAssyVMs.StoreIssId.GetValueOrDefault());
 
-            if (line.IssueSubId == 0 && line.RefJobOrderSubId > 0)
+            if (line.IssueSubId == 0)
             {
-                var jobBalQty = await prodIssueAssyService.GetJobOrderItemBalQtyFromJobSubId(line.RefJobOrderSubId);
-                if (line.IssueQty > jobBalQty)
+                if (issueQty > stockQty)
                 {
-                    line.IssueQty = jobBalQty;
-                    line.BalQty = jobBalQty;
-                    await _js.ToastrWarning($"Qty cannot exceed Job Order Balance Qty ({jobBalQty}).");
+                    await _js.ToastrError(
+                        $"Item {line.ItemCode}: Issue Qty ({issueQty}) cannot exceed Stock Qty ({stockQty})."
+                    );
+                    return false;
                 }
-            }
-            else if (line.IssueSubId > 0)
-            {
-                var original = await prodIssueAssyService.GetProductionIssueSubItemDetailByIssueSubIdAsync(line.IssueSubId);
-                if (original != null)
-                {
-                    decimal origBalQty = original.BalQty ?? 0m;
-                    decimal origQty = original.IssueQty ?? 0m;
-                    var alreadyTransacted = origQty - origBalQty;
 
-                    if (line.IssueQty < alreadyTransacted)
+                if (line.RefJobOrderSubId > 0)
+                {
+                    var jobBalQty = await prodIssueAssyService
+                        .GetJobOrderItemBalQtyFromJobSubId(line.RefJobOrderSubId);
+
+                    if (issueQty > jobBalQty)
                     {
-                        line.IssueQty = alreadyTransacted;
-                        line.BalQty = 0m;
-                        await _js.ToastrWarning($"Qty cannot be less than {alreadyTransacted} (already transacted).");
+                        await _js.ToastrError(
+                            $"Item {line.ItemCode}: Issue Qty ({issueQty}) cannot exceed Job Order Balance Qty ({jobBalQty})."
+                        );
+                        return false;
                     }
-                    else
-                    {
-                        var difference = line.IssueQty.GetValueOrDefault() - origQty;
-                        line.BalQty = Math.Max(0m, origBalQty + difference);
-                    }
+                }
+
+                return true;
+            }
+
+            var original = await prodIssueAssyService
+                .GetProductionIssueSubItemDetailByIssueSubIdAsync(line.IssueSubId);
+
+            if (original == null)
+                return true; 
+
+            decimal origQty = original.IssueQty ?? 0;
+            decimal origBal = original.BalQty ?? 0;
+            decimal alreadyTransacted = origQty - origBal;
+
+            // CANNOT BE LESS THAN ALREADY TRANSACTED
+            if (issueQty < alreadyTransacted)
+            {
+                await _js.ToastrError(
+                    $"Item {line.ItemCode}: Issue Qty cannot be less than already transacted ({alreadyTransacted})."
+                );
+                return false;
+            }
+
+            // EFFECTIVE STOCK = STOCK + ORIGINAL_QTY
+            decimal effectiveStock = stockQty + origQty;
+
+            if (issueQty > effectiveStock)
+            {
+                await _js.ToastrError(
+                    $"Item {line.ItemCode}: Issue Qty ({issueQty}) cannot exceed Available Stock ({effectiveStock})."
+                );
+                return false;
+            }
+
+            // JOB ORDER VALIDATION FOR EXISTING LINE
+            if (line.RefJobOrderSubId > 0)
+            {
+                var jobBalQty = await prodIssueAssyService
+                    .GetJobOrderItemBalQtyFromJobSubId(line.RefJobOrderSubId);
+
+                decimal maxJobOrderAllowed = origQty + jobBalQty;
+
+                if (issueQty > maxJobOrderAllowed)
+                {
+                    await _js.ToastrError(
+                        $"Item {line.ItemCode}: Issue Qty ({issueQty}) cannot exceed Job Order Allowed Qty ({maxJobOrderAllowed})."
+                    );
+                    return false;
                 }
             }
 
@@ -1186,7 +1545,7 @@ else
         catch (Exception ex)
         {
             await logs.LogDeveloperError(ex, "ValidateProdIssueSubAsync failed.");
-            await _js.ToastrError("Error Validate Production Issue line.");
+            await _js.ToastrError("Error validating Production Issue line.");
             return false;
         }
     }

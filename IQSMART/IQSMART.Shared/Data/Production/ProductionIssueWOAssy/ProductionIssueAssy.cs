@@ -41,9 +41,9 @@ namespace IQSMART.Shared.Data.Production.ProductionIssueWOAssy
         public string? IssueToWhom { get; set; }
 
         [Required]
-        public int? StoreIssId { get; set; }  
+        public int StoreIssId { get; set; }  
         [ForeignKey(nameof(StoreIssId))]
-        public virtual Store? StoreIssue { get; set; }
+        public virtual Store StoreIssue { get; set; }
 
         [Required]
         public int NoOfItems { get; set; }
@@ -69,7 +69,7 @@ namespace IQSMART.Shared.Data.Production.ProductionIssueWOAssy
         public DateTime? ModifiedDate { get; set; }
 
         public virtual ICollection<ProductionIssueAssySub> ProductionIssueAssySubs { get; set; }
-        public virtual ICollection<ProductionIssueAssyTrack> ProductionIssueAssyTracks { get; set; }
+
     }
 
 }

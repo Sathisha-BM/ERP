@@ -1,7 +1,11 @@
 ﻿using AutoMapper;
+using AutoMapper.QueryableExtensions;
+using DocumentFormat.OpenXml.Bibliography;
 using DocumentFormat.OpenXml.Spreadsheet;
 using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService;
+using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IInventoryService;
 using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IProductionService;
+using IQSMART.Shared.Data.Inventory_Stock_.ToolCrib;
 using IQSMART.Shared.Data.Master.Accounts;
 using IQSMART.Shared.Data.Master.Company_Module;
 using IQSMART.Shared.Data.Master.General;
@@ -13,7 +17,6 @@ using IQSMART.Shared.Repository.IRepository;
 using IQSMART.Shared.Services;
 using IQSMART.Shared.ViewModels;
 using IQSMART.Shared.ViewModels.MfgAndlabourViewModel.QuotationVM;
-using IQSMART.Shared.ViewModels.PlanningViewModel.JobOrderViewModel;
 using IQSMART.Shared.ViewModels.ProductionViewModel.ProductionIssueWOAssyVM;
 using Microsoft.EntityFrameworkCore;
 using System;
@@ -31,17 +34,20 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
         private readonly CurrentUserService _currentUserService;
         private readonly ILoggingService _logs;
         private readonly IMapper _mapper;
+        private readonly IStockManagerService _stockManagerService;
 
         public ProductionIssueAssyService(
             IUnitOfWork unitOfWork,
             ICommonService commonService,
             CurrentUserService userService,
+            IStockManagerService stockManagerService,
             ILoggingService logs,
             IMapper mapper)
         {
             _unitOfWork = unitOfWork;
             _commonService = commonService;
             _currentUserService = userService;
+            _stockManagerService = stockManagerService;
             _logs = logs;
             _mapper = mapper;
         }
@@ -111,6 +117,9 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
         public async Task<Companydetails?> GetCompanyDetailsAsync()
             => await _commonService.GetCompanyDetailsAsync();
 
+        public async Task<int> GetScreenCodeByScreenNameAsync(string screenName)
+            => await _commonService.GetScreenCodeByScreenNameAsync(screenName);
+
         //Stores
         public async Task<List<Store>> GetAllActiveStoresAsync()
         {
@@ -121,8 +130,79 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
         public async Task<(int StoreId, string StoreName)> GetMappedStoreForFormAsync(string formName)
             => await _commonService.GetMappedStoreForFormAsync(formName);
 
+        public async Task<decimal> GetStockForItemAsync(int itemId, int storeId)
+            => await _stockManagerService.GetStockForItemAsync(itemId, storeId);
 
-        // 🔹 Quotation operations
+        public async Task<Dictionary<int, decimal>> GetStockForItemsAsync(IEnumerable<int> itemIds, int storeId)
+        {
+            return await _stockManagerService.GetStockForItemsAsync(itemIds, storeId);
+        }
+
+        // 🔹 Production issue operations
+
+        public async Task<(List<ProductionIssueAssyVM> productionIssueAssyVMs, int TotalCount)> GetPagedItemsAsync(int pageNumber, int pageSize)
+        {
+            var query = _unitOfWork.ProductionIssueAssys.GetQueryable()
+                .Include(x => x.StoreIssue)
+                .Include(x => x.ProductionIssueAssySubs)
+                .AsNoTracking();
+
+            int TotalCount = await query.CountAsync();
+
+            var productionIssueAssyVMs = await query
+                .OrderByDescending(x => x.IssueId)
+                .Skip((pageNumber - 1) * pageSize)
+                .Take(pageSize)
+                .ProjectTo<ProductionIssueAssyVM>(_mapper.ConfigurationProvider)
+                .ToListAsync();
+
+            return (productionIssueAssyVMs, TotalCount);
+        }
+
+
+        public async Task<List<Dictionary<string, object>>> GetAllOpenJobOrdersAsync()
+        {
+            try
+            {
+                var result = await _unitOfWork.JobOrders.GetQueryable()
+                    .Include(j => j.JobOrderSubs)
+                    .Where(j => j.JobTally == false
+                                && !j.Cancel
+                                && j.JobOrderSubs.Any(s => s.BalQty > 0))
+                    .Select(j => new
+                    {
+                        j.JobId,
+                        j.JobNo,
+                        j.Suffix,
+                        j.JobDate,
+                        j.AssyId,
+                        j.AssyItem.ItemCode,
+                        j.AssyItem.ItemName,
+                        j.AssyItem.MeasureUnit,
+                        j.JobBalQty
+                    })
+                    .ToListAsync();
+
+                return result.Select(r => new Dictionary<string, object>
+                {
+                    ["Selected"] = false,
+                    ["RefJobId"] = r.JobId,
+                    ["RefJobNo"] = $"{r.JobNo}{r.Suffix}",
+                    ["RefJobDate"] = r.JobDate,
+                    ["Assy/SubAssyId"] = r.AssyId,
+                    ["Assy/SubAssyCode"] = r.ItemCode ?? string.Empty,
+                    ["ItemName"] = r.ItemName ?? string.Empty,
+                    ["MeasureUnit"] = r.MeasureUnit ?? string.Empty,
+                    ["JobOrderQty"] = r.JobBalQty
+                }).ToList();
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, "Error fetching open ToolCribIssues");
+                throw new InvalidOperationException("Failed to retrieve open ToolCribIssues. Please try again.");
+            }
+        }
+
         public async Task<ProductionIssueAssyVM?> GetProductionByIssueIdAsync(int issueId)
         {
             try
@@ -133,12 +213,37 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
                     .ThenInclude(s => s.Item)
                     .Include(q => q.ProductionIssueAssySubs)
                     .ThenInclude(s => s.CostCenter)
+                    .Include(q => q.ProductionIssueAssySubs)
+                    .ThenInclude(s => s.JobOrder)
+                    .Include(q => q.ProductionIssueAssySubs)
+                    .ThenInclude(s => s.AssyItem)
                     .FirstOrDefaultAsync(q => q.IssueId == issueId);
 
                 if (entity == null)
                     return null;
 
+                // Map entity → ViewModel
                 var vm = _mapper.Map<ProductionIssueAssyVM>(entity);
+
+                var itemIds = vm.ProductionIssueAssySubVMs
+                    .Where(s => s.ItemId.HasValue)
+                    .Select(s => s.ItemId!.Value)
+                    .Distinct()
+                    .ToList();
+
+                if (itemIds.Count > 0 && vm.StoreIssId.HasValue)
+                {
+                    var stockDict = await _stockManagerService.GetStockForItemsAsync(itemIds, vm.StoreIssId.Value);
+
+                    foreach (var sub in vm.ProductionIssueAssySubVMs)
+                    {
+                        if (sub.ItemId.HasValue && stockDict.TryGetValue(sub.ItemId.Value, out var qty))
+                            sub.StockQty = qty;
+                        else
+                            sub.StockQty = 0m;
+                    }
+                }
+
                 return vm;
             }
             catch (Exception ex)
@@ -148,7 +253,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
             }
         }
 
-        public async Task DeleteAndResequenceAsync(ProductionIssueAssySubVM subitem, ProductionIssueAssyVM productionIssueAssyVM)
+        public async Task DeleteAndResequenceAsync(ProductionIssueAssySubVM subitem, ProductionIssueAssyVM productionIssueAssyVM, int screenCode)
         {
             using var transaction = await _unitOfWork.BeginTransactionAsync();
             var changes = new StringBuilder();
@@ -157,26 +262,27 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
             {
                 if (subitem.IssueSubId > 0)
                 {
-                    var entity = await _unitOfWork.ProductionIssueAssySubs.GetAsync(subitem.IssueSubId);
-                    if (entity == null)
+                    var subEntity = await _unitOfWork.ProductionIssueAssySubs.GetAsync(subitem.IssueSubId);
+                    if (subEntity == null)
                         throw new InvalidOperationException("Sub item not found.");
 
-                    // Restore balance qty
-                    if (entity.RefJobOrderSubId > 0)
-                    {
-                        await AdjustJobOrderBalanceAsync(subitem.RefJobOrderSubId, entity.IssueQty, 0, "Production Issue Item Deletion");
-                    }
-
-                    // Delete from DB
-                    await _unitOfWork.ProductionIssueAssySubs.DeleteAsync(entity.IssueSubId);
+                    await _unitOfWork.ProductionIssueAssySubs.DeleteAsync(subEntity.IssueSubId);
                     await _unitOfWork.SaveAsync();
 
-                    // Log action
+                    if (subEntity.RefJobOrderSubId > 0)
+                    {
+                        await AdjustJobOrderBalanceAsync(subitem.RefJobOrderSubId, subEntity.IssueQty, 0, "Production Issue Item Deletion");
+                    }
+
+                    await DeleteStockIssueAndTrackAsync(subitem.IssueSubId, subitem.ItemId.Value, screenCode);
+
+                    await UpdatePoductionIssueAssyTallyStatusAsync(productionIssueAssyVM.IssueId);
+
                     await _logs.LogUserAction(
                         await _currentUserService.GetUsernameAsync(),
                         _currentUserService.MachineName,
                         _currentUserService.IpAddress,
-                        "Job Order",
+                        "Production Issue Assembly",
                         $"Deleted Item: {subitem.ItemCode}",
                         $"Issue No: {productionIssueAssyVM?.IssueNo}"
                     );
@@ -255,6 +361,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
             }
         }
 
+
         public async Task<List<ProductionIssueAssySubVM>> GetProductionIssueSubByIssueIdAsync(int issueId)
         {
             try
@@ -311,132 +418,91 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
             }
         }
 
-        public async Task<ProductionIssueAssyVM> UpsertProductionIssueAsync(ProductionIssueAssyVM prodIssueAssyVM)
+        public async Task<ProductionIssueAssyVM> UpsertProdIssueAssy(ProductionIssueAssyVM issueVM, int screenCode)
         {
-            if (prodIssueAssyVM == null)
-                throw new ArgumentNullException(nameof(prodIssueAssyVM));
+            if (issueVM == null)
+                throw new ArgumentNullException(nameof(issueVM));
 
             var now = DateTime.Now;
             var currentUser = await _currentUserService.GetUsernameAsync();
             var changes = new StringBuilder();
 
-            using var transaction = await _unitOfWork.BeginTransactionAsync();
+            await using var transaction = await _unitOfWork.BeginTransactionAsync();
 
             try
             {
                 ProductionIssueAssy entity;
 
-                if (prodIssueAssyVM.IssueId == 0)
+                if (issueVM.IssueId == 0)
                 {
-                    // 1️⃣ Map main entity
-                    entity = _mapper.Map<ProductionIssueAssy>(prodIssueAssyVM);
+                    entity = _mapper.Map<ProductionIssueAssy>(issueVM);
 
-                    // 2️⃣ Generate next Issue No
                     var nextNumber = await _unitOfWork.ProductionIssueAssys.GetLastIssueNoAsync(entity.Suffix);
                     entity.IssueNo = nextNumber;
 
                     entity.CreatedBy = currentUser;
                     entity.CreatedDate = now;
 
-                    // 3️⃣ Map sub-items
-                    entity.ProductionIssueAssySubs = prodIssueAssyVM.ProductionIssueAssySubVMs
+                    entity.ProductionIssueAssySubs = issueVM.ProductionIssueAssySubVMs
                         .Select(s => _mapper.Map<ProductionIssueAssySub>(s))
                         .ToList();
 
                     await _unitOfWork.ProductionIssueAssys.CreateAsync(entity);
-                    await _unitOfWork.SaveAsync();  
+                    await _unitOfWork.SaveAsync();
 
-                    var tracks = new List<ProductionIssueAssyTrack>();
-
-                    if (prodIssueAssyVM.SelectedJobOrderIds != null && prodIssueAssyVM.SelectedJobOrderIds.Any())
+                    foreach (var sub in entity.ProductionIssueAssySubs)
                     {
-                        foreach (var sub in entity.ProductionIssueAssySubs)
-                        {
-                            foreach (var jobId in prodIssueAssyVM.SelectedJobOrderIds)
-                            {
-                                var track = new ProductionIssueAssyTrack
-                                {
-                                    RefIssueId = entity.IssueId,
-                                    RefIssueSubId = sub.IssueSubId,
-                                    RefJobOrderId = jobId,
-                                    ItemId = sub.ItemId,
-                                    IssuedQty = sub.IssueQty,
-                                    CreatedBy = currentUser,
-                                    CreatedDate = DateTime.Now
-                                };
+                        if (sub.RefJobOrderSubId > 0)
+                            await AdjustJobOrderBalAsync(sub.RefJobOrderSubId, 0, sub.IssueQty, "Production issue Assembly");
 
-                                await _unitOfWork.ProductionIssueAssyTracks.CreateAsync(track);
-                                tracks.Add(track);
-                            }
-                        }
-
-                        await _unitOfWork.SaveAsync();
+                        await _stockManagerService.IssueStockAsync(
+                            sub.ItemId,
+                            entity.StoreIssId,
+                            sub.IssueQty,
+                            0,
+                            null,
+                            screenCode,
+                            sub.IssueSubId,
+                            entity.IssueNo,
+                            entity.IssueDate
+                        );
                     }
-
-
-                    // 6️⃣ Adjust Job Order Balances
-                    foreach (var subVM in prodIssueAssyVM.ProductionIssueAssySubVMs)
-                    {
-                        if (subVM.RefJobOrderSubId > 0)
-                        {
-                            await AdjustJobOrderBalanceAsync(
-                                subVM.RefJobOrderSubId,
-                                0,
-                                subVM.IssueQty ?? 0,
-                                "Production Issue Assembly Creation"
-                            );
-                        }
-                    }
-
+                   
                     changes.AppendLine("Production Issue Assembly Created.");
                 }
 
-                else // ===== EXISTING RECORD =====
+                else
                 {
                     entity = await _unitOfWork.ProductionIssueAssys.GetQueryable()
                         .Include(q => q.ProductionIssueAssySubs)
-                        .Include(q => q.ProductionIssueAssyTracks)
-                        .FirstOrDefaultAsync(q => q.IssueId == prodIssueAssyVM.IssueId)
-                        ?? throw new InvalidOperationException("Production Issue Assembly not found.");
+                        .FirstOrDefaultAsync(q => q.IssueId == issueVM.IssueId)
+                        ?? throw new InvalidOperationException("Production Issue Assy not found.");
 
-                    // Parent property changes
-                    var parentChanges = GetPropertyChanges(entity, prodIssueAssyVM);
+                    var parentChanges = GetPropertyChanges(entity, issueVM);
                     if (!string.IsNullOrEmpty(parentChanges))
                         changes.AppendLine("Parent Changes:\n" + parentChanges);
 
-                    // Map parent fields
-                    _mapper.Map(prodIssueAssyVM, entity);
+                    _mapper.Map(issueVM, entity);
                     entity.ModifiedBy = currentUser;
                     entity.ModifiedDate = now;
 
-                    // Handle child ProductionIssueAssySub updates
-                    await HandleChildUpdatesAsync(entity, prodIssueAssyVM.ProductionIssueAssySubVMs, changes);
+                    await HandleChildUpdatesAsync(entity, issueVM.ProductionIssueAssySubVMs, changes, screenCode);
 
-                    // Handle child ProductionIssueAssyTrack updates
-                    await HandleTrackUpdatesAsync(entity, prodIssueAssyVM.SelectedJobOrderIds, changes, currentUser);
-
-
-                    changes.AppendLine("Production Issue Assembly Updated.");
+                    changes.AppendLine("Tool Crib Issue Updated.");
                 }
 
-                // Save changes
                 await _unitOfWork.SaveAsync();
 
-                // Update tally status if needed
-                await UpdateProductionIssueTallyStatusAsync(entity.IssueId);
+                await UpdatePoductionIssueAssyTallyStatusAsync(issueVM.IssueId);
 
-                // Commit transaction
+                await LogChangesAsync(changes, issueVM.IssueId == 0 ? "Prouction Issue Assembly Created" : "Production Issue Assembly Updated");
+
                 await transaction.CommitAsync();
 
-                // Log changes
-                await LogChangesAsync(changes, prodIssueAssyVM.IssueId == 0 ? "Production Issue Assembly Created" : "Production Issue Assembly Updated");
-
-                // Reload and return VM
                 var savedEntity = await _unitOfWork.ProductionIssueAssys.GetQueryable()
-                    .Include(q => q.ProductionIssueAssySubs).ThenInclude(s => s.Item)
                     .Include(q => q.StoreIssue)
-                    .Include(q => q.ProductionIssueAssySubs).ThenInclude(s => s.CostCenter)
-                    .Include(q => q.ProductionIssueAssyTracks)
+                    .Include(q => q.ProductionIssueAssySubs)
+                        .ThenInclude(s => s.Item)
                     .FirstOrDefaultAsync(q => q.IssueId == entity.IssueId);
 
                 return _mapper.Map<ProductionIssueAssyVM>(savedEntity!);
@@ -444,66 +510,158 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
             catch (Exception ex)
             {
                 await transaction.RollbackAsync();
-                await _logs.LogDeveloperError(ex, $"Failed to upsert Production Issue Assembly: {prodIssueAssyVM.IssueNo}");
-                throw new InvalidOperationException("Failed to save Production Issue Assembly. Please try again.");
+                await _logs.LogDeveloperError(ex, $"Failed to upsert production Issue Assy: {issueVM.IssueNo}");
+                throw new InvalidOperationException("Failed to save production Issue Assy. All changes have been reverted.");
             }
         }
 
-        private async Task HandleTrackUpdatesAsync(
-            ProductionIssueAssy entity,
-            List<int>? selectedJobOrderIds,
-            StringBuilder changes, string currentUser)
+        public async Task UpdatePoductionIssueAssyTallyStatusAsync(int issueId)
         {
-            selectedJobOrderIds ??= new List<int>();
-
-            // Load existing DB tracks for this Issue
-            var existingTracks = entity.ProductionIssueAssyTracks?.ToList() ?? new List<ProductionIssueAssyTrack>();
-
-            // 1️⃣ Identify tracks to delete (those no longer selected)
-            var toDelete = existingTracks
-                .Where(t => !selectedJobOrderIds.Contains(t.RefJobOrderId ?? 0))
-                .ToList();
-
-            foreach (var del in toDelete)
+            try
             {
-                await _unitOfWork.ProductionIssueAssyTracks.DeleteAsync(del);
-                changes.AppendLine($"Removed Track for JobOrderId {del.RefJobOrderId}");
+                decimal totalBalQty = await _unitOfWork.ProductionIssueAssySubs
+                    .GetQueryable()
+                    .Where(x => x.IssueId == issueId)
+                    .SumAsync(x => (decimal?)x.BalQty) ?? 0;
+
+                var Issue = await _unitOfWork.ProductionIssueAssys.GetAsync(issueId);
+                if (Issue == null)
+                    return;
+
+                Issue.IssueTally = (totalBalQty == 0);
+
+                await _unitOfWork.ProductionIssueAssys.UpdateAsync(Issue);
+                await _unitOfWork.SaveAsync();
             }
-
-            // 2️⃣ Identify new tracks to add
-            var toAdd = selectedJobOrderIds
-                .Where(jobId => !existingTracks.Any(t => t.RefJobOrderId == jobId))
-                .Select(jobId => new ProductionIssueAssyTrack
-                {
-                    RefIssueId = entity.IssueId,
-                    RefJobOrderId = jobId,
-                    CreatedBy = currentUser,
-                    CreatedDate = DateTime.Now
-                })
-                .ToList();
-
-            foreach (var add in toAdd)
+            catch (Exception ex)
             {
-                await _unitOfWork.ProductionIssueAssyTracks.CreateAsync(add);
-                changes.AppendLine($"Added Track for JobOrderId {add.RefJobOrderId}");
+                await _logs.LogDeveloperError(ex, $"[UpdatePoductionIssueAssyTallyStatusAsync] Error updating IssueId {issueId}");
+                throw new InvalidOperationException("Failed to update IssueTally status. Please contact support.");
             }
-
-            // Update entity’s collection (keep it in sync)
-            entity.ProductionIssueAssyTracks = existingTracks
-                .Where(t => !toDelete.Contains(t))
-                .Concat(toAdd)
-                .ToList();
         }
 
+        private async Task HandleChildUpdatesAsync(ProductionIssueAssy existingIssue, List<ProductionIssueAssySubVM> incomingSubVMs, StringBuilder changes, int screenCode)
+        {
+            var existingSubIds = existingIssue.ProductionIssueAssySubs.Select(s => s.IssueSubId).ToHashSet();
+            var incomingSubIds = incomingSubVMs.Select(s => s.IssueSubId).ToHashSet();
+
+            foreach (var sub in existingIssue.ProductionIssueAssySubs.Where(s => !incomingSubIds.Contains(s.IssueSubId)).ToList())
+            {
+                await DeleteStockIssueAndTrackAsync(sub.IssueSubId, sub.ItemId, screenCode);
+
+                changes.AppendLine($"Child Deleted - IssueSubId: {sub.IssueSubId}, Item: {sub.Item?.ItemCode}");
+                await _unitOfWork.ProductionIssueAssySubs.DeleteAsync(sub.IssueSubId);
+                await _unitOfWork.SaveAsync();
+
+                if (sub.RefJobOrderSubId > 0)
+                    await AdjustJobOrderBalanceAsync(sub.RefJobOrderSubId, sub.IssueQty, 0, "Production Issue Assembly delete");
+            }
+
+            foreach (var subVM in incomingSubVMs)
+            {
+                if (subVM.IssueSubId == 0)
+                {
+                    var newSub = _mapper.Map<ProductionIssueAssySub>(subVM);
+                    newSub.IssueId = existingIssue.IssueId;
+                    await _unitOfWork.ProductionIssueAssySubs.CreateAsync(newSub);
+                    await _unitOfWork.SaveAsync();
+
+                    changes.AppendLine($"Child Added - ItemCode: {subVM.ItemCode},Issue Qty: {subVM.IssueQty}");
+
+                    await _stockManagerService.IssueStockAsync(newSub.ItemId, existingIssue.StoreIssId, newSub.IssueQty,
+                        1, null, screenCode, newSub.IssueSubId, existingIssue.IssueNo, existingIssue.IssueDate);
+
+                    if (subVM.RefJobOrderSubId > 0)
+                        await AdjustJobOrderBalanceAsync(subVM.RefJobOrderSubId, 0, subVM.IssueQty ?? 0, "Production Issue Assembly Creation");
+
+                }
+                else
+                {
+                    var existingSub = existingIssue.ProductionIssueAssySubs.FirstOrDefault(s => s.IssueSubId == subVM.IssueSubId);
+                    if (existingSub != null)
+                    {
+
+                        if (subVM.RefJobOrderSubId > 0)
+                            await AdjustJobOrderBalanceAsync(subVM.RefJobOrderSubId, existingSub.IssueQty, subVM.IssueQty ?? 0, "Production Issue Assembly Update");
+
+                        await _stockManagerService.IssueStockAsync(subVM.ItemId.Value, existingIssue.StoreIssId, subVM.IssueQty.GetValueOrDefault(),
+                        1, null, screenCode, subVM.IssueSubId, existingIssue.IssueNo, existingIssue.IssueDate);
+
+                        var subChanges = GetPropertyChanges(existingSub, subVM);
+                        if (!string.IsNullOrEmpty(subChanges))
+                            changes.AppendLine($"Child Updated - ItemCode {subVM.ItemCode}:\n{subChanges}");
+
+                        _mapper.Map(subVM, existingSub);
+                    }
+                }
+            }
+        }
+
+        private async Task DeleteStockIssueAndTrackAsync(int tcIssueSubId, int itemId, int screenCode)
+        {
+            var issueId = await _unitOfWork.StockIssues
+                .GetQueryable()
+                .Where(s => s.SubItemRefID == tcIssueSubId && s.ItemId == itemId && s.ScreenCode == screenCode)
+                .Select(s => s.IssueId)
+                .FirstOrDefaultAsync();
+
+            if (issueId > 0)
+                await _stockManagerService.DeleteStockIssueAsync(issueId);
+
+            await _unitOfWork.SaveAsync();
+        }
+
+        // Get property changes for logging
+        private string GetPropertyChanges<TSource, TTarget>(TSource entity, TTarget vm)
+        {
+            var sb = new StringBuilder();
+            foreach (var prop in typeof(TSource).GetProperties())
+            {
+                var vmProp = typeof(TTarget).GetProperty(prop.Name);
+                if (vmProp == null) continue;
+
+                var oldVal = prop.GetValue(entity)?.ToString() ?? "null";
+                var newVal = vmProp.GetValue(vm)?.ToString() ?? "null";
+
+                if (oldVal != newVal)
+                    sb.AppendLine($"{prop.Name}: '{oldVal}' → '{newVal}'");
+            }
+            return sb.ToString();
+        }
+
+        // Logging
+        private async Task LogChangesAsync(StringBuilder changes, string action)
+        {
+            if (changes.Length == 0) return;
+
+            await _logs.LogUserAction(
+                UserName: await _currentUserService.GetUsernameAsync(),
+                Machine: _currentUserService.MachineName,
+                IP_Address: _currentUserService.IpAddress,
+                screen: "Tool Crib Issue",
+                action: action,
+                additionalInfo: changes.ToString()
+            );
+        }
 
         public async Task<ProductionIssueAssyVM> GetJobOrderDetailsByIdAsync(int jobId, int storeId)
         {
             try
             {
+                var jobOrder = await _unitOfWork.JobOrders.GetQueryable()
+                    .Include(j => j.AssyItem)
+                    .FirstOrDefaultAsync(j => j.JobId == jobId);
+
+                if (jobOrder == null)
+                {
+                    await _logs.LogDeveloperError(null, $"No JobOrder found for JobId: {jobId}");
+                    return null;
+                }
+
                 var jobSubs = await _unitOfWork.JobOrderSubs.GetQueryable()
-                    .Include(i => i.Item)
-                    .Include(i => i.CostCenter)
-                    .Where(j => j.JobId == jobId)
+                    .Include(s => s.Item)
+                    .Include(s => s.CostCenter)
+                    .Where(s => s.JobId == jobId)
                     .ToListAsync();
 
                 if (!jobSubs.Any())
@@ -530,25 +688,34 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
 
                 int slno = 1;
 
-                var result = new ProductionIssueAssyVM
+                var vm = new ProductionIssueAssyVM
                 {
                     ProductionIssueAssySubVMs = jobSubs.Select(sub => new ProductionIssueAssySubVM
                     {
                         SlNo = slno++,
+                        RefJobId = jobOrder.JobId,
+                        JobOrderNo = $"{jobOrder.JobNo}{jobOrder.Suffix}",
+                        JobOrderDate = jobOrder.JobDate,
+                        AssyId = jobOrder.AssyId.Value,
+                        AssyItemCode = jobOrder.AssyItem?.ItemName,
+
                         ItemId = sub.ItemId,
                         ItemCode = sub.Item?.ItemCode,
                         ItemName = sub.Item?.ItemName,
                         MeasureUnit = sub.Item?.MeasureUnit,
+
                         IssueQty = sub.BalQty,
                         BalQty = sub.BalQty,
+
                         RefJobOrderSubId = sub.JobSubId,
                         CostId = sub.CostId,
                         ProjectNo = sub.CostCenter?.ProjectNo,
+
                         StockQty = storeStock.TryGetValue(sub.ItemId ?? 0, out var qty) ? qty : 0
                     }).ToList()
                 };
 
-                return result;
+                return vm;
             }
             catch (Exception ex)
             {
@@ -556,8 +723,6 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
                 throw new InvalidOperationException($"Failed to load Job Order details for ID: {jobId}", ex);
             }
         }
-
-
 
 
         public async Task<IEnumerable<MfgQuoteVM>> GetAllQuoteAsync()
@@ -610,206 +775,120 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
             }
         }
 
-        private async Task HandleChildUpdatesAsync(ProductionIssueAssy existingProdIssueAssy, List<ProductionIssueAssySubVM> incomingSubVMs, StringBuilder changes)
-        {
-            var existingSubIds = existingProdIssueAssy.ProductionIssueAssySubs.Select(s => s.IssueSubId).ToHashSet();
-            var incomingSubIds = incomingSubVMs.Select(s => s.IssueSubId).ToHashSet();
-
-            // DELETE removed children
-            foreach (var sub in existingProdIssueAssy.ProductionIssueAssySubs.Where(s => !incomingSubIds.Contains(s.IssueSubId)).ToList())
-            {
-                changes.AppendLine($"Child Deleted - IssueSubId: {sub.IssueSubId}, Item: {sub.Item?.ItemCode}");
-                await _unitOfWork.ProductionIssueAssySubs.DeleteAsync(sub.IssueSubId);
-                await _unitOfWork.SaveAsync();
-
-                if (sub.IssueSubId > 0)
-                    await AdjustJobOrderBalanceAsync(sub.RefJobOrderSubId, sub.IssueQty, 0, "Production Issue Assembly Deletion");
-            }
-
-            foreach (var subVM in incomingSubVMs)
-            {
-                if (subVM.IssueSubId == 0)
-                {
-                    var newSub = _mapper.Map<ProductionIssueAssySub>(subVM);
-                    newSub.IssueId = existingProdIssueAssy.IssueId;
-                    await _unitOfWork.ProductionIssueAssySubs.CreateAsync(newSub);
-                    await _unitOfWork.SaveAsync();
-
-                    changes.AppendLine($"Child Added - ItemCode: {subVM.ItemCode}, Issue Qty: {subVM.IssueQty}");
-
-                    if (subVM.RefJobOrderSubId > 0)
-                        await AdjustJobOrderBalanceAsync(subVM.RefJobOrderSubId, 0, subVM.IssueQty ?? 0, "Production Issue Assembly Creation");
-                    
-                }
-                else
-                {
-                    var existingSub = existingProdIssueAssy.ProductionIssueAssySubs.FirstOrDefault(s => s.IssueSubId == subVM.IssueSubId);
-                    if (existingSub != null)
-                    {
-                        if (subVM.RefJobOrderSubId > 0)
-                            await AdjustJobOrderBalanceAsync(subVM.RefJobOrderSubId, existingSub.IssueQty, subVM.IssueQty ?? 0, "Production Issue Assembly Update");
-
-                        var subChanges = GetPropertyChanges(existingSub, subVM);
-                        if (!string.IsNullOrEmpty(subChanges))
-                            changes.AppendLine($"Child Updated - ItemCode {subVM.ItemCode}:\n{subChanges}");
-
-                        _mapper.Map(subVM, existingSub);
-                    }
-                }
-            }
-        }
-
-        public async Task<List<ProductionIssueAssyTrackVM>> GetAllExistingJobOrderAsync()
+        private async Task AdjustJobOrderBalAsync(int? refJobSubId, decimal oldQty, decimal newQty, string context)
         {
             try
             {
-                var jobOrders = await _unitOfWork.JobOrders.GetQueryable()
-                    .Where(j => j.JobTally == false)
-                    .Select(j => new
-                    {
-                        j.JobId,
-                        j.JobNo,
-                        j.Suffix,
-                        ItemCode = j.AssyItem.ItemCode
-                    })
-                    .ToListAsync(); 
+                if (!refJobSubId.HasValue || refJobSubId == 0) return;
 
-                var result = jobOrders
-                    .Select(j => new ProductionIssueAssyTrackVM
-                    {
-                        RefJobOrderId = j.JobId,
-                        RefJobNo = $"{j.JobNo}{j.Suffix} ({j.ItemCode})"
-                    })
-                    .OrderBy(j => j.RefJobNo)
-                    .ToList();
-
-                return result;
-            }
-            catch (Exception ex)
-            {
-                await _logs.LogDeveloperError(ex, "Error fetching Job Orders where JobTally = 0");
-                throw;
-            }
-        }
-
-
-        // CostCenter update helper
-        private async Task UpdateCostCenterAsync(int? costCenterId, bool assign, StringBuilder changes)
-        {
-            if (!costCenterId.HasValue || costCenterId == 0) return;
-
-            var cost = await _unitOfWork.CostCenters.GetAsync(costCenterId.Value);
-            if (cost != null && cost.AssToQuote != assign)
-            {
-                cost.AssToQuote = assign;
-                await _unitOfWork.CostCenters.UpdateAsync(cost);
-                await _unitOfWork.SaveAsync();
-                changes.AppendLine($"CostCenter Updated - ProjectNo {cost.ProjectNo}: AssToQuote set to '{assign}'");
-            }
-        }
-
-        private async Task AdjustEnquiryBalanceAsync(int? refEnqSubId, decimal oldQty, decimal newQty, string context)
-        {
-            try
-            {
-                if (!refEnqSubId.HasValue || refEnqSubId == 0) return;
-
-                var enqSub = await _unitOfWork.EnquirySalesSubs.GetAsync(refEnqSubId.Value);
-                if (enqSub == null) return;
+                var jobSub = await _unitOfWork.JobOrderSubs.GetAsync(refJobSubId.Value);
+                if (jobSub == null) return;
 
                 if (oldQty > 0)
-                    enqSub.BalQty += oldQty;
+                    jobSub.BalQty += oldQty;
 
-                if (newQty > enqSub.BalQty)
-                    throw new InvalidOperationException($"{context}: Qty cannot exceed Enquiry BalQty.");
-
+                if (newQty > jobSub.BalQty)
+                    throw new InvalidOperationException($"{context}: Issue Qty cannot exceed JobOrder BalQty.");
+                    
                 if (newQty > 0)
-                    enqSub.BalQty -= newQty;
+                    jobSub.BalQty -= newQty;
 
-                await _unitOfWork.EnquirySalesSubs.UpdateAsync(enqSub);
+                await _unitOfWork.JobOrderSubs.UpdateAsync(jobSub);
                 await _unitOfWork.SaveAsync();
 
-                var totalBalQty = await _unitOfWork.EnquirySalesSubs
+                var totalBalQty = await _unitOfWork.JobOrderSubs
                     .GetQueryable()
-                    .Where(e => e.EnquiryId == enqSub.EnquiryId && enqSub.ItemCancel)
+                    .Where(e => e.JobId == jobSub.JobId && !jobSub.ItemCancel)
                     .SumAsync(e => e.BalQty);
 
-                var Enquiry = await _unitOfWork.EnquirySaless.GetAsync(enqSub.EnquiryId);
-                if (Enquiry != null)
+                var jobOrder = await _unitOfWork.JobOrders.GetAsync(jobSub.JobId);
+                if (jobOrder != null)
                 {
-                    Enquiry.EnquiryTally = (totalBalQty == 0);
-                    await _unitOfWork.EnquirySaless.UpdateAsync(Enquiry);
+                    jobOrder.JobTally = (totalBalQty == 0);
+                    await _unitOfWork.JobOrders.UpdateAsync(jobOrder);
                     await _unitOfWork.SaveAsync();
                 }
             }
             catch (InvalidOperationException ex)
             {
-                await _logs.LogDeveloperError(ex, $"[AdjustEnquiryBalanceAsync] Validation failed in {context}");
+                await _logs.LogDeveloperError(ex, $"[AdjustJobOrderBalAsync] Validation failed in {context}");
                 throw;
             }
             catch (Exception ex)
             {
-                await _logs.LogDeveloperError(ex, $"[AdjustQuoteBalance] Unexpected error in {context}");
-                throw new InvalidOperationException("Failed to Adjust Enquiry Balance. Please contact support.");
+                await _logs.LogDeveloperError(ex, $"[AdjustJobOrderBalAsync] Unexpected error in {context}");
+                throw new InvalidOperationException("Failed to Adjust Job Order Balance. Please contact support.");
             }
         }
-
-        // Get property changes for logging
-        private string GetPropertyChanges<TSource, TTarget>(TSource entity, TTarget vm)
-        {
-            var sb = new StringBuilder();
-            foreach (var prop in typeof(TSource).GetProperties())
-            {
-                var vmProp = typeof(TTarget).GetProperty(prop.Name);
-                if (vmProp == null) continue;
-
-                var oldVal = prop.GetValue(entity)?.ToString() ?? "null";
-                var newVal = vmProp.GetValue(vm)?.ToString() ?? "null";
-
-                if (oldVal != newVal)
-                    sb.AppendLine($"{prop.Name}: '{oldVal}' → '{newVal}'");
-            }
-            return sb.ToString();
-        }
-
-        // Logging
-        private async Task LogChangesAsync(StringBuilder changes, string action)
-        {
-            if (changes.Length == 0) return;
-
-            await _logs.LogUserAction(
-                UserName: await _currentUserService.GetUsernameAsync(),
-                Machine: _currentUserService.MachineName,
-                IP_Address: _currentUserService.IpAddress,
-                screen: "Enquiry Sales",
-                action: action,
-                additionalInfo: changes.ToString()
-            );
-        }
-
-        public async Task<bool> HasAnyPOTransactionMadeAsync(int quoteId)
+        public async Task<bool> HasAnyProdReturnAssyTransactionMadeAsync(int issueId)
         {
             try
             {
-                var quoteSubIds = await _unitOfWork.MfgQuoteSubs
+                var IssueSubIds = await _unitOfWork.ProductionIssueAssySubs
                     .GetQueryable()
-                    .Where(s => s.QuoteId == quoteId)
-                    .Select(s => s.QuoteSubId)
+                    .Where(s => s.IssueId == issueId)
+                    .Select(s => s.IssueSubId)
                     .ToListAsync();
 
-                if (!quoteSubIds.Any())
+                if (!IssueSubIds.Any())
                     return false;
 
-                return await _unitOfWork.MfgPoSubs
+                return await _unitOfWork.ProductionReturnAssyTracks
                     .GetQueryable()
-                    .AnyAsync(qs => qs.RefQuoteSubId.HasValue && quoteSubIds.Contains(qs.RefQuoteSubId.Value));
+                    .AnyAsync(qs => qs.RefIssueSubId.HasValue && IssueSubIds.Contains(qs.RefIssueSubId.Value));
             }
             catch (Exception ex)
             {
-                await _logs.LogDeveloperError(ex, $"Error in HasAnyPOTransactionMadeAsync for QuoteId: {quoteId}");
+                await _logs.LogDeveloperError(ex, $"Error in HasAnyProdReturnAssyTransactionMadeAsync for IssueId: {issueId}");
                 throw;
             }
         }
+
+        public async Task<bool> DeleteProdAssyIssueByIssueIdAsync(int issueId, int screenCode)
+        {
+            using var transaction = await _unitOfWork.BeginTransactionAsync();
+            try
+            {
+                var productionIssueAssy = await _unitOfWork.ProductionIssueAssys
+                    .GetQueryable()
+                    .Include(e => e.ProductionIssueAssySubs)
+                    .FirstOrDefaultAsync(e => e.IssueId == issueId);
+
+                if (productionIssueAssy == null)
+                    return false;
+
+                var changes = new StringBuilder();
+
+                foreach (var sub in productionIssueAssy.ProductionIssueAssySubs)
+                {
+                    await DeleteStockIssueAndTrackAsync(sub.IssueSubId, sub.ItemId, screenCode);
+                }
+
+                var deleted = await _unitOfWork.ProductionIssueAssys.DeleteAsync(issueId);
+                if (!deleted) return false;
+
+                await _unitOfWork.SaveAsync();
+                await transaction.CommitAsync();
+
+                await _logs.LogUserAction(
+                    UserName: await _currentUserService.GetUsernameAsync(),
+                    Machine: _currentUserService.MachineName,
+                    IP_Address: _currentUserService.IpAddress,
+                    screen: "Production Issue Assembly",
+                    action: $"Deleted Issue no: {productionIssueAssy.IssueNo}",
+                    additionalInfo: $"Issue Id: {productionIssueAssy.IssueId}\n{changes}"
+                );
+
+                return true;
+            }
+            catch (Exception ex)
+            {
+                await transaction.RollbackAsync();
+                await _logs.LogDeveloperError(ex, $"Failed to delete Production Issue Assy: {issueId}");
+                throw;
+            }
+        }
+
 
         public async Task<bool> HasAnyItemOrQuoteCancelAsync(int quoteId)
         {
@@ -837,7 +916,6 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
             using var transaction = await _unitOfWork.BeginTransactionAsync();
             try
             {
-                // Get the quotation with its sub-items
                 var quotation = await _unitOfWork.MfgQuotes
                     .GetQueryable()
                     .Include(e => e.MfgQuoteSub)
@@ -845,7 +923,6 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
 
                 if (quotation == null)
                 {
-                    // Quotation not found
                     return false;
                 }
 
@@ -855,22 +932,16 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
                 {
                     if (sub.RefEnqSubId > 0)
                     {
-                        await AdjustEnquiryBalanceAsync(sub.RefEnqSubId, sub.Qty, 0, "Quote Deletion");
-                    }
-                    else
-                    {
-                        await UpdateCostCenterAsync(sub.CostId, false, changes);
+                        //await AdjustEnquiryBalanceAsync(sub.RefEnqSubId, sub.Qty, 0, "Quote Deletion");
                     }
                 }
 
-                // Delete the quotation
                 var deleted = await _unitOfWork.MfgQuotes.DeleteAsync(QuoteId);
                 if (!deleted) return false;
 
                 await _unitOfWork.SaveAsync();
                 await transaction.CommitAsync();
 
-                // Log the user action
                 await _logs.LogUserAction(
                     UserName: await _currentUserService.GetUsernameAsync(),
                     Machine: _currentUserService.MachineName,
@@ -1107,21 +1178,21 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
 
                 if (subItem.ItemCancel)
                 {
-                    await AdjustEnquiryBalanceAsync(
-                        subEntity.RefEnqSubId,
-                        subEntity.Qty,
-                        0,
-                        $"Quotation Item Cancel - {subItem.ItemCode}"
-                    );
+                    //await AdjustEnquiryBalanceAsync(
+                    //    subEntity.RefEnqSubId,
+                    //    subEntity.Qty,
+                    //    0,
+                    //    $"Quotation Item Cancel - {subItem.ItemCode}"
+                    //);
                 }
                 else
                 {
-                    await AdjustEnquiryBalanceAsync(
-                        subEntity.RefEnqSubId,
-                        0,
-                        subEntity.Qty,
-                        $"Quotation Item Revert Cancel - {subItem.ItemCode}"
-                    );
+                    //await AdjustEnquiryBalanceAsync(
+                    //    subEntity.RefEnqSubId,
+                    //    0,
+                    //    subEntity.Qty,
+                    //    $"Quotation Item Revert Cancel - {subItem.ItemCode}"
+                    //);
                 }
 
                 await UpdateProductionIssueTallyStatusAsync(quoteId);
@@ -1200,24 +1271,24 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
                     {
                         if (sub.RefEnqSubId.GetValueOrDefault() > 0)
                         {
-                            await AdjustEnquiryBalanceAsync(
-                                sub.RefEnqSubId.Value,
-                                sub.Qty,
-                                0,
-                                $"Manufacturing Quotation Cancelled - {existingQuote.QuoteNo}"
-                            );
+                            //await AdjustEnquiryBalanceAsync(
+                            //    sub.RefEnqSubId.Value,
+                            //    sub.Qty,
+                            //    0,
+                            //    $"Manufacturing Quotation Cancelled - {existingQuote.QuoteNo}"
+                            //);
                         }
                     }
                     else
                     {
                         if (sub.RefEnqSubId.GetValueOrDefault() > 0)
                         {
-                            await AdjustEnquiryBalanceAsync(
-                                sub.RefEnqSubId.Value,
-                                0,
-                                sub.Qty,
-                                $"Manufacturing Quotation Reverted - {existingQuote.QuoteNo}"
-                            );
+                            //await AdjustEnquiryBalanceAsync(
+                            //    sub.RefEnqSubId.Value,
+                            //    0,
+                            //    sub.Qty,
+                            //    $"Manufacturing Quotation Reverted - {existingQuote.QuoteNo}"
+                            //);
                         }
                     }
                 }
