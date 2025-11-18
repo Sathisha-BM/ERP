@@ -39,37 +39,37 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IProduct
         Task<Companydetails?> GetCompanyDetailsAsync();
         Task<List<Store>> GetAllActiveStoresAsync();
         Task<(int StoreId, string StoreName)> GetMappedStoreForFormAsync(string formName);
+        Task<int> GetScreenCodeByScreenNameAsync(string screenName);
 
 
 
         // 🔹 Production Assembly - specific logic
+
+        Task<List<Dictionary<string, object>>> GetAllOpenJobOrdersAsync();
+        Task<(List<ProductionReturnAssyVM> productionReturnAssyVMs, int TotalCount)> GetPagedItemsAsync(int pageNumber, int pageSize);
         Task<List<ProductionReturnAssyTrackVM>> GetAllExistingJobOrderAsync();
+        Task<bool> HasAnyProdSCNAssyTransactionMadeAsync(int returnId);
         Task<ProductionReturnAssyVM?> GetProductionByReturnIdAsync(int returnId);
         Task<string> GetProductionReturnNumberAsync(string suffix);
         Task<List<ProductionReturnAssySubVM>> GetProductionReturnSubByReturnIdAsync(int returnId);
         Task<decimal> GetJobOrderBalQtyFromJobId(int jobId);
         Task<ProductionReturnAssySubVM?> GetProductionReturnSubItemDetailByReturnSubIdAsync(int returnSubId);
         Task<ProductionReturnAssyVM> UpsertProductionReturnAsync(ProductionReturnAssyVM prodReturnAssyVM);
-
-
+        Task<ProductionReturnAssySubVM?> GetProdReturnSubItemDetailByReturnSubIdAsync(int returnSubId);
+        Task<bool> DeleteProdAssyReturnByReturnIdAsync(int returnId, int screenCode);
         Task<string> GetProductionIssueNumberAsync(string suffix);
         Task DeleteAndResequenceAsync(ProductionReturnAssySubVM subitem, ProductionReturnAssyVM productionReturnAssyVM);
-
         Task<ProductionReturnAssyVM> GetJobOrderDetailsByIdAsync(int jobId);
         Task<bool> HasAnyItemOrQuoteCancelAsync(int quoteId);
         Task<IEnumerable<MfgQuoteVM>> GetAllQuoteAsync();
         Task<MfgQuote?> GetLastQuoteAsync(int custId);
-
         Task<bool> HasAnyPOTransactionMadeAsync(int quoteId);
-
         Task<List<Dictionary<string, object>>> GetEnquiryDetailsByCustId(int custId);
-
         Task<Dictionary<int, decimal>> GetBulkLastUnitPricesAsync(List<int> itemIds, int custId);
         Task<string> GetPrefixFromDb();
         Task<bool> DeleteQuotationByQuoteIdAsync(int QuoteId);
         Task UpdateItemCancelAndAddorRevertAsync(MfgQuoteSubVM subItem, int quoteId);
         Task<decimal> GetEnquiryItemBalQtyFromEnqSubId(int enqSubId);
-        Task<MfgQuoteSubVM?> GetQuoteSubItemDetailByQuoteSubIdAsync(int quoteSubId);
         Task<List<MfgQuoteSubVM>> GetDistinctRefEnquiriesByQuoteIdAsync(int quoteId);
         Task UpdatedCancelStatusAndAddOrRevertQty(MfgQuoteVM quoteVM);
 

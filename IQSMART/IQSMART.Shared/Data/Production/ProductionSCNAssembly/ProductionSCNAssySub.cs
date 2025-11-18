@@ -22,9 +22,9 @@ namespace IQSMART.Shared.Data.Production.ProductionSCNAssembly
         [ForeignKey(nameof(SCNId))]
         public virtual ProductionSCNAssy? ProductionSCNAssy { get; set; }
 
-        public int RefReturnId { get; set; }
-        [ForeignKey(nameof(RefReturnId))]
-        public virtual ProductionReturnAssy? ProductionReturnAssy { get; set; }
+        public int? RefReturnSubId { get; set; }
+        [ForeignKey(nameof(RefReturnSubId))]
+        public virtual ProductionReturnAssySub? ProductionReturnAssySubs { get; set; }
 
         [Required]
         public int SlNo { get; set; }

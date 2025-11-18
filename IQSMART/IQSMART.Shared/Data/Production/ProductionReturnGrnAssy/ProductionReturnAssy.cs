@@ -14,6 +14,9 @@ namespace IQSMART.Shared.Data.Production.ProductionReturnGrnAssy
         [Key]
         public int ReturnId { get; set; }
 
+        public bool Rejection { get; set; } = false;
+        public bool Return { get; set; } = false;
+
         [Required, MaxLength(50)]
         public string ReturnNo { get; set; } = string.Empty;
 

@@ -6732,6 +6732,12 @@ namespace IQSMART.Shared.Migrations
                     b.Property<DateTime?>("ModifiedDate")
                         .HasColumnType("datetime2");
 
+                    b.Property<bool>("Rejection")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("Return")
+                        .HasColumnType("bit");
+
                     b.Property<string>("ReturnBy")
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
@@ -6955,7 +6961,7 @@ namespace IQSMART.Shared.Migrations
                         .HasPrecision(18, 3)
                         .HasColumnType("decimal(18,3)");
 
-                    b.Property<int>("RefReturnId")
+                    b.Property<int?>("RefReturnSubId")
                         .HasColumnType("int");
 
                     b.Property<decimal>("RejQty")
@@ -6988,7 +6994,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasIndex("ItemId");
 
-                    b.HasIndex("RefReturnId");
+                    b.HasIndex("RefReturnSubId");
 
                     b.HasIndex("SCNId");
 
@@ -9720,11 +9726,10 @@ namespace IQSMART.Shared.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.HasOne("IQSMART.Shared.Data.Production.ProductionReturnGrnAssy.ProductionReturnAssy", "ProductionReturnAssy")
+                    b.HasOne("IQSMART.Shared.Data.Production.ProductionReturnGrnAssy.ProductionReturnAssySub", "ProductionReturnAssySubs")
                         .WithMany()
-                        .HasForeignKey("RefReturnId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
+                        .HasForeignKey("RefReturnSubId")
+                        .OnDelete(DeleteBehavior.Restrict);
 
                     b.HasOne("IQSMART.Shared.Data.Production.ProductionSCNAssembly.ProductionSCNAssy", "ProductionSCNAssy")
                         .WithMany("ProductionSCNAssySubs")
@@ -9736,7 +9741,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.Navigation("Item");
 
-                    b.Navigation("ProductionReturnAssy");
+                    b.Navigation("ProductionReturnAssySubs");
 
                     b.Navigation("ProductionSCNAssy");
                 });

@@ -568,7 +568,6 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.SalesService
 
                 if (quotation == null)
                 {
-                    // Quotation not found
                     return false;
                 }
 

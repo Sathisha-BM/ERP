@@ -861,11 +861,15 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
 
                 foreach (var sub in productionIssueAssy.ProductionIssueAssySubs)
                 {
+                    if (sub.RefJobOrderSubId > 0)
+                    {
+                        await AdjustJobOrderBalanceAsync(sub.RefJobOrderSubId, sub.IssueQty, 0, "Production Issue Assembly Deletion");
+                    }
                     await DeleteStockIssueAndTrackAsync(sub.IssueSubId, sub.ItemId, screenCode);
                 }
 
-                var deleted = await _unitOfWork.ProductionIssueAssys.DeleteAsync(issueId);
-                if (!deleted) return false;
+                var ProductionIssueAssy = await _unitOfWork.ProductionIssueAssys.GetAsync(issueId);
+                await _unitOfWork.ProductionIssueAssys.DeleteAsync(ProductionIssueAssy);
 
                 await _unitOfWork.SaveAsync();
                 await transaction.CommitAsync();

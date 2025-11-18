@@ -1,5 +1,6 @@
 ﻿@page "/productionReturnAssyList"
-@using IQSMART.Shared.ViewModels.PlanningViewModel.JobOrderViewModel
+@using IQSMART.Shared.ViewModels.ProductionViewModel.ProductionReturnAssyViewModel
+
 
 @inherits BaseUserRightsComponent
 
@@ -9,7 +10,7 @@
 @inject IColumnPreferenceService PreferenceService
 @inject NavigationManager _navigation
 
-@inject IJobOrderService jobOrderService
+@inject IProductionReturnAssyService productionReturnAssyService
 
 <MasterModal IsVisible="isModalVisible" Title="@MasterModalTitle" MaxWidth="800px" OnClose="CloseModal">
     @if (ActiveModal == "InstantSearch")
@@ -45,15 +46,15 @@ else
     <div class="container-fluid px-2 px-md-5 mt-4">
         <div class="card shadow-sm border-1">
 
-            <PageHeader TitleText="Job Order List"
+            <PageHeader TitleText="Production Return Assembly List"
                         TitleIcon="bi bi-receipt-cutoff"
-                        Breadcrumbs="@jobOrderBreadcrumbs" />
+                        Breadcrumbs="@tcIssueBreadcrumbs" />
 
             <div class="card-body p-4">
                 <div class="row g-3 align-items-center mb-3">
 
                     <div class="col-12 col-md-3">
-                        <ColumnMenu Columns="Columns" ScreenName="JobOrderList" UserId="@UserName" MaxVisible="8" OnChanged="HandleColumnChange" />
+                        <ColumnMenu Columns="Columns" ScreenName="ProductionReturnList" UserId="@UserName" MaxVisible=int.MaxValue OnChanged="HandleColumnChange" />
                     </div>
 
                     <div class="col-12 col-md-3">
@@ -95,11 +96,11 @@ else
                     }
                 </div>
 
-                @if (JobOrderVMs.Any())
+                @if (ProductionReturnAssyVMs.Any())
                 {
                     <div class="table-responsive">
 
-                        <QuickGrid Items="JobOrderVMs.AsQueryable()"
+                        <QuickGrid Items="ProductionReturnAssyVMs.AsQueryable()"
                                    Class="quickgrid table table-bordered text-wrap">
 
                             @if (Columns.Count(c => c.IsVisible) >= 1)
@@ -109,88 +110,53 @@ else
                                     <div>
                                         @switch (col.Field)
                                         {
-                                            case "JobId":
-                                                <PropertyColumn Title="Job ID" Property="@(c => c.JobId)" />
+                                            case "ReturnId":
+                                                <PropertyColumn Title="Return ID" Property="@(c => c.ReturnId)" />
                                                 break;
 
-                                            case "JobNo":
-                                                <PropertyColumn Title="Job No" Property="@(c => c.JobNo)" Sortable="true" />
+                                            case "ReturnNo":
+                                                <PropertyColumn Title="Return No" Property="@(c => c.ReturnNo)" Sortable="true" />
                                                 break;
 
                                             case "Suffix":
                                                 <PropertyColumn Title="Suffix" Property="@(c => c.Suffix)" />
                                                 break;
 
-                                            case "JobDate":
-                                                <PropertyColumn Title="Job Date" Property="@(c => c.JobDate)" Format="dd/MM/yyyy" Sortable="true" />
+                                            case "ReturnDate":
+                                                <PropertyColumn Title="Return Date" Property="@(c => c.ReturnDate)" Format="dd/MM/yyyy" Sortable="true" />
                                                 break;
 
-                                            case "MfgORLab":
-                                                <PropertyColumn Title="Mfg/Lab" Property="@(c => c.MfgORLab)" />
+                                            case "ReturnDateNow":
+                                                <PropertyColumn Title="Current Return Date" Property="@(c => c.ReturnDateNow)" Format="dd/MM/yyyy" />
                                                 break;
 
-                                            case "IsManual":
-                                                <PropertyColumn Title="Manual Job" Property="@(c => c.IsManual)" />
+                                            case "ReturnTally":
+                                                <TemplateColumn Title="Status" Context="c">
+                                                    @if (c.ReturnTally == true)
+                                                    {
+                                                        <span class="badge text-bg-success bg-gradient shadow-sm px-3 py-1 rounded-pill">
+                                                            <i class="bi bi-check-circle me-1"></i> Complete
+                                                        </span>
+                                                    }
+                                                    else
+                                                    {
+                                                        <span class="badge text-bg-warning bg-gradient shadow-sm px-3 py-1 rounded-pill">
+                                                            <i class="bi bi-hourglass-split me-1"></i> Pending
+                                                        </span>
+                                                    }
+                                                </TemplateColumn>
                                                 break;
 
-                                            case "CustId":
-                                                <PropertyColumn Title="Customer ID" Property="@(c => c.CustId)" />
+                                            case "ReturnBy":
+                                                <PropertyColumn Title="Returned By" Property="@(c => c.ReturnBy)" Sortable="true" />
                                                 break;
 
-                                            case "CustomerName":
-                                                <PropertyColumn Title="Customer Name" Property="@(c => c.CustomerName)" Sortable="true" />
+                                            case "AddStoreName":
+                                                <PropertyColumn Title="Add Store" Property="@(c => c.AddStoreName)" Sortable="true" />
                                                 break;
 
-                                            case "RefPoNo":
-                                                <PropertyColumn Title="Ref PO No" Property="@(c => c.RefPoNo)" />
-                                                break;
-
-                                            case "RefPODate":
-                                                <PropertyColumn Title="Ref PO Date" Property="@(c => c.RefPODate)" Format="dd/MM/yyyy" />
-                                                break;
-
-                                            case "RefPoId":
-                                                <PropertyColumn Title="Ref PO ID" Property="@(c => c.RefPoId)" />
-                                                break;
-
-                                            case "RefPoSubId":
-                                                <PropertyColumn Title="Ref PO Sub ID" Property="@(c => c.RefPoSubId)" />
-                                                break;
-
-                                            case "POQty":
-                                                <PropertyColumn Title="PO Qty" Property="@(c => c.POQty)" />
-                                                break;
-
-                                            case "JobOrderQty":
-                                                <PropertyColumn Title="Job Order Qty" Property="@(c => c.JobOrderQty)" />
-                                                break;
-
-                                            case "AssyId":
-                                                <PropertyColumn Title="Assembly Item ID" Property="@(c => c.AssyId)" />
-                                                break;
-
-                                            case "AssemblyItemCode":
-                                                <PropertyColumn Title="Assembly Item Code" Property="@(c => c.AssemblyItemCode)" Sortable="true" />
-                                                break;
-
-                                            case "UtilQty":
-                                                <PropertyColumn Title="Util Qty" Property="@(c => c.UtilQty)" />
-                                                break;
-
-                                            case "JobTally":
-                                                <PropertyColumn Title="Job Tally" Property="@(c => c.JobTally)" />
-                                                break;
-
-                                            case "Remark":
-                                                <PropertyColumn Title="Remark" Property="@(c => c.Remark)" />
-                                                break;
-
-                                            case "Cancel":
-                                                <PropertyColumn Title="Cancel" Property="@(c => c.Cancel)" />
-                                                break;
-
-                                            case "CancelReason":
-                                                <PropertyColumn Title="Cancel Reason" Property="@(c => c.CancelReason)" />
+                                            case "MainRemark":
+                                                <PropertyColumn Title="Main Remarks" Property="@(c => c.MainRemark)" />
                                                 break;
 
                                             case "CreatedBy":
@@ -211,49 +177,56 @@ else
                                         }
                                     </div>
                                 }
-
                             }
                             else
                             {
-
-                                    <PropertyColumn Title="Job No" Property="@(c => c.JobNo)" Sortable="true" />
-                                    <PropertyColumn Title="Suffix" Property="@(c => c.Suffix)" />
-                                    <PropertyColumn Title="Job Date" Property="@(c => c.JobDate)" Format="dd/MM/yyyy" Sortable="true" />
-                                    <PropertyColumn Title="Mfg/Lab" Property="@(c => c.MfgORLab)" />
-                                    <PropertyColumn Title="Manual Job" Property="@(c => c.IsManual)" />
-                                    <PropertyColumn Title="Customer Name" Property="@(c => c.CustomerName)" Sortable="true" />
-                                    <PropertyColumn Title="Ref PO No" Property="@(c => c.RefPoNo)" />
-                                    <PropertyColumn Title="Ref PO Date" Property="@(c => c.RefPODate)" Format="dd/MM/yyyy" />
-                                    <PropertyColumn Title="PO Qty" Property="@(c => c.POQty)" />
-                                    <PropertyColumn Title="Job Order Qty" Property="@(c => c.JobOrderQty)" />
-                                    <PropertyColumn Title="Assembly Item Code" Property="@(c => c.AssemblyItemCode)" Sortable="true" />
-                                    <PropertyColumn Title="Job Tally" Property="@(c => c.JobTally)" />
-                                    <PropertyColumn Title="Created By" Property="@(c => c.CreatedBy)" />
-                                    <PropertyColumn Title="Created Date" Property="@(c => c.CreatedDate)" Format="dd/MM/yyyy" />
-                                    
+                                <PropertyColumn Title="Return No" Property="@(c => c.ReturnNo)" />
+                                <PropertyColumn Title="Suffix" Property="@(c => c.Suffix)" />
+                                <PropertyColumn Title="Return Date" Property="@(c => c.ReturnDate)" Format="dd/MM/yyyy" />
+                                <PropertyColumn Title="Returned By" Property="@(c => c.ReturnBy)" />
+                                <PropertyColumn Title="Add Store" Property="@(c => c.AddStoreName)" />
+                                <TemplateColumn Title="Status" Context="c">
+                                    @if (c.ReturnTally == true)
+                                    {
+                                        <span class="badge text-bg-success bg-gradient shadow-sm px-3 py-1 rounded-pill">
+                                            <i class="bi bi-check-circle me-1"></i> Complete
+                                        </span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge text-bg-warning bg-gradient shadow-sm px-3 py-1 rounded-pill">
+                                            <i class="bi bi-hourglass-split me-1"></i> Pending
+                                        </span>
+                                    }
+                                </TemplateColumn>
+                                <PropertyColumn Title="Main Remarks" Property="@(c => c.MainRemark)" />
                             }
+
                             <TemplateColumn Title="Actions" Context="c">
-                                <div class="d-flex gap-2">
+                                <div class="d-flex justify-content-end gap-2">
                                     @if (CanEdit)
                                     {
-                                        <a href="@($"jobOrder/update/{c.JobId}")"
+                                        <a href="@($"productionReturnAssy/update/{c.ReturnId}")"
                                            class="btn btn-sm btn-outline-primary"
-                                           title="Edit Job Order">
+                                           title="Edit Production Return">
                                             <i class="bi bi-pencil-square"></i>
                                         </a>
                                     }
+
                                     @if (CanDelete)
                                     {
                                         <button class="btn btn-sm btn-outline-danger"
-                                                title="Delete Item"
-                                                @onclick="() => HandleDelete(c.JobId)">
+                                                title="Delete Return"
+                                                @onclick="() => HandleDelete(c.ReturnId)">
                                             <i class="bi bi-trash3"></i>
                                         </button>
                                     }
                                 </div>
                             </TemplateColumn>
+
                         </QuickGrid>
                     </div>
+
 
                     <div class="pagination-container mt-3 d-flex align-items-center justify-content-center gap-2">
 
@@ -298,19 +271,20 @@ else
 
     #region === Screen Configuration ===
 
-    protected override string ScreenName => "ProductionIssueWOAssy";
+    protected override string ScreenName => "ProductionReturnGrnAssy";
     private bool isProcessing = true;
     private bool preferencesLoaded = false;
     private string? UserName;
-    private int DeleteJobId = 0;
+    private int DeleteReturnId = 0;
     private string searchText = string.Empty;
     private string selectedStatus = "";
 
     [Parameter]
     public int ItemsPerPage { get; set; } = 10;
 
-    private List<JobOrderVM> JobOrderVMs = new();
-    private List<BOMItem> bomItems = new();
+    private int screenCode{ get; set; }
+
+    private List<ProductionReturnAssyVM> ProductionReturnAssyVMs = new();
 
     private Dictionary<string, string?> SearchFilters = new();
 
@@ -337,29 +311,7 @@ else
     private int currentPage = 1;
     private int pageSize;
 
-    private string searchTerm;
-    private System.Timers.Timer _debounceTimer;
-    private bool Disposed = false;
-
-    private string SearchTerm
-    {
-        get => searchTerm;
-        set
-        {
-            searchTerm = value;
-            DebounceSearch();
-            isModalVisible = true;
-        }
-    }
-
     private int totalPages => (int)Math.Ceiling((double)totalItems / pageSize);
-
-    public void Dispose()
-    {
-        Disposed = true;
-        _debounceTimer?.Stop();
-        _debounceTimer?.Dispose();
-    }
 
     public void Search()
     {
@@ -367,39 +319,14 @@ else
         ActiveModal = "InstantSearch";
     }
 
-    private void DebounceSearch()
-    {
-        _debounceTimer?.Stop();
-        _debounceTimer?.Dispose();
-
-        _debounceTimer = new System.Timers.Timer(300);
-        _debounceTimer.AutoReset = false;
-        _debounceTimer.Elapsed += async (s, e) =>
-        {
-            _debounceTimer?.Stop();
-            _debounceTimer?.Dispose();
-            _debounceTimer = null;
-
-            await InvokeAsync(async () =>
-            {
-                if (!Disposed)
-                {
-                    currentPage = 1;
-                    await LoadAllJobOrders();
-                }
-            });
-        };
-        _debounceTimer.Start();
-    }
-
     #endregion
 
     #region === Breadcrumbs & Columns ===
 
-    private List<PageHeader.BreadcrumbItem> jobOrderBreadcrumbs = new()
+    private List<PageHeader.BreadcrumbItem> tcIssueBreadcrumbs = new()
     {
-        new PageHeader.BreadcrumbItem { Text = "Planning" },
-        new PageHeader.BreadcrumbItem { Text = "JobOrder", IsLast = true }
+        new PageHeader.BreadcrumbItem { Text = "Production" },
+        new PageHeader.BreadcrumbItem { Text = "Production Return Assembly", IsLast = true }
     };
 
     public List<GridColumn> Columns { get; set; }
@@ -410,49 +337,25 @@ else
         {
             Columns = new List<GridColumn>
             {
-                new() { Title = "Job ID", Field = "JobId", IsVisible = false },
-                new() { Title = "Job No", Field = "JobNo", IsVisible = true },
+                new() { Title = "Return ID", Field = "ReturnId", IsVisible = false },
+                new() { Title = "Return No", Field = "ReturnNo", IsVisible = true },
                 new() { Title = "Suffix", Field = "Suffix", IsVisible = false },
-                new() { Title = "Job Date", Field = "JobDate", IsVisible = true },
-                new() { Title = "Manufacturing / Labour", Field = "MfgORLab", IsVisible = true },
-                new() { Title = "Manual Job", Field = "IsManual", IsVisible = false },
-
-                new() { Title = "Customer ID", Field = "CustId", IsVisible = false },
-                new() { Title = "Customer Name", Field = "CustomerName", IsVisible = true },
-
-                new() { Title = "Ref PO No", Field = "RefPoNo", IsVisible = true },
-                new() { Title = "Ref PO Date", Field = "RefPODate", IsVisible = false },
-                new() { Title = "Ref PO ID", Field = "RefPoId", IsVisible = false },
-                new() { Title = "Ref PO Sub ID", Field = "RefPoSubId", IsVisible = false },
-
-                new() { Title = "PO Qty", Field = "POQty", IsVisible = true },
-                new() { Title = "Job Order Qty", Field = "JobOrderQty", IsVisible = true },
-
-                new() { Title = "Assembly Item ID", Field = "AssyId", IsVisible = false },
-                new() { Title = "Assembly Item Code", Field = "AssemblyItemCode", IsVisible = true },
-                new() { Title = "Util Qty", Field = "UtilQty", IsVisible = false },
-
-                new() { Title = "Job Tally", Field = "JobTally", IsVisible = false },
-
-                new() { Title = "Remark", Field = "Remark", IsVisible = true },
-
-                new() { Title = "Cancel", Field = "Cancel", IsVisible = false },
-                new() { Title = "Cancel Reason", Field = "CancelReason", IsVisible = false },
-
+                new() { Title = "Return Date", Field = "ReturnDate", IsVisible = true },
+                new() { Title = "Current Return Date", Field = "ReturnDateNow", IsVisible = false },
+                new() { Title = "Status", Field = "ReturnTally", IsVisible = true },
+                new() { Title = "Returned By", Field = "ReturnBy", IsVisible = true },
+                new() { Title = "Add Store", Field = "AddStoreName", IsVisible = true },
+                new() { Title = "Main Remarks", Field = "MainRemark", IsVisible = true },
                 new() { Title = "Created By", Field = "CreatedBy", IsVisible = false },
                 new() { Title = "Created Date", Field = "CreatedDate", IsVisible = false },
                 new() { Title = "Modified By", Field = "ModifiedBy", IsVisible = false },
-                new() { Title = "Modified Date", Field = "ModifiedDate", IsVisible = false },
+                new() { Title = "Modified Date", Field = "ModifiedDate", IsVisible = false }
 
             };
 
             if (!Hidden)
             {
-                // Columns.AddRange(new[]
-                // {
-                //     new GridColumn { Title = "Extra Column 1", Field = "Extra1", IsVisible = false },
-                //     new GridColumn { Title = "Extra Column 2", Field = "Extra2", IsVisible = false },
-                // });
+                
             }
         }
         catch (Exception ex)
@@ -480,10 +383,11 @@ else
             pageSize = ItemsPerPage;
             await InitializeColumns(IsHidden);
 
+            screenCode = await productionReturnAssyService.GetScreenCodeByScreenNameAsync(ScreenName);
             UserName = await CurrentUserService.GetUsernameAsync();
-            await LoadAllJobOrders();
+            await LoadAllProuctionAssyReturns();
 
-            var saved = await PreferenceService.LoadPreferencesAsync("JobOrderList", UserName);
+            var saved = await PreferenceService.LoadPreferencesAsync("ProductionReturnList", UserName);
             if (saved?.Any() == true)
             {
                 foreach (var col in Columns)
@@ -514,7 +418,7 @@ else
         if (currentPage != 1)
         {
             currentPage = 1;
-            await LoadAllJobOrders();
+            await LoadAllProuctionAssyReturns();
         }
     }
 
@@ -523,7 +427,7 @@ else
         if (currentPage > 1)
         {
             currentPage--;
-            await LoadAllJobOrders();
+            await LoadAllProuctionAssyReturns();
         }
     }
 
@@ -532,7 +436,7 @@ else
         if (currentPage < totalPages)
         {
             currentPage++;
-            await LoadAllJobOrders();
+            await LoadAllProuctionAssyReturns();
         }
     }
 
@@ -541,7 +445,7 @@ else
         if (currentPage != totalPages)
         {
             currentPage = totalPages;
-            await LoadAllJobOrders();
+            await LoadAllProuctionAssyReturns();
         }
     }
 
@@ -577,21 +481,21 @@ else
 
     #region === Data Loading ===
 
-    private async Task LoadAllJobOrders()
+    private async Task LoadAllProuctionAssyReturns()
     {
         try
         {
             isProcessing = true;
             SearchFilters.Clear();
 
-            var result = await jobOrderService.GetPagedItemsAsync(currentPage, pageSize);
+            var result = await productionReturnAssyService.GetPagedItemsAsync(currentPage, pageSize);
 
-            JobOrderVMs = result.JobOrderVMs ?? new List<JobOrderVM>();
+            ProductionReturnAssyVMs = result.productionReturnAssyVMs ?? new List<ProductionReturnAssyVM>();
             totalItems = result.TotalCount;
         }
         catch (Exception ex)
         {
-            await LoggingService.LogDeveloperError(ex, "Error loading Job Orders");
+            await LoggingService.LogDeveloperError(ex, "Error loading Production Return Assembly");
         }
         finally
         {
@@ -601,8 +505,8 @@ else
 
     #endregion
 
-    #region === Status Filter ===
 
+    #region === Status Filter ===
     private async Task OnStatusChanged(ChangeEventArgs e)
     {
         try
@@ -632,48 +536,29 @@ else
 
     #region === Deletion Flow ===
 
-    private async Task HandleDelete(int jobOrderId)
+    private async Task HandleDelete(int returnId)
     {
         try
         {
-            var jobOrder = await jobOrderService.GetJobOrderByJobIdAsync(jobOrderId);
-            var isPoExists = await jobOrderService.IsPoExists(jobOrder.RefPoId.GetValueOrDefault(), jobOrder.AssyId);
-
-            if (isPoExists)
+            bool hasProdSCNTransMade = await productionReturnAssyService.HasAnyProdSCNAssyTransactionMadeAsync(returnId);
+            if (hasProdSCNTransMade)
             {
-                bomItems = await jobOrderService.GetBOMSubAssyByAssyIdAsync(jobOrder.AssyId.GetValueOrDefault());
-                var itemIds = bomItems.Select(b => b.ItemID).Distinct().ToList();
-
-                ModalTitle = "Are you sure you want to delete this Assembly Job Order?\nDeleting it will also remove all related or generated Job Orders linked to this assembly.";
-                btnColor = "btn-danger";
-                btnText = "Yes! Delete";
-                confirmation = "Delete";
-                showCancelReasonBox = false;
-            }
-            else
-            {
-                ModalTitle = "Are you sure you want to delete this Job Order?";
-                btnColor = "btn-danger";
-                btnText = "Yes, Delete";
-                confirmation = "Delete";
-                showCancelReasonBox = false;
-                bomItems = new();
-            }
-
-            var (canDelete, message) = await jobOrderService.CanDeleteJobOrderAsync(jobOrderId);
-
-            if (!canDelete)
-            {
-                await _JS.ToastrWarning(message);
+                await _JS.ToastrWarning("Cannot delete this Production as a Production SCN transaction exists.");
                 return;
             }
 
-            DeleteJobId = jobOrderId;
+            ModalTitle = "Are you sure you want to delete this Production Return Assembly?";
+            btnColor = "btn-danger";
+            btnText = "Yes, Delete";
+            confirmation = "Delete";
+            showCancelReasonBox = false;
+
+            DeleteReturnId = returnId;
             await _JS.InvokeVoidAsync("ShowConfirmationModal");
         }
         catch (Exception ex)
         {
-            await LoggingService.LogDeveloperError(ex, $"Error initiating delete for JobId: {jobOrderId}");
+            await LoggingService.LogDeveloperError(ex, $"Error initiating delete for ReturnId: {returnId}");
             await _JS.ToastrError("Failed to initiate delete operation.");
         }
     }
@@ -703,27 +588,30 @@ else
     {
         try
         {
-            if (!isConfirmed) return;
-            bool deleted = await jobOrderService.DeleteJobOrderByJobIdAsync(DeleteJobId);
+            await _JS.InvokeVoidAsync("HideConfirmationModal");
 
+            if (!isConfirmed) return;
+
+            var deleted = await productionReturnAssyService.DeleteProdAssyReturnByReturnIdAsync(DeleteReturnId, screenCode);
             if (deleted)
             {
-                await _JS.ToastrSuccess("Job Order deleted successfully.");
-                await LoadAllJobOrders();
+                await _JS.ToastrSuccess("Production Return Assembly deleted successfully.");
+                await LoadAllProuctionAssyReturns();
+                await InvokeAsync(StateHasChanged);
             }
             else
             {
-                await _JS.ToastrWarning("Job Order could not be deleted. It may not exist or has dependencies.");
+                await _JS.ToastrWarning("Production Return Assembly could not be deleted. It may not exist or has dependencies.");
             }
         }
         catch (Exception ex)
         {
-            await LoggingService.LogDeveloperError(ex, $"Error deleting JobId: {DeleteJobId}");
-            await _JS.ToastrError("Failed to delete Job Order.");
+            await LoggingService.LogDeveloperError(ex, $"Error deleting ReturnId: {DeleteReturnId}");
+            await _JS.ToastrError("Failed to delete Production Return Assy.");
         }
         finally
         {
-            DeleteJobId = 0;
+            DeleteReturnId = 0;
         }
     }
 
@@ -800,3 +688,4 @@ else
 
     #endregion 
 }
+

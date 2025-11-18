@@ -1,4 +1,5 @@
 ﻿using AutoMapper;
+using AutoMapper.QueryableExtensions;
 using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService;
 using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IProductionService;
 using IQSMART.Shared.Data.Master.Accounts;
@@ -121,8 +122,149 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
         public async Task<(int StoreId, string StoreName)> GetMappedStoreForFormAsync(string formName)
             => await _commonService.GetMappedStoreForFormAsync(formName);
 
+        //Screen
+        public async Task<int> GetScreenCodeByScreenNameAsync(string screenName)
+            => await _commonService.GetScreenCodeByScreenNameAsync(screenName);
+
+
 
         // 🔹 Quotation operations
+
+        public async Task<(List<ProductionReturnAssyVM> productionReturnAssyVMs, int TotalCount)> GetPagedItemsAsync(int pageNumber, int pageSize)
+        {
+            var query = _unitOfWork.ProductionReturnAssys.GetQueryable()
+                .Include(x => x.AddStore)
+                .AsNoTracking();
+
+            int TotalCount = await query.CountAsync();
+
+            var productionReturnAssyVMs = await query
+                .OrderByDescending(x => x.ReturnId)
+                .Skip((pageNumber - 1) * pageSize)
+                .Take(pageSize)
+                .ProjectTo<ProductionReturnAssyVM>(_mapper.ConfigurationProvider)
+                .ToListAsync();
+
+            return (productionReturnAssyVMs, TotalCount);
+        }
+
+        public async Task<bool> HasAnyProdSCNAssyTransactionMadeAsync(int returnId)
+        {
+            try
+            {
+                var ReturnSubIds = await _unitOfWork.ProductionReturnAssySubs
+                    .GetQueryable()
+                    .Where(s => s.ReturnId == returnId)
+                    .Select(s => s.ReturnSubId)
+                    .ToListAsync();
+
+                if (!ReturnSubIds.Any())
+                    return false;
+
+                return await _unitOfWork.ProductionSCNAssySubs
+                    .GetQueryable()
+                    .AnyAsync(qs => qs.RefReturnSubId.HasValue && ReturnSubIds.Contains(qs.RefReturnSubId.Value));
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, $"Error in HasAnyProdSCNAssyTransactionMadeAsync for ReturnId: {returnId}");
+                throw;
+            }
+        }
+
+        public async Task<List<Dictionary<string, object>>> GetAllOpenJobOrdersAsync()
+        {
+            try
+            {
+                var result = await _unitOfWork.JobOrders.GetQueryable()
+                    .Where(j => !j.Cancel &&
+                        j.JobBalQty > 0 
+                    )
+                    .Select(j => new
+                    {
+                        j.JobId,
+                        j.JobNo,
+                        j.Suffix,
+                        j.JobDate,
+                        j.AssyId,
+                        j.AssyItem.ItemCode,
+                        j.AssyItem.ItemName,
+                        j.AssyItem.MeasureUnit,
+                        j.JobBalQty
+                    })
+                    .ToListAsync();
+
+                return result.Select(r => new Dictionary<string, object>
+                {
+                    ["Selected"] = false,
+                    ["RefJobId"] = r.JobId,
+                    ["RefJobNo"] = $"{r.JobNo}{r.Suffix}",
+                    ["RefJobDate"] = r.JobDate,
+                    ["Assy/SubAssyId"] = r.AssyId,
+                    ["Assy/SubAssyCode"] = r.ItemCode ?? string.Empty,
+                    ["ItemName"] = r.ItemName ?? string.Empty,
+                    ["MeasureUnit"] = r.MeasureUnit ?? string.Empty,
+                    ["JobOrderQty"] = r.JobBalQty
+                }).ToList();
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, "Error fetching open JobOrder");
+                throw new InvalidOperationException("Failed to retrieve open Job Orders. Please try again.");
+            }
+        }
+
+
+        public async Task<bool> DeleteProdAssyReturnByReturnIdAsync(int returnId, int screenCode)
+        {
+            using var transaction = await _unitOfWork.BeginTransactionAsync();
+            try
+            {
+                var productionReturnAssy = await _unitOfWork.ProductionReturnAssys
+                    .GetQueryable()
+                    .Include(e => e.ProductionReturnAssySubs)
+                    .FirstOrDefaultAsync(e => e.ReturnId == returnId);
+
+                if (productionReturnAssy == null)
+                    return false;
+
+                var changes = new StringBuilder();
+
+                foreach (var sub in productionReturnAssy.ProductionReturnAssySubs)
+                {
+                    if (sub.RefJobOrderId > 0)
+                    {
+                        await AdjustJobOrderBalanceAsync(sub.RefJobOrderId, sub.QtyReturned, 0, "Production Return Assembly Deletion");
+                    }
+                    //await DeleteSt(sub.IssueSubId, sub.ItemId, screenCode);
+                }
+
+                var ProductionReturnAssy = await _unitOfWork.ProductionReturnAssys.GetAsync(returnId);
+                await _unitOfWork.ProductionReturnAssys.DeleteAsync(ProductionReturnAssy);
+
+                await _unitOfWork.SaveAsync();
+                await transaction.CommitAsync();
+
+                await _logs.LogUserAction(
+                    UserName: await _currentUserService.GetUsernameAsync(),
+                    Machine: _currentUserService.MachineName,
+                    IP_Address: _currentUserService.IpAddress,
+                    screen: "Production Return Assembly",
+                    action: $"Deleted Return no: {productionReturnAssy.ReturnNo}",
+                    additionalInfo: $"Return Id: {productionReturnAssy.ReturnId}\n{changes}"
+                );
+
+                return true;
+            }
+            catch (Exception ex)
+            {
+                await transaction.RollbackAsync();
+                await _logs.LogDeveloperError(ex, $"Failed to delete Production Return Assy: {returnId}");
+                throw;
+            }
+        }
+
+
         public async Task<ProductionReturnAssyVM?> GetProductionByReturnIdAsync(int returnId)
         {
             try
@@ -369,47 +511,47 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
                     await _unitOfWork.ProductionReturnAssys.CreateAsync(entity);
                     await _unitOfWork.SaveAsync();
 
-                    //foreach (var jobId in prodReturnAssyVM.SelectedJobOrderIds)
-                    //{
-                    //    var issueTracks = await _unitOfWork.ProductionIssueAssyTracks.GetQueryable()
-                    //        .Where(t => t.RefJobOrderId == jobId)
-                    //        .Select(t => new
-                    //        {
-                    //            t.RefIssueId,
-                    //            t.RefIssueSubId,
-                    //            t.ItemId,
-                    //            t.IssuedQty
+                    foreach (var jobId in prodReturnAssyVM.SelectedJobOrderIds)
+                    {
+                        var issueTracks = await _unitOfWork.ProductionIssueAssySubs.GetQueryable()
+                            .Where(t => t.RefJobId == jobId)
+                            .Select(t => new
+                            {
+                                t.IssueId,
+                                t.IssueSubId,
+                                t.ItemId,
+                                t.IssueQty
 
-                    //        })
-                    //        .Distinct()
-                    //        .ToListAsync();
+                            })
+                            .Distinct()
+                            .ToListAsync();
 
-                    //    foreach (var issue in issueTracks)
-                    //    {
-                    //        foreach (var sub in entity.ProductionReturnAssySubs)
-                    //        {
-                    //            var track = new ProductionReturnAssyTrack
-                    //            {
-                    //                RefReturnId = entity.ReturnId,
-                    //                RefIssueId = issue.RefIssueId,
-                    //                RefIssueSubId = issue.RefIssueSubId,
-                    //                IssueItemId = issue.ItemId,
-                    //                IssueQty = issue.IssuedQty,
+                        foreach (var issue in issueTracks)
+                        {
+                            foreach (var sub in entity.ProductionReturnAssySubs)
+                            {
+                                var track = new ProductionReturnAssyTrack
+                                {
+                                    RefReturnId = entity.ReturnId,
+                                    RefIssueId = issue.IssueId,
+                                    RefIssueSubId = issue.IssueSubId,
+                                    IssueItemId = issue.ItemId,
+                                    IssueQty = issue.IssueQty,
 
-                    //                RefJobOrderId = jobId,
-                    //                ReturnItemId  = sub.ItemId,
-                    //                ReturnQty = sub.QtyReturned,
+                                    RefJobOrderId = jobId,
+                                    ReturnItemId = sub.ItemId,
+                                    ReturnQty = sub.QtyReturned,
 
-                    //                CreatedBy = currentUser,
-                    //                CreatedDate = now
-                    //            };
+                                    CreatedBy = currentUser,
+                                    CreatedDate = now
+                                };
 
-                    //            await _unitOfWork.ProductionReturnAssyTracks.CreateAsync(track);
-                    //            await _unitOfWork.SaveAsync();
+                                await _unitOfWork.ProductionReturnAssyTracks.CreateAsync(track);
+                                await _unitOfWork.SaveAsync();
 
-                    //        }
-                    //    }
-                    //}
+                            }
+                        }
+                    }
 
 
                     changes.AppendLine("Production Return Assembly Created Successfully.");
@@ -542,15 +684,15 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
                 var subItemIds = jobSubs.Select(s => s.ItemId).ToList();
 
                 // 3️⃣ Get total issued quantity per component
-                //var issuedData = await _unitOfWork.ProductionIssueAssyTracks.GetQueryable()
-                //    .Where(t => t.RefJobOrderId == jobId && t.ItemId != null && subItemIds.Contains((int)t.ItemId))
-                //    .GroupBy(t => t.ItemId)
-                //    .Select(g => new
-                //    {
-                //        ItemId = g.Key,
-                //        TotalIssuedQty = g.Sum(x => x.IssuedQty)
-                //    })
-                //    .ToListAsync();
+                var issuedData = await _unitOfWork.ProductionIssueAssySubs.GetQueryable()
+                    .Where(t => t.RefJobId == jobId && t.ItemId != null && subItemIds.Contains((int)t.ItemId))
+                    .GroupBy(t => t.ItemId)
+                    .Select(g => new
+                    {
+                        ItemId = g.Key,
+                        TotalIssuedQty = g.Sum(x => x.IssueQty)
+                    })
+                    .ToListAsync();
 
                 // 4️⃣ Get total assemblies already returned
                 var totalReturnedAssemblies = await _unitOfWork.ProductionReturnAssyTracks.GetQueryable()
@@ -562,17 +704,17 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
 
                 foreach (var sub in jobSubs)
                 {
-                    //var issued = issuedData.FirstOrDefault(i => i.ItemId == sub.ItemId);
-                    //decimal totalIssuedQty = issued?.TotalIssuedQty ?? 0;
+                    var issued = issuedData.FirstOrDefault(i => i.ItemId == sub.ItemId);
+                    decimal totalIssuedQty = issued?.TotalIssuedQty ?? 0;
                     decimal utilQty = sub.UtilQty;
 
-                    //if (utilQty > 0)
-                    //{
-                    //    var assembliesFromComp = totalIssuedQty == 0 ? 0 : totalIssuedQty / utilQty;
+                    if (utilQty > 0)
+                    {
+                        var assembliesFromComp = totalIssuedQty == 0 ? 0 : totalIssuedQty / utilQty;
 
-                    //    if (minAssembliesPossible == null || assembliesFromComp < minAssembliesPossible)
-                    //        minAssembliesPossible = assembliesFromComp;
-                    //}
+                        if (minAssembliesPossible == null || assembliesFromComp < minAssembliesPossible)
+                            minAssembliesPossible = assembliesFromComp;
+                    }
                 }
 
                 // 6️⃣ Remaining assemblies available for return
@@ -588,41 +730,46 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
                 var projectNo = firstSub?.CostCenter?.ProjectNo ?? string.Empty;
 
                 // 8️⃣ Get ALL IssueIds and IssueSubIds linked with this JobOrder
-                //var issueTracks = await _unitOfWork.ProductionIssueAssyTracks.GetQueryable()
-                //    .Where(t => t.RefJobOrderId == jobId)
-                //    .Select(t => new
-                //    {
-                //        t.RefIssueId,
-                //        t.RefIssueSubId
-                //    })
-                //    .Distinct()
-                //    .ToListAsync();
+                var issueTracks = await _unitOfWork.ProductionIssueAssySubs.GetQueryable()
+                    .Where(t => t.RefJobId == jobId)
+                    .Select(t => new
+                    {
+                        IssueId = t.IssueId,
+                        IssueSubId = t.IssueSubId
+                    })
+                    .Distinct()
+                    .ToListAsync();
 
-                //var issueIds = issueTracks
-                //    .Where(t => t.RefIssueId.HasValue)
-                //    .Select(t => t.RefIssueId.Value)
-                //    .Distinct()
-                //    .ToList();
+                // Extract Issue IDs (only values > 0)
+                var issueIds = issueTracks
+                    .Where(t => t.IssueId > 0)
+                    .Select(t => t.IssueId)
+                    .Distinct()
+                    .ToList();
 
-                //var issueSubIds = issueTracks
-                //    .Where(t => t.RefIssueSubId.HasValue)
-                //    .Select(t => t.RefIssueSubId.Value)
-                //    .Distinct()
-                //    .ToList();
+                // Extract Issue Sub IDs (only values > 0)
+                var issueSubIds = issueTracks
+                    .Where(t => t.IssueSubId > 0)
+                    .Select(t => t.IssueSubId)
+                    .Distinct()
+                    .ToList();
+
 
                 // 9️⃣ Prepare result — only assembly item, not sub-components
                 var assemblyItem = job.AssyItem;
 
                 var result = new ProductionReturnAssyVM
                 {
-                    //SelectedIssueIds = issueIds,
-                    //SelectedIssueSubIds = issueSubIds,
+                    SelectedIssueIds = issueIds,
+                    SelectedIssueSubIds = issueSubIds,
                     SelectedJobOrderIds = new List<int> { jobId },
                     ProductionReturnAssySubVMs = new List<ProductionReturnAssySubVM>
                     {
                         new ProductionReturnAssySubVM
                         {
                             SlNo = 1,
+                            RefJobOrderNo = $"{job.JobNo}{job.Suffix}",
+                            RefJobOrderDate = job.JobDate,
                             ItemId = assemblyItem?.ItemId ?? 0,
                             ItemCode = assemblyItem?.ItemCode,
                             ItemName = assemblyItem?.ItemName,
@@ -630,9 +777,11 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
                             RefJobOrderId = job.JobId,
                             CostId = costId,
                             ProjectNo = projectNo,
-                            BalQty = remainingReturnableAssemblies,
                             QtyReturned = 0,
-                            Remark = string.Empty
+                            PossibleQty = remainingReturnableAssemblies,
+                            BalQty = job.JobBalQty,
+                            Remark = string.Empty,
+                            IsEditable = true
                         }
                     }
                 };
@@ -1137,24 +1286,24 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
             }
         }
 
-        public async Task<MfgQuoteSubVM?> GetQuoteSubItemDetailByQuoteSubIdAsync(int quoteSubId)
+        public async Task<ProductionReturnAssySubVM?> GetProdReturnSubItemDetailByReturnSubIdAsync(int returnSubId)
         {
             try
             {
-                return await _unitOfWork.MfgQuoteSubs
+                return await _unitOfWork.ProductionReturnAssySubs
                     .GetQueryable()
-                    .Where(q => q.QuoteSubId == quoteSubId)
-                    .Select(q => new MfgQuoteSubVM
+                    .Where(q => q.ReturnSubId == returnSubId)
+                    .Select(q => new ProductionReturnAssySubVM
                     {
-                        Qty = q.Qty,
+                        QtyReturned = q.QtyReturned,
                         BalQty = q.BalQty
                     })
                     .FirstOrDefaultAsync();
             }
             catch (Exception ex)
             {
-                await _logs.LogDeveloperError(ex, $"Error fetching quote sub item detail for QuoteSubId: {quoteSubId}");
-                throw new InvalidOperationException("Failed to retrieve quote sub-item details.");
+                await _logs.LogDeveloperError(ex, $"Error fetching Production Return sub item detail for ReturnSubId: {returnSubId}");
+                throw new InvalidOperationException("Failed to retrieve Prouction Return sub-item details.");
             }
         }
         public async Task<List<MfgQuoteSubVM>> GetDistinctRefEnquiriesByQuoteIdAsync(int quoteId)

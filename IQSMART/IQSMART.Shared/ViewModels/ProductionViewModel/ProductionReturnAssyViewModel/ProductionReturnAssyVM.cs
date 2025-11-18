@@ -12,6 +12,9 @@ namespace IQSMART.Shared.ViewModels.ProductionViewModel.ProductionReturnAssyView
     {
         public int ReturnId { get; set; }
 
+        public bool Rejection { get; set; } = false;
+        public bool Return { get; set; } = false;
+
         [Required(ErrorMessage = "Return Number is required.")]
         [MaxLength(50)]
         public string ReturnNo { get; set; } = string.Empty;

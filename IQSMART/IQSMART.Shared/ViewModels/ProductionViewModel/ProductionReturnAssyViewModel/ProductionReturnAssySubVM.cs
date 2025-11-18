@@ -27,17 +27,19 @@ namespace IQSMART.Shared.ViewModels.ProductionViewModel.ProductionReturnAssyView
         public string? MeasureUnit { get; set; }
 
         public int? RefJobOrderId { get; set; }
+        public string? RefJobOrderNo { get; set; }  
+        public DateTime? RefJobOrderDate { get; set; }
+
 
         [Precision(18, 3)]
         [Range(0.001, double.MaxValue, ErrorMessage = "Returned quantity must be greater than zero.")]
         public decimal? QtyReturned { get; set; }
 
         [Precision(18, 3)]
-        public decimal? BalQty { get; set; }
+        public decimal? PossibleQty { get; set; }
 
         [Precision(18, 3)]
-        public decimal? StockQty { get; set; }
-
+        public decimal? BalQty { get; set; }
 
         public int? CostId { get; set; }
         public string? ProjectNo { get; set; }

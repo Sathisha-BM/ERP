@@ -1,7 +1,6 @@
 ﻿@page "/productionReturnAssy/create"
 @page "/productionReturnAssy/update/{ReturnId:int}"
 
-
 @using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IProductionService
 @using IQSMART.Shared.ViewModels.PlanningViewModel.JobOrderViewModel
 @using IQSMART.Shared.ViewModels.ProductionViewModel.ProductionIssueWOAssyVM
@@ -26,8 +25,17 @@
          OnReasonChanged="(value) => cancelReason = value">
 </BsModal>
 
-<!-- Shared Modal -->
+<DetailsModal Title="Job Order Details"
+              Columns="@JobOrderColumns"
+              ColumnFields="@JobOrderFields"
+              HiddenColumns="@JobOrderHiddenColumns"
+              Data="@JobOrderData"
+              IsVisible="@IsJobOrderModalVisible"
+              IsVisibleChanged="@((val) => IsJobOrderModalVisible = val)"
+              OnSelectedItems="OnJobOrderSelectedAsync">
+</DetailsModal>
 
+<!-- Shared Modal -->
 <MasterModal IsVisible="isModalVisible" Title="@MasterModalTitle" MaxWidth="800px" OnClose="CloseModal">
     @if (ActiveModal == "Attachments")
     {
@@ -44,7 +52,6 @@
         z-index: 10;
     }
 </style>
-
 
 @if (isProcessing)
 {
@@ -86,18 +93,109 @@ else
 
                     <div class="row g-3 mb-2">
 
-                        <!-- =================== Customer Information Card =================== -->
+                        <!-- =================== Document Information Card =================== -->
                         <div class="col-12 col-lg-6 mb-2">
                             <div class="card h-100 shadow-sm">
 
                                 <!-- Header -->
                                 <div class="card-header d-flex justify-content-between align-items-center bg-primary-subtle text-dark">
-                                    <span class="fw-bold fs-6">Job Order details</span>
+                                    <span class="fw-bold fs-6">Document Details</span>
                                 </div>
 
                                 <div class="card-body">
 
-                                    <!-- Job No -->
+                                    <!-- Material Return No -->
+                                    <div class="mb-2 row">
+                                        <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
+                                            <small>Material Return No.</small>
+                                        </label>
+                                        <div class="col-12 col-sm-9">
+                                            <div class="input-group input-group-sm w-100 rounded-3">
+                                                <InputText class="form-control form-control-sm rounded-3"
+                                                           placeholder="Material Return No."
+                                                           maxlength="30"
+                                                           @bind-Value="@ProductionReturnAssyVMs.ReturnNo"
+                                                           readonly />
+
+                                                <span class="input-group-text rounded-3">@ProductionReturnAssyVMs.Suffix</span>
+                                            </div>
+                                            <ValidationMessage For="@(() => ProductionReturnAssyVMs.ReturnNo)" />
+                                            <ValidationMessage For="@(() => ProductionReturnAssyVMs.Suffix)" />
+                                        </div>
+                                    </div>
+
+                                    <!-- Material Return Date -->
+                                    <div class="mb-2 row">
+                                        <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
+                                            <small>Material Return Date</small>
+                                        </label>
+                                        <div class="col-12 col-sm-9">
+                                            <InputDate class="form-control form-control-sm rounded-3"
+                                                       @bind-Value="@ProductionReturnAssyVMs.ReturnDate" />
+                                            <ValidationMessage For="@(() => ProductionReturnAssyVMs.ReturnDate)" />
+                                        </div>
+                                    </div>
+
+                                     <!-- Job No -->
+                                    <div class="mb-2 row">
+                                        <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
+                                            <small>Job Orders</small>
+                                        </label>
+                                        <div class="col-12 col-sm-9 position-relative">
+                                            <button type="button"
+                                                    class="btn btn-sm btn-primary w-100 d-flex align-items-center justify-content-center"
+                                                    @onclick="ShowJobOrderDetails">
+                                                <i class="bi bi-list-ul me-1"></i> Job Order Details
+                                            </button>
+                                        </div>
+                                    </div>
+
+                                    <div class="mb-3 row">
+                                        <label class="col-12 col-sm-3 col-form-label fw-semibold text-dark pt-2">
+                                            <small>Options</small>
+                                        </label>
+
+                                        <div class="col-12 col-sm-9 d-flex align-items-center gap-4">
+
+                                            <!-- Rejection Switch -->
+                                            <div class="form-check form-switch">
+                                                <input class="form-check-input"
+                                                       type="checkbox"
+                                                       role="switch"
+                                                       id="rejSwitch"
+                                                       checked="@ProductionReturnAssyVMs.Rejection"
+                                                       @onchange="OnRejectionChanged"
+                                                       disabled="@IsBothDisabled">
+
+                                                <label class="form-check-label fw-medium
+                                                    @(ProductionReturnAssyVMs.Rejection ? "text-danger fw-bold" : "text-dark")"
+                                                       for="rejSwitch">
+                                                    Rejection
+                                                </label>
+                                            </div>
+
+                                            <!-- Return Switch -->
+                                            <div class="form-check form-switch">
+                                                <input class="form-check-input"
+                                                       type="checkbox"
+                                                       role="switch"
+                                                       id="returnSwitch"
+                                                       checked="@ProductionReturnAssyVMs.Return"
+                                                       @onchange="OnReturnChanged"
+                                                       disabled="@IsBothDisabled">
+
+                                                <label class="form-check-label fw-medium
+                                                    @(ProductionReturnAssyVMs.Return ? "text-success fw-bold" : "text-dark")"
+                                                       for="returnSwitch">
+                                                    Return
+                                                </label>
+                                            </div>
+
+                                        </div>
+                                    </div>
+
+
+                                   @*  <!-- Job No -->
                                     <div class="mb-2 row">
                                         <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
                                             <small>Job Orders</small>
@@ -125,21 +223,7 @@ else
                                                 </button>
                                             </div>
                                         </div>
-                                    </div>
-
-
-
-                                    <!-- Issue To Whom -->
-                                    <div class="mb-2 row">
-                                        <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
-                                            <small>Issued To Whom </small>
-                                        </label>
-                                        <div class="col-12 col-sm-9">
-                                            <input type="text" class="form-control form-control-sm rounded-3 w-100"
-                                                   value="@ProductionReturnAssyVMs.ReturnBy" />
-                                            <ValidationMessage For="@(() => ProductionReturnAssyVMs.ReturnBy)" />
-                                        </div>
-                                    </div>
+                                    </div> *@
 
                                 </div>
                             </div>
@@ -157,37 +241,7 @@ else
 
                                 <div class="card-body">
 
-                                    <!-- Material issue No -->
-                                    <div class="mb-2 row">
-                                        <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
-                                            <small>Material Return No.</small>
-                                        </label>
-                                        <div class="col-12 col-sm-9">
-                                            <div class="input-group input-group-sm w-100 rounded-3">
-                                                <InputText class="form-control form-control-sm rounded-3"
-                                                           placeholder="Material Return No."
-                                                           maxlength="30"
-                                                           @bind-Value="@ProductionReturnAssyVMs.ReturnNo"
-                                                           readonly />
-
-                                                <span class="input-group-text rounded-3">@ProductionReturnAssyVMs.Suffix</span>
-                                            </div>
-                                            <ValidationMessage For="@(() => ProductionReturnAssyVMs.ReturnNo)" />
-                                            <ValidationMessage For="@(() => ProductionReturnAssyVMs.Suffix)" />
-                                        </div>
-                                    </div>
-
-                                    <!-- Material issue Date -->
-                                    <div class="mb-2 row">
-                                        <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
-                                            <small>Material Return Date</small>
-                                        </label>
-                                        <div class="col-12 col-sm-9">
-                                            <InputDate class="form-control form-control-sm rounded-3"
-                                                       @bind-Value="@ProductionReturnAssyVMs.ReturnDate" />
-                                            <ValidationMessage For="@(() => ProductionReturnAssyVMs.ReturnDate)" />
-                                        </div>
-                                    </div>
+                                    
 
                                     <!-- Stores -->
                                     <div class="mb-2 row">
@@ -202,6 +256,18 @@ else
                                                     <option value="@store.StoreId">@store.StoreName</option>
                                                 }
                                             </select>
+                                        </div>
+                                    </div>
+
+                                      <!-- Issue To Whom -->
+                                    <div class="mb-2 row">
+                                        <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
+                                            <small>Issued To Whom </small>
+                                        </label>
+                                        <div class="col-12 col-sm-9">
+                                            <input type="text" class="form-control form-control-sm rounded-3 w-100"
+                                                   value="@ProductionReturnAssyVMs.ReturnBy" />
+                                            <ValidationMessage For="@(() => ProductionReturnAssyVMs.ReturnBy)" />
                                         </div>
                                     </div>
 
@@ -241,12 +307,22 @@ else
                                             <thead class="custom-blue">
                                                 <tr>
                                                     <th style="width:50px;">Sl.No</th>
-                                                    <th style="width:200px;">Item Code</th>
+                                                    <th style="width:100px;">Job Order</th>
+                                                    <th style="width:100px;">Job Date</th>
+
+                                                    @if(!ProductionReturnAssyVMs.Return && !ProductionReturnAssyVMs.Rejection)
+                                                    {
+                                                        <th style="width:200px;">Assy/SubAssy</th>
+                                                    }
+                                                    else
+                                                    {
+                                                        <th style="width:200px;">Item-Code</th>
+                                                    }
+
                                                     <th style="width:170px;">Item Name</th>
                                                     <th style="width:60px;">UOM</th>
                                                     <th style="width:120px;">Return Qty</th>
-                                                    <th style="width:120px;">Bal Qty</th>
-                                                    <th style="width:130px;">Stock Qty</th>
+                                                    <th style="width:120px;">Possible Qty</th>
                                                     <th style="width:200px;">Remarks</th>
                                                     <th style="width:120px;">Cost Center</th>
                                                     <th style="width:90px;" class="freeze-last-col text-end">Action</th>
@@ -260,6 +336,9 @@ else
                                                     {
                                                         <tr @key="subitem.ReturnSubId">
                                                             <td>@subitem.SlNo</td>
+
+                                                            <td>@subitem.RefJobOrderNo</td>
+                                                            <td>@subitem.RefJobOrderDate</td>
 
                                                             <td>
                                                                 <div class="d-flex justify-content-between align-items-center">
@@ -283,12 +362,12 @@ else
                                                                 @if (subitem.IsEditable)
                                                                 {
                                                                     <input type="number"
-                                                                           class="form-control form-control-sm text-center"
-                                                                           min="0"
-                                                                           step="any"
-                                                                           max="@subitem.BalQty"
+                                                                           class="form-control form-control-sm"
+                                                                           placeholder="Qty Returned"
+                                                                           title="Enter Quantity"
                                                                            @bind="subitem.QtyReturned"
-                                                                           @bind:event="oninput" />
+                                                                           @bind:event="oninput"
+                                                                           @onchange="@(e => OnQtyChange(e, subitem))" />
                                                                     <ValidationMessage For="@(() => subitem.QtyReturned)" />
                                                                 }
                                                                 else
@@ -296,9 +375,7 @@ else
                                                                     @subitem.QtyReturned
                                                                 }
                                                             </td>
-
-                                                            <td>@subitem.BalQty</td>
-                                                            <td class="fw-bold text-danger">@subitem.StockQty</td>
+                                                            <td>@subitem.PossibleQty</td>
 
                                                             <td>
                                                                 @if (subitem.IsEditable)
@@ -361,10 +438,9 @@ else
                                             {
                                                 <tfoot class="table-warning text-dark fw-bold">
                                                     <tr>
-                                                        <td colspan="4" class="text-end">Totals:</td>
+                                                        <td colspan="6" class="text-end">Totals:</td>
                                                         <td>@ProductionReturnAssyVMs.ProductionReturnAssySubVMs.Sum(x => x.QtyReturned)</td>
-                                                        <td>@ProductionReturnAssyVMs.ProductionReturnAssySubVMs.Sum(x => x.BalQty)</td>
-                                                        <td>@ProductionReturnAssyVMs.ProductionReturnAssySubVMs.Sum(x => x.StockQty)</td>
+                                                        <td>@ProductionReturnAssyVMs.ProductionReturnAssySubVMs.Sum(x => x.PossibleQty)</td>
                                                         <td colspan="3"></td>
                                                     </tr>
                                                 </tfoot>
@@ -439,7 +515,18 @@ else
     private string ActiveModal = "";
     private string MasterModalTitle = "";
 
+    //Detail Modal
+    private int jobOrderPendingCount = 0;
+
+    private bool IsJobOrderModalVisible = false;
+    private List<Dictionary<string, object>>? JobOrderData;
+    private List<string> JobOrderColumns = new() { "RefJobId", "RefJobNo", "RefJobDate", "Assy/SubAssyId", "Assy/SubAssyCode", "ItemName", "MeasureUnit", "JobOrderQty" };
+    private List<string> JobOrderFields = new() { "RefJobId", "RefJobNo", "RefJobDate", "Assy/SubAssyId", "Assy/SubAssyCode", "ItemName", "MeasureUnit", "JobOrderQty" };
+    private List<string> JobOrderHiddenColumns = new() { "RefJobId", "Assy/SubAssyId" };
+
     #endregion
+
+
 
     #region Initialization
 
@@ -550,6 +637,41 @@ else
         {
             await _js.ToastrError("Failed to initialize new Production Return Number.");
             await logs.LogDeveloperError(ex, "InitializeNewProductionReturnAssy failed");
+        }
+    }
+
+    #endregion
+
+    #region Rejection And Return Toggle
+
+    private bool IsBothDisabled =>
+        ProductionReturnAssyVMs.ProductionReturnAssySubVMs
+            ?.Any(x => !string.IsNullOrEmpty(x.ItemCode)) == true;
+
+
+    private void OnRejectionChanged(ChangeEventArgs args)
+    {
+        if (IsBothDisabled)
+            return;
+
+        ProductionReturnAssyVMs.Rejection = !ProductionReturnAssyVMs.Rejection;
+
+        if (ProductionReturnAssyVMs.Rejection)
+        {
+            ProductionReturnAssyVMs.Return = false;
+        }
+    }
+
+    private void OnReturnChanged(ChangeEventArgs args)
+    {
+        if (IsBothDisabled)
+            return;
+
+        ProductionReturnAssyVMs.Return = !ProductionReturnAssyVMs.Return;
+
+        if (ProductionReturnAssyVMs.Return)
+        {
+            ProductionReturnAssyVMs.Rejection = false;
         }
     }
 
@@ -755,39 +877,36 @@ else
 
     #endregion
 
+    #region Job Order Details
 
-    #region Multiple Job Order selection
-
-    private async Task OnJobSelectionChanged(ChangeEventArgs e)
+    private async Task ShowJobOrderDetails()
     {
         try
         {
-            var selectedValues = new List<int>();
-
-            if (e.Value is string singleValue)
+            isProcessing = true;
+            JobOrderData = await prodReturnAssyService.GetAllOpenJobOrdersAsync();
+            if (JobOrderData != null && JobOrderData.Count > 0)
             {
-                selectedValues.Add(int.Parse(singleValue));
+                IsJobOrderModalVisible = true;
             }
-            else if (e.Value is IEnumerable<string> multipleValues)
+            else
             {
-                selectedValues = multipleValues.Select(int.Parse).ToList();
+                await _js.ToastrWarning("No open Job Orders found.");
             }
-
-            ProductionReturnAssyVMs.SelectedJobOrderIds = selectedValues;
-            StateHasChanged();
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Error selecting job orders: {ex.Message}");
-            await _js.ToastrError("Error while selecting job orders.");
+            await logs.LogDeveloperError(ex, "ShowJobOrderDetails failed.");
+            await _js.ToastrError("Error fetching JobOrder Details list.");
+        }
+        finally
+        {
+            isProcessing = false;
         }
     }
 
-    private async Task LoadSelectedJobOrders()
+    private async Task OnJobOrderSelectedAsync(List<Dictionary<string, object>> selectedItems)
     {
-        isProcessing = true;
-        StateHasChanged();
-
         try
         {
             if (ProductionReturnAssyVMs.AddStoreId.GetValueOrDefault() == 0)
@@ -798,16 +917,23 @@ else
 
             ProductionReturnAssyVMs.ProductionReturnAssySubVMs = new();
 
-            foreach (var jobId in ProductionReturnAssyVMs.SelectedJobOrderIds)
+            var selectedJobIds = selectedItems
+                .Where(x => x.ContainsKey("RefJobId"))
+                .Select(x => Convert.ToInt32(x["RefJobId"]))
+                .ToList();
+
+            ProductionReturnAssyVMs.SelectedJobOrderIds = selectedJobIds;
+
+            foreach (var jobId in selectedJobIds)
             {
                 var jobDetails = await prodReturnAssyService.GetJobOrderDetailsByIdAsync(jobId);
 
                 if (jobDetails?.ProductionReturnAssySubVMs?.Any() == true)
                 {
-                    ProductionReturnAssyVMs.ProductionReturnAssySubVMs.AddRange(jobDetails.ProductionReturnAssySubVMs);
+                    ProductionReturnAssyVMs.ProductionReturnAssySubVMs
+                        .AddRange(jobDetails.ProductionReturnAssySubVMs);
                 }
             }
-
 
             await ResetSlno();
 
@@ -815,17 +941,86 @@ else
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Error loading selected job orders: {ex.Message}");
+            Console.WriteLine($"Error in OnJobOrderSelectedAsync: {ex.Message}");
             await _js.ToastrError("Error while loading selected job orders.");
         }
-        finally
-        {
-            isProcessing = false;
-            StateHasChanged();
-        }
+
+        StateHasChanged();
     }
 
     #endregion
+
+
+    // #region Multiple Job Order selection
+
+    // private async Task OnJobSelectionChanged(ChangeEventArgs e)
+    // {
+    //     try
+    //     {
+    //         var selectedValues = new List<int>();
+
+    //         if (e.Value is string singleValue)
+    //         {
+    //             selectedValues.Add(int.Parse(singleValue));
+    //         }
+    //         else if (e.Value is IEnumerable<string> multipleValues)
+    //         {
+    //             selectedValues = multipleValues.Select(int.Parse).ToList();
+    //         }
+
+    //         ProductionReturnAssyVMs.SelectedJobOrderIds = selectedValues;
+    //         StateHasChanged();
+    //     }
+    //     catch (Exception ex)
+    //     {
+    //         Console.WriteLine($"Error selecting job orders: {ex.Message}");
+    //         await _js.ToastrError("Error while selecting job orders.");
+    //     }
+    // }
+
+    // private async Task LoadSelectedJobOrders()
+    // {
+    //     isProcessing = true;
+    //     StateHasChanged();
+
+    //     try
+    //     {
+    //         if (ProductionReturnAssyVMs.AddStoreId.GetValueOrDefault() == 0)
+    //         {
+    //             await _js.ToastrWarning("Please select 'Issue From Store' before loading Job Orders.");
+    //             return;
+    //         }
+
+    //         ProductionReturnAssyVMs.ProductionReturnAssySubVMs = new();
+
+    //         foreach (var jobId in ProductionReturnAssyVMs.SelectedJobOrderIds)
+    //         {
+    //             var jobDetails = await prodReturnAssyService.GetJobOrderDetailsByIdAsync(jobId);
+
+    //             if (jobDetails?.ProductionReturnAssySubVMs?.Any() == true)
+    //             {
+    //                 ProductionReturnAssyVMs.ProductionReturnAssySubVMs.AddRange(jobDetails.ProductionReturnAssySubVMs);
+    //             }
+    //         }
+
+
+    //         await ResetSlno();
+
+    //         await _js.ToastrSuccess("Selected Job Orders loaded successfully.");
+    //     }
+    //     catch (Exception ex)
+    //     {
+    //         Console.WriteLine($"Error loading selected job orders: {ex.Message}");
+    //         await _js.ToastrError("Error while loading selected job orders.");
+    //     }
+    //     finally
+    //     {
+    //         isProcessing = false;
+    //         StateHasChanged();
+    //     }
+    // }
+
+    // #endregion
 
     #region Modal Handlers
 
@@ -1065,11 +1260,6 @@ else
                 return false;
             }
 
-            if (line.StockQty.HasValue && line.QtyReturned > line.StockQty)
-            {
-                await _js.ToastrError($"Item {line.ItemId}: Return Quantity ({line.QtyReturned}) cannot exceed Stock Quantity ({line.StockQty}).");
-                return false;
-            }
 
             if (line.ReturnSubId == 0 && line.RefJobOrderId > 0)
             {
@@ -1116,5 +1306,90 @@ else
 
     #endregion
 
+    #region Quantity Handlers
+
+    private async Task OnQtyChange(ChangeEventArgs e, ProductionReturnAssySubVM SubVM)
+    {
+        try
+        {
+            if (!decimal.TryParse(e.Value?.ToString(), out var newQty) || newQty <= 0)
+            {
+                SubVM.QtyReturned = 0;
+                SubVM.BalQty = 0;
+                await _js.ToastrWarning("Qty must be a positive number.");
+                return;
+            }
+
+            if (SubVM.ReturnSubId == 0)
+            {
+                if (SubVM.RefJobOrderId > 0)
+                {
+                    var PossibleQty = SubVM.PossibleQty;
+
+                    if (newQty <= PossibleQty)
+                    {
+                        SubVM.QtyReturned = newQty;
+                        SubVM.BalQty = newQty;
+                    }
+                    else
+                    {
+                        SubVM.QtyReturned = PossibleQty;
+                        SubVM.BalQty = PossibleQty;
+                        await _js.ToastrWarning($"Qty can't be greater than Possible Job Order Qty ({PossibleQty}).");
+                    }
+                }
+                else
+                {
+                    SubVM.QtyReturned = newQty;
+                    SubVM.BalQty = newQty;
+                }
+            }
+            else
+            {
+                var original = await prodReturnAssyService.GetProdReturnSubItemDetailByReturnSubIdAsync(SubVM.ReturnSubId);
+                if (original == null) return;
+
+                var alreadyTransacted = original.QtyReturned - original.BalQty;
+
+                if (newQty < alreadyTransacted)
+                {
+                    SubVM.QtyReturned = alreadyTransacted;
+                    SubVM.BalQty = 0;
+                    await _js.ToastrWarning($"Qty Returned cannot be less than {alreadyTransacted} (already transacted).");
+                    return;
+                }
+
+                if (SubVM.RefJobOrderId > 0)
+                {
+                    var PossibleQty = SubVM.PossibleQty;
+                    var maxAllowedQty = original.QtyReturned + PossibleQty;
+
+                    if (newQty > maxAllowedQty)
+                    {
+                        SubVM.QtyReturned = maxAllowedQty;
+                        SubVM.BalQty = maxAllowedQty - alreadyTransacted;
+                        await _js.ToastrWarning($"Qty cannot be greater than {maxAllowedQty}.");
+                    }
+                    else
+                    {
+                        SubVM.QtyReturned = newQty;
+                        SubVM.BalQty = newQty - alreadyTransacted;
+                    }
+                }
+                else
+                {
+                    SubVM.QtyReturned = newQty;
+                    SubVM.BalQty = newQty - alreadyTransacted;
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            await logs.LogDeveloperError(ex, $"OnQtyChange failed for ReturnSubId: {SubVM?.ReturnSubId}");
+            await _js.ToastrError("Failed to update quantity. Please try again.");
+        }
+    }
+
+    #endregion
 
 }
