@@ -6783,12 +6783,15 @@ namespace IQSMART.Shared.Migrations
                     b.Property<int?>("CostId")
                         .HasColumnType("int");
 
-                    b.Property<int>("ItemId")
+                    b.Property<int?>("ItemId")
                         .HasColumnType("int");
 
-                    b.Property<decimal>("QtyReturned")
+                    b.Property<decimal?>("QtyReturned")
                         .HasPrecision(18, 3)
                         .HasColumnType("decimal(18,3)");
+
+                    b.Property<int?>("RefIssueSubId")
+                        .HasColumnType("int");
 
                     b.Property<int?>("RefJobOrderId")
                         .HasColumnType("int");
@@ -6808,6 +6811,8 @@ namespace IQSMART.Shared.Migrations
                     b.HasIndex("CostId");
 
                     b.HasIndex("ItemId");
+
+                    b.HasIndex("RefIssueSubId");
 
                     b.HasIndex("RefJobOrderId");
 
@@ -6837,7 +6842,7 @@ namespace IQSMART.Shared.Migrations
                     b.Property<decimal?>("IssueQty")
                         .HasColumnType("decimal(18,2)");
 
-                    b.Property<int?>("RefIssueId")
+                    b.Property<int?>("ProductionReturnAssyReturnId")
                         .HasColumnType("int");
 
                     b.Property<int?>("RefIssueSubId")
@@ -6846,7 +6851,7 @@ namespace IQSMART.Shared.Migrations
                     b.Property<int?>("RefJobOrderId")
                         .HasColumnType("int");
 
-                    b.Property<int>("RefReturnId")
+                    b.Property<int>("RefReturnSubId")
                         .HasColumnType("int");
 
                     b.Property<int?>("ReturnItemId")
@@ -6859,13 +6864,13 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasIndex("IssueItemId");
 
-                    b.HasIndex("RefIssueId");
+                    b.HasIndex("ProductionReturnAssyReturnId");
 
                     b.HasIndex("RefIssueSubId");
 
                     b.HasIndex("RefJobOrderId");
 
-                    b.HasIndex("RefReturnId");
+                    b.HasIndex("RefReturnSubId");
 
                     b.HasIndex("ReturnItemId");
 
@@ -9573,7 +9578,7 @@ namespace IQSMART.Shared.Migrations
                     b.HasOne("IQSMART.Shared.Data.Production.ProductionIssueWOAssy.ProductionIssueAssy", "ProductionIssueAssyParent")
                         .WithMany("ProductionIssueAssySubs")
                         .HasForeignKey("IssueId")
-                        .OnDelete(DeleteBehavior.Restrict)
+                        .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
                     b.HasOne("IQSMART.Shared.Data.Master.Inventory.Item", "Item")
@@ -9627,8 +9632,12 @@ namespace IQSMART.Shared.Migrations
                     b.HasOne("IQSMART.Shared.Data.Master.Inventory.Item", "Item")
                         .WithMany()
                         .HasForeignKey("ItemId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("IQSMART.Shared.Data.Production.ProductionIssueWOAssy.ProductionIssueAssySub", "ProductionIssueAssySub")
+                        .WithMany()
+                        .HasForeignKey("RefIssueSubId")
+                        .OnDelete(DeleteBehavior.Restrict);
 
                     b.HasOne("IQSMART.Shared.Data.Planning.AssyJobOrder.JobOrder", "JobOrder")
                         .WithMany()
@@ -9647,6 +9656,8 @@ namespace IQSMART.Shared.Migrations
 
                     b.Navigation("JobOrder");
 
+                    b.Navigation("ProductionIssueAssySub");
+
                     b.Navigation("ProductionReturnAssy");
                 });
 
@@ -9657,9 +9668,9 @@ namespace IQSMART.Shared.Migrations
                         .HasForeignKey("IssueItemId")
                         .OnDelete(DeleteBehavior.Restrict);
 
-                    b.HasOne("IQSMART.Shared.Data.Production.ProductionIssueWOAssy.ProductionIssueAssy", "ProductionIssueAssy")
-                        .WithMany()
-                        .HasForeignKey("RefIssueId")
+                    b.HasOne("IQSMART.Shared.Data.Production.ProductionReturnGrnAssy.ProductionReturnAssy", null)
+                        .WithMany("ProductionReturnAssyTracks")
+                        .HasForeignKey("ProductionReturnAssyReturnId")
                         .OnDelete(DeleteBehavior.Restrict);
 
                     b.HasOne("IQSMART.Shared.Data.Production.ProductionIssueWOAssy.ProductionIssueAssySub", "ProductionIssueAssySub")
@@ -9672,9 +9683,9 @@ namespace IQSMART.Shared.Migrations
                         .HasForeignKey("RefJobOrderId")
                         .OnDelete(DeleteBehavior.Restrict);
 
-                    b.HasOne("IQSMART.Shared.Data.Production.ProductionReturnGrnAssy.ProductionReturnAssy", "ProductionReturnAssy")
-                        .WithMany("ProductionReturnAssyTracks")
-                        .HasForeignKey("RefReturnId")
+                    b.HasOne("IQSMART.Shared.Data.Production.ProductionReturnGrnAssy.ProductionReturnAssySub", "ProductionReturnAssySub")
+                        .WithMany()
+                        .HasForeignKey("RefReturnSubId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
@@ -9689,11 +9700,9 @@ namespace IQSMART.Shared.Migrations
 
                     b.Navigation("PartItem");
 
-                    b.Navigation("ProductionIssueAssy");
-
                     b.Navigation("ProductionIssueAssySub");
 
-                    b.Navigation("ProductionReturnAssy");
+                    b.Navigation("ProductionReturnAssySub");
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.Production.ProductionSCNAssembly.ProductionSCNAssy", b =>

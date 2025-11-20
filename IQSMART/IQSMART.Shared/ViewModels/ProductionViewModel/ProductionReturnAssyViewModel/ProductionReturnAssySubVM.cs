@@ -26,6 +26,9 @@ namespace IQSMART.Shared.ViewModels.ProductionViewModel.ProductionReturnAssyView
         public string? ItemName { get; set; }
         public string? MeasureUnit { get; set; }
 
+        public int? RefIssueSubId { get; set; }
+
+
         public int? RefJobOrderId { get; set; }
         public string? RefJobOrderNo { get; set; }  
         public DateTime? RefJobOrderDate { get; set; }

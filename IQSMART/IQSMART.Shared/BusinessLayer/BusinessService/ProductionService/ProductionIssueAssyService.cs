@@ -179,7 +179,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
                         j.AssyItem.ItemCode,
                         j.AssyItem.ItemName,
                         j.AssyItem.MeasureUnit,
-                        j.JobBalQty
+                        j.JobOrderQty
                     })
                     .ToListAsync();
 
@@ -193,7 +193,8 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
                     ["Assy/SubAssyCode"] = r.ItemCode ?? string.Empty,
                     ["ItemName"] = r.ItemName ?? string.Empty,
                     ["MeasureUnit"] = r.MeasureUnit ?? string.Empty,
-                    ["JobOrderQty"] = r.JobBalQty
+                    ["JobOrderQty"] = r.JobOrderQty
+
                 }).ToList();
             }
             catch (Exception ex)

@@ -24,12 +24,12 @@ namespace IQSMART.Shared.Data.Production.ProductionReturnGrnAssy
 
         [Required]
         public int SlNo { get; set; }
-        public int ItemId { get; set; }
+        public int? ItemId { get; set; }
         [ForeignKey(nameof(ItemId))]
         public virtual Item? Item { get; set; }
 
         [Precision(18, 3)]
-        public decimal QtyReturned { get; set; }
+        public decimal? QtyReturned { get; set; }
         
         [Precision(18, 3)]
         public decimal BalQty { get; set; }
@@ -38,9 +38,16 @@ namespace IQSMART.Shared.Data.Production.ProductionReturnGrnAssy
         [ForeignKey(nameof(RefJobOrderId))]
         public virtual JobOrder? JobOrder { get; set; }
 
+        public int? RefIssueSubId { get; set; }
+        [ForeignKey(nameof(RefIssueSubId))]
+
+        public virtual ProductionIssueAssySub ProductionIssueAssySub { get; set; }
+
+
         public int? CostId { get; set; }
         [ForeignKey(nameof(CostId))]
         public virtual CostCenter? CostCenter { get; set; }
+
 
         [MaxLength(250)]
         public string? Remarks { get; set; }

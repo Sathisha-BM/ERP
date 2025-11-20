@@ -45,20 +45,23 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IProduct
 
         // 🔹 Production Assembly - specific logic
 
+        Task<(bool IsValid, string Message)> ValidateDeleteAsync(int jobId, int itemId, decimal qtyReturned, int addStoreId);
+        Task<(bool CanDelete, string Message)> CanDeleteProductionReturnAssyAsync(int returnId);
+        Task<decimal> GetIssueBalQtyByIssueSubId(int issueSubId);
+        Task<List<Dictionary<string, object>>> GetAllProductionIssuedItemsAsync();
         Task<List<Dictionary<string, object>>> GetAllOpenJobOrdersAsync();
         Task<(List<ProductionReturnAssyVM> productionReturnAssyVMs, int TotalCount)> GetPagedItemsAsync(int pageNumber, int pageSize);
         Task<List<ProductionReturnAssyTrackVM>> GetAllExistingJobOrderAsync();
-        Task<bool> HasAnyProdSCNAssyTransactionMadeAsync(int returnId);
         Task<ProductionReturnAssyVM?> GetProductionByReturnIdAsync(int returnId);
         Task<string> GetProductionReturnNumberAsync(string suffix);
         Task<List<ProductionReturnAssySubVM>> GetProductionReturnSubByReturnIdAsync(int returnId);
         Task<decimal> GetJobOrderBalQtyFromJobId(int jobId);
         Task<ProductionReturnAssySubVM?> GetProductionReturnSubItemDetailByReturnSubIdAsync(int returnSubId);
-        Task<ProductionReturnAssyVM> UpsertProductionReturnAsync(ProductionReturnAssyVM prodReturnAssyVM);
+        Task<ProductionReturnAssyVM> UpsertProductionReturnAsync(ProductionReturnAssyVM prodReturnAssyVM, int screenCode);
         Task<ProductionReturnAssySubVM?> GetProdReturnSubItemDetailByReturnSubIdAsync(int returnSubId);
         Task<bool> DeleteProdAssyReturnByReturnIdAsync(int returnId, int screenCode);
         Task<string> GetProductionIssueNumberAsync(string suffix);
-        Task DeleteAndResequenceAsync(ProductionReturnAssySubVM subitem, ProductionReturnAssyVM productionReturnAssyVM);
+        Task DeleteAndResequenceAsync(ProductionReturnAssySubVM subitem, ProductionReturnAssyVM productionReturnAssyVM, int screenCode);
         Task<ProductionReturnAssyVM> GetJobOrderDetailsByIdAsync(int jobId);
         Task<bool> HasAnyItemOrQuoteCancelAsync(int quoteId);
         Task<IEnumerable<MfgQuoteVM>> GetAllQuoteAsync();

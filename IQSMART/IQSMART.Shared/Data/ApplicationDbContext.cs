@@ -223,11 +223,12 @@ namespace IQSMART.Shared.Data
                 .HasForeignKey(cm => cm.RMId)
                 .OnDelete(DeleteBehavior.NoAction); // Prevent cascade delete
 
+
             builder.Entity<ProductionIssueAssySub>()
                 .HasOne(s => s.ProductionIssueAssyParent)
-                .WithMany(h => h.ProductionIssueAssySubs)
+                .WithMany(p => p.ProductionIssueAssySubs)
                 .HasForeignKey(s => s.IssueId)
-                .OnDelete(DeleteBehavior.Restrict);
+                .OnDelete(DeleteBehavior.Cascade);
 
             builder.Entity<ProductionIssueAssySub>()
                 .HasOne(p => p.JobOrderSub)

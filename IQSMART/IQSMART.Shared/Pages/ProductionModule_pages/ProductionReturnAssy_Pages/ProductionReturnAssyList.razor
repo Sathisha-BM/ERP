@@ -540,10 +540,12 @@ else
     {
         try
         {
-            bool hasProdSCNTransMade = await productionReturnAssyService.HasAnyProdSCNAssyTransactionMadeAsync(returnId);
-            if (hasProdSCNTransMade)
+
+             var (canDelete, message) = await productionReturnAssyService.CanDeleteProductionReturnAssyAsync(returnId);
+
+            if (!canDelete)
             {
-                await _JS.ToastrWarning("Cannot delete this Production as a Production SCN transaction exists.");
+                await _JS.ToastrWarning(message);
                 return;
             }
 

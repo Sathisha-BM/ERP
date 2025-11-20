@@ -145,12 +145,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.InventoryService
                         {
                             var totQty = sub.AccpQty + sub.RejQty + sub.RewQty;
 
-                            await AdjustToolCribIssueBalanceAsync(
-                                sub.RefTCIssueSubId,
-                                0,
-                                totQty,
-                                "Tool Crib return Creation"
-                            );
+                            await AdjustToolCribIssueBalanceAsync(sub.RefTCIssueSubId,0,totQty,"Tool Crib return Creation");
                         }
 
                         await _stockManagerService.AddOrUpdateStockAsync(sub.ItemId.Value, entity.StoreId.Value, sub.AccpQty,
@@ -221,12 +216,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.InventoryService
                 {
                     var totQty = sub.AccpQty + sub.RejQty + sub.RewQty;
 
-                    await AdjustToolCribIssueBalanceAsync(
-                        sub.RefTCIssueSubId,
-                        totQty,
-                        0,
-                        "Tool Crib return Delete"
-                    );
+                    await AdjustToolCribIssueBalanceAsync(sub.RefTCIssueSubId,totQty,0,"Tool Crib return Delete");
                 }
 
                 await DeleteStockAddAsync(sub.TCReturnSubId, sub.ItemId.Value, screenCode);
@@ -286,14 +276,8 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.InventoryService
                         {
                             var totQty = subVM.AccpQty.GetValueOrDefault() + subVM.RejQty.GetValueOrDefault() + subVM.RewQty.GetValueOrDefault();
 
-                            await AdjustToolCribIssueBalanceAsync(
-                                subVM.RefTCIssueSubId,
-                                existingSub.AccpQty + existingSub.RejQty + existingSub.RewQty,
-                                totQty,
-                                "Tool Crib return Update"
-                            );
+                            await AdjustToolCribIssueBalanceAsync(subVM.RefTCIssueSubId,existingSub.AccpQty + existingSub.RejQty + existingSub.RewQty,totQty,"Tool Crib return Update");
                         }
-
                         await DeleteStockAddAsync(subVM.TCReturnSubId, subVM.ItemId.Value, screenCode);
 
                         await _stockManagerService.AddOrUpdateStockAsync(subVM.ItemId.Value, existingtcr.StoreId.Value , subVM.AccpQty.GetValueOrDefault(),

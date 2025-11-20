@@ -895,6 +895,8 @@ namespace IQSMART.Shared.Migrations
                 {
                     ReturnId = table.Column<int>(type: "int", nullable: false)
                         .Annotation("SqlServer:Identity", "1, 1"),
+                    Rejection = table.Column<bool>(type: "bit", nullable: false),
+                    Return = table.Column<bool>(type: "bit", nullable: false),
                     ReturnNo = table.Column<string>(type: "nvarchar(50)", maxLength: 50, nullable: false),
                     Suffix = table.Column<string>(type: "nvarchar(10)", maxLength: 10, nullable: false),
                     ReturnDate = table.Column<DateTime>(type: "datetime2", nullable: false),
@@ -1894,57 +1896,6 @@ namespace IQSMART.Shared.Migrations
                         column: x => x.StoreIssId,
                         principalTable: "Stores",
                         principalColumn: "StoreId",
-                        onDelete: ReferentialAction.Cascade);
-                });
-
-            migrationBuilder.CreateTable(
-                name: "ProductionSCNAssySub",
-                columns: table => new
-                {
-                    SCNSubId = table.Column<int>(type: "int", nullable: false)
-                        .Annotation("SqlServer:Identity", "1, 1"),
-                    SCNId = table.Column<int>(type: "int", nullable: false),
-                    RefReturnId = table.Column<int>(type: "int", nullable: false),
-                    SlNo = table.Column<int>(type: "int", nullable: false),
-                    ItemId = table.Column<int>(type: "int", nullable: false),
-                    QtyRec = table.Column<decimal>(type: "decimal(18,3)", precision: 18, scale: 3, nullable: false),
-                    AccQty = table.Column<decimal>(type: "decimal(18,3)", precision: 18, scale: 3, nullable: false),
-                    RejQty = table.Column<decimal>(type: "decimal(18,3)", precision: 18, scale: 3, nullable: false),
-                    RejReason = table.Column<string>(type: "nvarchar(max)", nullable: true),
-                    RewQty = table.Column<decimal>(type: "decimal(18,3)", precision: 18, scale: 3, nullable: false),
-                    RewReason = table.Column<string>(type: "nvarchar(max)", nullable: true),
-                    BalQty = table.Column<decimal>(type: "decimal(18,3)", precision: 18, scale: 3, nullable: false),
-                    InsNO = table.Column<string>(type: "nvarchar(max)", nullable: true),
-                    NCRNo = table.Column<string>(type: "nvarchar(max)", nullable: true),
-                    CostId = table.Column<int>(type: "int", nullable: true),
-                    Remark = table.Column<string>(type: "nvarchar(250)", maxLength: 250, nullable: true)
-                },
-                constraints: table =>
-                {
-                    table.PrimaryKey("PK_ProductionSCNAssySub", x => x.SCNSubId);
-                    table.ForeignKey(
-                        name: "FK_ProductionSCNAssySub_CostCenter_CostId",
-                        column: x => x.CostId,
-                        principalTable: "CostCenter",
-                        principalColumn: "Id",
-                        onDelete: ReferentialAction.Restrict);
-                    table.ForeignKey(
-                        name: "FK_ProductionSCNAssySub_Item_ItemId",
-                        column: x => x.ItemId,
-                        principalTable: "Item",
-                        principalColumn: "ItemId",
-                        onDelete: ReferentialAction.Cascade);
-                    table.ForeignKey(
-                        name: "FK_ProductionSCNAssySub_ProductionReturnAssy_RefReturnId",
-                        column: x => x.RefReturnId,
-                        principalTable: "ProductionReturnAssy",
-                        principalColumn: "ReturnId",
-                        onDelete: ReferentialAction.Cascade);
-                    table.ForeignKey(
-                        name: "FK_ProductionSCNAssySub_ProductionSCNAssy_SCNId",
-                        column: x => x.SCNId,
-                        principalTable: "ProductionSCNAssy",
-                        principalColumn: "SCNId",
                         onDelete: ReferentialAction.Cascade);
                 });
 
@@ -3034,8 +2985,8 @@ namespace IQSMART.Shared.Migrations
                         .Annotation("SqlServer:Identity", "1, 1"),
                     ReturnId = table.Column<int>(type: "int", nullable: false),
                     SlNo = table.Column<int>(type: "int", nullable: false),
-                    ItemId = table.Column<int>(type: "int", nullable: false),
-                    QtyReturned = table.Column<decimal>(type: "decimal(18,3)", precision: 18, scale: 3, nullable: false),
+                    ItemId = table.Column<int>(type: "int", nullable: true),
+                    QtyReturned = table.Column<decimal>(type: "decimal(18,3)", precision: 18, scale: 3, nullable: true),
                     BalQty = table.Column<decimal>(type: "decimal(18,3)", precision: 18, scale: 3, nullable: false),
                     RefJobOrderId = table.Column<int>(type: "int", nullable: true),
                     CostId = table.Column<int>(type: "int", nullable: true),
@@ -3055,7 +3006,7 @@ namespace IQSMART.Shared.Migrations
                         column: x => x.ItemId,
                         principalTable: "Item",
                         principalColumn: "ItemId",
-                        onDelete: ReferentialAction.Cascade);
+                        onDelete: ReferentialAction.Restrict);
                     table.ForeignKey(
                         name: "FK_ProductionReturnAssySub_JobOrder_RefJobOrderId",
                         column: x => x.RefJobOrderId,
@@ -3126,50 +3077,58 @@ namespace IQSMART.Shared.Migrations
                         column: x => x.IssueId,
                         principalTable: "ProductionIssueAssy",
                         principalColumn: "IssueId",
-                        onDelete: ReferentialAction.Restrict);
+                        onDelete: ReferentialAction.Cascade);
                 });
 
             migrationBuilder.CreateTable(
-                name: "ProductionIssueAssyTrack",
+                name: "ProductionSCNAssySub",
                 columns: table => new
                 {
-                    Id = table.Column<int>(type: "int", nullable: false)
+                    SCNSubId = table.Column<int>(type: "int", nullable: false)
                         .Annotation("SqlServer:Identity", "1, 1"),
-                    RefIssueId = table.Column<int>(type: "int", nullable: true),
-                    RefIssueSubId = table.Column<int>(type: "int", nullable: true),
-                    RefJobOrderId = table.Column<int>(type: "int", nullable: true),
-                    ItemId = table.Column<int>(type: "int", nullable: true),
-                    IssuedQty = table.Column<decimal>(type: "decimal(18,3)", precision: 18, scale: 3, nullable: false),
-                    CreatedBy = table.Column<string>(type: "nvarchar(max)", nullable: true),
-                    CreatedDate = table.Column<DateTime>(type: "datetime2", nullable: false)
+                    SCNId = table.Column<int>(type: "int", nullable: false),
+                    RefReturnSubId = table.Column<int>(type: "int", nullable: true),
+                    SlNo = table.Column<int>(type: "int", nullable: false),
+                    ItemId = table.Column<int>(type: "int", nullable: false),
+                    QtyRec = table.Column<decimal>(type: "decimal(18,3)", precision: 18, scale: 3, nullable: false),
+                    AccQty = table.Column<decimal>(type: "decimal(18,3)", precision: 18, scale: 3, nullable: false),
+                    RejQty = table.Column<decimal>(type: "decimal(18,3)", precision: 18, scale: 3, nullable: false),
+                    RejReason = table.Column<string>(type: "nvarchar(max)", nullable: true),
+                    RewQty = table.Column<decimal>(type: "decimal(18,3)", precision: 18, scale: 3, nullable: false),
+                    RewReason = table.Column<string>(type: "nvarchar(max)", nullable: true),
+                    BalQty = table.Column<decimal>(type: "decimal(18,3)", precision: 18, scale: 3, nullable: false),
+                    InsNO = table.Column<string>(type: "nvarchar(max)", nullable: true),
+                    NCRNo = table.Column<string>(type: "nvarchar(max)", nullable: true),
+                    CostId = table.Column<int>(type: "int", nullable: true),
+                    Remark = table.Column<string>(type: "nvarchar(250)", maxLength: 250, nullable: true)
                 },
                 constraints: table =>
                 {
-                    table.PrimaryKey("PK_ProductionIssueAssyTrack", x => x.Id);
+                    table.PrimaryKey("PK_ProductionSCNAssySub", x => x.SCNSubId);
                     table.ForeignKey(
-                        name: "FK_ProductionIssueAssyTrack_Item_ItemId",
+                        name: "FK_ProductionSCNAssySub_CostCenter_CostId",
+                        column: x => x.CostId,
+                        principalTable: "CostCenter",
+                        principalColumn: "Id",
+                        onDelete: ReferentialAction.Restrict);
+                    table.ForeignKey(
+                        name: "FK_ProductionSCNAssySub_Item_ItemId",
                         column: x => x.ItemId,
                         principalTable: "Item",
                         principalColumn: "ItemId",
+                        onDelete: ReferentialAction.Cascade);
+                    table.ForeignKey(
+                        name: "FK_ProductionSCNAssySub_ProductionReturnAssySub_RefReturnSubId",
+                        column: x => x.RefReturnSubId,
+                        principalTable: "ProductionReturnAssySub",
+                        principalColumn: "ReturnSubId",
                         onDelete: ReferentialAction.Restrict);
                     table.ForeignKey(
-                        name: "FK_ProductionIssueAssyTrack_JobOrder_RefJobOrderId",
-                        column: x => x.RefJobOrderId,
-                        principalTable: "JobOrder",
-                        principalColumn: "JobId",
-                        onDelete: ReferentialAction.Restrict);
-                    table.ForeignKey(
-                        name: "FK_ProductionIssueAssyTrack_ProductionIssueAssySub_RefIssueSubId",
-                        column: x => x.RefIssueSubId,
-                        principalTable: "ProductionIssueAssySub",
-                        principalColumn: "IssueSubId",
-                        onDelete: ReferentialAction.Restrict);
-                    table.ForeignKey(
-                        name: "FK_ProductionIssueAssyTrack_ProductionIssueAssy_RefIssueId",
-                        column: x => x.RefIssueId,
-                        principalTable: "ProductionIssueAssy",
-                        principalColumn: "IssueId",
-                        onDelete: ReferentialAction.Restrict);
+                        name: "FK_ProductionSCNAssySub_ProductionSCNAssy_SCNId",
+                        column: x => x.SCNId,
+                        principalTable: "ProductionSCNAssy",
+                        principalColumn: "SCNId",
+                        onDelete: ReferentialAction.Cascade);
                 });
 
             migrationBuilder.CreateTable(
@@ -3178,8 +3137,7 @@ namespace IQSMART.Shared.Migrations
                 {
                     TrackId = table.Column<int>(type: "int", nullable: false)
                         .Annotation("SqlServer:Identity", "1, 1"),
-                    RefReturnId = table.Column<int>(type: "int", nullable: false),
-                    RefIssueId = table.Column<int>(type: "int", nullable: true),
+                    RefReturnSubId = table.Column<int>(type: "int", nullable: false),
                     RefJobOrderId = table.Column<int>(type: "int", nullable: true),
                     RefIssueSubId = table.Column<int>(type: "int", nullable: true),
                     ReturnItemId = table.Column<int>(type: "int", nullable: true),
@@ -3187,7 +3145,8 @@ namespace IQSMART.Shared.Migrations
                     IssueItemId = table.Column<int>(type: "int", nullable: true),
                     IssueQty = table.Column<decimal>(type: "decimal(18,2)", nullable: true),
                     CreatedBy = table.Column<string>(type: "nvarchar(50)", maxLength: 50, nullable: true),
-                    CreatedDate = table.Column<DateTime>(type: "datetime2", nullable: false)
+                    CreatedDate = table.Column<DateTime>(type: "datetime2", nullable: false),
+                    ProductionReturnAssyReturnId = table.Column<int>(type: "int", nullable: true)
                 },
                 constraints: table =>
                 {
@@ -3217,17 +3176,17 @@ namespace IQSMART.Shared.Migrations
                         principalColumn: "IssueSubId",
                         onDelete: ReferentialAction.Restrict);
                     table.ForeignKey(
-                        name: "FK_ProductionReturnAssyTrack_ProductionIssueAssy_RefIssueId",
-                        column: x => x.RefIssueId,
-                        principalTable: "ProductionIssueAssy",
-                        principalColumn: "IssueId",
-                        onDelete: ReferentialAction.Restrict);
+                        name: "FK_ProductionReturnAssyTrack_ProductionReturnAssySub_RefReturnSubId",
+                        column: x => x.RefReturnSubId,
+                        principalTable: "ProductionReturnAssySub",
+                        principalColumn: "ReturnSubId",
+                        onDelete: ReferentialAction.Cascade);
                     table.ForeignKey(
-                        name: "FK_ProductionReturnAssyTrack_ProductionReturnAssy_RefReturnId",
-                        column: x => x.RefReturnId,
+                        name: "FK_ProductionReturnAssyTrack_ProductionReturnAssy_ProductionReturnAssyReturnId",
+                        column: x => x.ProductionReturnAssyReturnId,
                         principalTable: "ProductionReturnAssy",
                         principalColumn: "ReturnId",
-                        onDelete: ReferentialAction.Cascade);
+                        onDelete: ReferentialAction.Restrict);
                 });
 
             migrationBuilder.CreateTable(
@@ -4494,26 +4453,6 @@ namespace IQSMART.Shared.Migrations
                 column: "RefJobOrderSubId");
 
             migrationBuilder.CreateIndex(
-                name: "IX_ProductionIssueAssyTrack_ItemId",
-                table: "ProductionIssueAssyTrack",
-                column: "ItemId");
-
-            migrationBuilder.CreateIndex(
-                name: "IX_ProductionIssueAssyTrack_RefIssueId",
-                table: "ProductionIssueAssyTrack",
-                column: "RefIssueId");
-
-            migrationBuilder.CreateIndex(
-                name: "IX_ProductionIssueAssyTrack_RefIssueSubId",
-                table: "ProductionIssueAssyTrack",
-                column: "RefIssueSubId");
-
-            migrationBuilder.CreateIndex(
-                name: "IX_ProductionIssueAssyTrack_RefJobOrderId",
-                table: "ProductionIssueAssyTrack",
-                column: "RefJobOrderId");
-
-            migrationBuilder.CreateIndex(
                 name: "IX_ProductionReturnAssy_AddStoreId",
                 table: "ProductionReturnAssy",
                 column: "AddStoreId");
@@ -4544,9 +4483,9 @@ namespace IQSMART.Shared.Migrations
                 column: "IssueItemId");
 
             migrationBuilder.CreateIndex(
-                name: "IX_ProductionReturnAssyTrack_RefIssueId",
+                name: "IX_ProductionReturnAssyTrack_ProductionReturnAssyReturnId",
                 table: "ProductionReturnAssyTrack",
-                column: "RefIssueId");
+                column: "ProductionReturnAssyReturnId");
 
             migrationBuilder.CreateIndex(
                 name: "IX_ProductionReturnAssyTrack_RefIssueSubId",
@@ -4559,9 +4498,9 @@ namespace IQSMART.Shared.Migrations
                 column: "RefJobOrderId");
 
             migrationBuilder.CreateIndex(
-                name: "IX_ProductionReturnAssyTrack_RefReturnId",
+                name: "IX_ProductionReturnAssyTrack_RefReturnSubId",
                 table: "ProductionReturnAssyTrack",
-                column: "RefReturnId");
+                column: "RefReturnSubId");
 
             migrationBuilder.CreateIndex(
                 name: "IX_ProductionReturnAssyTrack_ReturnItemId",
@@ -4589,9 +4528,9 @@ namespace IQSMART.Shared.Migrations
                 column: "ItemId");
 
             migrationBuilder.CreateIndex(
-                name: "IX_ProductionSCNAssySub_RefReturnId",
+                name: "IX_ProductionSCNAssySub_RefReturnSubId",
                 table: "ProductionSCNAssySub",
-                column: "RefReturnId");
+                column: "RefReturnSubId");
 
             migrationBuilder.CreateIndex(
                 name: "IX_ProductionSCNAssySub_SCNId",
@@ -4890,12 +4829,6 @@ namespace IQSMART.Shared.Migrations
                 name: "ProcessFlowChart");
 
             migrationBuilder.DropTable(
-                name: "ProductionIssueAssyTrack");
-
-            migrationBuilder.DropTable(
-                name: "ProductionReturnAssySub");
-
-            migrationBuilder.DropTable(
                 name: "ProductionReturnAssyTrack");
 
             migrationBuilder.DropTable(
@@ -4980,7 +4913,7 @@ namespace IQSMART.Shared.Migrations
                 name: "ProductionIssueAssySub");
 
             migrationBuilder.DropTable(
-                name: "ProductionReturnAssy");
+                name: "ProductionReturnAssySub");
 
             migrationBuilder.DropTable(
                 name: "ProductionSCNAssy");
@@ -5017,6 +4950,9 @@ namespace IQSMART.Shared.Migrations
 
             migrationBuilder.DropTable(
                 name: "ProductionIssueAssy");
+
+            migrationBuilder.DropTable(
+                name: "ProductionReturnAssy");
 
             migrationBuilder.DropTable(
                 name: "Process");

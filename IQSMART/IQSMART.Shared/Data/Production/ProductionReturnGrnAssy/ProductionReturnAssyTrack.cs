@@ -16,13 +16,9 @@ namespace IQSMART.Shared.Data.Production.ProductionReturnGrnAssy
         [Key]
         public int TrackId { get; set; }
 
-        public int RefReturnId { get; set; }
-        [ForeignKey(nameof(RefReturnId))]
-        public virtual ProductionReturnAssy? ProductionReturnAssy { get; set; }
-
-        public int? RefIssueId { get; set; }
-        [ForeignKey(nameof(RefIssueId))]
-        public virtual ProductionIssueAssy? ProductionIssueAssy { get; set; }
+        public int RefReturnSubId { get; set; }
+        [ForeignKey(nameof(RefReturnSubId))]
+        public virtual ProductionReturnAssySub? ProductionReturnAssySub { get; set; }
 
         public int? RefJobOrderId { get; set; }
         [ForeignKey(nameof(RefJobOrderId))]
@@ -32,20 +28,16 @@ namespace IQSMART.Shared.Data.Production.ProductionReturnGrnAssy
         [ForeignKey(nameof(RefIssueSubId))]
         public virtual ProductionIssueAssySub? ProductionIssueAssySub { get; set; }
 
-
         public int? ReturnItemId { get; set; }
         [ForeignKey(nameof(ReturnItemId))]
         public virtual Item? AssyItem { get; set; }
 
         public decimal? ReturnQty { get; set; }
 
-
-
         public int? IssueItemId { get; set; }
         [ForeignKey(nameof(IssueItemId))]
         public virtual Item? PartItem { get; set; }
         public decimal? IssueQty { get; set; }
-
 
 
         [MaxLength(50)]

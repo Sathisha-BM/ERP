@@ -55,6 +55,7 @@ namespace IQSMART.Shared.Data.Production.ProductionIssueWOAssy
         [ForeignKey(nameof(AssyId))]
         public virtual Item? AssyItem { get; set; }
 
+
         public int? CostId { get; set; }
 
         [ForeignKey(nameof(CostId))]

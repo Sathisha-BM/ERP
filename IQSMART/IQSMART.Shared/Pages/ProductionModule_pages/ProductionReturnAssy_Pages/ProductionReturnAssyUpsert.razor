@@ -78,17 +78,15 @@ else
                     <ObjectGraphDataAnnotationsValidator />
                     <ValidationSummary />
 
+                    <!-- Correspondence Status -->
                     <div class="row g-3 mb-2 align-items-center">
 
-                        <!-- Correspondence Status -->
-                        <div class="col-12 col-md-6 d-flex justify-content-end align-items-center">
-                            @if (ProductionReturnAssyVMs.ReturnId > 0 && !string.IsNullOrWhiteSpace(ProductionReturnAssyVMs.ReturnNo))
-                            {
-                                <CorrespondenceStatus ReferenceType="Production Retrun Assembly"
-                                                      ReferenceId="@ProductionReturnAssyVMs.ReturnId"
-                                                      ReferenceTypeName="@ProductionReturnAssyVMs.ReturnNo" />
-                            }
-                        </div>
+                        @if (ProductionReturnAssyVMs.ReturnId > 0 && !string.IsNullOrWhiteSpace(ProductionReturnAssyVMs.ReturnNo))
+                        {
+                            <CorrespondenceStatus ReferenceType="Production Return Assembly"
+                                                  ReferenceId="@ProductionReturnAssyVMs.ReturnId"
+                                                  ReferenceTypeName="@ProductionReturnAssyVMs.ReturnNo" />
+                        }
                     </div>
 
                     <div class="row g-3 mb-2">
@@ -250,23 +248,27 @@ else
                                         </label>
                                         <div class="col-12 col-sm-9">
                                             <select class="form-select form-select-sm rounded-3 w-100"
-                                                    value="@ProductionReturnAssyVMs.AddStoreId">
+                                                    disabled="@(ProductionReturnAssyVMs.ReturnId > 0 || ProductionReturnAssyVMs.Rejection)">
                                                 @foreach (var store in Stores)
                                                 {
-                                                    <option value="@store.StoreId">@store.StoreName</option>
+                                                    <option value="@store.StoreId"
+                                                            selected="@(store.StoreId == ProductionReturnAssyVMs.AddStoreId)">
+                                                        @store.StoreName
+                                                    </option>
                                                 }
                                             </select>
+
                                         </div>
                                     </div>
 
                                       <!-- Issue To Whom -->
                                     <div class="mb-2 row">
                                         <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
-                                            <small>Issued To Whom </small>
+                                            <small>Return To </small>
                                         </label>
                                         <div class="col-12 col-sm-9">
                                             <input type="text" class="form-control form-control-sm rounded-3 w-100"
-                                                   value="@ProductionReturnAssyVMs.ReturnBy" />
+                                                   @bind="ProductionReturnAssyVMs.ReturnBy"/>
                                             <ValidationMessage For="@(() => ProductionReturnAssyVMs.ReturnBy)" />
                                         </div>
                                     </div>
@@ -334,7 +336,7 @@ else
                                                 {
                                                     @foreach (var subitem in ProductionReturnAssyVMs.ProductionReturnAssySubVMs)
                                                     {
-                                                        <tr @key="subitem.ReturnSubId">
+                                                        <tr @key="subitem">
                                                             <td>@subitem.SlNo</td>
 
                                                             <td>@subitem.RefJobOrderNo</td>
@@ -342,7 +344,7 @@ else
 
                                                             <td>
                                                                 <div class="d-flex justify-content-between align-items-center">
-                                                                    <span class="text-truncate">@subitem.ItemCode</span>
+                                                                    <span>@subitem.ItemCode</span>
                                                                     @if (subitem.ItemId is not null && subitem.ItemId > 0 &&
                                                                                                                             attachmentCounts.TryGetValue(subitem.ItemId.Value, out var count) && count > 0)
                                                                     {
@@ -355,7 +357,7 @@ else
                                                                 </div>
                                                             </td>
 
-                                                            <td class="text-truncate">@subitem.ItemName</td>
+                                                            <td>@subitem.ItemName</td>
                                                             <td>@subitem.MeasureUnit</td>
 
                                                             <td>
@@ -448,6 +450,8 @@ else
                                         </table>
                                     </div>
                                 </div>
+
+
                             </div>
                         </div>
 
@@ -462,7 +466,7 @@ else
                         }
 
                         <div class="col-6 col-md-3 mt-3">
-                            <a href="/mfgQuoteList" class="btn btn-secondary w-100 rounded-3" disabled="@isProcessing">
+                            <a href="/productionReturnAssyList" class="btn btn-secondary w-100 rounded-3" disabled="@isProcessing">
                                 <i class="bi bi-arrow-bar-left me-1"></i> Back To List
                             </a>
                         </div>
@@ -480,6 +484,7 @@ else
     #region Parameters & Properties
 
     protected override string ScreenName => "ProductionReturnGrnAssy";
+    private int screenCode { get; set; }
 
     [Parameter] public int? ReturnId { get; set; }
 
@@ -520,9 +525,9 @@ else
 
     private bool IsJobOrderModalVisible = false;
     private List<Dictionary<string, object>>? JobOrderData;
-    private List<string> JobOrderColumns = new() { "RefJobId", "RefJobNo", "RefJobDate", "Assy/SubAssyId", "Assy/SubAssyCode", "ItemName", "MeasureUnit", "JobOrderQty" };
-    private List<string> JobOrderFields = new() { "RefJobId", "RefJobNo", "RefJobDate", "Assy/SubAssyId", "Assy/SubAssyCode", "ItemName", "MeasureUnit", "JobOrderQty" };
-    private List<string> JobOrderHiddenColumns = new() { "RefJobId", "Assy/SubAssyId" };
+    private List<string> JobOrderColumns = new();
+    private List<string> JobOrderFields = new();
+    private List<string> JobOrderHiddenColumns = new();
 
     #endregion
 
@@ -543,6 +548,7 @@ else
                 return;
             }
 
+            screenCode = await prodReturnAssyService.GetScreenCodeByScreenNameAsync(ScreenName);
             ProductionReturnAssyVMs.ProductionReturnAssyTrackVMs = await prodReturnAssyService.GetAllExistingJobOrderAsync();
             Stores = await prodReturnAssyService.GetAllActiveStoresAsync();
 
@@ -571,13 +577,50 @@ else
         try
         {
             ProductionReturnAssyVMs = await prodReturnAssyService.GetProductionByReturnIdAsync(returnId);
+
             if (ProductionReturnAssyVMs == null)
             {
                 await _js.ToastrWarning("Production Return Assembly not found.");
                 return;
             }
 
-            foreach (var prodSub in ProductionReturnAssyVMs.ProductionReturnAssySubVMs.Where(q => q.ItemId > 0))
+            if (!ProductionReturnAssyVMs.Return && !ProductionReturnAssyVMs.Rejection)
+            {
+                foreach (var savedSub in ProductionReturnAssyVMs.ProductionReturnAssySubVMs)
+                {
+                    if (savedSub.RefJobOrderId == null || savedSub.RefJobOrderId == 0)
+                        continue;
+
+                    int jobId = savedSub.RefJobOrderId.Value;
+
+                    var latestJobData = await prodReturnAssyService.GetJobOrderDetailsByIdAsync(jobId);
+
+                    if (latestJobData == null)
+                        continue;
+
+                    var latestSub = latestJobData.ProductionReturnAssySubVMs.FirstOrDefault();
+                    if (latestSub == null)
+                        continue;
+
+                    savedSub.PossibleQty = latestSub.PossibleQty.GetValueOrDefault();
+                }
+            }
+            else
+            {
+                foreach (var savedSub in ProductionReturnAssyVMs.ProductionReturnAssySubVMs)
+                {
+                    if (savedSub.RefIssueSubId == null || savedSub.RefIssueSubId == 0)
+                        continue;
+
+                    var IssueBalQty = await prodReturnAssyService.GetIssueBalQtyByIssueSubId(savedSub.RefIssueSubId.Value);
+
+                    savedSub.PossibleQty = IssueBalQty;
+                }
+
+            }
+
+            foreach (var prodSub in ProductionReturnAssyVMs.ProductionReturnAssySubVMs
+                         .Where(q => q.ItemId.HasValue && q.ItemId > 0))
             {
                 attachmentCounts[prodSub.ItemId.Value] =
                     await prodReturnAssyService.GetCorrespondenceAttachmentsCountAsync(prodSub.ItemId.Value, "Item");
@@ -591,6 +634,7 @@ else
             await logs.LogDeveloperError(ex, $"LoadExistingProductionReturn failed for ReturnId: {returnId}");
         }
     }
+
 
     private bool CheckIsTransMade()
     {
@@ -649,7 +693,7 @@ else
             ?.Any(x => !string.IsNullOrEmpty(x.ItemCode)) == true;
 
 
-    private void OnRejectionChanged(ChangeEventArgs args)
+    private async Task OnRejectionChanged(ChangeEventArgs args)
     {
         if (IsBothDisabled)
             return;
@@ -659,10 +703,22 @@ else
         if (ProductionReturnAssyVMs.Rejection)
         {
             ProductionReturnAssyVMs.Return = false;
+
+            ProductionReturnAssyVMs.AddStoreId = 6;
+            ProductionReturnAssyVMs.AddStoreName = "REJECTION STORE";
+        }
+        else
+        {
+            var MapStoreForProdReturn = await prodReturnAssyService.GetMappedStoreForFormAsync("PMReturnAssyForm");
+            if (MapStoreForProdReturn.StoreId > 0)
+            {
+                ProductionReturnAssyVMs.AddStoreId = MapStoreForProdReturn.StoreId;
+                ProductionReturnAssyVMs.AddStoreName = MapStoreForProdReturn.StoreName;
+            }
         }
     }
 
-    private void OnReturnChanged(ChangeEventArgs args)
+    private async Task OnReturnChanged(ChangeEventArgs args)
     {
         if (IsBothDisabled)
             return;
@@ -672,6 +728,23 @@ else
         if (ProductionReturnAssyVMs.Return)
         {
             ProductionReturnAssyVMs.Rejection = false;
+
+            var MapStoreForProdReturn = await prodReturnAssyService.GetMappedStoreForFormAsync("PMIssueAssyForm");
+            if (MapStoreForProdReturn.StoreId > 0)
+            {
+                ProductionReturnAssyVMs.AddStoreId = MapStoreForProdReturn.StoreId;
+                ProductionReturnAssyVMs.AddStoreName = MapStoreForProdReturn.StoreName;
+            }
+
+        }
+        else
+        {
+            var MapStoreForProdReturn = await prodReturnAssyService.GetMappedStoreForFormAsync("PMReturnAssyForm");
+            if (MapStoreForProdReturn.StoreId > 0)
+            {
+                ProductionReturnAssyVMs.AddStoreId = MapStoreForProdReturn.StoreId;
+                ProductionReturnAssyVMs.AddStoreName = MapStoreForProdReturn.StoreName;
+            }
         }
     }
 
@@ -823,9 +896,12 @@ else
                 return;
             }
 
-            if (item.QtyReturned.GetValueOrDefault() != item.BalQty)
+            var result = await prodReturnAssyService.ValidateDeleteAsync(item.RefJobOrderId.Value, item.ItemId.Value, 
+                                item.QtyReturned.GetValueOrDefault(), ProductionReturnAssyVMs.AddStoreId.Value);
+
+            if (!result.IsValid)
             {
-                await _js.ToastrWarning("This row cannot be deleted because some transactions are done.");
+                await _js.ToastrSuccess($"{result.Message}");
                 return;
             }
 
@@ -879,20 +955,87 @@ else
 
     #region Job Order Details
 
+    private async Task ConfigureJobOrderColumns()
+    {
+        bool isReturnOrRejection = ProductionReturnAssyVMs.Return || ProductionReturnAssyVMs.Rejection;
+
+        if (!isReturnOrRejection)
+        {
+            JobOrderColumns = new List<string>
+        {
+            "RefJobId", "RefJobNo", "RefJobDate",
+            "Assy/SubAssyId", "Assy/SubAssyCode", "ItemName",
+            "MeasureUnit", "JobOrderQty","CostCenterId","ProjectNo"
+        };
+
+            JobOrderFields = new List<string>
+        {
+            "RefJobId", "RefJobNo", "RefJobDate",
+            "Assy/SubAssyId", "Assy/SubAssyCode", "ItemName",
+            "MeasureUnit", "JobOrderQty","CostCenterId","ProjectNo"
+        };
+
+            JobOrderHiddenColumns = new List<string> { "RefJobId", "Assy/SubAssyId", "CostCenterId" };
+        }
+        else
+        {
+            JobOrderColumns = new List<string>
+        {
+            "RefJobId", "RefIssueSubId","RefJobNo", "RefJobDate",
+            "ItemId", "ItemCode", "ItemName",
+            "MeasureUnit", "IssueBalQty","CostCenterId","ProjectNo"
+        };
+
+            JobOrderFields = new List<string>
+        {
+            "RefJobId","RefIssueSubId", "RefJobNo", "RefJobDate",
+            "ItemId", "ItemCode", "ItemName",
+            "MeasureUnit", "IssueBalQty","CostCenterId","ProjectNo"
+        };
+
+            JobOrderHiddenColumns = new List<string> { "RefJobId", "ItemId", "CostCenterId" };
+        }
+
+        await InvokeAsync(StateHasChanged);
+    }
+
+
+
     private async Task ShowJobOrderDetails()
     {
         try
         {
             isProcessing = true;
-            JobOrderData = await prodReturnAssyService.GetAllOpenJobOrdersAsync();
-            if (JobOrderData != null && JobOrderData.Count > 0)
+
+            await ConfigureJobOrderColumns();
+
+            if(!ProductionReturnAssyVMs.Return && !ProductionReturnAssyVMs.Rejection)
             {
-                IsJobOrderModalVisible = true;
+                JobOrderData = await prodReturnAssyService.GetAllOpenJobOrdersAsync();
+                if (JobOrderData != null && JobOrderData.Count > 0)
+                {
+                    IsJobOrderModalVisible = true;
+                }
+                else
+                {
+                    await _js.ToastrWarning("No open Job Orders found.");
+                }
             }
             else
             {
-                await _js.ToastrWarning("No open Job Orders found.");
+                JobOrderData = await prodReturnAssyService.GetAllProductionIssuedItemsAsync();
+                if (JobOrderData != null && JobOrderData.Count > 0)
+                {
+                    IsJobOrderModalVisible = true;
+                }
+                else
+                {
+                    await _js.ToastrWarning("No open Job Orders found.");
+                }
             }
+
+
+
         }
         catch (Exception ex)
         {
@@ -909,17 +1052,81 @@ else
     {
         try
         {
+            //isProcessing = true;
+
+            if (selectedItems == null || selectedItems.Count == 0)
+            {
+                await _js.ToastrWarning("No items selected.");
+                return;
+            }
+
+            ProductionReturnAssyVMs.ProductionReturnAssySubVMs ??= new List<ProductionReturnAssySubVM>();
+
+            if (ProductionReturnAssyVMs.Return || ProductionReturnAssyVMs.Rejection)
+            {
+                foreach (var item in selectedItems)
+                {
+                    int jobId = item.TryGetValue("RefJobId", out var refJob)
+                                ? Convert.ToInt32(refJob)
+                                : 0;
+
+                    var issueBalQty = item.TryGetValue("IssueBalQty", out var bal)
+                                      ? Convert.ToDecimal(bal)
+                                      : 0;
+
+                    var subVm = new ProductionReturnAssySubVM
+                    {
+                        RefJobOrderId = jobId,
+
+                        RefJobOrderNo = item.TryGetValue("RefJobNo", out var jno) ? jno?.ToString() : "",
+                        RefJobOrderDate = item.TryGetValue("RefJobDate", out var jdate) && jdate != null
+                                          ? Convert.ToDateTime(jdate)
+                                          : null,
+
+                        RefIssueSubId = item.TryGetValue("RefIssueSubId", out var issubid)
+                                        ? Convert.ToInt32(issubid)
+                                        : 0,
+
+                        ItemId = item.TryGetValue("ItemId", out var iid) ? Convert.ToInt32(iid) : 0,
+                        ItemCode = item.TryGetValue("ItemCode", out var icode) ? icode?.ToString() : "",
+                        ItemName = item.TryGetValue("ItemName", out var iname) ? iname?.ToString() : "",
+                        MeasureUnit = item.TryGetValue("MeasureUnit", out var mu) ? mu?.ToString() : "",
+
+                        QtyReturned = issueBalQty,
+                        PossibleQty = issueBalQty,
+                        BalQty = issueBalQty,
+
+                        CostId = item.TryGetValue("CostCenterId", out var cid)
+                                    ? (Convert.ToInt32(cid) == 0 ? (int?)null : Convert.ToInt32(cid))
+                                    : null,
+
+                        ProjectNo = item.TryGetValue("ProjectNo", out var pno) ? pno?.ToString() : "",
+                        IsEditable = true
+                    };
+
+                    ProductionReturnAssyVMs.ProductionReturnAssySubVMs.Add(subVm);
+                }
+
+                await ResetSlno();
+                await _js.ToastrSuccess("Return items loaded successfully.");
+                StateHasChanged();
+                return;
+            }
+
+
             if (ProductionReturnAssyVMs.AddStoreId.GetValueOrDefault() == 0)
             {
                 await _js.ToastrWarning("Please select 'Issue From Store' before loading Job Orders.");
                 return;
             }
 
+
             ProductionReturnAssyVMs.ProductionReturnAssySubVMs = new();
 
             var selectedJobIds = selectedItems
                 .Where(x => x.ContainsKey("RefJobId"))
                 .Select(x => Convert.ToInt32(x["RefJobId"]))
+                .Distinct()
                 .ToList();
 
             ProductionReturnAssyVMs.SelectedJobOrderIds = selectedJobIds;
@@ -928,99 +1135,42 @@ else
             {
                 var jobDetails = await prodReturnAssyService.GetJobOrderDetailsByIdAsync(jobId);
 
-                if (jobDetails?.ProductionReturnAssySubVMs?.Any() == true)
+                if (jobDetails == null)
                 {
-                    ProductionReturnAssyVMs.ProductionReturnAssySubVMs
-                        .AddRange(jobDetails.ProductionReturnAssySubVMs);
+                    await _js.ToastrWarning($"Job Order ID {jobId} has no returnable quantity.");
+                    continue;
+                }
+
+                if (jobDetails.ProductionReturnAssySubVMs == null ||
+                    !jobDetails.ProductionReturnAssySubVMs.Any())
+                {
+                    await _js.ToastrWarning($"No components found for Job ID {jobId}.");
+                    continue;
+                }
+
+                foreach (var vm in jobDetails.ProductionReturnAssySubVMs)
+                {
+                    vm.QtyReturned = 0;
+                    ProductionReturnAssyVMs.ProductionReturnAssySubVMs.Add(vm);
                 }
             }
 
             await ResetSlno();
+            await _js.ToastrSuccess("Selected job orders loaded successfully.");
 
-            await _js.ToastrSuccess("Selected Job Orders loaded successfully.");
+            //isProcessing = false;
+
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Error in OnJobOrderSelectedAsync: {ex.Message}");
             await _js.ToastrError("Error while loading selected job orders.");
         }
 
         StateHasChanged();
     }
 
+
     #endregion
-
-
-    // #region Multiple Job Order selection
-
-    // private async Task OnJobSelectionChanged(ChangeEventArgs e)
-    // {
-    //     try
-    //     {
-    //         var selectedValues = new List<int>();
-
-    //         if (e.Value is string singleValue)
-    //         {
-    //             selectedValues.Add(int.Parse(singleValue));
-    //         }
-    //         else if (e.Value is IEnumerable<string> multipleValues)
-    //         {
-    //             selectedValues = multipleValues.Select(int.Parse).ToList();
-    //         }
-
-    //         ProductionReturnAssyVMs.SelectedJobOrderIds = selectedValues;
-    //         StateHasChanged();
-    //     }
-    //     catch (Exception ex)
-    //     {
-    //         Console.WriteLine($"Error selecting job orders: {ex.Message}");
-    //         await _js.ToastrError("Error while selecting job orders.");
-    //     }
-    // }
-
-    // private async Task LoadSelectedJobOrders()
-    // {
-    //     isProcessing = true;
-    //     StateHasChanged();
-
-    //     try
-    //     {
-    //         if (ProductionReturnAssyVMs.AddStoreId.GetValueOrDefault() == 0)
-    //         {
-    //             await _js.ToastrWarning("Please select 'Issue From Store' before loading Job Orders.");
-    //             return;
-    //         }
-
-    //         ProductionReturnAssyVMs.ProductionReturnAssySubVMs = new();
-
-    //         foreach (var jobId in ProductionReturnAssyVMs.SelectedJobOrderIds)
-    //         {
-    //             var jobDetails = await prodReturnAssyService.GetJobOrderDetailsByIdAsync(jobId);
-
-    //             if (jobDetails?.ProductionReturnAssySubVMs?.Any() == true)
-    //             {
-    //                 ProductionReturnAssyVMs.ProductionReturnAssySubVMs.AddRange(jobDetails.ProductionReturnAssySubVMs);
-    //             }
-    //         }
-
-
-    //         await ResetSlno();
-
-    //         await _js.ToastrSuccess("Selected Job Orders loaded successfully.");
-    //     }
-    //     catch (Exception ex)
-    //     {
-    //         Console.WriteLine($"Error loading selected job orders: {ex.Message}");
-    //         await _js.ToastrError("Error while loading selected job orders.");
-    //     }
-    //     finally
-    //     {
-    //         isProcessing = false;
-    //         StateHasChanged();
-    //     }
-    // }
-
-    // #endregion
 
     #region Modal Handlers
 
@@ -1112,9 +1262,9 @@ else
 
             if (rowToDelete.ReturnSubId > 0)
             {
-                await prodReturnAssyService.DeleteAndResequenceAsync(rowToDelete, ProductionReturnAssyVMs);
+                await prodReturnAssyService.DeleteAndResequenceAsync(rowToDelete, ProductionReturnAssyVMs, screenCode);
 
-                ProductionReturnAssyVMs.ProductionReturnAssySubVMs = await prodReturnAssyService.GetProductionReturnSubByReturnIdAsync(ProductionReturnAssyVMs.ReturnId);
+                await LoadExistingProductionReturn(ProductionReturnAssyVMs.ReturnId);
             }
             else
             {
@@ -1131,17 +1281,18 @@ else
                 }
                 else
                 {
-                    // Resequence remaining rows
-                    for (int i = 0; i < ProductionReturnAssyVMs.ProductionReturnAssySubVMs.Count; i++)
-                        ProductionReturnAssyVMs.ProductionReturnAssySubVMs[i].SlNo = i + 1;
+                    await ResetSlno();
                 }
             }
+
+            await LoadExistingProductionReturn(ProductionReturnAssyVMs.ReturnId);
 
             await _js.ToastrSuccess($"{deletedItemCode} deleted successfully.");
         }
         catch (Exception ex)
         {
-            await logs.LogDeveloperError(ex, $"Error confirming deletion for ReturnId: {ProductionReturnAssyVMs.ReturnId}");
+            await logs.LogDeveloperError(ex,
+                $"Error confirming deletion for ReturnId: {ProductionReturnAssyVMs.ReturnId}");
             await _js.ToastrError("An error occurred during deletion. Please try again.");
         }
         finally
@@ -1150,6 +1301,7 @@ else
             StateHasChanged();
         }
     }
+
 
     private async Task OpenAttachmentButton(int ItemId, int count)
     {
@@ -1209,7 +1361,7 @@ else
 
             foreach (var line in ProductionReturnAssyVMs.ProductionReturnAssySubVMs)
             {
-                bool isValid = await ValidateProdIssueSubAsync(line);
+                bool isValid = await ValidateProdIssueSubAsync(line, ProductionReturnAssyVMs);
                 if (!isValid) return;
             }
 
@@ -1218,7 +1370,7 @@ else
 
             try
             {
-                await prodReturnAssyService.UpsertProductionReturnAsync(ProductionReturnAssyVMs);
+                await prodReturnAssyService.UpsertProductionReturnAsync(ProductionReturnAssyVMs, screenCode);
             }
             catch (Exception ex)
             {
@@ -1231,7 +1383,7 @@ else
             else
                 await _js.ToastrSuccess("Production Return Assembly updated successfully.");
 
-            _navigationManager.NavigateTo("/productionReturnList");
+            _navigationManager.NavigateTo("/productionReturnAssyList");
         }
         catch (Exception ex)
         {
@@ -1244,7 +1396,7 @@ else
         }
     }
 
-    private async Task<bool> ValidateProdIssueSubAsync(ProductionReturnAssySubVM line)
+    private async Task<bool> ValidateProdIssueSubAsync(ProductionReturnAssySubVM line, ProductionReturnAssyVM productionReturnAssyVM)
     {
         try
         {
@@ -1261,38 +1413,81 @@ else
             }
 
 
-            if (line.ReturnSubId == 0 && line.RefJobOrderId > 0)
+            if (!productionReturnAssyVM.Rejection && !productionReturnAssyVM.Return)
             {
-                var jobBalQty = await prodReturnAssyService.GetJobOrderBalQtyFromJobId(line.RefJobOrderId.GetValueOrDefault());
-                if (line.QtyReturned > jobBalQty)
+                if (line.ReturnSubId == 0 && line.RefJobOrderId > 0)
                 {
-                    line.QtyReturned = jobBalQty;
-                    line.BalQty = jobBalQty;
-                    await _js.ToastrWarning($"Qty cannot exceed Job Order Balance Qty ({jobBalQty}).");
+                    var jobBalQty = await prodReturnAssyService.GetJobOrderBalQtyFromJobId(line.RefJobOrderId.GetValueOrDefault());
+                    if (line.QtyReturned > jobBalQty)
+                    {
+                        line.QtyReturned = jobBalQty;
+                        line.BalQty = jobBalQty;
+                        await _js.ToastrWarning($"Qty cannot exceed Job Order Balance Qty ({jobBalQty}).");
+                        return false;
+                    }
                 }
-            }
-            else if (line.ReturnSubId > 0)
-            {
-                var original = await prodReturnAssyService.GetProductionReturnSubItemDetailByReturnSubIdAsync(line.ReturnSubId);
-                if (original != null)
+                else if (line.ReturnSubId > 0)
                 {
-                    decimal origBalQty = original.BalQty ?? 0m;
-                    decimal origQty = original.QtyReturned ?? 0m;
-                    var alreadyTransacted = origQty - origBalQty;
+                    var original = await prodReturnAssyService.GetProductionReturnSubItemDetailByReturnSubIdAsync(line.ReturnSubId);
+                    if (original != null)
+                    {
+                        decimal origBalQty = original.BalQty ?? 0m;
+                        decimal origQty = original.QtyReturned ?? 0m;
+                        var alreadyTransacted = origQty - origBalQty;
 
-                    if (line.QtyReturned < alreadyTransacted)
-                    {
-                        line.QtyReturned = alreadyTransacted;
-                        line.BalQty = 0m;
-                        await _js.ToastrWarning($"Qty cannot be less than {alreadyTransacted} (already transacted).");
-                    }
-                    else
-                    {
-                        var difference = line.QtyReturned.GetValueOrDefault() - origQty;
-                        line.BalQty = Math.Max(0m, origBalQty + difference);
+                        if (line.QtyReturned < alreadyTransacted)
+                        {
+                            line.QtyReturned = alreadyTransacted;
+                            line.BalQty = 0m;
+                            await _js.ToastrWarning($"Qty cannot be less than {alreadyTransacted} (already transacted).");
+                            return false;
+                        }
+                        else
+                        {
+                            var difference = line.QtyReturned.GetValueOrDefault() - origQty;
+                            line.BalQty = Math.Max(0m, origBalQty + difference);
+                        }
                     }
                 }
             }
+            else
+            {
+                if (line.ReturnSubId == 0 && line.RefIssueSubId > 0)
+                {
+                    var issueAssyItemBalQty = await prodReturnAssyService.GetIssueBalQtyByIssueSubId(line.RefIssueSubId.GetValueOrDefault());
+                    if (line.QtyReturned > issueAssyItemBalQty)
+                    {
+                        line.QtyReturned = issueAssyItemBalQty;
+                        line.BalQty = issueAssyItemBalQty;
+                        await _js.ToastrWarning($"Qty cannot exceed Production Issue item Balance Qty ({issueAssyItemBalQty}).");
+                        return false;
+                    }
+                }
+                else if (line.ReturnSubId > 0)
+                {
+                    var original = await prodReturnAssyService.GetProductionReturnSubItemDetailByReturnSubIdAsync(line.ReturnSubId);
+                    if (original != null)
+                    {
+                        decimal origBalQty = original.BalQty ?? 0m;
+                        decimal origQty = original.QtyReturned ?? 0m;
+                        var alreadyTransacted = origQty - origBalQty;
+
+                        if (line.QtyReturned < alreadyTransacted)
+                        {
+                            line.QtyReturned = alreadyTransacted;
+                            line.BalQty = 0m;
+                            await _js.ToastrWarning($"Qty cannot be less than {alreadyTransacted} (already transacted).");
+                            return false;
+                        }
+                        else
+                        {
+                            var difference = line.QtyReturned.GetValueOrDefault() - origQty;
+                            line.BalQty = Math.Max(0m, origBalQty + difference);
+                        }
+                    }
+                }
+            }
+
 
             return true;
         }
@@ -1362,12 +1557,12 @@ else
                 if (SubVM.RefJobOrderId > 0)
                 {
                     var PossibleQty = SubVM.PossibleQty;
-                    var maxAllowedQty = original.QtyReturned + PossibleQty;
+                    var maxAllowedQty = original.QtyReturned + PossibleQty.GetValueOrDefault();
 
-                    if (newQty > maxAllowedQty)
+                    if (newQty > maxAllowedQty.GetValueOrDefault())
                     {
-                        SubVM.QtyReturned = maxAllowedQty;
-                        SubVM.BalQty = maxAllowedQty - alreadyTransacted;
+                        SubVM.QtyReturned = maxAllowedQty.GetValueOrDefault();
+                        SubVM.BalQty = maxAllowedQty.GetValueOrDefault() - alreadyTransacted.GetValueOrDefault();
                         await _js.ToastrWarning($"Qty cannot be greater than {maxAllowedQty}.");
                     }
                     else

@@ -17,8 +17,7 @@ namespace IQSMART.Shared.Mappings.ProductionMappingProfile.ProductionReturnAssyM
         {
             // VM → Entity
             CreateMap<ProductionReturnAssyTrackVM, ProductionReturnAssyTrack>()
-                .ForMember(dest => dest.ProductionReturnAssy, opt => opt.Ignore())
-                .ForMember(dest => dest.ProductionIssueAssy, opt => opt.Ignore())
+                .ForMember(dest => dest.ProductionReturnAssySub, opt => opt.Ignore())
                 .ForMember(dest => dest.ProductionIssueAssySub, opt => opt.Ignore())
                 .ForMember(dest => dest.AssyItem, opt => opt.Ignore())
                 .ForMember(dest => dest.PartItem, opt => opt.Ignore())
