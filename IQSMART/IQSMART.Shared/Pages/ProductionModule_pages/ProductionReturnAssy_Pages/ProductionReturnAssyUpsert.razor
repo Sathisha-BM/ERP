@@ -71,7 +71,7 @@ else
 
             <PageHeader TitleText="@(ProductionReturnAssyVMs.ReturnId > 0 ? "Update Production Return Assembly" : "Create Production Return Assembly")"
                         TitleIcon="bi bi-tag"
-                        Breadcrumbs="@ProdFormBreadcrumbs" />
+                        Breadcrumbs="@returnGRNBreadcrumbs" />
 
             <div class="card-body bg-light">
                 <EditForm Model="ProductionReturnAssyVMs" OnValidSubmit="UpsertProdReturnAssy">
@@ -239,6 +239,23 @@ else
 
                                 <div class="card-body">
 
+                                    <div class="row g-2 mb-2 align-items-stretch">
+
+                                        <!-- No Inspection -->
+                                        <div class="col-12 col-sm-6">
+                                            <div class="card shadow-sm border-2 @(ProductionReturnAssyVMs.IsNoInspection ? "border-success bg-success-subtle" : "border-light")"
+                                                 style="cursor:pointer; height:60px;"
+                                                 @onclick="() => ToggleNoInspection(true)">
+                                                <div class="card-body d-flex align-items-center justify-content-center py-2 px-2">
+                                                    <i class="bi bi-check-circle-fill text-dark me-2"></i>
+                                                    <span class="fw-semibold text-dark">
+                                                        No Inspection
+                                                    </span>
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                    </div>
                                     
 
                                     <!-- Stores -->
@@ -248,7 +265,7 @@ else
                                         </label>
                                         <div class="col-12 col-sm-9">
                                             <select class="form-select form-select-sm rounded-3 w-100"
-                                                    disabled="@(ProductionReturnAssyVMs.ReturnId > 0 || ProductionReturnAssyVMs.Rejection)">
+                                                    disabled="@(ProductionReturnAssyVMs.Rejection)">
                                                 @foreach (var store in Stores)
                                                 {
                                                     <option value="@store.StoreId"
@@ -509,10 +526,11 @@ else
     private ItemVM? AttachItemSelected = null;
     private Dictionary<int, int> attachmentCounts = new();
 
-    private List<PageHeader.BreadcrumbItem> ProdFormBreadcrumbs = new()
+    private List<PageHeader.BreadcrumbItem> returnGRNBreadcrumbs = new()
     {
-        new() { Text = "Production" },
-        new() { Text = "Production Return Assembly", IsLast = true }
+        new PageHeader.BreadcrumbItem { Text = "Production" },
+        new PageHeader.BreadcrumbItem { Text = "Assembly" },
+        new PageHeader.BreadcrumbItem { Text = "Return GRN", IsLast = true }
     };
 
     // Modal state
@@ -531,6 +549,27 @@ else
 
     #endregion
 
+    #region  Toggle Inspection
+
+    private void ToggleNoInspection(bool NoInspection)
+    {
+        if (NoInspection)
+        {
+            if (ProductionReturnAssyVMs.IsNoInspection)
+            {
+                ProductionReturnAssyVMs.IsNoInspection = false;
+            }
+            else
+            {
+                ProductionReturnAssyVMs.IsNoInspection = true;
+            }
+        }
+        else
+        {
+            ProductionReturnAssyVMs.IsNoInspection = false;
+        }
+    }
+    #endregion
 
 
     #region Initialization
@@ -602,7 +641,7 @@ else
                     if (latestSub == null)
                         continue;
 
-                    savedSub.PossibleQty = latestSub.PossibleQty.GetValueOrDefault();
+                    savedSub.PossibleQty = Math.Round(latestSub.PossibleQty.GetValueOrDefault(), 3);
                 }
             }
             else
@@ -614,7 +653,7 @@ else
 
                     var IssueBalQty = await prodReturnAssyService.GetIssueBalQtyByIssueSubId(savedSub.RefIssueSubId.Value);
 
-                    savedSub.PossibleQty = IssueBalQty;
+                    savedSub.PossibleQty = Math.Round(IssueBalQty, 3);
                 }
 
             }
@@ -749,6 +788,7 @@ else
     }
 
     #endregion
+
 
     #region Row Operations
 
@@ -965,14 +1005,14 @@ else
         {
             "RefJobId", "RefJobNo", "RefJobDate",
             "Assy/SubAssyId", "Assy/SubAssyCode", "ItemName",
-            "MeasureUnit", "JobOrderQty","CostCenterId","ProjectNo"
+            "MeasureUnit", "JobOrderQty","PossibleQty","CostCenterId","ProjectNo"
         };
 
             JobOrderFields = new List<string>
         {
             "RefJobId", "RefJobNo", "RefJobDate",
             "Assy/SubAssyId", "Assy/SubAssyCode", "ItemName",
-            "MeasureUnit", "JobOrderQty","CostCenterId","ProjectNo"
+            "MeasureUnit", "JobOrderQty","PossibleQty","CostCenterId","ProjectNo"
         };
 
             JobOrderHiddenColumns = new List<string> { "RefJobId", "Assy/SubAssyId", "CostCenterId" };
@@ -1052,11 +1092,15 @@ else
     {
         try
         {
-            //isProcessing = true;
-
             if (selectedItems == null || selectedItems.Count == 0)
             {
                 await _js.ToastrWarning("No items selected.");
+                return;
+            }
+
+            if (ProductionReturnAssyVMs.AddStoreId.GetValueOrDefault() == 0)
+            {
+                await _js.ToastrWarning("Please select 'Issue From Store' before loading Job Orders.");
                 return;
             }
 
@@ -1066,26 +1110,30 @@ else
             {
                 foreach (var item in selectedItems)
                 {
+                    int issueSubId = item.TryGetValue("RefIssueSubId", out var issid)
+                                     ? Convert.ToInt32(issid)
+                                     : 0;
+
+                    bool exists = ProductionReturnAssyVMs.ProductionReturnAssySubVMs
+                                    .Any(x => x.RefIssueSubId == issueSubId);
+
+                    if (exists)
+                        continue;
+
                     int jobId = item.TryGetValue("RefJobId", out var refJob)
-                                ? Convert.ToInt32(refJob)
-                                : 0;
+                                ? Convert.ToInt32(refJob) : 0;
 
                     var issueBalQty = item.TryGetValue("IssueBalQty", out var bal)
-                                      ? Convert.ToDecimal(bal)
-                                      : 0;
+                                      ? Convert.ToDecimal(bal) : 0;
 
                     var subVm = new ProductionReturnAssySubVM
                     {
                         RefJobOrderId = jobId,
+                        RefIssueSubId = issueSubId,
 
                         RefJobOrderNo = item.TryGetValue("RefJobNo", out var jno) ? jno?.ToString() : "",
                         RefJobOrderDate = item.TryGetValue("RefJobDate", out var jdate) && jdate != null
-                                          ? Convert.ToDateTime(jdate)
-                                          : null,
-
-                        RefIssueSubId = item.TryGetValue("RefIssueSubId", out var issubid)
-                                        ? Convert.ToInt32(issubid)
-                                        : 0,
+                                          ? Convert.ToDateTime(jdate) : null,
 
                         ItemId = item.TryGetValue("ItemId", out var iid) ? Convert.ToInt32(iid) : 0,
                         ItemCode = item.TryGetValue("ItemCode", out var icode) ? icode?.ToString() : "",
@@ -1106,6 +1154,51 @@ else
 
                     ProductionReturnAssyVMs.ProductionReturnAssySubVMs.Add(subVm);
                 }
+            }
+
+            else
+            {
+                foreach (var item in selectedItems)
+                {
+                    int jobId = item.TryGetValue("RefJobId", out var j) ? Convert.ToInt32(j) : 0;
+                    int itemId = item.TryGetValue("Assy/SubAssyId", out var iid) ? Convert.ToInt32(iid) : 0;
+
+                    bool exists = ProductionReturnAssyVMs.ProductionReturnAssySubVMs
+                                    .Any(x => x.RefJobOrderId == jobId && x.ItemId == itemId);
+
+                    if (exists)
+                        continue;
+
+                    var possibleQty = item.TryGetValue("PossibleQty", out var bal)
+                                      ? Convert.ToDecimal(bal) : 0;
+
+                    var subVm = new ProductionReturnAssySubVM
+                    {
+                        RefJobOrderId = jobId,
+
+                        RefJobOrderNo = item.TryGetValue("RefJobNo", out var jno) ? jno?.ToString() : "",
+                        RefJobOrderDate = item.TryGetValue("RefJobDate", out var jdate) && jdate != null
+                                          ? Convert.ToDateTime(jdate) : null,
+
+                        ItemId = itemId,
+                        ItemCode = item.TryGetValue("Assy/SubAssyCode", out var icode) ? icode?.ToString() : "",
+                        ItemName = item.TryGetValue("ItemName", out var iname) ? iname?.ToString() : "",
+                        MeasureUnit = item.TryGetValue("MeasureUnit", out var mu) ? mu?.ToString() : "",
+
+                        QtyReturned = possibleQty,
+                        PossibleQty = possibleQty,
+                        BalQty = possibleQty,
+
+                        CostId = item.TryGetValue("CostCenterId", out var cid)
+                                    ? (Convert.ToInt32(cid) == 0 ? (int?)null : Convert.ToInt32(cid))
+                                    : null,
+
+                        ProjectNo = item.TryGetValue("ProjectNo", out var pno) ? pno?.ToString() : "",
+                        IsEditable = true
+                    };
+
+                    ProductionReturnAssyVMs.ProductionReturnAssySubVMs.Add(subVm);
+                }
 
                 await ResetSlno();
                 await _js.ToastrSuccess("Return items loaded successfully.");
@@ -1113,61 +1206,17 @@ else
                 return;
             }
 
-
-            if (ProductionReturnAssyVMs.AddStoreId.GetValueOrDefault() == 0)
-            {
-                await _js.ToastrWarning("Please select 'Issue From Store' before loading Job Orders.");
-                return;
-            }
-
-
-            ProductionReturnAssyVMs.ProductionReturnAssySubVMs = new();
-
-            var selectedJobIds = selectedItems
-                .Where(x => x.ContainsKey("RefJobId"))
-                .Select(x => Convert.ToInt32(x["RefJobId"]))
-                .Distinct()
-                .ToList();
-
-            ProductionReturnAssyVMs.SelectedJobOrderIds = selectedJobIds;
-
-            foreach (var jobId in selectedJobIds)
-            {
-                var jobDetails = await prodReturnAssyService.GetJobOrderDetailsByIdAsync(jobId);
-
-                if (jobDetails == null)
-                {
-                    await _js.ToastrWarning($"Job Order ID {jobId} has no returnable quantity.");
-                    continue;
-                }
-
-                if (jobDetails.ProductionReturnAssySubVMs == null ||
-                    !jobDetails.ProductionReturnAssySubVMs.Any())
-                {
-                    await _js.ToastrWarning($"No components found for Job ID {jobId}.");
-                    continue;
-                }
-
-                foreach (var vm in jobDetails.ProductionReturnAssySubVMs)
-                {
-                    vm.QtyReturned = 0;
-                    ProductionReturnAssyVMs.ProductionReturnAssySubVMs.Add(vm);
-                }
-            }
-
             await ResetSlno();
             await _js.ToastrSuccess("Selected job orders loaded successfully.");
-
-            //isProcessing = false;
-
         }
-        catch (Exception ex)
+        catch
         {
             await _js.ToastrError("Error while loading selected job orders.");
         }
 
         StateHasChanged();
     }
+
 
 
     #endregion

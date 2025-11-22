@@ -74,7 +74,7 @@ else
 
             <PageHeader TitleText="@(ProductionSCNAssyVMs.SCNId > 0 ? "Update Production SCN" : "Create Production SCN")"
                         TitleIcon="bi bi-tag"
-                        Breadcrumbs="@ProdReturnFormBreadcrumbs" />
+                        Breadcrumbs="@scnBreadcrumbs" />
 
             <div class="card-body bg-light">
                 <EditForm Model="ProductionSCNAssyVMs" OnValidSubmit="UpsertProdSCN">
@@ -129,7 +129,6 @@ else
                                             </div>
                                             <ValidationMessage For="@(() => ProductionSCNAssyVMs.SCNNo)" />
                                             <ValidationMessage For="@(() => ProductionSCNAssyVMs.Suffix)" />
-
                                         </div>
                                     </div>
 
@@ -159,8 +158,6 @@ else
                                             </div>
                                         </div>
                                     }
-                                    
-
                                 </div>
                             </div>
                         </div>
@@ -175,19 +172,23 @@ else
 
                                 <div class="card-body">
 
-                                    <!-- Issue Stores -->
+                                    <!-- Store -->
                                     <div class="mb-2 row">
                                         <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
-                                            <small>Issue From Store</small>
+                                            <small>Issue To Store</small>
                                         </label>
                                         <div class="col-12 col-sm-9">
                                             <select class="form-select form-select-sm rounded-3 w-100"
-                                                    value="@ProductionSCNAssyVMs.IssueStoreId">
-                                                @foreach (var store in IssueStores)
+                                                    id="storeIssId"
+                                                    value="@ProductionSCNAssyVMs.IssueStoreId"
+                                                    @onchange="OnStoreChanged">
+                                                <option value="0">--Select Store--</option>
+                                                @foreach (var storeid in IssueStores)
                                                 {
-                                                    <option value="@store.StoreId">@store.StoreName</option>
+                                                    <option value="@storeid.StoreId">@storeid.StoreName</option>
                                                 }
                                             </select>
+                                            <ValidationMessage For="@(() => ProductionSCNAssyVMs.IssueStoreId)" />
                                         </div>
                                     </div>
 
@@ -198,7 +199,7 @@ else
                                         </label>
                                         <div class="col-12 col-sm-9">
                                             <select class="form-select form-select-sm rounded-3 w-100"
-                                                    value="@ProductionSCNAssyVMs.AddStoreId">
+                                                    @bind="ProductionSCNAssyVMs.AddStoreId">
                                                 @foreach (var store in AddStores)
                                                 {
                                                     <option value="@store.StoreId">@store.StoreName</option>
@@ -241,7 +242,6 @@ else
                                                     <th style="width:200px;">Item Code</th>
                                                     <th style="width:170px;">Item Name</th>
                                                     <th style="width:60px;">UOM</th>
-                                                    <th style="width:120px;">Qty Rec</th>
                                                     <th style="width:120px;">AccQty</th>
                                                     <th style="width:120px;">RejQty</th>
                                                     <th style="width:120px;">Rej. Reason</th>
@@ -295,18 +295,19 @@ else
 
                                                         <td>@subitem.ItemName</td>
                                                         <td>@subitem.MeasureUnit</td>
-                                                        <td>@subitem.QtyRec</td>
 
                                                         <!-- Acc Qty -->
                                                         <td>
                                                             @if (subitem.IsEditable)
                                                             {
-                                                                  <input type="number"
-                                                                           class="form-control form-control-sm"
-                                                                           placeholder="Acc Qty"
-                                                                           @bind="subitem.AccQty"
-                                                                           @bind:event="oninput"
-                                                                           />
+                                                                <input type="number"
+                                                                       class="form-control form-control-sm text-end"
+                                                                       placeholder="Acc Qty"
+                                                                       min="0"
+                                                                       step="0.001"
+                                                                       @bind="subitem.AccQty"
+                                                                       @bind:event="oninput"
+                                                                       @bind:after="async () => await OnAccpQtyChange(subitem.AccQty, subitem)" />
                                                                 <ValidationMessage For="@(() => subitem.AccQty)" />
                                                             }
                                                             else
@@ -319,12 +320,14 @@ else
                                                         <td>
                                                             @if (subitem.IsEditable)
                                                             {
-                                                                  <input type="number"
-                                                                           class="form-control form-control-sm"
-                                                                           placeholder="Rej Qty"
-                                                                           @bind="subitem.RejQty"
-                                                                           @bind:event="oninput"
-                                                                           />
+                                                                <input type="number"
+                                                                       class="form-control form-control-sm text-end"
+                                                                       placeholder="Rej Qty"
+                                                                       min="0"
+                                                                       step="0.001"
+                                                                       @bind="subitem.RejQty"
+                                                                       @bind:event="oninput"
+                                                                       @bind:after="async () => await OnRejQtyChange(subitem.RejQty, subitem)" />
                                                                 <ValidationMessage For="@(() => subitem.RejQty)" />
                                                             }
                                                             else
@@ -349,12 +352,14 @@ else
                                                         <td>
                                                             @if (subitem.IsEditable)
                                                             {
-                                                                  <input type="number"
-                                                                           class="form-control form-control-sm"
-                                                                           placeholder="Rew Qty"
-                                                                           @bind="subitem.RewQty"
-                                                                           @bind:event="oninput"
-                                                                           />
+                                                                <input type="number"
+                                                                       class="form-control form-control-sm text-end"
+                                                                       placeholder="Rew Qty"
+                                                                       min="0"
+                                                                       step="0.001"
+                                                                       @bind="subitem.RewQty"
+                                                                       @bind:event="oninput"
+                                                                       @bind:after="async () => await OnRewQtyChange(subitem.RewQty, subitem)" />
                                                                 <ValidationMessage For="@(() => subitem.RewQty)" />
                                                             }
                                                             else
@@ -376,7 +381,7 @@ else
                                                         </td>
 
                                                          <!-- Stock Qty -->
-                                                        <td>
+                                                        <td class="fw-bold text-danger">
                                                             @subitem.StockQty
                                                         </td>
                                                          <!-- Inspection No. -->
@@ -491,6 +496,8 @@ else
 
     [Parameter] public int? SCNId { get; set; }
 
+    private int screenCode { get; set; }
+
     private bool isProcessing = true;
     private ProductionSCNAssyVM ProductionSCNAssyVMs { get; set; } = new();
     private ProductionSCNAssySubVM? rowToDelete;
@@ -518,11 +525,14 @@ else
     private List<string> ProdReturnFields = new() { "RefReturnSubId","ReturnNo","ReturnDate","ItemId" ,"ItemCode", "ItemName","MeasureUnit", "Qty", "BalQty","CostCenterId" ,"ProjectNo"};
     private List<string> ProdReturnHiddenColumns = new() { "RefReturnSubId", "ItemId", "CostCenterId" };
 
-    private List<PageHeader.BreadcrumbItem> ProdReturnFormBreadcrumbs = new()
+
+    private List<PageHeader.BreadcrumbItem> scnBreadcrumbs = new()
     {
-        new() { Text = "production Assembly" },
-        new() { Text = "Store credit Note", IsLast = true }
+        new PageHeader.BreadcrumbItem { Text = "Production" },
+        new PageHeader.BreadcrumbItem { Text = "Assembly" },
+        new PageHeader.BreadcrumbItem { Text = "Store Credit Note (SCN)", IsLast = true }
     };
+
 
     // Modal state
     private bool isModalVisible = false;
@@ -546,6 +556,7 @@ else
                 return;
             }
 
+            screenCode = await productionSCNService.GetScreenCodeByScreenNameAsync(ScreenName);
             IssueStores = await productionSCNService.GetAllIssueStoresAsync();
             AddStores = await productionSCNService.GetAllIssueStoresAsync();
 
@@ -586,7 +597,16 @@ else
                     await productionSCNService.GetCorrespondenceAttachmentsCountAsync(sub.ItemId.Value, "Item");
             }
 
-            IsSomeItemsTransMade = CheckIsTransMade();
+            IsSomeItemsTransMade = await productionSCNService.CheckIfTransactionsMadeAsync(
+                                ProductionSCNAssyVMs.ProductionSCNAssySubVMs
+                                    .Where(s => s.ItemId.HasValue)
+                                    .Select(s => s.ItemId!.Value)
+                                    .ToList(),
+                                ProductionSCNAssyVMs.AddStoreId ?? 0,
+                                screenCode,
+                                ProductionSCNAssyVMs.ProductionSCNAssySubVMs
+                                    .Select(s => s.SCNSubId)
+                                    .ToList());
         }
         catch (Exception ex)
         {
@@ -595,22 +615,7 @@ else
         }
     }
 
-    private bool CheckIsTransMade()
-    {
-        var list = ProductionSCNAssyVMs?.ProductionSCNAssySubVMs;
-        if (list == null || list.Count == 0)
-            return false;
-
-        decimal totalQty = 0, totalBalQty = 0;
-
-        for (int i = 0; i < list.Count; i++)
-        {
-            totalQty += list[i].AccQty.GetValueOrDefault();
-            totalBalQty += list[i].BalQty.GetValueOrDefault();
-        }
-
-        return totalQty != totalBalQty;
-    }
+    
 
     private async Task InitializeNewProdScn()
     {
@@ -866,6 +871,72 @@ else
 
     #endregion
 
+    #region Store Handlers
+
+    private async Task OnStoreChanged(ChangeEventArgs e)
+    {
+        try
+        {
+            if (!int.TryParse(e.Value?.ToString(), out var newStoreId))
+                return;
+
+            ProductionSCNAssyVMs.IssueStoreId = newStoreId;
+
+            if (newStoreId == 0)
+            {
+                await _js.ToastrWarning("Please select a valid Store. Store is required.");
+
+                if (ProductionSCNAssyVMs.ProductionSCNAssySubVMs != null)
+                {
+                    foreach (var sub in ProductionSCNAssyVMs.ProductionSCNAssySubVMs)
+                        sub.StockQty = 0;
+                }
+
+                StateHasChanged();
+                return;
+            }
+
+            if (ProductionSCNAssyVMs.ProductionSCNAssySubVMs != null && ProductionSCNAssyVMs.ProductionSCNAssySubVMs.Any())
+            {
+                var itemIds = ProductionSCNAssyVMs.ProductionSCNAssySubVMs
+                    .Where(s => s.ItemId.HasValue)
+                    .Select(s => s.ItemId!.Value)
+                    .Distinct()
+                    .ToList();
+
+                if (itemIds.Count == 0)
+                {
+                    await _js.ToastrInfo("No items found to update stock for this store.");
+                    return;
+                }
+
+                var stockDict = await productionSCNService.GetStockForItemsAsync(itemIds, newStoreId);
+
+                foreach (var sub in ProductionSCNAssyVMs.ProductionSCNAssySubVMs)
+                {
+                    if (sub.ItemId.HasValue && stockDict.TryGetValue(sub.ItemId.Value, out var qty))
+                        sub.StockQty = qty;
+                    else
+                        sub.StockQty = 0;
+                }
+
+                await _js.ToastrSuccess("Stock quantities updated based on selected store.");
+            }
+            else
+            {
+                await _js.ToastrInfo("No sub-items available to update stock.");
+            }
+
+            StateHasChanged();
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "Error occurred in OnStoreChanged while updating stock quantities.");
+            await _js.ToastrError("An unexpected error occurred while updating stock. Please try again.");
+        }
+    }
+
+    #endregion
 
     #region Modal Handlers
 
@@ -908,7 +979,7 @@ else
             await _js.ToastrError("Failed to close modal. Please try again.");
         }
     }
-   
+
     private async Task HandleModalConfirmation(bool isConfirmed)
     {
         try
@@ -957,7 +1028,7 @@ else
 
             if (rowToDelete.SCNSubId > 0)
             {
-                await productionSCNService.DeleteAndResequenceAsync(rowToDelete, ProductionSCNAssyVMs);
+                await productionSCNService.DeleteAndResequenceAsync(rowToDelete, ProductionSCNAssyVMs, screenCode);
 
                 ProductionSCNAssyVMs.ProductionSCNAssySubVMs = await productionSCNService.GetProdSCNSubBySCNIdAsync(ProductionSCNAssyVMs.SCNId);
             }
@@ -1035,6 +1106,160 @@ else
 
     #endregion
 
+    #region Qty Handlers
+
+    private async Task<decimal> GetIssueQtyAsync(ProductionSCNAssySubVM subVM)
+    {
+        if (subVM.RefReturnSubId is null or 0)
+            return 0;
+
+        return await productionSCNService.GetProdReturnItemBalQtyFromReturnSubId(subVM.RefReturnSubId.Value);
+    }
+
+    private async Task<bool> ValidateAndAdjustAsync(
+                        ProductionSCNAssySubVM subVM,
+                        decimal newAccp,
+                        decimal newRej,
+                        decimal newRew,
+                        decimal stockQty,
+                        string fieldName)
+    {
+        // 1. Issue qty balance
+        var issueQty = await GetIssueQtyAsync(subVM);
+
+        // 2. Load original saved qty (for update case)
+        var original = await productionSCNService
+            .GetSCNAssyItemDetailByScnSubIdAsync(subVM.SCNSubId);
+
+        decimal originalAccp = original?.AccQty ?? 0;
+        decimal originalRej = original?.RejQty ?? 0;
+        decimal originalRew = original?.RewQty ?? 0;
+
+        decimal originalTotal = originalAccp + originalRej + originalRew;
+
+        // 3. Load current stock for item and store
+        var currentStock = stockQty;
+
+        // For update → stock must consider previously allocated qty
+        decimal effectiveStock = currentStock + originalTotal;
+
+        // 4. Maximum allowed qty
+        decimal maxAllowedBasedOnIssue = issueQty + originalTotal;
+        decimal finalMaxAllowed = Math.Min(maxAllowedBasedOnIssue, effectiveStock);
+
+        // 5. User entered qty
+        decimal enteredTotal = newAccp + newRej + newRew;
+
+        // 6. Validate
+        if (enteredTotal > finalMaxAllowed)
+        {
+            await _js.ToastrWarning(
+                $"{fieldName} change exceeded limit. Max allowed total is {finalMaxAllowed}. Auto-adjusted.");
+
+            // Adjust only the field user changed
+            if (fieldName == "Accepted")
+                subVM.AccQty = finalMaxAllowed - (newRej + newRew);
+
+            else if (fieldName == "Rejected")
+                subVM.RejQty = finalMaxAllowed - (newAccp + newRew);
+
+            else if (fieldName == "Rework")
+                subVM.RewQty = finalMaxAllowed - (newAccp + newRej);
+
+            return false;
+        }
+
+        return true;
+    }
+
+
+
+    private async Task OnAccpQtyChange(decimal? newValue, ProductionSCNAssySubVM subVM)
+    {
+        try
+        {
+            var accp = newValue.GetValueOrDefault();
+            if (accp < 0)
+            {
+                subVM.AccQty = 0;
+                await _js.ToastrWarning("Accepted Qty must be positive.");
+                return;
+            }
+
+            var rej = subVM.RejQty.GetValueOrDefault();
+            var rew = subVM.RewQty.GetValueOrDefault();
+
+            var stock = subVM.StockQty.GetValueOrDefault();
+
+            if (await ValidateAndAdjustAsync(subVM, accp, rej, rew, stock ,"Accepted"))
+                subVM.AccQty = accp;
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "OnAccpQtyChange failed");
+            await _js.ToastrError("Failed to update Accepted Qty.");
+        }
+    }
+
+    private async Task OnRejQtyChange(decimal? newValue, ProductionSCNAssySubVM subVM)
+    {
+        try
+        {
+            var rej = newValue.GetValueOrDefault();
+            if (rej < 0)
+            {
+                subVM.RejQty = 0;
+                await _js.ToastrWarning("Rejected Qty must be positive.");
+                return;
+            }
+
+            var accp = subVM.AccQty.GetValueOrDefault();
+            var rew = subVM.RewQty.GetValueOrDefault();
+
+            var stock = subVM.StockQty.GetValueOrDefault();
+
+
+            if (await ValidateAndAdjustAsync(subVM, accp, rej, rew,stock, "Rejected"))
+                subVM.RejQty = rej;
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "OnRejQtyChange failed");
+            await _js.ToastrError("Failed to update Rejection Qty.");
+        }
+    }
+
+    private async Task OnRewQtyChange(decimal? newValue, ProductionSCNAssySubVM subVM)
+    {
+        try
+        {
+            var rew = newValue.GetValueOrDefault();
+            if (rew < 0)
+            {
+                subVM.RewQty = 0;
+                await _js.ToastrWarning("Rework Qty must be positive.");
+                return;
+            }
+
+            var accp = subVM.AccQty.GetValueOrDefault();
+            var rej = subVM.RejQty.GetValueOrDefault();
+
+            var stock = subVM.StockQty.GetValueOrDefault();
+
+
+            if (await ValidateAndAdjustAsync(subVM, accp, rej, rew, stock, "Rework"))
+                subVM.RewQty = rew;
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "OnRewQtyChange failed");
+            await _js.ToastrError("Failed to update Rework Qty.");
+        }
+    }
+
+
+    #endregion
+
     #region Production Assembly SCN Operations
 
     private async Task UpsertProdSCN()
@@ -1065,7 +1290,7 @@ else
 
             try
             {
-                await productionSCNService.UpsertproductionSCNAsync(ProductionSCNAssyVMs);
+                await productionSCNService.UpsertproductionSCNAsync(ProductionSCNAssyVMs, screenCode);
             }
             catch (Exception ex)
             {
@@ -1102,9 +1327,9 @@ else
             }
 
             // Qty vs Enquiry / Already Transacted validation
-            if (line.SCNSubId == 0 && line.RefReturnId > 0)
+            if (line.SCNSubId == 0 && line.RefReturnSubId > 0)
             {
-                var returnBalQty = await productionSCNService.GetProdReturnItemBalQtyFromReturnSubId(line.RefReturnId.Value);
+                var returnBalQty = await productionSCNService.GetProdReturnItemBalQtyFromReturnSubId(line.RefReturnSubId.Value);
                 if (line.AccQty + line.RejQty +line.RewQty > returnBalQty)
                 {
                     line.AccQty = returnBalQty;
@@ -1181,9 +1406,20 @@ else
             var itemIds = selectedItems
                 .Where(i => i.ContainsKey("ItemId") && i["ItemId"] != null)
                 .Select(i => Convert.ToInt32(i["ItemId"]))
+                .Distinct()
                 .ToList();
 
-    //private List<string> ProdReturnFields = new() { "RefReturnSubId","ReturnNo","ReturnDate","ItemId" ,"ItemCode", "ItemName","MeasureUnit", "Qty", "BalQty","CostCenterId" ,"ProjectNo"};
+            int storeId = ProductionSCNAssyVMs.AddStoreId ?? 0;
+
+            var storeStock = await _unitOfWork.StockAdds.GetQueryable()
+                .Where(s => s.StoreId == storeId && itemIds.Contains(s.ItemId))
+                .GroupBy(s => s.ItemId)
+                .Select(g => new
+                {
+                    ItemId = g.Key,
+                    StockQty = g.Sum(x => x.BalQty)
+                })
+                .ToDictionaryAsync(x => x.ItemId, x => x.StockQty);
 
             foreach (var item in selectedItems)
             {
@@ -1195,12 +1431,17 @@ else
                     ? Convert.ToInt32(item["RefReturnSubId"])
                     : (int?)null;
 
-                if (ProductionSCNAssyVMs.ProductionSCNAssySubVMs.Any(x => x.ItemId == itemId && x.RefReturnId == RefReturnSubId))
+                if (ProductionSCNAssyVMs.ProductionSCNAssySubVMs
+                    .Any(x => x.ItemId == itemId && x.RefReturnSubId == RefReturnSubId))
                     continue;
+
+                decimal stockQty = storeStock.ContainsKey(itemId)
+                    ? storeStock[itemId]
+                    : 0;
 
                 var subVm = new ProductionSCNAssySubVM
                 {
-                    RefReturnId = RefReturnSubId,
+                    RefReturnSubId = RefReturnSubId,
                     RefReturnNo = item.ContainsKey("ReturnNo") ? item["ReturnNo"]?.ToString() : "",
                     RefReturnDate = item.ContainsKey("ReturnDate") && item["ReturnDate"] != null
                         ? Convert.ToDateTime(item["ReturnDate"])
@@ -1208,8 +1449,13 @@ else
                     ItemId = itemId,
                     ItemCode = item.ContainsKey("ItemCode") ? item["ItemCode"]?.ToString() : "",
                     ItemName = item.ContainsKey("ItemName") ? item["ItemName"]?.ToString() : "",
-                    AccQty = item.ContainsKey("BalQty") && item["BalQty"] != null ? Convert.ToInt32(item["BalQty"]) : 0,
-                    BalQty = item.ContainsKey("BalQty") && item["BalQty"] != null ? Convert.ToInt32(item["BalQty"]) : 0,
+                    MeasureUnit = item.ContainsKey("MeasureUnit") ? item["MeasureUnit"]?.ToString() : "",
+
+                    AccQty = item.ContainsKey("BalQty") ? Convert.ToDecimal(item["BalQty"]) : 0,
+                    BalQty = item.ContainsKey("BalQty") ? Convert.ToDecimal(item["BalQty"]) : 0,
+
+                    StockQty = stockQty,
+
                     CostId = item.ContainsKey("CostCenterId") && item["CostCenterId"] != null
                             ? (Convert.ToInt32(item["CostCenterId"]) == 0 ? (int?)null : Convert.ToInt32(item["CostCenterId"]))
                             : (int?)null,
@@ -1230,10 +1476,11 @@ else
         }
         catch (Exception ex)
         {
-            await LoggingService.LogDeveloperError(ex, "OnEnquirySelectedAsync failed.");
-            await _js.ToastrError("Error processing selected enquiry items.");
+            await LoggingService.LogDeveloperError(ex, "OnProductionReturnSelectedAsync failed.");
+            await _js.ToastrError("Error processing selected items.");
         }
     }
+
 
     #endregion
 

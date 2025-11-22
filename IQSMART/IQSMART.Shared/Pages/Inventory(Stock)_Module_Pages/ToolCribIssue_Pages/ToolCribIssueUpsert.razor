@@ -209,8 +209,7 @@ else
                                             <select class="form-select form-select-sm rounded-3"
                                                     id="storeId"
                                                     value="@TCIVMs.StoreId"
-                                                    @onchange="OnStoreChanged"
-                                                    disabled="@(TCIVMs.TCIssueId > 0)">
+                                                    @onchange="OnStoreChanged">
 
                                                 <option value="0">-- Select Store --</option>
                                                 @foreach (var storeid in stores)

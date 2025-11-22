@@ -224,7 +224,7 @@ else
                                     {
                                         <a href="@($"scnGen/update/{c.SCNGenId}")"
                                            class="btn btn-sm btn-outline-primary"
-                                           title="Edit PO">
+                                           title="Edit Stock Addition">
                                            <i class="bi bi-pencil-square"></i>
                                         </a>
                                     }
@@ -232,14 +232,14 @@ else
                                     {
                                         <a href="@($"scnGen/details/{c.SCNGenId}")"
                                            class="btn btn-sm btn-outline-info"
-                                           title="View PO">
+                                           title="View Stock Addition">
                                            <i class="bi bi-eye"></i>
                                         </a>
                                     }
                                     @if (CanDelete)
                                     {
                                         <button class="btn btn-sm btn-outline-danger"
-                                                title="Delete PO"
+                                                title="Delete Stock Addition"
                                                 @onclick="() => HandleDelete(c.SCNGenId)">
                                             <i class="bi bi-trash3"></i>
                                         </button>

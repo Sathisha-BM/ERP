@@ -117,9 +117,15 @@
 
             <!-- Production -->
             <MudNavGroup Title="Production" Icon="@Icons.Material.Filled.BuildCircle">
-                <MudNavLink Href="productionIssueList">Production Issue Assembly</MudNavLink>
-                <MudNavLink Href="productionReturnAssyList">Production Return Assembly</MudNavLink>
-                <MudNavLink Href="productionAssySCNList">Store Credit Note</MudNavLink>
+
+                <MudNavGroup Title="Assembly">
+                    <MudNavLink Href="productionIssueList">Material Issue</MudNavLink>
+                    <MudNavLink Href="productionReturnAssyList">Return GRN</MudNavLink>
+                    <MudNavLink Href="productionAssySCNList">Store Credit Note(SCN)</MudNavLink>
+                </MudNavGroup>
+
+
+
             </MudNavGroup>
 
             <!-- Utilities -->

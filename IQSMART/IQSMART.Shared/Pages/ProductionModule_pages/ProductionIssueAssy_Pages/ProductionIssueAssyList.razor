@@ -49,9 +49,9 @@ else
     <div class="container-fluid px-2 px-md-5 mt-4">
         <div class="card shadow-sm border-1">
 
-            <PageHeader TitleText="Tool-Crib Issue List"
+            <PageHeader TitleText="Material Issue Assembly List"
                         TitleIcon="bi bi-receipt-cutoff"
-                        Breadcrumbs="@tcIssueBreadcrumbs" />
+                        Breadcrumbs="@materialIssueBreadcrumbs" />
 
             <div class="card-body p-4">
                 <div class="row g-3 align-items-center mb-3">
@@ -320,10 +320,11 @@ else
 
     #region === Breadcrumbs & Columns ===
 
-    private List<PageHeader.BreadcrumbItem> tcIssueBreadcrumbs = new()
+    private List<PageHeader.BreadcrumbItem> materialIssueBreadcrumbs = new()
     {
         new PageHeader.BreadcrumbItem { Text = "Production" },
-        new PageHeader.BreadcrumbItem { Text = "Production Issue Assembly", IsLast = true }
+        new PageHeader.BreadcrumbItem { Text = "Assembly" },
+        new PageHeader.BreadcrumbItem { Text = "Material Issue", IsLast = true }
     };
 
     public List<GridColumn> Columns { get; set; }

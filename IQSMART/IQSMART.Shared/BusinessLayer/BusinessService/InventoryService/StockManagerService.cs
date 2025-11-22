@@ -29,38 +29,47 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.InventoryService
 
         #region Add Stock
         public async Task AddOrUpdateStockAsync(
-            int itemId,
-            int storeId,
-            decimal qty,
-            decimal unitPrice,
-            string? batchNo,
-            int screenCode,
-            int subItemRefId,
-            string refNo,
-            DateTime refDate,
-            string? remarks)
+                            int itemId,
+                            int storeId,
+                            decimal qty,
+                            decimal unitPrice,
+                            string? batchNo,
+                            int screenCode,
+                            int subItemRefId,
+                            string refNo,
+                            DateTime refDate,
+                            string? remarks,
+                            bool allowMultipleAdd = false)
         {
             try
             {
-                var existingStock = await _unitOfWork.StockAdds.GetQueryable()
-                    .Where(x =>
-                        x.ItemId == itemId &&
-                        x.RefNo == refNo &&
-                        x.SubItemRefID == subItemRefId &&
-                        x.StoreId == storeId &&
-                        x.ScreenCode == screenCode).FirstOrDefaultAsync();
+
+                StockAdd? existingStock = null;
+
+                if (!allowMultipleAdd)
+                {
+                    existingStock = await _unitOfWork.StockAdds.GetQueryable()
+                                   .Where(x =>
+                                       x.ItemId == itemId &&
+                                       x.RefNo == refNo &&
+                                       x.SubItemRefID == subItemRefId &&
+                                       x.ScreenCode == screenCode)
+                                   .FirstOrDefaultAsync();
+                }
+
+                var username = await _userService.GetUsernameAsync();
+                var now = DateTime.Now;
 
                 if (existingStock != null)
                 {
                     decimal usedQty = existingStock.AddQty - existingStock.BalQty;
+
                     existingStock.StoreId = storeId;
                     existingStock.AddQty = qty;
                     existingStock.BalQty = Math.Max(qty - usedQty, 0);
                     existingStock.UnitPrice = unitPrice;
                     existingStock.BatchNo = batchNo;
                     existingStock.RefDate = refDate;
-                    existingStock.AddedBy = await _userService.GetUsernameAsync();
-                    existingStock.CreatedDate = DateTime.Now;
                     existingStock.Remarks = remarks;
 
                     await _unitOfWork.StockAdds.UpdateAsync(existingStock);
@@ -69,7 +78,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.InventoryService
                 {
                     var stockAdd = new StockAdd
                     {
-                        AddDate = DateTime.Now,
+                        AddDate = now,
                         ItemId = itemId,
                         StoreId = storeId,
                         AddQty = qty,
@@ -81,14 +90,15 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.InventoryService
                         RefNo = refNo,
                         RefDate = refDate,
                         Remarks = remarks,
-                        AddedBy = await _userService.GetUsernameAsync(),
-                        CreatedDate = DateTime.Now
+
+                        // Audit fields
+                        AddedBy = username,
+                        CreatedDate = now
                     };
 
                     await _unitOfWork.StockAdds.CreateAsync(stockAdd);
                 }
 
-                // 🔹 Save changes (part of outer transaction)
                 await _unitOfWork.SaveAsync();
             }
             catch (Exception ex)
@@ -117,13 +127,13 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.InventoryService
                             x.ItemId == itemId &&
                             x.SubItemRefID == subItemRefId &&
                             x.RefNo == refNo &&
-                            x.StoreId == storeId &&
                             x.ScreenCode == screenCode);
                 }
 
                 if (existingIssue != null)
                 {
-                    existingIssue.IssueQty += issueQty;
+                    existingIssue.StoreId = storeId;
+                    existingIssue.IssueQty = issueQty;
                     existingIssue.UnitPrice = unitPrice;
                     existingIssue.BatchNo = batchNo;
                     existingIssue.RefDate = refDate;
@@ -189,7 +199,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.InventoryService
                     add.BalQty += track.UsedQty;
                     await _unitOfWork.StockAdds.UpdateAsync(add);
                 }
-                await _unitOfWork.StockIssueTracks.DeleteAsync(track); // remove old track
+                await _unitOfWork.StockIssueTracks.DeleteAsync(track);
             }
 
             await _unitOfWork.SaveAsync(); // save restored balances
@@ -238,6 +248,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.InventoryService
 
 
         #region Delete Operations
+
         public async Task DeleteStockAddAsync(int addId)
         {
             try
@@ -270,19 +281,20 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.InventoryService
                 var issue = await _unitOfWork.StockIssues.GetAsync(issueId)
                              ?? throw new Exception("Stock Issue not found.");
 
-                bool isAddTrackExist = await _unitOfWork.StockAdds.GetQueryable()
-                    .AnyAsync(x => x.SubItemRefID == issue.SubItemRefID && x.ScreenCode == issue.ScreenCode);
+                //bool isAddTrackExist = await _unitOfWork.StockAdds.GetQueryable()
+                //    .AnyAsync(x => x.SubItemRefID == issue.SubItemRefID && x.ScreenCode == issue.ScreenCode);
 
-                if (isAddTrackExist)
-                {
-                    var AddTrack = await _unitOfWork.StockAdds.GetQueryable()
-                        .Where(x => x.SubItemRefID == issue.SubItemRefID && x.ScreenCode == issue.ScreenCode).ToListAsync();
-                    foreach (var track in AddTrack)
-                    {
-                        await _unitOfWork.StockAdds.DeleteAsync(track);
-                        await _unitOfWork.SaveAsync();
-                    }
-                }
+                //if (isAddTrackExist)
+                //{
+                //    var AddTrack = await _unitOfWork.StockAdds.GetQueryable()
+                //        .Where(x => x.SubItemRefID == issue.SubItemRefID && x.ScreenCode == issue.ScreenCode).ToListAsync();
+
+                //    foreach (var track in AddTrack)
+                //    {
+                //        await _unitOfWork.StockAdds.DeleteAsync(track);
+                //        await _unitOfWork.SaveAsync();
+                //    }
+                //}
 
                 var tracks = await _unitOfWork.StockIssueTracks.GetQueryable()
                     .Where(t => t.IssueId == issueId)
@@ -300,6 +312,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.InventoryService
                     }
 
                     await _unitOfWork.StockIssueTracks.DeleteAsync(track);
+
                 }
 
                 await _unitOfWork.StockIssues.DeleteAsync(issue);

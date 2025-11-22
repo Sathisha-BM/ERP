@@ -6721,6 +6721,9 @@ namespace IQSMART.Shared.Migrations
                     b.Property<DateTime>("CreatedDate")
                         .HasColumnType("datetime2");
 
+                    b.Property<bool>("IsNoInspection")
+                        .HasColumnType("bit");
+
                     b.Property<string>("MainRemark")
                         .HasMaxLength(250)
                         .HasColumnType("nvarchar(250)");
@@ -6961,10 +6964,6 @@ namespace IQSMART.Shared.Migrations
 
                     b.Property<string>("NCRNo")
                         .HasColumnType("nvarchar(max)");
-
-                    b.Property<decimal>("QtyRec")
-                        .HasPrecision(18, 3)
-                        .HasColumnType("decimal(18,3)");
 
                     b.Property<int?>("RefReturnSubId")
                         .HasColumnType("int");

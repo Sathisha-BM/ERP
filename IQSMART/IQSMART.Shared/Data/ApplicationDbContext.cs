@@ -210,6 +210,9 @@ namespace IQSMART.Shared.Data
                 .HasForeignKey(t => t.AddId)
                 .OnDelete(DeleteBehavior.Restrict);
 
+
+
+
             //-Delete Behaviour for CompMaster
             builder.Entity<CompMaster>()
                 .HasOne(cm => cm.ComponentItem)

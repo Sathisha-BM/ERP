@@ -630,6 +630,7 @@ else
 
     #endregion
 
+
     #region === Deletion Flow ===
 
     private async Task HandleDelete(int jobOrderId)
@@ -643,6 +644,25 @@ else
             {
                 bomItems = await jobOrderService.GetBOMSubAssyByAssyIdAsync(jobOrder.AssyId.GetValueOrDefault());
                 var itemIds = bomItems.Select(b => b.ItemID).Distinct().ToList();
+
+                var filteredItemIds = await jobOrderService.GetBomItemIdsWithCategory7Async(itemIds);
+
+                foreach (var itemId in filteredItemIds)
+                {
+                    var JobId = await jobOrderService.GetJobIdByMfgPoAndItemIdAsync(jobOrder.RefPoId.Value ,jobOrder.RefPoSubId.Value, itemId);
+
+                    if (!JobId.HasValue)
+                    {
+                        continue;
+                    }
+
+                    bool hasProductionIssueExists = await jobOrderService.HasProductionIssueForJobAsync(itemId, JobId.Value);
+                    if (hasProductionIssueExists)
+                    {
+                        await _JS.ToastrWarning("You cannot delete this Assembly Item. \n Some of the Sub-Assembly Job Orders have already been issued to Production.");
+                        return;
+                    }
+                }
 
                 ModalTitle = "Are you sure you want to delete this Assembly Job Order?\nDeleting it will also remove all related or generated Job Orders linked to this assembly.";
                 btnColor = "btn-danger";
@@ -704,17 +724,63 @@ else
         try
         {
             if (!isConfirmed) return;
-            bool deleted = await jobOrderService.DeleteJobOrderByJobIdAsync(DeleteJobId);
 
-            if (deleted)
+            var parentJob = await jobOrderService.GetJobOrderByJobIdAsync(DeleteJobId);
+
+            var isPoExists = await jobOrderService.IsPoExists(parentJob.RefPoId.GetValueOrDefault(), parentJob.AssyId);
+
+            if (isPoExists)
             {
-                await _JS.ToastrSuccess("Job Order deleted successfully.");
+                var bomItems = await jobOrderService.GetBOMSubAssyByAssyIdAsync(parentJob.AssyId.Value);
+                var itemIds = bomItems.Select(b => b.ItemID).Distinct().ToList();
+
+                var filteredItemIds = await jobOrderService.GetBomItemIdsWithCategory7Async(itemIds);
+
+                List<int> jobIdsToDelete = new() { parentJob.JobId };
+
+                foreach (var itemId in filteredItemIds)
+                {
+                    var childJobId = await jobOrderService.GetJobIdByMfgPoAndItemIdAsync(parentJob.RefPoId.Value,parentJob.RefPoSubId.Value,itemId);
+
+                    if (!childJobId.HasValue)
+                    {
+                        continue;
+                    }
+
+                    if (childJobId.HasValue)
+                        jobIdsToDelete.Add(childJobId.Value);
+
+                    bool hasIssue = await jobOrderService.HasProductionIssueForJobAsync(itemId, childJobId ?? 0);
+
+                    if (hasIssue)
+                    {
+                        await _JS.ToastrWarning("You cannot delete this Assembly Item.\n Some of the Sub-Assembly Job Orders have already been issued to Production.");
+                        return;
+                    }
+                }
+
+                bool deleted = await jobOrderService.DeleteJobOrdersRecursiveAsync(jobIdsToDelete);
+
+                if (deleted)
+                {
+                    await jobOrderService.UpdatePOWOBalQtyAsync(parentJob.RefPoId, parentJob.RefPoSubId, parentJob.AssyId, parentJob.JobOrderQty);
+                    await _JS.ToastrSuccess("Assembly & Sub-Assembly Job Orders deleted successfully.");
+                }
+                else
+                    await _JS.ToastrError("Failed to delete Assembly Job Orders.");
+
                 await LoadAllJobOrders();
+                return;
             }
+
+            bool singleDeleted = await jobOrderService.DeleteJobOrderByJobIdAsync(DeleteJobId);
+
+            if (singleDeleted)
+                await _JS.ToastrSuccess("Job Order deleted successfully.");
             else
-            {
-                await _JS.ToastrWarning("Job Order could not be deleted. It may not exist or has dependencies.");
-            }
+                await _JS.ToastrWarning("Job Order could not be deleted.");
+
+            await LoadAllJobOrders();
         }
         catch (Exception ex)
         {
@@ -726,6 +792,7 @@ else
             DeleteJobId = 0;
         }
     }
+
 
     #endregion
 

@@ -175,8 +175,7 @@ else
 
                                         <div class="col-sm-9">
                                             <select @bind="@TCRVMs.StoreId"
-                                                    class="form-select form-select-sm rounded-3"
-                                                    disabled="@(TCRVMs.TCReturnId > 0)">
+                                                    class="form-select form-select-sm rounded-3">
                                                 <option value="0">-- Select Store --</option>
 
                                                 @foreach (var store in stores)

@@ -14,11 +14,13 @@ using IQSMART.Shared.Data.Master.Inventory;
 using IQSMART.Shared.Data.Master.MasterScreeenManagement_Module;
 using IQSMART.Shared.Data.Planning.AssyJobOrder;
 using IQSMART.Shared.Data.Production.ProductionReturnGrnAssy;
+using IQSMART.Shared.Data.Production.ProductionSCNAssembly;
 using IQSMART.Shared.Data.SalesAndLabour_Module.SalesQuotation;
 using IQSMART.Shared.Repository.IRepository;
 using IQSMART.Shared.Services;
 using IQSMART.Shared.ViewModels;
 using IQSMART.Shared.ViewModels.MfgAndlabourViewModel.QuotationVM;
+using IQSMART.Shared.ViewModels.ProductionViewModel.ProductionIssueWOAssyVM;
 using IQSMART.Shared.ViewModels.ProductionViewModel.ProductionReturnAssyViewModel;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.JSInterop.Implementation;
@@ -38,6 +40,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
         private readonly ICommonService _commonService;
         private readonly CurrentUserService _currentUserService;
         private readonly IStockManagerService _stockManagerService;
+        private readonly IProductionSCNAssyservice _productionSCNAssyService;
         private readonly ILoggingService _logs;
         private readonly IMapper _mapper;
 
@@ -45,6 +48,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
             IUnitOfWork unitOfWork,
             ICommonService commonService,
             IStockManagerService stockManagerService,
+            IProductionSCNAssyservice productionSCNAssyService,
             CurrentUserService userService,
             ILoggingService logs,
             IMapper mapper)
@@ -52,6 +56,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
             _unitOfWork = unitOfWork;
             _commonService = commonService;
             _currentUserService = userService;
+            _productionSCNAssyService = productionSCNAssyService;
             _stockManagerService = stockManagerService;
             _logs = logs;
             _mapper = mapper;
@@ -249,41 +254,71 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
         {
             try
             {
-                var result = await _unitOfWork.JobOrders.GetQueryable()
-                    .Where(j => !j.Cancel &&
-                        j.JobBalQty > 0
-                    )
-                    .Select(j => new
-                    {
-                        j.JobId,
-                        j.JobNo,
-                        j.Suffix,
-                        j.JobDate,
-                        j.AssyId,
-                        j.AssyItem.ItemCode,
-                        j.AssyItem.ItemName,
-                        j.AssyItem.MeasureUnit,
-                        j.JobBalQty
+                var jobs = await _unitOfWork.JobOrders.GetQueryable()
+                    .Include(j => j.AssyItem)
+                    .Where(j => !j.Cancel && j.JobBalQty > 0)
+                    .ToListAsync();
+
+                var jobIds = jobs.Select(j => j.JobId).ToList();
+
+                // Load JobSubs
+                var jobSubs = await _unitOfWork.JobOrderSubs.GetQueryable()
+                    .Where(s => jobIds.Contains(s.JobId) && !s.ItemCancel)
+                    .ToListAsync();
+
+                // Load issued data once
+                var issuedData = await _unitOfWork.ProductionIssueAssySubs.GetQueryable()
+                    .Where(t => jobIds.Contains(t.RefJobId))
+                    .GroupBy(t => new { t.RefJobId, t.ItemId })
+                    .Select(g => new {
+                        JobId = g.Key.RefJobId,
+                        ItemId = g.Key.ItemId,
+                        TotalIssuedQty = g.Sum(x => x.BalQty)
                     })
                     .ToListAsync();
 
-                return result.Select(r => new Dictionary<string, object>
+                var result = new List<Dictionary<string, object>>();
+
+                foreach (var job in jobs)
                 {
-                    ["Selected"] = false,
-                    ["RefJobId"] = r.JobId,
-                    ["RefJobNo"] = $"{r.JobNo}{r.Suffix}",
-                    ["RefJobDate"] = r.JobDate,
-                    ["Assy/SubAssyId"] = r.AssyId,
-                    ["Assy/SubAssyCode"] = r.ItemCode ?? string.Empty,
-                    ["ItemName"] = r.ItemName ?? string.Empty,
-                    ["MeasureUnit"] = r.MeasureUnit ?? string.Empty,
-                    ["JobOrderQty"] = r.JobBalQty
-                }).ToList();
+                    var subs = jobSubs.Where(s => s.JobId == job.JobId).ToList();
+                    decimal? minPossible = null;
+
+                    foreach (var sub in subs)
+                    {
+                        var issued = issuedData.FirstOrDefault(i => i.JobId == job.JobId && i.ItemId == sub.ItemId);
+                        decimal totalIssued = issued?.TotalIssuedQty ?? 0;
+
+                        if (sub.UtilQty > 0)
+                        {
+                            var possible = totalIssued / sub.UtilQty;
+
+                            if (minPossible == null || possible < minPossible)
+                                minPossible = possible;
+                        }
+                    }
+
+                    result.Add(new Dictionary<string, object>
+                    {
+                        ["Selected"] = false,
+                        ["RefJobId"] = job.JobId,
+                        ["RefJobNo"] = $"{job.JobNo}{job.Suffix}",
+                        ["RefJobDate"] = job.JobDate,
+                        ["Assy/SubAssyId"] = job.AssyId,
+                        ["Assy/SubAssyCode"] = job.AssyItem?.ItemCode,
+                        ["ItemName"] = job.AssyItem?.ItemName,
+                        ["MeasureUnit"] = job.AssyItem?.MeasureUnit,
+                        ["JobOrderQty"] = job.JobBalQty,
+                        ["PossibleQty"] = Math.Round(minPossible ?? 0m, 3)
+                    });
+                }
+
+                return result;
             }
             catch (Exception ex)
             {
                 await _logs.LogDeveloperError(ex, "Error fetching open JobOrder");
-                throw new InvalidOperationException("Failed to retrieve open Job Orders. Please try again.");
+                throw new InvalidOperationException("Failed to retrieve open Job Orders.");
             }
         }
 
@@ -291,9 +326,9 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
         {
             try
             {
-                var result = await _unitOfWork.ProductionIssueAssySubs.GetQueryable()
-                    .Where(i => i.BalQty > 0
-                    )
+                var result = await _unitOfWork.ProductionIssueAssySubs
+                    .GetQueryable()
+                    .Where(i => i.BalQty > 0)
                     .Select(j => new
                     {
                         j.RefJobId,
@@ -323,7 +358,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
                     ["ItemName"] = r.ItemName ?? string.Empty,
                     ["MeasureUnit"] = r.MeasureUnit ?? string.Empty,
                     ["IssueBalQty"] = r.BalQty,
-                    ["CostCenterId"] = r.CostId ?? null,
+                    ["CostCenterId"] = r.CostId,
                     ["ProjectNo"] = r.ProjectNo ?? string.Empty
                 }).ToList();
             }
@@ -333,6 +368,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
                 throw new InvalidOperationException("Failed to retrieve open Production issue Items. Please try again.");
             }
         }
+
 
         public async Task<bool> DeleteProdAssyReturnByReturnIdAsync(int returnId, int screenCode)
         {
@@ -627,6 +663,11 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
                         await _stockManagerService.AddOrUpdateStockAsync(sub.ItemId.Value, entity.AddStoreId.Value, sub.QtyReturned.GetValueOrDefault(),
                                 1, null, screenCode, sub.ReturnSubId, entity.ReturnNo, entity.ReturnDate, null);
                     }
+
+                    if(entity.IsNoInspection)
+                    {
+                        await CreateProuctionSCNFromProductionGRNAssyAsync(entity, screenCode);
+                    }
                     changes.AppendLine("Production Return Assembly Created Successfully.");
                 }
                 else
@@ -675,6 +716,8 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
                 throw new InvalidOperationException("Failed to save Production Return Assembly. Please try again.");
             }
         }
+
+
 
         // -------------------------------------------------------------------
         // Child update: NO delete of existing child rows. Add new or update existing.
@@ -1035,6 +1078,96 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
             {
                 await _logs.LogDeveloperError(ex, $"[AdjustJobOrderBalanceAsync] Unexpected error in {context}");
                 throw new InvalidOperationException("Failed to Adjust JobOrder Balance. Please contact support.");
+            }
+        }
+
+
+        private async Task CreateProuctionSCNFromProductionGRNAssyAsync(ProductionReturnAssy grn, int screenCode)
+        {
+            var changes = new StringBuilder();
+
+            try
+            {
+                var suffix = FinancialYearHelper.GetFinancialYearSuffix(DateTime.Now);
+
+
+                var MapStoreForProdSCN = await GetMappedStoreForFormAsync("SCNProductionAssyForm");
+                var addStore = 1;
+
+                if (MapStoreForProdSCN.StoreId > 0)
+                {
+                    addStore = MapStoreForProdSCN.StoreId;
+                }
+                
+
+                var scn = new ProductionSCNAssy
+                {
+                    Suffix = suffix,
+                    SCNNo = await _productionSCNAssyService.GetSCNNumberAsync(suffix),
+                    SCNDate = DateTime.Now,
+                    IssueStoreId = grn.AddStoreId,
+                    AddStoreId = addStore,
+                    CreatedBy = grn.CreatedBy,
+                    CreatedDate = DateTime.Now,
+                    MainRemark = "Auto-generated due to No Inspection",
+                };
+
+                scn.ProductionSCNAssySubs = grn.ProductionReturnAssySubs.Select(s => new ProductionSCNAssySub
+                {
+                    SlNo = s.SlNo,
+                    SCNId = scn.SCNId,
+                    ItemId = s.ItemId.Value,
+                    RefReturnSubId = s.ReturnSubId,
+                    BalQty = s.QtyReturned.GetValueOrDefault(),
+                    AccQty = s.QtyReturned.GetValueOrDefault(),
+                    //UnitPrice = s.UnitPrice,
+                    CostId = s.CostId,
+                }).ToList();
+
+
+                // Save SCN
+                await _unitOfWork.ProductionSCNAssys.CreateAsync(scn);
+                await _unitOfWork.SaveAsync();
+
+                foreach (var sub in scn.ProductionSCNAssySubs)
+                {
+                    if (sub.RefReturnSubId > 0)
+                    {
+                        var ReturnAssySub = await _unitOfWork.ProductionReturnAssySubs.GetAsync(sub.RefReturnSubId.Value);
+
+                        if (ReturnAssySub == null)
+                            throw new InvalidOperationException("Invalid GRN Sub reference.");
+
+                        ReturnAssySub.BalQty -= sub.AccQty;
+
+                        await _unitOfWork.ProductionReturnAssySubs.UpdateAsync(ReturnAssySub);
+                        await _unitOfWork.SaveAsync();
+
+                        var totalBalQty = await _unitOfWork.ProductionReturnAssySubs
+                            .GetQueryable()
+                            .Where(x => x.ReturnId == ReturnAssySub.ReturnId)
+                            .SumAsync(x => x.BalQty);
+
+                        grn.ReturnTally = (totalBalQty == 0);
+                        await _unitOfWork.ProductionReturnAssys.UpdateAsync(grn);
+                        await _unitOfWork.SaveAsync();
+                    }
+
+                    var ScnScreenCode = await GetScreenCodeByScreenNameAsync("ProductionSCNAssy");
+
+                    await _stockManagerService.IssueStockAsync(sub.ItemId, grn.AddStoreId.Value, sub.AccQty,
+                        0, null, ScnScreenCode, sub.SCNSubId, scn.SCNNo, scn.SCNDate, allowMultipleIssue: true);
+
+                    await _stockManagerService.AddOrUpdateStockAsync(sub.ItemId, addStore, sub.AccQty,
+                        0, null, ScnScreenCode, sub.SCNSubId, scn.SCNNo, scn.SCNDate, sub.Remark, allowMultipleAdd: true);
+
+                }
+
+                await LogChangesAsync(changes, "Purchase SCN Created");
+            }
+            catch (Exception)
+            {
+                throw;
             }
         }
 

@@ -540,7 +540,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.PlanningService
                     foreach (var child in children)
                     {
                         result.Add(child);
-                        await AddChildrenAsync(child.ItemID, child.ReqQty, refPoSubId, refPoNo, poQty, CostId, ProjectNo);
+                        await AddChildrenAsync(child.ItemID, reqParentQty, refPoSubId, refPoNo, poQty, CostId, ProjectNo);
                     }
                 }
 
@@ -639,6 +639,74 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.PlanningService
                 return new List<BOMItem>();
             }
         }
+
+        public async Task<List<int>> GetBomItemIdsWithCategory7Async(List<int> itemIds)
+        {
+            try
+            {
+                if (itemIds == null || !itemIds.Any())
+                    return new List<int>();
+
+                var result = await _unitOfWork.ItemRepositories.GetQueryable()
+                    .Where(i => itemIds.Contains(i.ItemId) &&
+                                i.CategoryCode == 7)
+                    .Select(i => i.ItemId)
+                    .ToListAsync();
+
+                return result;
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, "Error while filtering BOM ItemIds with CategoryCode = 7");
+                return new List<int>();
+            }
+        }
+
+
+        public async Task<int?> GetJobIdByMfgPoAndItemIdAsync(int poId, int poSubId, int itemId)
+        {
+            try
+            {
+                var jobOrder = await _unitOfWork.JobOrders
+                    .GetQueryable()
+                    .Where(j =>
+                        j.RefPoId == poId &&
+                        j.RefPoSubId == poSubId &&
+                        j.AssyId == itemId)
+                    .Select(j => new { j.JobId })
+                    .FirstOrDefaultAsync();
+
+                return jobOrder?.JobId;
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(
+                    ex,
+                    $"Error in GetJobIdByMfgPoAndItemIdAsync(poId: {poId}, poSubId: {poSubId}, itemId: {itemId})"
+                );
+
+                return null; // safe fallback
+            }
+        }
+
+
+        public async Task<bool> HasProductionIssueForJobAsync(int itemId, int jobId)
+        {
+            try
+            {
+                return await _unitOfWork.ProductionIssueAssySubs
+                    .GetQueryable()
+                    .AnyAsync(s => s.AssyId == itemId &&
+                                   s.RefJobId == jobId);
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex,$"Error in HasProductionIssueForJobAsync (itemId: {itemId}, jobId: {jobId})");
+                return false;
+            }
+        }
+
+
 
         public async Task<bool> IsItemAndRefPoExistsAsync(int assyItemId, int refPoId)
         {
@@ -766,6 +834,41 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.PlanningService
             }
         }
 
+        public async Task<bool> DeleteJobOrdersRecursiveAsync(List<int> jobIds)
+        {
+            using var transaction = await _unitOfWork.BeginTransactionAsync();
+
+            try
+            {
+                foreach (var jobId in jobIds)
+                {
+                    var jobOrder = await _unitOfWork.JobOrders
+                        .GetQueryable()
+                        .Include(e => e.JobOrderSubs)
+                        .FirstOrDefaultAsync(e => e.JobId == jobId);
+
+                    if (jobOrder == null)
+                        continue;
+
+                    await _unitOfWork.JobOrders.DeleteAsync(jobOrder);
+                }
+
+                
+
+                await _unitOfWork.SaveAsync();
+                await transaction.CommitAsync();
+
+                return true;
+            }
+            catch (Exception ex)
+            {
+                await transaction.RollbackAsync();
+                await _logs.LogDeveloperError(ex, "Failed recursive job order delete");
+                return false;
+            }
+        }
+
+
         public async Task<bool> DeleteJobOrderByJobIdAsync(int jobId)
         {
             using var transaction = await _unitOfWork.BeginTransactionAsync();
@@ -812,6 +915,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.PlanningService
                 throw;
             }
         }
+
         public async Task UpdatePOWOBalQtyAsync(int? refPoId, int? refPoSubId, int? assyId, decimal jobQty)
         {
             if (!refPoId.HasValue || !assyId.HasValue)
@@ -843,6 +947,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.PlanningService
             catch (Exception ex)
             {
                 await _logs.LogDeveloperError(ex, $"Error updating WO Balance Qty for PoId={refPoId}, RefPoSubId={refPoSubId}, AssyId={assyId}");
+                throw;
             }
         }
 
@@ -920,20 +1025,17 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.PlanningService
         {
             try
             {
-                var jobOrderSubIds = await _unitOfWork.JobOrderSubs
-                    .GetQueryable()
-                    .Where(s => s.JobId == jobId)
-                    .Select(s => s.JobSubId)
-                    .ToListAsync();
+                var jobOrder = await _unitOfWork.JobOrders.GetQueryable().Where(j => j.JobId == jobId).FirstOrDefaultAsync();
 
-                if (!jobOrderSubIds.Any())
+                if (jobOrder == null)
                     return (true, "Job Order can be safely deleted.");
 
-                //bool hasPerformaInv = await _unitOfWork.PerformaInvSubs
-                //    .GetQueryable()
-                //    .AnyAsync(qs => qs.RefPoSubId.HasValue && poSubIds.Contains(qs.RefPoSubId.Value));
-                //if (hasPerformaInv)
-                //    return (false, "Cannot delete this Purchase Order as a Performa Invoice transaction exists.");
+                bool hapProductionIssueAssyExists = await _unitOfWork.ProductionIssueAssySubs
+                    .GetQueryable()
+                    .AnyAsync(qs => qs.RefJobId==jobOrder.JobId && qs.AssyId == jobOrder.AssyId);
+
+                if (hapProductionIssueAssyExists)
+                    return (false, "Cannot delete this Job Order as a Production Assembly Issue transaction exists.");
 
                 return (true, "Job Order can be safely deleted.");
             }

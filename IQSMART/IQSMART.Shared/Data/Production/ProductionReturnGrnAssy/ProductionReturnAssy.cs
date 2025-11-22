@@ -14,6 +14,7 @@ namespace IQSMART.Shared.Data.Production.ProductionReturnGrnAssy
         [Key]
         public int ReturnId { get; set; }
 
+        public bool IsNoInspection {get; set; } = false;    
         public bool Rejection { get; set; } = false;
         public bool Return { get; set; } = false;
 

@@ -39,7 +39,6 @@ namespace IQSMART.Shared.Data.Production.ProductionSCNAssembly
         public virtual Store? IssueStore { get; set; }
 
 
-
         [MaxLength(50)]
         public string? CreatedBy { get; set; }
         public DateTime CreatedDate { get; set; }

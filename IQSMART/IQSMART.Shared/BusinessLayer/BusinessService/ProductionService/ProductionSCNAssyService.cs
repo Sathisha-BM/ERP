@@ -1,5 +1,8 @@
 ﻿using AutoMapper;
+using AutoMapper.QueryableExtensions;
+using DocumentFormat.OpenXml.Vml.Office;
 using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService;
+using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IInventoryService;
 using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IProductionService;
 using IQSMART.Shared.Data.Master.Accounts;
 using IQSMART.Shared.Data.Master.Company_Module;
@@ -11,7 +14,9 @@ using IQSMART.Shared.Data.SalesAndLabour_Module.SalesQuotation;
 using IQSMART.Shared.Repository.IRepository;
 using IQSMART.Shared.Services;
 using IQSMART.Shared.ViewModels;
+using IQSMART.Shared.ViewModels.InventoryViewModel.ToolCribViewModels;
 using IQSMART.Shared.ViewModels.MfgAndlabourViewModel.QuotationVM;
+using IQSMART.Shared.ViewModels.ProductionViewModel.ProductionReturnAssyViewModel;
 using IQSMART.Shared.ViewModels.ProductionViewModel.ProductionSCNAssyViewModel;
 using Microsoft.EntityFrameworkCore;
 using System;
@@ -27,6 +32,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
         private readonly IUnitOfWork _unitOfWork;
         private readonly ICommonService _commonService;
         private readonly CurrentUserService _currentUserService;
+        private readonly IStockManagerService _stockManagerService;
         private readonly ILoggingService _logs;
         private readonly IMapper _mapper;
 
@@ -34,12 +40,14 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
             IUnitOfWork unitOfWork,
             ICommonService commonService,
             CurrentUserService userService,
+            IStockManagerService stockManagerService,
             ILoggingService logs,
             IMapper mapper)
         {
             _unitOfWork = unitOfWork;
             _commonService = commonService;
             _currentUserService = userService;
+            _stockManagerService = stockManagerService;
             _logs = logs;
             _mapper = mapper;
         }
@@ -109,6 +117,13 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
 
         public async Task<Companydetails?> GetCompanyDetailsAsync()
             => await _commonService.GetCompanyDetailsAsync();
+
+        //Stock
+        public async Task<Dictionary<int, decimal>> GetStockForItemsAsync(IEnumerable<int> itemIds, int storeId)
+        {
+            return await _stockManagerService.GetStockForItemsAsync(itemIds, storeId);
+        }
+
         //Stores
         public async Task<List<Store>> GetAllIssueStoresAsync()
         {
@@ -125,9 +140,146 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
         public async Task<(int StoreId, string StoreName)> GetMappedStoreForFormAsync(string formName)
             => await _commonService.GetMappedStoreForFormAsync(formName);
 
+        //Screen
+        public async Task<int> GetScreenCodeByScreenNameAsync(string screenName)
+            => await _commonService.GetScreenCodeByScreenNameAsync(screenName);
+
+
 
         // 🔹 Production Assembly SCN operations
 
+
+        public async Task<(List<ProductionSCNAssyVM> productionSCNAssyVMs, int TotalCount)> GetPagedItemsAsync(int pageNumber, int pageSize)
+        {
+            var query = _unitOfWork.ProductionSCNAssys.GetQueryable()
+                .Include(x => x.AddStore)
+                .Include(x => x.IssueStore)
+                .AsNoTracking();
+
+            int TotalCount = await query.CountAsync();
+
+            var productionSCNAssyVMs = await query
+                .OrderByDescending(x => x.SCNId)
+                .Skip((pageNumber - 1) * pageSize)
+                .Take(pageSize)
+                .ProjectTo<ProductionSCNAssyVM>(_mapper.ConfigurationProvider)
+                .ToListAsync();
+
+            return (productionSCNAssyVMs, TotalCount);
+        }
+
+
+
+        public async Task<(bool CanDelete, string Message)> CanDeleteProductionSCNAssyAsync(int scnId, int screenCode)
+        {
+            try
+            {
+                var scnSubIds = await _unitOfWork.ProductionSCNAssySubs
+                                   .GetQueryable()
+                                   .Where(s => s.SCNId == scnId)
+                                   .Select(s => s.SCNSubId)
+                                   .ToListAsync();
+
+                if (!scnSubIds.Any())
+                    return (true, "Production SCN can be safely deleted (no sub-items found).");
+
+                var usedStock = await _unitOfWork.StockAdds.GetQueryable()
+                    .Where(sa =>
+                        scnSubIds.Contains(sa.SubItemRefID) &&
+                        sa.ScreenCode == screenCode &&
+                        sa.BalQty < sa.AddQty)
+                    .AnyAsync();
+
+                if (usedStock)
+                    return (false, "Cannot delete Prouction SCN Assembly. Some sub-items have already been transacted/issued.");
+
+                return (true, "Production SCN Assembly can be safely deleted.");
+
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, $"Error in CanDeleteProductionSCNAssyAsync for SCNId: {scnId}");
+                throw new Exception("Error checking Production SCN Assy delete eligibility", ex);
+            }
+        }
+
+
+        public async Task<bool> DeleteProdAssySCNBySCNIdAsync(int scnId, int screenCode)
+        {
+            using var transaction = await _unitOfWork.BeginTransactionAsync();
+            try
+            {
+                var productionSCNAssy = await _unitOfWork.ProductionSCNAssys
+                    .GetQueryable()
+                    .Include(e => e.ProductionSCNAssySubs)
+                    .FirstOrDefaultAsync(e => e.SCNId == scnId);
+
+                if (productionSCNAssy == null)
+                    return false;
+
+                var changes = new StringBuilder();
+
+                foreach (var sub in productionSCNAssy.ProductionSCNAssySubs)
+                {
+
+                    await DeleteStockIssueAndTrackAsync(sub.SCNSubId, sub.ItemId, screenCode);
+                    await DeleteStockAddAsync(sub.SCNSubId, sub.ItemId, screenCode);
+
+                    if (sub.RefReturnSubId > 0)
+                    {
+                        var totQty = sub.AccQty + sub.RejQty + sub.RewQty;
+                        await AdjustReturnAssyBalanceAsync(sub.RefReturnSubId, totQty,0, "Production SCN Assembly delete");
+                    }
+                }
+
+
+                var ProductionScnAssy = await _unitOfWork.ProductionSCNAssys.GetAsync(scnId);
+                await _unitOfWork.ProductionSCNAssys.DeleteAsync(ProductionScnAssy);
+
+                await _unitOfWork.SaveAsync();
+                await transaction.CommitAsync();
+
+                await _logs.LogUserAction(
+                    UserName: await _currentUserService.GetUsernameAsync(),
+                    Machine: _currentUserService.MachineName,
+                    IP_Address: _currentUserService.IpAddress,
+                    screen: "Production SCN Assembly",
+                    action: $"Deleted SCN No: {ProductionScnAssy.SCNNo}",
+                    additionalInfo: $"SCN Id: {ProductionScnAssy.SCNId}\n{changes}"
+                );
+
+                return true;
+            }
+            catch (Exception ex)
+            {
+                await transaction.RollbackAsync();
+                await _logs.LogDeveloperError(ex, $"Failed to delete Production SCN Assy: {scnId}");
+                throw;
+            }
+        }
+
+
+        public async Task<ProductionSCNAssySubVM?> GetSCNAssyItemDetailByScnSubIdAsync(int scnSubId)
+        {
+            try
+            {
+                return await _unitOfWork.ProductionSCNAssySubs
+                    .GetQueryable()
+                    .Where(q => q.SCNSubId == scnSubId)
+                    .Select(q => new ProductionSCNAssySubVM
+                    {
+                        AccQty = q.AccQty,
+                        RejQty = q.RejQty,
+                        RewQty = q.RewQty,
+                    })
+                    .FirstOrDefaultAsync();
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, $"Error fetching Production SCN Assy sub item detail for SCNSubId: {scnSubId}");
+                throw new InvalidOperationException("Failed to retrieve Production SCN sub-item details.");
+            }
+        }
 
         public async Task<ProductionSCNAssyVM?> GetProductionSCNByScnIdAsync(int scnId)
         {
@@ -141,12 +293,78 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
                     .Include(q => q.IssueStore)
                     .FirstOrDefaultAsync(q => q.SCNId == scnId);
 
-                return _mapper.Map<ProductionSCNAssyVM?>(entity);
+                if (entity == null)
+                    return null;
+
+                var scnVM = _mapper.Map<ProductionSCNAssyVM>(entity);
+
+                int? storeId = scnVM.IssueStoreId;
+
+                var itemIds = scnVM.ProductionSCNAssySubVMs
+                    .Where(s => s.ItemId.HasValue)
+                    .Select(s => s.ItemId!.Value)
+                    .Distinct()
+                    .ToList();
+
+                if (storeId.HasValue && itemIds.Count > 0)
+                {
+                    var stockDict = await _stockManagerService
+                        .GetStockForItemsAsync(itemIds, storeId.Value);
+
+                    foreach (var sub in scnVM.ProductionSCNAssySubVMs)
+                    {
+                        if (sub.ItemId.HasValue &&
+                            stockDict.TryGetValue(sub.ItemId.Value, out var qty))
+                        {
+                            sub.StockQty = qty;
+                        }
+                        else
+                        {
+                            sub.StockQty = 0m;
+                        }
+                    }
+                }
+
+                return scnVM;
             }
             catch (Exception ex)
             {
                 await _logs.LogDeveloperError(ex, $"GetProductionSCNByScnIdAsync({scnId})");
                 return null;
+            }
+        }
+
+
+        public async Task<bool> CheckIfTransactionsMadeAsync(
+                List<int> itemIds,
+                int storeId,
+                int screenCode,
+                List<int> refSubItemIds)
+        {
+            if (itemIds == null || !itemIds.Any() ||
+                storeId <= 0 || screenCode <= 0 ||
+                refSubItemIds == null || !refSubItemIds.Any())
+                return false;
+
+            try
+            {
+                // 🔹 Single query to check if any stock AddQty != BalQty
+                var anyTransaction = await _unitOfWork.StockAdds.GetQueryable()
+                    .Where(s =>
+                        itemIds.Contains(s.ItemId) &&
+                        s.StoreId == storeId &&
+                        s.ScreenCode == screenCode &&
+                        refSubItemIds.Contains(s.SubItemRefID) &&
+                        s.AddQty != s.BalQty)
+                    .AnyAsync();
+
+                return anyTransaction;
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex,
+                    $"Error checking transactions for StoreId: {storeId}, ScreenCode: {screenCode}");
+                throw new InvalidOperationException("Failed to verify transaction status. Please try again.");
             }
         }
 
@@ -170,7 +388,6 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
             }
         }
 
-
         public async Task<int> GetPendingEnquiryCountAsync(int custId)
         {
             return await _unitOfWork.EnquirySaless
@@ -178,8 +395,6 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
                 .Where(e => e.CustId == custId && e.EnquiryTally == false)
                 .CountAsync();
         }
-
-        
 
         public async Task<IEnumerable<MfgQuoteVM>> GetAllQuoteAsync()
         {
@@ -215,7 +430,6 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
                 return Enumerable.Empty<MfgQuoteVM>();
             }
         }
-
 
         public async Task<MfgQuote?> GetLastQuoteAsync(int custId)
         {
@@ -260,8 +474,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
         }
 
 
-
-        public async Task<ProductionSCNAssyVM> UpsertproductionSCNAsync(ProductionSCNAssyVM prodAssyVM)
+        public async Task<ProductionSCNAssyVM> UpsertproductionSCNAsync(ProductionSCNAssyVM prodAssyVM, int screenCode)
         {
             if (prodAssyVM == null)
                 throw new ArgumentNullException(nameof(prodAssyVM));
@@ -280,11 +493,9 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
                 {
                     entity = _mapper.Map<ProductionSCNAssy>(prodAssyVM);
 
-
                     // 🔹 Get last number with locking from repository
                     var NextNumber = await _unitOfWork.ProductionSCNAssys.GetLastSCNNoAsync(entity.Suffix);
                     entity.SCNNo = NextNumber;
-
 
                     entity.CreatedBy = currentUser;
                     entity.CreatedDate = now;
@@ -293,10 +504,36 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
                     await _unitOfWork.ProductionSCNAssys.CreateAsync(entity);
                     await _unitOfWork.SaveAsync();
 
-                    foreach (var subVM in prodAssyVM.ProductionSCNAssySubVMs)
+                    foreach (var sub in entity.ProductionSCNAssySubs)
                     {
-                        //if (subVM.RefEnqSubId > 0)
-                        //    await AdjustEnquiryBalanceAsync(subVM.RefEnqSubId, 0, subVM.Qty ?? 0, "Quote Creation");
+                        if (sub.RefReturnSubId > 0)
+                        {
+                            var totQty = sub.AccQty + sub.RejQty + sub.RewQty;
+                            await AdjustReturnAssyBalanceAsync(sub.RefReturnSubId, 0, totQty, "Production SCN Assembly Creation");
+
+                            await _stockManagerService.IssueStockAsync(sub.ItemId, entity.IssueStoreId.Value, sub.AccQty, 
+                                0, null, screenCode, sub.SCNSubId, entity.SCNNo, entity.SCNDate, allowMultipleIssue: true);
+
+                            await _stockManagerService.AddOrUpdateStockAsync(sub.ItemId, entity.AddStoreId.Value, sub.AccQty,
+                                0, null, screenCode, sub.SCNSubId, entity.SCNNo, entity.SCNDate, sub.Remark, allowMultipleAdd: true);
+
+                            if (sub.RejQty > 0)
+                            {
+                                await _stockManagerService.IssueStockAsync(sub.ItemId, entity.IssueStoreId.Value, sub.RejQty,
+                                0, null, screenCode, sub.SCNSubId, entity.SCNNo, entity.SCNDate, allowMultipleIssue: true);
+
+                                await _stockManagerService.AddOrUpdateStockAsync(sub.ItemId, 6, sub.RejQty,
+                                    0, null, screenCode, sub.SCNSubId, entity.SCNNo, entity.SCNDate, $"RejReason: {sub.RejReason}", allowMultipleAdd: true);
+                            }
+                            if (sub.RewQty > 0)
+                            {
+                                await _stockManagerService.IssueStockAsync(sub.ItemId, entity.IssueStoreId.Value, sub.RewQty,
+                                0, null, screenCode, sub.SCNSubId, entity.SCNNo, entity.SCNDate, allowMultipleIssue: true);
+
+                                await _stockManagerService.AddOrUpdateStockAsync(sub.ItemId, 7, sub.RewQty,
+                                    0, null, screenCode, sub.SCNSubId, entity.SCNNo, entity.SCNDate, $"RewReason: {sub.RewReason}", allowMultipleAdd: true);
+                            }
+                        }
                     }
 
                     changes.AppendLine("Production SCN Created.");
@@ -316,7 +553,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
                     entity.ModifiedBy = currentUser;
                     entity.ModifiedDate = now;
 
-                    await HandleChildUpdatesAsync(entity, prodAssyVM.ProductionSCNAssySubVMs, changes);
+                    await HandleChildUpdatesAsync(entity, prodAssyVM.ProductionSCNAssySubVMs,screenCode, changes);
 
                     changes.AppendLine("Quotation Updated.");
                 }
@@ -346,7 +583,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
             }
         }
 
-        private async Task HandleChildUpdatesAsync(ProductionSCNAssy existingProdScn, List<ProductionSCNAssySubVM> incomingSubVMs, StringBuilder changes)
+        private async Task HandleChildUpdatesAsync(ProductionSCNAssy existingProdScn, List<ProductionSCNAssySubVM> incomingSubVMs,int screenCode, StringBuilder changes)
         {
             var existingSubIds = existingProdScn.ProductionSCNAssySubs.Select(s => s.SCNSubId).ToHashSet();
             var incomingSubIds = incomingSubVMs.Select(s => s.SCNSubId).ToHashSet();
@@ -354,13 +591,19 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
             // DELETE removed children
             foreach (var sub in existingProdScn.ProductionSCNAssySubs.Where(s => !incomingSubIds.Contains(s.SCNSubId)).ToList())
             {
+                await DeleteStockIssueAndTrackAsync(sub.SCNSubId, sub.ItemId, screenCode);
+                await DeleteStockAddAsync(sub.SCNSubId, sub.ItemId, screenCode);
+
                 changes.AppendLine($"Child Deleted - ScnScubId: {sub.SCNSubId}, Item: {sub.Item?.ItemCode}");
                 await _unitOfWork.ProductionSCNAssySubs.DeleteAsync(sub.SCNSubId);
                 await _unitOfWork.SaveAsync();
 
-                //if (sub.RefReturnId > 0)
-                //    await AdjustEnquiryBalanceAsync(sub.RefEnqSubId, sub.Qty, 0, "Quote Deletion");
+                if (sub.RefReturnSubId > 0)
+                {
+                    var totQty = sub.AccQty + sub.RejQty + sub.RewQty;
+                    await AdjustReturnAssyBalanceAsync(sub.RefReturnSubId, totQty, 0, "Production SCN Assembly delete");
 
+                }
             }
 
             // ADD or UPDATE children
@@ -375,17 +618,76 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
 
                     changes.AppendLine($"Child Added - ItemCode: {subVM.ItemCode}, Qty: {subVM.AccQty}");
 
-                    //if (subVM.RefEnqSubId > 0)
-                    //    await AdjustEnquiryBalanceAsync(subVM.RefEnqSubId, 0, subVM.Qty ?? 0, "Quote Creation");
+                    if (newSub.RefReturnSubId > 0)
+                    {
+
+                        var totQty = newSub.AccQty + newSub.RejQty + newSub.RewQty;
+                        await AdjustReturnAssyBalanceAsync(newSub.RefReturnSubId, 0, totQty, "Production SCN Assembly Creation");
+
+                        await _stockManagerService.IssueStockAsync(newSub.ItemId, existingProdScn.IssueStoreId.Value, newSub.AccQty, 0, null, 
+                            screenCode, newSub.SCNSubId, existingProdScn.SCNNo, existingProdScn.SCNDate, allowMultipleIssue: true);
+
+                        await _stockManagerService.AddOrUpdateStockAsync(newSub.ItemId, existingProdScn.AddStoreId.Value, newSub.AccQty,
+                            0, null, screenCode, newSub.SCNSubId, existingProdScn.SCNNo, existingProdScn.SCNDate, newSub.Remark, allowMultipleAdd: true);
+
+                        if (newSub.RejQty > 0)
+                        {
+                            await _stockManagerService.IssueStockAsync(newSub.ItemId, existingProdScn.IssueStoreId.Value, newSub.RejQty, 0, null,
+                                screenCode, newSub.SCNSubId, existingProdScn.SCNNo, existingProdScn.SCNDate, allowMultipleIssue: true);
+
+                            await _stockManagerService.AddOrUpdateStockAsync(newSub.ItemId, 6, newSub.RejQty,
+                                0, null, screenCode, newSub.SCNSubId, existingProdScn.SCNNo, existingProdScn.SCNDate, $"RejReason: {newSub.RejReason}", allowMultipleAdd: true);
+                        }
+                        if (newSub.RewQty > 0)
+                        {
+                            await _stockManagerService.IssueStockAsync(newSub.ItemId, existingProdScn.IssueStoreId.Value, newSub.RewQty, 0, null,
+                                screenCode, newSub.SCNSubId, existingProdScn.SCNNo, existingProdScn.SCNDate, allowMultipleIssue: true);
+
+                            await _stockManagerService.AddOrUpdateStockAsync(newSub.ItemId, 7, newSub.RewQty,
+                                0, null, screenCode, newSub.SCNSubId, existingProdScn.SCNNo, existingProdScn.SCNDate, $"RewReason: {newSub.RewReason}", allowMultipleAdd: true);
+                        }
+                    }
                 }
                 else
                 {
                     var existingSub = existingProdScn.ProductionSCNAssySubs.FirstOrDefault(s => s.SCNSubId == subVM.SCNSubId);
                     if (existingSub != null)
                     {
-                        //if (subVM.RefEnqSubId > 0)
-                        //    await AdjustEnquiryBalanceAsync(subVM.RefEnqSubId, existingSub.Qty, subVM.Qty ?? 0, "Quote Update");
 
+                        await DeleteStockIssueAndTrackAsync(subVM.SCNSubId, subVM.ItemId.Value, screenCode);
+                        await DeleteStockAddAsync(subVM.SCNSubId, subVM.ItemId.Value, screenCode);
+
+                        if (subVM.RefReturnSubId > 0)
+                        {
+                            var existingQty = existingSub.AccQty + existingSub.RejQty + existingSub.RewQty;
+                            var newQty = (subVM.AccQty ?? 0) + (subVM.RejQty ?? 0) + (subVM.RewQty ?? 0);
+                            await AdjustReturnAssyBalanceAsync(subVM.RefReturnSubId, existingQty, newQty, "Production SCN Assembly Update");
+
+                            await _stockManagerService.IssueStockAsync(subVM.ItemId.Value , existingProdScn.IssueStoreId.Value, subVM.AccQty.GetValueOrDefault(), 0, null,
+                           screenCode, subVM.SCNSubId, existingProdScn.SCNNo, existingProdScn.SCNDate,allowMultipleIssue : true);
+
+                            await _stockManagerService.AddOrUpdateStockAsync(subVM.ItemId.Value, existingProdScn.AddStoreId.Value, subVM.AccQty.GetValueOrDefault(),
+                                0, null, screenCode, subVM.SCNSubId, existingProdScn.SCNNo, existingProdScn.SCNDate, subVM.Remark, allowMultipleAdd: true);
+
+                            if (subVM.RejQty > 0)
+                            {
+                                await _stockManagerService.IssueStockAsync(subVM.ItemId.Value, existingProdScn.IssueStoreId.Value, subVM.RejQty.GetValueOrDefault(), 0, null,
+                                    screenCode, subVM.SCNSubId, existingProdScn.SCNNo, existingProdScn.SCNDate, allowMultipleIssue: true);
+
+                                await _stockManagerService.AddOrUpdateStockAsync(subVM.ItemId.Value, 6, subVM.RejQty.GetValueOrDefault(),
+                                    0, null, screenCode, subVM.SCNSubId, existingProdScn.SCNNo, existingProdScn.SCNDate, $"RejReason: {subVM.RejReason}", allowMultipleAdd: true);
+
+                            }
+                            if (subVM.RewQty > 0)
+                            {
+                                await _stockManagerService.IssueStockAsync(subVM.ItemId.Value, existingProdScn.IssueStoreId.Value, subVM.RewQty.GetValueOrDefault(), 0, null,
+                                    screenCode, subVM.SCNSubId, existingProdScn.SCNNo, existingProdScn.SCNDate, allowMultipleIssue: true);
+
+                                await _stockManagerService.AddOrUpdateStockAsync(subVM.ItemId.Value, 7, subVM.RewQty.GetValueOrDefault(),
+                                    0, null, screenCode, subVM.SCNSubId, existingProdScn.SCNNo, existingProdScn.SCNDate, $"RewReason: {subVM.RewReason}",allowMultipleAdd: true);
+                            }
+
+                        }
                         var subChanges = GetPropertyChanges(existingSub, subVM);
                         if (!string.IsNullOrEmpty(subChanges))
                             changes.AppendLine($"Child Updated - ItemCode {subVM.ItemCode}:\n{subChanges}");
@@ -393,6 +695,36 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
                         _mapper.Map(subVM, existingSub);
                     }
                 }
+            }
+        }
+
+        private async Task DeleteStockIssueAndTrackAsync(int scnSubId, int itemId, int screenCode)
+        {
+            var issueIds = await _unitOfWork.StockIssues
+                .GetQueryable()
+                .Where(s => s.SubItemRefID == scnSubId && s.ItemId == itemId && s.ScreenCode == screenCode)
+                .Select(s => s.IssueId)
+                .ToListAsync();
+
+            foreach (var issueId in issueIds)
+            {
+                if (issueId > 0)
+                    await _stockManagerService.DeleteStockIssueAsync(issueId);
+            }
+        }
+
+        private async Task DeleteStockAddAsync(int scnSubId, int itemId, int screenCode)
+        {
+            var addIds = await _unitOfWork.StockAdds
+                .GetQueryable()
+                .Where(s => s.SubItemRefID == scnSubId && s.ItemId == itemId && s.ScreenCode == screenCode)
+                .Select(s => s.AddId)
+                .ToListAsync();
+
+            foreach (var addId in addIds)
+            {
+                if (addId > 0)
+                    await _stockManagerService.DeleteStockAddAsync(addId);
             }
         }
 
@@ -411,49 +743,49 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
             }
         }
 
-        private async Task AdjustEnquiryBalanceAsync(int? refEnqSubId, decimal oldQty, decimal newQty, string context)
+        private async Task AdjustReturnAssyBalanceAsync(int? refReturnSubId, decimal oldQty, decimal newQty, string context)
         {
             try
             {
-                if (!refEnqSubId.HasValue || refEnqSubId == 0) return;
+                if (!refReturnSubId.HasValue || refReturnSubId == 0) return;
 
-                var enqSub = await _unitOfWork.EnquirySalesSubs.GetAsync(refEnqSubId.Value);
-                if (enqSub == null) return;
+                var AssyReturnSub = await _unitOfWork.ProductionReturnAssySubs.GetAsync(refReturnSubId.Value);
+                if (AssyReturnSub == null) return;
 
                 if (oldQty > 0)
-                    enqSub.BalQty += oldQty;
+                    AssyReturnSub.BalQty += oldQty;
 
-                if (newQty > enqSub.BalQty)
-                    throw new InvalidOperationException($"{context}: Qty cannot exceed Enquiry BalQty.");
+                if (newQty > AssyReturnSub.BalQty)
+                    throw new InvalidOperationException($"{context}: Qty cannot exceed Production Return BalQty.");
 
                 if (newQty > 0)
-                    enqSub.BalQty -= newQty;
+                    AssyReturnSub.BalQty -= newQty;
 
-                await _unitOfWork.EnquirySalesSubs.UpdateAsync(enqSub);
+                await _unitOfWork.ProductionReturnAssySubs.UpdateAsync(AssyReturnSub);
                 await _unitOfWork.SaveAsync();
 
-                var totalBalQty = await _unitOfWork.EnquirySalesSubs
+                var totalBalQty = await _unitOfWork.ProductionReturnAssySubs
                     .GetQueryable()
-                    .Where(e => e.EnquiryId == enqSub.EnquiryId && enqSub.ItemCancel)
+                    .Where(e => e.ReturnId == AssyReturnSub.ReturnId)
                     .SumAsync(e => e.BalQty);
 
-                var Enquiry = await _unitOfWork.EnquirySaless.GetAsync(enqSub.EnquiryId);
-                if (Enquiry != null)
+                var productionReturnAssy = await _unitOfWork.ProductionReturnAssys.GetAsync(AssyReturnSub.ReturnId);
+                if (productionReturnAssy != null)
                 {
-                    Enquiry.EnquiryTally = (totalBalQty == 0);
-                    await _unitOfWork.EnquirySaless.UpdateAsync(Enquiry);
+                    productionReturnAssy.ReturnTally = (totalBalQty == 0);
+                    await _unitOfWork.ProductionReturnAssys.UpdateAsync(productionReturnAssy);
                     await _unitOfWork.SaveAsync();
                 }
             }
             catch (InvalidOperationException ex)
             {
-                await _logs.LogDeveloperError(ex, $"[AdjustEnquiryBalanceAsync] Validation failed in {context}");
+                await _logs.LogDeveloperError(ex, $"[AdjustReturnAssyBalanceAsync] Validation failed in {context}");
                 throw;
             }
             catch (Exception ex)
             {
-                await _logs.LogDeveloperError(ex, $"[AdjustQuoteBalance] Unexpected error in {context}");
-                throw new InvalidOperationException("Failed to Adjust Enquiry Balance. Please contact support.");
+                await _logs.LogDeveloperError(ex, $"[AdjustReturnAssyBalanceAsync] Unexpected error in {context}");
+                throw new InvalidOperationException("Failed to Adjust Return Balance. Please contact support.");
             }
         }
 
@@ -551,7 +883,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
         }
 
 
-        public async Task DeleteAndResequenceAsync(ProductionSCNAssySubVM subitem, ProductionSCNAssyVM prodScn)
+        public async Task DeleteAndResequenceAsync(ProductionSCNAssySubVM subitem, ProductionSCNAssyVM prodScn, int screenCode)
         {
             using var transaction = await _unitOfWork.BeginTransactionAsync();
             var changes = new StringBuilder();
@@ -564,11 +896,14 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
                     if (entity == null)
                         throw new InvalidOperationException("Sub item not found.");
 
-                    // Restore balance qty
-                    //if (entity.RefEnqSubId > 0)
-                    //{
-                    //    await AdjustEnquiryBalanceAsync(subitem.RefEnqSubId, entity.Qty, 0, "Quote Deletion");
-                    //}
+                    await DeleteStockIssueAndTrackAsync(subitem.SCNSubId, subitem.ItemId.Value, screenCode);
+                    await DeleteStockAddAsync(subitem.SCNSubId, subitem.ItemId.Value, screenCode);
+
+                    if (subitem.RefReturnSubId > 0)
+                    {
+                        var totQty = subitem.AccQty + subitem.RejQty + subitem.RewQty;
+                        await AdjustReturnAssyBalanceAsync(subitem.RefReturnSubId, totQty.GetValueOrDefault(), 0, "Production SCN Assembly delete");
+                    }
 
                     await _unitOfWork.ProductionSCNAssySubs.DeleteAsync(entity.SCNSubId);
                     await _unitOfWork.SaveAsync();
@@ -584,12 +919,10 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
                 }
                 else
                 {
-                    // Not yet persisted → just remove from VM
                     prodScn.ProductionSCNAssySubVMs.Remove(subitem);
                     return;
                 }
 
-                // Resequence persisted subitems
                 var remaining = await _unitOfWork.ProductionSCNAssySubs
                     .GetQueryable()
                     .Where(x => x.SCNId == prodScn.SCNId)
@@ -611,64 +944,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
                 throw;
             }
         }
-        public async Task<bool> DeleteQuotationByQuoteIdAsync(int QuoteId)
-        {
-            using var transaction = await _unitOfWork.BeginTransactionAsync();
-            try
-            {
-                // Get the quotation with its sub-items
-                var quotation = await _unitOfWork.MfgQuotes
-                    .GetQueryable()
-                    .Include(e => e.MfgQuoteSub)
-                    .FirstOrDefaultAsync(e => e.QuoteId == QuoteId);
 
-                if (quotation == null)
-                {
-                    // Quotation not found
-                    return false;
-                }
-
-                var changes = new StringBuilder();
-
-                foreach (var sub in quotation.MfgQuoteSub)
-                {
-                    if (sub.RefEnqSubId > 0)
-                    {
-                        await AdjustEnquiryBalanceAsync(sub.RefEnqSubId, sub.Qty, 0, "Quote Deletion");
-                    }
-                    else
-                    {
-                        await UpdateCostCenterAsync(sub.CostId, false, changes);
-                    }
-                }
-
-                // Delete the quotation
-                var deleted = await _unitOfWork.MfgQuotes.DeleteAsync(QuoteId);
-                if (!deleted) return false;
-
-                await _unitOfWork.SaveAsync();
-                await transaction.CommitAsync();
-
-                // Log the user action
-                await _logs.LogUserAction(
-                    UserName: await _currentUserService.GetUsernameAsync(),
-                    Machine: _currentUserService.MachineName,
-                    IP_Address: _currentUserService.IpAddress,
-                    screen: "Quotation List",
-                    action: $"Deleted Quotation: {quotation.QuoteNo}",
-                    additionalInfo: $"Quotation Id: {quotation.QuoteId}\n{changes}"
-                );
-
-                return true;
-            }
-            catch (Exception ex)
-            {
-                await transaction.RollbackAsync();
-                await _logs.LogDeveloperError(ex, $"Failed to delete Quotation: {QuoteId}");
-                throw;
-            }
-        }
-       
         public async Task<List<Dictionary<string, object>>> GetProductionAssyReturnDetails()
         {
             try
@@ -676,11 +952,12 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
                 var result = await (from e in _unitOfWork.ProductionReturnAssys.GetQueryable()
                                     join es in _unitOfWork.ProductionReturnAssySubs.GetQueryable()
                                         on e.ReturnId equals es.ReturnId
-                                    where !e.ReturnTally && es.BalQty > 0
+                                    where !e.ReturnTally && es.BalQty > 0 && !e.Rejection && !e.Return
                                     select new
                                     {
                                         es.ReturnSubId,
                                         e.ReturnNo,
+                                        e.Suffix,
                                         e.ReturnDate,
                                         es.ItemId,
                                         es.Item.ItemCode,
@@ -696,7 +973,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
                 {
                     ["Selected"] = false,
                     ["RefReturnSubId"] = r.ReturnSubId,
-                    ["ReturnNo"] = r.ReturnNo,
+                    ["ReturnNo"] = $"{r.ReturnNo}{r.Suffix}",
                     ["ReturnDate"] = r.ReturnDate,
                     ["ItemId"] = r.ItemId,
                     ["ItemCode"] = r.ItemCode ?? string.Empty,
@@ -860,21 +1137,21 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
 
                 if (subItem.ItemCancel)
                 {
-                    await AdjustEnquiryBalanceAsync(
-                        subEntity.RefEnqSubId,
-                        subEntity.Qty,
-                        0,
-                        $"Quotation Item Cancel - {subItem.ItemCode}"
-                    );
+                    //await AdjustEnquiryBalanceAsync(
+                    //    subEntity.RefEnqSubId,
+                    //    subEntity.Qty,
+                    //    0,
+                    //    $"Quotation Item Cancel - {subItem.ItemCode}"
+                    //);
                 }
                 else
                 {
-                    await AdjustEnquiryBalanceAsync(
-                        subEntity.RefEnqSubId,
-                        0,
-                        subEntity.Qty,
-                        $"Quotation Item Revert Cancel - {subItem.ItemCode}"
-                    );
+                    //await AdjustEnquiryBalanceAsync(
+                    //    subEntity.RefEnqSubId,
+                    //    0,
+                    //    subEntity.Qty,
+                    //    $"Quotation Item Revert Cancel - {subItem.ItemCode}"
+                    //);
                 }
 
                 await UpdateQuotationTallyStatusAsync(quoteId);
@@ -955,24 +1232,24 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
                     {
                         if (sub.RefEnqSubId.GetValueOrDefault() > 0)
                         {
-                            await AdjustEnquiryBalanceAsync(
-                                sub.RefEnqSubId.Value,
-                                sub.Qty,
-                                0,
-                                $"Manufacturing Quotation Cancelled - {existingQuote.QuoteNo}"
-                            );
+                            //await AdjustEnquiryBalanceAsync(
+                            //    sub.RefEnqSubId.Value,
+                            //    sub.Qty,
+                            //    0,
+                            //    $"Manufacturing Quotation Cancelled - {existingQuote.QuoteNo}"
+                            //);
                         }
                     }
                     else
                     {
                         if (sub.RefEnqSubId.GetValueOrDefault() > 0)
                         {
-                            await AdjustEnquiryBalanceAsync(
-                                sub.RefEnqSubId.Value,
-                                0,
-                                sub.Qty,
-                                $"Manufacturing Quotation Reverted - {existingQuote.QuoteNo}"
-                            );
+                            //await AdjustEnquiryBalanceAsync(
+                            //    sub.RefEnqSubId.Value,
+                            //    0,
+                            //    sub.Qty,
+                            //    $"Manufacturing Quotation Reverted - {existingQuote.QuoteNo}"
+                            //);
                         }
                     }
                 }

@@ -34,12 +34,12 @@ namespace IQSMART.Shared.Data.Production.ProductionSCNAssembly
 
 
         [Precision(18, 3)]
-        public decimal QtyRec { get; set; }
-        [Precision(18, 3)]
         public decimal AccQty { get; set; }
+
         [Precision(18, 3)]
         public decimal RejQty { get; set; }
         public string? RejReason { get; set; }
+
         [Precision(18,3)]
         public decimal RewQty { get; set; }
         public string? RewReason { get; set; }

@@ -48,7 +48,7 @@ else
 
             <PageHeader TitleText="Production Return Assembly List"
                         TitleIcon="bi bi-receipt-cutoff"
-                        Breadcrumbs="@tcIssueBreadcrumbs" />
+                        Breadcrumbs="@returnGRNBreadcrumbs" />
 
             <div class="card-body p-4">
                 <div class="row g-3 align-items-center mb-3">
@@ -323,10 +323,11 @@ else
 
     #region === Breadcrumbs & Columns ===
 
-    private List<PageHeader.BreadcrumbItem> tcIssueBreadcrumbs = new()
+    private List<PageHeader.BreadcrumbItem> returnGRNBreadcrumbs = new()
     {
         new PageHeader.BreadcrumbItem { Text = "Production" },
-        new PageHeader.BreadcrumbItem { Text = "Production Return Assembly", IsLast = true }
+        new PageHeader.BreadcrumbItem { Text = "Assembly" },
+        new PageHeader.BreadcrumbItem { Text = "Return GRN", IsLast = true }
     };
 
     public List<GridColumn> Columns { get; set; }

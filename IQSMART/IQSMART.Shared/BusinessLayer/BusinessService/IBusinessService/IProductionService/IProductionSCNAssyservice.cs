@@ -43,16 +43,29 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IProduct
         Task<List<Store>> GetAllAddStoresAsync();
         Task<(int StoreId, string StoreName)> GetMappedStoreForFormAsync(string formName);
 
+        Task<Dictionary<int, decimal>> GetStockForItemsAsync(IEnumerable<int> itemIds, int storeId);
+
+        Task<int> GetScreenCodeByScreenNameAsync(string screenName);
+
 
         // 🔹 Quotation-specific logic
 
+        Task<bool> CheckIfTransactionsMadeAsync(
+                List<int> itemIds,
+                int storeId,
+                int screenCode,
+                List<int> refSubItemIds);
+        Task<bool> DeleteProdAssySCNBySCNIdAsync(int scnId, int screenCode);
+        Task<(bool CanDelete, string Message)> CanDeleteProductionSCNAssyAsync(int scnId, int screenCode);
+        Task<(List<ProductionSCNAssyVM> productionSCNAssyVMs, int TotalCount)> GetPagedItemsAsync(int pageNumber, int pageSize);
+        Task<ProductionSCNAssySubVM?> GetSCNAssyItemDetailByScnSubIdAsync(int scnSubId);
         Task<ProductionSCNAssyVM?> GetProductionSCNByScnIdAsync(int scnId);
-        Task DeleteAndResequenceAsync(ProductionSCNAssySubVM subitem, ProductionSCNAssyVM prodScn);
+        Task DeleteAndResequenceAsync(ProductionSCNAssySubVM subitem, ProductionSCNAssyVM prodScn, int screenCode);
         Task<List<ProductionSCNAssySubVM>> GetProdSCNSubBySCNIdAsync(int scnId);
         Task<decimal> GetProdReturnItemBalQtyFromReturnSubId(int returnSubId);
         Task<ProductionSCNAssySubVM?> GetProdScnSubItemDetailByScnSubIdAsync(int scnSubId);
         Task<List<Dictionary<string, object>>> GetProductionAssyReturnDetails();
-        Task<ProductionSCNAssyVM> UpsertproductionSCNAsync(ProductionSCNAssyVM prodAssyVM);
+        Task<ProductionSCNAssyVM> UpsertproductionSCNAsync(ProductionSCNAssyVM prodAssyVM, int screenCode);
         Task<string> GetSCNNumberAsync(string suffix);
         Task<int> GetReturnPendingCountAsync();
         Task<bool> HasAnyItemOrQuoteCancelAsync(int quoteId);
@@ -63,7 +76,6 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IProduct
         Task<bool> HasAnyPOTransactionMadeAsync(int quoteId);
         Task<Dictionary<int, decimal>> GetBulkLastUnitPricesAsync(List<int> itemIds, int custId);
         Task<string> GetPrefixFromDb();
-        Task<bool> DeleteQuotationByQuoteIdAsync(int QuoteId);
         Task UpdateItemCancelAndAddorRevertAsync(MfgQuoteSubVM subItem, int quoteId);
         Task<List<MfgQuoteSubVM>> GetDistinctRefEnquiriesByQuoteIdAsync(int quoteId);
         Task UpdatedCancelStatusAndAddOrRevertQty(MfgQuoteVM quoteVM);

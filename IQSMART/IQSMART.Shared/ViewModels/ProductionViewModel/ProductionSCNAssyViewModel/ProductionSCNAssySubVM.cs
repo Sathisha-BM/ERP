@@ -12,7 +12,8 @@ namespace IQSMART.Shared.ViewModels.ProductionViewModel.ProductionSCNAssyViewMod
 
         public int SCNId { get; set; }
 
-        public int? RefReturnId { get; set; }
+        public int? RefReturnSubId { get; set; }
+
         public string? RefReturnNo { get; set; }
         public DateTime? RefReturnDate { get; set; }
         public int SlNo { get; set; }
@@ -23,15 +24,13 @@ namespace IQSMART.Shared.ViewModels.ProductionViewModel.ProductionSCNAssyViewMod
         public string? ItemName { get; set; }
         public string? MeasureUnit { get; set; }
 
-
-        public decimal? QtyRec { get; set; }
         public decimal? AccQty { get; set; }
         public decimal? RejQty { get; set; }
         public string? RejReason { get; set; }
 
         public decimal? StockQty { get; set; }
 
-        public decimal RewQty { get; set; }
+        public decimal? RewQty { get; set; }
         public string? RewReason { get; set; }
         public decimal? BalQty { get; set; }
 

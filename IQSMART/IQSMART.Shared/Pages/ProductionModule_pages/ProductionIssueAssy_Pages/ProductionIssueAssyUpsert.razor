@@ -2,9 +2,6 @@
 @page "/productionIssue/update/{IssueId:int}"
 
 
-@using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IProductionService
-@using IQSMART.Shared.ViewModels.PlanningViewModel.JobOrderViewModel
-@using IQSMART.Shared.ViewModels.ProductionViewModel.ProductionIssueWOAssyVM
 @using MudBlazor
 
 @inherits BaseUserRightsComponent
@@ -104,7 +101,7 @@ else
 
             <PageHeader TitleText="@(ProductionIssueAssyVMs.IssueId > 0 ? "Update Production Issue Assembly" : "Create Production Issue Assembly")"
                         TitleIcon="bi bi-tag"
-                        Breadcrumbs="@ProdFormBreadcrumbs" />
+                        Breadcrumbs="@materialIssueBreadcrumbs" />
 
             <div class="card-body bg-light">
                 <EditForm Model="ProductionIssueAssyVMs" OnValidSubmit="UpsertProdIssueAssy">
@@ -207,8 +204,7 @@ else
                                             <select class="form-select form-select-sm rounded-3 w-100"
                                                     id="storeId"
                                                     value="@ProductionIssueAssyVMs.StoreIssId"
-                                                    @onchange="OnStoreChanged"
-                                                    disabled="@(ProductionIssueAssyVMs.IssueId > 0)">
+                                                    @onchange="OnStoreChanged">
                                                 <option value="0">--Select Store--</option>
                                                 @foreach (var storeid in Stores)
                                                 {
@@ -480,10 +476,11 @@ else
     private ItemVM? AttachItemSelected = null;
     private Dictionary<int, int> attachmentCounts = new();
 
-    private List<PageHeader.BreadcrumbItem> ProdFormBreadcrumbs = new()
+    private List<PageHeader.BreadcrumbItem> materialIssueBreadcrumbs = new()
     {
-        new() { Text = "Production" },
-        new() { Text = "Production Material Issue-Assembly", IsLast = true }
+        new PageHeader.BreadcrumbItem { Text = "Production" },
+        new PageHeader.BreadcrumbItem { Text = "Assembly" },
+        new PageHeader.BreadcrumbItem { Text = "Material Issue", IsLast = true }
     };
 
     // Modal state
@@ -914,7 +911,15 @@ else
             ProductionIssueAssyVMs.ProductionIssueAssySubVMs.AddRange(newlyAddedSubs);
 
             await ResetSlno();
-            await _js.ToastrSuccess("Job Order items added successfully.");
+
+            if (ProductionIssueAssyVMs.ProductionIssueAssySubVMs.Count>0)
+            {
+                await _js.ToastrSuccess("Job Order items added successfully.");
+            }
+            else
+            {
+                await _js.ToastrWarning("No stock available to issue items for the selected Job Order.\n or Selected Store Please Check Once.");
+            }
         }
         catch (Exception ex)
         {
