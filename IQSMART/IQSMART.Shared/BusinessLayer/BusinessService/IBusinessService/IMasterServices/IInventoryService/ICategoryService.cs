@@ -9,6 +9,9 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IMasterS
 {
     public interface ICategoryService
     {
+        Task<(List<Category> Categories, int TotalCount)>
+            SearchWithDynamicFilterAsync(int pageNumber, int pageSize,
+            Dictionary<string, object>? filters);
         Task<Category?> GetCategoryAsync(int categoryCode);
         Task<bool> IsDuplicateCategoryNameAsync(string categoryName, int? categoryCode = null);
         Task<Category> CreateCategoryAsync(Category category);

@@ -2,6 +2,7 @@
 using IQSMART.Shared.Data.Master.Inventory;
 using IQSMART.Shared.Repository.IRepository;
 using IQSMART.Shared.Services;
+using Microsoft.EntityFrameworkCore;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -130,6 +131,61 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.MasterService.InventorySe
                 return Enumerable.Empty<Category>();
             }
         }
+
+
+
+        public async Task<(List<Category> Categories, int TotalCount)>
+            SearchWithDynamicFilterAsync(int pageNumber, int pageSize,
+            Dictionary<string, object>? filters)
+        {
+            var query = _unitOfWork.Categories.GetQueryable().AsQueryable();
+
+            if (filters != null)
+            {
+                foreach (var f in filters)
+                {
+                    query = DynamicWhereBuilder.ApplyFilter(query, f.Key, f.Value);
+                }
+            }
+
+            var total = await query.CountAsync();
+
+            var list = await query
+                .OrderByDescending(x => x.CategoryCode)
+                .Skip((pageNumber - 1) * pageSize)
+                .Take(pageSize)
+                .ToListAsync();
+
+            return (list, total);
+        }
+
+        public static class DynamicWhereBuilder
+        {
+            public static IQueryable<Category> ApplyFilter(
+                IQueryable<Category> query, string field, object value)
+            {
+                if (value == null) return query;
+
+                switch (field)
+                {
+                    case "CategoryName":
+                        return query.Where(x => x.CategoryName.Contains(value.ToString()));
+
+                    case "CreatedBy":
+                        return query.Where(x => x.CreatedBy.Contains(value.ToString()));
+
+                    case "FromDate":
+                        return query.Where(x => x.CreatedDate >= DateTime.Parse(value.ToString()));
+
+                    case "ToDate":
+                        return query.Where(x => x.CreatedDate <= DateTime.Parse(value.ToString()));
+                }
+
+                return query;
+            }
+        }
+
+
 
         public async Task<bool> DeleteCategoryAsync(int categoryCode)
         {

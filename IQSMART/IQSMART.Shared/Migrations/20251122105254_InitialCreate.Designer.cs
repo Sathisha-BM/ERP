@@ -12,8 +12,8 @@ using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 namespace IQSMART.Shared.Migrations
 {
     [DbContext(typeof(ApplicationDbContext))]
-    [Migration("20251121104059_AddIsNoInspectionFieldToProuctionReturnAssy")]
-    partial class AddIsNoInspectionFieldToProuctionReturnAssy
+    [Migration("20251122105254_InitialCreate")]
+    partial class InitialCreate
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -2279,6 +2279,17 @@ namespace IQSMART.Shared.Migrations
                             CanView = true,
                             IsHide = false,
                             ScreenCode = 58,
+                            UserId = 1
+                        },
+                        new
+                        {
+                            Id = 59,
+                            CanCreate = true,
+                            CanDelete = true,
+                            CanEdit = true,
+                            CanView = true,
+                            IsHide = false,
+                            ScreenCode = 59,
                             UserId = 1
                         });
                 });
@@ -5675,7 +5686,7 @@ namespace IQSMART.Shared.Migrations
                             Id = 14,
                             IsPrintRequired = false,
                             ScreenCode = 14,
-                            ScreenName = "HSNMaster"
+                            ScreenName = "HSN Master"
                         },
                         new
                         {
@@ -5724,7 +5735,7 @@ namespace IQSMART.Shared.Migrations
                             Id = 21,
                             IsPrintRequired = false,
                             ScreenCode = 21,
-                            ScreenName = "CurrencyToday"
+                            ScreenName = "Currency Today"
                         },
                         new
                         {
@@ -5752,14 +5763,14 @@ namespace IQSMART.Shared.Migrations
                             Id = 25,
                             IsPrintRequired = false,
                             ScreenCode = 25,
-                            ScreenName = "MasterUpload"
+                            ScreenName = "Master Upload"
                         },
                         new
                         {
                             Id = 26,
                             IsPrintRequired = false,
                             ScreenCode = 26,
-                            ScreenName = "HolidayList"
+                            ScreenName = "Holiday List"
                         },
                         new
                         {
@@ -5780,63 +5791,63 @@ namespace IQSMART.Shared.Migrations
                             Id = 29,
                             IsPrintRequired = false,
                             ScreenCode = 29,
-                            ScreenName = "EmployeeLeaveBalance"
+                            ScreenName = "Employee Leave Balance"
                         },
                         new
                         {
                             Id = 30,
                             IsPrintRequired = false,
                             ScreenCode = 30,
-                            ScreenName = "LeaveApplication"
+                            ScreenName = "Leave Application"
                         },
                         new
                         {
                             Id = 31,
                             IsPrintRequired = false,
                             ScreenCode = 31,
-                            ScreenName = "ProjectTypeMaster"
+                            ScreenName = "Project Type Master"
                         },
                         new
                         {
                             Id = 32,
                             IsPrintRequired = false,
                             ScreenCode = 32,
-                            ScreenName = "CostCenter"
+                            ScreenName = "Cost-Center"
                         },
                         new
                         {
                             Id = 33,
                             IsPrintRequired = false,
                             ScreenCode = 33,
-                            ScreenName = "UserLevelAuthorization"
+                            ScreenName = "User Level Authorization"
                         },
                         new
                         {
                             Id = 34,
                             IsPrintRequired = false,
                             ScreenCode = 34,
-                            ScreenName = "ShiftAllocation"
+                            ScreenName = "Shift Allocation"
                         },
                         new
                         {
                             Id = 35,
                             IsPrintRequired = false,
                             ScreenCode = 35,
-                            ScreenName = "ItemRateUpdation"
+                            ScreenName = "Item Rate-Updation"
                         },
                         new
                         {
                             Id = 36,
                             IsPrintRequired = true,
                             ScreenCode = 36,
-                            ScreenName = "Mfg-Quotation"
+                            ScreenName = "Manufacturing Quotation"
                         },
                         new
                         {
                             Id = 37,
                             IsPrintRequired = false,
                             ScreenCode = 37,
-                            ScreenName = "TermsAndConditions"
+                            ScreenName = "Terms and Conditions"
                         },
                         new
                         {
@@ -5850,7 +5861,7 @@ namespace IQSMART.Shared.Migrations
                             Id = 39,
                             IsPrintRequired = true,
                             ScreenCode = 39,
-                            ScreenName = "EnquirySales"
+                            ScreenName = "Enquiry Sales"
                         },
                         new
                         {
@@ -5864,14 +5875,14 @@ namespace IQSMART.Shared.Migrations
                             Id = 41,
                             IsPrintRequired = false,
                             ScreenCode = 41,
-                            ScreenName = "Mfg-PurchaseOrder"
+                            ScreenName = "Manufacturing PurchaseOrder"
                         },
                         new
                         {
                             Id = 42,
                             IsPrintRequired = false,
                             ScreenCode = 42,
-                            ScreenName = "Mfg-DC"
+                            ScreenName = "Manufacturing DC"
                         },
                         new
                         {
@@ -5892,7 +5903,7 @@ namespace IQSMART.Shared.Migrations
                             Id = 45,
                             IsPrintRequired = false,
                             ScreenCode = 45,
-                            ScreenName = "PerformaInvoice"
+                            ScreenName = "Performa Invoice"
                         },
                         new
                         {
@@ -5906,84 +5917,91 @@ namespace IQSMART.Shared.Migrations
                             Id = 47,
                             IsPrintRequired = false,
                             ScreenCode = 47,
-                            ScreenName = "MaterialRequisition"
+                            ScreenName = "Material Requisition"
                         },
                         new
                         {
                             Id = 48,
                             IsPrintRequired = false,
                             ScreenCode = 48,
-                            ScreenName = "MaterialIssueNote"
+                            ScreenName = "Material Issue-Note"
                         },
                         new
                         {
                             Id = 49,
                             IsPrintRequired = false,
                             ScreenCode = 49,
-                            ScreenName = "EnquiryPurchase"
+                            ScreenName = "Enquiry Purchase"
                         },
                         new
                         {
                             Id = 50,
                             IsPrintRequired = false,
                             ScreenCode = 50,
-                            ScreenName = "Material-Req Analysis"
+                            ScreenName = "Material Requirement Analysis"
                         },
                         new
                         {
                             Id = 51,
                             IsPrintRequired = false,
                             ScreenCode = 51,
-                            ScreenName = "PrintManagement"
+                            ScreenName = "Print Management"
                         },
                         new
                         {
                             Id = 52,
                             IsPrintRequired = false,
                             ScreenCode = 52,
-                            ScreenName = "EnquiryFeasibility"
+                            ScreenName = "Enquiry Feasibility"
                         },
                         new
                         {
                             Id = 53,
                             IsPrintRequired = false,
                             ScreenCode = 53,
-                            ScreenName = "JobOrder"
+                            ScreenName = "Job Order"
                         },
                         new
                         {
                             Id = 54,
                             IsPrintRequired = false,
                             ScreenCode = 54,
-                            ScreenName = "ProductionIssueWOAssy"
+                            ScreenName = "Production Issue WO Assembly"
                         },
                         new
                         {
                             Id = 55,
                             IsPrintRequired = false,
                             ScreenCode = 55,
-                            ScreenName = "ProductionReturnGrnAssy"
+                            ScreenName = "Production Return GRN Assembly"
                         },
                         new
                         {
                             Id = 56,
                             IsPrintRequired = false,
                             ScreenCode = 56,
-                            ScreenName = "ProductionSCNAssy"
+                            ScreenName = "Production SCN Assembly"
                         },
                         new
                         {
                             Id = 57,
                             IsPrintRequired = false,
                             ScreenCode = 57,
-                            ScreenName = "ToolCribIssue"
+                            ScreenName = "Tool-Crib Issue"
                         },
                         new
                         {
                             Id = 58,
                             IsPrintRequired = false,
                             ScreenCode = 58,
-                            ScreenName = "ToolCribReturn"
+                            ScreenName = "Tool-Crib Return"
+                        },
+                        new
+                        {
+                            Id = 59,
+                            IsPrintRequired = false,
+                            ScreenCode = 59,
+                            ScreenName = "Instant Search"
                         });
                 });
 
