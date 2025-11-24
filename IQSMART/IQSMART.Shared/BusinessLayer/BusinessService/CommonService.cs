@@ -10,6 +10,7 @@ using IQSMART.Shared.Data.Master.Company_Module;
 using IQSMART.Shared.Data.Master.General;
 using IQSMART.Shared.Data.Master.General_Module;
 using IQSMART.Shared.Data.Master.Inventory;
+using IQSMART.Shared.Data.Master.MasterScreeenManagement;
 using IQSMART.Shared.Data.Master.MasterScreeenManagement_Module;
 using IQSMART.Shared.Data.SalesAndLabour_Module.SalesQuotation;
 using IQSMART.Shared.Data.Utilities;
@@ -971,6 +972,28 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService
         #endregion
 
         #region Screens
+
+        public async Task<List<Screens>> GetAllScreenAsync()
+        {
+            try
+            {
+                var screens = await _unitOfWork.Screens
+                    .GetQueryable()
+                    .Select(c => new Screens
+                    {
+                        ScreenCode = c.ScreenCode,
+                        ScreenName = c.ScreenName
+                    })
+                    .ToListAsync();
+
+                return screens;
+            }
+            catch (Exception ex)
+            {
+                await _loggingService.LogDeveloperError(ex, "Error fetching screens in GetAllScreenAsync.");
+                return new List<Screens>();
+            }
+        }
 
         public async Task<int> GetScreenCodeByScreenNameAsync(string screenName)
         {

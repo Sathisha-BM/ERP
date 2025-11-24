@@ -6,6 +6,7 @@ using IQSMART.Shared.Data.Master.Company_Module;
 using IQSMART.Shared.Data.Master.General;
 using IQSMART.Shared.Data.Master.General_Module;
 using IQSMART.Shared.Data.Master.Inventory;
+using IQSMART.Shared.Data.Master.MasterScreeenManagement;
 using IQSMART.Shared.Data.Master.MasterScreeenManagement_Module;
 using IQSMART.Shared.ViewModels;
 using System;
@@ -140,6 +141,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService
 
         #region Screens
 
+        Task<List<Screens>> GetAllScreenAsync();
         Task<int> GetScreenCodeByScreenNameAsync(string screenName);
 
         #endregion

@@ -230,8 +230,7 @@ else
 }
 
 @code {
-
-    // ============= STATE VARIABLES =============
+    #region STATE VARIABLES
     protected override string ScreenName => "Category";
 
     private bool isProcessing = true;
@@ -243,20 +242,11 @@ else
     private int currentPage = 1;
     private int totalItems;
     private int pageSize = 10;
-
     private int totalPages => (int)Math.Ceiling((double)totalItems / pageSize);
-
-    // Breadcrumb
-    private List<PageHeader.BreadcrumbItem> categoryBreadcrumbs = new()
-    {
-        new() { Text = "Master" },
-        new() { Text = "Inventory" },
-        new() { Text = "Category", IsLast = true }
-    };
 
     public List<GridColumn> Columns { get; set; } = new();
 
-    //Instant Search filter parameter
+    // Instant Search filter parameter
     [SupplyParameterFromQuery] public string? Filter { get; set; }
     private Dictionary<string, object>? SearchFilters { get; set; } = new();
 
@@ -265,8 +255,16 @@ else
     private string ActiveModal = "";
     private string MasterModalTitle = "";
 
+    // Breadcrumb
+    private List<PageHeader.BreadcrumbItem> categoryBreadcrumbs = new()
+    {
+        new() { Text = "Master" },
+        new() { Text = "Inventory" },
+        new() { Text = "Category", IsLast = true }
+    };
+    #endregion
 
-    // ============= INITIALIZATION =============
+    #region INITIALIZATION
     protected override async Task OnInitializedAsync()
     {
         try
@@ -282,6 +280,7 @@ else
             await InitializeColumns();
 
             UserName = await currentUserService.GetUsernameAsync();
+
             if (!string.IsNullOrEmpty(Filter))
             {
                 SearchFilters = JsonSerializer.Deserialize<Dictionary<string, object>>(Filter);
@@ -295,39 +294,56 @@ else
         catch (Exception ex)
         {
             await LoggingService.LogDeveloperError(ex, "Error in CategoryList OnInitializedAsync()");
+            await _js.ToastrError("Failed to initialize Category page.");
         }
     }
+    #endregion
 
-    // ============= LOAD COLUMNS =============
+    #region COLUMNS
     private async Task InitializeColumns()
     {
-        Columns = new List<GridColumn>
+        try
         {
-            new() { Title = "Category Code", Field = "CategoryCode", IsVisible = true },
-            new() { Title = "Category Name", Field = "CategoryName", IsVisible = true },
-            new() { Title = "Description", Field = "CategoryDesc", IsVisible = true },
-            new() { Title = "System Defined", Field = "IsSystemDefined", IsVisible = true },
-            new() { Title = "Created By", Field = "CreatedBy", IsVisible = true },
-            new() { Title = "Created Date", Field = "CreatedDate", IsVisible = true },
-            new() { Title = "Modified By", Field = "ModifiedBy", IsVisible = false },
-            new() { Title = "Modified Date", Field = "ModifiedDate", IsVisible = false }
-        };
+            Columns = new List<GridColumn>
+            {
+                new() { Title = "Category Code", Field = "CategoryCode", IsVisible = true },
+                new() { Title = "Category Name", Field = "CategoryName", IsVisible = true },
+                new() { Title = "Description", Field = "CategoryDesc", IsVisible = true },
+                new() { Title = "System Defined", Field = "IsSystemDefined", IsVisible = true },
+                new() { Title = "Created By", Field = "CreatedBy", IsVisible = true },
+                new() { Title = "Created Date", Field = "CreatedDate", IsVisible = true },
+                new() { Title = "Modified By", Field = "ModifiedBy", IsVisible = false },
+                new() { Title = "Modified Date", Field = "ModifiedDate", IsVisible = false }
+            };
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "Error initializing columns in CategoryList");
+            await _js.ToastrError("Failed to initialize columns.");
+        }
     }
 
     private async Task LoadColumnPreferences()
     {
-        var user = await currentUserService.GetUsernameAsync();
-
-        var saved = await PreferenceService.LoadPreferencesAsync("CategoryList", user);
-
-        if (saved != null && saved.Any())
+        try
         {
-            foreach (var col in Columns)
+            var user = await currentUserService.GetUsernameAsync();
+            var saved = await PreferenceService.LoadPreferencesAsync("CategoryList", user);
+
+            if (saved != null && saved.Any())
             {
-                var match = saved.FirstOrDefault(x => x.Field == col.Field);
-                if (match != null)
-                    col.IsVisible = match.IsVisible;
+                foreach (var col in Columns)
+                {
+                    var match = saved.FirstOrDefault(x => x.Field == col.Field);
+                    if (match != null)
+                        col.IsVisible = match.IsVisible;
+                }
             }
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "Error loading column preferences for CategoryList");
+            await _js.ToastrError("Failed to load column preferences.");
         }
     }
 
@@ -336,95 +352,189 @@ else
         Columns = updated;
         return Task.CompletedTask;
     }
+    #endregion
 
-    // ============= LOAD DATA =============
+    #region DATA LOADING
     private async Task LoadCategories()
     {
-        var result = await categoryService.SearchWithDynamicFilterAsync(
-            pageNumber: currentPage,
-            pageSize: pageSize,
-            filters: SearchFilters
-        );
+        try
+        {
+            var result = await categoryService.SearchWithDynamicFilterAsync(
+                pageNumber: currentPage,
+                pageSize: pageSize,
+                filters: SearchFilters
+            );
 
-        Categories = result.Categories;
-        totalItems = result.TotalCount;
+            Categories = result.Categories;
+            totalItems = result.TotalCount;
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "Error loading categories in CategoryList");
+            await _js.ToastrError("Failed to load categories.");
+        }
     }
-
 
     private void GoToInstantSearch()
     {
         _navigation.NavigateTo($"/instantSearch?screen={ScreenName}");
     }
+    #endregion
 
-
-    // ============= PAGINATION =============
+    #region PAGINATION
     private async Task FirstPage()
     {
-        if (currentPage != 1)
+        try
         {
-            currentPage = 1;
-            await LoadCategories();
+            isProcessing = true;
+            if (currentPage != 1)
+            {
+                currentPage = 1;
+                await LoadCategories();
+            }
+        }
+        catch (Exception ex)
+        {
+
+            await LoggingService.LogDeveloperError(ex, "Error navigating to first page in CategoryList");
+            await _js.ToastrError("Failed to navigate to first page.");
+        }
+        finally
+        {
+            isProcessing = false;
         }
     }
 
     private async Task PreviousPage()
     {
-        if (currentPage > 1)
+        try
         {
-            currentPage--;
-            await LoadCategories();
+            isProcessing = true;
+            if (currentPage > 1)
+            {
+                currentPage--;
+                await LoadCategories();
+            }
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "Error navigating to previous page in CategoryList");
+            await _js.ToastrError("Failed to navigate to previous page.");
+        }
+        finally
+        {
+            isProcessing = false;
         }
     }
 
     private async Task NextPage()
     {
-        if (currentPage < totalPages)
+        try
         {
-            currentPage++;
-            await LoadCategories();
+            isProcessing = true;
+            if (currentPage < totalPages)
+            {
+                currentPage++;
+                await LoadCategories();
+            }
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "Error navigating to next page in CategoryList");
+            await _js.ToastrError("Failed to navigate to next page.");
+        }
+        finally
+        {
+            isProcessing = false;
         }
     }
 
     private async Task LastPage()
     {
-        if (currentPage != totalPages)
+        try
         {
-            currentPage = totalPages;
-            await LoadCategories();
+            isProcessing = true;
+            if (currentPage != totalPages)
+            {
+                currentPage = totalPages;
+                await LoadCategories();
+            }
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "Error navigating to last page in CategoryList");
+            await _js.ToastrError("Failed to navigate to last page.");
+        }
+        finally
+        {
+            isProcessing = false;
         }
     }
 
     private async Task OnPageSizeChanged(ChangeEventArgs e)
     {
-        pageSize = int.Parse(e.Value.ToString());
-        currentPage = 1;
-        await LoadCategories();
+        try
+        {
+            isProcessing = true;
+            pageSize = int.Parse(e.Value?.ToString() ?? "10");
+            currentPage = 1;
+            await LoadCategories();
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "Error changing page size in CategoryList");
+            await _js.ToastrError("Failed to change page size.");
+        }
+        finally
+        {
+            isProcessing = false;
+        }
     }
 
     private async Task RefreshPage()
     {
-        SearchFilters = new Dictionary<string, object>();
-        await LoadCategories();
-        StateHasChanged();
+        try
+        {
+            isProcessing = true;
+            SearchFilters = new Dictionary<string, object>();
+            await LoadCategories();
+            StateHasChanged();
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "Error refreshing CategoryList page");
+            await _js.ToastrError("Failed to refresh page.");
+        }
+        finally
+        {
+            isProcessing = false;
+        }
     }
+    #endregion
 
-
-    // ============= DELETE =============
+    #region DELETE
     private async Task OpenDelete(int id)
     {
-        DeleteCategoryCode = id;
-        await _js.InvokeVoidAsync("ShowConfirmationModal");
+        try
+        {
+            DeleteCategoryCode = id;
+            await _js.InvokeVoidAsync("ShowConfirmationModal");
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, $"Error opening delete modal for CategoryCode: {id}");
+            await _js.ToastrError("Failed to open delete confirmation.");
+        }
     }
 
     private async Task confirmDelete_Click(bool confirmed)
     {
         if (!confirmed || DeleteCategoryCode == 0)
             return;
-
+        isProcessing = true;
         try
         {
             var category = await categoryService.GetCategoryAsync(DeleteCategoryCode);
-
             await categoryService.DeleteCategoryAsync(DeleteCategoryCode);
 
             await LoggingService.LogUserAction(
@@ -437,19 +547,25 @@ else
             );
 
             await _js.ToastrSuccess("Category deleted successfully.");
-
             await LoadCategories();
         }
         catch (Exception ex)
         {
             await LoggingService.LogDeveloperError(ex, "Error deleting Category");
-            await _js.ToastrError("Error deleting Category.");
+            await _js.ToastrError("Failed to delete category.");
+        }
+        finally 
+        {
+            DeleteCategoryCode = 0;
+            isProcessing = false;    
+
         }
 
-        DeleteCategoryCode = 0;
-    }
 
-     #region Modal Handlers
+    }
+    #endregion
+
+    #region MODAL HANDLERS
 
     private async Task OpenModal(string type)
     {
@@ -487,14 +603,30 @@ else
     }
     #endregion
 
+    #region SEARCH FILTERS
     private async Task ApplySearchFilters(Dictionary<string, object> filters)
     {
-        // Update the filters for the current page
-        SearchFilters = filters;
-        currentPage = 1;
-        await LoadCategories();
-        StateHasChanged();
+        try
+        {
+            isProcessing = true;
+            SearchFilters = filters;
+            currentPage = 1;
+            await LoadCategories();
+            StateHasChanged();
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "Error applying search filters in CategoryList");
+            await _js.ToastrError("Failed to apply search filters.");
+        }
+        finally
+        {
+            isProcessing = false;
+        }
+
     }
+    #endregion
+
 
 
 }
