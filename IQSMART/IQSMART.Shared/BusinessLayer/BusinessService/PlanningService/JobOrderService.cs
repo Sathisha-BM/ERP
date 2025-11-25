@@ -1,6 +1,7 @@
 ﻿using AutoMapper;
 using AutoMapper.QueryableExtensions;
 using DocumentFormat.OpenXml.InkML;
+using DocumentFormat.OpenXml.Office2016.Drawing.Charts;
 using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService;
 using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IInventoryService;
 using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IPlanningService;
@@ -54,20 +55,6 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.PlanningService
 
 
         // 🔹 Customers
-        public async Task<bool> GetLineIdByCustomerAsync(int custId)
-        {
-            return await _commonService.GetLineIdByCustomerAsync(custId);
-        }
-
-        public async Task<List<CustomerVM>> GetCustomersAsync(int? custId = null)
-        {
-            if (custId.HasValue && custId.Value > 0)
-            {
-                var customer = await _commonService.GetCustomerByIdAsync(custId.Value);
-                return customer != null ? new List<CustomerVM> { customer } : new List<CustomerVM>();
-            }
-            return await _commonService.GetAllActiveCustomersAsync();
-        }
 
         public async Task<IEnumerable<CustomerVM>> SearchCustomersAsync(string searchText)
         {
@@ -87,65 +74,153 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.PlanningService
         public async Task<ItemVM?> GetItemByItemIdAsync(int? itemId)
             => await _commonService.GetItemByItemIdAsync(itemId);
 
-        // 🔹 Terms
-        public async Task<List<TermsAndConditions>> GetTermsAsync()
-            => await _commonService.GetAllActiveTermsAsync();
-
-        // 🔹 Currency
-        public async Task<List<Currency>> GetCurrenciesAsync()
-            => (await _commonService.GetCurrenciesAsync()).ToList();
-
-        public async Task<Currency?> GetCurrencyByIdAsync(int currId)
-            => (await _commonService.GetCurrencyByIdAsync(currId));
-
-        // 🔹 Get latest currency rate (from CurrencyToday Service)
-        public async Task<decimal?> GetLatestCurrencyValueAsync(int currId)
-            => await _commonService.GetLatestCurrencyValueAsync(currId);
-
-        // 🔹 Decimal places
-        public async Task<int> GetDecimalPlacesAsync()
-            => await _commonService.GetDecimalPlacesAsync();
-
-        // 🔹 Contacts
-        public async Task<List<ContactPerson>> GetContactPersonsAsync(int custId)
-            => await _commonService.GetContactPersonsAsync(custId);
-
-        // 🔹 Consignee addresses
-        public async Task<List<CustomerIndirect>> GetConsigneeAddressesAsync(int custId)
-            => await _commonService.GetConsigneeAddressesAsync(custId);
-
-        // CostCeneter
-        public async Task<List<CostCenterVM>> GetCostCenterDetailsByCustId(int custId, HashSet<int> usedCostCenterIds)
-            => await _commonService.GetCostCenterDetailsByCustId(custId, usedCostCenterIds);
-
         public Task<int> GetCorrespondenceAttachmentsCountAsync(int refId, string refType)
             => _commonService.GetCorrespondenceAttachmentsCountAsync(refId, refType);
 
         public async Task<Companydetails?> GetCompanyDetailsAsync()
             => await _commonService.GetCompanyDetailsAsync();
 
-        public async Task<bool> CheckAssemblyExistsAsync(int itemId)
-        {
-            try
-            {
-                if (itemId <= 0)
-                    throw new ArgumentException("Invalid ItemId. Must be greater than zero.", nameof(itemId));
-
-                return await _unitOfWork.AssmblyDefs
-                    .AnyAsync(a => a.AssmblyID == itemId);
-            }
-            catch (Exception ex)
-            {
-                await _logs.LogDeveloperError(ex, $"Error checking Assembly existence for ItemId: {itemId}");
-                throw;
-            }
-        }
-
         public async Task<decimal> GetAvailableStockByItemIdAsync(int itemId, int? storeId)
             => await _stockManagerService.GetStockForItemAsync(itemId, storeId);
 
 
         // 🔹 Job-Order operations
+
+        public async Task<(List<JobOrderVM> jobOrderVMs, int TotalCount)>SearchWithDynamicFilterAsync(int pageNumber, int pageSize,Dictionary<string, object>? filters)
+        {
+            var query = _unitOfWork.JobOrders.GetQueryable()
+                .Include(j => j.Customer)
+                .Include(j => j.JobOrderSubs)
+                    .ThenInclude(s => s.Item)
+                .Include(j => j.MfgPo)
+                .Include(j => j.AssyItem)
+                .AsQueryable();
+
+            // Apply Dynamic Filters
+            if (filters != null)
+            {
+                foreach (var f in filters)
+                {
+                    query = JobOrderFilterBuilder.ApplyFilter(query, f.Key, f.Value);
+                }
+            }
+
+            var total = await query.CountAsync();
+
+            var list = await query
+                .OrderByDescending(x => x.JobId)
+                .Skip((pageNumber - 1) * pageSize)
+                .Take(pageSize)
+                .ToListAsync();
+
+            // Use AutoMapper
+            var vmList = _mapper.Map<List<JobOrderVM>>(list);
+
+            return (vmList, total);
+        }
+
+        public static class JobOrderFilterBuilder
+        {
+            public static IQueryable<JobOrder> ApplyFilter(
+                IQueryable<JobOrder> query, string field, object value)
+            {
+                if (value == null || string.IsNullOrWhiteSpace(value.ToString()))
+                    return query;
+
+                string val = value.ToString().Trim();
+
+                switch (field)
+                {
+                    case "JobNo":
+                        {
+                            var input = val.ToString()?.Trim();
+                            if (string.IsNullOrEmpty(input))
+                                return query;
+
+                            string part1 = input;
+                            string part2 = "";
+
+                            int slashIndex = input.IndexOf('/');
+
+                            if (slashIndex > -1)
+                            {
+                                part1 = input.Substring(0, slashIndex).Trim();
+                                part2 = input.Substring(slashIndex).Trim();
+                            }
+
+                            return query.Where(x =>
+                                (string.IsNullOrEmpty(part1) || x.JobNo.StartsWith(part1)) &&
+                                (string.IsNullOrEmpty(part2) || x.Suffix.Contains(part2))
+                            );
+                        }
+
+
+                    case "CustomerName":
+                        return query.Where(x => x.Customer.CustName.Contains(val));
+
+                    case "AssemblyName":
+                        return query.Where(x => x.AssyItem.ItemCode.Contains(val));
+
+                    case "ItemName":
+                        return query.Where(x => x.JobOrderSubs
+                            .Any(s => s.Item.ItemName.Contains(val)));
+
+                    case "ItemCode":
+                        return query.Where(x => x.JobOrderSubs
+                            .Any(s => s.Item.ItemCode.Contains(val)));
+
+                    case "MfgPo":
+                        {
+                            var input = val.ToString()?.Trim();
+                            if (string.IsNullOrEmpty(input))
+                                return query;
+
+                            string part1 = input;
+                            string part2 = "";
+
+                            int slashIndex = input.IndexOf('/');
+
+                            if (slashIndex > -1)
+                            {
+                                part1 = input.Substring(0, slashIndex).Trim();
+                                part2 = input.Substring(slashIndex).Trim();
+                            }
+
+                            return query.Where(x =>
+                                (string.IsNullOrEmpty(part1) || x.MfgPo.PONo.StartsWith(part1)) &&
+                                (string.IsNullOrEmpty(part2) || x.MfgPo.Suffix.Contains(part2))
+                            );
+                        }
+
+                    case "FromDate":
+                        if (DateTime.TryParse(val, out var fromDate))
+                            return query.Where(x => x.JobDate >= fromDate);
+                        break;
+
+                    case "ToDate":
+                        if (DateTime.TryParse(val, out var toDate))
+                            return query.Where(x => x.JobDate <= toDate);
+                        break;
+
+                    case "Status":
+                        return ApplyStatusFilter(query, val);
+                }
+
+                return query;
+            }
+
+            private static IQueryable<JobOrder> ApplyStatusFilter(
+                IQueryable<JobOrder> query, string status)
+            {
+                return status switch
+                {
+                    "Completed" => query.Where(x => x.JobTally == true),
+                    "Pending" => query.Where(x => x.JobTally == false && x.Cancel == false),
+                    "Cancelled" => query.Where(x => x.Cancel == true),
+                    _ => query
+                };
+            }
+        }
 
         public async Task<JobOrderVM?> GetJobOrderByJobIdAsync(int jobId)
         {
@@ -223,62 +298,42 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.PlanningService
             }
         }
 
-        public async Task UpdatedCancelStatusAndAddOrRevertQty(JobOrderVM jobVM)
+        public async Task<bool> UpdatedCancelStatusAsync(JobOrderVM jobVM, string cancelReason)
         {
             using var transaction = await _unitOfWork.BeginTransactionAsync();
+
             try
             {
                 var existingJobOrder = await _unitOfWork.JobOrders.GetAsync(jobVM.JobId);
                 if (existingJobOrder == null)
-                    throw new InvalidOperationException("Job Order not found.");
+                    return false;
 
-                existingJobOrder.Cancel = jobVM.Cancel;
-                existingJobOrder.CancelReason = jobVM.CancelReason;
-                await _unitOfWork.JobOrders.UpdateAsync(existingJobOrder);
-                await _unitOfWork.SaveAsync();
-
-
-                if (existingJobOrder.Cancel)
+                if(!jobVM.Cancel)
                 {
-                    if (existingJobOrder.RefPoSubId.GetValueOrDefault() > 0)
-                    {
-                        await AdjustPoWorkOrderBalanceAsync(
-                            existingJobOrder.RefPoSubId.Value,
-                            existingJobOrder.JobOrderQty,
-                            0,
-                            $"Job Order Cancelled - {existingJobOrder.JobNo}"
-                        );
-                    }
+                    existingJobOrder.Cancel = true;
+                    existingJobOrder.CancelReason = cancelReason;
                 }
                 else
                 {
-                    if (existingJobOrder.RefPoSubId.GetValueOrDefault() > 0)
-                    {
-                        await AdjustPoWorkOrderBalanceAsync(
-                            existingJobOrder.RefPoSubId.Value,
-                            0,
-                            existingJobOrder.JobOrderQty,
-                            $"Job Order Reverted - {existingJobOrder.JobNo}"
-                        );
-                    }
+                    existingJobOrder.Cancel = false;
+                    existingJobOrder.CancelReason = string.Empty;
                 }
+                await _unitOfWork.JobOrders.UpdateAsync(existingJobOrder);
+                await _unitOfWork.SaveAsync();
+
                 await transaction.CommitAsync();
-            }
-            catch (InvalidOperationException ex)
-            {
-                await transaction.RollbackAsync();
-                await _logs.LogDeveloperError(ex, "[UpdatedCancelStatusAndAddOrRevertQty] Validation issue");
-                throw;
+                return true;
             }
             catch (Exception ex)
             {
                 await transaction.RollbackAsync();
                 await _logs.LogDeveloperError(ex, "[UpdatedCancelStatusAndAddOrRevertQty] Unexpected error");
-                throw new InvalidOperationException("Failed to update cancel/revert status. Please contact support.");
+                return false;
             }
         }
 
-        private async Task AdjustPoWorkOrderBalanceAsync(int? refPoSubId, decimal oldQty, decimal newQty, string context)
+
+        public async Task AdjustPoWorkOrderBalanceAsync(int? refPoSubId, decimal oldQty, decimal newQty, string context)
         {
             try
             {
@@ -310,6 +365,19 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.PlanningService
                 throw new InvalidOperationException("Failed to adjust Quote balance. Please contact support.");
             }
         }
+
+        public async Task<JobOrderVM?> GetJobQtyAndJobBalQtyByJobId(int jobId)
+        {
+            return await _unitOfWork.JobOrders.GetQueryable()
+                .Where(x => x.JobId == jobId)
+                .Select(x => new JobOrderVM
+                {
+                    JobOrderQty = x.JobOrderQty,
+                    JobBalQty = x.JobBalQty
+                })
+                .FirstOrDefaultAsync();
+        }
+
 
         public async Task<JobOrderVM> UpsertJobOrderAsync(JobOrderVM jobOrderVM)
         {
@@ -595,99 +663,126 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.PlanningService
             }
         }
 
-        public async Task<List<BOMItem>> GetBOMSubAssyByAssyIdAsync(int assyId)
-        {
-            var result = new List<BOMItem>();
+        //public async Task<List<BOMItem>> GetBOMSubAssyByAssyIdAsync(int assyId)
+        //{
+        //    var result = new List<BOMItem>();
 
+        //    try
+        //    {
+        //        async Task AddChildrenAsync(int parentAssyId)
+        //        {
+        //            var children = await _unitOfWork.AssmblyDefs.GetQueryable()
+        //                .Include(a => a.PartItem)
+        //                .Where(a => a.AssmblyID == parentAssyId && a.PartItem != null)
+        //                .Select(a => new BOMItem
+        //                {
+        //                    Id = a.Id,
+        //                    AssmblyID = a.AssmblyID,
+        //                    ItemID = a.ItemId,
+        //                    UtilQty = a.UtilQty,
+        //                    ItemCode = a.PartItem.ItemCode,
+        //                    ItemName = a.PartItem.ItemName,
+        //                    MeasureUnit = a.PartItem.MeasureUnit
+        //                })
+        //                .ToListAsync();
+
+        //            foreach (var child in children)
+        //            {
+        //                if (result.Any(r => r.ItemID == child.ItemID))
+        //                    continue;
+
+        //                result.Add(child);
+
+        //                await AddChildrenAsync(child.ItemID);
+        //            }
+        //        }
+
+        //        await AddChildrenAsync(assyId);
+
+        //        return result;
+        //    }
+        //    catch (Exception ex)
+        //    {
+        //        await _logs.LogDeveloperError(ex, $"Error while loading BOM hierarchy for AssyId: {assyId}");
+        //        return new List<BOMItem>();
+        //    }
+        //}
+
+        //public async Task<List<int>> GetBomItemIdsWithCategory7Async(List<int> itemIds)
+        //{
+        //    try
+        //    {
+        //        if (itemIds == null || !itemIds.Any())
+        //            return new List<int>();
+
+        //        var result = await _unitOfWork.ItemRepositories.GetQueryable()
+        //            .Where(i => itemIds.Contains(i.ItemId) &&
+        //                        i.CategoryCode == 7)
+        //            .Select(i => i.ItemId)
+        //            .ToListAsync();
+
+        //        return result;
+        //    }
+        //    catch (Exception ex)
+        //    {
+        //        await _logs.LogDeveloperError(ex, "Error while filtering BOM ItemIds with CategoryCode = 7");
+        //        return new List<int>();
+        //    }
+        //}
+
+        public async Task<List<JobOrder>> GetReferenceJobListByParentJobId(int parentJobId, int refPoSubId)
+        {
             try
             {
-                async Task AddChildrenAsync(int parentAssyId)
-                {
-                    var children = await _unitOfWork.AssmblyDefs.GetQueryable()
-                        .Include(a => a.PartItem)
-                        .Where(a => a.AssmblyID == parentAssyId && a.PartItem != null)
-                        .Select(a => new BOMItem
-                        {
-                            Id = a.Id,
-                            AssmblyID = a.AssmblyID,
-                            ItemID = a.ItemId,
-                            UtilQty = a.UtilQty,
-                            ItemCode = a.PartItem.ItemCode,
-                            ItemName = a.PartItem.ItemName,
-                            MeasureUnit = a.PartItem.MeasureUnit
-                        })
-                        .ToListAsync();
-
-                    foreach (var child in children)
-                    {
-                        if (result.Any(r => r.ItemID == child.ItemID))
-                            continue;
-
-                        result.Add(child);
-
-                        await AddChildrenAsync(child.ItemID);
-                    }
-                }
-
-                await AddChildrenAsync(assyId);
-
-                return result;
-            }
-            catch (Exception ex)
-            {
-                await _logs.LogDeveloperError(ex, $"Error while loading BOM hierarchy for AssyId: {assyId}");
-                return new List<BOMItem>();
-            }
-        }
-
-        public async Task<List<int>> GetBomItemIdsWithCategory7Async(List<int> itemIds)
-        {
-            try
-            {
-                if (itemIds == null || !itemIds.Any())
-                    return new List<int>();
-
-                var result = await _unitOfWork.ItemRepositories.GetQueryable()
-                    .Where(i => itemIds.Contains(i.ItemId) &&
-                                i.CategoryCode == 7)
-                    .Select(i => i.ItemId)
+                var jobOrders = await _unitOfWork.JobOrders
+                    .GetQueryable()
+                    .Include(j => j.JobOrderSubs)
+                    .Where(j =>
+                        j.ParentJobId == parentJobId &&
+                        j.RefPoSubId == refPoSubId)
                     .ToListAsync();
 
-                return result;
-            }
-            catch (Exception ex)
-            {
-                await _logs.LogDeveloperError(ex, "Error while filtering BOM ItemIds with CategoryCode = 7");
-                return new List<int>();
-            }
-        }
-
-
-        public async Task<int?> GetJobIdByMfgPoAndItemIdAsync(int poId, int poSubId, int itemId)
-        {
-            try
-            {
-                var jobOrder = await _unitOfWork.JobOrders
-                    .GetQueryable()
-                    .Where(j =>
-                        j.RefPoId == poId &&
-                        j.RefPoSubId == poSubId &&
-                        j.AssyId == itemId)
-                    .Select(j => new { j.JobId })
-                    .FirstOrDefaultAsync();
-
-                return jobOrder?.JobId;
+                return jobOrders;
             }
             catch (Exception ex)
             {
                 await _logs.LogDeveloperError(
                     ex,
-                    $"Error in GetJobIdByMfgPoAndItemIdAsync(poId: {poId}, poSubId: {poSubId}, itemId: {itemId})"
+                    $"Error in GetReferenceJobListByParentJobId(parentJobId: {parentJobId}, refPoSubId: {refPoSubId})"
                 );
 
-                return null; // safe fallback
+                return new List<JobOrder>();
             }
         }
+
+
+
+
+        //public async Task<int?> GetJobIdByMfgPoAndItemIdAsync(int poId, int poSubId, int itemId)
+        //{
+        //    try
+        //    {
+        //        var jobOrder = await _unitOfWork.JobOrders
+        //            .GetQueryable()
+        //            .Where(j =>
+        //                j.RefPoId == poId &&
+        //                j.RefPoSubId == poSubId &&
+        //                j.AssyId == itemId)
+        //            .Select(j => new { j.JobId })
+        //            .FirstOrDefaultAsync();
+
+        //        return jobOrder?.JobId;
+        //    }
+        //    catch (Exception ex)
+        //    {
+        //        await _logs.LogDeveloperError(
+        //            ex,
+        //            $"Error in GetJobIdByMfgPoAndItemIdAsync(poId: {poId}, poSubId: {poSubId}, itemId: {itemId})"
+        //        );
+
+        //        return null; // safe fallback
+        //    }
+        //}
 
 
         public async Task<bool> HasProductionIssueForJobAsync(int itemId, int jobId)
@@ -702,24 +797,6 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.PlanningService
             catch (Exception ex)
             {
                 await _logs.LogDeveloperError(ex,$"Error in HasProductionIssueForJobAsync (itemId: {itemId}, jobId: {jobId})");
-                return false;
-            }
-        }
-
-
-
-        public async Task<bool> IsItemAndRefPoExistsAsync(int assyItemId, int refPoId)
-        {
-            try
-            {
-                var exists = await _unitOfWork.JobOrders.GetQueryable()
-                    .AnyAsync(x => x.AssyId == assyItemId && x.RefPoId == refPoId);
-
-                return exists;
-            }
-            catch (Exception ex)
-            {
-                await _logs.LogDeveloperError(ex, $"Error checking ItemId and RefPoId for AssyItemId: {assyItemId}, RefPoId: {refPoId}");
                 return false;
             }
         }
@@ -755,25 +832,6 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.PlanningService
             return nextNumber;
         }
 
-        public async Task<(List<JobOrderVM> JobOrderVMs, int TotalCount)> GetPagedItemsAsync(int pageNumber, int pageSize)
-        {
-            var query = _unitOfWork.JobOrders.GetQueryable()
-                .Include(x => x.Customer)
-                .Include(x => x.JobOrderSubs)
-                .AsNoTracking();
-
-            int TotalCount = await query.CountAsync();
-
-            var JobOrderVMs = await query
-                .OrderByDescending(x => x.JobId)
-                .Skip((pageNumber - 1) * pageSize)
-                .Take(pageSize)
-                .ProjectTo<JobOrderVM>(_mapper.ConfigurationProvider)
-                .ToListAsync();
-
-            return (JobOrderVMs, TotalCount);
-        }
-
         public async Task<List<JobOrderSubVM>> GetItemDetailsByAssySubAssyIdAsync(int assyId, decimal joQty)
         {
             var bomItems = await _unitOfWork.AssmblyDefs.GetQueryable()
@@ -805,36 +863,102 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.PlanningService
             return result;
         }
 
-        public async Task UpdateWoQtyToPO(int refPoSubId, decimal jobOrderQty)
+        public async Task<bool> CancelJobOrdersRecursiveAsync(List<int> jobIds, JobOrderVM ParentJobOrderVM, string cancelReason)
         {
+            using var transaction = await _unitOfWork.BeginTransactionAsync();
+
             try
             {
-                var poItem = await _unitOfWork.MfgPoSubs.GetQueryable()
-                                .FirstOrDefaultAsync(p => p.PoSubId == refPoSubId);
 
-                if (poItem == null)
-                    throw new Exception($"PO Sub Item not found for Id: {refPoSubId}");
+                if (!ParentJobOrderVM.Cancel)
+                {
 
-                if (jobOrderQty <= 0)
-                    return;
+                    foreach (var jobId in jobIds)
+                    {
+                        var jobOrder = await _unitOfWork.JobOrders
+                            .GetQueryable()
+                            .Include(e => e.JobOrderSubs)
+                            .FirstOrDefaultAsync(e => e.JobId == jobId);
 
-                poItem.WOBalQty -= jobOrderQty;
+                        if (jobOrder == null)
+                            continue;
 
-                if (poItem.WOBalQty < 0)
-                    poItem.WOBalQty = 0;
+                        jobOrder.Cancel = true;
+                        jobOrder.CancelReason = cancelReason;
 
-                await _unitOfWork.MfgPoSubs.UpdateAsync(poItem);
+                        await _unitOfWork.JobOrders.UpdateAsync(jobOrder);
+                        await _unitOfWork.SaveAsync();
+
+                        await _logs.LogUserAction(
+                           UserName: await _currentUserService.GetUsernameAsync(),
+                           Machine: _currentUserService.MachineName,
+                           IP_Address: _currentUserService.IpAddress,
+                           screen: "Job Order",
+                           action: $"Cancelled Job Order No: {jobOrder.JobNo}",
+                           additionalInfo: $"Job Id: {jobOrder.JobId}");
+                    }
+
+                    var isPOAssyItem = await _unitOfWork.MfgPoSubs.GetQueryable()
+                                        .AnyAsync(p => p.PoId == ParentJobOrderVM.RefPoId && p.ItemId == ParentJobOrderVM.AssyId);
+                    if (isPOAssyItem)
+                    {
+                        await AdjustPoWorkOrderBalanceAsync(ParentJobOrderVM.RefPoSubId, ParentJobOrderVM.JobOrderQty, 0, "Job order Cancel");
+                    }
+
+                }
+                else
+                {
+                    foreach (var jobId in jobIds)
+                    {
+                        var jobOrder = await _unitOfWork.JobOrders
+                            .GetQueryable()
+                            .Include(e => e.JobOrderSubs)
+                            .FirstOrDefaultAsync(e => e.JobId == jobId);
+
+                        if (jobOrder == null)
+                            continue;
+
+                        jobOrder.Cancel = false;
+                        jobOrder.CancelReason = string.Empty;
+
+                        await _unitOfWork.JobOrders.UpdateAsync(jobOrder);
+                        await _unitOfWork.SaveAsync();
+
+                        await _logs.LogUserAction(
+                        UserName: await _currentUserService.GetUsernameAsync(),
+                        Machine: _currentUserService.MachineName,
+                        IP_Address: _currentUserService.IpAddress,
+                        screen: "Job Order",
+                        action: $"Reverted Job Order No: {jobOrder.JobNo}",
+                        additionalInfo: $"Job Id: {jobOrder.JobId}");
+
+                    }
+
+                    var isPOAssyItem = await _unitOfWork.MfgPoSubs.GetQueryable()
+                                        .AnyAsync(p => p.PoId == ParentJobOrderVM.RefPoId && p.ItemId == ParentJobOrderVM.AssyId);
+                    if (isPOAssyItem)
+                    {
+                        await AdjustPoWorkOrderBalanceAsync(ParentJobOrderVM.RefPoSubId, 0,ParentJobOrderVM.JobOrderQty, "Job order Revert");
+                    }
+
+                }
+
+
                 await _unitOfWork.SaveAsync();
+                await transaction.CommitAsync();
+
+                return true;
             }
             catch (Exception ex)
             {
-                await _logs.LogDeveloperError(ex,
-                    $"UpdateWoQtyToPO Failed - RefPoSubId:{refPoSubId}, Qty:{jobOrderQty}");
-                throw;
+                await transaction.RollbackAsync();
+                await _logs.LogDeveloperError(ex, "Failed recursive job order delete");
+                return false;
             }
         }
 
-        public async Task<bool> DeleteJobOrdersRecursiveAsync(List<int> jobIds)
+
+        public async Task<bool> DeleteJobOrdersRecursiveAsync(List<int> jobIds, JobOrderVM? parentJobVM)
         {
             using var transaction = await _unitOfWork.BeginTransactionAsync();
 
@@ -852,10 +976,20 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.PlanningService
 
                     await _unitOfWork.JobOrders.DeleteAsync(jobOrder);
                 }
-
-                
-
                 await _unitOfWork.SaveAsync();
+
+
+                if(parentJobVM != null)
+                {
+                    var isPOAssyItem = await _unitOfWork.MfgPoSubs.GetQueryable()
+                                        .AnyAsync(p => p.PoId == parentJobVM.RefPoId && p.ItemId == parentJobVM.AssyId);
+                    if (isPOAssyItem)
+                    {
+                        await AdjustPoWorkOrderBalanceAsync(parentJobVM.RefPoSubId, parentJobVM.JobOrderQty, 0, "Job order Delete");
+                    }
+                }
+
+
                 await transaction.CommitAsync();
 
                 return true;
@@ -889,7 +1023,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.PlanningService
 
                 if(isPOAssyItem)
                 {
-                    await UpdatePOWOBalQtyAsync(jobOrder.RefPoId, jobOrder.RefPoSubId, jobOrder.AssyId,jobOrder.JobOrderQty);
+                    await AdjustPoWorkOrderBalanceAsync(jobOrder.RefPoSubId, jobOrder.JobOrderQty, 0, "Job order Delete");
                 }
 
                 await _unitOfWork.JobOrders.DeleteAsync(jobOrder);
@@ -912,41 +1046,6 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.PlanningService
             {
                 await transaction.RollbackAsync();
                 await _logs.LogDeveloperError(ex, $"Failed to delete Job Order. JobId: {jobId}");
-                throw;
-            }
-        }
-
-        public async Task UpdatePOWOBalQtyAsync(int? refPoId, int? refPoSubId, int? assyId, decimal jobQty)
-        {
-            if (!refPoId.HasValue || !assyId.HasValue)
-                return;
-
-            try
-            {
-                var poSub = await _unitOfWork.MfgPoSubs.GetQueryable()
-                    .FirstOrDefaultAsync(p =>
-                        p.PoId == refPoId.Value &&
-                        (p.PoSubId == refPoSubId || p.ItemId == assyId.Value));
-
-                if (poSub == null)
-                {
-                    await _logs.LogDeveloperInfo($"No matching PO Sub found for PoId={refPoId}, RefPoSubId={refPoSubId}, AssyId={assyId}");
-                    return;
-                }
-
-                poSub.WOBalQty += jobQty;
-
-                if (poSub.WOBalQty < 0)
-                    poSub.WOBalQty = 0;
-
-                await _unitOfWork.MfgPoSubs.UpdateAsync(poSub);
-                await _unitOfWork.SaveAsync();
-
-                await _logs.LogDeveloperInfo($"Updated WO Balance Qty for PO ID: {refPoId}, Item ID: {assyId}, New BalQty: {poSub.WOBalQty}");
-            }
-            catch (Exception ex)
-            {
-                await _logs.LogDeveloperError(ex, $"Error updating WO Balance Qty for PoId={refPoId}, RefPoSubId={refPoSubId}, AssyId={assyId}");
                 throw;
             }
         }
@@ -981,25 +1080,6 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.PlanningService
                 action: action,
                 additionalInfo: changes.ToString()
             );
-        }
-
-        public async Task<IEnumerable<MfgPoVM>> GetAllPODetailsAsync()
-        {
-            try
-            {
-                var entities = await _unitOfWork.MfgPos.GetAllWithIncludeAsync(q => true,
-                    q => q.Customer,
-                    q => q.Currency,
-                    q => q.PoType,
-                    q => q.Consinee,
-                    q => q.MfgPoSubs);
-                return _mapper.Map<IEnumerable<MfgPoVM>>(entities);
-            }
-            catch (Exception ex)
-            {
-                await _logs.LogDeveloperError(ex, "GetAllPODetailsAsync");
-                return Enumerable.Empty<MfgPoVM>();
-            }
         }
 
         public async Task<bool> IsPoExists(int poId, int? assyId)
@@ -1046,216 +1126,5 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.PlanningService
             }
         }
 
-        public async Task<bool> HasAnyItemOrPoCancelAsync(int poId)
-        {
-            try
-            {
-                var isPoCancelled = await _unitOfWork.MfgPos
-                    .AnyAsync(q => q.PoId == poId && q.PoCancl == true);
-
-                var isItemCancelled = await _unitOfWork.MfgPoSubs
-                    .AnyAsync(i => i.PoId == poId && i.ItemCancel == true);
-
-                return isPoCancelled || isItemCancelled;
-            }
-            catch (Exception ex)
-            {
-                await _logs.LogDeveloperError(ex, $"Error in HasAnyItemOrPoCancelAsync for PoId: {poId}");
-                throw;
-            }
-        }
-
-        public async Task<bool> DeletePOByPOIdAsync(int poId)
-        {
-            using var transaction = await _unitOfWork.BeginTransactionAsync();
-            try
-            {
-                var po = await _unitOfWork.MfgPos
-                    .GetQueryable()
-                    .Include(e => e.MfgPoSubs)
-                    .FirstOrDefaultAsync(e => e.PoId == poId);
-
-                if (po == null)
-                    return false;
-
-                var changes = new StringBuilder();
-
-                foreach (var sub in po.MfgPoSubs)
-                {
-                    if (sub.RefQuoteSubId > 0)
-                    {
-                        await AdjustPoWorkOrderBalanceAsync(sub.RefQuoteSubId, sub.Qty, 0, "PO Deletion");
-                    }
-                    else
-                    {
-                        await UpdateCostCenterAsync(sub.CostId, false, changes);
-                    }
-                }
-
-                var deleted = await _unitOfWork.MfgPos.DeleteAsync(poId);
-                if (!deleted) return false;
-
-                await _unitOfWork.SaveAsync();
-                await transaction.CommitAsync();
-
-                await _logs.LogUserAction(
-                    UserName: await _currentUserService.GetUsernameAsync(),
-                    Machine: _currentUserService.MachineName,
-                    IP_Address: _currentUserService.IpAddress,
-                    screen: "Sales-Order List",
-                    action: $"Deleted Po: {po.PONo}",
-                    additionalInfo: $"Po Id: {po.PoId}\n{changes}"
-                );
-
-                return true;
-            }
-            catch (Exception ex)
-            {
-                await transaction.RollbackAsync();
-                await _logs.LogDeveloperError(ex, $"Failed to delete PO: {poId}");
-                throw;
-            }
-        }
-
-        public async Task<MfgPoVM?> GetPoByPoIdAsync(int poId)
-        {
-            try
-            {
-                var entity = await _unitOfWork.MfgPos.GetQueryable()
-                    .Include(q => q.MfgPoSubs)
-                    .Include(q => q.MfgPoSubs).ThenInclude(s => s.Item)
-                    .Include(q => q.MfgPoSubs).ThenInclude(s => s.CostCenter)
-                    .Include(q => q.Customer).ThenInclude(c => c.CustomerIndirects)
-                    .Include(q => q.Currency)
-                    .FirstOrDefaultAsync(q => q.PoId == poId);
-
-                return _mapper.Map<MfgPoVM?>(entity);
-            }
-            catch (Exception ex)
-            {
-                await _logs.LogDeveloperError(ex, $"GetPoByPoIdAsync({poId})");
-                return null;
-            }
-        }
-
-        public async Task<MfgPo?> GetLastPoAsync(int custId)
-        {
-            try
-            {
-                return await _unitOfWork.MfgPos.GetLatestAsync(
-                    q => q.CustId == custId,
-                    q => q.PoId);
-            }
-            catch (Exception ex)
-            {
-                await _logs.LogDeveloperError(ex, $"Error in GetLastPoAsync for CustId: {custId}");
-                throw new InvalidOperationException("Failed to retrieve last MfgPo. Please try again.");
-            }
-        }
-
-        public async Task<Dictionary<int, decimal>> GetBulkLastUnitPricesAsync(List<int> itemIds, int custId)
-        {
-            var result = new Dictionary<int, decimal>();
-
-            try
-            {
-                foreach (var itemId in itemIds.Distinct())
-                {
-                    decimal rate = 0;
-
-                    rate = await (from qs in _unitOfWork.MfgPoSubs.GetQueryable()
-                                  join q in _unitOfWork.MfgPos.GetQueryable() on qs.PoId equals q.PoId
-                                  where qs.ItemId == itemId && q.CustId == custId
-                                  orderby q.PoId descending
-                                  select qs.UnitPrice)
-                                    .FirstOrDefaultAsync();
-
-                    if (rate == 0)
-                    {
-                        rate = await (from qs in _unitOfWork.MfgPoSubs.GetQueryable()
-                                      where qs.ItemId == itemId
-                                      orderby qs.PoSubId descending
-                                      select qs.UnitPrice)
-                                        .FirstOrDefaultAsync();
-                    }
-
-                    if (rate == 0)
-                    {
-                        rate = await (from isub in _unitOfWork.ItemSubs.GetQueryable()
-                                      where isub.ItemId == itemId && isub.CustomerId == custId
-                                      select isub.Rate)
-                                        .FirstOrDefaultAsync();
-                    }
-
-                    if (rate == 0)
-                    {
-                        rate = await (from i in _unitOfWork.ItemRepositories.GetQueryable()
-                                      where i.ItemId == itemId
-                                      select i.Rate)
-                                        .FirstOrDefaultAsync();
-                    }
-
-                    result[itemId] = rate;
-                }
-
-                return result;
-            }
-            catch (Exception ex)
-            {
-                await _logs.LogDeveloperError(ex, $"Error fetching bulk last unit prices for CustId: {custId}");
-                throw new InvalidOperationException("Failed to fetch last unit prices. Please try again.");
-            }
-        }
-
-        public async Task<decimal> GetQuoteItemBalQtyFromQuoteSubId(int quoteSubId)
-        {
-            try
-            {
-                return await _unitOfWork.MfgQuoteSubs.GetQueryable()
-                    .Where(e => e.QuoteSubId == quoteSubId)
-                    .Select(e => e.BalQty)
-                    .FirstOrDefaultAsync();
-            }
-            catch (Exception ex)
-            {
-                await _logs.LogDeveloperError(ex, $"Error fetching BalQty for MfgQuoteSubId: {quoteSubId}");
-                throw new InvalidOperationException("Failed to retrieve Quotation balance quantity.");
-            }
-        }
-
-        public async Task<MfgPoSubVM?> GetPoSubItemDetailByPoSubIdAsync(int PoSubId)
-        {
-            try
-            {
-                return await _unitOfWork.MfgPoSubs
-                    .GetQueryable()
-                    .Where(q => q.PoSubId == PoSubId)
-                    .Select(q => new MfgPoSubVM
-                    {
-                        Qty = q.Qty,
-                        BalQty = q.BalQty
-                    })
-                    .FirstOrDefaultAsync();
-            }
-            catch (Exception ex)
-            {
-                await _logs.LogDeveloperError(ex, $"Error fetching Po sub item detail for PoSubId: {PoSubId}");
-                throw new InvalidOperationException("Failed to retrieve Po sub-item details.");
-            }
-        }
-
-        private async Task UpdateCostCenterAsync(int? costCenterId, bool assign, StringBuilder changes)
-        {
-            if (!costCenterId.HasValue || costCenterId == 0) return;
-
-            var cost = await _unitOfWork.CostCenters.GetAsync(costCenterId.Value);
-            if (cost != null && cost.AssToMfgPO != assign)
-            {
-                cost.AssToMfgPO = assign;
-                await _unitOfWork.CostCenters.UpdateAsync(cost);
-                await _unitOfWork.SaveAsync();
-                changes.AppendLine($"CostCenter Updated - ProjectNo {cost.ProjectNo}: AssToMfgPo set to '{assign}'");
-            }
-        }
     }
 }

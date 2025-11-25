@@ -57,7 +57,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.PurchO
             => await _commonService.SearchItemsAsync(searchText);
 
         public async Task<VendorVM?> GetVendorByIdAsync(int VendorCode)
-            => await _commonService.GetVendorByIdAsync(VendorCode);
+            => await _commonService.GetVendorByVenerCodeAsync(VendorCode);
 
         public async Task<List<VendorContact>> GetContactPersonsVendorAsync(int VendorCode)
             => await _commonService.GetContactPersonsVendorAsync(VendorCode);

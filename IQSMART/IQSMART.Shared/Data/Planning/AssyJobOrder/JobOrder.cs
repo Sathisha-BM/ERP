@@ -66,6 +66,11 @@ namespace IQSMART.Shared.Data.Planning.AssyJobOrder
         public string? CancelReason { get; set; }
 
 
+        public int? ParentJobId { get; set; }
+
+        [ForeignKey(nameof(ParentJobId))]
+        public JobOrder? ParentJobOrder { get; set; }
+
         public string CreatedBy { get; set; }
         public DateTime CreatedDate { get; set; } = DateTime.Now;
         public string? ModifiedBy { get; set; }

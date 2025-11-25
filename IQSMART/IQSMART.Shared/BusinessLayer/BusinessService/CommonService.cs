@@ -601,7 +601,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService
                 return Enumerable.Empty<VendorVM>();
             }
         }
-        public async Task<VendorVM?> GetVendorByIdAsync(int VendorCode)
+        public async Task<VendorVM?> GetVendorByVenerCodeAsync(int VendorCode)
         {
             try
             {

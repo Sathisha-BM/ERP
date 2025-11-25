@@ -58,6 +58,14 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Materi
         public async Task<List<string>> GetAllActiveUserNamesAsync()
             => await _commonService.GetAllActiveUserNamesAsync();
 
+        // 🔹 Vendors
+        public async Task<IEnumerable<VendorVM>> SearchVendorsAsync(string searchText)
+        {
+            return await _commonService.SearchVendorsAsync(searchText);
+        }
+
+        public async Task<VendorVM?> GetVenderByVendorCodeAsync(int? vendorCode)
+            => await _commonService.GetVendorByVenerCodeAsync(vendorCode.Value);
 
         // 🔹 Customers
         public async Task<IEnumerable<CustomerVM>> SearchCustomersAsync(string searchText)

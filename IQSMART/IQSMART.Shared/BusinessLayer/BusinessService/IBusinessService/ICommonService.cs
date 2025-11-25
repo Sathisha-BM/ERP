@@ -62,7 +62,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService
         #region Vendor
         Task<IEnumerable<VendorVM>> SearchVendorsAsync(string searchText);
         Task<List<VendorVM>> GetAllActiveVendorsAsync();
-        Task<VendorVM?> GetVendorByIdAsync(int vendorCode);
+        Task<VendorVM?> GetVendorByVenerCodeAsync(int vendorCode);
         Task<VendorInDirect?> GetConsigneeByAltvendorCodeAsync(int AltVendorCode);
         Task<List<VendorContact>> GetContactPersonsVendorAsync(int VendorCode);
         Task<List<VendorInDirect>> GetConsigneeAddressesVendorAsync(int VendorCode);

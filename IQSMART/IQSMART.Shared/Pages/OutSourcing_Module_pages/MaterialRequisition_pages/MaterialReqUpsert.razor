@@ -380,7 +380,7 @@ else
                                                     <th style="width:120px;">Purch Qty</th>
                                                     <th style="width:130px;">Bal Qty</th>
                                                     <th style="width:130px;">Stock Qty</th>
-                                                    <th style="width:130px;">Vendor</th>
+                                                    <th style="width:170px;">Vendor</th>
                                                     <th style="width:130px;">Category</th>
                                                     <th style="width:130px;">Unit Price</th>
                                                     <th style="width:130px;">Amount</th>
@@ -476,7 +476,25 @@ else
                                                         </td>
 
                                                         <td>
-                                                            <span>@subitem.VendorName</span>
+                                                             @if (subitem.IsEditable  && !IsSomeItemsTransMade)
+                                                            {
+                                                                <MudAutocomplete T="VendorVM"
+                                                                                    Value="subitem.SelectedVendorVM"
+                                                                                    ValueChanged="@(async item => await OnVendorChanged(subitem, item))"
+                                                                                    ToStringFunc="@(item => item?.VendorName ?? string.Empty)"
+                                                                                    SearchFunc="SearchVendors"
+                                                                                    Dense="true"
+                                                                                    Variant="Variant.Outlined"
+                                                                                    Placeholder="Search Vendor Name"
+                                                                                    Title="Search Atleast 3 Letters in Vendor Name"
+                                                                                    Class="w-100 autocomplete-sm"
+                                                                                    MaxItems="50" />
+                                                                <ValidationMessage For="@(() => subitem.VendorCode)" />
+                                                            }
+                                                            else
+                                                            {
+                                                                <span>@subitem.VendorName</span>
+                                                            }
                                                         </td>
 
                                                         <td>
@@ -802,7 +820,7 @@ else
         try
         {
             if (MaterialReqVMs?.MaterialReqSubVMs == null || MaterialReqVMs.MaterialReqSubVMs.Count == 0)
-            return false;
+                return false;
 
             decimal totalQty = MaterialReqVMs.MaterialReqSubVMs.Sum(i => i.PurchQty ?? 0);
             decimal totalBalQty = MaterialReqVMs.MaterialReqSubVMs.Sum(i => i.BalQty ?? 0);
@@ -815,7 +833,7 @@ else
             await _js.ToastrError("Failed to CheckIsTransMade Material Requisition.");
             return false;
         }
-    
+
     }
 
     private async Task<bool> CheckIsIndentGeneratedFromMRA()
@@ -1035,6 +1053,58 @@ else
         {
             await _logs.LogDeveloperError(ex, $"OnItemChanged failed for ItemId: {item?.ItemId}");
             await _js.ToastrError("Failed to apply item selection. Please try again.");
+        }
+    }
+
+    #endregion
+
+    #region Vendor Handlers
+
+    private async Task<IEnumerable<VendorVM>> SearchVendors(string value, CancellationToken token)
+    {
+        if (string.IsNullOrWhiteSpace(value) || value.Length < 3)
+            return Enumerable.Empty<VendorVM>();
+
+        try
+        {
+            var results = await _mreqService.SearchVendorsAsync(value);
+            return results?.Take(50) ?? Enumerable.Empty<VendorVM>();
+        }
+        catch (OperationCanceledException)
+        {
+            return Enumerable.Empty<VendorVM>();
+        }
+        catch (Exception ex)
+        {
+            await _logs.LogDeveloperError(ex, $"SearchVendors failed for value: {value}");
+            await _js.ToastrError("Failed to search vendors. Please try again.");
+            return Enumerable.Empty<VendorVM>();
+        }
+    }
+
+    private async Task OnVendorChanged(MaterialReqSubVM subitem, VendorVM? vendorVM)
+    {
+        try
+        {
+            if (vendorVM != null)
+            {
+                subitem.SelectedVendorVM = vendorVM;
+                subitem.VendorCode = vendorVM.VendorCode;
+                subitem.VendorName = vendorVM.VendorName;
+            }
+            else
+            {
+                // Reset when deselected
+                subitem.SelectedVendorVM = null;
+                subitem.VendorCode = null;
+                subitem.VendorName = null;
+            }
+            StateHasChanged();
+        }
+        catch (Exception ex)
+        {
+            await _logs.LogDeveloperError(ex, $"OnVendorChanged failed for VenderCode: {vendorVM?.VendorCode}");
+            await _js.ToastrError("Failed to apply Vendor selection. Please try again.");
         }
     }
 
@@ -1262,6 +1332,13 @@ else
             {
                 item.SelectedItemVM = await _mreqService.GetItemByItemIdAsync(item.ItemId);
             }
+
+            if(item.SelectedVendorVM == null && item.VendorCode>0)
+            {
+                 item.SelectedVendorVM = await _mreqService.GetVenderByVendorCodeAsync(item.VendorCode);
+            }
+
+
         }
         catch (Exception ex)
         {

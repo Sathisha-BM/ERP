@@ -117,7 +117,7 @@ else
                         <div class="col-12 col-md-3 d-flex justify-content-end align-items-center">
                             @if (JobOrderVMs.JobId > 0 && !string.IsNullOrWhiteSpace(JobOrderVMs.JobNo))
                             {
-                                <CorrespondenceStatus ReferenceType=""
+                                <CorrespondenceStatus ReferenceType=@ScreenName
                                                       ReferenceId="@JobOrderVMs.JobId"
                                                       ReferenceTypeName="@JobOrderVMs.JobNo" />
                             }
@@ -334,7 +334,7 @@ else
                                             <div class="mt-2">
                                                 <button type="button" class="btn btn-sm btn-success rounded-3 shadow-sm"
                                                         @onclick="GenerateJobOrder"
-                                                        disabled="@(!PreviewVMs.Any(x => x.IsSelected))">
+                                                        disabled="@(!JobOrderAssyPoItemVMs.Any(x => x.IsSelected))">
                                                     <i class="bi bi-check-circle"></i> Generate Job Order
                                                 </button>
                                             </div>
@@ -958,6 +958,7 @@ else
     private List<MfgPoVM> CustomerPendingPOs = new();
     private List<JobOrderAssyPoItemVM> JobOrderAssyPoItemVMs = new();
     private List<JobOrderPreviewVM> PreviewVMs = new();
+    private List<BOMItem> bomItems = new();
 
     private bool IsSomeItemsTransMade { get; set; } = false;
 
@@ -983,7 +984,6 @@ else
     private string ActiveModal = "";
     private string MasterModalTitle = "";
 
-    private int DecimalPlaces { get; set; } = 2;
 
     #endregion
 
@@ -1003,8 +1003,6 @@ else
                 _navigationManager.NavigateTo("/access-denied", true);
                 return;
             }
-
-            DecimalPlaces = await jobOrderService.GetDecimalPlacesAsync();
 
             if (jobId.HasValue)
             {
@@ -1318,42 +1316,127 @@ else
     {
         try
         {
-            if(IsSomeItemsTransMade)
+            if (IsSomeItemsTransMade)
             {
-                await _js.ToastrError("Some Items Transaction Are Made!.. You Can't Cancel the Complete Job Order");
+                await _js.ToastrError("Some items have transactions made. You cannot cancel the complete Job Order.");
                 return;
             }
 
-
-            if (!JobOrderVMs.Cancel)
+            var jobOrder = await jobOrderService.GetJobOrderByJobIdAsync(JobOrderVMs.JobId);
+            if (jobOrder == null)
             {
-                ModalTitle = "Are you sure you want to Cancel this Job Order?";
-                btnColor = "btn-danger";
-                btnText = "Yes! Cancel";
-                confirmation = "Cancel";
-                showCancelReasonBox = true;
+                await _js.ToastrError("Job Order not found.");
+                return;
+            }
+
+            bool isPoExists = await jobOrderService
+                .IsPoExists(jobOrder.RefPoId.GetValueOrDefault(), jobOrder.AssyId);
+
+
+            if (isPoExists)
+            {
+
+                //var poItemWOBalQty = await jobOrderService.GetMfgPoWOBalQty
+
+
+
+
+                var subJobs = await jobOrderService
+                    .GetReferenceJobListByParentJobId(jobOrder.JobId, jobOrder.RefPoSubId.Value);
+
+                if (subJobs != null && subJobs.Any())
+                {
+                    foreach (var subJob in subJobs)
+                    {
+                        bool exists = await jobOrderService
+                            .HasProductionIssueForJobAsync(subJob.AssyId.Value, subJob.JobId);
+
+                        if (exists)
+                        {
+                            await _js.ToastrWarning(
+                                "You cannot cancel this Assembly Item.\n" +
+                                "Some Sub-Assembly Job Orders have already been issued to Production.");
+                            return;
+                        }
+
+                        if (subJob.JobOrderQty != subJob.JobBalQty)
+                        {
+                            await _js.ToastrError("Cannot Cancel/revert. Some Sub-Assembly transactions are already made!");
+                            return;
+                        }
+                        
+                    }
+                }
+
+                if (!JobOrderVMs.Cancel)
+                {
+                    ModalTitle = "Are you sure you want to cancel this Assembly Job Order? " +
+                                 "Cancelling will also cancel all linked Sub-Assembly Job Orders.";
+
+                    btnColor = "btn-danger";
+                    btnText = "Yes! Cancel";
+                    confirmation = "Cancel";
+                    showCancelReasonBox = true;
+                }
+                else
+                {
+                    ModalTitle = "Are you sure you want to revert this Assembly Job Order? " +
+                                 "Reverting will also revert all linked Sub-Assembly Job Orders.";
+
+                    btnColor = "btn-success";
+                    btnText = "Yes! Revert";
+                    confirmation = "Revert";
+                    showCancelReasonBox = false;
+                }
             }
             else
             {
-                ModalTitle = "Are you sure you want to Revert this Job Order?";
-                btnColor = "btn-success";
-                btnText = "Yes! Revert";
-                confirmation = "Revert";
-                showCancelReasonBox = false;
+                if (JobOrderVMs.Cancel == true)
+                {
+                    if (jobOrder.JobOrderQty != jobOrder.JobBalQty)
+                    {
+                        await _js.ToastrError("Cannot revert. Some transactions have been made!");
+                        return;
+                    }
+
+                    if (jobOrder.ParentJobId > 0)
+                    {
+                        var parentOrder = await jobOrderService.GetJobOrderByJobIdAsync(jobOrder.ParentJobId.Value);
+
+                        if (parentOrder != null && parentOrder.Cancel == true)
+                        {
+                            await _js.ToastrError("Cannot revert this ony Sub-Assembly. when Assembly Job Order is cancelled state.");
+                            return;
+                        }
+                    }
+
+                    ModalTitle = "Are you sure you want to revert this Job Order?";
+                    btnColor = "btn-success";
+                    btnText = "Yes! Revert";
+                    confirmation = "Revert";
+                    showCancelReasonBox = false;
+                }
+                else
+                {
+                    ModalTitle = "Are you sure you want to cancel this Job Order?";
+                    btnColor = "btn-danger";
+                    btnText = "Yes! Cancel";
+                    confirmation = "Cancel";
+                    showCancelReasonBox = true;
+                }
             }
 
             await _js.InvokeVoidAsync("ShowConfirmationModal");
         }
         catch (Exception ex)
         {
-            await _js.ToastrError("An error occurred while processing the Job Order.Cancel method");
-            await LoggingService.LogDeveloperError(ex, "Error in Job Order Cancel() method");
-        }
-        finally
-        {
-            isProcessing = false;
+            await _js.ToastrError("An error occurred while processing cancellation.");
+            await LoggingService.LogDeveloperError(ex, "Error in Cancel()");
         }
     }
+
+
+
 
     private async Task OnItemCancelChanged(JobOrderSubVM subitem)
     {
@@ -1417,7 +1500,7 @@ else
             {
                 case "Cancel":
                 case "Revert":
-                    await CancelJobOrder();
+                    await ConfirmCancel_Click();
                     break;
 
                 case "ItemCancel":
@@ -1510,66 +1593,181 @@ else
         }
     }
 
-    private async Task CancelJobOrder()
+    private async Task ConfirmCancel_Click()
     {
         try
         {
-            isProcessing = true;
-
-            var username = await _userService.GetUsernameAsync();
-            var machine = _userService.MachineName;
-            var ip = _userService.IpAddress;
-
-            if (!JobOrderVMs.Cancel)
+            var parentJob = await jobOrderService.GetJobOrderByJobIdAsync(JobOrderVMs.JobId);
+            if (parentJob == null)
             {
-
-                JobOrderVMs.Cancel = true;
-                JobOrderVMs.CancelReason = cancelReason;
-
-                await jobOrderService.UpdatedCancelStatusAndAddOrRevertQty(JobOrderVMs);
-
-                await LoggingService.LogUserAction(
-                    UserName: username,
-                    Machine: machine,
-                    IP_Address: ip,
-                    screen: "Job Order",
-                    action: $"Cancelled Job Order No: {JobOrderVMs.JobNo}",
-                    additionalInfo: $"Job Id: {JobOrderVMs.JobId}"
-                );
-
-                await _js.ToastrSuccess("Job Order cancelled successfully.");
-            }
-            else
-            {
-                JobOrderVMs.Cancel = false;
-                JobOrderVMs.CancelReason = string.Empty;
-
-                await jobOrderService.UpdatedCancelStatusAndAddOrRevertQty(JobOrderVMs);
-
-                await LoggingService.LogUserAction(
-                    UserName: username,
-                    Machine: machine,
-                    IP_Address: ip,
-                    screen: "Job Order",
-                    action: $"Reverted Job Order No: {JobOrderVMs.JobNo}",
-                    additionalInfo: $"Job Id: {JobOrderVMs.JobId}"
-                );
-
-                await _js.ToastrSuccess("Job Order has been reverted successfully.");
+                await _js.ToastrError("Job Order not found.");
+                return;
             }
 
-            StateHasChanged();
+            bool isPoExists = await jobOrderService
+                .IsPoExists(parentJob.RefPoId.GetValueOrDefault(), parentJob.AssyId);
+
+            if (isPoExists)
+            {
+
+                List<int> jobIdsToCancel = new() { parentJob.JobId };
+
+                var SubJobReferences = await jobOrderService
+                    .GetReferenceJobListByParentJobId(parentJob.JobId, parentJob.RefPoSubId.Value);
+
+                if (SubJobReferences != null && SubJobReferences.Any())
+                {
+                    foreach (var subJob in SubJobReferences)
+                    {
+                        if (subJob.JobId > 0)
+                        {
+                            jobIdsToCancel.Add(subJob.JobId);
+                        }
+
+                        bool hasProductionIssueExists = await jobOrderService.HasProductionIssueForJobAsync(subJob.AssyId.Value, subJob.JobId);
+
+                        if (hasProductionIssueExists)
+                        {
+                            await _js.ToastrWarning("Cannot Cancel.\nSome Sub-Assembly Job Orders are already issued to Production.");
+                            return;
+                        }
+                    }
+                }
+
+                bool cancelled = await jobOrderService.CancelJobOrdersRecursiveAsync(jobIdsToCancel, JobOrderVMs, cancelReason);
+
+                if (cancelled)
+                {
+                    if(!JobOrderVMs.Cancel)
+                    {
+                        await _js.ToastrSuccess("Assembly & Sub-Assembly Job Orders cancelled successfully.");
+                    }
+                    else
+                    {
+                        await _js.ToastrSuccess("Assembly & Sub-Assembly Job Orders Reverted successfully.");
+                    }
+                }
+                else
+                {
+                    await _js.ToastrError("Failed to cancel Assembly Job Orders.");
+                }
+
+                 _navigationManager.NavigateTo("/jobOrderList");
+                return;
+            }
+
+
+            if (!isPoExists)
+            {
+                var isUpdated = await jobOrderService.UpdatedCancelStatusAsync(JobOrderVMs,cancelReason);
+
+                if (isUpdated)
+                {
+                    if (!JobOrderVMs.Cancel)
+                    {
+                        await LoggingService.LogUserAction(
+                           UserName: await _userService.GetUsernameAsync(),
+                           Machine: _userService.MachineName,
+                           IP_Address: _userService.IpAddress,
+                           screen: "Job Order",
+                           action: $"Cancelled Job Order No: {JobOrderVMs.JobNo}",
+                           additionalInfo: $"Job Id: {JobOrderVMs.JobId}");
+
+                        await _js.ToastrSuccess("Job Order cancelled successfully.");
+                    }
+                    else
+                    {
+                        await LoggingService.LogUserAction(
+                          UserName: await _userService.GetUsernameAsync(),
+                          Machine: _userService.MachineName,
+                          IP_Address: _userService.IpAddress,
+                          screen: "Job Order",
+                          action: $"Cancelled Job Order No: {JobOrderVMs.JobNo}",
+                          additionalInfo: $"Job Id: {JobOrderVMs.JobId}");
+
+                        await _js.ToastrSuccess("Job Order reverted successfully.");
+                    }
+                }
+                else
+                {
+                    await _js.ToastrError("Failed to cancel/revert the Job Order.");
+                }
+            }
+
+            _navigationManager.NavigateTo("/jobOrderList");
+
         }
         catch (Exception ex)
         {
-            await _js.ToastrError("An error occurred while cancelling/reverting the Job Order.");
-            await LoggingService.LogDeveloperError(ex, $"Cancel Job Order failed for JobId: {JobOrderVMs.JobId}");
+            await LoggingService.LogDeveloperError(ex, $"Error cancelling JobId: {JobOrderVMs.JobId}");
+            await _js.ToastrError("Failed to cancel Job Order.");
         }
         finally
         {
-            isProcessing = false;
+
         }
     }
+
+
+    // private async Task CancelJobOrder()
+    // {
+    //     try
+    //     {
+    //         isProcessing = true;
+
+    //         var username = await _userService.GetUsernameAsync();
+    //         var machine = _userService.MachineName;
+    //         var ip = _userService.IpAddress;
+
+    //         if (!JobOrderVMs.Cancel)
+    //         {
+    //             JobOrderVMs.Cancel = true;
+    //             JobOrderVMs.CancelReason = cancelReason;
+
+    //             await jobOrderService.UpdatedCancelStatusAndAddOrRevertQty(JobOrderVMs);
+
+    //             await LoggingService.LogUserAction(
+    //                 UserName: username,
+    //                 Machine: machine,
+    //                 IP_Address: ip,
+    //                 screen: "Job Order",
+    //                 action: $"Cancelled Job Order No: {JobOrderVMs.JobNo}",
+    //                 additionalInfo: $"Job Id: {JobOrderVMs.JobId}"
+    //             );
+
+    //             await _js.ToastrSuccess("Job Order cancelled successfully.");
+    //         }
+    //         else
+    //         {
+    //             JobOrderVMs.Cancel = false;
+    //             JobOrderVMs.CancelReason = string.Empty;
+
+    //             await jobOrderService.UpdatedCancelStatusAndAddOrRevertQty(JobOrderVMs);
+
+    //             await LoggingService.LogUserAction(
+    //                 UserName: username,
+    //                 Machine: machine,
+    //                 IP_Address: ip,
+    //                 screen: "Job Order",
+    //                 action: $"Reverted Job Order No: {JobOrderVMs.JobNo}",
+    //                 additionalInfo: $"Job Id: {JobOrderVMs.JobId}"
+    //             );
+
+    //             await _js.ToastrSuccess("Job Order has been reverted successfully.");
+    //         }
+
+    //         StateHasChanged();
+    //     }
+    //     catch (Exception ex)
+    //     {
+    //         await _js.ToastrError("An error occurred while cancelling/reverting the Job Order.");
+    //         await LoggingService.LogDeveloperError(ex, $"Cancel Job Order failed for JobId: {JobOrderVMs.JobId}");
+    //     }
+    //     finally
+    //     {
+    //         isProcessing = false;
+    //     }
+    // }
 
     private async Task OpenAttachmentButton(int ItemId, int count)
     {
@@ -1879,6 +2077,8 @@ else
                 return;
             }
 
+            var parentMap = new Dictionary<int, (int parentJobId, int assyItemId)>();
+
             foreach (var AssyItem in SelectedAssyRows)
             {
                 var suffix = FinancialYearHelper.GetFinancialYearSuffix(DateTime.Now);
@@ -1905,7 +2105,6 @@ else
 
                 var BomItems = await jobOrderService.GetBOMItemsByAssyIdAsync(AssyItem.AssyItemId.Value);
                 int slno = 1;
-
                 foreach (var bomItem in BomItems)
                 {
                     AssyjobOrder.JobOrderSubVMs.Add(new JobOrderSubVM
@@ -1920,59 +2119,71 @@ else
                     });
                 }
 
-                await jobOrderService.UpsertJobOrderAsync(AssyjobOrder);
-                await jobOrderService.UpdateWoQtyToPO(AssyjobOrder.RefPoSubId.GetValueOrDefault(), AssyjobOrder.JobOrderQty);
-            }
+                var savedParentJO = await jobOrderService.UpsertJobOrderAsync(AssyjobOrder);
+                int parentJobId = savedParentJO.JobId;
 
-            var SelectedSubRows = PreviewVMs.Where(x => x.IsSelected).ToList();
+                if (AssyItem.AssyItemId.HasValue)
+                    parentMap[parentJobId] = (parentJobId, AssyItem.AssyItemId.Value);
 
-            if (SelectedSubRows.Any())
-            {
-                foreach (var subItem in SelectedSubRows)
+                await jobOrderService.AdjustPoWorkOrderBalanceAsync(
+                    AssyjobOrder.RefPoSubId.GetValueOrDefault(),
+                    0,
+                    AssyjobOrder.JobOrderQty,
+                    "Job Order Created"
+                );
+
+                //Important
+                var childSubRowsForThisParent = PreviewVMs.Where(x => x.IsSelected&& x.RefPoSubId == AssyItem.RefPoSubId).ToList();
+
+                if (childSubRowsForThisParent.Any())
                 {
-                    var suffix = FinancialYearHelper.GetFinancialYearSuffix(DateTime.Now);
-                    var PreviewJobNo = await jobOrderService.GetPreviewJobNoAsync(suffix);
-
-                    var SubAssyjobOrder = new JobOrderVM
+                    foreach (var subItem in childSubRowsForThisParent)
                     {
-                        MfgORLab = JobOrderVMs.MfgORLab,
-                        IsManual = JobOrderVMs.IsManual,
-                        Suffix = suffix,
-                        JobNo = PreviewJobNo.ToString("D3"),
-                        JobDate = DateTime.Now,
-                        CustId = JobOrderVMs.SelectedCustomer?.CustId,
-                        RefPoId = JobOrderVMs.RefPoId,
-                        RefPoSubId = subItem.RefPoSubId,
-                        AssyId = subItem.SubAssyId,
-                        UtilQty = subItem.UtilQty,
-                        POQty = subItem.PoQty,
-                        JobOrderQty = subItem.JobOrderQty,
-                        JobBalQty = subItem.JobOrderQty,
-                        CreatedBy = await _userService.GetUsernameAsync(),
-                        CreatedDate = DateTime.Now,
-                        JobOrderSubVMs = new List<JobOrderSubVM>()
-                    };
+                        var childSuffix = FinancialYearHelper.GetFinancialYearSuffix(DateTime.Now);
+                        var childPreviewJobNo = await jobOrderService.GetPreviewJobNoAsync(childSuffix);
 
-                    var BomItems = await jobOrderService.GetBOMItemsByAssyIdAsync(subItem.SubAssyId);
-                    int slno = 1;
-
-                    foreach (var bomItem in BomItems)
-                    {
-                        SubAssyjobOrder.JobOrderSubVMs.Add(new JobOrderSubVM
+                        var SubAssyjobOrder = new JobOrderVM
                         {
-                            JobId = SubAssyjobOrder.JobId,
-                            SlNo = slno++,
-                            ItemId = bomItem.ItemID,
-                            UtilQty = bomItem.UtilQty,
-                            ReqQty = bomItem.UtilQty * subItem.ReqQty,
-                            BalQty = bomItem.UtilQty * subItem.ReqQty,
-                            CostId = subItem.CostId
-                        });
-                    }
+                            ParentJobId = parentJobId,  // link to this specific parent
+                            MfgORLab = JobOrderVMs.MfgORLab,
+                            IsManual = JobOrderVMs.IsManual,
+                            Suffix = childSuffix,
+                            JobNo = childPreviewJobNo.ToString("D3"),
+                            JobDate = DateTime.Now,
+                            CustId = JobOrderVMs.SelectedCustomer?.CustId,
+                            RefPoId = JobOrderVMs.RefPoId,
+                            RefPoSubId = subItem.RefPoSubId,
+                            AssyId = subItem.SubAssyId,
+                            UtilQty = subItem.UtilQty,
+                            POQty = subItem.PoQty,
+                            JobOrderQty = subItem.JobOrderQty,
+                            JobBalQty = subItem.JobOrderQty,
+                            CreatedBy = await _userService.GetUsernameAsync(),
+                            CreatedDate = DateTime.Now,
+                            JobOrderSubVMs = new List<JobOrderSubVM>()
+                        };
 
-                    await jobOrderService.UpsertJobOrderAsync(SubAssyjobOrder);
+                        // add BOM items for sub-assy
+                        var subBomItems = await jobOrderService.GetBOMItemsByAssyIdAsync(subItem.SubAssyId);
+                        int slno2 = 1;
+                        foreach (var bomItem in subBomItems)
+                        {
+                            SubAssyjobOrder.JobOrderSubVMs.Add(new JobOrderSubVM
+                            {
+                                JobId = SubAssyjobOrder.JobId,
+                                SlNo = slno2++,
+                                ItemId = bomItem.ItemID,
+                                UtilQty = bomItem.UtilQty,
+                                ReqQty = bomItem.UtilQty * subItem.ReqQty,
+                                BalQty = bomItem.UtilQty * subItem.ReqQty,
+                                CostId = subItem.CostId
+                            });
+                        }
+
+                        await jobOrderService.UpsertJobOrderAsync(SubAssyjobOrder);
+                    }
                 }
-            }
+            } 
 
             await _js.ToastrSuccess("Job Order Created Successfully!");
             _navigationManager.NavigateTo("/jobOrderList");
@@ -1989,6 +2200,7 @@ else
         }
     }
 
+
     #endregion
 
 
@@ -1999,7 +2211,30 @@ else
         if (!decimal.TryParse(e.Value?.ToString(), out var newQty))
             return;
 
-        JobOrderVMs.JobOrderQty = newQty;
+        if(JobOrderVMs.JobId == 0)
+        {
+            JobOrderVMs.JobOrderQty = newQty;
+            JobOrderVMs.JobBalQty = newQty;
+        }
+        else
+        {
+            var original = await jobOrderService.GetJobQtyAndJobBalQtyByJobId(JobOrderVMs.JobId);
+
+            var alreadyTransacted = original.JobOrderQty - original.JobBalQty;
+
+            if (newQty < alreadyTransacted)
+            {
+                JobOrderVMs.JobOrderQty = alreadyTransacted;
+                JobOrderVMs.JobBalQty = 0;
+                await _js.ToastrWarning($"Qty cannot be less than {alreadyTransacted} as it is already transacted.");
+            }
+            else
+            {
+                var difference = newQty - original.JobOrderQty;
+                JobOrderVMs.JobOrderQty = newQty;
+                JobOrderVMs.JobBalQty = original.JobBalQty + difference;
+            }
+        }
 
         if (JobOrderVMs.JobOrderSubVMs != null && JobOrderVMs.JobOrderSubVMs.Any())
         {

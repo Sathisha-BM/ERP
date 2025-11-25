@@ -82,12 +82,15 @@ else
 
                     <div class="col-6 col-md-2 text-end">
                         <select class="form-select form-select-sm shadow-sm w-100"
+                                 value="@pageSize"
                                 @onchange="OnPageSizeChanged">
-                            <option value="10" selected>10 per page</option>
+
+                            <option value="10">10 per page</option>
                             <option value="20">20 per page</option>
                             <option value="50">50 per page</option>
                         </select>
                     </div>
+
 
                     @if (CanCreate)
                     {
@@ -231,6 +234,7 @@ else
 
 @code {
     #region STATE VARIABLES
+
     protected override string ScreenName => "Category";
 
     private bool isProcessing = true;
@@ -241,7 +245,7 @@ else
 
     private int currentPage = 1;
     private int totalItems;
-    private int pageSize = 10;
+    private int pageSize { get; set; } = 10;
     private int totalPages => (int)Math.Ceiling((double)totalItems / pageSize);
 
     public List<GridColumn> Columns { get; set; } = new();

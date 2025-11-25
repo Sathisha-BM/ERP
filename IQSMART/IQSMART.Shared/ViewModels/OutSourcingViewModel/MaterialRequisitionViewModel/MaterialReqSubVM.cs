@@ -64,9 +64,14 @@ namespace IQSMART.Shared.ViewModels.OutSourcingViewModel.MaterialRequisitionView
         public bool ItemCancel { get; set; } = false;
         public string? ItemCancelReason { get; set; }
 
+
+        public VendorVM? SelectedVendorVM { get; set; }
+
         [Display(Name = "Vendor")]
         public int? VendorCode { get; set; }
         public string? VendorName { get; set; }
+
+
 
         [Display(Name = "Cost Center")]
         public int? CostId { get; set; }

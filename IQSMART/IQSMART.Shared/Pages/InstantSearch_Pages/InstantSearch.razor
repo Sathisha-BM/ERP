@@ -9,7 +9,6 @@
 @inject CurrentUserService _userService
 @inject IJSRuntime _js
 @inject NavigationManager _navigation
-
 @inject ICommonService commonService
 
 @if (isProcessing)
@@ -29,9 +28,8 @@ else
     <div class="container-fluid px-2 px-md-5 mt-4">
         <div class="card shadow-sm border-0 rounded-3">
 
-            @if(!isModelVisible)
+            @if (!isModelVisible)
             {
-                <!-- Page Header -->
                 <PageHeader TitleText="@InstantSearchTitle"
                             TitleIcon="bi bi-search"
                             Breadcrumbs="@instantSearchBreadcrumbs" />
@@ -62,7 +60,7 @@ else
                     </div>
                 </div>
 
-                <!-- Dynamic Search Fields -->
+                <!-- Dynamic Fields -->
                 @if (DynamicFields.Any())
                 {
                     <div>
@@ -71,44 +69,60 @@ else
                         </h5>
 
                         <div class="row g-3">
+
                             @foreach (var field in DynamicFields)
                             {
+                                var id = $"fld_{field.Label.Replace(" ", "")}";
+
                                 <div class="col-12 col-sm-6">
+
                                     @if (field.Type == "bool")
                                     {
+                                        <!-- Checkbox -->
                                         <div class="form-check mt-4">
                                             <input type="checkbox"
-                                                    class="form-check-input"
-                                                    id="@field.Label"
-                                                    @bind="field.BoolValue" />
-                                            <label class="form-check-label" for="@field.Label">
+                                                   class="form-check-input"
+                                                   id="@id"
+                                                   @bind="field.BoolValue" />
+
+                                            <label class="form-check-label" for="@id">
                                                 @field.Label
                                             </label>
                                         </div>
                                     }
                                     else
                                     {
+                                        <!-- Floating Label -->
                                         <div class="form-floating shadow-sm">
+
                                             @switch (field.Type)
                                             {
                                                 case "text":
-                                                    <TrimmedInputText CssClass="form-control rounded-3"
-                                                                        placeholder="@field.Label"
-                                                                        @bind-value="field.Value" />
+                                                    <TrimmedInputText id="@id"
+                                                                      CssClass="form-control rounded-3"
+                                                                      placeholder="@field.Label"
+                                                                      @bind-value="field.Value" />
                                                     break;
+
                                                 case "number":
                                                     <input type="number"
-                                                            class="form-control rounded-3"
-                                                            placeholder="@field.Label"
-                                                            @bind="field.NumberValue" />
+                                                           id="@id"
+                                                           class="form-control rounded-3"
+                                                           placeholder="@field.Label"
+                                                           @bind="field.NumberValue" />
                                                     break;
+
                                                 case "date":
                                                     <input type="date"
-                                                            class="form-control rounded-3"
-                                                            @bind="field.DateValue" />
+                                                           id="@id"
+                                                           class="form-control rounded-3"
+                                                           placeholder="@field.Label"
+                                                           @bind="field.DateValue" />
                                                     break;
+
                                                 case "dropdown":
-                                                    <select class="form-select rounded-3"
+                                                    <select id="@id"
+                                                            class="form-select rounded-3"
                                                             @bind="field.DropdownValue">
                                                         <option value=""></option>
                                                         @foreach (var opt in field.Options)
@@ -119,19 +133,19 @@ else
                                                     break;
                                             }
 
-                                            <label>@field.Label</label>
+                                            <label for="@id">@field.Label</label>
                                         </div>
                                     }
                                 </div>
                             }
+
                         </div>
+
 
                         <!-- Search Button -->
                         <div class="row mt-4">
                             <div class="col-12 col-md-4">
-                                <button type="button"
-                                        class="btn btn-primary px-4 shadow-sm w-100"
-                                        @onclick="Search">
+                                <button class="btn btn-primary w-100 shadow-sm" @onclick="Search">
                                     <i class="bi bi-search"></i> Search
                                 </button>
                             </div>
@@ -139,6 +153,7 @@ else
 
                     </div>
                 }
+
 
             </div>
         </div>
@@ -153,21 +168,23 @@ else
 
     [Parameter] public EventCallback OnClose { get; set; }
     [Parameter] public EventCallback<Dictionary<string, object>> OnSearch { get; set; }
+
     [Parameter] public bool isModelVisible { get; set; } = false;
     [Parameter] public Dictionary<string, object>? Filters { get; set; }
 
     private bool isProcessing = true;
     private int selectedScreenId;
 
+    private string? parentScreenName;
     private List<Screens> screens = new();
     private List<SearchFieldModel> DynamicFields = new();
 
     private string InstantSearchTitle => "Instant Search";
 
-    private List<PageHeader.BreadcrumbItem> instantSearchBreadcrumbs = new()
-    {
+    private List<PageHeader.BreadcrumbItem> instantSearchBreadcrumbs =
+    [
         new PageHeader.BreadcrumbItem { Text = "Instant Search", IsLast = true }
-    };
+    ];
 
     protected override async Task OnInitializedAsync()
     {
@@ -183,11 +200,6 @@ else
 
             await LoadScreens();
         }
-        catch (Exception ex)
-        {
-            await LoggingService.LogDeveloperError(ex, "Error initializing InstantSearch page");
-            await _js.ToastrError("Failed to load Instant Search.");
-        }
         finally
         {
             isProcessing = false;
@@ -196,115 +208,97 @@ else
 
     private async Task LoadScreens()
     {
-        try
-        {
-            screens = await commonService.GetAllScreenAsync();
+        screens = await commonService.GetAllScreenAsync();
 
-            if (!string.IsNullOrEmpty(Screen))
+        if (!string.IsNullOrEmpty(Screen))
+        {
+            var screenObj = screens.FirstOrDefault(x =>
+                x.ScreenName.Equals(Screen, StringComparison.OrdinalIgnoreCase));
+
+            if (screenObj != null)
             {
-                var screenObj = screens.FirstOrDefault(x =>
-                    x.ScreenName.Equals(Screen, StringComparison.OrdinalIgnoreCase));
-
-                if (screenObj != null)
-                {
-                    selectedScreenId = screenObj.ScreenCode;
-                    LoadSearchFieldsByScreenName(Screen);
-                }
+                selectedScreenId = screenObj.ScreenCode;
+                parentScreenName = screenObj.ScreenName;
+                await LoadSearchFieldsByScreenName(Screen);
             }
-        }
-        catch (Exception ex)
-        {
-            await LoggingService.LogDeveloperError(ex, "Error while Load screen in InstantSearch page");
         }
     }
 
     private async Task OnScreenChanged(ChangeEventArgs e)
     {
-        try
+        if (int.TryParse(e.Value?.ToString(), out int id))
         {
-            if (int.TryParse(e.Value?.ToString(), out int screenId))
-            {
-                selectedScreenId = screenId;
-                var selectedScreen = screens.FirstOrDefault(x => x.ScreenCode == selectedScreenId);
+            selectedScreenId = id;
 
-                DynamicFields.Clear();
-                if (selectedScreen != null)
+            var selected = screens.FirstOrDefault(x => x.ScreenCode == id);
+
+            if (selected != null)
+            {
+                // If coming from modal and screen changed → modal mode off
+                if (isModelVisible && parentScreenName != selected.ScreenName)
                 {
-                    LoadSearchFieldsByScreenName(selectedScreen.ScreenName);
+                    isModelVisible = false;
                 }
+
+                await LoadSearchFieldsByScreenName(selected.ScreenName);
             }
-        }
-        catch (Exception ex)
-        {
-            await LoggingService.LogDeveloperError(ex, "Error while changing screen in InstantSearch page");
-            await _js.ToastrError("Failed to load fields for the selected screen.");
         }
     }
 
 
     private async Task LoadSearchFieldsByScreenName(string screenName)
     {
-        try
+        screenName = screenName.ToLower().Trim();
+
+        DynamicFields = screenName switch
         {
-            screenName = screenName.ToLower().Trim();
+            var s when s.Contains("category") => [
+                new("CategoryName", "Category Name", "text"),
+                new("CreatedBy", "Created By", "text"),
+                new("FromDate", "From Date", "date"),
+                new("ToDate", "To Date", "date")
+            ],
 
-            DynamicFields = screenName switch
-            {
-                var s when s.Contains("category") => new List<SearchFieldModel>
-                {
-                    new("CategoryName", "Category Name", "text"),
-                    new("CreatedBy", "Created By", "text"),
-                    new("FromDate", "From Date", "date"),
-                    new("ToDate", "To Date", "date")
-                },
+            var s when s.Contains("job order") => [
+                new("JobNo", "Job No", "text"),
+                new("AssemblyName", "Assembly Name", "text"),
+                new("Customer", "Customer Name", "text"),
+                new("MfgPo", "Mfg PO No.", "text"),
+                new("ItemCode", "Item Code", "text"),
+                new("ItemName", "Item Name", "text"),
+                new("Status", "Status", "dropdown", new() { "Completed", "Pending", "Cancelled" }),
+                new("CreatedBy", "Created By", "text"),
+                new("FromDate", "From Date", "date"),
+                new("ToDate", "To Date", "date")
+            ],
 
+            var s when s.Contains("production issue") => [
+                new("IssueNo", "Issue No", "text"),
+                new("JobNo", "Job No", "text"),
+                new("StoreId", "Store Id", "number"),
+                new("CreatedBy", "Created By", "dropdown", new() { "Admin", "Operator" }),
+                new("FromDate", "From Date", "date"),
+                new("ToDate", "To Date", "date"),
+                new("ShowReturned", "Show Returned", "bool")
+            ],
 
-                var s when s.Contains("job order") => new List<SearchFieldModel>
-                {
-                    new("JobNo", "Job No", "text"),
-                    new("ItemCode", "Item Code", "text"),
-                    new("AssemblyName", "Assembly Name", "text"),
-                    new("CreatedBy", "Created By", "dropdown", new() { "Admin", "User", "Manager" }),
-                    new("FromDate", "From Date", "date"),
-                    new("ToDate", "To Date", "date")
-                },
+            var s when s.Contains("purchase order") => [
+                new("PONumber", "PO Number", "text"),
+                new("SupplierName", "Supplier Name", "text"),
+                new("Status", "Status", "dropdown", new() { "Open", "Closed", "Cancelled" }),
+                new("FromDate", "From Date", "date"),
+                new("ToDate", "To Date", "date")
+            ],
 
-                var s when s.Contains("production issue") => new List<SearchFieldModel>
-                {
-                    new("IssueNo", "Issue No", "text"),
-                    new("JobNo", "Job No", "text"),
-                    new("StoreId", "Store Id", "number"),
-                    new("CreatedBy", "Created By", "dropdown", new() { "Admin", "Operator" }),
-                    new("FromDate", "From Date", "date"),
-                    new("ToDate", "To Date", "date"),
-                    new("ShowReturned", "Show Returned", "bool")
-                },
+            var s when s.Contains("invoice") => [
+                new("InvoiceNo", "Invoice No", "text"),
+                new("Customer", "Customer", "text"),
+                new("FromDate", "From Date", "date"),
+                new("ToDate", "To Date", "date")
+            ],
 
-                var s when s.Contains("purchase order") => new List<SearchFieldModel>
-                {
-                    new("PONumber", "PO Number", "text"),
-                    new("SupplierName", "Supplier Name", "text"),
-                    new("Status", "Status", "dropdown", new() { "Open", "Closed", "Cancelled" }),
-                    new("FromDate", "From Date", "date"),
-                    new("ToDate", "To Date", "date")
-                },
-
-                var s when s.Contains("invoice") => new List<SearchFieldModel>
-                {
-                    new("InvoiceNo", "Invoice No", "text"),
-                    new("Customer", "Customer", "text"),
-                    new("FromDate", "From Date", "date"),
-                    new("ToDate", "To Date", "date")
-                },
-
-                _ => new List<SearchFieldModel>()
-            };
-        }
-        catch (Exception ex)
-        {
-            await LoggingService.LogDeveloperError(ex, $"Error loading search fields for screen '{screenName}'");
-            await _js.ToastrError("Failed to load search fields. Please try again.");
-        }
+            _ => new()
+        };
     }
 
 
@@ -312,55 +306,62 @@ else
     {
         try
         {
+            // Build filters
             var filterDict = new Dictionary<string, object>();
 
-            foreach (var field in DynamicFields)
+            foreach (var f in DynamicFields)
             {
-                var val = field.GetValueAsString();
+                var val = f.GetValueAsString();
                 if (!string.IsNullOrWhiteSpace(val))
-                    filterDict[field.Key] = val;
+                    filterDict[f.Key] = val;
             }
 
-            if (OnSearch.HasDelegate)
+            var selected = screens.FirstOrDefault(x => x.ScreenCode == selectedScreenId);
+            if (selected == null)
+                return;
+
+            string route = selected.ScreenName switch
+            {
+                var s when s.Contains("Category", StringComparison.OrdinalIgnoreCase) => "Category",
+                var s when s.Contains("Job Order", StringComparison.OrdinalIgnoreCase) => "jobOrderList",
+                var s when s.Contains("Production Issue", StringComparison.OrdinalIgnoreCase) => "ProductionIssue",
+                var s when s.Contains("Purchase Order", StringComparison.OrdinalIgnoreCase) => "PurchaseOrder",
+                var s when s.Contains("Invoice", StringComparison.OrdinalIgnoreCase) => "Invoice",
+                _ => selected.ScreenName
+            };
+
+        //===============Don't Touch This Code this Search getting By Multiple Ways==========================
+
+            // CASE 1: Modal + same parent screen → return filter data
+            if (isModelVisible && parentScreenName == selected.ScreenName && OnSearch.HasDelegate)
             {
                 await OnSearch.InvokeAsync(filterDict);
+                await OnClose.InvokeAsync();
+                return;
             }
-            else
+
+            // CASE 2: Modal but screen changed → open full navigation
+            if (isModelVisible && parentScreenName != selected.ScreenName)
             {
-
-
-                var json = JsonSerializer.Serialize(filterDict);
-                var encoded = Uri.EscapeDataString(json);
-
-                var selectedScreen = screens.FirstOrDefault(x => x.ScreenCode == selectedScreenId);
-                if (selectedScreen == null)
-                    return;
-
-                var route = selectedScreen.ScreenName switch
-                {
-                    var s when s.Contains("Category", StringComparison.OrdinalIgnoreCase) => "Category",
-                    var s when s.Contains("Job Order", StringComparison.OrdinalIgnoreCase) => "JobOrder",
-                    var s when s.Contains("Production Issue", StringComparison.OrdinalIgnoreCase) => "ProductionIssue",
-                    var s when s.Contains("Purchase Order", StringComparison.OrdinalIgnoreCase) => "PurchaseOrder",
-                    var s when s.Contains("Invoice", StringComparison.OrdinalIgnoreCase) => "Invoice",
-                    _ => selectedScreen.ScreenName 
-                };
-
-                _navigation.NavigateTo($"{route}?filter={encoded}", forceLoad: false);
-
+                isModelVisible = false;
             }
+
+            // NAVIGATION
+            var json = JsonSerializer.Serialize(filterDict);
+            var encoded = Uri.EscapeDataString(json);
+
+            _navigation.NavigateTo($"{route}?filter={encoded}", false);
 
             if (isModelVisible)
-            {
                 await OnClose.InvokeAsync();
-            }
+
+            //===============Don't Touch This Code ==========================
+
         }
         catch (Exception ex)
         {
-            await LoggingService.LogDeveloperError(ex, "Error executing search on InstantSearch page");
-            await _js.ToastrError("Search failed. Please try again.");
+            await LoggingService.LogDeveloperError(ex, "Error executing search");
+            await _js.ToastrError("Search failed.");
         }
     }
-
-
 }

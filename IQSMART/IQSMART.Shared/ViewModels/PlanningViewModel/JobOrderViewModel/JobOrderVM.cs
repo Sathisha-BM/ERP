@@ -70,6 +70,7 @@ namespace IQSMART.Shared.ViewModels.PlanningViewModel.JobOrderViewModel
         public bool Cancel { get; set; }
         public string? CancelReason { get; set; }
 
+        public int? ParentJobId { get; set; }
 
         public string CreatedBy { get; set; }
         public DateTime CreatedDate { get; set; } = DateTime.Now;

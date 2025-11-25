@@ -21,6 +21,9 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSour
         Task<List<string>> GetAllActiveUserNamesAsync();
         Task<int> GetDecimalPlacesAsync();
         Task<bool> GetLineIdByCustomerAsync(int custId);
+
+        Task<VendorVM?> GetVenderByVendorCodeAsync(int? vendorCode);
+        Task<IEnumerable<VendorVM>> SearchVendorsAsync(string searchText);
         Task<List<CustomerVM>> GetCustomersAsync(int? custId = null);
         Task<CustomerVM?> GetCustomerByIdAsync(int custId);
         Task<IEnumerable<CustomerVM>> SearchCustomersAsync(string searchText);

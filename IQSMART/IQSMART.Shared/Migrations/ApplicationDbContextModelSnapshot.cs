@@ -6510,6 +6510,9 @@ namespace IQSMART.Shared.Migrations
                         .HasPrecision(18, 3)
                         .HasColumnType("decimal(18,3)");
 
+                    b.Property<int?>("ParentJobId")
+                        .HasColumnType("int");
+
                     b.Property<int?>("RefPoId")
                         .HasColumnType("int");
 
@@ -6533,6 +6536,8 @@ namespace IQSMART.Shared.Migrations
                     b.HasIndex("AssyId");
 
                     b.HasIndex("CustId");
+
+                    b.HasIndex("ParentJobId");
 
                     b.HasIndex("RefPoId");
 
@@ -9524,6 +9529,11 @@ namespace IQSMART.Shared.Migrations
                         .HasForeignKey("CustId")
                         .OnDelete(DeleteBehavior.Restrict);
 
+                    b.HasOne("IQSMART.Shared.Data.Planning.AssyJobOrder.JobOrder", "ParentJobOrder")
+                        .WithMany()
+                        .HasForeignKey("ParentJobId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("IQSMART.Shared.Data.SalesAndLabour.SalesPo.MfgPo", "MfgPo")
                         .WithMany()
                         .HasForeignKey("RefPoId")
@@ -9541,6 +9551,8 @@ namespace IQSMART.Shared.Migrations
                     b.Navigation("MfgPo");
 
                     b.Navigation("MfgPoSub");
+
+                    b.Navigation("ParentJobOrder");
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.Planning.AssyJobOrder.JobOrderSub", b =>

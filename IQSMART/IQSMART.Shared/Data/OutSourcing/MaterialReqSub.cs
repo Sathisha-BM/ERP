@@ -49,12 +49,17 @@ namespace IQSMART.Shared.Data.OutSourcing
         public DateTime DueDate { get; set; } = DateTime.Now;
         public bool ItemCancel { get; set; } = false;
         public string? ItemCancelReason { get; set; }
+
+
         public int? VendorCode { get; set; }
         [ForeignKey(nameof(VendorCode))]
         public virtual Vendor? Vendor { get; set; }
+
+
         public int? CostId { get; set; }
         [ForeignKey(nameof(CostId))]
         public virtual CostCenter? CostCenter { get; set; }
+
 
         public int? RefPoSubId { get; set; }
         [ForeignKey(nameof(RefPoSubId))]
@@ -63,6 +68,8 @@ namespace IQSMART.Shared.Data.OutSourcing
         public int? RefPoId { get; set; }
         [ForeignKey(nameof(RefPoId))]
         public virtual MfgPo? MfgPo { get; set; }
+
+
 
         [Precision(18, 4)]
         public decimal TotalGross { get; set; }
