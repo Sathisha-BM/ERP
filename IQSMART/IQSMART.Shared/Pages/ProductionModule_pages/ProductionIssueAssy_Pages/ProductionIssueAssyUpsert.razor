@@ -1,5 +1,5 @@
-﻿@page "/productionIssue/create"
-@page "/productionIssue/update/{IssueId:int}"
+﻿@page "/productionIssueAssy/create"
+@page "/productionIssueAssy/update/{IssueId:int}"
 
 
 @using MudBlazor
@@ -426,6 +426,7 @@ else
                                                     <tr>
                                                         <td colspan="7" class="text-end">Totals:</td>
                                                         <td>@ProductionIssueAssyVMs.ProductionIssueAssySubVMs.Sum(x => x.IssueQty)</td>
+                                                        <td> Avg:@ProductionIssueAssyVMs.ProductionIssueAssySubVMs.Average(x => x.UnitPrice)</td>
                                                         <td>@ProductionIssueAssyVMs.ProductionIssueAssySubVMs.Sum(x => x.BalQty)</td>
                                                         <td>@ProductionIssueAssyVMs.ProductionIssueAssySubVMs.Sum(x => x.StockQty)</td>
                                                         <td colspan="4"></td>
@@ -512,13 +513,14 @@ else
     private List<Dictionary<string, object>> JobOrderData = new();
     private List<Dictionary<string, object>> AllJobOrderData = new();
 
-    private List<string> JobOrderColumns = new() { "RefJobId", "Ref Job No", "Ref Job Date", "Assy/SubAssyId", "Assy/SubAssy Code",
+    private List<string> JobOrderColumns = new() { "RefJobId","RefJobSubId", "Ref Job No", "Ref Job Date", "Assy/SubAssyId", "Assy/SubAssy Code",
     "Assy/SubAssy Name", "Assy/SubAssyUom", "JobOrderQty" ,"Item Code", "Item Name", "MeasureUnit","Req. Qty","Stock Qty"};
 
-    private List<string> JobOrderFields = new() { "RefJobId", "RefJobNo", "RefJobDate", "Assy/SubAssyId", "Assy/SubAssyCode", 
+    private List<string> JobOrderFields = new() { "RefJobId","RefJobSubId", "RefJobNo", "RefJobDate", "Assy/SubAssyId", "Assy/SubAssyCode",
     "Assy/SubAssyName", "Assy/SubAssyUom", "JobOrderQty","ItemCode", "ItemName", "MeasureUnit", "ReqQty", "StockQty" };
 
-    private List<string> JobOrderHiddenColumns = new() { "RefJobId", "Assy/SubAssyId", "Assy/SubAssy Name", "Assy/SubAssyUom", "Item Name", "MeasureUnit" };
+    private List<string> JobOrderHiddenColumns = new() { "RefJobId", "RefJobSubId", "Assy/SubAssyId", "Assy/SubAssy Name", 
+    "Assy/SubAssyUom", "Item Name", "MeasureUnit" };
 
     #endregion
 
@@ -902,86 +904,183 @@ else
 
     private async Task OnJobOrderSelectedAsync(List<Dictionary<string, object>> selectedItems)
     {
-        if (selectedItems == null || selectedItems.Count == 0)
-            return;
+        if (ProductionIssueAssyVMs.ProductionIssueAssySubVMs == null)
+            ProductionIssueAssyVMs.ProductionIssueAssySubVMs = new List<ProductionIssueAssySubVM>();
 
         try
         {
-            isProcessing = true;
-            StateHasChanged();
+            var itemIds = selectedItems
+                .Where(i => i.ContainsKey("ItemId") && i["ItemId"] != null)
+                .Select(i => Convert.ToInt32(i["ItemId"]))
+                .ToList();
 
-            if (ProductionIssueAssyVMs.StoreIssId.GetValueOrDefault() == 0)
+            var priceDict = await prodIssueAssyService.GetBulkLastUnitPricesAsync(itemIds);
+
+            foreach (var item in selectedItems)
             {
-                await _js.ToastrWarning("Please select 'Issue From Store' before loading Job Orders.");
-                return;
-            }
+                int itemId = item.ContainsKey("ItemId") && item["ItemId"] != null
+                    ? Convert.ToInt32(item["ItemId"])
+                    : 0;
 
-            // Ensure list exists (do NOT reassign later!)
-            if (ProductionIssueAssyVMs.ProductionIssueAssySubVMs == null)
-                ProductionIssueAssyVMs.ProductionIssueAssySubVMs = new List<ProductionIssueAssySubVM>();
+                int? RefJobSubId = item.ContainsKey("RefJobSubId") && item["RefJobSubId"] != null
+                    ? Convert.ToInt32(item["RefJobSubId"])
+                    : (int?)null;
 
-            // --- IMPORTANT: Create temp list to store newly added rows only ---
-            List<ProductionIssueAssySubVM> newlyAddedSubs = new();
+                // Skip if already exists
+                if (ProductionIssueAssyVMs.ProductionIssueAssySubVMs
+                    .Any(x => x.ItemId == itemId && x.RefJobOrderSubId == RefJobSubId))
+                    continue;
 
-            foreach (var row in selectedItems)
-            {
-                int jobId = Convert.ToInt32(row["RefJobId"]);
-
-                var jobDetails = await prodIssueAssyService.GetJobOrderDetailsByIdAsync(
-                    jobId,
-                    ProductionIssueAssyVMs.StoreIssId.GetValueOrDefault()
-                );
-
-                if (jobDetails?.ProductionIssueAssySubVMs?.Any() == true)
+                var subVm = new ProductionIssueAssySubVM
                 {
-                    foreach (var sub in jobDetails.ProductionIssueAssySubVMs)
-                    {
-                        bool exists = ProductionIssueAssyVMs.ProductionIssueAssySubVMs.Any(x =>
-                            x.ItemId == sub.ItemId &&
-                            x.RefJobId == sub.RefJobId &&
-                            x.RefJobOrderSubId == sub.RefJobOrderSubId
-                        );
+                    RefJobId = item.ContainsKey("RefJobId") && item["RefJobId"] != null
+                        ? Convert.ToInt32(item["RefJobId"])
+                        : 0,
 
-                        if (!exists)
-                        {
-                            // Collect new rows in a temp list
-                            newlyAddedSubs.Add(sub);
-                        }
-                    }
-                }
+                    RefJobOrderSubId = RefJobSubId.Value,
+
+                    JobOrderNo = item.ContainsKey("RefJobNo") ? item["RefJobNo"]?.ToString() : "",
+                    JobOrderDate = item.ContainsKey("RefJobDate") && item["RefJobDate"] != null
+                        ? Convert.ToDateTime(item["RefJobDate"])
+                        : null,
+
+                    AssyId = item.ContainsKey("Assy/SubAssyId") && item["Assy/SubAssyId"] != null
+                        ? Convert.ToInt32(item["Assy/SubAssyId"])
+                        : 0,
+
+                    AssyItemCode = item.ContainsKey("Assy/SubAssyCode")
+                        ? item["Assy/SubAssyCode"]?.ToString()
+                        : "",
+
+                    ItemId = itemId,
+                    ItemCode = item.ContainsKey("ItemCode") ? item["ItemCode"]?.ToString() : "",
+                    ItemName = item.ContainsKey("ItemName") ? item["ItemName"]?.ToString() : "",
+                    MeasureUnit = item.ContainsKey("MeasureUnit") ? item["MeasureUnit"]?.ToString() : "",
+
+                    IssueQty = item.ContainsKey("ReqQty") && item["ReqQty"] != null
+                        ? Convert.ToDecimal(item["ReqQty"])
+                        : 0,
+
+                    BalQty = item.ContainsKey("ReqQty") && item["ReqQty"] != null
+                        ? Convert.ToDecimal(item["ReqQty"])
+                        : 0,
+
+                    UnitPrice = priceDict.TryGetValue(itemId, out var price) ? price : 0,
+
+                    StockQty = item.ContainsKey("StockQty") && item["StockQty"] != null
+                        ? Convert.ToDecimal(item["StockQty"])
+                        : 0,
+
+                    CostId = item.ContainsKey("CostCenterId") && item["CostCenterId"] != null
+                            ? (Convert.ToInt32(item["CostCenterId"]) == 0
+                                 ? (int?)null
+                                 : Convert.ToInt32(item["CostCenterId"]))
+                            : (int?)null,
+
+                    ProjectNo = item.ContainsKey("ProjectNo") ? item["ProjectNo"]?.ToString() : "",
+                    IsEditable = true
+                };
+
+                ProductionIssueAssyVMs.ProductionIssueAssySubVMs.Add(subVm);
             }
 
-            // --- DO NOT FILTER THE ENTIRE LIST ---
-            // Only filter new rows if "Stock" option is selected
-            if (SelectedOption == "Stock")
+            // Assign serial numbers
+            int slNo = 1;
+            foreach (var row in ProductionIssueAssyVMs.ProductionIssueAssySubVMs)
             {
-                newlyAddedSubs = newlyAddedSubs.Where(x => x.StockQty > 0).ToList();
+                row.SlNo = slNo++;
             }
 
-            // Add new rows to main list (old rows remain untouched)
-            ProductionIssueAssyVMs.ProductionIssueAssySubVMs.AddRange(newlyAddedSubs);
-
-            await ResetSlno();
-
-            if (ProductionIssueAssyVMs.ProductionIssueAssySubVMs.Count>0)
-            {
-                await _js.ToastrSuccess("Job Order items added successfully.");
-            }
-            else
-            {
-                await _js.ToastrWarning("No stock available to issue items for the selected Job Order.\n or Selected Store Please Check Once.");
-            }
+            StateHasChanged();
         }
         catch (Exception ex)
         {
-            await logs.LogDeveloperError(ex, "OnJobOrderSelectedAsync failed.");
-            await _js.ToastrError("Error loading Job Order items.");
+            await logs.LogDeveloperError(ex, "OnJobOrderSelectedAsync failed in Production Issue Assembly.");
+            await _js.ToastrError("Error processing selected items in Production Issue.");
         }
-        finally
-        {
-            isProcessing = false;
-            StateHasChanged();
-        }
+
+
+
+        // if (selectedItems == null || selectedItems.Count == 0)
+        //     return;
+
+        // try
+        // {
+        //     isProcessing = true;
+        //     StateHasChanged();
+
+        //     if (ProductionIssueAssyVMs.StoreIssId.GetValueOrDefault() == 0)
+        //     {
+        //         await _js.ToastrWarning("Please select 'Issue From Store' before loading Job Orders.");
+        //         return;
+        //     }
+
+        //     // Ensure list exists (do NOT reassign later!)
+        //     if (ProductionIssueAssyVMs.ProductionIssueAssySubVMs == null)
+        //         ProductionIssueAssyVMs.ProductionIssueAssySubVMs = new List<ProductionIssueAssySubVM>();
+
+        //     // --- IMPORTANT: Create temp list to store newly added rows only ---
+        //     List<ProductionIssueAssySubVM> newlyAddedSubs = new();
+
+        //     foreach (var row in selectedItems)
+        //     {
+        //         int jobId = Convert.ToInt32(row["RefJobId"]);
+
+        //         var jobDetails = await prodIssueAssyService.GetJobOrderDetailsByIdAsync(
+        //             jobId,
+        //             ProductionIssueAssyVMs.StoreIssId.GetValueOrDefault()
+        //         );
+
+        //         if (jobDetails?.ProductionIssueAssySubVMs?.Any() == true)
+        //         {
+        //             foreach (var sub in jobDetails.ProductionIssueAssySubVMs)
+        //             {
+        //                 bool exists = ProductionIssueAssyVMs.ProductionIssueAssySubVMs.Any(x =>
+        //                     x.ItemId == sub.ItemId &&
+        //                     x.RefJobId == sub.RefJobId &&
+        //                     x.RefJobOrderSubId == sub.RefJobOrderSubId
+        //                 );
+
+        //                 if (!exists)
+        //                 {
+        //                     // Collect new rows in a temp list
+        //                     newlyAddedSubs.Add(sub);
+        //                 }
+        //             }
+        //         }
+        //     }
+
+        //     // --- DO NOT FILTER THE ENTIRE LIST ---
+        //     // Only filter new rows if "Stock" option is selected
+        //     if (SelectedOption == "Stock")
+        //     {
+        //         newlyAddedSubs = newlyAddedSubs.Where(x => x.StockQty > 0).ToList();
+        //     }
+
+        //     // Add new rows to main list (old rows remain untouched)
+        //     ProductionIssueAssyVMs.ProductionIssueAssySubVMs.AddRange(newlyAddedSubs);
+
+        //     await ResetSlno();
+
+        //     if (ProductionIssueAssyVMs.ProductionIssueAssySubVMs.Count>0)
+        //     {
+        //         await _js.ToastrSuccess("Job Order items added successfully.");
+        //     }
+        //     else
+        //     {
+        //         await _js.ToastrWarning("No stock available to issue items for the selected Job Order.\n or Selected Store Please Check Once.");
+        //     }
+        // }
+        // catch (Exception ex)
+        // {
+        //     await logs.LogDeveloperError(ex, "OnJobOrderSelectedAsync failed.");
+        //     await _js.ToastrError("Error loading Job Order items.");
+        // }
+        // finally
+        // {
+        //     isProcessing = false;
+        //     StateHasChanged();
+        // }
     }
 
     #endregion

@@ -45,6 +45,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IProduct
 
         // 🔹 Production Assembly - specific logic
 
+        Task<Dictionary<int, decimal>> GetBulkLastUnitPricesAsync(List<int> itemIds);
         Task<List<Dictionary<string, object>>> GetAllOpenJobOrdersAsync(int storeId);
         Task<bool> HasAnyProdReturnAssyTransactionMadeAsync(int issueId);
         Task<bool> DeleteProdAssyIssueByIssueIdAsync(int issueId, int screenCode);
@@ -63,6 +64,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IProduct
         Task<IEnumerable<MfgQuoteVM>> GetAllQuoteAsync();
         Task<MfgQuote?> GetLastQuoteAsync(int custId);
 
+        Task<List<ProductionIssueAssySubVM>> GetDistinctRefJobNoByIssueIdAsync(int issueId);
 
         Task<List<Dictionary<string, object>>> GetEnquiryDetailsByCustId(int custId);
         Task<string> GetPrefixFromDb();
@@ -70,7 +72,6 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IProduct
         Task UpdateItemCancelAndAddorRevertAsync(MfgQuoteSubVM subItem, int quoteId);
         Task<decimal> GetEnquiryItemBalQtyFromEnqSubId(int enqSubId);
         Task<MfgQuoteSubVM?> GetQuoteSubItemDetailByQuoteSubIdAsync(int quoteSubId);
-        Task<List<MfgQuoteSubVM>> GetDistinctRefEnquiriesByQuoteIdAsync(int quoteId);
         Task UpdatedCancelStatusAndAddOrRevertQty(MfgQuoteVM quoteVM);
 
     }

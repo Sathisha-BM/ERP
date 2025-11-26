@@ -145,25 +145,141 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
 
         // 🔹 Quotation operations
 
-        public async Task<(List<ProductionReturnAssyVM> productionReturnAssyVMs, int TotalCount)> GetPagedItemsAsync(int pageNumber, int pageSize)
+
+        public async Task<(List<ProductionReturnAssyVM> returnAssyVMs, int TotalCount)> SearchWithDynamicFilterAsync(int pageNumber, int pageSize,
+                    Dictionary<string, object>? filters)
         {
             var query = _unitOfWork.ProductionReturnAssys.GetQueryable()
-                .Include(x => x.AddStore)
-                .AsNoTracking();
+                .Include(j => j.ProductionReturnAssySubs)
+                    .ThenInclude(s => s.Item)
+                .Include(j => j.ProductionReturnAssySubs)
+                    .ThenInclude(s => s.JobOrder)
+                .AsQueryable();
 
-            int TotalCount = await query.CountAsync();
+            // Apply Dynamic Filters
+            if (filters != null)
+            {
+                foreach (var f in filters)
+                {
+                    query = MaterialReturnFilterBuilder.ApplyFilter(query, f.Key, f.Value);
+                }
+            }
 
-            var productionReturnAssyVMs = await query
+            var total = await query.CountAsync();
+
+            var list = await query
                 .OrderByDescending(x => x.ReturnId)
                 .Skip((pageNumber - 1) * pageSize)
                 .Take(pageSize)
-                .ProjectTo<ProductionReturnAssyVM>(_mapper.ConfigurationProvider)
                 .ToListAsync();
 
-            return (productionReturnAssyVMs, TotalCount);
+            // Use AutoMapper
+            var vmList = _mapper.Map<List<ProductionReturnAssyVM>>(list);
+
+            return (vmList, total);
         }
 
-        
+        public static class MaterialReturnFilterBuilder
+        {
+            public static IQueryable<ProductionReturnAssy> ApplyFilter(
+                IQueryable<ProductionReturnAssy> query, string field, object value)
+            {
+                if (value == null || string.IsNullOrWhiteSpace(value.ToString()))
+                    return query;
+
+                string val = value.ToString().Trim();
+
+                switch (field)
+                {
+                    case "ReturnNo":
+                        {
+                            string input = val;
+                            if (string.IsNullOrEmpty(input))
+                                return query;
+
+                            string part1 = input;
+                            string part2 = "";
+
+                            int slashIndex = input.IndexOf('/');
+
+                            if (slashIndex > -1)
+                            {
+                                part1 = input.Substring(0, slashIndex).Trim();
+                                part2 = input.Substring(slashIndex + 1).Trim(); // FIXED
+                            }
+
+                            return query.Where(x =>
+                                (string.IsNullOrEmpty(part1) || x.ReturnNo.StartsWith(part1)) &&
+                                (string.IsNullOrEmpty(part2) || x.Suffix.Contains(part2))
+                            );
+                        }
+
+                    case "JobNo":
+                        {
+                            string input = val;
+                            if (string.IsNullOrEmpty(input))
+                                return query;
+
+                            string part1 = input;
+                            string part2 = "";
+
+                            int slashIndex = input.IndexOf('/');
+
+                            if (slashIndex > -1)
+                            {
+                                part1 = input.Substring(0, slashIndex).Trim();
+                                part2 = input.Substring(slashIndex + 1).Trim(); // FIXED
+                            }
+
+                            return query.Where(x =>
+                                x.ProductionReturnAssySubs.Any(s =>
+                                    (string.IsNullOrEmpty(part1) || s.JobOrder.JobNo.StartsWith(part1)) &&
+                                    (string.IsNullOrEmpty(part2) || s.JobOrder.Suffix.Contains(part2))
+                                )
+                            );
+                        }
+
+
+                    case "ItemCode":
+                        return query.Where(x => x.ProductionReturnAssySubs
+                            .Any(s => s.Item.ItemCode.Contains(val)));
+
+                    case "ItemName":
+                        return query.Where(x => x.ProductionReturnAssySubs
+                            .Any(s => s.Item.ItemName.Contains(val)));
+
+                    case "Status":
+                        return ApplyStatusFilter(query, val);
+
+                    case "CreatedBy":
+                        return query.Where(x => x.CreatedBy.Contains(val));
+
+                    case "FromDate":
+                        if (DateTime.TryParse(val, out var fromDate))
+                            return query.Where(x => x.ReturnDateNow >= fromDate);
+                        break;
+
+                    case "ToDate":
+                        if (DateTime.TryParse(val, out var toDate))
+                            return query.Where(x => x.ReturnDateNow <= toDate);
+                        break;
+                }
+
+                return query;
+            }
+
+            private static IQueryable<ProductionReturnAssy> ApplyStatusFilter(
+                IQueryable<ProductionReturnAssy> query, string status)
+            {
+                return status switch
+                {
+                    "Completed" => query.Where(x => x.ReturnTally == true),
+                    "Pending" => query.Where(x => x.ReturnTally == false),
+                    _ => query
+                };
+            }
+        }
+
         public async Task<(bool CanDelete, string Message)> CanDeleteProductionReturnAssyAsync(int returnId)
         {
             try
@@ -321,6 +437,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
                 throw new InvalidOperationException("Failed to retrieve open Job Orders.");
             }
         }
+
 
         public async Task<List<Dictionary<string, object>>> GetAllProductionIssuedItemsAsync()
         {

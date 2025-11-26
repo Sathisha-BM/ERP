@@ -106,7 +106,6 @@ else
                             <option value="">All</option>
                             <option value="Completed">Completed</option>
                             <option value="Pending">Pending</option>
-                            <option value="Cancelled">Cancelled</option>
                         </select>
                     </div>
 
@@ -114,7 +113,7 @@ else
                     @if (CanCreate)
                     {
                        <div class="col-12 col-md-2 ms-md-auto text-end">
-                            <a href="productionIssue/create"
+                            <a href="productionIssueAssy/create"
                                class="btn btn-success btn-sm shadow-sm d-block d-md-inline-block w-100 w-md-auto"
                                title="Create New">
                                 <i class="bi-box-seam"></i> Add New
@@ -217,24 +216,24 @@ else
                                 <div class="d-flex justify-content-end gap-2">
                                     @if (CanEdit)
                                     {
-                                        <a href="@($"productionIssue/update/{c.IssueId}")"
+                                        <a href="@($"productionIssueAssy/update/{c.IssueId}")"
                                             class="btn btn-sm btn-outline-primary"
-                                            title="Edit Tool Crib Issue">
+                                            title="Edit">
                                             <i class="bi bi-pencil-square"></i>
                                         </a>
                                     }
-                                    @* @if (CanView)
+                                    @if (CanView)
                                     {
-                                        <a href="@($"toolcribissueDetails/{c.IssueId}")"
+                                        <a href="@($"productionIssueAssy/details/{c.IssueId}")"
                                             class="btn btn-sm btn-outline-info"
-                                            title="View TCR">
+                                            title="View">
                                             <i class="bi bi-eye"></i>
                                         </a>
-                                    } *@
+                                    }
                                     @if (CanDelete)
                                     {
                                         <button class="btn btn-sm btn-outline-danger"
-                                                title="Delete Issue"
+                                                title="Delete"
                                                 @onclick="() => HandleDelete(c.IssueId)">
                                             <i class="bi bi-trash3"></i>
                                         </button>
@@ -393,14 +392,15 @@ else
                 new() { Title = "Issue ID", Field = "IssueId", IsVisible = false },
                 new() { Title = "Issue No", Field = "IssueNo", IsVisible = true },
                 new() { Title = "Issue Date", Field = "IssueDate", IsVisible = true },
-                new() { Title = "Status", Field = "Status", IsVisible = false },
+                
                 new() { Title = "Issued To Whom", Field = "IssueToWhom", IsVisible = true },
                 new() { Title = "Category Name", Field = "CategoryName", IsVisible = true },
                 new() { Title = "Store Name", Field = "StoreIssName", IsVisible = true },
                 new() { Title = "Returnable", Field = "IsReturn", IsVisible = true },
-                new() { Title = "Description", Field = "Description", IsVisible = true },
                 new() { Title = "No. of Items", Field = "NoOfItems", IsVisible = true },
                 new() { Title = "Main Remarks", Field = "MainRemark", IsVisible = true },
+                new() { Title = "Status", Field = "Status", IsVisible = false },
+
                 new() { Title = "Created By", Field = "CreatedBy", IsVisible = false },
                 new() { Title = "Created Date", Field = "CreatedDate", IsVisible = false },
                 new() { Title = "Modified By", Field = "ModifiedBy", IsVisible = false },
@@ -474,7 +474,7 @@ else
         }
         catch (Exception ex)
         {
-            await LoggingService.LogDeveloperError(ex, "Error loading Production Issue Assembly");
+            await LoggingService.LogDeveloperError(ex, "Error loading Production Return Assembly");
         }
     }
 

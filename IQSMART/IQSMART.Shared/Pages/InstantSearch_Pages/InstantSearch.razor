@@ -272,10 +272,21 @@ else
                 new("ToDate", "To Date", "date")
             ],
 
-            var s when s.Contains("production issue") => [
+            var s when s.Contains("production issue wo assembly") => [
                 new("IssueNo", "Issue No", "text"),
                 new("JobNo", "Job No", "text"),
                 new("AssemblyName", "Assembly/Sub-Assembly", "text"),
+                new("ItemCode", "Item Code", "text"),
+                new("ItemName", "Item Name", "text"),
+                new("Status", "Status", "dropdown", new() { "Completed", "Pending" }),
+                new("CreatedBy", "Created By", "text"),
+                new("FromDate", "From Date", "date"),
+                new("ToDate", "To Date", "date"),
+            ],
+
+            var s when s.Contains("production return grn assembly") => [
+                new("ReturnNo", "Return No", "text"),
+                new("JobNo", "Job No", "text"),
                 new("ItemCode", "Item Code", "text"),
                 new("ItemName", "Item Name", "text"),
                 new("Status", "Status", "dropdown", new() { "Completed", "Pending" }),
@@ -326,8 +337,8 @@ else
             {
                 var s when s.Contains("Category", StringComparison.OrdinalIgnoreCase) => "Category",
                 var s when s.Contains("Job Order", StringComparison.OrdinalIgnoreCase) => "jobOrderList",
-                var s when s.Contains("Production Issue", StringComparison.OrdinalIgnoreCase) => "ProductionIssue",
-                var s when s.Contains("Purchase Order", StringComparison.OrdinalIgnoreCase) => "PurchaseOrder",
+                var s when s.Contains("Production Issue WO Assembly", StringComparison.OrdinalIgnoreCase) => "productionIssueList",
+                var s when s.Contains("Production Return GRN Assembly", StringComparison.OrdinalIgnoreCase) => "productionReturnAssyList",
                 var s when s.Contains("Invoice", StringComparison.OrdinalIgnoreCase) => "Invoice",
                 _ => selected.ScreenName
             };

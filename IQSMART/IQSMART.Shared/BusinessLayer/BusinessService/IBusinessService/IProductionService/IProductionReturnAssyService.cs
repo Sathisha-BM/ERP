@@ -46,11 +46,12 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IProduct
         // 🔹 Production Assembly - specific logic
 
         Task<(bool IsValid, string Message)> ValidateDeleteAsync(int jobId, int itemId, decimal qtyReturned, int addStoreId);
+        Task<(List<ProductionReturnAssyVM> returnAssyVMs, int TotalCount)> SearchWithDynamicFilterAsync(int pageNumber, int pageSize,
+                    Dictionary<string, object>? filters);
         Task<(bool CanDelete, string Message)> CanDeleteProductionReturnAssyAsync(int returnId);
         Task<decimal> GetIssueBalQtyByIssueSubId(int issueSubId);
         Task<List<Dictionary<string, object>>> GetAllProductionIssuedItemsAsync();
         Task<List<Dictionary<string, object>>> GetAllOpenJobOrdersAsync();
-        Task<(List<ProductionReturnAssyVM> productionReturnAssyVMs, int TotalCount)> GetPagedItemsAsync(int pageNumber, int pageSize);
         Task<List<ProductionReturnAssyTrackVM>> GetAllExistingJobOrderAsync();
         Task<ProductionReturnAssyVM?> GetProductionByReturnIdAsync(int returnId);
         Task<string> GetProductionReturnNumberAsync(string suffix);

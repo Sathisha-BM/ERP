@@ -144,6 +144,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
                     Dictionary<string, object>? filters)
         {
             var query = _unitOfWork.ProductionIssueAssys.GetQueryable()
+                .Include (j =>j.StoreIssue)
                 .Include(j => j.ProductionIssueAssySubs)
                     .ThenInclude(s => s.Item)
                 .Include(j => j.ProductionIssueAssySubs)
@@ -187,9 +188,6 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
 
                 switch (field)
                 {
-                    // -------------------------
-                    // ISSUE NO FILTER (Corrected)
-                    // -------------------------
                     case "IssueNo":
                         {
                             string input = val;
@@ -213,9 +211,6 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
                             );
                         }
 
-                    // -------------------------
-                    // JOB NO FILTER (Corrected)
-                    // -------------------------
                     case "JobNo":
                         {
                             string input = val;
@@ -241,9 +236,6 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
                             );
                         }
 
-                    // -------------------------
-                    // OTHER FILTERS
-                    // -------------------------
                     case "AssemblyName":
                         return query.Where(x => x.ProductionIssueAssySubs
                             .Any(s => s.AssyItem.ItemCode.Contains(val)));
@@ -324,6 +316,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
                             ["Selected"] = false,
 
                             ["RefJobId"] = j.JobId,
+                            ["RefJobSubId"] = s.JobSubId,
                             ["RefJobNo"] = $"{j.JobNo}{j.Suffix}",
                             ["RefJobDate"] = j.JobDate,
 
@@ -333,6 +326,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
                             ["Assy/SubAssyUom"] = j.AssyItem?.MeasureUnit ?? string.Empty,
                             ["JobOrderQty"] = j.JobOrderQty,
 
+                            ["ItemId"] = s.Item?.ItemId,
                             ["ItemCode"] = s.Item?.ItemCode ?? string.Empty,
                             ["ItemName"] = s.Item?.ItemName ?? string.Empty,
                             ["MeasureUnit"] = s.Item?.MeasureUnit ?? string.Empty,
@@ -1256,16 +1250,16 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
                 throw new InvalidOperationException("Failed to retrieve quote sub-item details.");
             }
         }
-        public async Task<List<MfgQuoteSubVM>> GetDistinctRefEnquiriesByQuoteIdAsync(int quoteId)
+        public async Task<List<ProductionIssueAssySubVM>> GetDistinctRefJobNoByIssueIdAsync(int issueId)
         {
-            return await _unitOfWork.MfgQuoteSubs
+            return await _unitOfWork.ProductionIssueAssySubs
                 .GetQueryable()
-                .Where(s => s.QuoteId == quoteId)
-                .GroupBy(s => new { s.RefEnqNo, s.RefEnqDate })
-                .Select(g => new MfgQuoteSubVM
+                .Where(s => s.IssueId == issueId)
+                .GroupBy(s => new { s.JobOrder.JobNo, s.JobOrder.JobDate })
+                .Select(g => new ProductionIssueAssySubVM
                 {
-                    RefEnqNo = g.Key.RefEnqNo,
-                    RefEnqDate = g.Key.RefEnqDate
+                    JobOrderNo = g.Key.JobNo,
+                    JobOrderDate = g.Key.JobDate
                 })
                 .ToListAsync();
         }

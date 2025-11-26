@@ -1,5 +1,6 @@
 ﻿@page "/productionReturnAssyList"
-@using IQSMART.Shared.ViewModels.ProductionViewModel.ProductionReturnAssyViewModel
+@using System.Text.Json
+
 
 
 @inherits BaseUserRightsComponent
@@ -15,9 +16,12 @@
 <MasterModal IsVisible="isModalVisible" Title="@MasterModalTitle" MaxWidth="800px" OnClose="CloseModal">
     @if (ActiveModal == "InstantSearch")
     {
-        <InstantSearch screenName="@ScreenName"
-                       isInstantSearch="true"
-                       OnSearch="HandleInstantSearch" />
+        <InstantSearch 
+            isModelVisible="true" 
+            Screen="@ScreenName" 
+            Filters="SearchFilters"
+            OnClose="CloseModal"
+            OnSearch="ApplySearchFilters" />
     }
 </MasterModal>
 
@@ -51,22 +55,36 @@ else
                         Breadcrumbs="@returnGRNBreadcrumbs" />
 
             <div class="card-body p-4">
-                <div class="row g-3 align-items-center mb-3">
 
-                    <div class="col-12 col-md-3">
-                        <ColumnMenu Columns="Columns" ScreenName="ProductionReturnList" UserId="@UserName" MaxVisible=int.MaxValue OnChanged="HandleColumnChange" />
-                    </div>
-
-                    <div class="col-12 col-md-3">
-                        <div class="input-group input-group-sm">
-                            <button class="btn btn-sm btn-outline-danger" @onclick="Search">Search</button>
-                        </div>
+                <div class="row g-2 g-md-3 mb-3">
+                    <!-- Column Settings -->
+                    <div class="col-6 col-md-2">
+                        <ColumnMenu Columns="Columns"
+                                    ScreenName="@ScreenName"
+                                    UserId="@UserName"
+                                    MaxVisible=int.MaxValue
+                                    OnChanged="HandleColumnChange" />
                     </div>
 
                     <div class="col-6 col-md-2">
-                        <select class="form-select form-select-sm shadow-sm"
-                                @onchange="OnPageSizeChanged"
-                                title="Select number of records per page">
+                        <button type="button" class="btn btn-outline-danger btn-sm w-100 shadow-sm"
+                                 @onclick='() => OpenModal("InstantSearch")'>
+                            <i class="bi bi-search"></i> Search
+                        </button>
+                    </div>
+
+                    <div class="col-6 col-md-2">
+                        <button type="button" class="btn btn-outline-secondary btn-sm w-100 shadow-sm"
+                                @onclick="RefreshPage">
+                            <i class="bi bi-arrow-clockwise"></i> Refresh
+                        </button>
+                    </div>
+
+
+                    <div class="col-6 col-md-2 text-end">
+                        <select class="form-select form-select-sm shadow-sm w-100"
+                                value="@pageSize"
+                                @onchange="OnPageSizeChanged">
                             <option value="10" selected>10 per page</option>
                             <option value="20">20 per page</option>
                             <option value="50">50 per page</option>
@@ -75,26 +93,29 @@ else
 
                     <div class="col-6 col-md-2">
                         <select class="form-select form-select-sm shadow-sm"
-                                value="@selectedStatus"
+                                 value="@selectedStatus"
                                 @onchange="OnStatusChanged"
                                 title="Select item status">
-                            <option value="">All Items</option>
-                            <option value="Active">Active Items</option>
-                            <option value="Inactive">Inactive Items</option>
+
+                            <option value="">All</option>
+                            <option value="Completed">Completed</option>
+                            <option value="Pending">Pending</option>
                         </select>
                     </div>
 
+
                     @if (CanCreate)
                     {
-                        <div class="col-12 col-md-2 ms-md-auto text-end">
+                       <div class="col-12 col-md-2 ms-md-auto text-end">
                             <a href="productionReturnAssy/create"
                                class="btn btn-success btn-sm shadow-sm d-block d-md-inline-block w-100 w-md-auto"
-                               title="Create New Item">
+                               title="Create New">
                                 <i class="bi-box-seam"></i> Add New
                             </a>
-                        </div>
+                       </div>
                     }
                 </div>
+
 
                 @if (ProductionReturnAssyVMs.Any())
                 {
@@ -279,14 +300,21 @@ else
     private string searchText = string.Empty;
     private string selectedStatus = "";
 
-    [Parameter]
-    public int ItemsPerPage { get; set; } = 10;
-
     private int screenCode{ get; set; }
 
     private List<ProductionReturnAssyVM> ProductionReturnAssyVMs = new();
 
-    private Dictionary<string, string?> SearchFilters = new();
+        // === Paging & Search ===
+    private int totalItems;
+    private int currentPage = 1;
+    private int pageSize { get; set; } = 10;
+
+    private int totalPages => (int)Math.Ceiling((double)totalItems / pageSize);
+    public List<GridColumn> Columns { get; set; }
+
+        // Instant Search filter parameter
+    [Parameter,SupplyParameterFromQuery] public string? Filter { get; set; }
+    private Dictionary<string, object>? SearchFilters { get; set; } = new();
 
     #endregion
 
@@ -305,23 +333,6 @@ else
 
     #endregion
 
-    #region === Paging & Search ===
-
-    private int totalItems;
-    private int currentPage = 1;
-    private int pageSize;
-
-    private int totalPages => (int)Math.Ceiling((double)totalItems / pageSize);
-
-    public void Search()
-    {
-        isModalVisible = true;
-        ActiveModal = "InstantSearch";
-    }
-
-    #endregion
-
-    #region === Breadcrumbs & Columns ===
 
     private List<PageHeader.BreadcrumbItem> returnGRNBreadcrumbs = new()
     {
@@ -330,7 +341,51 @@ else
         new PageHeader.BreadcrumbItem { Text = "Return GRN", IsLast = true }
     };
 
-    public List<GridColumn> Columns { get; set; }
+    
+    #region === initilization ===
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            await LoadRightsAsync();
+
+            if (!CanView)
+            {
+                _navigation.NavigateTo("/access-denied");
+                return;
+            }
+
+            await InitializeColumns(IsHidden);
+
+            screenCode = await productionReturnAssyService.GetScreenCodeByScreenNameAsync(ScreenName);
+            UserName = await CurrentUserService.GetUsernameAsync();
+
+            //InstantSearch
+            //Important : Deserialize Filter parameter from query string if exists
+            if (!string.IsNullOrEmpty(Filter))
+            {
+                SearchFilters = JsonSerializer.Deserialize<Dictionary<string, object>>(Filter);
+            }
+
+            await LoadAllProuctionAssyReturns();
+            await LoadColumnPreferences(UserName);
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "Error in OnInitializedAsync()");
+        }
+        finally
+        {
+            isProcessing = false;
+            preferencesLoaded = true;
+        }
+    }
+
+    #endregion
+
+
+    #region ===  Columns ===
 
     public async Task InitializeColumns(bool Hidden)
     {
@@ -365,35 +420,17 @@ else
         }
     }
 
-    #endregion
-
-    #region === Lifecycle ===
-
-    protected override async Task OnInitializedAsync()
+    private async Task LoadColumnPreferences(string UserName)
     {
         try
         {
-            await LoadRightsAsync();
+            var saved = await PreferenceService.LoadPreferencesAsync(ScreenName, UserName);
 
-            if (!CanView)
-            {
-                _navigation.NavigateTo("/access-denied");
-                return;
-            }
-
-            pageSize = ItemsPerPage;
-            await InitializeColumns(IsHidden);
-
-            screenCode = await productionReturnAssyService.GetScreenCodeByScreenNameAsync(ScreenName);
-            UserName = await CurrentUserService.GetUsernameAsync();
-            await LoadAllProuctionAssyReturns();
-
-            var saved = await PreferenceService.LoadPreferencesAsync("ProductionReturnList", UserName);
-            if (saved?.Any() == true)
+            if (saved != null && saved.Any())
             {
                 foreach (var col in Columns)
                 {
-                    var match = saved.FirstOrDefault(s => s.Field == col.Field);
+                    var match = saved.FirstOrDefault(x => x.Field == col.Field);
                     if (match != null)
                         col.IsVisible = match.IsVisible;
                 }
@@ -401,67 +438,8 @@ else
         }
         catch (Exception ex)
         {
-            await LoggingService.LogDeveloperError(ex, "Error in OnInitializedAsync()");
-        }
-        finally
-        {
-            isProcessing = false;
-            preferencesLoaded = true;
-        }
-    }
-
-    #endregion
-
-    #region === Paging Controls ===
-
-    private async Task FirstPage()
-    {
-        if (currentPage != 1)
-        {
-            currentPage = 1;
-            await LoadAllProuctionAssyReturns();
-        }
-    }
-
-    private async Task PreviousPage()
-    {
-        if (currentPage > 1)
-        {
-            currentPage--;
-            await LoadAllProuctionAssyReturns();
-        }
-    }
-
-    private async Task NextPage()
-    {
-        if (currentPage < totalPages)
-        {
-            currentPage++;
-            await LoadAllProuctionAssyReturns();
-        }
-    }
-
-    private async Task LastPage()
-    {
-        if (currentPage != totalPages)
-        {
-            currentPage = totalPages;
-            await LoadAllProuctionAssyReturns();
-        }
-    }
-
-    private async Task OnPageSizeChanged(ChangeEventArgs e)
-    {
-        try
-        {
-            if (e.Value is not null)
-            {
-                pageSize = int.Parse(e.Value.ToString());
-            }
-        }
-        catch (Exception ex)
-        {
-            await LoggingService.LogDeveloperError(ex, "An error occurred while handling the ItemList OnPageSizeChanged() Event");
+            await LoggingService.LogDeveloperError(ex, "Error loading column preferences for JobOrderList");
+            await _JS.ToastrError("Failed to load column preferences.");
         }
     }
 
@@ -470,7 +448,7 @@ else
         try
         {
             Columns = updated;
-            await InvokeAsync(StateHasChanged);
+            StateHasChanged();
         }
         catch (Exception ex)
         {
@@ -480,18 +458,21 @@ else
 
     #endregion
 
-    #region === Data Loading ===
+        #region === Data Loading ===
 
     private async Task LoadAllProuctionAssyReturns()
     {
         try
         {
             isProcessing = true;
-            SearchFilters.Clear();
 
-            var result = await productionReturnAssyService.GetPagedItemsAsync(currentPage, pageSize);
+            var result = await productionReturnAssyService.SearchWithDynamicFilterAsync(
+                pageNumber: currentPage,
+                pageSize: pageSize,
+                filters: SearchFilters
+            );
 
-            ProductionReturnAssyVMs = result.productionReturnAssyVMs ?? new List<ProductionReturnAssyVM>();
+            ProductionReturnAssyVMs = result.returnAssyVMs ?? new List<ProductionReturnAssyVM>();
             totalItems = result.TotalCount;
         }
         catch (Exception ex)
@@ -507,33 +488,172 @@ else
     #endregion
 
 
-    #region === Status Filter ===
-    private async Task OnStatusChanged(ChangeEventArgs e)
+    #region == PAGINATION ==
+
+    private async Task FirstPage()
     {
         try
         {
-            selectedStatus = e.Value?.ToString() ?? "";
-
-            if (SearchFilters.ContainsKey("Inactive"))
-                SearchFilters["Inactive"] = selectedStatus switch
-                {
-                    "Inactive" => "true",
-                    "Active" => "false",
-                    _ => null
-                };
-            else
-                SearchFilters.Add("Inactive", selectedStatus == "Inactive" ? "true" :
-                                                 selectedStatus == "Active" ? "false" : null);
-
-            await HandleInstantSearch(SearchFilters);
+            isProcessing = true;
+            if (currentPage != 1)
+            {
+                currentPage = 1;
+                await LoadAllProuctionAssyReturns();
+            }
         }
         catch (Exception ex)
         {
-            await LoggingService.LogDeveloperError(ex, "Error in OnStatusChanged()");
+
+            await LoggingService.LogDeveloperError(ex, "Error navigating to first page in Production Assembly Return");
+            await _JS.ToastrError("Failed to navigate to first page.");
+        }
+        finally
+        {
+            isProcessing = false;
+        }
+    }
+
+    private async Task PreviousPage()
+    {
+        try
+        {
+            isProcessing = true;
+            if (currentPage > 1)
+            {
+                currentPage--;
+                await LoadAllProuctionAssyReturns();
+            }
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "Error navigating to previous page in Production Assembly Return");
+            await _JS.ToastrError("Failed to navigate to previous page.");
+        }
+        finally
+        {
+            isProcessing = false;
+        }
+    }
+
+    private async Task NextPage()
+    {
+        try
+        {
+            isProcessing = true;
+            if (currentPage < totalPages)
+            {
+                currentPage++;
+                await LoadAllProuctionAssyReturns();
+            }
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "Error navigating to next page in Production Assembly Return");
+            await _JS.ToastrError("Failed to navigate to next page.");
+        }
+        finally
+        {
+            isProcessing = false;
+        }
+    }
+
+    private async Task LastPage()
+    {
+        try
+        {
+            isProcessing = true;
+            if (currentPage != totalPages)
+            {
+                currentPage = totalPages;
+                await LoadAllProuctionAssyReturns();
+            }
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "Error navigating to last page in Production Assembly Return");
+            await _JS.ToastrError("Failed to navigate to last page.");
+        }
+        finally
+        {
+            isProcessing = false;
+        }
+    }
+
+    private async Task OnPageSizeChanged(ChangeEventArgs e)
+    {
+        try
+        {
+            isProcessing = true;
+            pageSize = int.Parse(e.Value?.ToString() ?? "10");
+            currentPage = 1;
+            await LoadAllProuctionAssyReturns();
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "Error changing page size in Production Assembly Return");
+            await _JS.ToastrError("Failed to change page size.");
+        }
+        finally
+        {
+            isProcessing = false;
+        }
+    }
+
+    private async Task RefreshPage()
+    {
+        try
+        {
+            isProcessing = true;
+            SearchFilters = new Dictionary<string, object>();
+            await LoadAllProuctionAssyReturns();
+            StateHasChanged();
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "Error refreshing Production Assembly Return page");
+            await _JS.ToastrError("Failed to refresh page.");
+        }
+        finally
+        {
+            isProcessing = false;
         }
     }
 
     #endregion
+
+
+    #region Production Material Return Status Changes
+
+    private async Task OnStatusChanged(ChangeEventArgs e)
+    {
+        try
+        {
+            isProcessing = true;
+
+            SearchFilters = new();
+            selectedStatus = e.Value?.ToString() ?? "";
+
+            if (string.IsNullOrWhiteSpace(selectedStatus))
+                SearchFilters.Remove("Status");
+            else
+                SearchFilters["Status"] = selectedStatus;
+
+            currentPage = 1;
+            await LoadAllProuctionAssyReturns();
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "Error OnStatusChanged in Production Assembly Return");
+            await _JS.ToastrError("Failed to Load Production Assembly Return filters.");
+        }
+        finally
+        {
+            isProcessing = false;
+        }
+    }
+
+    #endregion 
+
 
     #region === Deletion Flow ===
 
@@ -563,27 +683,6 @@ else
         {
             await LoggingService.LogDeveloperError(ex, $"Error initiating delete for ReturnId: {returnId}");
             await _JS.ToastrError("Failed to initiate delete operation.");
-        }
-    }
-
-    private async Task HandleModalConfirmation(bool isConfirmed)
-    {
-        try
-        {
-            await _JS.InvokeVoidAsync("HideConfirmationModal");
-
-            if (!isConfirmed)
-                return;
-
-            if (confirmation == "Delete")
-                await ConfirmDelete_Click(isConfirmed);
-            else
-                await _JS.ToastrWarning("Unknown confirmation action.");
-        }
-        catch (Exception ex)
-        {
-            await LoggingService.LogDeveloperError(ex, $"HandleModalConfirmation failed for action: {confirmation}");
-            await _JS.ToastrError("An error occurred while processing your action. Please try again.");
         }
     }
 
@@ -620,7 +719,29 @@ else
 
     #endregion
 
+
     #region === Modal Management ===
+
+    private async Task OpenModal(string type)
+    {
+        try
+        {
+            ActiveModal = type;
+            MasterModalTitle = type switch
+            {
+                "InstantSearch" => "Instant Search",
+                _ => "Modal"
+            };
+            isModalVisible = true;
+
+            await Task.CompletedTask;
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, $"OpenModal failed for type: {type}");
+            await _JS.ToastrError("Failed to open modal. Please try again.");
+        }
+    }
 
     private async Task CloseModal()
     {
@@ -636,59 +757,54 @@ else
         }
     }
 
-    #endregion
-
-    #region ===== Instant Search =======
-
-    private async Task HandleInstantSearch(Dictionary<string, string?> filters)
+    private async Task HandleModalConfirmation(bool isConfirmed)
     {
         try
         {
-            // isProcessing = true;
-            // SearchFilters = filters;
-            // // FilteredItems = ApplyFilters(items.AsQueryable()).ToList();
-            // FilteredItems = ApplyFilters(items.AsQueryable()).ToList();
-            // if (FilteredItems.Count == 0)
-            // {
-            //     var search = new ItemVM
-            //     {
-            //         ItemCode = filters.ContainsKey("ItemCode") ? filters["ItemCode"] : null,
-            //         ItemName = filters.ContainsKey("ItemName") ? filters["ItemName"] : null,
-            //         Specification = filters.ContainsKey("Specification") ? filters["Specification"] : null,
-            //         Category = filters.ContainsKey("Category") ? filters["Category"] : null,
-            //         measureUnit = filters.ContainsKey("UOM") ? filters["UOM"] : null,
-            //         HsnCode = filters.ContainsKey("HSNCode") ? filters["HSNCode"] : null,
-            //         SACCode = filters.ContainsKey("SACCode") ? filters["SACCode"] : null,
-            //         TypeOfItem = filters.ContainsKey("TypeOfItem") ? filters["TypeOfItem"] : null,
-            //         DrawingNo = filters.ContainsKey("DrawingNo") ? filters["DrawingNo"] : null,
-            //         CreatedBy = filters.ContainsKey("CreatedBy") ? filters["CreatedBy"] : null,
-            //         ModifiedBy = filters.ContainsKey("ModifiedBy") ? filters["ModifiedBy"] : null,
-            //         FromDate = filters.ContainsKey("FromDate") && DateTime.TryParse(filters["FromDate"], out var fd) ? fd : (DateTime?)null,
-            //         ToDate = filters.ContainsKey("ToDate") && DateTime.TryParse(filters["ToDate"], out var td) ? td : (DateTime?)null,
-            //         IsActive = filters.ContainsKey("Inactive")
-            //                        && bool.TryParse(filters["Inactive"], out var inactive)
-            //                        ? inactive
-            //                        : false
-            //     };
-            //     FilteredItems = await _itemService.InstantSearchItemsAsync(search);
+            await _JS.InvokeVoidAsync("HideConfirmationModal");
 
-            // }
+            if (!isConfirmed)
+                return;
 
-            // isModalVisible = false;
-            // StateHasChanged();
-
+            if (confirmation == "Delete")
+                await ConfirmDelete_Click(isConfirmed);
+            else
+                await _JS.ToastrWarning("Unknown confirmation action.");
         }
         catch (Exception ex)
         {
+            await LoggingService.LogDeveloperError(ex, $"HandleModalConfirmation failed for action: {confirmation}");
+            await _JS.ToastrError("An error occurred while processing your action. Please try again.");
+        }
+    }
 
-            await LoggingService.LogDeveloperError(ex, "Error in ItemList.HandleInstantSearch");
+    #endregion
+
+
+    #region SEARCH FILTER
+
+    private async Task ApplySearchFilters(Dictionary<string, object> filters)
+    {
+        try
+        {
+            isProcessing = true;
+            SearchFilters = filters;
+            currentPage = 1;
+            await LoadAllProuctionAssyReturns();
+            StateHasChanged();
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "Error applying search filters in Production Assembly Returns");
+            await _JS.ToastrError("Failed to apply search filters.");
         }
         finally
         {
             isProcessing = false;
         }
+
     }
 
-    #endregion 
+    #endregion
 }
 
