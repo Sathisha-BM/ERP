@@ -268,6 +268,7 @@ else
                                                     <th style="width:170px;">Item Name</th>
                                                     <th style="width:60px;">UOM</th>
                                                     <th style="width:120px;">Issue Qty</th>
+                                                    <th style="width:120px;">Unit Price</th>
                                                     <th style="width:120px;">Bal Qty</th>
                                                     <th style="width:130px;">Stock Qty</th>
                                                     <th style="width:130px;">Batch No</th>
@@ -326,6 +327,22 @@ else
                                                                 }
                                                             </td>
 
+                                                            <td>
+                                                                @if (subitem.IsEditable)
+                                                                {
+                                                                    <input type="number"
+                                                                           class="form-control form-control-sm"
+                                                                           placeholder="Unit Price"
+                                                                           title="Enter Unit Price"
+                                                                           @bind="subitem.UnitPrice" />
+                                                                    <ValidationMessage For="@(() => subitem.UnitPrice)" />
+                                                                }
+                                                                else
+                                                                {
+                                                                    @subitem.UnitPrice
+                                                                }
+                                                            </td>
+
                                                             <td>@subitem.BalQty</td>
 
                                                             <td class="text-danger fw-bold">@subitem.StockQty</td>
@@ -333,7 +350,7 @@ else
                                                             <td>
                                                                 @if (subitem.IsEditable)
                                                                 {
-                                                                    <InputText @bind-Value="subitem.Remark"
+                                                                    <InputText @bind-Value="subitem.BatchNo"
                                                                                class="form-control form-control-sm"
                                                                                placeholder="BatchNo" />
                                                                     <ValidationMessage For="@(() => subitem.BatchNo)" />
@@ -350,7 +367,7 @@ else
                                                                     <InputText @bind-Value="subitem.Remark"
                                                                                class="form-control form-control-sm"
                                                                                placeholder="Enter Remarks" />
-                                                                    <ValidationMessage For="@(() => subitem.IssueQty)" />
+                                                                    <ValidationMessage For="@(() => subitem.Remark)" />
                                                                 }
                                                                 else
                                                                 {
@@ -492,12 +509,19 @@ else
     private int jobOrderPendingCount = 0;
 
     private bool IsJobOrderModalVisible = false;
-    private List<Dictionary<string, object>>? JobOrderData;
-    private List<string> JobOrderColumns = new() { "RefJobId", "RefJobNo", "RefJobDate", "Assy/SubAssyId", "Assy/SubAssyCode", "ItemName", "MeasureUnit", "JobOrderQty"};
-    private List<string> JobOrderFields = new() { "RefJobId", "RefJobNo", "RefJobDate", "Assy/SubAssyId", "Assy/SubAssyCode", "ItemName", "MeasureUnit", "JobOrderQty"};
-    private List<string> JobOrderHiddenColumns = new() { "RefJobId", "Assy/SubAssyId" };
+    private List<Dictionary<string, object>> JobOrderData = new();
+    private List<Dictionary<string, object>> AllJobOrderData = new();
+
+    private List<string> JobOrderColumns = new() { "RefJobId", "Ref Job No", "Ref Job Date", "Assy/SubAssyId", "Assy/SubAssy Code",
+    "Assy/SubAssy Name", "Assy/SubAssyUom", "JobOrderQty" ,"Item Code", "Item Name", "MeasureUnit","Req. Qty","Stock Qty"};
+
+    private List<string> JobOrderFields = new() { "RefJobId", "RefJobNo", "RefJobDate", "Assy/SubAssyId", "Assy/SubAssyCode", 
+    "Assy/SubAssyName", "Assy/SubAssyUom", "JobOrderQty","ItemCode", "ItemName", "MeasureUnit", "ReqQty", "StockQty" };
+
+    private List<string> JobOrderHiddenColumns = new() { "RefJobId", "Assy/SubAssyId", "Assy/SubAssy Name", "Assy/SubAssyUom", "Item Name", "MeasureUnit" };
 
     #endregion
+
 
     #region Initialization
 
@@ -613,7 +637,9 @@ else
     private async Task OnStockFilterChanged(ChangeEventArgs e)
     {
         SelectedOption = e.Value?.ToString();
+        await ApplyJobOrderFilter();
     }
+
 
     #endregion
 
@@ -828,15 +854,23 @@ else
         try
         {
             isProcessing = true;
-            JobOrderData = await prodIssueAssyService.GetAllOpenJobOrdersAsync();
-            if (JobOrderData != null && JobOrderData.Count > 0)
+
+            if (!ProductionIssueAssyVMs.StoreIssId.HasValue || ProductionIssueAssyVMs.StoreIssId == 0)
             {
+                await _js.ToastrInfo("Select the Issue From Store first");
+                return;
+            }
+
+            AllJobOrderData = await prodIssueAssyService
+                .GetAllOpenJobOrdersAsync(ProductionIssueAssyVMs.StoreIssId.Value);
+
+            await ApplyJobOrderFilter();
                 IsJobOrderModalVisible = true;
-            }
+
+            if (JobOrderData.Count > 0)
+                await _js.ToastrSuccess("Job Order data loaded successfully.");
             else
-            {
-                await _js.ToastrWarning("No open Job Orders found.");
-            }
+              await _js.ToastrWarning("No open Job Orders found.");
         }
         catch (Exception ex)
         {
@@ -848,6 +882,23 @@ else
             isProcessing = false;
         }
     }
+
+    private async Task ApplyJobOrderFilter()
+    {
+        if (SelectedOption == "Stock")
+        {
+            JobOrderData = AllJobOrderData
+                .Where(x => Convert.ToDecimal(x["StockQty"]) > 0).ToList();
+        }
+        else
+        {
+            JobOrderData = AllJobOrderData.ToList();
+        }
+
+        await InvokeAsync(StateHasChanged);
+    }
+
+
 
     private async Task OnJobOrderSelectedAsync(List<Dictionary<string, object>> selectedItems)
     {
@@ -932,7 +983,6 @@ else
             StateHasChanged();
         }
     }
-
 
     #endregion
 

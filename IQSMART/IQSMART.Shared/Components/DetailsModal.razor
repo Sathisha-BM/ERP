@@ -65,10 +65,12 @@
                             }
                             else
                             {
+
                                 <tr>
-                                    <td colspan="@((Columns?.Count(c => HiddenColumns == null || !HiddenColumns.Contains(c)) + 1))"
-                                        class="text-center text-muted">
-                                        No data found.
+                                    <td colspan="@((Columns?.Count(c => HiddenColumns == null || !HiddenColumns.Contains(c)) ?? 0) + 1)">
+                                        <div class="d-flex justify-content-center align-items-center py-3 text-muted">
+                                            No data found.
+                                        </div>
                                     </td>
                                 </tr>
                             }

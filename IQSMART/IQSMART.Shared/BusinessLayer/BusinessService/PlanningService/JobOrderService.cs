@@ -529,7 +529,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.PlanningService
                    .Select(p => new MfgPoVM
                    {
                        PoId = p.PoId,
-                       PONo = p.PONo,
+                       PONo = $"{p.PONo}{p.Suffix}",
                    })
                    .ToListAsync();
             }
@@ -559,7 +559,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.PlanningService
                     .Select(x => new JobOrderAssyPoItemVM
                     {
                         RefPoSubId = x.ps.PoSubId,
-                        RefPoNo = x.ps.MfgPo.PONo,
+                        RefPoNo = $"{x.ps.MfgPo.PONo}{x.ps.MfgPo.Suffix}",
                         RefPoDate = x.ps.MfgPo.PODate,
                         AssyItemId = x.ps.ItemId,
                         AssyItemCode = x.i.ItemCode,

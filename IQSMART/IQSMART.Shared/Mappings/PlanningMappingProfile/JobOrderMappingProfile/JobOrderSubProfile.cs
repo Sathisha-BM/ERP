@@ -22,6 +22,8 @@ namespace IQSMART.Shared.Mappings.PlanningMappingProfile.JobOrderMappingProfile
                 .ForMember(dest => dest.Measureunit,
                     opt => opt.MapFrom(src => src.Item != null ? src.Item.MeasureUnit : string.Empty))
 
+                .ForMember(dest => dest.ProjectNo, opt => opt.MapFrom(src => src.CostCenter != null ? src.CostCenter.ProjectNo : string.Empty))
+
                 .ForMember(dest => dest.SelectedItem, opt => opt.Ignore());
 
             // ================== VM -> Entity ==================

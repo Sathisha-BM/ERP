@@ -41,9 +41,8 @@ namespace IQSMART.Shared.Data.Planning.AssyJobOrder
         [StringLength(300)]
         public string? ItemCancelReason { get; set; }
 
-
-        [ForeignKey (nameof(CostId))]
         public int? CostId { get; set; }
+        [ForeignKey(nameof(CostId))]
         public CostCenter? CostCenter { get; set; }
     }
 

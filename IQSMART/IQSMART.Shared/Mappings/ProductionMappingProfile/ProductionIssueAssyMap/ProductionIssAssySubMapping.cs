@@ -38,6 +38,7 @@ namespace IQSMART.Shared.Mappings.ProductionMappingProfile.ProductionIssueAssyMa
                 .ForMember(dest => dest.ProjectNo, opt => opt.MapFrom(src => src.CostCenter != null ? src.CostCenter.ProjectNo : string.Empty));
 
 
+
             // ===================== VM -> Entity =====================
             CreateMap<ProductionIssueAssySubVM, ProductionIssueAssySub>()
                 .ForMember(dest => dest.ProductionIssueAssyParent, opt => opt.Ignore())

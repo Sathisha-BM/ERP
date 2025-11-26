@@ -140,69 +140,220 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
 
         // 🔹 Production issue operations
 
-        public async Task<(List<ProductionIssueAssyVM> productionIssueAssyVMs, int TotalCount)> GetPagedItemsAsync(int pageNumber, int pageSize)
+        public async Task<(List<ProductionIssueAssyVM> issueAssyVMs, int TotalCount)> SearchWithDynamicFilterAsync(int pageNumber, int pageSize, 
+                    Dictionary<string, object>? filters)
         {
             var query = _unitOfWork.ProductionIssueAssys.GetQueryable()
-                .Include(x => x.StoreIssue)
-                .Include(x => x.ProductionIssueAssySubs)
-                .AsNoTracking();
+                .Include(j => j.ProductionIssueAssySubs)
+                    .ThenInclude(s => s.Item)
+                .Include(j => j.ProductionIssueAssySubs)
+                    .ThenInclude(s => s.JobOrder)
+                .Include(j => j.ProductionIssueAssySubs)
+                    .ThenInclude(s => s.AssyItem)
+                .AsQueryable();
 
-            int TotalCount = await query.CountAsync();
+            // Apply Dynamic Filters
+            if (filters != null)
+            {
+                foreach (var f in filters)
+                {
+                    query = MaterialIssueFilterBuilder.ApplyFilter(query, f.Key, f.Value);
+                }
+            }
 
-            var productionIssueAssyVMs = await query
+            var total = await query.CountAsync();
+
+            var list = await query
                 .OrderByDescending(x => x.IssueId)
                 .Skip((pageNumber - 1) * pageSize)
                 .Take(pageSize)
-                .ProjectTo<ProductionIssueAssyVM>(_mapper.ConfigurationProvider)
                 .ToListAsync();
 
-            return (productionIssueAssyVMs, TotalCount);
+            // Use AutoMapper
+            var vmList = _mapper.Map<List<ProductionIssueAssyVM>>(list);
+
+            return (vmList, total);
+        }
+
+        public static class MaterialIssueFilterBuilder
+        {
+            public static IQueryable<ProductionIssueAssy> ApplyFilter(
+                IQueryable<ProductionIssueAssy> query, string field, object value)
+            {
+                if (value == null || string.IsNullOrWhiteSpace(value.ToString()))
+                    return query;
+
+                string val = value.ToString().Trim();
+
+                switch (field)
+                {
+                    // -------------------------
+                    // ISSUE NO FILTER (Corrected)
+                    // -------------------------
+                    case "IssueNo":
+                        {
+                            string input = val;
+                            if (string.IsNullOrEmpty(input))
+                                return query;
+
+                            string part1 = input;
+                            string part2 = "";
+
+                            int slashIndex = input.IndexOf('/');
+
+                            if (slashIndex > -1)
+                            {
+                                part1 = input.Substring(0, slashIndex).Trim();
+                                part2 = input.Substring(slashIndex + 1).Trim(); // FIXED
+                            }
+
+                            return query.Where(x =>
+                                (string.IsNullOrEmpty(part1) || x.IssueNo.StartsWith(part1)) &&
+                                (string.IsNullOrEmpty(part2) || x.Suffix.Contains(part2))
+                            );
+                        }
+
+                    // -------------------------
+                    // JOB NO FILTER (Corrected)
+                    // -------------------------
+                    case "JobNo":
+                        {
+                            string input = val;
+                            if (string.IsNullOrEmpty(input))
+                                return query;
+
+                            string part1 = input;
+                            string part2 = "";
+
+                            int slashIndex = input.IndexOf('/');
+
+                            if (slashIndex > -1)
+                            {
+                                part1 = input.Substring(0, slashIndex).Trim();
+                                part2 = input.Substring(slashIndex + 1).Trim(); // FIXED
+                            }
+
+                            return query.Where(x =>
+                                x.ProductionIssueAssySubs.Any(s =>
+                                    (string.IsNullOrEmpty(part1) || s.JobOrder.JobNo.StartsWith(part1)) &&
+                                    (string.IsNullOrEmpty(part2) || s.JobOrder.Suffix.Contains(part2))
+                                )
+                            );
+                        }
+
+                    // -------------------------
+                    // OTHER FILTERS
+                    // -------------------------
+                    case "AssemblyName":
+                        return query.Where(x => x.ProductionIssueAssySubs
+                            .Any(s => s.AssyItem.ItemCode.Contains(val)));
+
+                    case "ItemCode":
+                        return query.Where(x => x.ProductionIssueAssySubs
+                            .Any(s => s.Item.ItemCode.Contains(val)));
+
+                    case "ItemName":
+                        return query.Where(x => x.ProductionIssueAssySubs
+                            .Any(s => s.Item.ItemName.Contains(val)));
+
+                    case "Status":
+                        return ApplyStatusFilter(query, val);
+
+                    case "CreatedBy":
+                        return query.Where(x => x.CreatedBy.Contains(val));
+
+                    case "FromDate":
+                        if (DateTime.TryParse(val, out var fromDate))
+                            return query.Where(x => x.IssueDateNow >= fromDate);
+                        break;
+
+                    case "ToDate":
+                        if (DateTime.TryParse(val, out var toDate))
+                            return query.Where(x => x.IssueDateNow <= toDate);
+                        break;
+                }
+
+                return query;
+            }
+
+            private static IQueryable<ProductionIssueAssy> ApplyStatusFilter(
+                IQueryable<ProductionIssueAssy> query, string status)
+            {
+                return status switch
+                {
+                    "Completed" => query.Where(x => x.IssueTally == true),
+                    "Pending" => query.Where(x => x.IssueTally == false),
+                    _ => query
+                };
+            }
         }
 
 
-        public async Task<List<Dictionary<string, object>>> GetAllOpenJobOrdersAsync()
+        public async Task<List<Dictionary<string, object>>> GetAllOpenJobOrdersAsync(int storeId)
         {
             try
             {
                 var result = await _unitOfWork.JobOrders.GetQueryable()
-                    .Include(j => j.JobOrderSubs)
-                    .Where(j => j.JobTally == false
+                    .Include(j => j.AssyItem)
+                    .Include(j => j.JobOrderSubs).ThenInclude(s => s.Item)
+                    .Where(j => !j.JobTally
                                 && !j.Cancel
                                 && j.JobOrderSubs.Any(s => s.BalQty > 0))
-                    .Select(j => new
-                    {
-                        j.JobId,
-                        j.JobNo,
-                        j.Suffix,
-                        j.JobDate,
-                        j.AssyId,
-                        j.AssyItem.ItemCode,
-                        j.AssyItem.ItemName,
-                        j.AssyItem.MeasureUnit,
-                        j.JobOrderQty
-                    })
                     .ToListAsync();
 
-                return result.Select(r => new Dictionary<string, object>
-                {
-                    ["Selected"] = false,
-                    ["RefJobId"] = r.JobId,
-                    ["RefJobNo"] = $"{r.JobNo}{r.Suffix}",
-                    ["RefJobDate"] = r.JobDate,
-                    ["Assy/SubAssyId"] = r.AssyId,
-                    ["Assy/SubAssyCode"] = r.ItemCode ?? string.Empty,
-                    ["ItemName"] = r.ItemName ?? string.Empty,
-                    ["MeasureUnit"] = r.MeasureUnit ?? string.Empty,
-                    ["JobOrderQty"] = r.JobOrderQty
+                var finalList = new List<Dictionary<string, object>>();
 
-                }).ToList();
+                var allItemIds = result.SelectMany(j => j.JobOrderSubs)
+                    .Where(s => s.ItemId != null && s.BalQty > 0)
+                    .Select(s => s.ItemId.Value)
+                    .Distinct()
+                    .ToList();
+
+                var stockDict = await _stockManagerService.GetStockForItemsAsync(allItemIds, storeId);
+
+                foreach (var j in result)
+                {
+                    foreach (var s in j.JobOrderSubs.Where(x => x.ItemId != null && x.BalQty > 0))
+                    {
+                        var stockQty = stockDict.ContainsKey(s.ItemId.Value)
+                            ? stockDict[s.ItemId.Value]
+                            : 0m;
+
+                        finalList.Add(new Dictionary<string, object>
+                        {
+                            ["Selected"] = false,
+
+                            ["RefJobId"] = j.JobId,
+                            ["RefJobNo"] = $"{j.JobNo}{j.Suffix}",
+                            ["RefJobDate"] = j.JobDate,
+
+                            ["Assy/SubAssyId"] = j.AssyId,
+                            ["Assy/SubAssyCode"] = j.AssyItem?.ItemCode ?? string.Empty,
+                            ["Assy/SubAssyName"] = j.AssyItem?.ItemName ?? string.Empty,
+                            ["Assy/SubAssyUom"] = j.AssyItem?.MeasureUnit ?? string.Empty,
+                            ["JobOrderQty"] = j.JobOrderQty,
+
+                            ["ItemCode"] = s.Item?.ItemCode ?? string.Empty,
+                            ["ItemName"] = s.Item?.ItemName ?? string.Empty,
+                            ["MeasureUnit"] = s.Item?.MeasureUnit ?? string.Empty,
+                            ["ReqQty"] = s.BalQty,
+
+                            ["StockQty"] = stockQty
+                        });
+                    }
+                }
+
+                return finalList;
             }
             catch (Exception ex)
             {
-                await _logs.LogDeveloperError(ex, "Error fetching open ToolCribIssues");
-                throw new InvalidOperationException("Failed to retrieve open ToolCribIssues. Please try again.");
+                await _logs.LogDeveloperError(ex, "Error fetching open Job Orders");
+                throw new InvalidOperationException("Failed to retrieve open Job Orders. Please try again.");
             }
         }
+
+
+
 
         public async Task<ProductionIssueAssyVM?> GetProductionByIssueIdAsync(int issueId)
         {
@@ -460,7 +611,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
                             sub.ItemId,
                             entity.StoreIssId,
                             sub.IssueQty,
-                            0,
+                            sub.UnitPrice,
                             null,
                             screenCode,
                             sub.IssueSubId,
@@ -570,7 +721,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
                     changes.AppendLine($"Child Added - ItemCode: {subVM.ItemCode},Issue Qty: {subVM.IssueQty}");
 
                     await _stockManagerService.IssueStockAsync(newSub.ItemId, existingIssue.StoreIssId, newSub.IssueQty,
-                        1, null, screenCode, newSub.IssueSubId, existingIssue.IssueNo, existingIssue.IssueDate);
+                         newSub.UnitPrice, null, screenCode, newSub.IssueSubId, existingIssue.IssueNo, existingIssue.IssueDate);
 
                     if (subVM.RefJobOrderSubId > 0)
                         await AdjustJobOrderBalanceAsync(subVM.RefJobOrderSubId, 0, subVM.IssueQty ?? 0, "Production Issue Assembly Creation");
@@ -586,7 +737,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
                             await AdjustJobOrderBalanceAsync(subVM.RefJobOrderSubId, existingSub.IssueQty, subVM.IssueQty ?? 0, "Production Issue Assembly Update");
 
                         await _stockManagerService.IssueStockAsync(subVM.ItemId.Value, existingIssue.StoreIssId, subVM.IssueQty.GetValueOrDefault(),
-                        1, null, screenCode, subVM.IssueSubId, existingIssue.IssueNo, existingIssue.IssueDate);
+                        subVM.UnitPrice, null, screenCode, subVM.IssueSubId, existingIssue.IssueNo, existingIssue.IssueDate);
 
                         var subChanges = GetPropertyChanges(existingSub, subVM);
                         if (!string.IsNullOrEmpty(subChanges))
@@ -677,6 +828,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
                     .Distinct()
                     .ToList();
 
+                // 1️⃣ Fetch stock
                 var storeStock = await _unitOfWork.StockAdds.GetQueryable()
                     .Where(s => s.StoreId == storeId && itemIds.Contains(s.ItemId))
                     .GroupBy(s => s.ItemId)
@@ -687,8 +839,12 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
                     })
                     .ToDictionaryAsync(x => x.ItemId, x => x.StockQty);
 
+                // 2️⃣ Fetch Unit Prices (Your new dictionary)
+                var unitPriceDict = await GetBulkLastUnitPricesAsync(itemIds);
+
                 int slno = 1;
 
+                // 3️⃣ Build the ViewModel
                 var vm = new ProductionIssueAssyVM
                 {
                     ProductionIssueAssySubVMs = jobSubs.Select(sub => new ProductionIssueAssySubVM
@@ -708,11 +864,16 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
                         IssueQty = sub.BalQty,
                         BalQty = sub.BalQty,
 
+                        // ⭐️ Unit Price from dictionary
+                        UnitPrice = unitPriceDict.TryGetValue(sub.ItemId ?? 0, out var price) ? price : 0,
+
                         RefJobOrderSubId = sub.JobSubId,
                         CostId = sub.CostId,
                         ProjectNo = sub.CostCenter?.ProjectNo,
 
-                        StockQty = storeStock.TryGetValue(sub.ItemId ?? 0, out var qty) ? qty : 0
+                        StockQty = storeStock.TryGetValue(sub.ItemId ?? 0, out var qty) ? qty : 0,
+
+                        IsEditable = true
                     }).ToList()
                 };
 
@@ -968,59 +1129,53 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
                 throw new InvalidOperationException("Failed to retrieve enquiry details. Please try again.");
             }
         }
-        public async Task<Dictionary<int, decimal>> GetBulkLastUnitPricesAsync(List<int> itemIds, int custId)
+        public async Task<Dictionary<int, decimal>> GetBulkLastUnitPricesAsync(List<int> itemIds)
         {
-            var result = new Dictionary<int, decimal>();
-
             try
             {
-                foreach (var itemId in itemIds.Distinct())
+                itemIds = itemIds.Distinct().ToList();
+                var result = new Dictionary<int, decimal>();
+
+                var lastRates = await _unitOfWork.ProductionIssueAssySubs.GetQueryable()
+                    .Where(q => itemIds.Contains(q.ItemId))
+                    .GroupBy(q => q.ItemId)
+                    .Select(g => new
+                    {
+                        ItemId = g.Key,
+                        UnitPrice = g.OrderByDescending(x => x.IssueSubId)
+                                     .Select(x => x.UnitPrice)
+                                     .FirstOrDefault()
+                    })
+                    .ToListAsync();
+
+                foreach (var r in lastRates)
+                    result[r.ItemId] = r.UnitPrice;
+
+                var missingItemIds = itemIds
+                    .Where(id => !result.ContainsKey(id) || result[id] == 0)
+                    .ToList();
+
+                if (missingItemIds.Any())
                 {
-                    decimal rate = 0;
+                    var fallbackRates = await _unitOfWork.ItemRepositories.GetQueryable()
+                        .Where(i => missingItemIds.Contains(i.ItemId))
+                        .Select(i => new { i.ItemId, i.Rate })
+                        .ToListAsync();
 
-                    rate = await (from qs in _unitOfWork.MfgQuoteSubs.GetQueryable()
-                                  join q in _unitOfWork.MfgQuotes.GetQueryable() on qs.QuoteId equals q.QuoteId
-                                  where qs.ItemId == itemId && q.CustId == custId
-                                  orderby q.QuoteId descending
-                                  select qs.UnitPrice)
-                                 .FirstOrDefaultAsync();
-
-                    if (rate == 0)
-                    {
-                        rate = await (from qs in _unitOfWork.MfgQuoteSubs.GetQueryable()
-                                      where qs.ItemId == itemId
-                                      orderby qs.QuoteSubId descending
-                                      select qs.UnitPrice)
-                                     .FirstOrDefaultAsync();
-                    }
-
-                    if (rate == 0)
-                    {
-                        rate = await (from isub in _unitOfWork.ItemSubs.GetQueryable()
-                                      where isub.ItemId == itemId && isub.CustomerId == custId
-                                      select isub.Rate)
-                                     .FirstOrDefaultAsync();
-                    }
-
-                    if (rate == 0)
-                    {
-                        rate = await (from i in _unitOfWork.ItemRepositories.GetQueryable()
-                                      where i.ItemId == itemId
-                                      select i.Rate)
-                                     .FirstOrDefaultAsync();
-                    }
-
-                    result[itemId] = rate;
+                    foreach (var f in fallbackRates)
+                        result[f.ItemId] = f.Rate;
                 }
 
                 return result;
             }
             catch (Exception ex)
             {
-                await _logs.LogDeveloperError(ex, $"Error fetching bulk last unit prices for CustId: {custId}");
+                await _logs.LogDeveloperError(ex, $"Error fetching bulk last unit prices.");
                 throw new InvalidOperationException("Failed to fetch last unit prices. Please try again.");
             }
         }
+
+
         public async Task<string> GetPrefixFromDb()
         {
             try

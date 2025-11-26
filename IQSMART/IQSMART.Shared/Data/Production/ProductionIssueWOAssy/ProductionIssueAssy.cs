@@ -37,7 +37,7 @@ namespace IQSMART.Shared.Data.Production.ProductionIssueWOAssy
         [Required]
         public DateTime IssueDateNow { get; set; } = DateTime.Now;
 
-
+        [MaxLength(100)]
         public string? IssueToWhom { get; set; }
 
         [Required]

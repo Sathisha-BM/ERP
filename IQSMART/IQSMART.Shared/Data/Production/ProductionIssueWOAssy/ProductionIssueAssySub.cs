@@ -37,6 +37,9 @@ namespace IQSMART.Shared.Data.Production.ProductionIssueWOAssy
         [Precision(18, 3)]
         public decimal BalQty { get; set; }
 
+        [Precision(18, 4)]
+        public decimal UnitPrice { get; set; }
+
         [MaxLength(300)]
         public string? Remark { get; set; }
 

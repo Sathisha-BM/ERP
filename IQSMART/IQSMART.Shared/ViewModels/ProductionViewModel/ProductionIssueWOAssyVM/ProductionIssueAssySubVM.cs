@@ -21,8 +21,10 @@ namespace IQSMART.Shared.ViewModels.ProductionViewModel.ProductionIssueWOAssyVM
         public string? ItemName { get; set; }
         public string? MeasureUnit { get; set; }
 
+        [Range(1, int.MaxValue, ErrorMessage = "Serial Number (SlNo) must be greater than 0.")]
         [Required(ErrorMessage = "Serial Number (SlNo) is required.")]
         public int SlNo { get; set; }
+
 
         [Required(ErrorMessage = "Item selection is required.")]
         public int? ItemId { get; set; }
@@ -32,6 +34,9 @@ namespace IQSMART.Shared.ViewModels.ProductionViewModel.ProductionIssueWOAssyVM
 
         [Precision(18, 3)]
         public decimal? BalQty { get; set; }
+
+        [Precision(18, 4)]
+        public decimal UnitPrice { get; set; }
 
         [Precision(18, 3)]
         public decimal? StockQty { get; set; }

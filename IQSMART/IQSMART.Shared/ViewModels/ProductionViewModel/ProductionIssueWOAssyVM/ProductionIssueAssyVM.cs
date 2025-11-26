@@ -31,7 +31,9 @@ namespace IQSMART.Shared.ViewModels.ProductionViewModel.ProductionIssueWOAssyVM
         [Required(ErrorMessage = "Current Issue Date is required.")]
         public DateTime IssueDateNow { get; set; } = DateTime.Now;
 
+        [MaxLength(100, ErrorMessage = "Issue To Whom cannot exceed 100 characters.")]
         public string IssueToWhom { get; set; }
+
 
         [Required(ErrorMessage = " Issue From Store is required.")]
         public int? StoreIssId { get; set; }
@@ -55,6 +57,9 @@ namespace IQSMART.Shared.ViewModels.ProductionViewModel.ProductionIssueWOAssyVM
         public string? ModifiedBy { get; set; }
         public DateTime? ModifiedDate { get; set; }
 
+
+        [MinLength(1, ErrorMessage = "At least one Production Issue item is required.")]
+        [ValidateComplexType]
         public List<ProductionIssueAssySubVM>? ProductionIssueAssySubVMs { get; set; } = new();
 
         public List<int> SelectedJobOrderIds { get; set; } = new();
