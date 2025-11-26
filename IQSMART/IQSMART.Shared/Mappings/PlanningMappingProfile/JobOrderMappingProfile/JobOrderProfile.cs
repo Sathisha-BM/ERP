@@ -1,6 +1,7 @@
 ﻿using AutoMapper;
 using IQSMART.Shared.Data.Planning.AssyJobOrder;
 using IQSMART.Shared.ViewModels.PlanningViewModel.JobOrderViewModel;
+
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -17,8 +18,13 @@ namespace IQSMART.Shared.Mappings.PlanningMappingProfile.JobOrderMappingProfile
             CreateMap<JobOrder, JobOrderVM>()
                 .ForMember(dest => dest.CustomerName,
                     opt => opt.MapFrom(src => src.Customer != null ? src.Customer.CustName : string.Empty))
+
                 .ForMember(dest => dest.RefPoNo,
-                    opt => opt.MapFrom(src => src.MfgPo != null ? src.MfgPo.PONo : string.Empty))
+                    opt => opt.MapFrom(src =>
+                        src.MfgPo != null
+                            ? $"{src.MfgPo.PONo}{src.MfgPo.Suffix}"
+                            : string.Empty))
+
                 .ForMember(dest => dest.RefPODate,
                     opt => opt.MapFrom(src => src.MfgPo != null ? src.MfgPo.PODate : null))
 

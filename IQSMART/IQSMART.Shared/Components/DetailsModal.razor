@@ -55,7 +55,10 @@
                                                                             return HiddenColumns == null || !HiddenColumns.Contains(Columns[index]);
                                                                         }))
                                         {
-                                            <td>@(row.Data.ContainsKey(field) ? row.Data[field] : "")</td>
+                                            <td style="@GetCellStyle(row.Data, field)">
+                                                @(row.Data.ContainsKey(field) ? row.Data[field] : "")
+                                            </td>
+
                                         }
                                     </tr>
                                 }
@@ -165,4 +168,19 @@
         row.Selected = (bool)e.Value;
         StateHasChanged();
     }
+
+    private string GetCellStyle(Dictionary<string, object> data, string field)
+    {
+        bool isNew = data.ContainsKey("IsNewItem") && (bool)data["IsNewItem"];
+        bool isQtyChanged = data.ContainsKey("IsQtyChanged") && (bool)data["IsQtyChanged"];
+
+        if (field == "ItemCode" && isNew)
+            return "background-color:yellow; font-weight:bold;";
+
+        if (field == "UtilQty" && isQtyChanged)
+            return "background-color:#ff7b7b; font-weight:bold;";
+
+        return "";
+    }
+
 }

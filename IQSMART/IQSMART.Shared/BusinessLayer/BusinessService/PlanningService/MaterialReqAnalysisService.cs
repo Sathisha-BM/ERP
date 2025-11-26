@@ -29,15 +29,18 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.PlanningService
         private readonly IStockManagerService _stockManagerService;
         private readonly IMaterialReqService _materialReqService;
         private readonly ILoggingService _loggingService;
+        private readonly CurrentUserService _userService;
+
 
         public MaterialReqAnalysisService(IUnitOfWork unitOfWork, ILoggingService loggingService, ICommonService commonService, 
-            IStockManagerService stockManagerService, IMaterialReqService materialReqService)
+            IStockManagerService stockManagerService, IMaterialReqService materialReqService,CurrentUserService userService)
         {
             _unitOfWork = unitOfWork;
             _loggingService = loggingService;
             _commonService = commonService;
             _stockManagerService = stockManagerService;
             _materialReqService = materialReqService;
+            _userService = userService;
         }
 
         public async Task<IEnumerable<CustomerVM>> SearchCustomersAsync(string searchText)
@@ -253,6 +256,8 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.PlanningService
                     NoOfItems = 0,
                     CustId = selectedCustomer.CustId,
                     Department = "",
+                    CreatedBy = await _userService.GetUsernameAsync(),
+                    CreatedDate = DateTime.Now,
                     MaterialReqSubs = new List<MaterialReqSub>()
                 };
 
@@ -313,10 +318,13 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.PlanningService
 
                 materialReq.NoOfItems = materialReq.MaterialReqSubs.Count;
 
+                await SetPRAuthorizationStatusAsync(materialReq);
+
                 await _unitOfWork.MaterialReqs.CreateAsync(materialReq);
                 await _unitOfWork.SaveAsync();
 
                 await UpdatePoIndentBalanceQtyAsync(poItems);
+
 
                 await transaction.CommitAsync();
                 return materialReq;
@@ -328,6 +336,35 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.PlanningService
             }
         }
 
+        private async Task SetPRAuthorizationStatusAsync(MaterialReq entity)
+        {
+            var prAuthorityExists = await _unitOfWork.UserAuthorities
+                .AnyAsync(x => x.IsPR == true);
+
+            if (!prAuthorityExists)
+            {
+                entity.IsAuthorized = true;
+                entity.LastApproved = await _userService.GetUsernameAsync();
+                entity.ApprovedDate = DateTime.Now;
+            }
+            else
+            {
+                entity.IsAuthorized = false;
+                entity.LastApproved = null;
+                entity.ApprovedDate = null;
+
+                entity.IsLevel1 = false;
+                entity.IsLevel2 = false;
+                entity.IsLevel3 = false;
+
+                entity.Level1Sign = null;
+                entity.Level2Sign = null;
+                entity.Level3Sign = null;
+            }
+
+            entity.IsRejected = false;
+            entity.RejectReason = string.Empty;
+        }
 
         private async Task UpdatePoIndentBalanceQtyAsync(List<MRAPoItems> poItems)
         {

@@ -20,7 +20,7 @@ namespace IQSMART.Shared.Data.Planning.AssyJobOrder
 
         [ForeignKey(nameof(JobId))]
         public virtual JobOrder JobOrder { get; set; }
-
+        [Required]
         public int SlNo { get; set; }
 
         [Required]
@@ -38,6 +38,7 @@ namespace IQSMART.Shared.Data.Planning.AssyJobOrder
         public decimal BalQty { get; set; }
 
         public bool ItemCancel { get; set; }
+        [StringLength(300)]
         public string? ItemCancelReason { get; set; }
 
 

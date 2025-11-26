@@ -42,6 +42,8 @@ namespace IQSMART.Shared.ViewModels.PlanningViewModel.JobOrderViewModel
         public decimal stockQty { get; set; }
 
         public bool ItemCancel { get; set; }
+
+        [MaxLength(300, ErrorMessage = "Item cancel reason cannot exceed 300 characters.")]
         public string? ItemCancelReason { get; set; }
 
         public int? CostId { get; set; }

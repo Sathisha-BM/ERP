@@ -49,9 +49,12 @@ namespace IQSMART.Shared.Data.Planning.AssyJobOrder
         [Precision(18, 3)]
         public decimal JobOrderQty { get; set; }
 
+        [Precision(18, 3)]
         public decimal JobBalQty { get; set; }
 
         public bool JobTally { get; set; } = false;
+
+        [MaxLength(300)]
         public string? Remark { get; set; }
 
         public int? AssyId { get; set; }
@@ -63,6 +66,7 @@ namespace IQSMART.Shared.Data.Planning.AssyJobOrder
 
 
         public bool Cancel { get; set; } = false;
+        [StringLength(300)]
         public string? CancelReason { get; set; }
 
 
@@ -71,8 +75,11 @@ namespace IQSMART.Shared.Data.Planning.AssyJobOrder
         [ForeignKey(nameof(ParentJobId))]
         public JobOrder? ParentJobOrder { get; set; }
 
+        [MaxLength(100)]
         public string CreatedBy { get; set; }
         public DateTime CreatedDate { get; set; } = DateTime.Now;
+
+        [MaxLength(100)]
         public string? ModifiedBy { get; set; }
         public DateTime? ModifiedDate { get; set; }
 

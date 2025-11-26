@@ -29,8 +29,10 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IPlannin
 
 
 
-        // 🔹 PO-specific logic
+        // Job Order-specific logic
 
+        Task<List<Dictionary<string, object>>> GetLatestBOMFromAssemblyDefAsync(int AssyId);
+        Task<decimal?> GetMfgPoWOBalQtyByRefPoSubId(int poSubId);
         Task<JobOrderVM?> GetJobQtyAndJobBalQtyByJobId(int jobId);
         Task<bool> UpdatedCancelStatusAsync(JobOrderVM jobVM, string cancelReason);
         Task<bool> DeleteJobOrdersRecursiveAsync(List<int> jobIds, JobOrderVM? parentJobVM);
@@ -55,5 +57,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IPlannin
         Task<bool> IsPoExists(int jobId, int? assyId);
         Task<(bool CanDelete, string Message)> CanDeleteJobOrderAsync(int jobId);
         //Task<List<BOMItem>> GetBOMSubAssyByAssyIdAsync(int assyId);
+        Task<List<Dictionary<string, object>>> GetExistingBOMDetailsAsync(int jobId);
+
     }
 }

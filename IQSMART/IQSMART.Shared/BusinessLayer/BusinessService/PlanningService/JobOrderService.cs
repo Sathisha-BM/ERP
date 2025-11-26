@@ -1,27 +1,18 @@
 ﻿using AutoMapper;
-using AutoMapper.QueryableExtensions;
-using DocumentFormat.OpenXml.InkML;
-using DocumentFormat.OpenXml.Office2016.Drawing.Charts;
 using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService;
 using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IInventoryService;
 using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IPlanningService;
-using IQSMART.Shared.Data.Master.Accounts;
 using IQSMART.Shared.Data.Master.Company_Module;
-using IQSMART.Shared.Data.Master.General;
-using IQSMART.Shared.Data.Master.Inventory_module;
-using IQSMART.Shared.Data.Master.MasterScreeenManagement_Module;
 using IQSMART.Shared.Data.Planning.AssyJobOrder;
-using IQSMART.Shared.Data.SalesAndLabour.SalesPo;
-using IQSMART.Shared.Data.SalesAndLabour_Module.SalesQuotation;
 using IQSMART.Shared.Repository.IRepository;
 using IQSMART.Shared.Services;
 using IQSMART.Shared.ViewModels;
 using IQSMART.Shared.ViewModels.MfgAndlabourViewModel.ManufacturingPoVM;
-using IQSMART.Shared.ViewModels.MfgAndlabourViewModel.QuotationVM;
 using IQSMART.Shared.ViewModels.PlanningViewModel.JobOrderViewModel;
 using Microsoft.EntityFrameworkCore;
 using System;
 using System.Collections.Generic;
+using System.Data;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
@@ -378,6 +369,14 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.PlanningService
                 .FirstOrDefaultAsync();
         }
 
+        public async Task<decimal?> GetMfgPoWOBalQtyByRefPoSubId(int poSubId)
+        {
+            return await _unitOfWork.MfgPoSubs.GetQueryable()
+                .Where(x => x.PoSubId == poSubId)
+                .Select(x => x.WOBalQty)
+                .FirstOrDefaultAsync();
+        }
+
 
         public async Task<JobOrderVM> UpsertJobOrderAsync(JobOrderVM jobOrderVM)
         {
@@ -433,6 +432,8 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.PlanningService
 
                 await _unitOfWork.SaveAsync();
 
+                await UpdateJobTallyStatusAsync(jobOrderVM.JobId);
+
                 await transaction.CommitAsync();
 
                 await LogChangesAsync(changes, jobOrderVM.JobId == 0 ? "Job Order Created" : "Job Order Updated");
@@ -451,6 +452,31 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.PlanningService
                 await transaction.RollbackAsync();
                 await _logs.LogDeveloperError(ex, $"Failed to upsert Job Order : {jobOrderVM.JobNo}");
                 throw new InvalidOperationException("Failed to save Job Order. Please try again.");
+            }
+        }
+
+        public async Task UpdateJobTallyStatusAsync(int jobId)
+        {
+            try
+            {
+                decimal totalBalQty = await _unitOfWork.JobOrderSubs
+                    .GetQueryable()
+                    .Where(x => x.JobId == jobId && !x.ItemCancel)
+                    .SumAsync(x => (decimal?)x.BalQty) ?? 0;
+
+                var jobOrder = await _unitOfWork.JobOrders.GetAsync(jobId);
+                if (jobOrder == null)
+                    return;
+
+                jobOrder.JobTally = (totalBalQty == 0);
+
+                await _unitOfWork.JobOrders.UpdateAsync(jobOrder);
+                await _unitOfWork.SaveAsync();
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, $"[UpdateJobTallyStatusAsync] Error updating JobId {jobId}");
+                throw new InvalidOperationException("Failed to update Job Order Tally status. Please contact support.");
             }
         }
 
@@ -663,72 +689,6 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.PlanningService
             }
         }
 
-        //public async Task<List<BOMItem>> GetBOMSubAssyByAssyIdAsync(int assyId)
-        //{
-        //    var result = new List<BOMItem>();
-
-        //    try
-        //    {
-        //        async Task AddChildrenAsync(int parentAssyId)
-        //        {
-        //            var children = await _unitOfWork.AssmblyDefs.GetQueryable()
-        //                .Include(a => a.PartItem)
-        //                .Where(a => a.AssmblyID == parentAssyId && a.PartItem != null)
-        //                .Select(a => new BOMItem
-        //                {
-        //                    Id = a.Id,
-        //                    AssmblyID = a.AssmblyID,
-        //                    ItemID = a.ItemId,
-        //                    UtilQty = a.UtilQty,
-        //                    ItemCode = a.PartItem.ItemCode,
-        //                    ItemName = a.PartItem.ItemName,
-        //                    MeasureUnit = a.PartItem.MeasureUnit
-        //                })
-        //                .ToListAsync();
-
-        //            foreach (var child in children)
-        //            {
-        //                if (result.Any(r => r.ItemID == child.ItemID))
-        //                    continue;
-
-        //                result.Add(child);
-
-        //                await AddChildrenAsync(child.ItemID);
-        //            }
-        //        }
-
-        //        await AddChildrenAsync(assyId);
-
-        //        return result;
-        //    }
-        //    catch (Exception ex)
-        //    {
-        //        await _logs.LogDeveloperError(ex, $"Error while loading BOM hierarchy for AssyId: {assyId}");
-        //        return new List<BOMItem>();
-        //    }
-        //}
-
-        //public async Task<List<int>> GetBomItemIdsWithCategory7Async(List<int> itemIds)
-        //{
-        //    try
-        //    {
-        //        if (itemIds == null || !itemIds.Any())
-        //            return new List<int>();
-
-        //        var result = await _unitOfWork.ItemRepositories.GetQueryable()
-        //            .Where(i => itemIds.Contains(i.ItemId) &&
-        //                        i.CategoryCode == 7)
-        //            .Select(i => i.ItemId)
-        //            .ToListAsync();
-
-        //        return result;
-        //    }
-        //    catch (Exception ex)
-        //    {
-        //        await _logs.LogDeveloperError(ex, "Error while filtering BOM ItemIds with CategoryCode = 7");
-        //        return new List<int>();
-        //    }
-        //}
 
         public async Task<List<JobOrder>> GetReferenceJobListByParentJobId(int parentJobId, int refPoSubId)
         {
@@ -754,36 +714,6 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.PlanningService
                 return new List<JobOrder>();
             }
         }
-
-
-
-
-        //public async Task<int?> GetJobIdByMfgPoAndItemIdAsync(int poId, int poSubId, int itemId)
-        //{
-        //    try
-        //    {
-        //        var jobOrder = await _unitOfWork.JobOrders
-        //            .GetQueryable()
-        //            .Where(j =>
-        //                j.RefPoId == poId &&
-        //                j.RefPoSubId == poSubId &&
-        //                j.AssyId == itemId)
-        //            .Select(j => new { j.JobId })
-        //            .FirstOrDefaultAsync();
-
-        //        return jobOrder?.JobId;
-        //    }
-        //    catch (Exception ex)
-        //    {
-        //        await _logs.LogDeveloperError(
-        //            ex,
-        //            $"Error in GetJobIdByMfgPoAndItemIdAsync(poId: {poId}, poSubId: {poSubId}, itemId: {itemId})"
-        //        );
-
-        //        return null; // safe fallback
-        //    }
-        //}
-
 
         public async Task<bool> HasProductionIssueForJobAsync(int itemId, int jobId)
         {
@@ -957,7 +887,6 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.PlanningService
             }
         }
 
-
         public async Task<bool> DeleteJobOrdersRecursiveAsync(List<int> jobIds, JobOrderVM? parentJobVM)
         {
             using var transaction = await _unitOfWork.BeginTransactionAsync();
@@ -1001,7 +930,6 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.PlanningService
                 return false;
             }
         }
-
 
         public async Task<bool> DeleteJobOrderByJobIdAsync(int jobId)
         {
@@ -1123,6 +1051,74 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.PlanningService
             {
                 await _logs.LogDeveloperError(ex, $"Error in CanDeleteJobOrderAsync for JobId: {jobId}");
                 throw new Exception("Error checking Job Order delete eligibility", ex);
+            }
+        }
+
+        public async Task<List<Dictionary<string, object>>> GetExistingBOMDetailsAsync(int jobId)
+        {
+            try
+            {
+                var result = await _unitOfWork.JobOrderSubs.GetQueryable()
+                    .Where(j => j.JobId == jobId)
+                    .Select(j => new
+                    {
+                        j.ItemId,
+                        j.Item.ItemCode,
+                        j.Item.ItemName,
+                        j.Item.MeasureUnit,
+                        j.UtilQty
+                    })
+                    .ToListAsync();
+
+                return result.Select(r => new Dictionary<string, object>
+                {
+                    ["Selected"] = false,
+                    ["ItemId"] = r.ItemId,
+                    ["ItemCode"] = r.ItemCode,
+                    ["ItemName"] = r.ItemName,
+                    ["UOM"] = r.MeasureUnit,
+                    ["UtilQty"] = r.UtilQty,
+
+                }).ToList();
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, "Error fetching Existing BOM Details");
+                throw new InvalidOperationException("Failed to retrieve Existing BOM Details. Please try again.");
+            }
+        }
+
+        public async Task<List<Dictionary<string, object>>> GetLatestBOMFromAssemblyDefAsync(int AssyId)
+        {
+            try
+            {
+                var result = await _unitOfWork.AssmblyDefs.GetQueryable()
+                    .Where(j => j.AssmblyID == AssyId)
+                    .Select(j => new
+                    {
+                        j.ItemId,
+                        j.PartItem.ItemCode,
+                        j.PartItem.ItemName,
+                        j.PartItem.MeasureUnit,
+                        j.UtilQty
+                    })
+                    .ToListAsync();
+
+                return result.Select(r => new Dictionary<string, object>
+                {
+                    ["Selected"] = false,
+                    ["ItemId"] = r.ItemId,
+                    ["ItemCode"] = r.ItemCode,
+                    ["ItemName"] = r.ItemName,
+                    ["UOM"] = r.MeasureUnit,
+                    ["UtilQty"] = r.UtilQty,
+
+                }).ToList();
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, "Error fetching Existing BOM Details");
+                throw new InvalidOperationException("Failed to retrieve Existing BOM Details. Please try again.");
             }
         }
 

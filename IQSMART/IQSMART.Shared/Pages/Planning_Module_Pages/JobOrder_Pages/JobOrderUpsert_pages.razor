@@ -24,6 +24,65 @@
          OnReasonChanged="(value) => cancelReason = value">
 </BsModal>
 
+<DetailsModal Title="BOM Comparison"
+              Data="@LatestChangedBOMData" 
+              Columns="@LatestBOMColumns"
+              ColumnFields="@LatestBOMFields"
+              HiddenColumns="@LatestBOMHiddenColumns"
+              IsVisible="@IsBOMModalVisible"
+              IsVisibleChanged="@((v) => IsBOMModalVisible = v)"
+              OnSelectedItems="OnLatestBOMSelectedAsync">
+
+    <HeaderContent>
+
+        <div class="alert alert-warning p-2 small mb-3">
+            <strong class="text-danger fw-bold">Note:</strong>
+            <span class="fw-bold badge bg-warning text-dark">Yellow highlighted items</span>
+            indicate <span class="text-dark">newly added BOM Items</span>.
+            <span class="fw-bold badge bg-danger text-white">Red highlighted quantities</span>
+            indicate <span class="text-dark">changed Utility Quantities</span>.
+        </div>
+
+        @if (ExistingBOMData != null && ExistingBOMData.Any())
+        {
+            <h5 class="fw-bold text-primary mb-2">Existing BOM (Job Order)</h5>
+
+            <div class="table-responsive" style="max-height:60vh;">
+                <table class="table table-bordered table-hover mb-0" style="min-width:800px;">
+                    <thead class="custom-blue">
+                        <tr>
+                            @foreach (var col in ExistingBOMColumns)
+                            {
+                                <th>@col</th>
+                            }
+                        </tr>
+                    </thead>
+
+                    <tbody class="custom-size">
+                        @foreach (var row in ExistingBOMData)
+                        {
+                            <tr>
+                                <td>@row["ItemCode"]</td>
+                                <td>@row["ItemName"]</td>
+                                <td>@row["UOM"]</td>
+                                <td>@row["UtilQty"]</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+            
+
+            <h5 class="fw-bold text-success mb-2 mt-3">
+                Latest BOM (Assembly Definition)
+            </h5>
+
+        }
+
+
+    </HeaderContent>
+
+</DetailsModal>
 
 <!-- Shared Modal -->
 <MasterModal IsVisible="isModalVisible" Title="@MasterModalTitle" MaxWidth="1200px" OnClose="CloseModal">
@@ -475,8 +534,22 @@ else
                                             </div>
                                         </div>
 
-                                    </div>
+                                        <div class="mb-2 row">
+                                            <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
+                                            </label>
 
+                                            <div class="col-12 col-sm-9 position-relative">
+                                                <button type="button"
+                                                        class="btn btn-sm w-100 d-flex align-items-center justify-content-center fw-bold text-white"
+                                                        style="background-color:#6f42c1; border-color:#6f42c1;"
+                                                        @onclick="ShowBOMDetails">
+                                                    <i class="bi bi-list-ul me-1 text-white"></i> 
+                                                    Load Latest BOM Details
+                                                </button>
+                                            </div>
+                                        </div>
+
+                                    </div>
                                 </div>
                             </div>
 
@@ -646,7 +719,7 @@ else
                                                 <small>PO Number</small>
                                             </label>
                                             <div class="col-12 col-sm-9">
-                                                <input type="number"
+                                                <input type="text"
                                                        class="form-control form-control-sm rounded-3"
                                                        @bind="JobOrderVMs.RefPoNo"
                                                        readonly />
@@ -776,6 +849,21 @@ else
                                                         @bind="JobOrderVMs.JobOrderQty"
                                                         readonly />
                                                 <ValidationMessage For="@(() => JobOrderVMs.JobOrderQty)" />
+                                            </div>
+                                        </div>
+
+                                        <div class="mb-2 row">
+                                            <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
+                                            </label>
+
+                                            <div class="col-12 col-sm-9 position-relative">
+                                                <button type="button"
+                                                        class="btn btn-sm w-100 d-flex align-items-center justify-content-center fw-bold text-white"
+                                                        style="background-color:#6f42c1; border-color:#6f42c1;"
+                                                        @onclick="ShowBOMDetails">
+                                                    <i class="bi bi-list-ul me-1 text-white"></i> 
+                                                    Load Latest BOM Details
+                                                </button>
                                             </div>
                                         </div>
 
@@ -983,6 +1071,17 @@ else
     private bool isModalVisible = false;
     private string ActiveModal = "";
     private string MasterModalTitle = "";
+
+
+    private bool IsBOMModalVisible = false;
+    private List<Dictionary<string, object>>? ExistingBOMData;
+    private List<Dictionary<string, object>>? LatestChangedBOMData;
+
+    private List<string> LatestBOMColumns = new() { "Item Id", "Item-Code", "Item Name", "UOM", "Utility Qty"};
+    private List<string> ExistingBOMColumns = new() {"Item-Code", "Item Name", "UOM", "Utility Qty"};
+    private List<string> LatestBOMFields = new() { "ItemId", "ItemCode", "ItemName", "UOM", "UtilQty"};
+    private List<string> LatestBOMHiddenColumns = new() { "Item Id" };
+
 
 
     #endregion
@@ -1336,10 +1435,13 @@ else
             if (isPoExists)
             {
 
-                //var poItemWOBalQty = await jobOrderService.GetMfgPoWOBalQty
+                var poItemWOBalQty = await jobOrderService.GetMfgPoWOBalQtyByRefPoSubId(jobOrder.RefPoSubId.Value);
 
-
-
+                if (poItemWOBalQty < jobOrder.JobOrderQty && jobOrder.Cancel)
+                {
+                    await _js.ToastrError("Cannot Revert this Job Order. Another Job Order has already consumed the PO Work Order Balance Qty.");
+                    return;
+                }
 
                 var subJobs = await jobOrderService
                     .GetReferenceJobListByParentJobId(jobOrder.JobId, jobOrder.RefPoSubId.Value);
@@ -1707,67 +1809,6 @@ else
 
         }
     }
-
-
-    // private async Task CancelJobOrder()
-    // {
-    //     try
-    //     {
-    //         isProcessing = true;
-
-    //         var username = await _userService.GetUsernameAsync();
-    //         var machine = _userService.MachineName;
-    //         var ip = _userService.IpAddress;
-
-    //         if (!JobOrderVMs.Cancel)
-    //         {
-    //             JobOrderVMs.Cancel = true;
-    //             JobOrderVMs.CancelReason = cancelReason;
-
-    //             await jobOrderService.UpdatedCancelStatusAndAddOrRevertQty(JobOrderVMs);
-
-    //             await LoggingService.LogUserAction(
-    //                 UserName: username,
-    //                 Machine: machine,
-    //                 IP_Address: ip,
-    //                 screen: "Job Order",
-    //                 action: $"Cancelled Job Order No: {JobOrderVMs.JobNo}",
-    //                 additionalInfo: $"Job Id: {JobOrderVMs.JobId}"
-    //             );
-
-    //             await _js.ToastrSuccess("Job Order cancelled successfully.");
-    //         }
-    //         else
-    //         {
-    //             JobOrderVMs.Cancel = false;
-    //             JobOrderVMs.CancelReason = string.Empty;
-
-    //             await jobOrderService.UpdatedCancelStatusAndAddOrRevertQty(JobOrderVMs);
-
-    //             await LoggingService.LogUserAction(
-    //                 UserName: username,
-    //                 Machine: machine,
-    //                 IP_Address: ip,
-    //                 screen: "Job Order",
-    //                 action: $"Reverted Job Order No: {JobOrderVMs.JobNo}",
-    //                 additionalInfo: $"Job Id: {JobOrderVMs.JobId}"
-    //             );
-
-    //             await _js.ToastrSuccess("Job Order has been reverted successfully.");
-    //         }
-
-    //         StateHasChanged();
-    //     }
-    //     catch (Exception ex)
-    //     {
-    //         await _js.ToastrError("An error occurred while cancelling/reverting the Job Order.");
-    //         await LoggingService.LogDeveloperError(ex, $"Cancel Job Order failed for JobId: {JobOrderVMs.JobId}");
-    //     }
-    //     finally
-    //     {
-    //         isProcessing = false;
-    //     }
-    // }
 
     private async Task OpenAttachmentButton(int ItemId, int count)
     {
@@ -2219,7 +2260,6 @@ else
         else
         {
             var original = await jobOrderService.GetJobQtyAndJobBalQtyByJobId(JobOrderVMs.JobId);
-
             var alreadyTransacted = original.JobOrderQty - original.JobBalQty;
 
             if (newQty < alreadyTransacted)
@@ -2246,7 +2286,164 @@ else
         }
 
         StateHasChanged();
+
     }
 
     #endregion 
+
+
+    #region Show BOM Details
+
+    private async Task ShowBOMDetails()
+{
+    try
+    {
+        isProcessing = true;
+
+        ExistingBOMData = await jobOrderService.GetExistingBOMDetailsAsync(JobOrderVMs.JobId);
+        LatestChangedBOMData = await jobOrderService.GetLatestBOMFromAssemblyDefAsync(JobOrderVMs.AssyId.Value);
+
+        var existingBom = ExistingBOMData?
+            .Select(x => new
+            {
+                ItemId = Convert.ToInt32(x["ItemId"]),
+                UtilQty = Convert.ToDecimal(x["UtilQty"])
+            })
+            .ToList() ?? new();
+
+        // ---------------------------------------------------
+        // STEP 1: ADD FLAGS (IsNewItem, IsQtyChanged)
+        // ---------------------------------------------------
+        foreach (var latest in LatestChangedBOMData)
+        {
+            int itemId = Convert.ToInt32(latest["ItemId"]);
+            decimal latestQty = Convert.ToDecimal(latest["UtilQty"]);
+
+            var existing = existingBom.FirstOrDefault(e => e.ItemId == itemId);
+
+            if (existing == null)
+            {
+                latest["IsNewItem"] = true;      // highlight ItemCode
+                latest["IsQtyChanged"] = false;
+            }
+            else
+            {
+                bool qtyChanged = existing.UtilQty != latestQty;
+                latest["IsNewItem"] = false;
+                latest["IsQtyChanged"] = qtyChanged;   // highlight UtilQty
+            }
+        }
+
+        // ---------------------------------------------------
+        // STEP 2: APPLY FILTER (ONLY NEW OR CHANGED ITEMS)
+        // ---------------------------------------------------
+        LatestChangedBOMData = LatestChangedBOMData
+            .Where(latest =>
+                (bool)latest["IsNewItem"] == true ||
+                (bool)latest["IsQtyChanged"] == true
+            )
+            .ToList();
+
+        // ---------------------------------------------------
+        // STEP 3: SHOW MODAL IF ANY DIFFERENCE FOUND
+        // ---------------------------------------------------
+        if ((ExistingBOMData?.Count ?? 0) > 0 || (LatestChangedBOMData?.Count ?? 0) > 0)
+        {
+            IsBOMModalVisible = true;
+        }
+        else
+        {
+            await _js.ToastrWarning("No BOM changes found.");
+        }
+    }
+    catch (Exception ex)
+    {
+        await LoggingService.LogDeveloperError(ex, "ShowBOMDetails failed.");
+        await _js.ToastrError("Error fetching BOM Details list.");
+    }
+    finally
+    {
+        isProcessing = false;
+    }
+}
+
+
+    private async Task OnLatestBOMSelectedAsync(List<Dictionary<string, object>> selectedItems)
+    {
+        if (JobOrderVMs.JobOrderSubVMs == null)
+            JobOrderVMs.JobOrderSubVMs = new List<JobOrderSubVM>();
+
+        try
+        {
+            foreach (var item in selectedItems)
+            {
+                int itemId = item.TryGetValue("ItemId", out var idObj) && idObj != null
+                    ? Convert.ToInt32(idObj)
+                    : 0;
+
+                decimal newUtilQty = item.TryGetValue("UtilQty", out var qtyObj) && qtyObj != null
+                    ? Convert.ToDecimal(qtyObj)
+                    : 0m;
+
+                decimal newReqQty = newUtilQty * JobOrderVMs.JobOrderQty;
+
+                var existing = JobOrderVMs.JobOrderSubVMs
+                    .FirstOrDefault(x => x.ItemId == itemId);
+
+                if (existing != null)
+                {
+                    decimal oldReq = existing.ReqQty.GetValueOrDefault();
+                    decimal oldBal = existing.BalQty.GetValueOrDefault();
+
+                    decimal diff = newReqQty - oldReq; 
+
+                    if (oldBal == 0 && diff < 0)
+                    {
+                        await _js.ToastrWarning($"Utility Qty for Item Code {existing.ItemCode} cannot be reduced as the material is already fully issued.");
+                        continue;
+                    }
+
+                    decimal newBal = oldBal + diff;
+
+                    if (newBal < 0)
+                        newBal = 0;
+
+                    existing.UtilQty = newUtilQty;
+                    existing.ReqQty = newReqQty;
+                    existing.BalQty = newBal;
+
+                    continue;
+                }
+
+                var newSubVm = new JobOrderSubVM
+                {
+                    JobId = JobOrderVMs.JobId,
+                    ItemId = itemId,
+                    ItemCode = item.TryGetValue("ItemCode", out var codeObj) ? codeObj?.ToString() : "",
+                    ItemName = item.TryGetValue("ItemName", out var nameObj) ? nameObj?.ToString() : "",
+                    Measureunit = item.TryGetValue("MeasureUnit", out var muObj) ? muObj?.ToString() :
+                                  item.TryGetValue("UOM", out var uomObj) ? uomObj?.ToString() : "",
+
+                    UtilQty = newUtilQty,
+                    ReqQty = newReqQty,
+                    BalQty = newReqQty // New row → full balance
+                };
+
+                JobOrderVMs.JobOrderSubVMs.Add(newSubVm);
+            }
+
+            int slNo = 1;
+            foreach (var row in JobOrderVMs.JobOrderSubVMs)
+                row.SlNo = slNo++;
+
+            StateHasChanged();
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "OnLatestBOMSelectedAsync failed.");
+            await _js.ToastrError("Error processing selected Latest BOM changed items.");
+        }
+    }
+
+    #endregion
 }

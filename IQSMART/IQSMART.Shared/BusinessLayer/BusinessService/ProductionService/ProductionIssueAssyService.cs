@@ -339,7 +339,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
 
                 var totalBalQty = await _unitOfWork.JobOrderSubs
                     .GetQueryable()
-                    .Where(e => e.JobId == jobSub.JobId)
+                    .Where(e => e.JobId == jobSub.JobId && !e.ItemCancel)
                     .SumAsync(e => e.BalQty);
 
                 var jobOrder = await _unitOfWork.JobOrders.GetAsync(jobSub.JobId);
@@ -454,7 +454,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
                     foreach (var sub in entity.ProductionIssueAssySubs)
                     {
                         if (sub.RefJobOrderSubId > 0)
-                            await AdjustJobOrderBalAsync(sub.RefJobOrderSubId, 0, sub.IssueQty, "Production issue Assembly");
+                            await AdjustJobOrderBalanceAsync(sub.RefJobOrderSubId, 0, sub.IssueQty, "Production Issue Assembly create");
 
                         await _stockManagerService.IssueStockAsync(
                             sub.ItemId,
@@ -651,7 +651,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
             {
                 var jobOrder = await _unitOfWork.JobOrders.GetQueryable()
                     .Include(j => j.AssyItem)
-                    .FirstOrDefaultAsync(j => j.JobId == jobId);
+                    .FirstOrDefaultAsync(j => j.JobId == jobId && !j.Cancel);
 
                 if (jobOrder == null)
                 {
@@ -662,7 +662,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
                 var jobSubs = await _unitOfWork.JobOrderSubs.GetQueryable()
                     .Include(s => s.Item)
                     .Include(s => s.CostCenter)
-                    .Where(s => s.JobId == jobId)
+                    .Where(s => s.JobId == jobId && !s.ItemCancel)
                     .ToListAsync();
 
                 if (!jobSubs.Any())
@@ -776,51 +776,6 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
             }
         }
 
-        private async Task AdjustJobOrderBalAsync(int? refJobSubId, decimal oldQty, decimal newQty, string context)
-        {
-            try
-            {
-                if (!refJobSubId.HasValue || refJobSubId == 0) return;
-
-                var jobSub = await _unitOfWork.JobOrderSubs.GetAsync(refJobSubId.Value);
-                if (jobSub == null) return;
-
-                if (oldQty > 0)
-                    jobSub.BalQty += oldQty;
-
-                if (newQty > jobSub.BalQty)
-                    throw new InvalidOperationException($"{context}: Issue Qty cannot exceed JobOrder BalQty.");
-                    
-                if (newQty > 0)
-                    jobSub.BalQty -= newQty;
-
-                await _unitOfWork.JobOrderSubs.UpdateAsync(jobSub);
-                await _unitOfWork.SaveAsync();
-
-                var totalBalQty = await _unitOfWork.JobOrderSubs
-                    .GetQueryable()
-                    .Where(e => e.JobId == jobSub.JobId && !jobSub.ItemCancel)
-                    .SumAsync(e => e.BalQty);
-
-                var jobOrder = await _unitOfWork.JobOrders.GetAsync(jobSub.JobId);
-                if (jobOrder != null)
-                {
-                    jobOrder.JobTally = (totalBalQty == 0);
-                    await _unitOfWork.JobOrders.UpdateAsync(jobOrder);
-                    await _unitOfWork.SaveAsync();
-                }
-            }
-            catch (InvalidOperationException ex)
-            {
-                await _logs.LogDeveloperError(ex, $"[AdjustJobOrderBalAsync] Validation failed in {context}");
-                throw;
-            }
-            catch (Exception ex)
-            {
-                await _logs.LogDeveloperError(ex, $"[AdjustJobOrderBalAsync] Unexpected error in {context}");
-                throw new InvalidOperationException("Failed to Adjust Job Order Balance. Please contact support.");
-            }
-        }
         public async Task<bool> HasAnyProdReturnAssyTransactionMadeAsync(int issueId)
         {
             try

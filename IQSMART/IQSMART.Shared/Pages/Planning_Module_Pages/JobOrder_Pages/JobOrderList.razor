@@ -810,7 +810,7 @@ else
 
             if (isPoExists)
             {
-                 List<int> jobIdsToDelete = new() { parentJob.JobId };
+                List<int> jobIdsToDelete = new() { parentJob.JobId };
 
                 var SubJobReferences = await jobOrderService
                     .GetReferenceJobListByParentJobId(parentJob.JobId, parentJob.RefPoSubId.Value);
@@ -961,21 +961,37 @@ else
 
     #endregion
 
+
     #region Job order Status Changes
 
     private async Task OnStatusChanged(ChangeEventArgs e)
     {
-        selectedStatus = e.Value?.ToString() ?? "";
+        try
+        {
+            isProcessing = true;
 
-        // Update filters
-       if (string.IsNullOrWhiteSpace(selectedStatus))
-            SearchFilters.Remove("Status");
-        else
-            SearchFilters["Status"] = selectedStatus;
+            SearchFilters = new();
+            selectedStatus = e.Value?.ToString() ?? "";
+
+            // Update filters
+           if (string.IsNullOrWhiteSpace(selectedStatus))
+                SearchFilters.Remove("Status");
+            else
+                SearchFilters["Status"] = selectedStatus;
 
 
-        currentPage = 1;
-        await LoadAllJobOrders();
+            currentPage = 1;
+            await LoadAllJobOrders();
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "Error OnStatusChanged in JobOrderList");
+            await _JS.ToastrError("Failed to Load JobOrder List filters.");
+        }
+        finally
+        {
+            isProcessing = false;
+        }
     }
 
     #endregion 

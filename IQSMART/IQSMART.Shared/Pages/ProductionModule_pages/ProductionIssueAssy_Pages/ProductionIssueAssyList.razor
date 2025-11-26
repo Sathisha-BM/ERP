@@ -15,14 +15,14 @@
 
 @inject IProductionIssueAssyService productionIssueAssyService
 
+
 <MasterModal IsVisible="isModalVisible" Title="@MasterModalTitle" MaxWidth="800px" OnClose="CloseModal">
     @if (ActiveModal == "InstantSearch")
     {
-        <InstantSearch screenName="@ScreenName"
-                       isInstantSearch="true"
-                       OnSearch="HandleInstantSearch" />
+        <InstantSearch screenName="@ScreenName" isInstantSearch="true" OnSearch="HandleInstantSearch" />
     }
 </MasterModal>
+
 
 <BsModal OnModalConfirmation="HandleModalConfirmation"
          Title="@ModalTitle"
