@@ -45,10 +45,18 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IProduct
 
         // 🔹 Production Assembly - specific logic
 
+        Task<(decimal AddQty, decimal BalQty)> GetQtyBalQtyByStockAddAsync(
+                        int screenCode,
+                        int storeId,
+                        int itemId,
+                        int subItemRefId);
+
+        Task<(bool CanDelete, string Message)> CanDeleteProductionReturnAssyAsync(int returnId, int screenCode);
+        Task<int> GetPendingJobOrdersCountAsync();
+        Task<List<ProductionReturnAssySubVM>> GetDistinctRefJobNoByReturnIdAsync(int returnId);
         Task<(bool IsValid, string Message)> ValidateDeleteAsync(int jobId, int itemId, decimal qtyReturned, int addStoreId);
         Task<(List<ProductionReturnAssyVM> returnAssyVMs, int TotalCount)> SearchWithDynamicFilterAsync(int pageNumber, int pageSize,
                     Dictionary<string, object>? filters);
-        Task<(bool CanDelete, string Message)> CanDeleteProductionReturnAssyAsync(int returnId);
         Task<decimal> GetIssueBalQtyByIssueSubId(int issueSubId);
         Task<List<Dictionary<string, object>>> GetAllProductionIssuedItemsAsync();
         Task<List<Dictionary<string, object>>> GetAllOpenJobOrdersAsync();
@@ -69,7 +77,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IProduct
         Task<MfgQuote?> GetLastQuoteAsync(int custId);
         Task<bool> HasAnyPOTransactionMadeAsync(int quoteId);
         Task<List<Dictionary<string, object>>> GetEnquiryDetailsByCustId(int custId);
-        Task<Dictionary<int, decimal>> GetBulkLastUnitPricesAsync(List<int> itemIds, int custId);
+        Task<Dictionary<int, decimal>> GetBulkLastUnitPricesAsync(List<int> itemIds);
         Task<string> GetPrefixFromDb();
         Task<bool> DeleteQuotationByQuoteIdAsync(int QuoteId);
         Task UpdateItemCancelAndAddorRevertAsync(MfgQuoteSubVM subItem, int quoteId);

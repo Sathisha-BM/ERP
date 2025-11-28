@@ -34,6 +34,9 @@ namespace IQSMART.Shared.Data.Production.ProductionReturnGrnAssy
         [Precision(18, 3)]
         public decimal BalQty { get; set; }
 
+        [Precision(18, 3)]  
+        public decimal UnitPrice { get; set; }
+
         public int? RefJobOrderId { get; set; }
         [ForeignKey(nameof(RefJobOrderId))]
         public virtual JobOrder? JobOrder { get; set; }
@@ -41,7 +44,7 @@ namespace IQSMART.Shared.Data.Production.ProductionReturnGrnAssy
         public int? RefIssueSubId { get; set; }
         [ForeignKey(nameof(RefIssueSubId))]
 
-        public virtual ProductionIssueAssySub ProductionIssueAssySub { get; set; }
+        public virtual ProductionIssueAssySub? ProductionIssueAssySub { get; set; }
 
 
         public int? CostId { get; set; }

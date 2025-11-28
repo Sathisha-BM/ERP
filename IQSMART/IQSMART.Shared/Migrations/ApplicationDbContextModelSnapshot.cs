@@ -6840,6 +6840,10 @@ namespace IQSMART.Shared.Migrations
                     b.Property<int>("SlNo")
                         .HasColumnType("int");
 
+                    b.Property<decimal>("UnitPrice")
+                        .HasPrecision(18, 3)
+                        .HasColumnType("decimal(18,3)");
+
                     b.HasKey("ReturnSubId");
 
                     b.HasIndex("CostId");
@@ -7022,6 +7026,10 @@ namespace IQSMART.Shared.Migrations
 
                     b.Property<int>("SlNo")
                         .HasColumnType("int");
+
+                    b.Property<decimal>("UnitPrice")
+                        .HasPrecision(18, 3)
+                        .HasColumnType("decimal(18,3)");
 
                     b.HasKey("SCNSubId");
 

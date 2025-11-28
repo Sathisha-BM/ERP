@@ -14,23 +14,25 @@ namespace IQSMART.Shared.ViewModels.ProductionViewModel.ProductionIssueWOAssyVM
     {
         public int IssueSubId { get; set; }
 
-        [Required(ErrorMessage = "IssueId is required.")]
-        public int IssueId { get; set; }
-
-        public string? ItemCode { get; set; }
-        public string? ItemName { get; set; }
-        public string? MeasureUnit { get; set; }
-
         [Range(1, int.MaxValue, ErrorMessage = "Serial Number (SlNo) must be greater than 0.")]
         [Required(ErrorMessage = "Serial Number (SlNo) is required.")]
         public int SlNo { get; set; }
 
 
+        [Required(ErrorMessage = "IssueId is required.")]
+        public int IssueId { get; set; }
+
         [Required(ErrorMessage = "Item selection is required.")]
         public int? ItemId { get; set; }
+        public string? ItemCode { get; set; }
+        public string? ItemName { get; set; }
+        public string? MeasureUnit { get; set; }
 
+        [Required(ErrorMessage = "Issue Qty is required.")]
         [Precision(18, 3)]
+        [Range(0.0001, double.MaxValue, ErrorMessage = "Issue Qty must be greater than 0.0001.")]
         public decimal? IssueQty { get; set; }
+
 
         [Precision(18, 3)]
         public decimal? BalQty { get; set; }

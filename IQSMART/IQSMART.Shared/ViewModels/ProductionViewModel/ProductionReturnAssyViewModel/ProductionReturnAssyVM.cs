@@ -33,22 +33,30 @@ namespace IQSMART.Shared.ViewModels.ProductionViewModel.ProductionReturnAssyView
         [MaxLength(250, ErrorMessage = "Remarks cannot exceed 250 characters.")]
         public string? MainRemark { get; set; }
 
+        [Required(ErrorMessage = "Return By is required.")]
+        [MaxLength(50, ErrorMessage = "Return By cannot exceed 50 characters.")]
         public string ReturnBy { get; set; } = string.Empty;
 
+
         [Required(ErrorMessage = "Add Store is required.")]
+        [Range(1, int.MaxValue, ErrorMessage = "Please select a valid Add Store.")]
         public int? AddStoreId { get; set; }
+
         public string? AddStoreName { get; set; }
 
         public bool ReturnTally { get; set; } = false;
 
-        [MaxLength(50)]
+        [MaxLength(100)]
         public string? CreatedBy { get; set; }
         public DateTime CreatedDate { get; set; }
 
-        [MaxLength(50)]
+        [MaxLength(100)]
         public string? ModifiedBy { get; set; }
         public DateTime? ModifiedDate { get; set; }
 
+
+        [MinLength(1, ErrorMessage = "At least one Production Return item is required.")]
+        [ValidateComplexType]
         public List<ProductionReturnAssySubVM> ProductionReturnAssySubVMs { get; set; } = new();
         public List<ProductionReturnAssyTrackVM> ProductionReturnAssyTrackVMs { get; set; } = new();
 

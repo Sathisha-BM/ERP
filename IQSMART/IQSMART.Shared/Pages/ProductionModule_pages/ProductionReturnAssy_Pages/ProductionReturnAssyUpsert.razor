@@ -134,95 +134,66 @@ else
                                         </div>
                                     </div>
 
-                                     <!-- Job No -->
-                                    <div class="mb-2 row">
-                                        <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
-                                            <small>Job Orders</small>
-                                        </label>
-                                        <div class="col-12 col-sm-9 position-relative">
-                                            <button type="button"
-                                                    class="btn btn-sm btn-primary w-100 d-flex align-items-center justify-content-center"
-                                                    @onclick="ShowJobOrderDetails">
-                                                <i class="bi bi-list-ul me-1"></i> Job Order Details
-                                            </button>
-                                        </div>
-                                    </div>
-
-                                    <div class="mb-3 row">
-                                        <label class="col-12 col-sm-3 col-form-label fw-semibold text-dark pt-2">
-                                            <small>Options</small>
-                                        </label>
-
-                                        <div class="col-12 col-sm-9 d-flex align-items-center gap-4">
-
-                                            <!-- Rejection Switch -->
-                                            <div class="form-check form-switch">
-                                                <input class="form-check-input"
-                                                       type="checkbox"
-                                                       role="switch"
-                                                       id="rejSwitch"
-                                                       checked="@ProductionReturnAssyVMs.Rejection"
-                                                       @onchange="OnRejectionChanged"
-                                                       disabled="@IsBothDisabled">
-
-                                                <label class="form-check-label fw-medium
-                                                    @(ProductionReturnAssyVMs.Rejection ? "text-danger fw-bold" : "text-dark")"
-                                                       for="rejSwitch">
-                                                    Rejection
-                                                </label>
-                                            </div>
-
-                                            <!-- Return Switch -->
-                                            <div class="form-check form-switch">
-                                                <input class="form-check-input"
-                                                       type="checkbox"
-                                                       role="switch"
-                                                       id="returnSwitch"
-                                                       checked="@ProductionReturnAssyVMs.Return"
-                                                       @onchange="OnReturnChanged"
-                                                       disabled="@IsBothDisabled">
-
-                                                <label class="form-check-label fw-medium
-                                                    @(ProductionReturnAssyVMs.Return ? "text-success fw-bold" : "text-dark")"
-                                                       for="returnSwitch">
-                                                    Return
-                                                </label>
-                                            </div>
-
-                                        </div>
-                                    </div>
-
-
-                                   @*  <!-- Job No -->
-                                    <div class="mb-2 row">
-                                        <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
-                                            <small>Job Orders</small>
-                                        </label>
-                                        <div class="col-12 col-sm-9 position-relative">
-                                            <select class="form-select form-select-sm rounded-3 w-100"
-                                                    multiple
-                                                    @onchange="OnJobSelectionChanged"
-                                                    style="@((isProcessing ? "pointer-events:none;opacity:0.6;" : ""))">
-                                                @foreach (var job in ProductionReturnAssyVMs.ProductionReturnAssyTrackVMs)
-                                                {
-                                                    <option value="@job.RefJobOrderId"
-                                                            selected="@ProductionReturnAssyVMs.SelectedJobOrderIds.Contains(job.RefJobOrderId.GetValueOrDefault())">
-                                                        @job.RefJobNo
-                                                    </option>
-                                                }
-                                            </select>
-
-                                            <small class="text-danger">Hold Ctrl (Cmd) to select multiple Job Orders</small>
-
-                                            <div class="mt-2">
-                                                <button class="btn btn-primary btn-sm rounded-3"
-                                                        @onclick="LoadSelectedJobOrders">
-                                                    @(isProcessing ? "Loading..." : "Load Selected Job Orders")
+                                    @if (jobOrderPendingCount >0)
+                                    {
+                                        <!-- Job No -->
+                                        <div class="mb-2 row">
+                                            <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
+                                                <small>Job Orders</small>
+                                            </label>
+                                            <div class="col-12 col-sm-9 position-relative">
+                                                <button type="button"
+                                                        class="btn btn-sm btn-primary w-100 d-flex align-items-center justify-content-center"
+                                                        @onclick="ShowJobOrderDetails">
+                                                    <i class="bi bi-list-ul me-1"></i> Job Order Details
                                                 </button>
                                             </div>
                                         </div>
-                                    </div> *@
 
+                                        <div class="mb-3 row">
+                                            <label class="col-12 col-sm-3 col-form-label fw-semibold text-dark pt-2">
+                                                <small>Options</small>
+                                            </label>
+
+                                            <div class="col-12 col-sm-9 d-flex align-items-center gap-4">
+
+                                                <!-- Rejection Switch -->
+                                                <div class="form-check form-switch">
+                                                    <input class="form-check-input"
+                                                           type="checkbox"
+                                                           role="switch"
+                                                           id="rejSwitch"
+                                                           checked="@ProductionReturnAssyVMs.Rejection"
+                                                           @onchange="OnRejectionChanged"
+                                                           disabled="@IsBothDisabled">
+
+                                                    <label class="form-check-label fw-medium
+                                                        @(ProductionReturnAssyVMs.Rejection ? "text-danger fw-bold" : "text-dark")"
+                                                           for="rejSwitch">
+                                                        Rejection
+                                                    </label>
+                                                </div>
+
+                                                <!-- Return Switch -->
+                                                <div class="form-check form-switch">
+                                                    <input class="form-check-input"
+                                                           type="checkbox"
+                                                           role="switch"
+                                                           id="returnSwitch"
+                                                           checked="@ProductionReturnAssyVMs.Return"
+                                                           @onchange="OnReturnChanged"
+                                                           disabled="@IsBothDisabled">
+
+                                                    <label class="form-check-label fw-medium
+                                                        @(ProductionReturnAssyVMs.Return ? "text-success fw-bold" : "text-dark")"
+                                                           for="returnSwitch">
+                                                        Return
+                                                    </label>
+                                                </div>
+
+                                            </div>
+                                        </div>
+                                    }
                                 </div>
                             </div>
                         </div>
@@ -341,6 +312,7 @@ else
                                                     <th style="width:170px;">Item Name</th>
                                                     <th style="width:60px;">UOM</th>
                                                     <th style="width:120px;">Return Qty</th>
+                                                    <th style="width:120px;">Unit Price</th>
                                                     <th style="width:120px;">Possible Qty</th>
                                                     <th style="width:200px;">Remarks</th>
                                                     <th style="width:120px;">Cost Center</th>
@@ -394,6 +366,23 @@ else
                                                                     @subitem.QtyReturned
                                                                 }
                                                             </td>
+
+                                                            <td>
+                                                                @if (subitem.IsEditable)
+                                                                {
+                                                                    <input type="number"
+                                                                           class="form-control form-control-sm"
+                                                                           placeholder="Unit Price"
+                                                                           title="Enter Unit Price"
+                                                                           @bind="subitem.UnitPrice" />
+                                                                    <ValidationMessage For="@(() => subitem.UnitPrice)" />
+                                                                }
+                                                                else
+                                                                {
+                                                                    @subitem.UnitPrice
+                                                                }
+                                                            </td>
+
                                                             <td>@subitem.PossibleQty</td>
 
                                                             <td>
@@ -459,6 +448,7 @@ else
                                                     <tr>
                                                         <td colspan="6" class="text-end">Totals:</td>
                                                         <td>@ProductionReturnAssyVMs.ProductionReturnAssySubVMs.Sum(x => x.QtyReturned)</td>
+                                                        <td>Avg:@ProductionReturnAssyVMs.ProductionReturnAssySubVMs.Average(x => x.UnitPrice)</td>
                                                         <td>@ProductionReturnAssyVMs.ProductionReturnAssySubVMs.Sum(x => x.PossibleQty)</td>
                                                         <td colspan="3"></td>
                                                     </tr>
@@ -590,6 +580,7 @@ else
             screenCode = await prodReturnAssyService.GetScreenCodeByScreenNameAsync(ScreenName);
             ProductionReturnAssyVMs.ProductionReturnAssyTrackVMs = await prodReturnAssyService.GetAllExistingJobOrderAsync();
             Stores = await prodReturnAssyService.GetAllActiveStoresAsync();
+            jobOrderPendingCount = await prodReturnAssyService.GetPendingJobOrdersCountAsync();
 
             if (ReturnId.HasValue)
             {
@@ -945,6 +936,19 @@ else
                 return;
             }
 
+            //important if Stock Add Need to check the same ScreenCode An the Correct Ref. item StockExists
+            var (addQty, balQty) = await prodReturnAssyService.GetQtyBalQtyByStockAddAsync(
+                            screenCode,
+                            ProductionReturnAssyVMs.AddStoreId.Value,
+                            item.ItemId.Value,
+                            item.ReturnSubId);
+
+            if (addQty != balQty)
+            {
+                await _js.ToastrWarning($"cannot delete item '{item.ItemCode}'. Stock already used.");
+                return;
+            }
+
             if (item.ItemId == 0)
             {
                 ProductionReturnAssyVMs.ProductionReturnAssySubVMs.Remove(item);
@@ -1005,14 +1009,14 @@ else
         {
             "RefJobId", "RefJobNo", "RefJobDate",
             "Assy/SubAssyId", "Assy/SubAssyCode", "ItemName",
-            "MeasureUnit", "JobOrderQty","PossibleQty","CostCenterId","ProjectNo"
+            "MeasureUnit", "JobOrderQty","PossibleQty","CostCenterId","CostCenter"
         };
 
             JobOrderFields = new List<string>
         {
             "RefJobId", "RefJobNo", "RefJobDate",
             "Assy/SubAssyId", "Assy/SubAssyCode", "ItemName",
-            "MeasureUnit", "JobOrderQty","PossibleQty","CostCenterId","ProjectNo"
+            "MeasureUnit", "JobOrderQty","PossibleQty","CostCenterId","CostCenter"
         };
 
             JobOrderHiddenColumns = new List<string> { "RefJobId", "Assy/SubAssyId", "CostCenterId" };
@@ -1023,14 +1027,14 @@ else
         {
             "RefJobId", "RefIssueSubId","RefJobNo", "RefJobDate",
             "ItemId", "ItemCode", "ItemName",
-            "MeasureUnit", "IssueBalQty","CostCenterId","ProjectNo"
+            "MeasureUnit", "IssueBalQty","CostCenterId","CostCenter"
         };
 
             JobOrderFields = new List<string>
         {
             "RefJobId","RefIssueSubId", "RefJobNo", "RefJobDate",
             "ItemId", "ItemCode", "ItemName",
-            "MeasureUnit", "IssueBalQty","CostCenterId","ProjectNo"
+            "MeasureUnit", "IssueBalQty","CostCenterId","CostCenter"
         };
 
             JobOrderHiddenColumns = new List<string> { "RefJobId", "ItemId", "CostCenterId" };
@@ -1088,6 +1092,7 @@ else
         }
     }
 
+
     private async Task OnJobOrderSelectedAsync(List<Dictionary<string, object>> selectedItems)
     {
         try
@@ -1106,107 +1111,99 @@ else
 
             ProductionReturnAssyVMs.ProductionReturnAssySubVMs ??= new List<ProductionReturnAssySubVM>();
 
-            if (ProductionReturnAssyVMs.Return || ProductionReturnAssyVMs.Rejection)
+            bool isReturnOrRejection = ProductionReturnAssyVMs.Return || ProductionReturnAssyVMs.Rejection;
+
+            // field selector
+            string itemIdField = isReturnOrRejection ? "ItemId" : "Assy/SubAssyId";
+
+            // collect itemIds
+            var itemIds = selectedItems
+                .Where(x => x.ContainsKey(itemIdField) && x[itemIdField] != null)
+                .Select(x => Convert.ToInt32(x[itemIdField]))
+                .Distinct()
+                .ToList();
+
+            var unitPriceMap = await prodReturnAssyService.GetBulkLastUnitPricesAsync(itemIds);
+
+            foreach (var item in selectedItems)
             {
-                foreach (var item in selectedItems)
+                // Load nullable ItemId
+                int? itemId = item.TryGetValue(itemIdField, out var iid)
+                                ? Convert.ToInt32(iid)
+                                : (int?)null;
+
+                // Load nullable JobId
+                int? jobId = item.TryGetValue("RefJobId", out var j)
+                                ? Convert.ToInt32(j)
+                                : (int?)null;
+
+                // Load nullable IssueSubId
+                int? refIssueSubId = item.TryGetValue("RefIssueSubId", out var issid)
+                                        ? Convert.ToInt32(issid)
+                                        : (int?)null;
+
+                // Duplicate check
+                bool exists = ProductionReturnAssyVMs.ProductionReturnAssySubVMs
+                    .Any(x =>
+                        (isReturnOrRejection && x.RefIssueSubId == refIssueSubId) ||
+                        (!isReturnOrRejection && x.RefJobOrderId == jobId && x.ItemId == itemId)
+                    );
+
+                if (exists)
+                    continue;
+
+                // load qty
+                decimal qty = 0;
+                if (isReturnOrRejection)
+                    qty = item.TryGetValue("IssueBalQty", out var bal) ? Convert.ToDecimal(bal) : 0;
+                else
+                    qty = item.TryGetValue("PossibleQty", out var bal2) ? Convert.ToDecimal(bal2) : 0;
+
+                // nullable Unit Price
+                unitPriceMap.TryGetValue(itemId ?? 0, out decimal unitPrice);
+                decimal UnitPrice = unitPrice == 0 ? 0 : unitPrice;
+
+                // Cost Center
+                int? costId = item.TryGetValue("CostCenterId", out var cid)
+                                ? (Convert.ToInt32(cid) == 0 ? (int?)null : Convert.ToInt32(cid))
+                                : null;
+
+                var subVm = new ProductionReturnAssySubVM
                 {
-                    int issueSubId = item.TryGetValue("RefIssueSubId", out var issid)
-                                     ? Convert.ToInt32(issid)
-                                     : 0;
+                    RefJobOrderId = jobId,
 
-                    bool exists = ProductionReturnAssyVMs.ProductionReturnAssySubVMs
-                                    .Any(x => x.RefIssueSubId == issueSubId);
+                    RefIssueSubId = isReturnOrRejection ? refIssueSubId : null,
 
-                    if (exists)
-                        continue;
+                    RefJobOrderNo = item.TryGetValue("RefJobNo", out var jno) ? jno?.ToString() : "",
+                    RefJobOrderDate = item.TryGetValue("RefJobDate", out var jdate) && jdate != null
+                                      ? Convert.ToDateTime(jdate)
+                                      : (DateTime?)null,
 
-                    int jobId = item.TryGetValue("RefJobId", out var refJob)
-                                ? Convert.ToInt32(refJob) : 0;
+                    ItemId = itemId,
+                    ItemCode = item.TryGetValue(isReturnOrRejection ? "ItemCode" : "Assy/SubAssyCode", out var icode)
+                                ? icode?.ToString()
+                                : "",
 
-                    var issueBalQty = item.TryGetValue("IssueBalQty", out var bal)
-                                      ? Convert.ToDecimal(bal) : 0;
+                    ItemName = item.TryGetValue("ItemName", out var iname) ? iname?.ToString() : "",
+                    MeasureUnit = item.TryGetValue("MeasureUnit", out var mu) ? mu?.ToString() : "",
 
-                    var subVm = new ProductionReturnAssySubVM
-                    {
-                        RefJobOrderId = jobId,
-                        RefIssueSubId = issueSubId,
+                    QtyReturned = qty,
+                    PossibleQty = qty,
+                    BalQty = qty,
 
-                        RefJobOrderNo = item.TryGetValue("RefJobNo", out var jno) ? jno?.ToString() : "",
-                        RefJobOrderDate = item.TryGetValue("RefJobDate", out var jdate) && jdate != null
-                                          ? Convert.ToDateTime(jdate) : null,
+                    UnitPrice = UnitPrice,
 
-                        ItemId = item.TryGetValue("ItemId", out var iid) ? Convert.ToInt32(iid) : 0,
-                        ItemCode = item.TryGetValue("ItemCode", out var icode) ? icode?.ToString() : "",
-                        ItemName = item.TryGetValue("ItemName", out var iname) ? iname?.ToString() : "",
-                        MeasureUnit = item.TryGetValue("MeasureUnit", out var mu) ? mu?.ToString() : "",
+                    CostId = costId,
+                    ProjectNo = item.TryGetValue("CostCenter", out var pno) ? pno?.ToString() : "",
 
-                        QtyReturned = issueBalQty,
-                        PossibleQty = issueBalQty,
-                        BalQty = issueBalQty,
+                    IsEditable = true
+                };
 
-                        CostId = item.TryGetValue("CostCenterId", out var cid)
-                                    ? (Convert.ToInt32(cid) == 0 ? (int?)null : Convert.ToInt32(cid))
-                                    : null,
-
-                        ProjectNo = item.TryGetValue("ProjectNo", out var pno) ? pno?.ToString() : "",
-                        IsEditable = true
-                    };
-
-                    ProductionReturnAssyVMs.ProductionReturnAssySubVMs.Add(subVm);
-                }
-            }
-
-            else
-            {
-                foreach (var item in selectedItems)
-                {
-                    int jobId = item.TryGetValue("RefJobId", out var j) ? Convert.ToInt32(j) : 0;
-                    int itemId = item.TryGetValue("Assy/SubAssyId", out var iid) ? Convert.ToInt32(iid) : 0;
-
-                    bool exists = ProductionReturnAssyVMs.ProductionReturnAssySubVMs
-                                    .Any(x => x.RefJobOrderId == jobId && x.ItemId == itemId);
-
-                    if (exists)
-                        continue;
-
-                    var possibleQty = item.TryGetValue("PossibleQty", out var bal)
-                                      ? Convert.ToDecimal(bal) : 0;
-
-                    var subVm = new ProductionReturnAssySubVM
-                    {
-                        RefJobOrderId = jobId,
-
-                        RefJobOrderNo = item.TryGetValue("RefJobNo", out var jno) ? jno?.ToString() : "",
-                        RefJobOrderDate = item.TryGetValue("RefJobDate", out var jdate) && jdate != null
-                                          ? Convert.ToDateTime(jdate) : null,
-
-                        ItemId = itemId,
-                        ItemCode = item.TryGetValue("Assy/SubAssyCode", out var icode) ? icode?.ToString() : "",
-                        ItemName = item.TryGetValue("ItemName", out var iname) ? iname?.ToString() : "",
-                        MeasureUnit = item.TryGetValue("MeasureUnit", out var mu) ? mu?.ToString() : "",
-
-                        QtyReturned = possibleQty,
-                        PossibleQty = possibleQty,
-                        BalQty = possibleQty,
-
-                        CostId = item.TryGetValue("CostCenterId", out var cid)
-                                    ? (Convert.ToInt32(cid) == 0 ? (int?)null : Convert.ToInt32(cid))
-                                    : null,
-
-                        ProjectNo = item.TryGetValue("ProjectNo", out var pno) ? pno?.ToString() : "",
-                        IsEditable = true
-                    };
-
-                    ProductionReturnAssyVMs.ProductionReturnAssySubVMs.Add(subVm);
-                }
-
-                await ResetSlno();
-                await _js.ToastrSuccess("Return items loaded successfully.");
-                StateHasChanged();
-                return;
+                ProductionReturnAssyVMs.ProductionReturnAssySubVMs.Add(subVm);
             }
 
             await ResetSlno();
+
             await _js.ToastrSuccess("Selected job orders loaded successfully.");
         }
         catch
@@ -1216,6 +1213,157 @@ else
 
         StateHasChanged();
     }
+
+
+    // private async Task OnJobOrderSelectedAsync(List<Dictionary<string, object>> selectedItems)
+    // {
+    //     try
+    //     {
+    //         if (selectedItems == null || selectedItems.Count == 0)
+    //         {
+    //             await _js.ToastrWarning("No items selected.");
+    //             return;
+    //         }
+
+    //         if (ProductionReturnAssyVMs.AddStoreId.GetValueOrDefault() == 0)
+    //         {
+    //             await _js.ToastrWarning("Please select 'Issue From Store' before loading Job Orders.");
+    //             return;
+    //         }
+
+    //         ProductionReturnAssyVMs.ProductionReturnAssySubVMs ??= new List<ProductionReturnAssySubVM>();
+
+    //         // 🔥 STEP 1: Extract all selected ItemIds
+    //         var itemIds = selectedItems
+    //                         .Where(x => x.ContainsKey("ItemId") && x["ItemId"] != null)
+    //                         .Select(x => Convert.ToInt32(x["ItemId"]))
+    //                         .Distinct()
+    //                         .ToList();
+
+    //         // 🔥 STEP 2: Get BULK last unit prices
+    //         var unitPriceMap = await prodReturnAssyService.GetBulkLastUnitPricesAsync(itemIds);
+
+    //         if (ProductionReturnAssyVMs.Return || ProductionReturnAssyVMs.Rejection)
+    //         {
+    //             foreach (var item in selectedItems)
+    //             {
+    //                 int issueSubId = item.TryGetValue("RefIssueSubId", out var issid)
+    //                                  ? Convert.ToInt32(issid)
+    //                                  : 0;
+
+    //                 bool exists = ProductionReturnAssyVMs.ProductionReturnAssySubVMs
+    //                                 .Any(x => x.RefIssueSubId == issueSubId);
+
+    //                 if (exists)
+    //                     continue;
+
+    //                 int jobId = item.TryGetValue("RefJobId", out var refJob)
+    //                             ? Convert.ToInt32(refJob) : 0;
+
+    //                 var issueBalQty = item.TryGetValue("IssueBalQty", out var bal)
+    //                                   ? Convert.ToDecimal(bal) : 0;
+
+    //                 int itemId = item.TryGetValue("ItemId", out var iid) ? Convert.ToInt32(iid) : 0;
+
+    //                 // 🔥 STEP 3: GET UNIT PRICE OF THIS ITEM
+    //                 unitPriceMap.TryGetValue(itemId, out decimal unitPrice);
+
+    //                 var subVm = new ProductionReturnAssySubVM
+    //                 {
+    //                     RefJobOrderId = jobId,
+    //                     RefIssueSubId = issueSubId,
+
+    //                     RefJobOrderNo = item.TryGetValue("RefJobNo", out var jno) ? jno?.ToString() : "",
+    //                     RefJobOrderDate = item.TryGetValue("RefJobDate", out var jdate) && jdate != null
+    //                                       ? Convert.ToDateTime(jdate) : null,
+
+    //                     ItemId = itemId,
+    //                     ItemCode = item.TryGetValue("ItemCode", out var icode) ? icode?.ToString() : "",
+    //                     ItemName = item.TryGetValue("ItemName", out var iname) ? iname?.ToString() : "",
+    //                     MeasureUnit = item.TryGetValue("MeasureUnit", out var mu) ? mu?.ToString() : "",
+
+    //                     QtyReturned = issueBalQty,
+    //                     PossibleQty = issueBalQty,
+    //                     BalQty = issueBalQty,
+
+    //                     UnitPrice = unitPrice,     // 🔥 SETTING THE UNIT PRICE
+
+    //                     CostId = item.TryGetValue("CostCenterId", out var cid)
+    //                                 ? (Convert.ToInt32(cid) == 0 ? (int?)null : Convert.ToInt32(cid))
+    //                                 : null,
+
+    //                     ProjectNo = item.TryGetValue("CostCenter", out var pno) ? pno?.ToString() : "",
+    //                     IsEditable = true
+    //                 };
+
+    //                 ProductionReturnAssyVMs.ProductionReturnAssySubVMs.Add(subVm);
+    //             }
+    //         }
+    //         else
+    //         {
+    //             foreach (var item in selectedItems)
+    //             {
+    //                 int jobId = item.TryGetValue("RefJobId", out var j) ? Convert.ToInt32(j) : 0;
+    //                 int itemId = item.TryGetValue("Assy/SubAssyId", out var iid) ? Convert.ToInt32(iid) : 0;
+
+    //                 bool exists = ProductionReturnAssyVMs.ProductionReturnAssySubVMs
+    //                                 .Any(x => x.RefJobOrderId == jobId && x.ItemId == itemId);
+
+    //                 if (exists)
+    //                     continue;
+
+    //                 var possibleQty = item.TryGetValue("PossibleQty", out var bal)
+    //                                   ? Convert.ToDecimal(bal) : 0;
+
+    //                 // 🔥 GET UNIT PRICE FOR SUB-ASSY ITEM
+    //                 unitPriceMap.TryGetValue(itemId, out decimal unitPrice);
+
+    //                 var subVm = new ProductionReturnAssySubVM
+    //                 {
+    //                     RefJobOrderId = jobId,
+
+    //                     RefJobOrderNo = item.TryGetValue("RefJobNo", out var jno) ? jno?.ToString() : "",
+    //                     RefJobOrderDate = item.TryGetValue("RefJobDate", out var jdate) && jdate != null
+    //                                       ? Convert.ToDateTime(jdate) : null,
+
+    //                     ItemId = itemId,
+    //                     ItemCode = item.TryGetValue("Assy/SubAssyCode", out var icode) ? icode?.ToString() : "",
+    //                     ItemName = item.TryGetValue("ItemName", out var iname) ? iname?.ToString() : "",
+    //                     MeasureUnit = item.TryGetValue("MeasureUnit", out var mu) ? mu?.ToString() : "",
+
+    //                     QtyReturned = possibleQty,
+    //                     PossibleQty = possibleQty,
+    //                     BalQty = possibleQty,
+
+    //                     UnitPrice = unitPrice,     // 🔥 SETTING THE UNIT PRICE
+
+    //                     CostId = item.TryGetValue("CostCenterId", out var cid)
+    //                                 ? (Convert.ToInt32(cid) == 0 ? (int?)null : Convert.ToInt32(cid))
+    //                                 : null,
+
+    //                     ProjectNo = item.TryGetValue("CostCenter", out var pno) ? pno?.ToString() : "",
+    //                     IsEditable = true
+    //                 };
+
+    //                 ProductionReturnAssyVMs.ProductionReturnAssySubVMs.Add(subVm);
+    //             }
+
+    //             await ResetSlno();
+    //             await _js.ToastrSuccess("Return items loaded successfully.");
+    //             StateHasChanged();
+    //             return;
+    //         }
+
+    //         await ResetSlno();
+    //         await _js.ToastrSuccess("Selected job orders loaded successfully.");
+    //     }
+    //     catch
+    //     {
+    //         await _js.ToastrError("Error while loading selected job orders.");
+    //     }
+
+    //     StateHasChanged();
+    // }
 
 
 

@@ -295,6 +295,16 @@ else
                 new("ToDate", "To Date", "date"),
             ],
 
+            var s when s.Contains("production scn assembly") => [
+                new("SCNNo", "SCN No.", "text"),
+                new("ItemCode", "Item Code", "text"),
+                new("ItemName", "Item Name", "text"),
+                new("CreatedBy", "Created By", "text"),
+                new("FromDate", "From Date", "date"),
+                new("ToDate", "To Date", "date"),
+            ],
+
+
             var s when s.Contains("purchase order") => [
                 new("PONumber", "PO Number", "text"),
                 new("SupplierName", "Supplier Name", "text"),

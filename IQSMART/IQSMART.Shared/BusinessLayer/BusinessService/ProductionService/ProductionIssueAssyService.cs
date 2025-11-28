@@ -140,6 +140,18 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
 
         // 🔹 Production issue operations
 
+        public async Task<int> GetPendingJobOrdersCountAsync()
+        {
+            return await _unitOfWork.JobOrders
+                .GetQueryable()
+                .Include(j => j.JobOrderSubs)
+                .Where(j => j.JobTally == false
+                            && !j.Cancel
+                            && j.JobOrderSubs.Any(s => !s.ItemCancel))
+                .CountAsync();
+        }
+
+
         public async Task<(List<ProductionIssueAssyVM> issueAssyVMs, int TotalCount)> SearchWithDynamicFilterAsync(int pageNumber, int pageSize, 
                     Dictionary<string, object>? filters)
         {
@@ -288,6 +300,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
                 var result = await _unitOfWork.JobOrders.GetQueryable()
                     .Include(j => j.AssyItem)
                     .Include(j => j.JobOrderSubs).ThenInclude(s => s.Item)
+                    .Include(j => j.JobOrderSubs).ThenInclude(s => s.CostCenter)
                     .Where(j => !j.JobTally
                                 && !j.Cancel
                                 && j.JobOrderSubs.Any(s => s.BalQty > 0))
@@ -330,13 +343,16 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
                             ["ItemCode"] = s.Item?.ItemCode ?? string.Empty,
                             ["ItemName"] = s.Item?.ItemName ?? string.Empty,
                             ["MeasureUnit"] = s.Item?.MeasureUnit ?? string.Empty,
-                            ["ReqQty"] = s.BalQty,
 
-                            ["StockQty"] = stockQty
+                            // Apply max 3 decimals
+                            ["ReqQty"] = Math.Round(s.BalQty, 3, MidpointRounding.AwayFromZero),
+                            ["StockQty"] = Math.Round(stockQty, 3, MidpointRounding.AwayFromZero),
+
+                            ["CostCenterId"]= s.CostId,
+                            ["CostCenter"]= s.CostCenter?.ProjectNo ?? string.Empty
                         });
                     }
                 }
-
                 return finalList;
             }
             catch (Exception ex)
@@ -1255,10 +1271,10 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
             return await _unitOfWork.ProductionIssueAssySubs
                 .GetQueryable()
                 .Where(s => s.IssueId == issueId)
-                .GroupBy(s => new { s.JobOrder.JobNo, s.JobOrder.JobDate })
+                .GroupBy(s => new { s.JobOrder.JobNo, s.JobOrder.Suffix, s.JobOrder.JobDate })
                 .Select(g => new ProductionIssueAssySubVM
                 {
-                    JobOrderNo = g.Key.JobNo,
+                    JobOrderNo = $"{g.Key.JobNo}{g.Key.Suffix}", 
                     JobOrderDate = g.Key.JobDate
                 })
                 .ToListAsync();

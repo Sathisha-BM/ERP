@@ -44,6 +44,9 @@ namespace IQSMART.Shared.ViewModels.ProductionViewModel.ProductionReturnAssyView
         [Precision(18, 3)]
         public decimal? BalQty { get; set; }
 
+        [Precision(18, 3)]
+        public decimal UnitPrice { get; set; }
+
         public int? CostId { get; set; }
         public string? ProjectNo { get; set; }
 

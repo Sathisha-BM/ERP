@@ -43,8 +43,10 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IProduct
         Task<decimal> GetStockForItemAsync(int itemId, int storeId);
         Task<Dictionary<int, decimal>> GetStockForItemsAsync(IEnumerable<int> itemIds, int storeId);
 
-        // 🔹 Production Assembly - specific logic
 
+
+        // 🔹 Production SCN Assembly - specific logic
+        Task<int> GetPendingJobOrdersCountAsync();
         Task<Dictionary<int, decimal>> GetBulkLastUnitPricesAsync(List<int> itemIds);
         Task<List<Dictionary<string, object>>> GetAllOpenJobOrdersAsync(int storeId);
         Task<bool> HasAnyProdReturnAssyTransactionMadeAsync(int issueId);

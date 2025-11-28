@@ -47,6 +47,8 @@ namespace IQSMART.Shared.Data.Production.ProductionSCNAssembly
         [Precision(18,3)]
         public decimal BalQty { get; set; }
 
+        [Precision(18,3)]
+        public decimal UnitPrice { get; set; }
 
         public string? InsNO { get; set; }
         public string? NCRNo { get; set; }

@@ -143,8 +143,30 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
 
 
 
-        // 🔹 Quotation operations
+        // 🔹 Production Return operations
 
+        public async Task<int> GetPendingJobOrdersCountAsync()
+        {
+            return await _unitOfWork.JobOrders
+                .GetQueryable()
+                .Where(j => j.JobBalQty > 0)
+                .CountAsync();
+        }
+
+
+        public async Task<List<ProductionReturnAssySubVM>> GetDistinctRefJobNoByReturnIdAsync(int returnId)
+        {
+            return await _unitOfWork.ProductionReturnAssySubs
+                .GetQueryable()
+                .Where(s => s.ReturnId == returnId)
+                .GroupBy(s => new { s.JobOrder.JobNo,s.JobOrder.Suffix , s.JobOrder.JobDate })
+                .Select(g => new ProductionReturnAssySubVM
+                {
+                    RefJobOrderNo = g.Key.JobNo + g.Key.Suffix,
+                    RefJobOrderDate = g.Key.JobDate
+                })
+                .ToListAsync();
+        }
 
         public async Task<(List<ProductionReturnAssyVM> returnAssyVMs, int TotalCount)> SearchWithDynamicFilterAsync(int pageNumber, int pageSize,
                     Dictionary<string, object>? filters)
@@ -280,7 +302,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
             }
         }
 
-        public async Task<(bool CanDelete, string Message)> CanDeleteProductionReturnAssyAsync(int returnId)
+        public async Task<(bool CanDelete, string Message)> CanDeleteProductionReturnAssyAsync(int returnId, int screenCode)
         {
             try
             {
@@ -291,14 +313,16 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
                 if (returnAssy == null)
                     return (false, "Production Return Assy not found.");
 
+                // Load all sub-ids once for both flow types
+                var returnSubIds = await _unitOfWork.ProductionReturnAssySubs
+                    .GetQueryable()
+                    .Where(s => s.ReturnId == returnId)
+                    .Select(s => s.ReturnSubId)
+                    .ToListAsync();
+
+                // ---------- CASE 1: Normal Return (Not Rejection & Not Return Type) ----------
                 if (!returnAssy.Rejection && !returnAssy.Return)
                 {
-                    var returnSubIds = await _unitOfWork.ProductionReturnAssySubs
-                        .GetQueryable()
-                        .Where(s => s.ReturnId == returnId)
-                        .Select(s => s.ReturnSubId)
-                        .ToListAsync();
-
                     bool hasSCNTrans = await _unitOfWork.ProductionSCNAssySubs
                         .GetQueryable()
                         .AnyAsync(qs => qs.RefReturnSubId.HasValue
@@ -306,9 +330,21 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
 
                     if (hasSCNTrans)
                         return (false, "Cannot delete this Production Return as Production SCN transaction exists.");
+
+                    // Check stock usage
+                    bool usedStock = await _unitOfWork.StockAdds
+                        .GetQueryable()
+                        .AnyAsync(sa =>
+                            returnSubIds.Contains(sa.SubItemRefID) &&
+                            sa.ScreenCode == screenCode &&
+                            sa.BalQty < sa.AddQty);
+
+                    if (usedStock)
+                        return (false, "Cannot delete this Production Return. Some items have already been transacted in another screen.");
                 }
                 else
                 {
+                    // ---------- CASE 2: Rejection / Return Flow ----------
                     var returnSubs = await _unitOfWork.ProductionReturnAssySubs
                         .GetQueryable()
                         .Where(s => s.ReturnId == returnId)
@@ -317,17 +353,25 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
                     foreach (var sub in returnSubs)
                     {
                         var result = await ValidateDeleteAsync(
-                            sub.RefJobOrderId.Value,
-                            sub.ItemId.Value,
+                            sub.RefJobOrderId ?? 0,
+                            sub.ItemId ?? 0,
                             sub.QtyReturned.GetValueOrDefault(),
-                            returnAssy.AddStoreId.Value
+                            returnAssy.AddStoreId ?? 0
                         );
 
                         if (!result.IsValid)
-                        {
                             return (false, result.Message);
-                        }
                     }
+
+                    bool usedStock = await _unitOfWork.StockAdds
+                        .GetQueryable()
+                        .AnyAsync(sa =>
+                            returnSubIds.Contains(sa.SubItemRefID) &&
+                            sa.ScreenCode == screenCode &&
+                            sa.BalQty < sa.AddQty);
+
+                    if (usedStock)
+                        return (false, "Cannot delete this Production Return. Some items have already been transacted in another screen.");
                 }
 
                 return (true, "Production Return Assy can be safely deleted.");
@@ -338,6 +382,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
                 throw new Exception("Error checking Production Return Assy delete eligibility", ex);
             }
         }
+
 
         public async Task<(bool IsValid, string Message)> ValidateDeleteAsync(int jobId,int itemId,decimal qtyReturned,int addStoreId)
         {
@@ -354,16 +399,29 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
                 }
             }
 
-            var stockBal = await _stockManagerService.GetStockForItemAsync(itemId, addStoreId);
-
-            if (stockBal < qtyReturned)
-            {
-                return (false,$"Cannot delete. Current stock ({stockBal}) is less than returned qty ({qtyReturned}).");
-            }
-
             return (true, "OK");
         }
 
+        public async Task<(decimal AddQty, decimal BalQty)> GetQtyBalQtyByStockAddAsync(
+                        int screenCode,
+                        int storeId,
+                        int itemId,
+                        int subItemRefId)
+        {
+            try
+            {
+                return await _stockManagerService.GetQtyBalQtyByStockAddAsync(
+                    screenCode,
+                    storeId,
+                    itemId,
+                    subItemRefId);
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, $"Error fetching stock details for Screen Code: {screenCode}, SubItemRefId: {subItemRefId}");
+                throw new InvalidOperationException("Failed to retrieve SCNGen sub-item stock details.");
+            }
+        }
 
 
         public async Task<List<Dictionary<string, object>>> GetAllOpenJobOrdersAsync()
@@ -372,17 +430,17 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
             {
                 var jobs = await _unitOfWork.JobOrders.GetQueryable()
                     .Include(j => j.AssyItem)
+                    .Include(j => j.JobOrderSubs).ThenInclude(s => s.CostCenter)
                     .Where(j => !j.Cancel && j.JobBalQty > 0)
                     .ToListAsync();
 
                 var jobIds = jobs.Select(j => j.JobId).ToList();
 
-                // Load JobSubs
                 var jobSubs = await _unitOfWork.JobOrderSubs.GetQueryable()
+                    .Include(s => s.CostCenter)
                     .Where(s => jobIds.Contains(s.JobId) && !s.ItemCancel)
                     .ToListAsync();
 
-                // Load issued data once
                 var issuedData = await _unitOfWork.ProductionIssueAssySubs.GetQueryable()
                     .Where(t => jobIds.Contains(t.RefJobId))
                     .GroupBy(t => new { t.RefJobId, t.ItemId })
@@ -400,9 +458,17 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
                     var subs = jobSubs.Where(s => s.JobId == job.JobId).ToList();
                     decimal? minPossible = null;
 
+                    // First active sub (avoid null CostCenter crash)
+                    var firstSub = subs.FirstOrDefault();
+
+                    int? costCenterId = firstSub?.CostCenter?.Id;
+                    string costCenterName = firstSub?.CostCenter?.ProjectNo ?? "";
+
                     foreach (var sub in subs)
                     {
-                        var issued = issuedData.FirstOrDefault(i => i.JobId == job.JobId && i.ItemId == sub.ItemId);
+                        var issued = issuedData.FirstOrDefault(i =>
+                            i.JobId == job.JobId && i.ItemId == sub.ItemId);
+
                         decimal totalIssued = issued?.TotalIssuedQty ?? 0;
 
                         if (sub.UtilQty > 0)
@@ -420,14 +486,20 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
                         ["RefJobId"] = job.JobId,
                         ["RefJobNo"] = $"{job.JobNo}{job.Suffix}",
                         ["RefJobDate"] = job.JobDate,
+
                         ["Assy/SubAssyId"] = job.AssyId,
                         ["Assy/SubAssyCode"] = job.AssyItem?.ItemCode,
                         ["ItemName"] = job.AssyItem?.ItemName,
                         ["MeasureUnit"] = job.AssyItem?.MeasureUnit,
+
                         ["JobOrderQty"] = job.JobBalQty,
-                        ["PossibleQty"] = Math.Round(minPossible ?? 0m, 3)
+                        ["PossibleQty"] = Math.Round(minPossible ?? 0m, 3),
+
+                        ["CostCenterId"] = costCenterId,
+                        ["CostCenter"] = costCenterName
                     });
                 }
+
 
                 return result;
             }
@@ -555,6 +627,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
             {
                 var entity = await _unitOfWork.ProductionReturnAssys.GetQueryable()
                     .Include(q => q.AddStore)
+                    .Include(q => q.ProductionReturnAssySubs)
                     .Include(q => q.ProductionReturnAssySubs)
                     .ThenInclude(s => s.Item)
                     .Include(q => q.ProductionReturnAssySubs)
@@ -778,12 +851,12 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
                         }
 
                         await _stockManagerService.AddOrUpdateStockAsync(sub.ItemId.Value, entity.AddStoreId.Value, sub.QtyReturned.GetValueOrDefault(),
-                                1, null, screenCode, sub.ReturnSubId, entity.ReturnNo, entity.ReturnDate, null);
+                                sub.UnitPrice, null, screenCode, sub.ReturnSubId, entity.ReturnNo, entity.ReturnDate, null);
                     }
 
                     if(entity.IsNoInspection)
                     {
-                        await CreateProuctionSCNFromProductionGRNAssyAsync(entity, screenCode);
+                        await CreateProuctionSCNFromProductionGRNAssyAsync(entity);
                     }
                     changes.AppendLine("Production Return Assembly Created Successfully.");
                 }
@@ -894,7 +967,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
                         await AdjustJobOrderSubItemBalanceAsync(newSub.RefJobOrderId, newSub.ItemId.Value,  0, newSub.QtyReturned ?? 0, "Production return Assy Create");
                     }
                     await _stockManagerService.AddOrUpdateStockAsync(newSub.ItemId.Value, existingProdReturnAssy.AddStoreId.Value, newSub.QtyReturned.GetValueOrDefault(),
-                        1, null, screenCode, newSub.ReturnSubId, existingProdReturnAssy.ReturnNo, existingProdReturnAssy.ReturnDate, null);
+                        newSub.UnitPrice , null, screenCode, newSub.ReturnSubId, existingProdReturnAssy.ReturnNo, existingProdReturnAssy.ReturnDate, null);
 
                     changes.AppendLine($"Child Added - ItemCode: {subVM.ItemCode}, Qty: {subVM.QtyReturned}");
                 }
@@ -923,7 +996,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
                         }
 
                         await _stockManagerService.AddOrUpdateStockAsync(subVM.ItemId.Value, existingProdReturnAssy.AddStoreId.Value, subVM.QtyReturned.GetValueOrDefault(),
-                            1, null, screenCode, subVM.ReturnSubId, existingProdReturnAssy.ReturnNo, existingProdReturnAssy.ReturnDate, null);
+                            subVM.UnitPrice, null, screenCode, subVM.ReturnSubId, existingProdReturnAssy.ReturnNo, existingProdReturnAssy.ReturnDate, null);
 
                         var subChanges = GetPropertyChanges(existingSub, subVM);
                         if (!string.IsNullOrEmpty(subChanges))
@@ -1123,7 +1196,6 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
                 var assyIssueSub = await _unitOfWork.ProductionIssueAssySubs.GetQueryable()
                                     .Where(p => p.IssueSubId == refIssueSubId).FirstOrDefaultAsync();
 
-
                 if (assyIssueSub == null) return;
 
                 if (oldQty > 0)
@@ -1199,7 +1271,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
         }
 
 
-        private async Task CreateProuctionSCNFromProductionGRNAssyAsync(ProductionReturnAssy grn, int screenCode)
+        private async Task CreateProuctionSCNFromProductionGRNAssyAsync(ProductionReturnAssy grn)
         {
             var changes = new StringBuilder();
 
@@ -1237,7 +1309,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
                     RefReturnSubId = s.ReturnSubId,
                     BalQty = s.QtyReturned.GetValueOrDefault(),
                     AccQty = s.QtyReturned.GetValueOrDefault(),
-                    //UnitPrice = s.UnitPrice,
+                    UnitPrice = s.UnitPrice,
                     CostId = s.CostId,
                 }).ToList();
 
@@ -1270,13 +1342,13 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
                         await _unitOfWork.SaveAsync();
                     }
 
-                    var ScnScreenCode = await GetScreenCodeByScreenNameAsync("ProductionSCNAssy");
+                    var ScnScreenCode = await GetScreenCodeByScreenNameAsync("Production SCN Assembly");
 
                     await _stockManagerService.IssueStockAsync(sub.ItemId, grn.AddStoreId.Value, sub.AccQty,
-                        0, null, ScnScreenCode, sub.SCNSubId, scn.SCNNo, scn.SCNDate, allowMultipleIssue: true);
+                        sub.UnitPrice, null, ScnScreenCode, sub.SCNSubId, scn.SCNNo, scn.SCNDate, allowMultipleIssue: true);
 
                     await _stockManagerService.AddOrUpdateStockAsync(sub.ItemId, addStore, sub.AccQty,
-                        0, null, ScnScreenCode, sub.SCNSubId, scn.SCNNo, scn.SCNDate, sub.Remark, allowMultipleAdd: true);
+                        sub.UnitPrice, null, ScnScreenCode, sub.SCNSubId, scn.SCNNo, scn.SCNDate, sub.Remark, allowMultipleAdd: true);
 
                 }
 
@@ -1663,7 +1735,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
                 UserName: await _currentUserService.GetUsernameAsync(),
                 Machine: _currentUserService.MachineName,
                 IP_Address: _currentUserService.IpAddress,
-                screen: "Enquiry Sales",
+                screen: "Production Return Assembly",
                 action: action,
                 additionalInfo: changes.ToString()
             );
@@ -1819,7 +1891,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
                 throw new InvalidOperationException("Failed to retrieve enquiry details. Please try again.");
             }
         }
-        public async Task<Dictionary<int, decimal>> GetBulkLastUnitPricesAsync(List<int> itemIds, int custId)
+        public async Task<Dictionary<int, decimal>> GetBulkLastUnitPricesAsync(List<int> itemIds)
         {
             var result = new Dictionary<int, decimal>();
 
@@ -1829,29 +1901,11 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
                 {
                     decimal rate = 0;
 
-                    rate = await (from qs in _unitOfWork.MfgQuoteSubs.GetQueryable()
-                                  join q in _unitOfWork.MfgQuotes.GetQueryable() on qs.QuoteId equals q.QuoteId
-                                  where qs.ItemId == itemId && q.CustId == custId
-                                  orderby q.QuoteId descending
-                                  select qs.UnitPrice)
-                                 .FirstOrDefaultAsync();
-
-                    if (rate == 0)
-                    {
-                        rate = await (from qs in _unitOfWork.MfgQuoteSubs.GetQueryable()
-                                      where qs.ItemId == itemId
-                                      orderby qs.QuoteSubId descending
-                                      select qs.UnitPrice)
-                                     .FirstOrDefaultAsync();
-                    }
-
-                    if (rate == 0)
-                    {
-                        rate = await (from isub in _unitOfWork.ItemSubs.GetQueryable()
-                                      where isub.ItemId == itemId && isub.CustomerId == custId
-                                      select isub.Rate)
-                                     .FirstOrDefaultAsync();
-                    }
+                    rate = await (from qs in _unitOfWork.ProductionReturnAssySubs.GetQueryable()
+                                    where qs.ItemId == itemId
+                                    orderby qs.ReturnSubId descending
+                                    select qs.UnitPrice)
+                                    .FirstOrDefaultAsync();
 
                     if (rate == 0)
                     {
@@ -1868,10 +1922,11 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
             }
             catch (Exception ex)
             {
-                await _logs.LogDeveloperError(ex, $"Error fetching bulk last unit prices for CustId: {custId}");
+                await _logs.LogDeveloperError(ex, $"Error fetching bulk last unit prices");
                 throw new InvalidOperationException("Failed to fetch last unit prices. Please try again.");
             }
         }
+
         public async Task<string> GetPrefixFromDb()
         {
             try

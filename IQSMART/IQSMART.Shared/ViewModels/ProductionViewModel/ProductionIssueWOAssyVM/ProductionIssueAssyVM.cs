@@ -31,11 +31,12 @@ namespace IQSMART.Shared.ViewModels.ProductionViewModel.ProductionIssueWOAssyVM
         [Required(ErrorMessage = "Current Issue Date is required.")]
         public DateTime IssueDateNow { get; set; } = DateTime.Now;
 
+        [Required(ErrorMessage = "Issue to Whom is required.")]
         [MaxLength(100, ErrorMessage = "Issue To Whom cannot exceed 100 characters.")]
         public string IssueToWhom { get; set; }
 
-
-        [Required(ErrorMessage = " Issue From Store is required.")]
+        [Required(ErrorMessage = "Issue From Store is required.")]
+        [Range(1, int.MaxValue, ErrorMessage = "Store selection is Required")]
         public int? StoreIssId { get; set; }
 
         public string? StoreIssName { get; set; }
