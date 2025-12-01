@@ -12,8 +12,8 @@ using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 namespace IQSMART.Shared.Migrations
 {
     [DbContext(typeof(ApplicationDbContext))]
-    [Migration("20251201061536_AddCostIdToRouteCard")]
-    partial class AddCostIdToRouteCard
+    [Migration("20251201092135_InitailCreate")]
+    partial class InitailCreate
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -4047,6 +4047,104 @@ namespace IQSMART.Shared.Migrations
                     b.HasKey("ShiftId");
 
                     b.ToTable("ShiftAllocation");
+
+                    b.HasData(
+                        new
+                        {
+                            ShiftId = 1,
+                            BreakEndTime = new TimeOnly(10, 30, 0),
+                            BreakStartTime = new TimeOnly(10, 0, 0),
+                            CreatedBy = "System",
+                            CreatedDate = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            EarlyLeaveAllowed = 10,
+                            LateMarkAllowed = 10,
+                            OverTimeAllowed = false,
+                            ShiftCode = "A",
+                            ShiftEndTime = new TimeOnly(14, 0, 0),
+                            ShiftName = "Morning Shift",
+                            ShiftStartTime = new TimeOnly(6, 0, 0),
+                            TotalWorkingHours = new TimeSpan(0, 8, 0, 0, 0)
+                        },
+                        new
+                        {
+                            ShiftId = 2,
+                            BreakEndTime = new TimeOnly(18, 30, 0),
+                            BreakStartTime = new TimeOnly(18, 0, 0),
+                            CreatedBy = "System",
+                            CreatedDate = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            EarlyLeaveAllowed = 10,
+                            LateMarkAllowed = 10,
+                            OverTimeAllowed = false,
+                            ShiftCode = "B",
+                            ShiftEndTime = new TimeOnly(22, 0, 0),
+                            ShiftName = "Evening Shift",
+                            ShiftStartTime = new TimeOnly(14, 0, 0),
+                            TotalWorkingHours = new TimeSpan(0, 8, 0, 0, 0)
+                        },
+                        new
+                        {
+                            ShiftId = 3,
+                            BreakEndTime = new TimeOnly(2, 30, 0),
+                            BreakStartTime = new TimeOnly(2, 0, 0),
+                            CreatedBy = "System",
+                            CreatedDate = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            EarlyLeaveAllowed = 10,
+                            LateMarkAllowed = 10,
+                            OverTimeAllowed = false,
+                            ShiftCode = "C",
+                            ShiftEndTime = new TimeOnly(6, 0, 0),
+                            ShiftName = "Night Shift",
+                            ShiftStartTime = new TimeOnly(22, 0, 0),
+                            TotalWorkingHours = new TimeSpan(0, 8, 0, 0, 0)
+                        },
+                        new
+                        {
+                            ShiftId = 4,
+                            BreakEndTime = new TimeOnly(12, 30, 0),
+                            BreakStartTime = new TimeOnly(12, 0, 0),
+                            CreatedBy = "System",
+                            CreatedDate = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            EarlyLeaveAllowed = 10,
+                            LateMarkAllowed = 10,
+                            OverTimeAllowed = false,
+                            ShiftCode = "D",
+                            ShiftEndTime = new TimeOnly(16, 0, 0),
+                            ShiftName = "Flex Day",
+                            ShiftStartTime = new TimeOnly(8, 0, 0),
+                            TotalWorkingHours = new TimeSpan(0, 8, 0, 0, 0)
+                        },
+                        new
+                        {
+                            ShiftId = 5,
+                            BreakEndTime = new TimeOnly(4, 30, 0),
+                            BreakStartTime = new TimeOnly(4, 0, 0),
+                            CreatedBy = "System",
+                            CreatedDate = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            EarlyLeaveAllowed = 10,
+                            LateMarkAllowed = 10,
+                            OverTimeAllowed = false,
+                            ShiftCode = "G",
+                            ShiftEndTime = new TimeOnly(8, 0, 0),
+                            ShiftName = "Graveyard Shift",
+                            ShiftStartTime = new TimeOnly(0, 0, 0),
+                            TotalWorkingHours = new TimeSpan(0, 8, 0, 0, 0)
+                        },
+                        new
+                        {
+                            ShiftId = 6,
+                            BreakEndTime = new TimeOnly(13, 30, 0),
+                            BreakStartTime = new TimeOnly(13, 0, 0),
+                            CreatedBy = "System",
+                            CreatedDate = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            EarlyLeaveAllowed = 10,
+                            LateMarkAllowed = 10,
+                            OverTimeAllowed = false,
+                            ShiftCode = "E",
+                            ShiftEndTime = new TimeOnly(17, 0, 0),
+                            ShiftName = "Executive Shift",
+                            ShiftStartTime = new TimeOnly(9, 0, 0),
+                            TotalWorkingHours = new TimeSpan(0, 8, 0, 0, 0)
+                        });
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.Master.HumanResourceMaster_Module.StaffEducation", b =>

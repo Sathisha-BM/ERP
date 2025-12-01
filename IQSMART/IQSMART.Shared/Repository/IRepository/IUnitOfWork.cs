@@ -50,6 +50,8 @@ namespace IQSMART.Shared.Repository.IRepository
         IScreenRepository Screens { get; }
         ITermsAndConditionsRepository TermsAndConditions { get; }
         IStoreMapRepository StoreMaps { get; }
+        IProductionLogSettingRepository ProductionLogSettings { get; }
+
 
         //Utilities
         ICorrespondanceRepository Correspondances { get; }

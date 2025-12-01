@@ -75,6 +75,276 @@ namespace IQSMART.Shared.Migrations
                     b.ToTable("PrintSetting");
                 });
 
+            modelBuilder.Entity("IQSMART.Shared.Data.GeneralSettingsMaster.ProductionLogSetting", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Definition")
+                        .HasMaxLength(255)
+                        .HasColumnType("nvarchar(255)");
+
+                    b.Property<int>("EfficiencyPerc")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("ProdStopType")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("ProductionLogSetting");
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1,
+                            Definition = "Time spent on part inspection, testing, quality checks.",
+                            EfficiencyPerc = 100,
+                            IsActive = true,
+                            ProdStopType = "Testing"
+                        },
+                        new
+                        {
+                            Id = 2,
+                            Definition = "Time lost due to machine failure or mechanical issues.",
+                            EfficiencyPerc = 100,
+                            IsActive = true,
+                            ProdStopType = "Machine Breakdown"
+                        },
+                        new
+                        {
+                            Id = 3,
+                            Definition = "Delay due to tools not available or not issued.",
+                            EfficiencyPerc = 100,
+                            IsActive = true,
+                            ProdStopType = "Tool Shortage"
+                        },
+                        new
+                        {
+                            Id = 4,
+                            Definition = "Machine stopped for loading and validating new NC program.",
+                            EfficiencyPerc = 100,
+                            IsActive = true,
+                            ProdStopType = "New Program Setup"
+                        },
+                        new
+                        {
+                            Id = 5,
+                            Definition = "Waiting for fixture correction, availability, or repair.",
+                            EfficiencyPerc = 100,
+                            IsActive = true,
+                            ProdStopType = "Fixture Issue / No Fixture"
+                        },
+                        new
+                        {
+                            Id = 6,
+                            Definition = "Operator not available due to workload distribution.",
+                            EfficiencyPerc = 100,
+                            IsActive = true,
+                            ProdStopType = "Waiting for Skilled Operator"
+                        },
+                        new
+                        {
+                            Id = 7,
+                            Definition = "Operator in meeting or undergoing training.",
+                            EfficiencyPerc = 100,
+                            IsActive = true,
+                            ProdStopType = "Meeting / Training"
+                        },
+                        new
+                        {
+                            Id = 8,
+                            Definition = "Delay due to material movement or preparation.",
+                            EfficiencyPerc = 100,
+                            IsActive = true,
+                            ProdStopType = "Waiting for Load"
+                        },
+                        new
+                        {
+                            Id = 9,
+                            Definition = "Routine chip removal to maintain cutting efficiency.",
+                            EfficiencyPerc = 100,
+                            IsActive = true,
+                            ProdStopType = "Chip Clearing"
+                        },
+                        new
+                        {
+                            Id = 10,
+                            Definition = "Delay for overhead crane or lifting equipment.",
+                            EfficiencyPerc = 100,
+                            IsActive = true,
+                            ProdStopType = "Waiting for Crane"
+                        },
+                        new
+                        {
+                            Id = 11,
+                            Definition = "Machine stoppage for coolant refilling or circulation checks.",
+                            EfficiencyPerc = 100,
+                            IsActive = true,
+                            ProdStopType = "Coolant Refill / Level Low"
+                        },
+                        new
+                        {
+                            Id = 12,
+                            Definition = "Shift absence resulting in machine idle time.",
+                            EfficiencyPerc = 100,
+                            IsActive = true,
+                            ProdStopType = "Operator Absent"
+                        },
+                        new
+                        {
+                            Id = 13,
+                            Definition = "Scheduled maintenance activities.",
+                            EfficiencyPerc = 100,
+                            IsActive = true,
+                            ProdStopType = "Planned Maintenance"
+                        },
+                        new
+                        {
+                            Id = 14,
+                            Definition = "Grid or internal power shutdown.",
+                            EfficiencyPerc = 100,
+                            IsActive = true,
+                            ProdStopType = "Power Failure"
+                        },
+                        new
+                        {
+                            Id = 15,
+                            Definition = "Tool presetting or inspection outside machine.",
+                            EfficiencyPerc = 100,
+                            IsActive = true,
+                            ProdStopType = "Tool Inspection / Preset"
+                        },
+                        new
+                        {
+                            Id = 16,
+                            Definition = "Lack of operator availability resulting in stoppage.",
+                            EfficiencyPerc = 0,
+                            IsActive = true,
+                            ProdStopType = "Operator Shortage"
+                        },
+                        new
+                        {
+                            Id = 17,
+                            Definition = "Machine stopped due to defects requiring reprocessing.",
+                            EfficiencyPerc = 0,
+                            IsActive = true,
+                            ProdStopType = "Rework"
+                        },
+                        new
+                        {
+                            Id = 18,
+                            Definition = "Changes done to NC program during production.",
+                            EfficiencyPerc = 0,
+                            IsActive = true,
+                            ProdStopType = "Program Editing"
+                        },
+                        new
+                        {
+                            Id = 19,
+                            Definition = "Delay in receiving materials or consumables.",
+                            EfficiencyPerc = 0,
+                            IsActive = true,
+                            ProdStopType = "Store Delay"
+                        },
+                        new
+                        {
+                            Id = 20,
+                            Definition = "Waiting for NC program transfer or file retrieval.",
+                            EfficiencyPerc = 0,
+                            IsActive = true,
+                            ProdStopType = "Program Search / Transfer"
+                        },
+                        new
+                        {
+                            Id = 21,
+                            Definition = "Grinding delay due to part correction or inaccuracy.",
+                            EfficiencyPerc = 0,
+                            IsActive = true,
+                            ProdStopType = "Part Truing / Inaccuracy (Grinding)"
+                        },
+                        new
+                        {
+                            Id = 22,
+                            Definition = "Stoppage due to incorrect raw material issued.",
+                            EfficiencyPerc = 0,
+                            IsActive = true,
+                            ProdStopType = "Wrong Material Issued"
+                        },
+                        new
+                        {
+                            Id = 23,
+                            Definition = "Material found rejected before machining.",
+                            EfficiencyPerc = 0,
+                            IsActive = true,
+                            ProdStopType = "Material Quality Issue"
+                        },
+                        new
+                        {
+                            Id = 24,
+                            Definition = "Scrap generated requiring stoppage.",
+                            EfficiencyPerc = 0,
+                            IsActive = true,
+                            ProdStopType = "In-Process Rejection"
+                        },
+                        new
+                        {
+                            Id = 25,
+                            Definition = "Stoppage due to missing or unclear drawing.",
+                            EfficiencyPerc = 0,
+                            IsActive = true,
+                            ProdStopType = "Drawing Not Available"
+                        },
+                        new
+                        {
+                            Id = 26,
+                            Definition = "Waiting for updated revision drawing or documents.",
+                            EfficiencyPerc = 0,
+                            IsActive = true,
+                            ProdStopType = "Revision Change Delay"
+                        },
+                        new
+                        {
+                            Id = 27,
+                            Definition = "Stoppage due to missing inspection gauges.",
+                            EfficiencyPerc = 0,
+                            IsActive = true,
+                            ProdStopType = "Gauge / Instrument Unavailable"
+                        },
+                        new
+                        {
+                            Id = 28,
+                            Definition = "Delays due to slow operation or incorrect methods.",
+                            EfficiencyPerc = 0,
+                            IsActive = true,
+                            ProdStopType = "Operator Low Productivity"
+                        },
+                        new
+                        {
+                            Id = 29,
+                            Definition = "Operator not working despite machine availability.",
+                            EfficiencyPerc = 0,
+                            IsActive = true,
+                            ProdStopType = "Excess Idle Time"
+                        },
+                        new
+                        {
+                            Id = 30,
+                            Definition = "Stoppage due to missing production documents.",
+                            EfficiencyPerc = 0,
+                            IsActive = true,
+                            ProdStopType = "Document Missing / Route Card Missing"
+                        });
+                });
+
             modelBuilder.Entity("IQSMART.Shared.Data.GeneralSettingsMaster.StoreMap", b =>
                 {
                     b.Property<int>("Id")
@@ -2299,6 +2569,17 @@ namespace IQSMART.Shared.Migrations
                             IsHide = false,
                             ScreenCode = 60,
                             UserId = 1
+                        },
+                        new
+                        {
+                            Id = 61,
+                            CanCreate = true,
+                            CanDelete = true,
+                            CanEdit = true,
+                            CanView = true,
+                            IsHide = false,
+                            ScreenCode = 61,
+                            UserId = 1
                         });
                 });
 
@@ -4044,6 +4325,104 @@ namespace IQSMART.Shared.Migrations
                     b.HasKey("ShiftId");
 
                     b.ToTable("ShiftAllocation");
+
+                    b.HasData(
+                        new
+                        {
+                            ShiftId = 1,
+                            BreakEndTime = new TimeOnly(10, 30, 0),
+                            BreakStartTime = new TimeOnly(10, 0, 0),
+                            CreatedBy = "System",
+                            CreatedDate = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            EarlyLeaveAllowed = 10,
+                            LateMarkAllowed = 10,
+                            OverTimeAllowed = false,
+                            ShiftCode = "A",
+                            ShiftEndTime = new TimeOnly(14, 0, 0),
+                            ShiftName = "Morning Shift",
+                            ShiftStartTime = new TimeOnly(6, 0, 0),
+                            TotalWorkingHours = new TimeSpan(0, 8, 0, 0, 0)
+                        },
+                        new
+                        {
+                            ShiftId = 2,
+                            BreakEndTime = new TimeOnly(18, 30, 0),
+                            BreakStartTime = new TimeOnly(18, 0, 0),
+                            CreatedBy = "System",
+                            CreatedDate = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            EarlyLeaveAllowed = 10,
+                            LateMarkAllowed = 10,
+                            OverTimeAllowed = false,
+                            ShiftCode = "B",
+                            ShiftEndTime = new TimeOnly(22, 0, 0),
+                            ShiftName = "Evening Shift",
+                            ShiftStartTime = new TimeOnly(14, 0, 0),
+                            TotalWorkingHours = new TimeSpan(0, 8, 0, 0, 0)
+                        },
+                        new
+                        {
+                            ShiftId = 3,
+                            BreakEndTime = new TimeOnly(2, 30, 0),
+                            BreakStartTime = new TimeOnly(2, 0, 0),
+                            CreatedBy = "System",
+                            CreatedDate = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            EarlyLeaveAllowed = 10,
+                            LateMarkAllowed = 10,
+                            OverTimeAllowed = false,
+                            ShiftCode = "C",
+                            ShiftEndTime = new TimeOnly(6, 0, 0),
+                            ShiftName = "Night Shift",
+                            ShiftStartTime = new TimeOnly(22, 0, 0),
+                            TotalWorkingHours = new TimeSpan(0, 8, 0, 0, 0)
+                        },
+                        new
+                        {
+                            ShiftId = 4,
+                            BreakEndTime = new TimeOnly(12, 30, 0),
+                            BreakStartTime = new TimeOnly(12, 0, 0),
+                            CreatedBy = "System",
+                            CreatedDate = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            EarlyLeaveAllowed = 10,
+                            LateMarkAllowed = 10,
+                            OverTimeAllowed = false,
+                            ShiftCode = "D",
+                            ShiftEndTime = new TimeOnly(16, 0, 0),
+                            ShiftName = "Flex Day",
+                            ShiftStartTime = new TimeOnly(8, 0, 0),
+                            TotalWorkingHours = new TimeSpan(0, 8, 0, 0, 0)
+                        },
+                        new
+                        {
+                            ShiftId = 5,
+                            BreakEndTime = new TimeOnly(4, 30, 0),
+                            BreakStartTime = new TimeOnly(4, 0, 0),
+                            CreatedBy = "System",
+                            CreatedDate = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            EarlyLeaveAllowed = 10,
+                            LateMarkAllowed = 10,
+                            OverTimeAllowed = false,
+                            ShiftCode = "G",
+                            ShiftEndTime = new TimeOnly(8, 0, 0),
+                            ShiftName = "Graveyard Shift",
+                            ShiftStartTime = new TimeOnly(0, 0, 0),
+                            TotalWorkingHours = new TimeSpan(0, 8, 0, 0, 0)
+                        },
+                        new
+                        {
+                            ShiftId = 6,
+                            BreakEndTime = new TimeOnly(13, 30, 0),
+                            BreakStartTime = new TimeOnly(13, 0, 0),
+                            CreatedBy = "System",
+                            CreatedDate = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            EarlyLeaveAllowed = 10,
+                            LateMarkAllowed = 10,
+                            OverTimeAllowed = false,
+                            ShiftCode = "E",
+                            ShiftEndTime = new TimeOnly(17, 0, 0),
+                            ShiftName = "Executive Shift",
+                            ShiftStartTime = new TimeOnly(9, 0, 0),
+                            TotalWorkingHours = new TimeSpan(0, 8, 0, 0, 0)
+                        });
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.Master.HumanResourceMaster_Module.StaffEducation", b =>
@@ -6017,6 +6396,13 @@ namespace IQSMART.Shared.Migrations
                             IsPrintRequired = false,
                             ScreenCode = 60,
                             ScreenName = "Route Card"
+                        },
+                        new
+                        {
+                            Id = 61,
+                            IsPrintRequired = false,
+                            ScreenCode = 61,
+                            ScreenName = "Production Log Setting"
                         });
                 });
 

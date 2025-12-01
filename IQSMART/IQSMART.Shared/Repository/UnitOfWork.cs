@@ -96,7 +96,7 @@ namespace IQSMART.Shared.Repository
         public IScreenManagementRepository ScreenManagements { get; private set; }
         public ITermsAndConditionsRepository TermsAndConditions { get; private set; }
         public IStoreMapRepository StoreMaps { get; private set; }
-
+        public IProductionLogSettingRepository ProductionLogSettings { get; private set; }
 
 
         //Correspondence
@@ -306,6 +306,7 @@ namespace IQSMART.Shared.Repository
             TermsAndConditions = new TermsAndConditionsRepository(_db, loggingService, currentUserService);
             StoreMaps = new StoreMapRepository(_db, loggingService, currentUserService);
             PrintSettings = new PrintSettingRepository(_db, loggingService, currentUserService);
+            ProductionLogSettings = new ProductionLogSettingsRepository(_db, loggingService, currentUserService);
 
             //Manufacturing
             Leads = new LeadsRepository(_db, loggingService, currentUserService);

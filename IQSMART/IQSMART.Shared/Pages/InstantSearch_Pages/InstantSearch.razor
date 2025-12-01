@@ -248,18 +248,18 @@ else
 
     private async Task LoadSearchFieldsByScreenName(string screenName)
     {
-        screenName = screenName.ToLower().Trim();
-
         DynamicFields = screenName switch
         {
-            var s when s.Contains("category") => [
+            string s when s.Equals("Category", StringComparison.OrdinalIgnoreCase) => new()
+            {
                 new("CategoryName", "Category Name", "text"),
                 new("CreatedBy", "Created By", "text"),
                 new("FromDate", "From Date", "date"),
                 new("ToDate", "To Date", "date")
-            ],
+            },
 
-            var s when s.Contains("job order") => [
+            string s when s.Equals("Job Order", StringComparison.OrdinalIgnoreCase) => new()
+            {
                 new("JobNo", "Job No", "text"),
                 new("AssemblyName", "Assembly Name", "text"),
                 new("Customer", "Customer Name", "text"),
@@ -270,9 +270,10 @@ else
                 new("CreatedBy", "Created By", "text"),
                 new("FromDate", "From Date", "date"),
                 new("ToDate", "To Date", "date")
-            ],
+            },
 
-            var s when s.Contains("production issue wo assembly") => [
+            string s when s.Equals("Production Issue WO Assembly", StringComparison.OrdinalIgnoreCase) => new()
+            {
                 new("IssueNo", "Issue No", "text"),
                 new("JobNo", "Job No", "text"),
                 new("AssemblyName", "Assembly/Sub-Assembly", "text"),
@@ -282,9 +283,10 @@ else
                 new("CreatedBy", "Created By", "text"),
                 new("FromDate", "From Date", "date"),
                 new("ToDate", "To Date", "date"),
-            ],
+            },
 
-            var s when s.Contains("production return grn assembly") => [
+            string s when s.Equals("Production Return GRN Assembly", StringComparison.OrdinalIgnoreCase) => new()
+            {
                 new("ReturnNo", "Return No", "text"),
                 new("JobNo", "Job No", "text"),
                 new("ItemCode", "Item Code", "text"),
@@ -293,37 +295,44 @@ else
                 new("CreatedBy", "Created By", "text"),
                 new("FromDate", "From Date", "date"),
                 new("ToDate", "To Date", "date"),
-            ],
+            },
 
-            var s when s.Contains("production scn assembly") => [
+            string s when s.Equals("Production SCN Assembly", StringComparison.OrdinalIgnoreCase) => new()
+            {
                 new("SCNNo", "SCN No.", "text"),
                 new("ItemCode", "Item Code", "text"),
                 new("ItemName", "Item Name", "text"),
                 new("CreatedBy", "Created By", "text"),
                 new("FromDate", "From Date", "date"),
                 new("ToDate", "To Date", "date"),
-            ],
+            },
 
-
-            var s when s.Contains("purchase order") => [
+            string s when s.Equals("Purchase Order", StringComparison.OrdinalIgnoreCase) => new()
+            {
                 new("PONumber", "PO Number", "text"),
                 new("SupplierName", "Supplier Name", "text"),
                 new("Status", "Status", "dropdown", new() { "Open", "Closed", "Cancelled" }),
                 new("FromDate", "From Date", "date"),
                 new("ToDate", "To Date", "date")
-            ],
+            },
 
-            var s when s.Contains("invoice") => [
+            string s when s.Equals("Production Log Setting", StringComparison.OrdinalIgnoreCase) => new()
+            {
+                new("StopType", "Stop Type name", "text"),
+                new("IsActive", "Active Status", "dropdown", new() { "Active", "Inactive" })
+            },
+
+            string s when s.Equals("Invoice", StringComparison.OrdinalIgnoreCase) => new()
+            {
                 new("InvoiceNo", "Invoice No", "text"),
                 new("Customer", "Customer", "text"),
                 new("FromDate", "From Date", "date"),
                 new("ToDate", "To Date", "date")
-            ],
+            },
 
             _ => new()
         };
     }
-
 
     private async Task Search()
     {

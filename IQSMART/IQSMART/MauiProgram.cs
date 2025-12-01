@@ -302,6 +302,7 @@ namespace IQSMART
             builder.Services.AddScoped<BarcodeService>();
 
             builder.Services.AddScoped<IPrintSettingService, PrintSettingService>();
+            builder.Services.AddScoped<IProdLogSettingsService, ProdLogSettingService>();
 
 
             builder.Services.AddScoped<IVendorService, VendorService>();

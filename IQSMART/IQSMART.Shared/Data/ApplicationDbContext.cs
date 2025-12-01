@@ -52,6 +52,7 @@ namespace IQSMART.Shared.Data
         public DbSet<Screens> Screens { get; set; }
         public DbSet<TermsAndConditions> TermsAndConditions { get; set; }
         public DbSet<StoreMap> StoreMap { get; set; }
+        public DbSet<ProductionLogSetting> ProductionLogSetting { get; set; }
 
 
         //Correspondence
@@ -406,7 +407,8 @@ namespace IQSMART.Shared.Data
                 new Screens { Id = 57, ScreenCode = 57, ScreenName = "Tool-Crib Issue", IsPrintRequired = false },
                 new Screens { Id = 58, ScreenCode = 58, ScreenName = "Tool-Crib Return", IsPrintRequired = false },
                 new Screens { Id =59, ScreenCode = 59, ScreenName = "Instant Search", IsPrintRequired = false },
-                new Screens { Id = 60, ScreenCode = 60, ScreenName = "Route Card", IsPrintRequired = false }
+                new Screens { Id = 60, ScreenCode = 60, ScreenName = "Route Card", IsPrintRequired = false },
+                new Screens { Id = 61, ScreenCode = 61, ScreenName = "Production Log Setting", IsPrintRequired = false }
 
 
             );
@@ -477,7 +479,8 @@ namespace IQSMART.Shared.Data
                 new UserRight { Id = 57, UserId = 1, ScreenCode = 57, CanView = true, CanCreate = true, CanEdit = true, CanDelete = true },
                 new UserRight { Id = 58, UserId = 1, ScreenCode = 58, CanView = true, CanCreate = true, CanEdit = true, CanDelete = true },
                 new UserRight { Id = 59, UserId = 1, ScreenCode = 59, CanView = true, CanCreate = true, CanEdit = true, CanDelete = true },
-                new UserRight { Id = 60, UserId = 1, ScreenCode = 60, CanView = true, CanCreate = true, CanEdit = true, CanDelete = true }
+                new UserRight { Id = 60, UserId = 1, ScreenCode = 60, CanView = true, CanCreate = true, CanEdit = true, CanDelete = true },
+                new UserRight { Id = 61, UserId = 1, ScreenCode = 61, CanView = true, CanCreate = true, CanEdit = true, CanDelete = true }
 
             );
 
@@ -653,6 +656,10 @@ namespace IQSMART.Shared.Data
 
             // For Store MapFor all Screens
             builder.Entity<StoreMap>().HasData(StoreMapSeeder.GetDefaultStoreMaps());
+
+            // For Defalt Shifts Register
+            ShiftAllocationSeed.Seed(builder);
+            ProductionLogSettingSeeder.Seed(builder);
 
         }
 

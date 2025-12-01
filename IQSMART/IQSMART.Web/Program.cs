@@ -271,7 +271,7 @@ builder.Services.AddScoped<BarcodeService>();
 
 //Screen & User Services
 builder.Services.AddScoped<IPrintSettingService, PrintSettingService>();
-
+builder.Services.AddScoped<IProdLogSettingsService, ProdLogSettingService>();
 
 builder.Services.AddScoped<ICategoryService, CategoryService>();
 builder.Services.AddScoped<ILeaveApplicationService, LeaveApplicationService>();
