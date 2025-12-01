@@ -53,6 +53,7 @@ using IQSMART.Shared.Repository.IRepository.IMasterRepository.IItems;
 using IQSMART.Shared.Repository.IRepository.IMasterRepository.IMasterSettings;
 using IQSMART.Shared.Repository.IRepository.IMasterRepository.ITermsAndConditions;
 using IQSMART.Shared.Repository.IRepository.IPlanningRepository;
+using IQSMART.Shared.Repository.IRepository.IPlanningRepository.IJobOrderRepo;
 using IQSMART.Shared.Repository.IRepository.IProductionRepository.IProductionIssueWOAssyRepo;
 using IQSMART.Shared.Repository.IRepository.ISalesAndLabourRepository.IMfgLeads;
 using IQSMART.Shared.Repository.IRepository.ISalesAndLabourRepository.IMfgQuotation;
@@ -75,6 +76,7 @@ using IQSMART.Shared.Repository.MasterRepository.ItemsRepository;
 using IQSMART.Shared.Repository.MasterRepository.MasterSettings;
 using IQSMART.Shared.Repository.MasterRepository.TermsAndCondition;
 using IQSMART.Shared.Repository.PlanningRepository;
+using IQSMART.Shared.Repository.PlanningRepository.JobOrderRepo;
 using IQSMART.Shared.Repository.ProductionRepository.ProductionIssueWOAssyRepo;
 using IQSMART.Shared.Repository.SalesAndLabourRepository.MfgLeads;
 using IQSMART.Shared.Repository.SalesAndLabourRepository.MfgQuotation;
@@ -250,7 +252,8 @@ builder.Services.AddScoped<IStockIssueRepository, StockIssueRepository>();
 //Planning
 builder.Services.AddScoped<IProductionIssueAssyRepository, ProductionIssueAssyRepository>();
 builder.Services.AddScoped<IProductionIssueAssySubRepository, ProductionIssueAssySubRepository>();
-
+builder.Services.AddScoped<IJobOrderRepository, JobOrderRepository>();
+builder.Services.AddScoped<IJobOrderSubRepository, JobOrderSubRepository>();
 
 // Terms & Correspondence
 builder.Services.AddScoped<ITermsAndConditionsRepository, TermsAndConditionsRepository>();
@@ -261,6 +264,10 @@ builder.Services.AddScoped<IStoreMapRepository, StoreMapRepository>();
 // ===============================
 // Services
 // ===============================
+
+//BarCode And QR Code
+builder.Services.AddScoped<BarcodeService>();
+
 
 //Screen & User Services
 builder.Services.AddScoped<IPrintSettingService, PrintSettingService>();
@@ -314,6 +321,9 @@ builder.Services.AddScoped<IToolCribReturnService, ToolCribReturnService>();
 builder.Services.AddScoped<IMaterialReqAnalysisService, MaterialReqAnalysisService>();
 builder.Services.AddScoped<IJobOrderService, JobOrderService>();
 builder.Services.AddScoped<IProductionIssueAssyService, ProductionIssueAssyService>();
+
+builder.Services.AddScoped<IRouteCardService, RouteCardService>();
+
 
 builder.Services.AddScoped<IProductionReturnAssyService, ProductionReturnAssyService>();
 builder.Services.AddScoped<IProductionSCNAssyservice, ProductionSCNAssyService>();

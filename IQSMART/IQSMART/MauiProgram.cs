@@ -54,7 +54,10 @@ using IQSMART.Shared.Repository.IRepository.IMasterRepository.IItems;
 using IQSMART.Shared.Repository.IRepository.IMasterRepository.IMasterSettings;
 using IQSMART.Shared.Repository.IRepository.IMasterRepository.ITermsAndConditions;
 using IQSMART.Shared.Repository.IRepository.IPlanningRepository;
+using IQSMART.Shared.Repository.IRepository.IPlanningRepository.IRouteCardRepo;
 using IQSMART.Shared.Repository.IRepository.IProductionRepository.IProductionIssueWOAssyRepo;
+using IQSMART.Shared.Repository.IRepository.IProductionRepository.IProductionReturnAssyRepo;
+using IQSMART.Shared.Repository.IRepository.IProductionRepository.IProductionSCNAssyRepo;
 using IQSMART.Shared.Repository.IRepository.ISalesAndLabourRepository.IMfgLeads;
 using IQSMART.Shared.Repository.IRepository.ISalesAndLabourRepository.IMfgQuotation;
 using IQSMART.Shared.Repository.IRepository.ISalesAndLabourRepository.IPerformaInvoiceRepository;
@@ -76,7 +79,10 @@ using IQSMART.Shared.Repository.MasterRepository.ItemsRepository;
 using IQSMART.Shared.Repository.MasterRepository.MasterSettings;
 using IQSMART.Shared.Repository.MasterRepository.TermsAndCondition;
 using IQSMART.Shared.Repository.PlanningRepository;
+using IQSMART.Shared.Repository.PlanningRepository.RouteCardRepo;
 using IQSMART.Shared.Repository.ProductionRepository.ProductionIssueWOAssyRepo;
+using IQSMART.Shared.Repository.ProductionRepository.ProductionReturnAssyRepo;
+using IQSMART.Shared.Repository.ProductionRepository.ProductionSCNAssyRepo;
 using IQSMART.Shared.Repository.SalesAndLabourRepository.MfgLeads;
 using IQSMART.Shared.Repository.SalesAndLabourRepository.MfgQuotation;
 using IQSMART.Shared.Repository.SalesAndLabourRepository.PerformaInvoiceRepository;
@@ -267,8 +273,19 @@ namespace IQSMART
             builder.Services.AddScoped<IApprovalHistoryRepository, ApprovalHistoryRepository>();
 
             //Planning
+
+            builder.Services.AddScoped<IRouteCardRepository, RouteCardRepository>();
+            builder.Services.AddScoped<IRouteCardSubRepository, RouteCardSubRepository>();
+
             builder.Services.AddScoped<IProductionIssueAssyRepository, ProductionIssueAssyRepository>();
             builder.Services.AddScoped<IProductionIssueAssySubRepository, ProductionIssueAssySubRepository>();
+
+            builder.Services.AddScoped<IProductionReturnAssyRepository, ProductionReturnAssyRepository>();
+            builder.Services.AddScoped<IProductionReturnAssySubRepository, ProductionReturnAssySubRepository>();
+
+            builder.Services.AddScoped<IProductionSCNAssyRepository, ProductionSCNAssyRepository>();
+            builder.Services.AddScoped<IProductionSCNAssySubRepository, ProductionSCNAssySubRepository>();
+
 
             // Terms & Correspondence
             builder.Services.AddScoped<ITermsAndConditionsRepository, TermsAndConditionsRepository>();
@@ -280,6 +297,9 @@ namespace IQSMART
             // =========================
             // Services
             // =========================
+
+            //BarCode And QR Code
+            builder.Services.AddScoped<BarcodeService>();
 
             builder.Services.AddScoped<IPrintSettingService, PrintSettingService>();
 
@@ -326,6 +346,8 @@ namespace IQSMART
             builder.Services.AddScoped<IApprovalService, ApprovalService>();
             builder.Services.AddScoped<IMaterialReqAnalysisService, MaterialReqAnalysisService>();
             builder.Services.AddScoped<IJobOrderService, JobOrderService>();
+
+            builder.Services.AddScoped<IRouteCardService, RouteCardService>();
 
 
             //production Service

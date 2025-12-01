@@ -1,0 +1,122 @@
+﻿using DocumentFormat.OpenXml.Spreadsheet;
+using IQSMART.Shared.Data.Master.General;
+using IQSMART.Shared.Data.Master.Inventory;
+using IQSMART.Shared.Data.Planning.ComponentRouteCard;
+using IQSMART.Shared.Data.SalesAndLabour.SalesPo;
+using Microsoft.EntityFrameworkCore;
+using System;
+using System.Collections.Generic;
+using System.ComponentModel.DataAnnotations.Schema;
+using System.Linq;
+using System.Text;
+using System.Threading.Tasks;
+
+namespace IQSMART.Shared.ViewModels.PlanningViewModel.RouteCardViewModel
+{
+    public class RouteCardVM
+    {
+
+        public int RCId { get; set; }
+        public bool MfgOrLab { get; set; } = true;
+        public bool IsManual { get; set; } = false;
+
+        public string RCNo { get; set; }
+        public string Suffix { get; set; }
+        public DateTime RCDate { get; set; } = DateTime.Now;
+        public DateTime? RCDateNow { get; set; } = DateTime.Now;
+        // Qty
+        public decimal RcQty { get; set; }
+
+        public byte RcType { get; set; }  // 1=Manual, 2=Auto, 3=SubProcess
+        public byte RcStatus { get; set; }  // 0=Pending 1=InProgress 2=Completed 3=Cancelled
+
+        public int? CustId { get; set; }
+        public string CustName { get; set; }
+        public CustomerVM? SelectedCustomer { get; set; }
+
+
+        public int? RefPoId { get; set; }
+        public string? RefPoNo { get; set; }
+        public DateTime? RefPoDate { get; set; }
+
+        [Precision(18, 3)]
+        public decimal RefPoQty { get; set; }
+
+
+        // New fields
+        public string SelectedItemType { get; set; }
+
+        public int? CompId { get; set; }
+        public string? CompCode { get; set; }
+        public List<ItemVM> CompItemVMs { get; set; } = new();
+
+
+
+        public int? AssyId { get; set; }
+        public string? AssyCode { get; set; }
+        public List<ItemVM> AssyItemVMs { get; set; } = new();
+
+        public int? SubAssyId { get; set; }
+        public string? SubAssyCode { get; set; }
+        public List<ItemVM> SubAssyItemVMs { get; set; } = new();
+
+
+        public int? SubAssyId2 { get; set; }
+        public string? SubAssyCode2 { get; set; }
+        public List<ItemVM> SubAssyItemVM2s { get; set; } = new();
+
+
+        public int? SubAssyId3 { get; set; }
+        public string? SubAssyCode3 { get; set; }
+        public List<ItemVM> SubAssyItemVM3s { get; set; } = new();
+
+
+        public int? RMId { get; set; }
+        public string? RMCode { get; set; }
+        public List<ItemVM> RMItemVM3s { get; set; } = new();
+
+
+
+        [Precision(18, 3)]
+        public decimal RMReqQty { get; set; }
+
+        [Precision(18, 3)]
+        public decimal RMWeight { get; set; }
+        public string? RMBatchNo { get; set; }
+
+        public string? MainRemarks { get; set; }
+
+
+        // Stores
+        public int? IssueStoreId { get; set; }
+        public string? IssueStoreName { get; set; }
+
+        public int? AddStoreId { get; set; }
+        public string? AddStoreName { get; set; }
+
+        // Media
+        public byte[]? BarCodeImage { get; set; }
+        public byte[]? QrCodeImage { get; set; }
+
+        public string? BarCodeBase64 =>
+            BarCodeImage != null ? $"data:image/png;base64,{Convert.ToBase64String(BarCodeImage)}" : null;
+
+        public string? QrCodeBase64 =>
+            QrCodeImage != null ? $"data:image/png;base64,{Convert.ToBase64String(QrCodeImage)}" : null;
+
+
+
+        public int? CostId { get; set; }
+        public string? ProjectNo { get; set; }
+
+        // Audit
+        public string CreatedBy { get; set; }
+        public DateTime CreatedDate { get; set; }
+        public string? ModifiedBy { get; set; }
+        public DateTime? ModifiedDate { get; set; }
+
+        // Child List
+        public List<RouteCardSubVM> RouteCardSubVMs { get; set; } = new();
+    }
+
+}

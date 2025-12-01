@@ -21,6 +21,7 @@ using IQSMART.Shared.Repository.IRepository.IOutSourcingRepository.IMaterialRequ
 using IQSMART.Shared.Repository.IRepository.IOutSourcingRepository.IPurchOrSubConRepository;
 using IQSMART.Shared.Repository.IRepository.IPlanningRepository;
 using IQSMART.Shared.Repository.IRepository.IPlanningRepository.IJobOrderRepo;
+using IQSMART.Shared.Repository.IRepository.IPlanningRepository.IRouteCardRepo;
 using IQSMART.Shared.Repository.IRepository.IProductionRepository.IProductionIssueWOAssyRepo;
 using IQSMART.Shared.Repository.IRepository.IProductionRepository.IProductionReturnAssyRepo;
 using IQSMART.Shared.Repository.IRepository.IProductionRepository.IProductionSCNAssyRepo;
@@ -44,13 +45,11 @@ namespace IQSMART.Shared.Repository.IRepository
         void DetachEntity<TEntity>(TEntity entity) where TEntity : class;
 
         //Screen management
-
         IPrintSettingRepository PrintSettings { get; }
         IScreenManagementRepository ScreenManagements { get; }
         IScreenRepository Screens { get; }
         ITermsAndConditionsRepository TermsAndConditions { get; }
         IStoreMapRepository StoreMaps { get; }
-
 
         //Utilities
         ICorrespondanceRepository Correspondances { get; }
@@ -59,7 +58,6 @@ namespace IQSMART.Shared.Repository.IRepository
         IUserRepository Users { get; }
         IUserRightsRepository UserRights { get; }
         IUserAuthorityRepository UserAuthorities { get; }
-
 
         //Inventory - Item
         ICategoryRepository Categories { get; }
@@ -166,6 +164,8 @@ namespace IQSMART.Shared.Repository.IRepository
         IApprovalHistoryRepository ApprovalHistories { get; }
         IJobOrderRepository JobOrders { get; }
         IJobOrderSubRepository JobOrderSubs{ get; }
+        IRouteCardRepository RouteCards { get; }
+        IRouteCardSubRepository RouteCardSubs { get; }
 
 
         IProductionIssueAssyRepository ProductionIssueAssys { get; }

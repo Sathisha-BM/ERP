@@ -22,6 +22,7 @@ using IQSMART.Shared.Data.OutSourcing;
 using IQSMART.Shared.Data.OutSourcing.PurchaseEnquiry;
 using IQSMART.Shared.Data.Planning;
 using IQSMART.Shared.Data.Planning.AssyJobOrder;
+using IQSMART.Shared.Data.Planning.ComponentRouteCard;
 using IQSMART.Shared.Data.Production.ProductionIssueWOAssy;
 using IQSMART.Shared.Data.Production.ProductionReturnGrnAssy;
 using IQSMART.Shared.Data.Production.ProductionSCNAssembly;
@@ -174,6 +175,9 @@ namespace IQSMART.Shared.Data
 
         public DbSet<JobOrder> JobOrder { get; set; }
         public DbSet<JobOrderSub> JobOrderSub { get; set; }
+
+        public DbSet<RouteCard> RouteCard { get; set; }
+        public DbSet<RouteCardSub> RouteCardSub { get; set; }
 
 
         //Production
@@ -401,12 +405,14 @@ namespace IQSMART.Shared.Data
                 new Screens { Id = 56, ScreenCode = 56, ScreenName = "Production SCN Assembly", IsPrintRequired = false },
                 new Screens { Id = 57, ScreenCode = 57, ScreenName = "Tool-Crib Issue", IsPrintRequired = false },
                 new Screens { Id = 58, ScreenCode = 58, ScreenName = "Tool-Crib Return", IsPrintRequired = false },
-                new Screens { Id =59, ScreenCode = 59, ScreenName = "Instant Search", IsPrintRequired = false }
+                new Screens { Id =59, ScreenCode = 59, ScreenName = "Instant Search", IsPrintRequired = false },
+                new Screens { Id = 60, ScreenCode = 60, ScreenName = "Route Card", IsPrintRequired = false }
 
 
             );
 
             builder.Entity<UserRight>().HasData(
+
                 new UserRight { Id = 1, UserId = 1, ScreenCode = 1, CanView = true, CanCreate = true, CanEdit = true, CanDelete = true },
                 new UserRight { Id = 2, UserId = 1, ScreenCode = 2, CanView = true, CanCreate = true, CanEdit = true, CanDelete = true },
                 new UserRight { Id = 3, UserId = 1, ScreenCode = 3, CanView = true, CanCreate = true, CanEdit = true, CanDelete = true },
@@ -470,8 +476,8 @@ namespace IQSMART.Shared.Data
                 new UserRight { Id = 56, UserId = 1, ScreenCode = 56, CanView = true, CanCreate = true, CanEdit = true, CanDelete = true },
                 new UserRight { Id = 57, UserId = 1, ScreenCode = 57, CanView = true, CanCreate = true, CanEdit = true, CanDelete = true },
                 new UserRight { Id = 58, UserId = 1, ScreenCode = 58, CanView = true, CanCreate = true, CanEdit = true, CanDelete = true },
-
-                new UserRight { Id = 59, UserId = 1, ScreenCode = 59, CanView = true, CanCreate = true, CanEdit = true, CanDelete = true }
+                new UserRight { Id = 59, UserId = 1, ScreenCode = 59, CanView = true, CanCreate = true, CanEdit = true, CanDelete = true },
+                new UserRight { Id = 60, UserId = 1, ScreenCode = 60, CanView = true, CanCreate = true, CanEdit = true, CanDelete = true }
 
             );
 

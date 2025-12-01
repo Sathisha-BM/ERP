@@ -1,0 +1,1371 @@
+﻿@page "/routeCard/create"
+@page "/routeCard/update/{RCId:int}"
+
+@using IQSMART.Shared.Data.Planning.AssyJobOrder
+@using IQSMART.Shared.ViewModels.PlanningViewModel.JobOrderViewModel
+@using IQSMART.Shared.ViewModels.PlanningViewModel.RouteCardViewModel
+@using MudBlazor
+
+@inherits BaseUserRightsComponent
+
+@inject ICalculationService _calculationService
+@inject IRouteCardService rcService
+@inject ILoggingService LoggingService
+@inject BarcodeService barcodeService
+
+@inject NavigationManager _navigationManager
+@inject IJSRuntime _js
+
+@* <BsModal OnModalConfirmation="HandleModalConfirmation"
+         Title="@ModalTitle"
+         ButtonBootstrapStyle="@btnColor"
+         ButtonText="@btnText"
+         ShowReasonBox="@showCancelReasonBox"
+         Reason="@cancelReason"
+         OnReasonChanged="(value) => cancelReason = value">
+</BsModal> *@
+
+<!-- Shared Modal -->
+<MasterModal IsVisible="isModalVisible" Title="@MasterModalTitle" MaxWidth="1200px" OnClose="CloseModal">
+    @if (ActiveModal == "Attachments")
+    {
+        <CorrespondenceListByReference refType="Item" refId="@AttachItemSelected.ItemId"
+                                       refName="@AttachItemSelected.ItemCode" docType="Drawing" isModelVisible="true" />
+    }
+</MasterModal>
+
+@if (isProcessing)
+{
+    <div class="position-fixed top-50 start-50 translate-middle d-flex align-items-center justify-content-center"
+         style="width: 100vw; height: 100vh; background-color: rgba(255,255,255,0.5); z-index: 1050;">
+        <img src="/_content/IQSMART.Shared/images/loading.gif" alt="Loading..." />
+    </div>
+}
+else if (!CanView)
+{
+    <RedirectToLogin />
+}
+else
+{
+    <div class="container-fluid px-2 px-md-5 mt-4">
+        <div class="card shadow-sm border-1">
+
+            <!-- Cancelled Watermark -->
+            @if (RouteCardVMs.RcStatus == 3)
+            {
+                <div class="cancelWatermark">CANCELLED</div>
+            }
+
+            <PageHeader TitleText="@(RouteCardVMs.RCId > 0 ? "Update Route Card" : "Create Route Card")"
+                TitleIcon="bi bi-tag"
+                Breadcrumbs="@RCFormBreadcrumbs" />
+
+            <div class="card-body bg-light">
+                <EditForm Model="RouteCardVMs" OnValidSubmit="UpsertRouteCard">
+                    <ObjectGraphDataAnnotationsValidator  />
+                    <ValidationSummary />
+
+                    <div class="row g-3 mb-2 align-items-center">
+                        <!-- Manufacturing / Labour Toggle -->
+                        <div class="col-12 col-md-6">
+                            <div class="card shadow-sm border-0 h-100">
+                                <div class="card-body d-flex justify-content-around align-items-center">
+
+                                    <div class="form-check form-switch">
+                                        <input class="form-check-input" type="checkbox" id="ManufacturingSwitch"
+                                               checked="@RouteCardVMs.MfgOrLab"
+                                               @onchange="(e) => OnManufacturingToggle(e)" />
+                                        <label class="form-check-label fw-semibold @(RouteCardVMs.MfgOrLab ? "text-success" : "")"
+                                               for="ManufacturingSwitch">
+                                            <i class="bi bi-gear-fill me-1"></i> Manufacturing
+                                        </label>
+                                    </div>
+
+                                    <div class="form-check form-switch">
+                                        <input class="form-check-input" type="checkbox" id="LabourSwitch"
+                                               checked="@(!RouteCardVMs.MfgOrLab)"
+                                               @onchange="(e) => OnLabourToggle(e)" />
+                                        <label class="form-check-label fw-semibold @(!RouteCardVMs.MfgOrLab ? "text-danger" : "")"
+                                               for="LabourSwitch">
+                                            <i class="bi bi-people-fill me-1"></i> Labour
+                                        </label>
+                                    </div>
+
+                                </div>
+                                <ValidationMessage For="@(() => RouteCardVMs.MfgOrLab)" />
+                            </div>
+                        </div>
+
+                        <!-- Manual JobOrder Toggle -->
+                        <div class="col-12 col-md-3 d-flex justify-content-end align-items-center">
+
+                            <div class="form-check form-switch">
+                                <input class="form-check-input" type="checkbox" id="ManualJobSwitch"
+                                        checked="@RouteCardVMs.IsManual"
+                                        @onchange="(e) => OnManualJObToggle(e)" />
+                                <label class="form-check-label fw-semibold @(RouteCardVMs.IsManual ? "text-primary" : "")"
+                                        for="ManualJobSwitch">
+                                    <i class="bi bi-folder2-open me-1"></i> Manual
+                                </label>
+                            </div>
+                            <ValidationMessage For="@(() => RouteCardVMs.IsManual)" />
+                            
+                        </div>
+
+                        <!-- Correspondence Status -->
+                        <div class="col-12 col-md-3 d-flex justify-content-end align-items-center">
+                            @if (RouteCardVMs.RCId > 0 && !string.IsNullOrWhiteSpace(RouteCardVMs.RCNo))
+                            {
+                                <CorrespondenceStatus ReferenceType=@ScreenName
+                                                      ReferenceId="@RouteCardVMs.RCId"
+                                                      ReferenceTypeName="@RouteCardVMs.RCNo" />
+                            }
+                        </div>
+
+                    </div>
+
+                    @if(!RouteCardVMs.IsManual)
+                    {
+                        <div class="row g-3 mb-2">
+
+                            <!-- =================== Barcode & QR =================== -->
+                            <div class="col-12 col-lg-6 mb-3 d-flex">
+                                <div class="card shadow-sm border-0 rounded-3 w-100 h-100">
+                                    <div class="card-header fw-semibold text-primary py-2" style="background-color:#EAF3FF;">
+                                        <i class="bi bi-upc-scan me-2"></i> Barcode & QR Code
+                                    </div>
+
+                                    <div class="card bg-light p-3 border-0 rounded-3 h-100">
+                                        <div class="d-flex flex-column flex-md-row justify-content-center 
+                                                    justify-content-md-around align-items-center gap-4">
+
+                                            @if (RouteCardVMs.BarCodeBase64 != null)
+                                            {
+                                                <div class="text-center">
+                                                    <p class="mb-1 small text-muted">Barcode</p>
+                                                    <img src="@RouteCardVMs.BarCodeBase64"
+                                                         style="width:250px; height:auto; border:1px solid #ccc; 
+                                                                padding:5px; background:white;" />
+                                                </div>
+                                            }
+
+                                            @if (RouteCardVMs.QrCodeBase64 != null)
+                                            {
+                                                <div class="text-center">
+                                                    <p class="mb-1 small text-muted">QR Code</p>
+                                                    <img src="@RouteCardVMs.QrCodeBase64"
+                                                         style="height:100px; width:100px; object-fit:contain; 
+                                                                border:1px solid #ccc; padding:5px; background:white;" />
+                                                </div>
+                                            }
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+
+                            <!-- =================== Route Card Details =================== -->
+                            <div class="col-12 col-lg-6 mb-3 d-flex">
+                                <div class="card shadow-sm border-0 rounded-3 w-100 h-100">
+                                    <div class="card-header fw-semibold text-primary py-2" style="background-color:#EAF3FF;">
+                                        <i class="bi bi-card-checklist me-2"></i> Route Card Details
+
+                                        @if (RouteCardVMs.RCId > 0)
+                                        {
+                                            <button type="button"
+                                                    class="btn btn-sm rounded-3 @(RouteCardVMs.RcStatus != 3 ? "btn-success" : "btn-danger")"
+                                                    @onclick="Cancel">
+
+                                                @if (RouteCardVMs.RcStatus != 3)
+                                                {
+                                                    <i class="bi bi-x-circle me-1"></i> <span>Cancel</span>
+                                                }
+                                                else
+                                                {
+                                                    <i class="bi bi-arrow-counterclockwise me-1"></i> <span>Revert</span>
+                                                }
+                                            </button>
+                                        }
+                                    </div>
+
+                                    <div class="card-body">
+
+                                        <!-- Route Card No -->
+                                        <div class="mb-2 row">
+                                            <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
+                                                <small>Route Card No.</small>
+                                            </label>
+                                            <div class="col-12 col-sm-9">
+                                                <div class="input-group input-group-sm w-100 rounded-3">
+                                                    <InputText class="form-control form-control-sm rounded-3"
+                                                               placeholder="Job No."
+                                                               maxlength="30"
+                                                               @bind-Value="@RouteCardVMs.RCNo"
+                                                               readonly />
+                                                    <span class="input-group-text rounded-3">@RouteCardVMs.Suffix</span>
+                                                </div>
+                                                <ValidationMessage For="@(() => RouteCardVMs.RCNo)" />
+                                            </div>
+                                        </div>
+
+                                        <!-- Route Card Date -->
+                                        <div class="mb-2 row">
+                                            <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
+                                                <small>Route Card Date</small>
+                                            </label>
+                                            <div class="col-12 col-sm-9">
+                                                <InputDate class="form-control form-control-sm rounded-3"
+                                                           @bind-Value="@RouteCardVMs.RCDate" />
+                                                <ValidationMessage For="@(() => RouteCardVMs.RCDate)" />
+                                            </div>
+                                        </div>
+
+                                        <!-- Cost center -->
+                                        <div class="mb-2 row">
+                                            <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
+                                                <small>Cost Center</small>
+                                            </label>
+                                            <div class="col-12 col-sm-9">
+                                                <input type="text" class="form-control form-control-sm rounded-3"
+                                                           @bind="RouteCardVMs.ProjectNo" 
+                                                           readonly />
+                                                <ValidationMessage For="@(() => RouteCardVMs.ProjectNo)" />
+                                            </div>
+                                        </div>
+
+                                        
+                                    </div>
+                                </div>
+                            </div>
+
+                        </div>
+
+                        <div class="row g-3 mb-2">
+
+                            <!-- =================== Customer Information =================== -->
+                            <div class="col-12 col-lg-6 mb-3 d-flex">
+                                <div class="card shadow-sm border-0 rounded-3 h-100 w-100 d-flex flex-column">
+                                    <div class="card-header fw-semibold text-primary py-2" style="background-color:#EAF3FF;">
+                                        <i class="bi bi-person-badge me-2"></i> Customer Information
+                                    </div>
+
+                                    <div class="card-body">
+
+                                        <!-- Customer Autocomplete -->
+                                        <div class="mb-2 row">
+                                            <label class="col-12 col-sm-3 col-form-label text-dark">
+                                                <small>M/S.*</small>
+                                            </label>
+
+                                            <div class="col-12 col-sm-9">
+                                                <MudAutocomplete T="CustomerVM"
+                                                                 Value="RouteCardVMs.SelectedCustomer"
+                                                                 ValueChanged="@(async c => await OnCustomerChanged(c))"
+                                                                 ToStringFunc="@(c => c?.CustName ?? string.Empty)"
+                                                                 SearchFunc="SearchCustomers"
+                                                                 Dense="true"
+                                                                 Variant="Variant.Outlined"
+                                                                 Placeholder="Search Customer"
+                                                                 Class="w-100"
+                                                                 MaxItems="50"
+                                                                 Clearable="true"
+                                                                 Required="true"
+                                                                 Disabled="@IsSomeItemsTransMade"/>
+                                            </div>
+                                        </div>
+
+                                        <!-- Customer PO -->
+                                        @if(CustomerPendingPOs.Any())
+                                        {
+                                            <div class="mb-2 row">
+                                                <label class="col-12 col-sm-3 col-form-label text-dark">
+                                                    <small>PO No*</small>
+                                                </label>
+
+                                                <div class="col-12 col-sm-9">
+                                                    <select class="form-select form-select-sm rounded-3"
+                                                            value="@RouteCardVMs.RefPoId"
+                                                            @onchange="OnPoChanged">
+                                                        <option value="">--- Select PO ---</option>
+                                                        @foreach (var po in CustomerPendingPOs)
+                                                        {
+                                                            <option value="@po.PoId">@po.PONo</option>
+                                                        }
+                                                    </select>
+
+                                                    <ValidationMessage For="@(() => RouteCardVMs.RefPoId)" />
+                                                </div>
+                                            </div>
+                                        }
+
+                                        @if (RouteCardVMs.RefPoId != null)
+                                        {
+                                            <div class="mb-2 row">
+                                                <label class="col-sm-3 col-form-label text-dark"><small>Item Type</small></label>
+
+                                                <div class="col-sm-9 d-flex align-items-center">
+
+                                                    <!-- Assembly -->
+                                                    <div class="form-check me-4">
+                                                        <input type="radio" class="form-check-input"
+                                                               value="ASSY"
+                                                               checked="@("ASSY" == RouteCardVMs.SelectedItemType)"
+                                                               @onchange='() => OnItemTypeChanged("ASSY")' />
+                                                        <label class="form-check-label">Assembly</label>
+                                                    </div>
+
+                                                    <!-- Component -->
+                                                    <div class="form-check">
+                                                        <input type="radio" class="form-check-input"
+                                                               value="COMP"
+                                                               checked="@("COMP" == RouteCardVMs.SelectedItemType)"
+                                                               @onchange='() => OnItemTypeChanged("COMP")' />
+                                                        <label class="form-check-label">Component</label>
+                                                    </div>
+
+                                                </div>
+                                            </div>
+
+                                            <!-- Load Assembly/SubAssy/Component Items -->
+                                            @if(!string.IsNullOrEmpty(RouteCardVMs.SelectedItemType))
+                                            {
+                                                @if (RouteCardVMs.SelectedItemType == "ASSY" && RouteCardVMs.AssyItemVMs.Count > 0)
+                                                {
+                                                    <div class="mb-2 row">
+                                                        <label class="col-sm-3 col-form-label"><small>Assembly</small></label>
+                                                        <div class="col-sm-9">
+                                                            <select class="form-select form-select-sm"
+                                                                    value="@RouteCardVMs.AssyId"
+                                                                    @onchange="OnAssemblyChanged">
+                                                                <option value="">-- Select Assembly --</option>
+                                                                @foreach (var item in RouteCardVMs.AssyItemVMs)
+                                                                {
+                                                                    <option value="@item.ItemId">@item.ItemCode</option>
+                                                                }
+                                                            </select>
+                                                        </div>
+                                                    </div>
+                                                }
+
+                                                @if (RouteCardVMs.AssyId > 0 && RouteCardVMs.SubAssyItemVMs.Count > 0)
+                                                {
+                                                    <div class="mb-2 row">
+                                                        <label class="col-sm-3 col-form-label"><small>Sub-Assembly</small></label>
+                                                        <div class="col-sm-9">
+                                                            <select class="form-select form-select-sm"
+                                                                    value="@RouteCardVMs.SubAssyId"
+                                                                    @onchange="OnSubAssy1Changed">
+                                                                <option value="">-- Select Sub-Assembly --</option>
+                                                                @foreach (var item in RouteCardVMs.SubAssyItemVMs)
+                                                                {
+                                                                    <option value="@item.ItemId">@item.ItemCode</option>
+                                                                }
+                                                            </select>
+                                                        </div>
+                                                    </div>
+                                                }
+
+                                                <div class="mb-2 row">
+                                                    <label class="col-sm-3 col-form-label"><small>Component</small></label>
+                                                    <div class="col-sm-9">
+                                                        <select class="form-select form-select-sm"
+                                                                @bind="RouteCardVMs.CompId">
+                                                            <option value="">-- Select Component --</option>
+                                                            @foreach (var item in RouteCardVMs.CompItemVMs)
+                                                            {
+                                                                <option value="@item.ItemId">@item.ItemCode</option>
+                                                            }
+                                                        </select>
+                                                    </div>
+                                                </div>
+
+                                                @if (RouteCardVMs.CompId > 0)
+                                                {
+                                                    <div class="mb-2 row">
+                                                        <label class="col-sm-3 col-form-label"><small>Route Card Qty.</small></label>
+                                                        <div class="col-sm-9">
+                                                            <input type="number" 
+                                                            class="form-control form-control-sm" 
+                                                            @bind="RouteCardVMs.RcQty"/>
+                                                            <ValidationMessage For="@(() => RouteCardVMs.RcQty)" />
+                                                        </div>
+                                                    </div>
+
+                                                    <div class="mb-2 row">
+                                                        <label class="col-sm-3 col-form-label"><small>PO Bal Qty.</small></label>
+                                                        <div class="col-sm-9">
+                                                            <input type="number" 
+                                                            class="form-control form-control-sm" 
+                                                            @bind="RouteCardVMs.RefPoQty" readonly/>
+                                                            <ValidationMessage For="@(() => RouteCardVMs.RefPoQty)" />
+                                                        </div>
+                                                    </div>
+                                                }
+                                            }
+                                        }
+
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- =================== Raw Material =================== -->
+                            @if(RouteCardVMs.CompId > 0)
+                            {
+                                <div class="col-12 col-lg-6 mb-3 d-flex">
+                                    <div class="card shadow-sm border-0 rounded-3 h-100 w-100 d-flex flex-column">
+                                        <div class="card-header fw-semibold text-primary py-2" style="background-color:#EAF3FF;">
+                                            <i class="bi bi-box-seam me-2"></i> Raw Material Details
+                                        </div>
+
+                                        <div class="card-body">
+                                            <table class="table table-bordered table-sm align-middle">
+                                                <tbody>
+
+                                                    <tr>
+                                                        <td class="col-sm-3"><small>Raw Material</small></td>
+                                                        <td class="col-sm-9">
+                                                            <select class="form-select form-select-sm"
+                                                                    @bind="RouteCardVMs.RMId">
+                                                                <option value="">-- Select Raw Material --</option>
+                                                                @foreach (var item in RouteCardVMs.RMItemVM3s)
+                                                                {
+                                                                    <option value="@item.ItemId">@item.ItemCode</option>
+                                                                }
+                                                            </select>
+                                                        </td>
+                                                    </tr>
+
+                                                    <tr>
+                                                        <td><small>RM Req Qty.</small></td>
+                                                        <td><input type="number" class="form-control form-control-sm" @bind="RouteCardVMs.RMReqQty" readonly /></td>
+                                                    </tr>
+
+                                                    <tr>
+                                                        <td><small>RM Stock Qty.</small></td>
+                                                        <td><input type="number" class="form-control form-control-sm" @bind="RouteCardVMs.RMReqQty" readonly /></td>
+                                                    </tr>
+
+                                                    <tr>
+                                                        <td><small>Weight/Piece</small></td>
+                                                        <td><input type="number" class="form-control form-control-sm" @bind="RouteCardVMs.RMWeight" readonly /></td>
+                                                    </tr>
+
+                                                    <tr>
+                                                        <td><small>Batch No</small></td>
+                                                        <td><input type="text" class="form-control form-control-sm" @bind="RouteCardVMs.RMBatchNo" readonly /></td>
+                                                    </tr>
+
+                                                    <tr>
+                                                        <td><small>Main Remarks</small></td>
+                                                        <td>
+                                                            <InputTextArea
+                                                                class="form-control form-control-sm rounded-3"
+                                                                rows="1"
+                                                                @bind-Value="RouteCardVMs.MainRemarks">
+                                                            </InputTextArea>
+                                                            <ValidationMessage For="@(() => RouteCardVMs.MainRemarks)" />
+                                                        </td>
+                                                    </tr>
+
+                                                </tbody>
+                                            </table>
+                                        </div>
+
+                                    </div>
+                                </div>
+                            }
+
+                        </div>
+
+                    }
+
+                    <!-- =================== Item Details =================== -->
+                    @* <div class="col-12">
+                        <div class="card shadow-sm border-1" style="background: linear-gradient(135deg, #f9f9f9, #ffffff); border: 1px solid #e0e6ed;">
+                               
+                            <div class="card-header bg-primary-subtle text-dark">
+                                <div class="d-flex justify-content-between align-items-center flex-wrap">
+                                    <!-- Title -->
+                                    <span class="fw-bold fs-6">Item Details</span>
+                                </div>
+                            </div>
+
+                            <div class="card-body p-2">
+                                <div class="table-responsive" style="overflow-x:auto;">
+                                    <table class="table table-bordered table-sm align-middle text-center mb-0" style="table-layout: fixed; min-width: 1700px;">
+                                        <thead class="custom-blue">
+                                            <tr>
+                                                <th style="width:50px;">Sl.No</th>
+                                                <th style="width:200px;">Process</th>
+                                                <th style="width:170px;">Item Name</th>
+                                                <th style="width:60px;">UOM</th>
+                                                <th style="width:60px;">Utility Qty</th>
+                                                <th style="width:120px;">Req. Qty</th>
+                                                <th style="width:120px;">Stock Qty</th>
+                                                <th style="width:120px;">Bal. Qty</th>
+                                                <th style="width:150px;">Cost-Center</th>
+                                                @if(!JobOrderVMs.Cancel && jobId>0)
+                                                {
+                                                    <th style="width:130px;">Item Cancel</th>
+                                                }
+                                            </tr>
+                                        </thead>
+
+                                        <tbody class="custom-size">
+                                            @foreach (var subitem in JobOrderVMs.JobOrderSubVMs)
+                                            {
+                                                <tr @key="subitem">
+                                                    <td>@subitem.SlNo</td>
+
+                                                    <!-- Item Code + Attachments -->
+                                                    <td>
+                                                        <div class="row g-1 align-items-center">
+                                                            <div class="col-10">
+                                                                @subitem.ItemCode
+                                                            </div>
+                                                            <div class="col-2 text-center">
+                                                                @if (subitem.ItemId is not null && subitem.ItemId > 0
+                                                                        && attachmentCounts.TryGetValue(subitem.ItemId.Value, out var count) && count > 0)
+                                                                {
+                                                                    <MudIconButton Icon="@Icons.Material.Filled.AttachFile"
+                                                                                    Size="Size.Small"
+                                                                                    Color="Color.Primary"
+                                                                                    OnClick="@(async () => await OpenAttachmentButton(subitem.ItemId.Value, count))"
+                                                                                    Edge="Edge.End"
+                                                                                    Title=@($"This Item has {count} attachment(s). Click to view.") />
+                                                                }
+                                                            </div>
+                                                        </div>
+                                                    </td>
+
+                                                    <td>@subitem.ItemName</td>
+                                                    <td>@subitem.Measureunit</td>
+
+                                                    <!-- Utility Qty -->
+                                                    <td>
+                                                        <span>@subitem.UtilQty</span>
+                                                    </td>
+
+                                                    <!-- ReqQty -->
+                                                    <td>
+                                                        <span>@subitem.ReqQty</span>
+                                                    </td>
+
+                                                    <!-- Stock Qty -->
+                                                    <td>
+                                                        <span class="text-danger fw-bold">@subitem.stockQty</span>
+                                                    </td>
+
+                                                    <!-- BalQty -->
+                                                    <td>
+                                                        <span>@subitem.BalQty</span>
+                                                    </td>
+
+                                                    <!-- Cost Center -->
+                                                    <td>
+                                                        @subitem.ProjectNo
+                                                    </td>
+
+                                                    @if(!JobOrderVMs.Cancel && jobId>0)
+                                                    {
+                                                        <td class="text-center align-middle">
+
+                                                            <div class="form-check form-switch d-flex justify-content-center">
+                                                                <InputCheckbox 
+                                                                @bind-Value="subitem.ItemCancel"
+                                                                @bind-Value:event="onchange"
+                                                                ValueChanged="@(async (value) => await OnItemCancelChanged(subitem))"
+                                                                class="form-check-input border border-2 shadow-lg focus-ring focus-ring-primary p-2 fs-4 rounded-pill" />
+                                                            </div>
+                                                            <ValidationMessage For="@(() => subitem.ItemCancel)" 
+                                                                class="text-danger fw-semibold small mt-2 d-block" />
+                                                        </td>
+                                                    }
+                                                </tr>
+                                            }
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+ *@
+
+                    <div class="row g-3">
+
+                        <!-- Action Buttons -->
+                        @if (CanCreate || CanEdit)
+                        {
+                            @if(RouteCardVMs.RcStatus != 3)
+                            {
+                                <div class="col-6 col-md-3 mt-3">
+                                    <button type="submit"
+                                            class="btn btn-primary w-100 rounded-3"
+                                            disabled="@isProcessing">
+                                        <i class="bi bi-floppy2-fill me-1"></i>
+                                        @(RouteCardVMs.RCId > 0 ? "Update" : "Create")
+                                    </button>
+                                </div>
+                            }
+                        }
+
+                        <div class="col-12 col-md-3">
+                            <a href="/jobOrderList"
+                                class="btn btn-secondary w-100 rounded-3 d-flex align-items-center justify-content-center"
+                                disabled="@isProcessing">
+                                <i class="bi bi-arrow-left-circle me-2"></i>
+                                Back to List
+                            </a>
+                        </div>
+
+                    </div>
+
+                </EditForm>
+            </div>
+
+        </div>
+    </div>
+} 
+
+
+@code
+{
+
+    #region Parameters & Properties
+
+    protected override string ScreenName => "Job Order";
+
+    [Parameter] public int? RCId { get; set; }
+
+    private bool isProcessing = true;
+
+    private RouteCardVM RouteCardVMs { get; set; } = new();
+
+    private List<MfgPoVM> CustomerPendingPOs = new();
+
+    private bool IsSomeItemsTransMade { get; set; } = false;
+
+    // Modal properties
+    private string ModalTitle = string.Empty;
+    private string btnText = string.Empty;
+    private string confirmation = string.Empty;
+    private string btnColor = string.Empty;
+    private bool showCancelReasonBox = false;
+    public string? cancelReason { get; set; }
+
+    private ItemVM? AttachItemSelected = null;
+    private Dictionary<int, int> attachmentCounts = new();
+
+    private List<PageHeader.BreadcrumbItem> RCFormBreadcrumbs = new()
+    {
+        new() { Text = "Planning" },
+        new() { Text = "Route Card", IsLast = true }
+    };
+
+    // Modal state
+    private bool isModalVisible = false;
+    private string ActiveModal = "";
+    private string MasterModalTitle = "";
+
+
+    // private bool IsBOMModalVisible = false;
+    // private List<Dictionary<string, object>>? ExistingBOMData;
+    // private List<Dictionary<string, object>>? LatestChangedBOMData;
+
+    // private List<string> LatestBOMColumns = new() { "Item Id", "Item-Code", "Item Name", "UOM", "Utility Qty"};
+    // private List<string> ExistingBOMColumns = new() {"Item-Code", "Item Name", "UOM", "Utility Qty"};
+    // private List<string> LatestBOMFields = new() { "ItemId", "ItemCode", "ItemName", "UOM", "UtilQty"};
+    // private List<string> LatestBOMHiddenColumns = new() { "Item Id" };
+
+
+
+    #endregion
+
+    #region Toggles
+
+    private void OnManufacturingToggle(ChangeEventArgs e)
+    {
+        bool isChecked = (bool)e.Value;
+        RouteCardVMs.MfgOrLab = isChecked;
+    }
+
+    private void OnLabourToggle(ChangeEventArgs e)
+    {
+        bool isChecked = (bool)e.Value;
+        RouteCardVMs.MfgOrLab = !isChecked;
+    }
+
+    private async Task OnManualJObToggle(ChangeEventArgs e)
+    {
+        // bool newValue = e.Value is bool b && b;
+        // RouteCardVMs.IsManual = newValue;
+
+        // if(RouteCardVMs.IsManual)
+        // {
+        //     RouteCardVMs.Suffix = FinancialYearHelper.GetFinancialYearSuffix(DateTime.Now);
+        //     var RcNo= await rcService.GetPreviewJobNoAsync(RouteCardVMs.Suffix);
+        //     RouteCardVMs.RCNo = RcNo.ToString("D3");
+        // }
+        // else
+        // {
+        //     //RouteCardVMs.SelectedAssemblyItem = null;
+        //     RouteCardVMs.CompId = null;
+        //     // RouteCardVMs.Suffix = "";
+        //     // RouteCardVMs.JobNo = "";
+        // }
+        // StateHasChanged();
+    }
+
+
+    #endregion
+
+    #region Initialization
+
+    protected override async Task OnInitializedAsync()
+    {
+        isProcessing = true;
+
+        try
+        {
+            await LoadRightsAsync();
+
+            if (!CanView)
+            {
+                _navigationManager.NavigateTo("/access-denied", true);
+                return;
+            }
+
+            if (RCId.HasValue)
+            {
+                await LoadExistingRouteCard(RCId.Value);
+            }
+            else
+            {
+                RouteCardVMs = new();
+
+                RouteCardVMs.Suffix = FinancialYearHelper.GetFinancialYearSuffix(DateTime.Now);
+                var RcNo = await rcService.GetPreviewRcNoAsync(RouteCardVMs.Suffix);
+                RouteCardVMs.RCNo = RcNo.ToString("D3");
+
+                string fullRC = $"{RouteCardVMs.RCNo}{RouteCardVMs.Suffix}";
+
+                RouteCardVMs.BarCodeImage = barcodeService.GenerateBarcodeBytes(fullRC);
+                RouteCardVMs.QrCodeImage = barcodeService.GenerateQrBytes(fullRC);
+            }
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "OnInitializedAsync failed.");
+        }
+        finally
+        {
+            isProcessing = false;
+            StateHasChanged();
+        }
+    }
+
+    private async Task LoadExistingRouteCard(int rcId)
+    {
+        try
+        {
+            RouteCardVMs = await rcService.GetRouteCardByRCIdAsync(rcId);
+
+            if (RouteCardVMs == null)
+            {
+                await _js.ToastrWarning("Route Card not found.");
+                return;
+            }
+
+            // RE-GENERATE BARCODE + QR FOR EXISTING RECORD
+            string fullRC = $"{RouteCardVMs.RCNo}{RouteCardVMs.Suffix}";
+            RouteCardVMs.BarCodeImage = barcodeService.GenerateBarcodeBytes(fullRC);
+            RouteCardVMs.QrCodeImage = barcodeService.GenerateQrBytes(fullRC);
+
+            RouteCardVMs.SelectedCustomer = 
+                await rcService.GetCustomerByIdAsync(RouteCardVMs.CustId.GetValueOrDefault());
+
+            if (RouteCardVMs.SelectedCustomer != null)
+                await ApplyCustomerSelectionAsync(RouteCardVMs.SelectedCustomer);
+
+            foreach (var rcSub in RouteCardVMs.RouteCardSubVMs.Where(q => q.ItemIdIn > 0))
+            {
+                attachmentCounts[rcSub.ItemIdIn.Value] =
+                    await rcService.GetCorrespondenceAttachmentsCountAsync(rcSub.ItemIdIn.Value, "Item");
+
+                var stock = await rcService.GetAvailableStockByItemIdAsync(rcSub.ItemIdIn.Value, null);
+                // rcSub.stockQty = stock;
+            }
+
+            IsSomeItemsTransMade = CheckIsTransMade();
+        }
+        catch (Exception ex)
+        {
+            await _js.ToastrError("Failed to load existing Route Card");
+            await LoggingService.LogDeveloperError(ex, $"LoadExistingRouteCard failed for RCId: {rcId}");
+        }
+    }
+
+    private bool CheckIsTransMade()
+    {
+        // var list = RouteCardVMs?.RouteCardSubVMs;
+        // if (list == null || list.Count == 0)
+        //     return false;
+
+        // decimal totalQty = 0, totalBalQty = 0;
+
+        // for (int i = 0; i < list.Count; i++)
+        // {
+        //     totalQty += list[i].AccQty.GetValueOrDefault();
+        //     totalBalQty += list[i].Next.GetValueOrDefault();
+        // }
+
+        // return totalQty != totalBalQty;+
+        return false;
+    }
+
+    #endregion
+
+
+    #region isManual JobOrder Toggle 
+
+    private async Task OnManualRCToggle(ChangeEventArgs e)
+    {
+        bool newValue = e.Value is bool b && b;
+        RouteCardVMs.IsManual = newValue;
+
+        if(RouteCardVMs.IsManual)
+        {
+            RouteCardVMs.Suffix = FinancialYearHelper.GetFinancialYearSuffix(DateTime.Now);
+            var RcNo= await rcService.GetPreviewRcNoAsync(RouteCardVMs.Suffix);
+            RouteCardVMs.RCNo = RcNo.ToString("D3");
+        }
+        else
+        {
+            //JobOrderVMs.SelectedAssemblyItem = null;
+            RouteCardVMs.AssyId = null;
+            RouteCardVMs.Suffix = "";
+            RouteCardVMs.RCNo = "";
+        }
+        StateHasChanged();
+    }
+
+    #endregion 
+
+
+    #region Customer data
+
+    private async Task<IEnumerable<CustomerVM>> SearchCustomers(string value, CancellationToken token)
+    {
+        if (string.IsNullOrWhiteSpace(value) || value.Length < 3) 
+            return Enumerable.Empty<CustomerVM>();
+
+        try
+        {
+            var results = await rcService.SearchCustomersAsync(value);
+            return results?.Take(50) ?? Enumerable.Empty<CustomerVM>();
+        }
+        catch (OperationCanceledException)
+        {
+            return Enumerable.Empty<CustomerVM>();
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, $"SearchCustomers failed for value: {value}");
+            await _js.ToastrError("Failed to search customers. Please try again.");
+            return Enumerable.Empty<CustomerVM>();
+        }
+    }
+
+    private async Task OnCustomerChanged(CustomerVM? customer)
+    {
+        try
+        {
+            await ApplyCustomerSelectionAsync(customer);
+            if (customer.CustId > 0)
+            {
+                CustomerPendingPOs = await rcService.GetPendingPOsByCustomerAsync(customer.CustId);
+            }
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "Error in OnCustomerChanged");
+            await _js.ToastrError("Error while selecting");
+        }
+    }
+
+    private async Task ApplyCustomerSelectionAsync(CustomerVM? customer)
+    {
+        try
+        {
+            RouteCardVMs.SelectedCustomer = customer;
+            RouteCardVMs.CustId = customer?.CustId ?? 0;
+            RouteCardVMs.CustName = customer?.CustName;
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, $"ApplyCustomerSelectionAsync failed for CustId: {customer?.CustId}");
+            await _js.ToastrError("Failed to apply customer selection. Please try again.");
+        }
+    }
+
+    #endregion
+
+
+    #region Route Card Operations
+
+    private async Task UpsertRouteCard()
+    {
+        try
+        {
+            isProcessing = true;
+
+            // JobOrderVMs.JobOrderSubVMs.RemoveAll(x =>
+            //     !x.ItemId.HasValue &&
+            //     (!x.ReqQty.HasValue || x.ReqQty == 0));
+
+            // if (! JobOrderVMs.JobOrderSubVMs.Any())
+            // {
+            //     await _js.ToastrError("Cannot save a Job Order without valid items.");
+            //     return;
+            // }
+
+            // // Validate each line
+            // foreach (var line in  JobOrderVMs.JobOrderSubVMs)
+            // {
+            //     bool isValid = await ValidateJobOrderLineAsync(line);
+            //     if (!isValid) return;
+            // }
+
+            // // Save
+            // var isNewJobOrder = JobOrderVMs.JobId == 0;
+
+            // try
+            // {
+            //     await jobOrderService.UpsertJobOrderAsync(JobOrderVMs);
+            // }
+            // catch (Exception ex)
+            // {
+            //     await _js.ToastrError(ex.Message);
+            //     return;
+            // }
+
+            // if (isNewJobOrder)
+            //     await _js.ToastrSuccess("Job Order saved successfully.");
+            // else
+            //     await _js.ToastrSuccess("Job Order updated successfully.");
+
+            // _navigationManager.NavigateTo("/jobOrderList");
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "UpsertRouteCard failed.");
+            await _js.ToastrError("Error saving Route Card.");
+        }
+        finally
+        {
+            isProcessing = false;
+        }
+    }
+
+    private async Task<bool> ValidateJobOrderLineAsync(JobOrderSubVM line)
+    {
+        try
+        {
+            if (!line.ItemId.HasValue)
+            {
+                await _js.ToastrError("One or more items are missing Item selection.");
+                return false;
+            }
+
+            if (!line.ReqQty.HasValue || line.ReqQty <= 0)
+            {
+                await _js.ToastrError($"Item {line.ItemCode}: Req. Qty must be greater than 0.");
+                return false;
+            }
+
+            return true;
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "ValidateJobOrderLineAsync failed.");
+            await _js.ToastrError("Error Validate job Order Item line.");
+            return false;
+        }
+    }
+
+    #endregion
+
+    #region Modal Handlers
+
+    private async Task Cancel()
+    {
+        try
+        {
+            // if (IsSomeItemsTransMade)
+            // {
+            //     await _js.ToastrError("Some items have transactions made. You cannot cancel the complete Job Order.");
+            //     return;
+            // }
+
+            // var jobOrder = await jobOrderService.GetJobOrderByJobIdAsync(JobOrderVMs.JobId);
+            // if (jobOrder == null)
+            // {
+            //     await _js.ToastrError("Job Order not found.");
+            //     return;
+            // }
+
+            // bool isPoExists = await jobOrderService
+            //     .IsPoExists(jobOrder.RefPoId.GetValueOrDefault(), jobOrder.AssyId);
+
+
+            // if (isPoExists)
+            // {
+
+            //     var poItemWOBalQty = await jobOrderService.GetMfgPoWOBalQtyByRefPoSubId(jobOrder.RefPoSubId.Value);
+
+            //     if (poItemWOBalQty < jobOrder.JobOrderQty && jobOrder.Cancel)
+            //     {
+            //         await _js.ToastrError("Cannot Revert this Job Order. Another Job Order has already consumed the PO Work Order Balance Qty.");
+            //         return;
+            //     }
+
+            //     var subJobs = await jobOrderService
+            //         .GetReferenceJobListByParentJobId(jobOrder.JobId, jobOrder.RefPoSubId.Value);
+
+            //     if (subJobs != null && subJobs.Any())
+            //     {
+            //         foreach (var subJob in subJobs)
+            //         {
+            //             bool exists = await jobOrderService
+            //                 .HasProductionIssueForJobAsync(subJob.AssyId.Value, subJob.JobId);
+
+            //             if (exists)
+            //             {
+            //                 await _js.ToastrWarning(
+            //                     "You cannot cancel this Assembly Item.\n" +
+            //                     "Some Sub-Assembly Job Orders have already been issued to Production.");
+            //                 return;
+            //             }
+
+            //             if (subJob.JobOrderQty != subJob.JobBalQty)
+            //             {
+            //                 await _js.ToastrError("Cannot Cancel/revert. Some Sub-Assembly transactions are already made!");
+            //                 return;
+            //             }
+                        
+            //         }
+            //     }
+
+            //     if (!JobOrderVMs.Cancel)
+            //     {
+            //         ModalTitle = "Are you sure you want to cancel this Assembly Job Order? " +
+            //                      "Cancelling will also cancel all linked Sub-Assembly Job Orders.";
+
+            //         btnColor = "btn-danger";
+            //         btnText = "Yes! Cancel";
+            //         confirmation = "Cancel";
+            //         showCancelReasonBox = true;
+            //     }
+            //     else
+            //     {
+            //         ModalTitle = "Are you sure you want to revert this Assembly Job Order? " +
+            //                      "Reverting will also revert all linked Sub-Assembly Job Orders.";
+
+            //         btnColor = "btn-success";
+            //         btnText = "Yes! Revert";
+            //         confirmation = "Revert";
+            //         showCancelReasonBox = false;
+            //     }
+            // }
+            // else
+            // {
+            //     if (JobOrderVMs.Cancel == true)
+            //     {
+            //         if (jobOrder.JobOrderQty != jobOrder.JobBalQty)
+            //         {
+            //             await _js.ToastrError("Cannot revert. Some transactions have been made!");
+            //             return;
+            //         }
+
+            //         if (jobOrder.ParentJobId > 0)
+            //         {
+            //             var parentOrder = await jobOrderService.GetJobOrderByJobIdAsync(jobOrder.ParentJobId.Value);
+
+            //             if (parentOrder != null && parentOrder.Cancel == true)
+            //             {
+            //                 await _js.ToastrError("Cannot revert this ony Sub-Assembly. when Assembly Job Order is cancelled state.");
+            //                 return;
+            //             }
+            //         }
+
+            //         ModalTitle = "Are you sure you want to revert this Job Order?";
+            //         btnColor = "btn-success";
+            //         btnText = "Yes! Revert";
+            //         confirmation = "Revert";
+            //         showCancelReasonBox = false;
+            //     }
+            //     else
+            //     {
+            //         ModalTitle = "Are you sure you want to cancel this Job Order?";
+            //         btnColor = "btn-danger";
+            //         btnText = "Yes! Cancel";
+            //         confirmation = "Cancel";
+            //         showCancelReasonBox = true;
+            //     }
+            // }
+
+            // await _js.InvokeVoidAsync("ShowConfirmationModal");
+        }
+        catch (Exception ex)
+        {
+            await _js.ToastrError("An error occurred while processing cancellation.");
+            await LoggingService.LogDeveloperError(ex, "Error in Cancel()");
+        }
+    }
+
+
+
+    private async Task OpenAttachmentButton(int ItemId, int count)
+    {
+        try
+        {
+            if (ItemId == 0)
+            {
+                await _js.ToastrWarning("Please select an ItemCode/Part No.!");
+                return;
+            }
+
+            if (count == 0)
+            {
+                await _js.ToastrWarning("There are no attachments for this ItemCode/Part No.!");
+                return;
+            }
+
+            AttachItemSelected = await rcService.GetItemByItemIdAsync(ItemId);
+
+            ModalTitle = "Are you sure you want to open these attachments?";
+            btnColor = "btn-success";
+            btnText = "Yes! Open";
+            confirmation = "OpenFiles";
+
+            await _js.InvokeVoidAsync("ShowConfirmationModal");
+
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, $"OpenAttachmentButton failed for ItemId: {ItemId}");
+            await _js.ToastrError("Error while opening attachments.");
+        }
+        finally
+        {
+            isProcessing = false;
+        }
+    }
+
+    private async Task CloseModal()
+    {
+        try
+        {
+            if (ActiveModal == "Attachments")
+            {
+                AttachItemSelected = null;
+            }
+
+            isModalVisible = false;
+            ActiveModal = "";
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, $"CloseModal failed for type: {ActiveModal}");
+            await _js.ToastrError("Failed to close modal. Please try again.");
+        }
+    }
+
+    #endregion
+
+    #region PO Change
+    private async Task OnPoChanged(ChangeEventArgs e)
+    {
+        isProcessing = true;
+        StateHasChanged();
+
+        try
+        {
+            if (int.TryParse(e.Value?.ToString(), out int poId))
+            {
+                RouteCardVMs.RefPoId = poId;
+            }
+            else
+            {
+                RouteCardVMs.RefPoId = null;
+            }
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "Error while processing PO change event");
+            await _js.ToastrError("Failed to load PO-related details.");
+        }
+        finally
+        {
+            isProcessing = false;
+            StateHasChanged();
+        }
+    }
+    #endregion
+
+
+    #region Item Type Change
+
+    private async Task OnItemTypeChanged(string value)
+    {
+        try
+        {
+            RouteCardVMs.SelectedItemType = value;
+
+            RouteCardVMs.CompItemVMs = new();
+
+            if (value == "ASSY")
+            {
+                await LoadAssemblyItemsAsync();
+            }
+            else
+            {
+                RouteCardVMs.AssyId = 0;
+                RouteCardVMs.SubAssyId = 0;
+                RouteCardVMs.SubAssyId2 = 0;
+                RouteCardVMs.SubAssyId3 = 0;
+
+                RouteCardVMs.AssyItemVMs = new();
+                RouteCardVMs.SubAssyItemVMs = new();
+                RouteCardVMs.SubAssyItemVM2s = new();
+                RouteCardVMs.SubAssyItemVM3s = new();
+
+                await LoadComponentItemsAsync();
+            }
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "Error loading item types.");
+            await _js.ToastrError("Failed to load related items.");
+        }
+    }
+
+    #endregion
+
+
+    #region Load Assy / Component Items
+
+    private async Task LoadAssemblyItemsAsync()
+    {
+        try
+        {
+            if (RouteCardVMs.RefPoId is null)
+            {
+                RouteCardVMs.AssyItemVMs = new();
+                return;
+            }
+
+            RouteCardVMs.AssyItemVMs = await rcService.GetAssemblyItemsByPO(RouteCardVMs.RefPoId.Value);
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "Failed to load assembly items.");
+            await _js.ToastrError("Unable to load assembly items.");
+        }
+    }
+
+    private async Task LoadComponentItemsAsync()
+    {
+        try
+        {
+            if (RouteCardVMs.RefPoId is null)
+            {
+                RouteCardVMs.CompItemVMs = new();
+                return;
+            }
+
+            RouteCardVMs.CompItemVMs = await rcService.GetComponentItemsByPO(RouteCardVMs.RefPoId.Value);
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "Failed to load component items.");
+            await _js.ToastrError("Unable to load component items.");
+        }
+    }
+
+    private async Task OnAssemblyChanged(ChangeEventArgs e)
+    {
+        RouteCardVMs.CompItemVMs = new();
+
+        if (int.TryParse(e.Value?.ToString(), out int assyId))
+        {
+            RouteCardVMs.AssyId = assyId;
+
+            RouteCardVMs.SubAssyItemVMs = await rcService.GetSubAssyByParentAsync(assyId);
+
+            RouteCardVMs.SubAssyId = 0;
+            RouteCardVMs.SubAssyId2 = 0;
+            RouteCardVMs.SubAssyId3 = 0;
+
+            RouteCardVMs.CompItemVMs = await rcService.GetComponentsByParentAsync(assyId);
+        }
+        else
+        {
+            RouteCardVMs.AssyId = 0;
+            RouteCardVMs.SubAssyItemVMs = new();
+        }
+    }
+
+    private async Task OnSubAssy1Changed(ChangeEventArgs e)
+    {
+        RouteCardVMs.CompItemVMs = new();
+
+        if (int.TryParse(e.Value?.ToString(), out int subAssyId))
+        {
+            RouteCardVMs.SubAssyId = subAssyId;
+
+            RouteCardVMs.SubAssyItemVM2s = await rcService.GetSubAssyByParentAsync(subAssyId);
+
+            RouteCardVMs.SubAssyId2 = 0;
+            RouteCardVMs.SubAssyId3 = 0;
+
+            RouteCardVMs.CompItemVMs = await rcService.GetComponentsByParentAsync(subAssyId);
+        }
+        else
+        {
+            RouteCardVMs.SubAssyId = 0;
+            RouteCardVMs.SubAssyItemVM2s = new();
+        }
+    }
+
+    private async Task OnSubAssy2Changed(ChangeEventArgs e)
+    {
+        RouteCardVMs.CompItemVMs = new();
+
+        if (int.TryParse(e.Value?.ToString(), out int subAssyId2))
+        {
+            RouteCardVMs.SubAssyId2 = subAssyId2;
+
+            RouteCardVMs.SubAssyItemVM3s = await rcService.GetSubAssyByParentAsync(subAssyId2);
+            RouteCardVMs.SubAssyId3 = 0;
+
+            RouteCardVMs.CompItemVMs = await rcService.GetComponentsByParentAsync(subAssyId2);
+        }
+    }
+
+    private async Task OnSubAssy3Changed(ChangeEventArgs e)
+    {
+        RouteCardVMs.CompItemVMs = new();
+
+        if (int.TryParse(e.Value?.ToString(), out int subAssyId3))
+        {
+            RouteCardVMs.SubAssyId3 = subAssyId3;
+
+            RouteCardVMs.CompItemVMs = await rcService.GetComponentsByParentAsync(subAssyId3);
+        }
+    }
+
+
+    #endregion
+
+}

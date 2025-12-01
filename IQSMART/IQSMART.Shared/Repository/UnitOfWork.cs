@@ -33,6 +33,7 @@ using IQSMART.Shared.Repository.IRepository.IOutSourcingRepository.IMaterialRequ
 using IQSMART.Shared.Repository.IRepository.IOutSourcingRepository.IPurchOrSubConRepository;
 using IQSMART.Shared.Repository.IRepository.IPlanningRepository;
 using IQSMART.Shared.Repository.IRepository.IPlanningRepository.IJobOrderRepo;
+using IQSMART.Shared.Repository.IRepository.IPlanningRepository.IRouteCardRepo;
 using IQSMART.Shared.Repository.IRepository.IProductionRepository.IProductionIssueWOAssyRepo;
 using IQSMART.Shared.Repository.IRepository.IProductionRepository.IProductionReturnAssyRepo;
 using IQSMART.Shared.Repository.IRepository.IProductionRepository.IProductionSCNAssyRepo;
@@ -61,6 +62,7 @@ using IQSMART.Shared.Repository.OutSourcingRepository.MaterialRequsiationRepo;
 using IQSMART.Shared.Repository.OutSourcingRepository.PurchOrSubConEnquiryRepository;
 using IQSMART.Shared.Repository.PlanningRepository;
 using IQSMART.Shared.Repository.PlanningRepository.JobOrderRepo;
+using IQSMART.Shared.Repository.PlanningRepository.RouteCardRepo;
 using IQSMART.Shared.Repository.ProductionRepository.ProductionIssueWOAssyRepo;
 using IQSMART.Shared.Repository.ProductionRepository.ProductionReturnAssyRepo;
 using IQSMART.Shared.Repository.ProductionRepository.ProductionSCNAssyRepo;
@@ -213,9 +215,11 @@ namespace IQSMART.Shared.Repository
         //Planning 
         public IApprovalHistoryRepository ApprovalHistories { get; private set; }
 
-
         public IJobOrderRepository JobOrders { get; private set; }
         public IJobOrderSubRepository JobOrderSubs { get; private set; }
+
+        public IRouteCardRepository RouteCards { get; private set; }
+        public IRouteCardSubRepository RouteCardSubs { get; private set; }
 
 
         //Production
@@ -352,6 +356,9 @@ namespace IQSMART.Shared.Repository
             ApprovalHistories = new ApprovalHistoryRepository(_db, loggingService, currentUserService);
             JobOrders = new JobOrderRepository(_db, loggingService);
             JobOrderSubs = new JobOrderSubRepository(_db, loggingService);
+
+            RouteCards = new RouteCardRepository(_db, loggingService);
+            RouteCardSubs = new RouteCardSubRepository(_db, loggingService);
 
             //Production
             ProductionIssueAssys = new ProductionIssueAssyRepository(_db, loggingService);
