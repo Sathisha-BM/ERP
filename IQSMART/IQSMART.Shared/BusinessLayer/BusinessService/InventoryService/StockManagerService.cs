@@ -358,6 +358,8 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.InventoryService
             }
         }
 
+
+        #region Get Current Stock
         public async Task<Dictionary<int, decimal>> GetStockForItemsAsync(IEnumerable<int> itemIds, int? storeId)
         {
             var ids = itemIds.Distinct().ToList();
@@ -397,6 +399,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.InventoryService
             return stock;
         }
 
+        #endregion 
 
     }
 }

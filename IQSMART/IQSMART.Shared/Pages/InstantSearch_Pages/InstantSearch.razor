@@ -206,6 +206,7 @@ else
         }
     }
 
+
     private async Task LoadScreens()
     {
         screens = await commonService.GetAllScreenAsync();
@@ -223,6 +224,7 @@ else
             }
         }
     }
+
 
     private async Task OnScreenChanged(ChangeEventArgs e)
     {
@@ -333,6 +335,7 @@ else
             _ => new()
         };
     }
+
 
     private async Task Search()
     {
