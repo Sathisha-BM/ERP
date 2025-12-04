@@ -176,10 +176,6 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.PlanningService
                 .Include(j => j.IssueStore)
                 .Include(j => j.RouteCardSubs)
                     .ThenInclude(s => s.Process)
-                .Include(j => j.RouteCardSubs)
-                    .ThenInclude(s => s.PreviousProcess)
-                .Include(j => j.RouteCardSubs)
-                    .ThenInclude(s => s.NextProcess)
                 .AsQueryable();
 
             // Apply Dynamic Filters

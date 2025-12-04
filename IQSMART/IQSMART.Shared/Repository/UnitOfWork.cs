@@ -35,6 +35,7 @@ using IQSMART.Shared.Repository.IRepository.IPlanningRepository;
 using IQSMART.Shared.Repository.IRepository.IPlanningRepository.IJobOrderRepo;
 using IQSMART.Shared.Repository.IRepository.IPlanningRepository.IRouteCardRepo;
 using IQSMART.Shared.Repository.IRepository.IProductionRepository.IProductionIssueWOAssyRepo;
+using IQSMART.Shared.Repository.IRepository.IProductionRepository.IProductionLogRepo;
 using IQSMART.Shared.Repository.IRepository.IProductionRepository.IProductionReturnAssyRepo;
 using IQSMART.Shared.Repository.IRepository.IProductionRepository.IProductionSCNAssyRepo;
 using IQSMART.Shared.Repository.IRepository.ISalesAndLabourRepository.IMfgLeads;
@@ -64,6 +65,7 @@ using IQSMART.Shared.Repository.PlanningRepository;
 using IQSMART.Shared.Repository.PlanningRepository.JobOrderRepo;
 using IQSMART.Shared.Repository.PlanningRepository.RouteCardRepo;
 using IQSMART.Shared.Repository.ProductionRepository.ProductionIssueWOAssyRepo;
+using IQSMART.Shared.Repository.ProductionRepository.ProductionLogRepo;
 using IQSMART.Shared.Repository.ProductionRepository.ProductionReturnAssyRepo;
 using IQSMART.Shared.Repository.ProductionRepository.ProductionSCNAssyRepo;
 using IQSMART.Shared.Repository.SalesAndLabourRepository.MfgLeads;
@@ -230,9 +232,10 @@ namespace IQSMART.Shared.Repository
         public IProductionReturnAssySubRepository ProductionReturnAssySubs { get; private set; }
         public IProductionReturnAssyTrackRepository ProductionReturnAssyTracks { get; private set; }
 
-
         public IProductionSCNAssyRepository ProductionSCNAssys { get; private set; }
         public IProductionSCNAssySubRepository ProductionSCNAssySubs { get; private set; }
+
+        public IProductionLogRepository ProductionLogs { get; private set; }
 
 
 
@@ -371,6 +374,9 @@ namespace IQSMART.Shared.Repository
 
             ProductionSCNAssys = new ProductionSCNAssyRepository(_db, loggingService);
             ProductionSCNAssySubs = new ProductionSCNAssySubRepository(_db, loggingService);
+
+            ProductionLogs = new ProductionLogRepository(_db, loggingService);
+
 
             //Correspondence
             Correspondances = new CorrespondanceRepository(_db, loggingService, currentUserService);

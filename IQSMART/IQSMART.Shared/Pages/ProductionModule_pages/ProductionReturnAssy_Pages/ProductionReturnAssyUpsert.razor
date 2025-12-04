@@ -236,7 +236,8 @@ else
                                         </label>
                                         <div class="col-12 col-sm-9">
                                             <select class="form-select form-select-sm rounded-3 w-100"
-                                                    disabled="@(ProductionReturnAssyVMs.Rejection)">
+                                                    disabled>
+                                                    @* disabled="@(ProductionReturnAssyVMs.Rejection)"> *@
                                                 @foreach (var store in Stores)
                                                 {
                                                     <option value="@store.StoreId"

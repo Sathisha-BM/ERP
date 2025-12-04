@@ -177,8 +177,7 @@ else
                                         <div class="col-12 col-sm-9">
                                             <select class="form-select form-select-sm rounded-3 w-100"
                                                     id="storeIssId"
-                                                    value="@ProductionSCNAssyVMs.IssueStoreId"
-                                                    @onchange="OnStoreChanged">
+                                                    @bind="ProductionSCNAssyVMs.IssueStoreId" disabled>
                                                 <option value="0">--Select Store--</option>
                                                 @foreach (var storeid in IssueStores)
                                                 {

@@ -8,7 +8,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 namespace IQSMART.Shared.Migrations
 {
     /// <inheritdoc />
-    public partial class InitailCreate : Migration
+    public partial class InitaialCreate1 : Migration
     {
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
@@ -334,6 +334,22 @@ namespace IQSMART.Shared.Migrations
                 constraints: table =>
                 {
                     table.PrimaryKey("PK_Process", x => x.ProcessId);
+                });
+
+            migrationBuilder.CreateTable(
+                name: "ProductionLogSetting",
+                columns: table => new
+                {
+                    Id = table.Column<int>(type: "int", nullable: false)
+                        .Annotation("SqlServer:Identity", "1, 1"),
+                    ProdStopType = table.Column<string>(type: "nvarchar(50)", maxLength: 50, nullable: false),
+                    EfficiencyPerc = table.Column<int>(type: "int", nullable: false),
+                    Definition = table.Column<string>(type: "nvarchar(255)", maxLength: 255, nullable: true),
+                    IsActive = table.Column<bool>(type: "bit", nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_ProductionLogSetting", x => x.Id);
                 });
 
             migrationBuilder.CreateTable(
@@ -1558,7 +1574,9 @@ namespace IQSMART.Shared.Migrations
                     Weight = table.Column<decimal>(type: "decimal(18,3)", precision: 18, scale: 3, nullable: false),
                     OtherDet = table.Column<string>(type: "nvarchar(max)", nullable: true),
                     LabWORM = table.Column<bool>(type: "bit", nullable: false),
-                    IsDefaultRM = table.Column<bool>(type: "bit", nullable: false)
+                    IsDefaultRM = table.Column<bool>(type: "bit", nullable: false),
+                    EBLength = table.Column<decimal>(type: "decimal(18,3)", precision: 18, scale: 3, nullable: false),
+                    EBWidth = table.Column<decimal>(type: "decimal(18,3)", precision: 18, scale: 3, nullable: false)
                 },
                 constraints: table =>
                 {
@@ -2757,28 +2775,31 @@ namespace IQSMART.Shared.Migrations
                         .Annotation("SqlServer:Identity", "1, 1"),
                     RCId = table.Column<int>(type: "int", nullable: true),
                     SlNo = table.Column<int>(type: "int", nullable: false),
+                    ProcessId = table.Column<int>(type: "int", nullable: true),
+                    ItemId = table.Column<int>(type: "int", nullable: true),
                     ItemInId = table.Column<int>(type: "int", nullable: true),
                     ItemOutId = table.Column<int>(type: "int", nullable: true),
                     TotalQty = table.Column<decimal>(type: "decimal(18,3)", precision: 18, scale: 3, nullable: false),
-                    IssueQty = table.Column<decimal>(type: "decimal(18,3)", precision: 18, scale: 3, nullable: false),
                     AccQty = table.Column<decimal>(type: "decimal(18,3)", precision: 18, scale: 3, nullable: false),
                     RejQty = table.Column<decimal>(type: "decimal(18,3)", precision: 18, scale: 3, nullable: false),
                     RejReason = table.Column<string>(type: "nvarchar(max)", nullable: true),
                     RewQty = table.Column<decimal>(type: "decimal(18,3)", precision: 18, scale: 3, nullable: false),
                     RewReason = table.Column<string>(type: "nvarchar(max)", nullable: true),
-                    ProcessId = table.Column<int>(type: "int", nullable: true),
-                    ProcessOrder = table.Column<int>(type: "int", nullable: false),
-                    SubProcessId = table.Column<int>(type: "int", nullable: true),
-                    PrevProcessId = table.Column<int>(type: "int", nullable: true),
-                    NextProcessId = table.Column<int>(type: "int", nullable: true),
+                    WIPQty = table.Column<decimal>(type: "decimal(18,3)", precision: 18, scale: 3, nullable: false),
+                    ProcessCost = table.Column<decimal>(type: "decimal(18,4)", precision: 18, scale: 4, nullable: false),
+                    IsProcessSkip = table.Column<bool>(type: "bit", nullable: false),
                     IsFinalProcess = table.Column<bool>(type: "bit", nullable: false),
-                    StartDate = table.Column<DateTime>(type: "datetime2", nullable: true),
-                    EndDate = table.Column<DateTime>(type: "datetime2", nullable: true),
-                    Remark = table.Column<string>(type: "nvarchar(max)", nullable: true)
+                    ProcessStatus = table.Column<byte>(type: "tinyint", nullable: false)
                 },
                 constraints: table =>
                 {
                     table.PrimaryKey("PK_RouteCardSub", x => x.RCSubId);
+                    table.ForeignKey(
+                        name: "FK_RouteCardSub_Item_ItemId",
+                        column: x => x.ItemId,
+                        principalTable: "Item",
+                        principalColumn: "ItemId",
+                        onDelete: ReferentialAction.Restrict);
                     table.ForeignKey(
                         name: "FK_RouteCardSub_Item_ItemInId",
                         column: x => x.ItemInId,
@@ -2790,18 +2811,6 @@ namespace IQSMART.Shared.Migrations
                         column: x => x.ItemOutId,
                         principalTable: "Item",
                         principalColumn: "ItemId",
-                        onDelete: ReferentialAction.Restrict);
-                    table.ForeignKey(
-                        name: "FK_RouteCardSub_Process_NextProcessId",
-                        column: x => x.NextProcessId,
-                        principalTable: "Process",
-                        principalColumn: "ProcessId",
-                        onDelete: ReferentialAction.Restrict);
-                    table.ForeignKey(
-                        name: "FK_RouteCardSub_Process_PrevProcessId",
-                        column: x => x.PrevProcessId,
-                        principalTable: "Process",
-                        principalColumn: "ProcessId",
                         onDelete: ReferentialAction.Restrict);
                     table.ForeignKey(
                         name: "FK_RouteCardSub_Process_ProcessId",
@@ -2878,6 +2887,134 @@ namespace IQSMART.Shared.Migrations
                         column: x => x.RefQuoteSubId,
                         principalTable: "MfgQuoteSub",
                         principalColumn: "QuoteSubId",
+                        onDelete: ReferentialAction.Restrict);
+                });
+
+            migrationBuilder.CreateTable(
+                name: "ProductionLog",
+                columns: table => new
+                {
+                    LogId = table.Column<long>(type: "bigint", nullable: false)
+                        .Annotation("SqlServer:Identity", "1, 1"),
+                    LogNo = table.Column<string>(type: "nvarchar(50)", maxLength: 50, nullable: false),
+                    Suffix = table.Column<string>(type: "nvarchar(50)", maxLength: 50, nullable: false),
+                    LogDate = table.Column<DateTime>(type: "datetime2", nullable: false),
+                    RouteCardId = table.Column<int>(type: "int", nullable: true),
+                    RouteCardProcessId = table.Column<int>(type: "int", nullable: true),
+                    ProcessId = table.Column<int>(type: "int", nullable: true),
+                    ShiftId = table.Column<int>(type: "int", nullable: true),
+                    StartTime = table.Column<DateTime>(type: "datetime2", nullable: false),
+                    EndTime = table.Column<DateTime>(type: "datetime2", nullable: true),
+                    TotalHours = table.Column<decimal>(type: "decimal(18,2)", nullable: false),
+                    MachineIdleTime = table.Column<decimal>(type: "decimal(18,2)", nullable: false),
+                    MachineId = table.Column<int>(type: "int", nullable: true),
+                    Operator = table.Column<string>(type: "nvarchar(max)", nullable: true),
+                    CustId = table.Column<int>(type: "int", nullable: true),
+                    ItemIdOut = table.Column<int>(type: "int", nullable: true),
+                    QtyOut = table.Column<decimal>(type: "decimal(18,3)", precision: 18, scale: 3, nullable: false),
+                    ItemIdIn = table.Column<int>(type: "int", nullable: true),
+                    InputQty = table.Column<decimal>(type: "decimal(18,3)", precision: 18, scale: 3, nullable: false),
+                    AccQty = table.Column<decimal>(type: "decimal(18,3)", precision: 18, scale: 3, nullable: false),
+                    RejQty = table.Column<decimal>(type: "decimal(18,3)", precision: 18, scale: 3, nullable: false),
+                    RejReason = table.Column<string>(type: "nvarchar(max)", nullable: true),
+                    RewQty = table.Column<decimal>(type: "decimal(18,3)", precision: 18, scale: 3, nullable: false),
+                    RewReason = table.Column<string>(type: "nvarchar(max)", nullable: true),
+                    RewProcessId = table.Column<int>(type: "int", nullable: true),
+                    IssueStoreId = table.Column<int>(type: "int", nullable: true),
+                    AddStoreId = table.Column<int>(type: "int", nullable: true),
+                    ReturnQty = table.Column<decimal>(type: "decimal(18,3)", precision: 18, scale: 3, nullable: false),
+                    ReturnReason = table.Column<string>(type: "nvarchar(max)", nullable: true),
+                    ReturnStoreId = table.Column<int>(type: "int", nullable: true),
+                    CostId = table.Column<int>(type: "int", nullable: true),
+                    IsQcRequired = table.Column<bool>(type: "bit", nullable: false),
+                    IsQcPassed = table.Column<bool>(type: "bit", nullable: true),
+                    QcRemarks = table.Column<string>(type: "nvarchar(max)", nullable: true),
+                    LogStatus = table.Column<bool>(type: "bit", nullable: false),
+                    CreatedBy = table.Column<string>(type: "nvarchar(max)", nullable: false),
+                    CreatedDate = table.Column<DateTime>(type: "datetime2", nullable: false),
+                    UpdatedBy = table.Column<string>(type: "nvarchar(max)", nullable: true),
+                    UpdatedDate = table.Column<DateTime>(type: "datetime2", nullable: true)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_ProductionLog", x => x.LogId);
+                    table.ForeignKey(
+                        name: "FK_ProductionLog_CostCenter_CostId",
+                        column: x => x.CostId,
+                        principalTable: "CostCenter",
+                        principalColumn: "Id",
+                        onDelete: ReferentialAction.Restrict);
+                    table.ForeignKey(
+                        name: "FK_ProductionLog_Customer_CustId",
+                        column: x => x.CustId,
+                        principalTable: "Customer",
+                        principalColumn: "CustId",
+                        onDelete: ReferentialAction.Restrict);
+                    table.ForeignKey(
+                        name: "FK_ProductionLog_Item_ItemIdIn",
+                        column: x => x.ItemIdIn,
+                        principalTable: "Item",
+                        principalColumn: "ItemId",
+                        onDelete: ReferentialAction.Restrict);
+                    table.ForeignKey(
+                        name: "FK_ProductionLog_Item_ItemIdOut",
+                        column: x => x.ItemIdOut,
+                        principalTable: "Item",
+                        principalColumn: "ItemId",
+                        onDelete: ReferentialAction.Restrict);
+                    table.ForeignKey(
+                        name: "FK_ProductionLog_Machine_MachineId",
+                        column: x => x.MachineId,
+                        principalTable: "Machine",
+                        principalColumn: "MachineId",
+                        onDelete: ReferentialAction.Restrict);
+                    table.ForeignKey(
+                        name: "FK_ProductionLog_Process_ProcessId",
+                        column: x => x.ProcessId,
+                        principalTable: "Process",
+                        principalColumn: "ProcessId",
+                        onDelete: ReferentialAction.Restrict);
+                    table.ForeignKey(
+                        name: "FK_ProductionLog_Process_RewProcessId",
+                        column: x => x.RewProcessId,
+                        principalTable: "Process",
+                        principalColumn: "ProcessId",
+                        onDelete: ReferentialAction.Restrict);
+                    table.ForeignKey(
+                        name: "FK_ProductionLog_RouteCardSub_RouteCardProcessId",
+                        column: x => x.RouteCardProcessId,
+                        principalTable: "RouteCardSub",
+                        principalColumn: "RCSubId",
+                        onDelete: ReferentialAction.Restrict);
+                    table.ForeignKey(
+                        name: "FK_ProductionLog_RouteCard_RouteCardId",
+                        column: x => x.RouteCardId,
+                        principalTable: "RouteCard",
+                        principalColumn: "RCId",
+                        onDelete: ReferentialAction.Restrict);
+                    table.ForeignKey(
+                        name: "FK_ProductionLog_ShiftAllocation_ShiftId",
+                        column: x => x.ShiftId,
+                        principalTable: "ShiftAllocation",
+                        principalColumn: "ShiftId",
+                        onDelete: ReferentialAction.Restrict);
+                    table.ForeignKey(
+                        name: "FK_ProductionLog_Stores_AddStoreId",
+                        column: x => x.AddStoreId,
+                        principalTable: "Stores",
+                        principalColumn: "StoreId",
+                        onDelete: ReferentialAction.Restrict);
+                    table.ForeignKey(
+                        name: "FK_ProductionLog_Stores_IssueStoreId",
+                        column: x => x.IssueStoreId,
+                        principalTable: "Stores",
+                        principalColumn: "StoreId",
+                        onDelete: ReferentialAction.Restrict);
+                    table.ForeignKey(
+                        name: "FK_ProductionLog_Stores_ReturnStoreId",
+                        column: x => x.ReturnStoreId,
+                        principalTable: "Stores",
+                        principalColumn: "StoreId",
                         onDelete: ReferentialAction.Restrict);
                 });
 
@@ -3753,6 +3890,43 @@ namespace IQSMART.Shared.Migrations
                 });
 
             migrationBuilder.InsertData(
+                table: "ProductionLogSetting",
+                columns: new[] { "Id", "Definition", "EfficiencyPerc", "IsActive", "ProdStopType" },
+                values: new object[,]
+                {
+                    { 1, "Time spent on part inspection, testing, quality checks.", 100, true, "Testing" },
+                    { 2, "Time lost due to machine failure or mechanical issues.", 100, true, "Machine Breakdown" },
+                    { 3, "Delay due to tools not available or not issued.", 100, true, "Tool Shortage" },
+                    { 4, "Machine stopped for loading and validating new NC program.", 100, true, "New Program Setup" },
+                    { 5, "Waiting for fixture correction, availability, or repair.", 100, true, "Fixture Issue / No Fixture" },
+                    { 6, "Operator not available due to workload distribution.", 100, true, "Waiting for Skilled Operator" },
+                    { 7, "Operator in meeting or undergoing training.", 100, true, "Meeting / Training" },
+                    { 8, "Delay due to material movement or preparation.", 100, true, "Waiting for Load" },
+                    { 9, "Routine chip removal to maintain cutting efficiency.", 100, true, "Chip Clearing" },
+                    { 10, "Delay for overhead crane or lifting equipment.", 100, true, "Waiting for Crane" },
+                    { 11, "Machine stoppage for coolant refilling or circulation checks.", 100, true, "Coolant Refill / Level Low" },
+                    { 12, "Shift absence resulting in machine idle time.", 100, true, "Operator Absent" },
+                    { 13, "Scheduled maintenance activities.", 100, true, "Planned Maintenance" },
+                    { 14, "Grid or internal power shutdown.", 100, true, "Power Failure" },
+                    { 15, "Tool presetting or inspection outside machine.", 100, true, "Tool Inspection / Preset" },
+                    { 16, "Lack of operator availability resulting in stoppage.", 0, true, "Operator Shortage" },
+                    { 17, "Machine stopped due to defects requiring reprocessing.", 0, true, "Rework" },
+                    { 18, "Changes done to NC program during production.", 0, true, "Program Editing" },
+                    { 19, "Delay in receiving materials or consumables.", 0, true, "Store Delay" },
+                    { 20, "Waiting for NC program transfer or file retrieval.", 0, true, "Program Search / Transfer" },
+                    { 21, "Grinding delay due to part correction or inaccuracy.", 0, true, "Part Truing / Inaccuracy (Grinding)" },
+                    { 22, "Stoppage due to incorrect raw material issued.", 0, true, "Wrong Material Issued" },
+                    { 23, "Material found rejected before machining.", 0, true, "Material Quality Issue" },
+                    { 24, "Scrap generated requiring stoppage.", 0, true, "In-Process Rejection" },
+                    { 25, "Stoppage due to missing or unclear drawing.", 0, true, "Drawing Not Available" },
+                    { 26, "Waiting for updated revision drawing or documents.", 0, true, "Revision Change Delay" },
+                    { 27, "Stoppage due to missing inspection gauges.", 0, true, "Gauge / Instrument Unavailable" },
+                    { 28, "Delays due to slow operation or incorrect methods.", 0, true, "Operator Low Productivity" },
+                    { 29, "Operator not working despite machine availability.", 0, true, "Excess Idle Time" },
+                    { 30, "Stoppage due to missing production documents.", 0, true, "Document Missing / Route Card Missing" }
+                });
+
+            migrationBuilder.InsertData(
                 table: "ScreenManagements",
                 columns: new[] { "Id", "Description", "Display", "Required", "ScreenName", "Topic" },
                 values: new object[,]
@@ -3826,7 +4000,10 @@ namespace IQSMART.Shared.Migrations
                     { 57, false, 57, "Tool-Crib Issue" },
                     { 58, false, 58, "Tool-Crib Return" },
                     { 59, false, 59, "Instant Search" },
-                    { 60, false, 60, "Route Card" }
+                    { 60, false, 60, "Route Card" },
+                    { 61, false, 61, "Production Log Setting" },
+                    { 62, false, 62, "Daily Production Log" },
+                    { 63, false, 63, "Process Flow-RC" }
                 });
 
             migrationBuilder.InsertData(
@@ -3971,32 +4148,29 @@ namespace IQSMART.Shared.Migrations
                 columns: new[] { "Id", "FormName", "ScreenName", "SlNo", "StoreId" },
                 values: new object[,]
                 {
-                    { 1, "GRNForm", "GRN - Purchase", 1, 1 },
+                    { 1, "GRNForm", "GRN - Purchase", 1, 2 },
                     { 2, "SCNQualityForm", "Store Credit Note - Quality", 2, 1 },
                     { 3, "PMIssueForm", "Produced Material - Issue", 3, 1 },
-                    { 4, "PMReturnForm", "Produced Material - Return", 4, 1 },
+                    { 4, "PMReturnForm", "Produced Material - Return", 4, 5 },
                     { 5, "SCNProductionForm", "Store Credit Note - Production", 5, 1 },
                     { 6, "SalesDCForm", "Sales DC Outwards - Manufacturing", 6, 1 },
-                    { 7, "LabourDCInForm", "Labour DC Inwards", 7, 1 },
+                    { 7, "LabourDCInForm", "Labour DC Inwards", 7, 4 },
                     { 8, "LabourDCOutForm", "Labour DC Outwards", 8, 1 },
-                    { 9, "SubContractDCForm", "SubContract DC Outwards", 9, 1 },
-                    { 10, "SubConGRNForm", "SubCon GRN", 10, 1 },
-                    { 11, "SubConSCNForm", "SubCon Store Credit Note", 11, 1 },
-                    { 12, "SCNGeneralForm", "Store Credit Note - General", 12, 1 },
-                    { 13, "MaterialIssueForm", "Material Issue Note", 13, 1 },
-                    { 14, "ToolCribForm", "Tool Crib", 14, 1 },
+                    { 9, "SCNLabourForm", "Store Credit Note - Labour", 9, 1 },
+                    { 10, "SubContractDCForm", "SubContract DC Outwards", 10, 1 },
+                    { 11, "SubConGRNForm", "SubCon GRN", 11, 3 },
+                    { 12, "SubConSCNForm", "SubCon Store Credit Note", 12, 1 },
+                    { 13, "SCNGeneralForm", "Store Credit Note - General", 13, 1 },
+                    { 14, "MaterialIssueForm", "Material Issue Note", 14, 1 },
                     { 15, "InterStoreTransferForm", "Inter Store Transfer", 15, 1 },
-                    { 16, "RejectionSalesForm", "Rejections - Sales Manufacturing", 16, 1 },
-                    { 17, "RejectionLabourForm", "Rejections - Labour Sales", 17, 1 },
-                    { 18, "ToolCribIssueForm", "Tool Crib Issue Note", 18, 1 },
-                    { 19, "ToolCribReturnForm", "Tool Crib Return Note", 19, 1 },
-                    { 20, "PurchaseReqForm", "Purchase Requisition", 20, 1 },
-                    { 21, "SCNLabourForm", "Store Credit Note - Labour", 21, 1 },
-                    { 22, "PMIssueAssyForm", "Produced Material Issue (IWO) Assy", 22, 1 },
-                    { 23, "PMReturnAssyForm", "Produced Material Return (GRN) Assy", 23, 1 },
-                    { 24, "SCNProductionAssyForm", "Store Credit Note - Production (GRN) Assy", 24, 1 },
-                    { 25, "ProdLogIssueForm", "Production Log Issue Store", 25, 1 },
-                    { 26, "ProdLogReturnForm", "Production Log Return Store", 26, 1 }
+                    { 16, "ToolCribIssueForm", "Tool Crib Issue Note", 16, 1 },
+                    { 17, "ToolCribReturnForm", "Tool Crib Return Note", 17, 1 },
+                    { 18, "PurchaseReqForm", "Purchase Requisition", 18, 1 },
+                    { 19, "PMIssueAssyForm", "Produced Material Issue (IWO) Assy", 19, 1 },
+                    { 20, "PMReturnAssyForm", "Produced Material Return (GRN) Assy", 20, 5 },
+                    { 21, "SCNProductionAssyForm", "Store Credit Note - Production (GRN) Assy", 21, 1 },
+                    { 22, "ProdLogIssueForm", "Production Log Issue Store", 22, 1 },
+                    { 23, "ProdLogReturnForm", "Production Log Return Store", 23, 1 }
                 });
 
             migrationBuilder.InsertData(
@@ -4063,7 +4237,10 @@ namespace IQSMART.Shared.Migrations
                     { 57, true, true, true, true, null, null, false, null, 57, null, null, 1 },
                     { 58, true, true, true, true, null, null, false, null, 58, null, null, 1 },
                     { 59, true, true, true, true, null, null, false, null, 59, null, null, 1 },
-                    { 60, true, true, true, true, null, null, false, null, 60, null, null, 1 }
+                    { 60, true, true, true, true, null, null, false, null, 60, null, null, 1 },
+                    { 61, true, true, true, true, null, null, false, null, 61, null, null, 1 },
+                    { 62, true, true, true, true, null, null, false, null, 62, null, null, 1 },
+                    { 63, true, true, true, true, null, null, false, null, 63, null, null, 1 }
                 });
 
             migrationBuilder.CreateIndex(
@@ -4669,6 +4846,71 @@ namespace IQSMART.Shared.Migrations
                 column: "RefJobOrderSubId");
 
             migrationBuilder.CreateIndex(
+                name: "IX_ProductionLog_AddStoreId",
+                table: "ProductionLog",
+                column: "AddStoreId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_ProductionLog_CostId",
+                table: "ProductionLog",
+                column: "CostId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_ProductionLog_CustId",
+                table: "ProductionLog",
+                column: "CustId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_ProductionLog_IssueStoreId",
+                table: "ProductionLog",
+                column: "IssueStoreId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_ProductionLog_ItemIdIn",
+                table: "ProductionLog",
+                column: "ItemIdIn");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_ProductionLog_ItemIdOut",
+                table: "ProductionLog",
+                column: "ItemIdOut");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_ProductionLog_MachineId",
+                table: "ProductionLog",
+                column: "MachineId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_ProductionLog_ProcessId",
+                table: "ProductionLog",
+                column: "ProcessId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_ProductionLog_ReturnStoreId",
+                table: "ProductionLog",
+                column: "ReturnStoreId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_ProductionLog_RewProcessId",
+                table: "ProductionLog",
+                column: "RewProcessId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_ProductionLog_RouteCardId",
+                table: "ProductionLog",
+                column: "RouteCardId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_ProductionLog_RouteCardProcessId",
+                table: "ProductionLog",
+                column: "RouteCardProcessId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_ProductionLog_ShiftId",
+                table: "ProductionLog",
+                column: "ShiftId");
+
+            migrationBuilder.CreateIndex(
                 name: "IX_ProductionReturnAssy_AddStoreId",
                 table: "ProductionReturnAssy",
                 column: "AddStoreId");
@@ -4814,6 +5056,11 @@ namespace IQSMART.Shared.Migrations
                 column: "SubAssyId3");
 
             migrationBuilder.CreateIndex(
+                name: "IX_RouteCardSub_ItemId",
+                table: "RouteCardSub",
+                column: "ItemId");
+
+            migrationBuilder.CreateIndex(
                 name: "IX_RouteCardSub_ItemInId",
                 table: "RouteCardSub",
                 column: "ItemInId");
@@ -4822,16 +5069,6 @@ namespace IQSMART.Shared.Migrations
                 name: "IX_RouteCardSub_ItemOutId",
                 table: "RouteCardSub",
                 column: "ItemOutId");
-
-            migrationBuilder.CreateIndex(
-                name: "IX_RouteCardSub_NextProcessId",
-                table: "RouteCardSub",
-                column: "NextProcessId");
-
-            migrationBuilder.CreateIndex(
-                name: "IX_RouteCardSub_PrevProcessId",
-                table: "RouteCardSub",
-                column: "PrevProcessId");
 
             migrationBuilder.CreateIndex(
                 name: "IX_RouteCardSub_ProcessId",
@@ -5135,22 +5372,22 @@ namespace IQSMART.Shared.Migrations
                 name: "ProcessFlowChart");
 
             migrationBuilder.DropTable(
+                name: "ProductionLog");
+
+            migrationBuilder.DropTable(
+                name: "ProductionLogSetting");
+
+            migrationBuilder.DropTable(
                 name: "ProductionReturnAssyTrack");
 
             migrationBuilder.DropTable(
                 name: "ProductionSCNAssySub");
 
             migrationBuilder.DropTable(
-                name: "RouteCardSub");
-
-            migrationBuilder.DropTable(
                 name: "SCNGenSub");
 
             migrationBuilder.DropTable(
                 name: "ScreenManagements");
-
-            migrationBuilder.DropTable(
-                name: "ShiftAllocation");
 
             migrationBuilder.DropTable(
                 name: "StaffEducation");
@@ -5219,13 +5456,16 @@ namespace IQSMART.Shared.Migrations
                 name: "Machine");
 
             migrationBuilder.DropTable(
+                name: "RouteCardSub");
+
+            migrationBuilder.DropTable(
+                name: "ShiftAllocation");
+
+            migrationBuilder.DropTable(
                 name: "ProductionReturnAssySub");
 
             migrationBuilder.DropTable(
                 name: "ProductionSCNAssy");
-
-            migrationBuilder.DropTable(
-                name: "RouteCard");
 
             migrationBuilder.DropTable(
                 name: "AssmblyDef");
@@ -5253,6 +5493,9 @@ namespace IQSMART.Shared.Migrations
 
             migrationBuilder.DropTable(
                 name: "Bank");
+
+            migrationBuilder.DropTable(
+                name: "RouteCard");
 
             migrationBuilder.DropTable(
                 name: "ProductionIssueAssySub");

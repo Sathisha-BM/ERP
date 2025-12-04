@@ -15,6 +15,9 @@ namespace IQSMART.Shared.ViewModels.PlanningViewModel.RouteCardViewModel
 
         public int SlNo { get; set; }
 
+        public int? ProcessId { get; set; }
+        public string? ProcessName { get; set; }
+
         // Item Info
         public int? ItemIdIn { get; set; }
         public string? ItemCodeIn { get; set; }
@@ -39,31 +42,18 @@ namespace IQSMART.Shared.ViewModels.PlanningViewModel.RouteCardViewModel
         public decimal RewQty { get; set; }
         public string? RewReason { get; set; }
 
-        public decimal PendingQty => TotalQty - (AccQty + RejQty);
 
-        // Process Linking
-        public int? ProcessId { get; set; }
-        public string? ProcessName { get; set; }
+        [Precision(18, 3)]
+        public decimal WIPQty { get; set; }
 
 
-        public int? PrevProcessId { get; set; }
-        public string? PrevProcessName { get; set; }
+        [Precision(18, 4)]
+        public decimal ProcessCost { get; set; }
+        public bool IsProcessSkip { get; set; } = false;
+        public bool IsFinalProcess { get; set; } = false;
 
+        public byte ProcessStatus { get; set; } // 0=Pending  1=InProgress  2=Completed  3=Cancelled
 
-        public int? NextProcessId { get; set; }
-        public string? NextProcessName { get; set; }
-
-
-        public int ProcessOrder { get; set; }
-        public int? SubProcessId { get; set; }
-        public string? SourceType { get; set; }
-
-
-        // Timeline
-        public DateTime? StartDate { get; set; }
-        public DateTime? EndDate { get; set; }
-
-        public string? Remark { get; set; }
     }
 
 

@@ -75,6 +75,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService
         #endregion
         #region Item
 
+        Task<IEnumerable<ItemVM>> SearchComponentItemsAsync(string searchText);
         Task<List<ItemVM>> GetAllActiveItemsAsync();
         Task<ItemVM?> GetItemByItemIdAsync(int? itemId);
         Task<IEnumerable<ItemVM>> SearchItemsAsync(string searchText);

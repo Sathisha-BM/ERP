@@ -43,7 +43,7 @@ namespace IQSMART.Shared.Data.Planning.ComponentRouteCard
         public decimal RefPoQty { get; set; }
 
         // New fields
-        public string SelectedItemType { get; set; } = "COMP";
+        public string SelectedItemType { get; set; }
 
         public int? CompId { get; set; }
         [ForeignKey(nameof(CompId))]

@@ -39,6 +39,11 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.SettingsService
             return await _commonService.GetAllActiveStoresAsync();
         }
 
+        public async Task<IEnumerable<Store>> GetAllStoreIssueAsync()
+        {
+            return await _commonService.GetAllIssueStoresAsync();
+        }
+
         public async Task<List<StoreMap>> GetAllScreenStoreMapAsync()
         {
             return await _unitOfWork.StoreMaps.GetQueryable()

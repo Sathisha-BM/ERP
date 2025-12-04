@@ -19,11 +19,14 @@ namespace IQSMART.Shared.Data.Planning.ComponentRouteCard
         [ForeignKey(nameof(RCId))]
         public virtual RouteCard RouteCard { get; set; }
 
-        public int SlNo { get; set; }
-        //public int? ItemId { get; set; }
-        //[ForeignKey(nameof(ItemId))]
-        //public virtual Item? Item { get; set; }
 
+        public int SlNo { get; set; }
+        public int? ProcessId { get; set; }
+        [ForeignKey(nameof(ProcessId))]
+        public virtual Process? Process { get; set; }
+        
+
+        public virtual Item? Item { get; set; }
         public int? ItemInId { get; set; }
         public virtual Item? ItemIn { get; set; }
 
@@ -36,9 +39,6 @@ namespace IQSMART.Shared.Data.Planning.ComponentRouteCard
         public decimal TotalQty { get; set; }
 
         [Precision(18, 3)]
-        public decimal IssueQty { get; set; }
-
-        [Precision(18, 3)]
         public decimal AccQty { get; set; }
 
         [Precision(18, 3)]
@@ -49,32 +49,18 @@ namespace IQSMART.Shared.Data.Planning.ComponentRouteCard
         public decimal RewQty { get; set; }
         public string? RewReason { get; set; }
 
-        public decimal PendingQty => TotalQty - (AccQty + RejQty);
+        [Precision(18,3)]
+        public decimal WIPQty { get; set; }
 
 
-        // Process
-        public int? ProcessId { get; set; }
-        [ForeignKey(nameof(ProcessId))]
-        public virtual Process? Process { get; set; }
 
-        public int ProcessOrder { get; set; }
-        public int? SubProcessId { get; set; }
+        [Precision(18, 4)]
+        public decimal ProcessCost { get; set; }
+        public bool IsProcessSkip { get; set; } = false;
+        public bool IsFinalProcess { get; set; } = false;
 
+        public byte ProcessStatus { get; set; } // 0=Pending 1=InProgress 2=Completed 3=Cancelled
 
-        public int? PrevProcessId { get; set; }
-        [ForeignKey(nameof(PrevProcessId))]
-        public virtual Process? PreviousProcess { get; set; }
-
-        public int? NextProcessId { get; set; }
-        [ForeignKey(nameof(NextProcessId))]
-        public virtual Process? NextProcess { get; set; }
-        public bool IsFinalProcess { get; set; }
-
-
-        public DateTime? StartDate { get; set; }
-        public DateTime? EndDate { get; set; }
-
-        public string? Remark { get; set; }
     }
 
 }

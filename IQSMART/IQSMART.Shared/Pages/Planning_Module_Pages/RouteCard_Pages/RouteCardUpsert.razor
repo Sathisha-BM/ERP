@@ -480,13 +480,14 @@ else
                     }
 
                     <!-- =================== Item Details =================== -->
-                    @* <div class="col-12">
+
+                     <div class="col-12">
                         <div class="card shadow-sm border-1" style="background: linear-gradient(135deg, #f9f9f9, #ffffff); border: 1px solid #e0e6ed;">
                                
                             <div class="card-header bg-primary-subtle text-dark">
                                 <div class="d-flex justify-content-between align-items-center flex-wrap">
                                     <!-- Title -->
-                                    <span class="fw-bold fs-6">Item Details</span>
+                                    <span class="fw-bold fs-6">Process Details</span>
                                 </div>
                             </div>
 
@@ -497,22 +498,21 @@ else
                                             <tr>
                                                 <th style="width:50px;">Sl.No</th>
                                                 <th style="width:200px;">Process</th>
-                                                <th style="width:170px;">Item Name</th>
-                                                <th style="width:60px;">UOM</th>
-                                                <th style="width:60px;">Utility Qty</th>
-                                                <th style="width:120px;">Req. Qty</th>
-                                                <th style="width:120px;">Stock Qty</th>
-                                                <th style="width:120px;">Bal. Qty</th>
-                                                <th style="width:150px;">Cost-Center</th>
-                                                @if(!JobOrderVMs.Cancel && jobId>0)
-                                                {
-                                                    <th style="width:130px;">Item Cancel</th>
-                                                }
+                                                <th style="width:110px;">Total Qty</th>
+                                                <th style="width:110px;">Acc Qty</th>
+                                                <th style="width:110px;">Rej Qty</th>
+                                                <th style="width:110px;">Rew Qty</th>
+                                                <th style="width:120px;">WIP Qty</th>
+                                                <th style="width:120px;">Process Skip</th>
+                                                <th style="width:150px;">Is Final Process</th>
+                                                <th style="width:150px;">Process Cost</th>
+                                                <th style="width:140px;">Status</th>
+                                                <th style="width:80px;">Actions</th>
                                             </tr>
                                         </thead>
 
                                         <tbody class="custom-size">
-                                            @foreach (var subitem in JobOrderVMs.JobOrderSubVMs)
+                                            @foreach (var subitem in RouteCardVMs.RouteCardSubVMs)
                                             {
                                                 <tr @key="subitem">
                                                     <td>@subitem.SlNo</td>
@@ -520,67 +520,44 @@ else
                                                     <!-- Item Code + Attachments -->
                                                     <td>
                                                         <div class="row g-1 align-items-center">
-                                                            <div class="col-10">
-                                                                @subitem.ItemCode
-                                                            </div>
-                                                            <div class="col-2 text-center">
-                                                                @if (subitem.ItemId is not null && subitem.ItemId > 0
-                                                                        && attachmentCounts.TryGetValue(subitem.ItemId.Value, out var count) && count > 0)
-                                                                {
-                                                                    <MudIconButton Icon="@Icons.Material.Filled.AttachFile"
-                                                                                    Size="Size.Small"
-                                                                                    Color="Color.Primary"
-                                                                                    OnClick="@(async () => await OpenAttachmentButton(subitem.ItemId.Value, count))"
-                                                                                    Edge="Edge.End"
-                                                                                    Title=@($"This Item has {count} attachment(s). Click to view.") />
-                                                                }
-                                                            </div>
+                                                            @subitem.ProcessName
                                                         </div>
                                                     </td>
 
-                                                    <td>@subitem.ItemName</td>
-                                                    <td>@subitem.Measureunit</td>
+                                                    <td>@subitem.TotalQty</td>
+                                                    <td>@subitem.AccQty</td>
 
-                                                    <!-- Utility Qty -->
                                                     <td>
-                                                        <span>@subitem.UtilQty</span>
+                                                        <span>@subitem.RejQty</span>
                                                     </td>
 
-                                                    <!-- ReqQty -->
                                                     <td>
-                                                        <span>@subitem.ReqQty</span>
+                                                        <span>@subitem.RewQty</span>
                                                     </td>
 
-                                                    <!-- Stock Qty -->
                                                     <td>
-                                                        <span class="text-danger fw-bold">@subitem.stockQty</span>
+                                                        <span>@subitem.WIPQty</span>
                                                     </td>
 
-                                                    <!-- BalQty -->
+                                                    <td class="text-center">
+                                                        <InputCheckbox @bind-Value="subitem.IsProcessSkip"
+                                                                       class="form-check-input" />
+                                                    </td>
+
+                                                    <td class="text-center">
+                                                        <InputCheckbox @bind-Value="subitem.IsFinalProcess"
+                                                                       class="form-check-input" />
+                                                    </td>
+
                                                     <td>
-                                                        <span>@subitem.BalQty</span>
+                                                        <span>@subitem.ProcessCost</span>
                                                     </td>
 
                                                     <!-- Cost Center -->
                                                     <td>
-                                                        @subitem.ProjectNo
+                                                        @subitem.ProcessStatus
                                                     </td>
 
-                                                    @if(!JobOrderVMs.Cancel && jobId>0)
-                                                    {
-                                                        <td class="text-center align-middle">
-
-                                                            <div class="form-check form-switch d-flex justify-content-center">
-                                                                <InputCheckbox 
-                                                                @bind-Value="subitem.ItemCancel"
-                                                                @bind-Value:event="onchange"
-                                                                ValueChanged="@(async (value) => await OnItemCancelChanged(subitem))"
-                                                                class="form-check-input border border-2 shadow-lg focus-ring focus-ring-primary p-2 fs-4 rounded-pill" />
-                                                            </div>
-                                                            <ValidationMessage For="@(() => subitem.ItemCancel)" 
-                                                                class="text-danger fw-semibold small mt-2 d-block" />
-                                                        </td>
-                                                    }
                                                 </tr>
                                             }
                                         </tbody>
@@ -589,7 +566,7 @@ else
                             </div>
                         </div>
                     </div>
- *@
+ 
 
                     <div class="row g-3">
 

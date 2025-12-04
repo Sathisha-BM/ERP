@@ -23,6 +23,7 @@ using IQSMART.Shared.Data.OutSourcing.PurchaseEnquiry;
 using IQSMART.Shared.Data.Planning;
 using IQSMART.Shared.Data.Planning.AssyJobOrder;
 using IQSMART.Shared.Data.Planning.ComponentRouteCard;
+using IQSMART.Shared.Data.Production.DailyProductionLog;
 using IQSMART.Shared.Data.Production.ProductionIssueWOAssy;
 using IQSMART.Shared.Data.Production.ProductionReturnGrnAssy;
 using IQSMART.Shared.Data.Production.ProductionSCNAssembly;
@@ -185,16 +186,14 @@ namespace IQSMART.Shared.Data
         public DbSet<ProductionIssueAssy> ProductionIssueAssy { get; set; }
         public DbSet<ProductionIssueAssySub> ProductionIssueAssySub { get; set; }
 
-
         public DbSet<ProductionReturnAssy> ProductionReturnAssy { get; set; }
         public DbSet<ProductionReturnAssySub> ProductionReturnAssySub { get; set; }
         public DbSet<ProductionReturnAssyTrack> ProductionReturnAssyTrack { get; set; }
 
-
         public DbSet<ProductionSCNAssy> ProductionSCNAssy { get; set; }
         public DbSet<ProductionSCNAssySub> ProductionSCNAssySub { get; set; }
 
-
+        public DbSet<ProductionLog> ProductionLog { get; set; }
 
 
         protected override void OnModelCreating(ModelBuilder builder)
@@ -408,7 +407,9 @@ namespace IQSMART.Shared.Data
                 new Screens { Id = 58, ScreenCode = 58, ScreenName = "Tool-Crib Return", IsPrintRequired = false },
                 new Screens { Id =59, ScreenCode = 59, ScreenName = "Instant Search", IsPrintRequired = false },
                 new Screens { Id = 60, ScreenCode = 60, ScreenName = "Route Card", IsPrintRequired = false },
-                new Screens { Id = 61, ScreenCode = 61, ScreenName = "Production Log Setting", IsPrintRequired = false }
+                new Screens { Id = 61, ScreenCode = 61, ScreenName = "Production Log Setting", IsPrintRequired = false },
+                new Screens { Id = 62, ScreenCode = 62, ScreenName = "Daily Production Log", IsPrintRequired = false },
+                new Screens { Id = 63, ScreenCode = 63, ScreenName = "Process Flow-RC", IsPrintRequired = false }
 
 
             );
@@ -480,7 +481,10 @@ namespace IQSMART.Shared.Data
                 new UserRight { Id = 58, UserId = 1, ScreenCode = 58, CanView = true, CanCreate = true, CanEdit = true, CanDelete = true },
                 new UserRight { Id = 59, UserId = 1, ScreenCode = 59, CanView = true, CanCreate = true, CanEdit = true, CanDelete = true },
                 new UserRight { Id = 60, UserId = 1, ScreenCode = 60, CanView = true, CanCreate = true, CanEdit = true, CanDelete = true },
-                new UserRight { Id = 61, UserId = 1, ScreenCode = 61, CanView = true, CanCreate = true, CanEdit = true, CanDelete = true }
+
+                new UserRight { Id = 61, UserId = 1, ScreenCode = 61, CanView = true, CanCreate = true, CanEdit = true, CanDelete = true },
+                new UserRight { Id = 62, UserId = 1, ScreenCode = 62, CanView = true, CanCreate = true, CanEdit = true, CanDelete = true },
+                new UserRight { Id = 63, UserId = 1, ScreenCode = 63, CanView = true, CanCreate = true, CanEdit = true, CanDelete = true }
 
             );
 

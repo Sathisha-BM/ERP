@@ -688,9 +688,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.InventoryService
         {
             try
             {
-                return await _unitOfWork.Stores.GetQueryable()
-                    .Where(s => s.CanIssue)
-                    .ToListAsync();
+                return await _commonService.GetAllAddStoresAsync();
             }
             catch (Exception ex)
             {

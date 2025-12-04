@@ -79,7 +79,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.InventoryService
 
         // 🔹 Stores
         public async Task<IEnumerable<Store>> GetAllActiveStoresAsync()
-           => await _commonService.GetAllActiveStoresAsync();
+           => await _commonService.GetAllIssueStoresAsync();
 
         public async Task<(int StoreId, string StoreName)> GetMappedStoreForFormAsync(string formName)
             => await _commonService.GetMappedStoreForFormAsync(formName);

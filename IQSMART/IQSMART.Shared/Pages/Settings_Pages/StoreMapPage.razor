@@ -58,15 +58,37 @@ else
                                     <tr>
                                         <td>@map.SlNo</td>
                                         <td>@map.ScreenName</td>
-                                        <td>
-                                            <select class="form-select form-select-sm" @bind="map.StoreId">
-                                                <option value="">-- Select Store --</option>
-                                                @foreach (var store in Stores)
-                                                {
-                                                    <option value="@store.StoreId">@store.StoreName</option>
-                                                }
-                                            </select>
-                                        </td>
+
+                                        @if (map.FormName == "PMIssueForm" || map.FormName == "MaterialIssueForm"|| map.FormName == "ToolCribIssueForm" 
+                                            || map.FormName == "PMIssueAssyForm" || map.FormName == "ProdLogIssueForm")
+                                        {
+
+                                            <td>
+                                                <select class="form-select form-select-sm" @bind="map.StoreId">
+                                                    <option value="">-- Select Store --</option>
+                                                    @foreach (var store in IssueStores)
+                                                    {
+                                                        <option value="@store.StoreId">@store.StoreName</option>
+                                                    }
+                                                </select>
+                                            </td>
+
+                                        }
+                                        else
+                                        {
+                                           <td>
+                                                <select class="form-select form-select-sm" @bind="map.StoreId">
+                                                    <option value="">-- Select Store --</option>
+                                                    @foreach (var store in AllStores)
+                                                    {
+                                                        <option value="@store.StoreId">@store.StoreName</option>
+                                                    }
+                                                </select>
+                                            </td>
+ 
+                                        }
+
+                                        
                                     </tr>
                                 }
                             </tbody>
@@ -99,14 +121,15 @@ else
     };
 
     private List<StoreMap> StoreMaps { get; set; } = new();
-    private List<Store> Stores { get; set; } = new();
+    private List<Store> AllStores { get; set; } = new();
+    private List<Store> IssueStores { get; set; } = new();
 
     private IEnumerable<StoreMap> FilteredStoreMaps =>
         string.IsNullOrWhiteSpace(searchText)
             ? StoreMaps
             : StoreMaps.Where(m =>
                 m.ScreenName.Contains(searchText, StringComparison.OrdinalIgnoreCase) ||
-                Stores.FirstOrDefault(s => s.StoreId == m.StoreId)?.StoreName
+                AllStores.FirstOrDefault(s => s.StoreId == m.StoreId)?.StoreName
                       ?.Contains(searchText, StringComparison.OrdinalIgnoreCase) == true
               );
 
@@ -120,6 +143,7 @@ else
         }
 
         await LoadStores();
+        await LoadIssueStores();
         await LoadStoreMaps();
 
         isProcessing = false;
@@ -130,11 +154,26 @@ else
         try
         {
             var existing = await _storeMapService.GetAllActiveStoresAsync();
-            Stores = existing.ToList();
+            AllStores = existing.ToList();
+
         }
         catch (Exception ex)
         {
             await _logs.LogDeveloperError(ex, "Error while LoadStores in StoreMapPages");
+        }
+    }
+
+    private async Task LoadIssueStores()
+    {
+        try
+        {
+            var existing = await _storeMapService.GetAllStoreIssueAsync();
+            IssueStores = existing.ToList();
+
+        }
+        catch (Exception ex)
+        {
+            await _logs.LogDeveloperError(ex, "Error while Load Issue Stores in StoreMapPages");
         }
     }
 

@@ -1,0 +1,236 @@
+﻿@page "/productionLog/create"
+@* @page "/productionLog/update/{IssueId:int}" *@
+
+@using System.ComponentModel.DataAnnotations
+@using IQSMART.Shared.ViewModels.ProductionViewModel.ProductionLogViewModel
+
+<EditForm Model="ProductionLog" OnValidSubmit="SaveProductionLog">
+    <DataAnnotationsValidator />
+    <ValidationSummary />
+
+    <div class="container p-3">
+
+        <!-- ===================== HEADER ===================== -->
+        <div class="card shadow-sm mb-3 border-0">
+            <div class="card-header bg-primary text-white fw-bold">
+                Production Log Entry
+            </div>
+            <div class="card-body">
+
+                <div class="row g-3">
+
+                    <div class="col-md-3">
+                        <label class="form-label">Log No</label>
+                        <InputText class="form-control" @bind-Value="ProductionLog.LogNo" />
+                    </div>
+
+                    <div class="col-md-3">
+                        <label class="form-label">Suffix</label>
+                        <InputText class="form-control" @bind-Value="ProductionLog.Suffix" />
+                    </div>
+
+                    <div class="col-md-3">
+                        <label class="form-label">Log Date</label>
+                        <InputDate class="form-control" @bind-Value="ProductionLog.LogDate" />
+                    </div>
+
+                </div>
+
+            </div>
+        </div>
+
+        <!-- ===================== ROUTE CARD ===================== -->
+        <div class="card shadow-sm mb-3 border-0">
+            <div class="card-header bg-info text-white fw-bold">
+                Route Card Details
+            </div>
+
+            <div class="card-body">
+                <div class="row g-3">
+
+                    <div class="col-md-4">
+                        <label class="form-label">Route Card No</label>
+                        <InputText class="form-control" @bind-Value="ProductionLog.RouteCardNo" />
+                    </div>
+
+                    <div class="col-md-4">
+                        <label class="form-label">Process</label>
+                        <InputText class="form-control" @bind-Value="ProductionLog.ProcessName" />
+                    </div>
+
+                    <div class="col-md-4">
+                        <label class="form-label">Process Id</label>
+                        <InputNumber class="form-control" @bind-Value="ProductionLog.ProcessId" />
+                    </div>
+
+                </div>
+            </div>
+        </div>
+
+        <!-- ===================== SHIFT / TIME / MACHINE ===================== -->
+        <div class="card shadow-sm mb-3 border-0">
+            <div class="card-header bg-secondary text-white fw-bold">
+                Machine & Time Details
+            </div>
+
+            <div class="card-body">
+                <div class="row g-3">
+
+                    <div class="col-md-3">
+                        <label class="form-label">Shift</label>
+                        <InputText class="form-control" @bind-Value="ProductionLog.ShiftName" />
+                    </div>
+
+                    <div class="col-md-3">
+                        <label class="form-label">Machine</label>
+                        <InputText class="form-control" @bind-Value="ProductionLog.MachineName" />
+                    </div>
+
+                    <div class="col-md-3">
+                        <label class="form-label">Start Time</label>
+                        <InputDate class="form-control" @bind-Value="ProductionLog.StartTime" />
+                    </div>
+
+                    <div class="col-md-3">
+                        <label class="form-label">End Time</label>
+                        <InputDate class="form-control" @bind-Value="ProductionLog.EndTime" />
+                    </div>
+
+                    <div class="col-md-3">
+                        <label class="form-label">Total Hours</label>
+                        <InputNumber class="form-control" @bind-Value="ProductionLog.TotalHours" />
+                    </div>
+
+                    <div class="col-md-3">
+                        <label class="form-label">Idle Time</label>
+                        <InputNumber class="form-control" @bind-Value="ProductionLog.MachineIdleTime" />
+                    </div>
+
+                </div>
+            </div>
+        </div>
+
+
+        <!-- ===================== INPUT / OUTPUT ===================== -->
+        <div class="card shadow-sm mb-3 border-0">
+            <div class="card-header bg-warning fw-bold">
+                Item Movement
+            </div>
+
+            <div class="card-body">
+                <div class="row g-3">
+
+                    <div class="col-md-3">
+                        <label class="form-label">Input Item</label>
+                        <InputText class="form-control" @bind-Value="ProductionLog.ItemInName" />
+                    </div>
+
+                    <div class="col-md-3">
+                        <label class="form-label">Input Qty</label>
+                        <InputNumber class="form-control" @bind-Value="ProductionLog.InputQty" />
+                    </div>
+
+                    <div class="col-md-3">
+                        <label class="form-label">Output Item</label>
+                        <InputText class="form-control" @bind-Value="ProductionLog.ItemOutName" />
+                    </div>
+
+                    <div class="col-md-3">
+                        <label class="form-label">Output Qty</label>
+                        <InputNumber class="form-control" @bind-Value="ProductionLog.QtyOut" />
+                    </div>
+
+                </div>
+            </div>
+        </div>
+
+
+        <!-- ===================== RESULT ===================== -->
+        <div class="card shadow-sm mb-3 border-0">
+            <div class="card-header bg-success fw-bold text-white">
+                Production Result
+            </div>
+
+            <div class="card-body">
+                <div class="row g-3">
+
+                    <div class="col-md-3">
+                        <label class="form-label">Accepted Qty</label>
+                        <InputNumber class="form-control" @bind-Value="ProductionLog.AccQty" />
+                    </div>
+
+                    <div class="col-md-3">
+                        <label class="form-label">Rejected Qty</label>
+                        <InputNumber class="form-control" @bind-Value="ProductionLog.RejQty" />
+                    </div>
+
+                    <div class="col-md-6">
+                        <label class="form-label">Reject Reason</label>
+                        <InputText class="form-control" @bind-Value="ProductionLog.RejReason" />
+                    </div>
+
+                    <div class="col-md-3">
+                        <label class="form-label">Rework Qty</label>
+                        <InputNumber class="form-control" @bind-Value="ProductionLog.RewQty" />
+                    </div>
+
+                    <div class="col-md-6">
+                        <label class="form-label">Rework Reason</label>
+                        <InputText class="form-control" @bind-Value="ProductionLog.RewReason" />
+                    </div>
+
+                </div>
+            </div>
+        </div>
+
+        <!-- ===================== STORE MOVEMENTS ===================== -->
+        <div class="card shadow-sm mb-3 border-0">
+            <div class="card-header bg-dark fw-bold text-white">
+                Store Movements
+            </div>
+
+            <div class="card-body">
+                <div class="row g-3">
+
+                    <div class="col-md-4">
+                        <label class="form-label">Issue Store</label>
+                        <InputText class="form-control" @bind-Value="ProductionLog.IssueStoreName" />
+                    </div>
+
+                    <div class="col-md-4">
+                        <label class="form-label">Add Store</label>
+                        <InputText class="form-control" @bind-Value="ProductionLog.AddStoreName" />
+                    </div>
+
+                    <div class="col-md-4">
+                        <label class="form-label">Return Store</label>
+                        <InputText class="form-control" @bind-Value="ProductionLog.ReturnStoreName" />
+                    </div>
+
+                </div>
+            </div>
+        </div>
+
+        <!-- ===================== BUTTONS ===================== -->
+        <div class="text-end mt-3">
+            <button class="btn btn-primary px-4" type="submit">Save</button>
+            <button class="btn btn-secondary px-4 ms-2" type="button" @onclick="ResetForm">Clear</button>
+        </div>
+
+    </div>
+
+</EditForm>
+
+@code {
+    ProductionLogVM ProductionLog = new ProductionLogVM();
+
+    private void SaveProductionLog()
+    {
+        // Save logic here
+    }
+
+    private void ResetForm()
+    {
+        ProductionLog = new ProductionLogVM();
+    }
+}

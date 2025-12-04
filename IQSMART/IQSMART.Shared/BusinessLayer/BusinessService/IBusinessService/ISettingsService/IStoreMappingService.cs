@@ -10,6 +10,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.ISetting
 {
     public interface IStoreMappingService
     {
+        Task<IEnumerable<Store>> GetAllStoreIssueAsync();
         Task<IEnumerable<Store>> GetAllActiveStoresAsync();
         Task<List<StoreMap>> GetAllScreenStoreMapAsync();
         Task SaveScreenStoreMapsAsync(IEnumerable<StoreMap> storeMaps);

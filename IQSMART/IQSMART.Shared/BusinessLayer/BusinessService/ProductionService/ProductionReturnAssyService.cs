@@ -130,7 +130,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
         //Stores
         public async Task<List<Store>> GetAllActiveStoresAsync()
         {
-            var result = await _commonService.GetAllIssueStoresAsync();
+            var result = await _commonService.GetAllAddStoresAsync();
             return result.ToList();
         }
 

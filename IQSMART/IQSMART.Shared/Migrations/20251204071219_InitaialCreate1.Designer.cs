@@ -12,8 +12,8 @@ using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 namespace IQSMART.Shared.Migrations
 {
     [DbContext(typeof(ApplicationDbContext))]
-    [Migration("20251201101026_AddProductionLogSettingAndSeedData")]
-    partial class AddProductionLogSettingAndSeedData
+    [Migration("20251204071219_InitaialCreate1")]
+    partial class InitaialCreate1
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -383,7 +383,7 @@ namespace IQSMART.Shared.Migrations
                             FormName = "GRNForm",
                             ScreenName = "GRN - Purchase",
                             SlNo = 1,
-                            StoreId = 1
+                            StoreId = 2
                         },
                         new
                         {
@@ -407,7 +407,7 @@ namespace IQSMART.Shared.Migrations
                             FormName = "PMReturnForm",
                             ScreenName = "Produced Material - Return",
                             SlNo = 4,
-                            StoreId = 1
+                            StoreId = 5
                         },
                         new
                         {
@@ -431,7 +431,7 @@ namespace IQSMART.Shared.Migrations
                             FormName = "LabourDCInForm",
                             ScreenName = "Labour DC Inwards",
                             SlNo = 7,
-                            StoreId = 1
+                            StoreId = 4
                         },
                         new
                         {
@@ -444,48 +444,48 @@ namespace IQSMART.Shared.Migrations
                         new
                         {
                             Id = 9,
-                            FormName = "SubContractDCForm",
-                            ScreenName = "SubContract DC Outwards",
+                            FormName = "SCNLabourForm",
+                            ScreenName = "Store Credit Note - Labour",
                             SlNo = 9,
                             StoreId = 1
                         },
                         new
                         {
                             Id = 10,
-                            FormName = "SubConGRNForm",
-                            ScreenName = "SubCon GRN",
+                            FormName = "SubContractDCForm",
+                            ScreenName = "SubContract DC Outwards",
                             SlNo = 10,
                             StoreId = 1
                         },
                         new
                         {
                             Id = 11,
-                            FormName = "SubConSCNForm",
-                            ScreenName = "SubCon Store Credit Note",
+                            FormName = "SubConGRNForm",
+                            ScreenName = "SubCon GRN",
                             SlNo = 11,
-                            StoreId = 1
+                            StoreId = 3
                         },
                         new
                         {
                             Id = 12,
-                            FormName = "SCNGeneralForm",
-                            ScreenName = "Store Credit Note - General",
+                            FormName = "SubConSCNForm",
+                            ScreenName = "SubCon Store Credit Note",
                             SlNo = 12,
                             StoreId = 1
                         },
                         new
                         {
                             Id = 13,
-                            FormName = "MaterialIssueForm",
-                            ScreenName = "Material Issue Note",
+                            FormName = "SCNGeneralForm",
+                            ScreenName = "Store Credit Note - General",
                             SlNo = 13,
                             StoreId = 1
                         },
                         new
                         {
                             Id = 14,
-                            FormName = "ToolCribForm",
-                            ScreenName = "Tool Crib",
+                            FormName = "MaterialIssueForm",
+                            ScreenName = "Material Issue Note",
                             SlNo = 14,
                             StoreId = 1
                         },
@@ -500,89 +500,65 @@ namespace IQSMART.Shared.Migrations
                         new
                         {
                             Id = 16,
-                            FormName = "RejectionSalesForm",
-                            ScreenName = "Rejections - Sales Manufacturing",
+                            FormName = "ToolCribIssueForm",
+                            ScreenName = "Tool Crib Issue Note",
                             SlNo = 16,
                             StoreId = 1
                         },
                         new
                         {
                             Id = 17,
-                            FormName = "RejectionLabourForm",
-                            ScreenName = "Rejections - Labour Sales",
+                            FormName = "ToolCribReturnForm",
+                            ScreenName = "Tool Crib Return Note",
                             SlNo = 17,
                             StoreId = 1
                         },
                         new
                         {
                             Id = 18,
-                            FormName = "ToolCribIssueForm",
-                            ScreenName = "Tool Crib Issue Note",
+                            FormName = "PurchaseReqForm",
+                            ScreenName = "Purchase Requisition",
                             SlNo = 18,
                             StoreId = 1
                         },
                         new
                         {
                             Id = 19,
-                            FormName = "ToolCribReturnForm",
-                            ScreenName = "Tool Crib Return Note",
+                            FormName = "PMIssueAssyForm",
+                            ScreenName = "Produced Material Issue (IWO) Assy",
                             SlNo = 19,
                             StoreId = 1
                         },
                         new
                         {
                             Id = 20,
-                            FormName = "PurchaseReqForm",
-                            ScreenName = "Purchase Requisition",
+                            FormName = "PMReturnAssyForm",
+                            ScreenName = "Produced Material Return (GRN) Assy",
                             SlNo = 20,
-                            StoreId = 1
+                            StoreId = 5
                         },
                         new
                         {
                             Id = 21,
-                            FormName = "SCNLabourForm",
-                            ScreenName = "Store Credit Note - Labour",
+                            FormName = "SCNProductionAssyForm",
+                            ScreenName = "Store Credit Note - Production (GRN) Assy",
                             SlNo = 21,
                             StoreId = 1
                         },
                         new
                         {
                             Id = 22,
-                            FormName = "PMIssueAssyForm",
-                            ScreenName = "Produced Material Issue (IWO) Assy",
+                            FormName = "ProdLogIssueForm",
+                            ScreenName = "Production Log Issue Store",
                             SlNo = 22,
                             StoreId = 1
                         },
                         new
                         {
                             Id = 23,
-                            FormName = "PMReturnAssyForm",
-                            ScreenName = "Produced Material Return (GRN) Assy",
-                            SlNo = 23,
-                            StoreId = 1
-                        },
-                        new
-                        {
-                            Id = 24,
-                            FormName = "SCNProductionAssyForm",
-                            ScreenName = "Store Credit Note - Production (GRN) Assy",
-                            SlNo = 24,
-                            StoreId = 1
-                        },
-                        new
-                        {
-                            Id = 25,
-                            FormName = "ProdLogIssueForm",
-                            ScreenName = "Production Log Issue Store",
-                            SlNo = 25,
-                            StoreId = 1
-                        },
-                        new
-                        {
-                            Id = 26,
                             FormName = "ProdLogReturnForm",
                             ScreenName = "Production Log Return Store",
-                            SlNo = 26,
+                            SlNo = 23,
                             StoreId = 1
                         });
                 });
@@ -2582,6 +2558,28 @@ namespace IQSMART.Shared.Migrations
                             CanView = true,
                             IsHide = false,
                             ScreenCode = 61,
+                            UserId = 1
+                        },
+                        new
+                        {
+                            Id = 62,
+                            CanCreate = true,
+                            CanDelete = true,
+                            CanEdit = true,
+                            CanView = true,
+                            IsHide = false,
+                            ScreenCode = 62,
+                            UserId = 1
+                        },
+                        new
+                        {
+                            Id = 63,
+                            CanCreate = true,
+                            CanDelete = true,
+                            CanEdit = true,
+                            CanView = true,
+                            IsHide = false,
+                            ScreenCode = 63,
                             UserId = 1
                         });
                 });
@@ -5752,6 +5750,14 @@ namespace IQSMART.Shared.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("CompId"));
 
+                    b.Property<decimal>("EBLength")
+                        .HasPrecision(18, 3)
+                        .HasColumnType("decimal(18,3)");
+
+                    b.Property<decimal>("EBWidth")
+                        .HasPrecision(18, 3)
+                        .HasColumnType("decimal(18,3)");
+
                     b.Property<bool>("IsDefaultRM")
                         .HasColumnType("bit");
 
@@ -6406,6 +6412,20 @@ namespace IQSMART.Shared.Migrations
                             IsPrintRequired = false,
                             ScreenCode = 61,
                             ScreenName = "Production Log Setting"
+                        },
+                        new
+                        {
+                            Id = 62,
+                            IsPrintRequired = false,
+                            ScreenCode = 62,
+                            ScreenName = "Daily Production Log"
+                        },
+                        new
+                        {
+                            Id = 63,
+                            IsPrintRequired = false,
+                            ScreenCode = 63,
+                            ScreenName = "Process Flow-RC"
                         });
                 });
 
@@ -7158,15 +7178,14 @@ namespace IQSMART.Shared.Migrations
                         .HasPrecision(18, 3)
                         .HasColumnType("decimal(18,3)");
 
-                    b.Property<DateTime?>("EndDate")
-                        .HasColumnType("datetime2");
-
                     b.Property<bool>("IsFinalProcess")
                         .HasColumnType("bit");
 
-                    b.Property<decimal>("IssueQty")
-                        .HasPrecision(18, 3)
-                        .HasColumnType("decimal(18,3)");
+                    b.Property<bool>("IsProcessSkip")
+                        .HasColumnType("bit");
+
+                    b.Property<int?>("ItemId")
+                        .HasColumnType("int");
 
                     b.Property<int?>("ItemInId")
                         .HasColumnType("int");
@@ -7174,17 +7193,15 @@ namespace IQSMART.Shared.Migrations
                     b.Property<int?>("ItemOutId")
                         .HasColumnType("int");
 
-                    b.Property<int?>("NextProcessId")
-                        .HasColumnType("int");
-
-                    b.Property<int?>("PrevProcessId")
-                        .HasColumnType("int");
+                    b.Property<decimal>("ProcessCost")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
 
                     b.Property<int?>("ProcessId")
                         .HasColumnType("int");
 
-                    b.Property<int>("ProcessOrder")
-                        .HasColumnType("int");
+                    b.Property<byte>("ProcessStatus")
+                        .HasColumnType("tinyint");
 
                     b.Property<int?>("RCId")
                         .HasColumnType("int");
@@ -7194,9 +7211,6 @@ namespace IQSMART.Shared.Migrations
                         .HasColumnType("decimal(18,3)");
 
                     b.Property<string>("RejReason")
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<string>("Remark")
                         .HasColumnType("nvarchar(max)");
 
                     b.Property<decimal>("RewQty")
@@ -7209,31 +7223,191 @@ namespace IQSMART.Shared.Migrations
                     b.Property<int>("SlNo")
                         .HasColumnType("int");
 
-                    b.Property<DateTime?>("StartDate")
-                        .HasColumnType("datetime2");
-
-                    b.Property<int?>("SubProcessId")
-                        .HasColumnType("int");
-
                     b.Property<decimal>("TotalQty")
+                        .HasPrecision(18, 3)
+                        .HasColumnType("decimal(18,3)");
+
+                    b.Property<decimal>("WIPQty")
                         .HasPrecision(18, 3)
                         .HasColumnType("decimal(18,3)");
 
                     b.HasKey("RCSubId");
 
+                    b.HasIndex("ItemId");
+
                     b.HasIndex("ItemInId");
 
                     b.HasIndex("ItemOutId");
-
-                    b.HasIndex("NextProcessId");
-
-                    b.HasIndex("PrevProcessId");
 
                     b.HasIndex("ProcessId");
 
                     b.HasIndex("RCId");
 
                     b.ToTable("RouteCardSub");
+                });
+
+            modelBuilder.Entity("IQSMART.Shared.Data.Production.DailyProductionLog.ProductionLog", b =>
+                {
+                    b.Property<long>("LogId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("LogId"));
+
+                    b.Property<decimal>("AccQty")
+                        .HasPrecision(18, 3)
+                        .HasColumnType("decimal(18,3)");
+
+                    b.Property<int?>("AddStoreId")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("CostId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("CreatedBy")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime>("CreatedDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("CustId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("EndTime")
+                        .HasColumnType("datetime2");
+
+                    b.Property<decimal>("InputQty")
+                        .HasPrecision(18, 3)
+                        .HasColumnType("decimal(18,3)");
+
+                    b.Property<bool?>("IsQcPassed")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsQcRequired")
+                        .HasColumnType("bit");
+
+                    b.Property<int?>("IssueStoreId")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("ItemIdIn")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("ItemIdOut")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("LogDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("LogNo")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<bool>("LogStatus")
+                        .HasColumnType("bit");
+
+                    b.Property<int?>("MachineId")
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("MachineIdleTime")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("Operator")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int?>("ProcessId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("QcRemarks")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<decimal>("QtyOut")
+                        .HasPrecision(18, 3)
+                        .HasColumnType("decimal(18,3)");
+
+                    b.Property<decimal>("RejQty")
+                        .HasPrecision(18, 3)
+                        .HasColumnType("decimal(18,3)");
+
+                    b.Property<string>("RejReason")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<decimal>("ReturnQty")
+                        .HasPrecision(18, 3)
+                        .HasColumnType("decimal(18,3)");
+
+                    b.Property<string>("ReturnReason")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int?>("ReturnStoreId")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("RewProcessId")
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("RewQty")
+                        .HasPrecision(18, 3)
+                        .HasColumnType("decimal(18,3)");
+
+                    b.Property<string>("RewReason")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int?>("RouteCardId")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("RouteCardProcessId")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("ShiftId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("StartTime")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Suffix")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<decimal>("TotalHours")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("UpdatedBy")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime?>("UpdatedDate")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("LogId");
+
+                    b.HasIndex("AddStoreId");
+
+                    b.HasIndex("CostId");
+
+                    b.HasIndex("CustId");
+
+                    b.HasIndex("IssueStoreId");
+
+                    b.HasIndex("ItemIdIn");
+
+                    b.HasIndex("ItemIdOut");
+
+                    b.HasIndex("MachineId");
+
+                    b.HasIndex("ProcessId");
+
+                    b.HasIndex("ReturnStoreId");
+
+                    b.HasIndex("RewProcessId");
+
+                    b.HasIndex("RouteCardId");
+
+                    b.HasIndex("RouteCardProcessId");
+
+                    b.HasIndex("ShiftId");
+
+                    b.ToTable("ProductionLog");
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.Production.ProductionIssueWOAssy.ProductionIssueAssy", b =>
@@ -9992,7 +10166,7 @@ namespace IQSMART.Shared.Migrations
                         .HasForeignKey("ItemId")
                         .OnDelete(DeleteBehavior.NoAction);
 
-                    b.HasOne("IQSMART.Shared.Data.Master.Inventory.Item", "RawMaterial")
+                    b.HasOne("IQSMART.Shared.Data.Master.Inventory.Item", "RawMaterialItem")
                         .WithMany()
                         .HasForeignKey("RMId")
                         .OnDelete(DeleteBehavior.NoAction)
@@ -10000,7 +10174,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.Navigation("ComponentItem");
 
-                    b.Navigation("RawMaterial");
+                    b.Navigation("RawMaterialItem");
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.Master.Inventory_module.ItemSub", b =>
@@ -10023,7 +10197,7 @@ namespace IQSMART.Shared.Migrations
             modelBuilder.Entity("IQSMART.Shared.Data.Master.Inventory_module.ProcessFlowChart", b =>
                 {
                     b.HasOne("IQSMART.Shared.Data.Master.Inventory_module.CompMaster", "CompMaster")
-                        .WithMany()
+                        .WithMany("ProcessFlowCharts")
                         .HasForeignKey("CompId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
@@ -10314,6 +10488,11 @@ namespace IQSMART.Shared.Migrations
 
             modelBuilder.Entity("IQSMART.Shared.Data.Planning.ComponentRouteCard.RouteCardSub", b =>
                 {
+                    b.HasOne("IQSMART.Shared.Data.Master.Inventory.Item", "Item")
+                        .WithMany()
+                        .HasForeignKey("ItemId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("IQSMART.Shared.Data.Master.Inventory.Item", "ItemIn")
                         .WithMany()
                         .HasForeignKey("ItemInId")
@@ -10322,16 +10501,6 @@ namespace IQSMART.Shared.Migrations
                     b.HasOne("IQSMART.Shared.Data.Master.Inventory.Item", "ItemOut")
                         .WithMany()
                         .HasForeignKey("ItemOutId")
-                        .OnDelete(DeleteBehavior.Restrict);
-
-                    b.HasOne("IQSMART.Shared.Data.Master.Inventory.Process", "NextProcess")
-                        .WithMany()
-                        .HasForeignKey("NextProcessId")
-                        .OnDelete(DeleteBehavior.Restrict);
-
-                    b.HasOne("IQSMART.Shared.Data.Master.Inventory.Process", "PreviousProcess")
-                        .WithMany()
-                        .HasForeignKey("PrevProcessId")
                         .OnDelete(DeleteBehavior.Restrict);
 
                     b.HasOne("IQSMART.Shared.Data.Master.Inventory.Process", "Process")
@@ -10344,17 +10513,109 @@ namespace IQSMART.Shared.Migrations
                         .HasForeignKey("RCId")
                         .OnDelete(DeleteBehavior.Restrict);
 
+                    b.Navigation("Item");
+
                     b.Navigation("ItemIn");
 
                     b.Navigation("ItemOut");
 
-                    b.Navigation("NextProcess");
-
-                    b.Navigation("PreviousProcess");
-
                     b.Navigation("Process");
 
                     b.Navigation("RouteCard");
+                });
+
+            modelBuilder.Entity("IQSMART.Shared.Data.Production.DailyProductionLog.ProductionLog", b =>
+                {
+                    b.HasOne("IQSMART.Shared.Data.Master.Inventory.Store", "AddStore")
+                        .WithMany()
+                        .HasForeignKey("AddStoreId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("IQSMART.Shared.Data.Master.Accounts_Module.CostCenter", "CostCenter")
+                        .WithMany()
+                        .HasForeignKey("CostId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("IQSMART.Shared.Data.Master.General.Customer", "Customer")
+                        .WithMany()
+                        .HasForeignKey("CustId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("IQSMART.Shared.Data.Master.Inventory.Store", "IssueStore")
+                        .WithMany()
+                        .HasForeignKey("IssueStoreId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("IQSMART.Shared.Data.Master.Inventory.Item", "ItemIn")
+                        .WithMany()
+                        .HasForeignKey("ItemIdIn")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("IQSMART.Shared.Data.Master.Inventory.Item", "ItemOut")
+                        .WithMany()
+                        .HasForeignKey("ItemIdOut")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("IQSMART.Shared.Data.Master.Inventory.Machine", "Machine")
+                        .WithMany()
+                        .HasForeignKey("MachineId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("IQSMART.Shared.Data.Master.Inventory.Process", "Process")
+                        .WithMany()
+                        .HasForeignKey("ProcessId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("IQSMART.Shared.Data.Master.Inventory.Store", "ReturnStore")
+                        .WithMany()
+                        .HasForeignKey("ReturnStoreId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("IQSMART.Shared.Data.Master.Inventory.Process", "ReworkProcess")
+                        .WithMany()
+                        .HasForeignKey("RewProcessId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("IQSMART.Shared.Data.Planning.ComponentRouteCard.RouteCard", "RouteCard")
+                        .WithMany()
+                        .HasForeignKey("RouteCardId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("IQSMART.Shared.Data.Planning.ComponentRouteCard.RouteCardSub", "RouteCardProcess")
+                        .WithMany()
+                        .HasForeignKey("RouteCardProcessId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("IQSMART.Shared.Data.Master.HumanResourceMaster_Module.ShiftAllocation", "Shift")
+                        .WithMany()
+                        .HasForeignKey("ShiftId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("AddStore");
+
+                    b.Navigation("CostCenter");
+
+                    b.Navigation("Customer");
+
+                    b.Navigation("IssueStore");
+
+                    b.Navigation("ItemIn");
+
+                    b.Navigation("ItemOut");
+
+                    b.Navigation("Machine");
+
+                    b.Navigation("Process");
+
+                    b.Navigation("ReturnStore");
+
+                    b.Navigation("ReworkProcess");
+
+                    b.Navigation("RouteCard");
+
+                    b.Navigation("RouteCardProcess");
+
+                    b.Navigation("Shift");
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.Production.ProductionIssueWOAssy.ProductionIssueAssy", b =>
@@ -10966,6 +11227,11 @@ namespace IQSMART.Shared.Migrations
             modelBuilder.Entity("IQSMART.Shared.Data.Master.Inventory.Category", b =>
                 {
                     b.Navigation("Items");
+                });
+
+            modelBuilder.Entity("IQSMART.Shared.Data.Master.Inventory_module.CompMaster", b =>
+                {
+                    b.Navigation("ProcessFlowCharts");
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.Master.MasterScreeenManagement.Screens", b =>

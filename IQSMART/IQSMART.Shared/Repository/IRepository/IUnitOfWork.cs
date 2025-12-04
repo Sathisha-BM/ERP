@@ -23,6 +23,7 @@ using IQSMART.Shared.Repository.IRepository.IPlanningRepository;
 using IQSMART.Shared.Repository.IRepository.IPlanningRepository.IJobOrderRepo;
 using IQSMART.Shared.Repository.IRepository.IPlanningRepository.IRouteCardRepo;
 using IQSMART.Shared.Repository.IRepository.IProductionRepository.IProductionIssueWOAssyRepo;
+using IQSMART.Shared.Repository.IRepository.IProductionRepository.IProductionLogRepo;
 using IQSMART.Shared.Repository.IRepository.IProductionRepository.IProductionReturnAssyRepo;
 using IQSMART.Shared.Repository.IRepository.IProductionRepository.IProductionSCNAssyRepo;
 using IQSMART.Shared.Repository.IRepository.ISalesAndLabourRepository.IMfgLeads;
@@ -169,7 +170,6 @@ namespace IQSMART.Shared.Repository.IRepository
         IRouteCardRepository RouteCards { get; }
         IRouteCardSubRepository RouteCardSubs { get; }
 
-
         IProductionIssueAssyRepository ProductionIssueAssys { get; }
         IProductionIssueAssySubRepository ProductionIssueAssySubs { get; }
 
@@ -177,9 +177,10 @@ namespace IQSMART.Shared.Repository.IRepository
         IProductionReturnAssySubRepository ProductionReturnAssySubs { get; }
         IProductionReturnAssyTrackRepository ProductionReturnAssyTracks { get; }
 
-
         IProductionSCNAssyRepository ProductionSCNAssys { get; }
         IProductionSCNAssySubRepository ProductionSCNAssySubs { get; }
+
+        IProductionLogRepository ProductionLogs { get; }
 
 
     }
