@@ -159,6 +159,83 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.PlanningService
                 .ToListAsync();
         }
 
+        public async Task<MfgPoSub?> GetPOQtyAndRCBalQtyByPoIdAndCompId(int poId, int compId)
+        {
+            try
+            {
+                return await _unitOfWork.MfgPoSubs.GetQueryable()
+                    .Where(po => po.PoId == poId && po.ItemId == compId)
+                    .Select(po => new MfgPoSub
+                    {
+                        Qty = po.Qty,
+                        RouteCardBalQty = po.RouteCardBalQty
+                    })
+                    .FirstOrDefaultAsync();
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex,
+                    $"Failed to get PO Qty and RC Bal Qty for PoId {poId} and CompId {compId}");
+                throw;
+            }
+        }
+
+
+
+
+        public async Task<List<ItemVM>> GetRawMaterialByCompItemId(int compItemId)
+        {
+            try
+            {
+                var rmItems = await _unitOfWork.CompMasters.GetQueryable()
+                    .Where(x => x.CompItemId == compItemId)
+                    .Include(x => x.RawMaterial)
+                    .ToListAsync();
+
+                return rmItems.Select(rm => new ItemVM
+                {
+                    ItemId = rm.RMId ?? 0,
+                    ItemCode = rm.RawMaterial.ItemCode
+                }).ToList();
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex,
+                    $"Failed to load Raw Materials for Component ItemId {compItemId}");
+                throw;
+            }
+        }
+
+
+        public async Task<RMDetailsVM?> GetRMDetails(int rmId, decimal rcQty)
+        {
+            try
+            {
+                var rm = await _unitOfWork.ItemRepositories
+                    .GetQueryable()
+                    .FirstOrDefaultAsync(x => x.ItemId == rmId);
+
+                if (rm == null)
+                    return null;
+
+                var stock = await _stockManagerService.GetStockForItemAsync(rmId,null);
+
+                return new RMDetailsVM
+                {
+                    RequiredQty = rm.Weight * rcQty,
+                    StockQty = stock,
+                    Weight = rm.Weight,
+                    BatchNo = rm.BatchNo ?? "",
+                    Remarks = rm.Remarks ?? ""
+                };
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, $"Failed to load RM Details for RMId {rmId}");
+                throw;
+            }
+        }
+
 
 
         public async Task<(List<RouteCardVM> routeCardVMs, int TotalCount)> SearchWithDynamicFilterAsync(int pageNumber, int pageSize, Dictionary<string, object>? filters)

@@ -1154,8 +1154,8 @@ else
             enq.ItemId = item.ItemId;
             enq.ItemCode = item.ItemCode;
             enq.ItemName = item.ItemName;
-            enq.UOM = string.IsNullOrWhiteSpace(item.measureUnit) ? "NOS" : item.measureUnit;
-            enq.HsnCode = item.HsnCode ?? string.Empty;
+            enq.UOM = string.IsNullOrWhiteSpace(item.MeasureUnit) ? "NOS" : item.MeasureUnit;
+            enq.HsnCode = item.HSNCode ?? string.Empty;
 
             if (enq.ItemId > 0)
             {

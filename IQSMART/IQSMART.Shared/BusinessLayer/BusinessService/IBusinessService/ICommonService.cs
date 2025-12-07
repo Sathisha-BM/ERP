@@ -73,8 +73,10 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService
         Task<List<Category>> GetAllActiveCategoriesAsync();
 
         #endregion
+
         #region Item
 
+        Task<IEnumerable<ItemVM>> SearchRawMaterialItemsAsync(string searchText);
         Task<IEnumerable<ItemVM>> SearchComponentItemsAsync(string searchText);
         Task<List<ItemVM>> GetAllActiveItemsAsync();
         Task<ItemVM?> GetItemByItemIdAsync(int? itemId);
@@ -85,6 +87,10 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService
         Task<List<ItemVM>> GetItemVMsByItemIdsAsync(List<int> itemIds);
         Task<IEnumerable<ItemVM>> SearchSubAssyAndItemsAsync(string searchText);
 
+        #endregion
+
+        #region RawMaterial
+        Task<List<RawMaterial>> GetRMAsync();
         #endregion
 
         #region Terms & Conditions
@@ -148,10 +154,12 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService
         #endregion
 
         #region UOMs
-        Task<List<string>> GetUOMsAsync();
+        Task<List<UOM>> GetUOMsAsync();
         #endregion
 
         #region HSN Master
+
+        Task<List<HSNMaster>> GetAllHSNAsynce();
         Task<bool> HSNExistsAsync(string hsnCode);
 
         #endregion
@@ -162,6 +170,12 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService
 
         #region Print Settings
         Task<List<PrintSetting>> GetPrintSettingsDetailsAsync(string screenName);
+
+        #endregion
+
+        #region Machine
+
+        Task<List<Machine>> GetAllMachineAsync();
 
         #endregion
     }

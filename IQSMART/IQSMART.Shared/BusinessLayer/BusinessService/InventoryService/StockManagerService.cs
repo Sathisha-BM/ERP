@@ -362,42 +362,73 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.InventoryService
         #region Get Current Stock
         public async Task<Dictionary<int, decimal>> GetStockForItemsAsync(IEnumerable<int> itemIds, int? storeId)
         {
-            var ids = itemIds.Distinct().ToList();
-
-            var query = _unitOfWork.StockAdds.GetQueryable()
-                .Where(sa => ids.Contains(sa.ItemId) && sa.BalQty > 0);
-
-            if (storeId.HasValue)
+            try
             {
-                query = query.Where(sa => sa.StoreId == storeId.Value);
-            }
+                var ids = itemIds.Distinct().ToList();
 
-            var stocks = await query
-                .GroupBy(sa => sa.ItemId)
-                .Select(g => new
+                var query = _unitOfWork.StockAdds.GetQueryable()
+                    .Where(sa => ids.Contains(sa.ItemId) && sa.BalQty > 0);
+
+                // If storeId is NULL → exclude store 6 and 7
+                if (!storeId.HasValue)
                 {
-                    ItemId = g.Key,
-                    TotalStock = g.Sum(sa => sa.BalQty)
-                })
-                .ToDictionaryAsync(x => x.ItemId, x => x.TotalStock);
+                    query = query.Where(sa => sa.StoreId != 6 && sa.StoreId != 7);
+                }
+                else
+                {
+                    // If storeId is provided → filter by that store
+                    query = query.Where(sa => sa.StoreId == storeId.Value);
+                }
 
-            return stocks;
+                var stocks = await query
+                    .GroupBy(sa => sa.ItemId)
+                    .Select(g => new
+                    {
+                        ItemId = g.Key,
+                        TotalStock = g.Sum(sa => sa.BalQty)
+                    })
+                    .ToDictionaryAsync(x => x.ItemId, x => x.TotalStock);
+
+                return stocks;
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex,$"Error fetching multi-item stock. ItemIds: {string.Join(",", itemIds)}, StoreId: {storeId}");
+                throw new InvalidOperationException("Failed to retrieve stock details for multiple items.");
+            }
         }
+
+
 
         public async Task<decimal> GetStockForItemAsync(int itemId, int? storeId)
         {
-            var query = _unitOfWork.StockAdds.GetQueryable()
-                             .Where(s => s.ItemId == itemId);
-
-            if (storeId.HasValue && storeId.Value > 0)
+            try
             {
-                query = query.Where(s => s.StoreId == storeId);
+                var query = _unitOfWork.StockAdds.GetQueryable()
+                                 .Where(s => s.ItemId == itemId);
+
+                if (!storeId.HasValue)
+                {
+                    // If storeId is NULL → EXCLUDE store 6 and 7
+                    query = query.Where(s => s.StoreId != 6 && s.StoreId != 7);
+                }
+                else if (storeId.Value > 0)
+                {
+                    // If storeId is provided → FILTER by that store
+                    query = query.Where(s => s.StoreId == storeId.Value);
+                }
+
+                var stock = await query.SumAsync(s => s.BalQty);
+
+                return stock;
             }
-
-            var stock = await query.SumAsync(s => s.BalQty);
-
-            return stock;
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex,$"Error fetching stock for ItemId: {itemId}, StoreId: {storeId}");
+                throw new InvalidOperationException("Failed to retrieve stock details.");
+            }
         }
+
 
         #endregion 
 

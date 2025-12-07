@@ -10,40 +10,42 @@
         [Key]
         public int ItemId { get; set; }
 
-        // General Details
-        [Required(ErrorMessage = "Item Code/Part No. is required.")]
-        [StringLength(200, ErrorMessage = "Item code can't exceed 200 characters.")]
+
+        [Required]
+        [MaxLength(250) ]
         public string ItemCode { get; set; }
 
-        [Required(ErrorMessage = "Item Name/Description is required.")]
-        [StringLength(250, ErrorMessage = "Item name can't exceed 250 characters.")]
+        [Required]
+        [StringLength(250)]
         public string ItemName { get; set; }
 
-        [StringLength(500, ErrorMessage = "Item Specification can't exceed 500 characters.")]
+
+        [StringLength(500)]
         public string? Specification { get; set; }
 
-        [StringLength(50, ErrorMessage = "Drawing No. can't exceed 50 characters.")]
+        [StringLength(50)]
         public string? DrawingNo { get; set; }
 
         public string? Barcode { get; set; }
         public string? QRCode { get; set; }
         public string? ImagePath { get; set; }
 
-        [Required(ErrorMessage = "Please select Item-Type Brought-Out / Manufacturing")]
+        [Required]
         public string BtOtorMfg { get; set; }
 
+        [StringLength(1000)]
         public string? Remarks { get; set; }
 
-        // Categorization
+
         [Required(ErrorMessage = "Please select a Category")]
         public int? CategoryCode { get; set; }
 
         [ForeignKey(nameof(CategoryCode))]
         public Category? Category { get; set; }
 
+
         public bool Hide { get; set; }
 
-        // Units
         [Required(ErrorMessage = "Measure Unit is required.")]
         public string MeasureUnit { get; set; }
 
@@ -58,6 +60,8 @@
 
 
         // Inventory
+
+        [MaxLength(50)]
         public string? RackNo { get; set; }
 
         [Precision(18, 3)]
@@ -66,8 +70,10 @@
         [Precision(18, 3)]
         public decimal? MOL { get; set; }
 
+
         [Range(0, int.MaxValue, ErrorMessage = "Lead Time must be a non-negative number.")]
         public int? leadTime { get; set; }
+
 
         [Precision(18, 3)]
         [Range(0, (double)decimal.MaxValue, ErrorMessage = "Part Weight must be a non-negative number.")]
@@ -76,13 +82,16 @@
         public string? BinLocation { get; set; }
         public bool ConsiderAsRm { get; set; }
 
+
         // Physical Properties
+        [MaxLength(100)]
         public string? Make { get; set; }
 
         public int? RmId { get; set; }
 
         [ForeignKey(nameof(RmId))]
         public RawMaterial? RawMaterial { get; set; }
+
 
         public string? Shape { get; set; }
 
@@ -112,15 +121,16 @@
 
         [Precision(18, 3)]
         public decimal Weight { get; set; }
+        public string? BatchNo { get; set; }
 
         [Precision(18, 3)]
         [Range(0, (double)decimal.MaxValue, ErrorMessage = "Rate must be a non-negative value.")]
         public decimal Rate { get; set; }
 
+
         [Precision(18, 3)]
         [Range(0, (double)decimal.MaxValue, ErrorMessage = "Alternate Rate must be a non-negative value.")]
         public decimal AltRate { get; set; }
-
 
         [Required(ErrorMessage = "HSNCode is Required")]
         [RegularExpression(@"^\d{4,8}$", ErrorMessage = "HSN Code must be 4 to 8 digits.")]
@@ -155,10 +165,6 @@
         public string? CreatedBy { get; set; }
         public string? ModifiedBy { get; set; }
 
-        [NotMapped]
-        public string BtOtorMfgDisplay =>
-            BtOtorMfg == "BtOt" ? "Brought-Out" :
-            BtOtorMfg == "Mfg" ? "Manufacturing" : "N/A";
     }
 
 }

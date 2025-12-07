@@ -705,13 +705,13 @@ else
 
                     // === Raw Material ===
                     var rm = await _unitOfWork.RawMaterial.FirstOrDefaultAsync(r =>
-                        r.Materials.ToLower() == mtl.ToLower() && r.Grade == grade);
+                        r.RMName.ToLower() == mtl.ToLower() && r.Grade == grade);
 
                     if (rm == null && !string.IsNullOrEmpty(mtl))
                     {
                         rm = new RawMaterial
                             {
-                                Materials = mtl,
+                                RMName = mtl,
                                 Grade = grade,
                                 Density = row.Density.GetValueOrDefault()
                             };
@@ -721,7 +721,7 @@ else
                         await LoggingService.LogUserAction(
                             createdBy, _userService.MachineName, _userService.IpAddress,
                             "Raw Material Creation",
-                            $"Created Raw Material: {rm.Materials} - {rm.Grade} with Density: {rm.Density}",
+                            $"Created Raw Material: {rm.RMName} - {rm.Grade} with Density: {rm.Density}",
                             "SaveBOM"
                         );
                     }
@@ -828,7 +828,7 @@ else
 
                         var compMaster = new CompMaster
                             {
-                                ItemId = newItem.ItemId,
+                                CompItemId = newItem.ItemId,
                                 RMId = rmItem.ItemId,
                                 Weight = row.RMWt.GetValueOrDefault(),
                                 LabWORM = false

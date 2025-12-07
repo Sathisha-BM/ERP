@@ -901,7 +901,7 @@ else
 
             // ✅ Fetch UOMs from DB
             var uomEntities = await _unitOfWork.UOMs.GetAllAsync();
-            var uomList = uomEntities.Select(u => u.UnitCode).ToList();
+            var uomList = uomEntities.ToList();
 
             var categoryEntities = await _unitOfWork.Categories.GetAllAsync();
             var categoryList = categoryEntities
@@ -1083,7 +1083,7 @@ else
                         ItemCode = r.ItemCode,
                         ItemId = itemVM.ItemId,
                         ItemName = itemVM.ItemName,
-                        UOM = itemVM.measureUnit,
+                        UOM = itemVM.MeasureUnit,
                         Qty = r.Qty,
                         UnitPrice = r.UnitPrice,
                         SelectedItemVMs = itemVM,
@@ -1277,7 +1277,7 @@ else
                 subitem.ItemId = item.ItemId;
                 subitem.ItemCode = item.ItemCode;
                 subitem.ItemName = item.ItemName;
-                subitem.UOM = item.measureUnit;
+                subitem.UOM = item.MeasureUnit;
 
                 if (subitem.ItemId.HasValue)
                 {

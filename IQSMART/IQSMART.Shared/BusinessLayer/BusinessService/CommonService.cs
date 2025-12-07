@@ -178,12 +178,12 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService
                         ItemCode = c.ItemCode,
                         ItemName = c.ItemName,
                         Rate = c.Rate,
-                        measureUnit = c.MeasureUnit,
-                        HsnCode = c.HSNCode,
+                        MeasureUnit = c.MeasureUnit,
+                        HSNCode = c.HSNCode,
                         SACCode = c.SACCode,
-                        CGSTRate = c.CGST,
-                        SGSTRate = c.SGST,
-                        IGSTRate = c.IGST
+                        CGST = c.CGST,
+                        SGST = c.SGST,
+                        IGST = c.IGST
                     });
 
                 return items.ToList();
@@ -209,8 +209,8 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService
                         ItemId = x.ItemId,
                         ItemCode = x.ItemCode,
                         ItemName = x.ItemName,
-                        measureUnit = x.MeasureUnit,
-                        HsnCode = x.HSNCode,
+                        MeasureUnit = x.MeasureUnit,
+                        HSNCode = x.HSNCode,
                         SACCode = x.SACCode
                     })
                     .FirstOrDefaultAsync();
@@ -239,12 +239,12 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService
                         ItemCode = i.ItemCode,
                         ItemName = i.ItemName,
                         Rate = i.Rate,
-                        measureUnit = i.MeasureUnit,
-                        HsnCode = i.HSNCode,
+                        MeasureUnit = i.MeasureUnit,
+                        HSNCode = i.HSNCode,
                         SACCode = i.SACCode,
-                        CGSTRate = i.CGST,
-                        SGSTRate = i.SGST,
-                        IGSTRate = i.IGST
+                        CGST = i.CGST,
+                        SGST = i.SGST,
+                        IGST = i.IGST
                     })
                     .ToListAsync();
                 return items;
@@ -289,6 +289,38 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService
             }
         }
 
+        public async Task<IEnumerable<ItemVM>> SearchRawMaterialItemsAsync(string searchText)
+        {
+            if (string.IsNullOrWhiteSpace(searchText))
+                return Enumerable.Empty<ItemVM>();
+
+            try
+            {
+                searchText = System.Text.RegularExpressions.Regex.Replace(searchText.Trim(), @"\s+", " ").ToLower();
+
+                var query = _unitOfWork.ItemRepositories.GetQueryable()
+                    .Where(i => !i.Hide &&
+                                i.CategoryCode == 1 &&
+                                (EF.Functions.Like(i.ItemCode.ToLower(), $"%{searchText}%") ||
+                                 EF.Functions.Like(i.ItemName.ToLower(), $"%{searchText}%")))
+                    .Select(i => new ItemVM
+                    {
+                        ItemId = i.ItemId,
+                        ItemCode = i.ItemCode,
+                        ItemName = i.ItemName
+                    });
+
+                // Print raw SQL to console (parameterized)
+                Console.WriteLine(query.ToQueryString());
+
+                return await query.ToListAsync();
+            }
+            catch (Exception ex)
+            {
+                await _loggingService.LogDeveloperError(ex, $"Error searching Component items for text='{searchText}'.");
+                return Enumerable.Empty<ItemVM>();
+            }
+        }
         public async Task<IEnumerable<ItemVM>> SearchComponentItemsAsync(string searchText)
         {
             if (string.IsNullOrWhiteSpace(searchText))
@@ -375,12 +407,12 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService
                         ItemCode = i.ItemCode,
                         ItemName = i.ItemName,
                         Rate = i.Rate,
-                        measureUnit = i.MeasureUnit,
-                        HsnCode = i.HSNCode,
+                        MeasureUnit = i.MeasureUnit,
+                        HSNCode = i.HSNCode,
                         SACCode = i.SACCode,
-                        CGSTRate = i.CGST,
-                        SGSTRate = i.SGST,
-                        IGSTRate = i.IGST
+                        CGST = i.CGST,
+                        SGST = i.SGST,
+                        IGST = i.IGST
                     });
 
                 return await query.ToListAsync();
@@ -418,7 +450,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService
                 {
                     ItemId = i.ItemId,
                     ItemName = i.ItemName,
-                    measureUnit = i.MeasureUnit,
+                    MeasureUnit = i.MeasureUnit,
                     ItemCode = i.ItemCode,
 
                 })
@@ -1053,17 +1085,35 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService
 
         #region UOMS
 
-        public async Task<List<string>> GetUOMsAsync()
+        public async Task<List<UOM>> GetUOMsAsync()
         {
             return await _unitOfWork.UOMs.GetQueryable()
                 .OrderBy(u => u.UnitCode)
-                .Select(u => u.UnitCode)
+                .ToListAsync();
+        }
+
+        #endregion
+
+        #region RawMaterials
+
+        public async Task<List<RawMaterial>> GetRMAsync()
+        {
+            return await _unitOfWork.RawMaterial.GetQueryable()
+                .OrderBy(u => u.RMName)
                 .ToListAsync();
         }
 
         #endregion
 
         #region HSNMaster
+
+        public async Task<List<HSNMaster>> GetAllHSNAsynce()
+        {
+            return await _unitOfWork.HSNMasters.GetQueryable()
+                .Where(h => h.Required)
+                .ToListAsync();
+        }
+
         public async Task<bool> HSNExistsAsync(string hsnCode)
         {
             if (string.IsNullOrWhiteSpace(hsnCode))
@@ -1128,6 +1178,24 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService
         }
 
         #endregion
+
+        #region Machines
+
+        public async Task<List<Machine>> GetAllMachineAsync()
+        {
+            return await _unitOfWork.Machines.GetQueryable()
+                .Select(p => new Machine
+                {
+                    MachineId = p.MachineId,
+                    MachineName = p.MachineName
+                })
+                .ToListAsync();
+        }
+
+
+        #endregion
+
+
 
 
     }

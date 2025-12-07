@@ -1,4 +1,5 @@
 ﻿using ClosedXML.Excel;
+using IQSMART.Shared.Data.Master.Inventory;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -15,7 +16,7 @@ namespace IQSMART.Shared.Services
             IEnumerable<object>? sampleData = null,
             bool freezeHeader = true,
             XLColor? headerColor = null,
-            IEnumerable<string>? uomList = null,
+            IEnumerable<UOM>? uomList = null,
             IEnumerable<string>? categoryList = null
         )
         {
@@ -107,7 +108,7 @@ namespace IQSMART.Shared.Services
             {
                 foreach (var uom in uomList.Distinct())
                 {
-                    refSheet.Cell(refRow, 1).Value = uom;
+                    refSheet.Cell(refRow, 1).Value = uom.UnitCode;
                     refRow++;
                 }
                 workbook.NamedRanges.Add("UOMList", refSheet.Range($"A1:A{refRow - 1}"));

@@ -216,19 +216,37 @@ namespace IQSMART.Shared.Data
 
 
 
-
-            //-Delete Behaviour for CompMaster
-            builder.Entity<CompMaster>()
-                .HasOne(cm => cm.ComponentItem)
+            builder.Entity<ProcessFlowChart>()
+                .HasOne(p => p.ComponentItem)
                 .WithMany()
-                .HasForeignKey(cm => cm.ItemId)
-                .OnDelete(DeleteBehavior.NoAction); // Prevent cascade delete
+                .HasForeignKey(p => p.CompItemId)
+                .OnDelete(DeleteBehavior.NoAction);
 
-            builder.Entity<CompMaster>()
-                .HasOne(cm => cm.RawMaterial)
+            builder.Entity<ProcessFlowChart>()
+                .HasOne(p => p.RawMaterialItem)
                 .WithMany()
-                .HasForeignKey(cm => cm.RMId)
-                .OnDelete(DeleteBehavior.NoAction); // Prevent cascade delete
+                .HasForeignKey(p => p.RMId)
+                .OnDelete(DeleteBehavior.NoAction);
+
+            builder.Entity<ProcessFlowChart>()
+                .HasOne(p => p.Process)
+                .WithMany()
+                .HasForeignKey(p => p.ProcId)
+                .OnDelete(DeleteBehavior.NoAction);
+
+            builder.Entity<ProcessFlowChart>()
+                .HasOne(p => p.Machine)
+                .WithMany()
+                .HasForeignKey(p => p.MachId)
+                .OnDelete(DeleteBehavior.NoAction);
+
+            builder.Entity<ProcessFlowChart>()
+                .HasOne(p => p.Vendor)
+                .WithMany()
+                .HasForeignKey(p => p.VendorCode)
+                .OnDelete(DeleteBehavior.NoAction);
+
+
 
 
             builder.Entity<ProductionIssueAssySub>()
@@ -260,13 +278,6 @@ namespace IQSMART.Shared.Data
                 .WithMany()
                 .HasForeignKey(p => p.AssyId)
                 .OnDelete(DeleteBehavior.Restrict);
-
-
-
-
-
-
-
 
 
             //Unique MfgQuoteNo

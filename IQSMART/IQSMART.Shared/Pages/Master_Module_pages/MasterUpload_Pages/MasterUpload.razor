@@ -804,13 +804,13 @@ else
                                     if (string.IsNullOrWhiteSpace(rawMat))
                                         return null;
 
-                                    var raw = await _unitOfWork.RawMaterial.FirstOrDefaultAsync(s => s.Materials == rawMat.Trim());
+                                    var raw = await _unitOfWork.RawMaterial.FirstOrDefaultAsync(s => s.RMName == rawMat.Trim());
 
                                     if (raw == null)
                                     {
                                         raw = new RawMaterial
                                         {
-                                            Materials = rawMat.Trim(),
+                                            RMName = rawMat.Trim(),
                                             Grade = GetValue("Mtl.Grade", data, columnIndex)
                                         };
                                         await _unitOfWork.RawMaterial.CreateAsync(raw);

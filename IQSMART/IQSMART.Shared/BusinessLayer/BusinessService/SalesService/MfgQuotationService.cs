@@ -341,6 +341,9 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.SalesService
                         if ((subVM.CostId > 0) && (subVM.RefEnqSubId == null || subVM.RefEnqSubId == 0))
                             await UpdateCostCenterAsync(subVM.CostId, true, changes);
 
+
+
+
                         var subChanges = GetPropertyChanges(existingSub, subVM);
                         if (!string.IsNullOrEmpty(subChanges))
                             changes.AppendLine($"Child Updated - ItemCode {subVM.ItemCode}:\n{subChanges}");

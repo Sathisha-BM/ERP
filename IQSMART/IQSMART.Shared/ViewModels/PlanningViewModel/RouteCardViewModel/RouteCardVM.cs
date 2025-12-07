@@ -46,8 +46,8 @@ namespace IQSMART.Shared.ViewModels.PlanningViewModel.RouteCardViewModel
         // New fields
         public string SelectedItemType { get; set; }
 
-        public int? CompId { get; set; }
-        public string? CompCode { get; set; }
+        public int? CompItemId { get; set; }
+        public string? CompItemCode { get; set; }
         public List<ItemVM> CompItemVMs { get; set; } = new();
 
 
@@ -73,12 +73,14 @@ namespace IQSMART.Shared.ViewModels.PlanningViewModel.RouteCardViewModel
 
         public int? RMId { get; set; }
         public string? RMCode { get; set; }
-        public List<ItemVM> RMItemVM3s { get; set; } = new();
+        public List<ItemVM> RMItemVMs { get; set; } = new();
 
 
 
         [Precision(18, 3)]
         public decimal RMReqQty { get; set; }
+        [Precision(18, 3)]
+        public decimal RMStockQty { get; set; }
 
         [Precision(18, 3)]
         public decimal RMWeight { get; set; }

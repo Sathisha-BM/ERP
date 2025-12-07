@@ -1011,7 +1011,7 @@ else
                     ItemCode = r.ItemCode,
                     ItemId = itemVM.ItemId,
                     ItemName = itemVM.ItemName,
-                    UOM = itemVM.measureUnit,
+                    UOM = itemVM.MeasureUnit,
                     IssueQty = r.IssueQty,
                     UnitPrice = r.UnitPrice,
                     SelectedItemVMs = itemVM,
@@ -1187,7 +1187,7 @@ else
                 subitem.ItemId = item.ItemId;
                 subitem.ItemCode = item.ItemCode;
                 subitem.ItemName = item.ItemName;
-                subitem.UOM = item.measureUnit;
+                subitem.UOM = item.MeasureUnit;
 
                 if (subitem.ItemId.HasValue)
                 {

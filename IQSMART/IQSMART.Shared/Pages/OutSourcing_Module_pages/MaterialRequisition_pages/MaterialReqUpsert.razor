@@ -1002,8 +1002,8 @@ else
                 subitem.ItemId = item.ItemId;
                 subitem.ItemCode = item.ItemCode;
                 subitem.ItemName = item.ItemName;
-                subitem.CategoryName = item.Category;
-                subitem.UOM = item.measureUnit;
+                subitem.CategoryName = item.CategoryName;
+                subitem.UOM = item.MeasureUnit;
 
                 if (MaterialReqVMs?.CustId != null && subitem.ItemId.HasValue)
                 {

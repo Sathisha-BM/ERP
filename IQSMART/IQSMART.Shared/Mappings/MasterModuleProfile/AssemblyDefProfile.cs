@@ -22,7 +22,8 @@ namespace IQSMART.Shared.Mappings.MasterModuleProfile
                 .ForMember(dest => dest.PartItemCode, opt => opt.MapFrom(src => src.PartItem != null ? src.PartItem.ItemCode : string.Empty))
                 .ForMember(dest => dest.PartItemName, opt => opt.MapFrom(src => src.PartItem != null ? src.PartItem.ItemName : string.Empty))
                 .ForMember(dest => dest.UOM, opt => opt.MapFrom(src => src.PartItem != null ? src.PartItem.MeasureUnit : string.Empty))
-                .ForMember(dest => dest.ItemType, opt => opt.MapFrom(src => src.PartItem != null ? src.PartItem.BtOtorMfgDisplay : string.Empty))
+
+                .ForMember(dest => dest.ItemType, opt => opt.MapFrom(src => src.PartItem != null ? src.PartItem.BtOtorMfg : string.Empty))
                 .ForMember(dest => dest.CategoryName, opt => opt.MapFrom(src => src.PartItem != null ? src.PartItem.Category.CategoryName : string.Empty))
 
                 .ForMember(dest => dest.CostCenterName, opt => opt.MapFrom(src => src.CostCenter != null ? src.CostCenter.ProjectNo : string.Empty))

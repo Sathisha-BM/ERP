@@ -34,7 +34,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IInvento
         Task<int> GetScreenCodeByScreenNameAsync(string screenName);
         Task<Dictionary<int, decimal>> GetStockForItemsAsync(IEnumerable<int> itemIds, int storeId);
         Task<ItemVM?> GetItemByItemIdAsync(int? itemId);
-        Task<List<string>> GetUOMsAsync();
+        Task<List<UOM>> GetUOMsAsync();
         Task<Companydetails?> GetCompanyDetailsAsync();
 
         // 🔹 Store Transfer Note specific logic

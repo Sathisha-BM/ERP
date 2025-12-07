@@ -85,53 +85,6 @@ namespace IQSMART.Shared.Repository.MasterRepository.ItemsRepository
                 .FirstOrDefaultAsync(i => i.ItemId == id);
         }
 
-        public override async Task<Item> UpdateAsync(Item obj)
-        {
-            try
-            {
-                var tracked = await _db.Item.FirstOrDefaultAsync(i => i.ItemId == obj.ItemId);
-                if (tracked == null)
-                    return new Item();
-
-                var originalValues = _db.Entry(tracked).OriginalValues.Clone();
-
-                _db.Entry(tracked).CurrentValues.SetValues(obj);
-
-                var changes = new StringBuilder();
-                foreach (var prop in _db.Entry(tracked).Properties)
-                {
-                    var oldVal = originalValues[prop.Metadata.Name]?.ToString() ?? "null";
-                    var newVal = prop.CurrentValue?.ToString() ?? "null";
-
-                    if (oldVal != newVal)
-                    {
-                        changes.AppendLine($"{prop.Metadata.Name}: '{oldVal}' → '{newVal}'");
-                    }
-                }
-
-                if (changes.Length == 0)
-                    return tracked;
-
-                tracked.ModifiedDate = DateTime.Now;
-                tracked.ModifiedBy = obj.ModifiedBy;
-
-                await _loggingService.LogUserAction(
-                    UserName: await _currentUserService.GetUsernameAsync(),
-                    Machine: _currentUserService.MachineName,
-                    IP_Address: _currentUserService.IpAddress,
-                    screen: "Item Master",
-                    action: "Item data modified",
-                    additionalInfo: changes.ToString()
-                );
-
-                return tracked;
-            }
-            catch (Exception ex)
-            {
-                await _loggingService.LogDeveloperError(ex, "Error in ItemRepository.UpdateAsync");
-                return new Item();
-            }
-        }
         public async Task<List<ItemVM>> SearchItemsAsync(string keyword)
         {
             if (string.IsNullOrWhiteSpace(keyword))
@@ -148,79 +101,13 @@ namespace IQSMART.Shared.Repository.MasterRepository.ItemsRepository
                     ItemId = i.ItemId,
                     ItemCode = i.ItemCode,
                     ItemName = i.ItemName,
-                    measureUnit = i.MeasureUnit,
-                    HsnCode = i.HSNCode,
+                    MeasureUnit = i.MeasureUnit,
+                    HSNCode = i.HSNCode,
                     Rate = i.Rate,
                     SACCode = i.SACCode,
                 })
                 .Take(50) 
                 .ToListAsync();
-        }
-
-        public async Task<List<Item>> InstantSearchItemsAsync(ItemVM search)
-        {
-            try
-            {
-                _db.Database.SetCommandTimeout(60);
-
-                IQueryable<Item> query = _db.Item
-                    .AsNoTracking()
-                    .Include(i => i.Category);
-
-                if (!string.IsNullOrWhiteSpace(search.ItemCode))
-                {
-                    var words = search.ItemCode.Split(' ', StringSplitOptions.RemoveEmptyEntries);
-                    foreach (var w in words)
-                        query = query.Where(i => EF.Functions.Like(i.ItemCode, $"%{w}%"));
-                }
-
-                if (!string.IsNullOrWhiteSpace(search.ItemName))
-                {
-                    var words = search.ItemName.Split(' ', StringSplitOptions.RemoveEmptyEntries);
-                    foreach (var w in words)
-                        query = query.Where(i => EF.Functions.Like(i.ItemName, $"%{w}%"));
-                }
-
-                if (!string.IsNullOrWhiteSpace(search.Specification))
-                    query = query.Where(i => EF.Functions.Like(i.Specification, $"%{search.Specification}%"));
-
-                if (!string.IsNullOrWhiteSpace(search.Category))
-                    query = query.Where(i => EF.Functions.Like(i.Category.CategoryName, $"%{search.Category}%"));
-
-                if (!string.IsNullOrWhiteSpace(search.measureUnit))
-                    query = query.Where(i => EF.Functions.Like(i.MeasureUnit, $"%{search.measureUnit}%"));
-
-                if (!string.IsNullOrWhiteSpace(search.HsnCode))
-                    query = query.Where(i => EF.Functions.Like(i.HSNCode, $"%{search.HsnCode}%"));
-
-                if (!string.IsNullOrWhiteSpace(search.SACCode))
-                    query = query.Where(i => EF.Functions.Like(i.SACCode, $"%{search.SACCode}%"));
-
-                if (!string.IsNullOrWhiteSpace(search.TypeOfItem))
-                    query = query.Where(i => EF.Functions.Like(i.BtOtorMfg, $"%{search.TypeOfItem}%"));
-
-                if (search.FromDate.HasValue)
-                    query = query.Where(i => i.CreatedDate >= search.FromDate.Value);
-
-                if (search.ToDate.HasValue)
-                    query = query.Where(i => i.CreatedDate <= search.ToDate.Value);
-
-                if (search.IsActive)
-                    query = query.Where(i => !i.Hide);
-                else
-                    query = query.Where(i => i.Hide);
-
-
-                return await query
-                    .OrderBy(i => i.ItemName)
-                    .Take(100)
-                    .ToListAsync();
-            }
-            catch (Exception ex)
-            {
-                await _loggingService.LogDeveloperError(ex, "Error in ItemRepository.SearchItemsAsync");
-                return new List<Item>();
-            }
         }
 
 
@@ -238,8 +125,8 @@ namespace IQSMART.Shared.Repository.MasterRepository.ItemsRepository
                     ItemId = i.ItemId,
                     ItemCode = i.ItemCode,
                     ItemName = i.ItemName,
-                    HsnCode = i.HSNCode,
-                    measureUnit = i.MeasureUnit
+                    HSNCode = i.HSNCode,
+                    MeasureUnit = i.MeasureUnit
                 })
                 .Take(50)
                 .ToListAsync();

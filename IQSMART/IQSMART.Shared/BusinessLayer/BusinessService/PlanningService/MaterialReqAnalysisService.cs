@@ -197,7 +197,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.PlanningService
             try
             {
                 var result = await _unitOfWork.CompMasters.GetQueryable()
-                    .Where(r => r.ItemId == componentItemId)
+                    .Where(r => r.CompItemId == componentItemId)
                     .Select(r => new CompMasterVM
                     {
                         RMId = r.RMId,

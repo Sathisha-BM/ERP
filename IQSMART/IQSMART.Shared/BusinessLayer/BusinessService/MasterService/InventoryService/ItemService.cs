@@ -1,24 +1,730 @@
-﻿using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IMasterServices.IInventoryService;
+﻿
+
+
+using AutoMapper;
+using DocumentFormat.OpenXml.Drawing;
+using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService;
+using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IMasterServices.IInventoryService;
+using IQSMART.Shared.Data.Master.General;
 using IQSMART.Shared.Data.Master.Inventory;
+using IQSMART.Shared.Data.Master.Inventory_module;
+using IQSMART.Shared.Data.Master.MasterScreeenManagement;
+using IQSMART.Shared.Data.SalesAndLabour_Module.SalesQuotation;
 using IQSMART.Shared.Repository.IRepository;
+using IQSMART.Shared.Services;
 using IQSMART.Shared.ViewModels;
+using IQSMART.Shared.ViewModels.MfgAndlabourViewModel.QuotationVM;
 using Microsoft.EntityFrameworkCore;
-using System;
-using System.Collections.Generic;
-using System.Linq;
 using System.Text;
-using System.Threading.Tasks;
 
 namespace IQSMART.Shared.BusinessLayer.BusinessService.MasterService.InventoryService
 {
     public class ItemService : IItemService
     {
         private readonly IUnitOfWork _unitOfWork;
+        private readonly IMapper _mapper;
+        private readonly ILoggingService _logs;
+        private readonly CurrentUserService _userService;
+        private readonly ICommonService _commonService;
 
-        public ItemService(IUnitOfWork unitOfWork)
+        public ItemService(IUnitOfWork unitOfWork,IMapper mapper,ILoggingService loggingService,CurrentUserService userService,ICommonService commonService)
         {
             _unitOfWork = unitOfWork;
+            _mapper = mapper;
+            _logs = loggingService;
+            _userService = userService;
+            _commonService = commonService;
         }
+
+        public async Task<List<Category>> GetAllCategoriesAsync()
+            => (await _commonService.GetAllActiveCategoriesAsync()).ToList();
+
+        public async Task<List<UOM>> GetAllUOMAsync()
+            => await _commonService.GetUOMsAsync();
+
+        public async Task<List<HSNMaster>> GetAllHSNAsync()
+            => await _commonService.GetAllHSNAsynce();
+
+        public async Task<List<RawMaterial>> GetAllRMAsync()
+            => await _commonService.GetRMAsync();
+
+        public async Task<List<VendorVM>> GetAllActiveVendorsAsync()
+            => await _commonService.GetAllActiveVendorsAsync();
+
+        public async Task<List<Process>> GetAllProcessAsync()
+            => (await _commonService.LoadAllProcessAsync()).ToList();
+
+        public async Task<List<Machine>> GetAllMachineAsync()
+            => await _commonService.GetAllMachineAsync();
+
+        public async Task<IEnumerable<ItemVM>> SearchRawMaterialItemsAsync(string searchText)
+            => await _commonService.SearchRawMaterialItemsAsync(searchText);
+
+
+        public async Task<List<CompMasterVM>> GetCompMastersByItemIdAsync(int itemId)
+        {
+            try
+            {
+                var data = await _unitOfWork.CompMasters
+                    .GetQueryable()
+                    .Where(x => x.CompItemId == itemId)
+                    .Include(x => x.ComponentItem)
+                    .Include(x => x.RawMaterial)
+                    .ToListAsync();
+
+                return _mapper.Map<List<CompMasterVM>>(data);
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, $"Failed to get CompMasters for ItemId: {itemId}");
+                throw;
+            }
+        }
+
+        public async Task<int?> GetComIdbyRMIdAsync(int rmId, int CompItemId)
+        {
+            try
+            {
+                return await _unitOfWork.CompMasters
+                    .GetQueryable()
+                    .Where(x => x.RMId == rmId && x.CompItemId == CompItemId)
+                    .Select(x => (int?)x.Id)
+                    .FirstOrDefaultAsync();
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, $"Error in GetComIdbyRMIdAsync for RMId {rmId}");
+                throw;
+            }
+        }
+
+
+
+        public async Task<int> GetCompMasterCountAsync(int itemId)
+        {
+            try
+            {
+                return await _unitOfWork.CompMasters
+                    .GetQueryable()
+                    .CountAsync(x => x.CompItemId == itemId);
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, $"Error in GetCompMasterCountAsync for ItemId {itemId}");
+                throw;
+            }
+        }
+
+        public async Task<List<CompMasterVM>> GetPrevProcessFlowRMAsyncByCompItemId(int compItemId)
+        {
+            try
+            {
+                var data = await _unitOfWork.CompMasters.GetQueryable()
+                    .Include(c => c.RawMaterial)
+                    .Where(c => c.CompItemId == compItemId)
+                    .Select(c => new CompMasterVM
+                    {
+                        RMId = c.RawMaterial.ItemId,
+                        RMCode = c.RawMaterial.ItemCode
+                    })
+                    .Distinct()
+                    .ToListAsync();
+
+                return data;
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, $"Error loading Raw Materials for CompItemId={compItemId}");
+                return new List<CompMasterVM>();
+            }
+        }
+
+
+
+        public async Task<List<ProcessFlowChartVM>> DeleteAndRecalculateProcessFlowAsync(int processFlowId,int compMasterId)
+        {
+            using var transaction = await _unitOfWork.BeginTransactionAsync();
+
+            try
+            {
+                var row = await _unitOfWork.ProcessFlowCharts.GetAsync(processFlowId);
+                if (row == null)
+                {
+                    await transaction.RollbackAsync();
+                    return null;
+                }
+
+                await _unitOfWork.ProcessFlowCharts.DeleteAsync(row.SubId);
+                await _unitOfWork.SaveAsync();
+
+                var processFlows = await _unitOfWork.ProcessFlowCharts.GetQueryable()
+                    .Where(p => p.Id == compMasterId)
+                    .OrderBy(p => p.SlNo)
+                    .ToListAsync();
+
+                if (!processFlows.Any())
+                {
+                    await transaction.CommitAsync();
+                    return new List<ProcessFlowChartVM>();
+                }
+
+                int slNo = 1;
+                foreach (var item in processFlows)
+                    item.SlNo = slNo++;
+
+                int subProc = 1;
+                string lastGroupKey = null;
+
+                foreach (var item in processFlows)
+                {
+                    if (item.GroupKey == lastGroupKey)
+                    {
+                        item.SubProcess = subProc;
+                    }
+                    else
+                    {
+                        item.SubProcess = subProc++;
+                    }
+
+                    lastGroupKey = item.GroupKey;
+                }
+
+                foreach (var item in processFlows)
+                    await _unitOfWork.ProcessFlowCharts.UpdateAsync(item);
+
+                await _unitOfWork.SaveAsync();
+                await transaction.CommitAsync();
+
+                return _mapper.Map<List<ProcessFlowChartVM>>(processFlows);
+            }
+            catch (Exception ex)
+            {
+                await transaction.RollbackAsync();
+                await _logs.LogDeveloperError(ex, "Error in DeleteAndRecalculateProcessFlowAsync()");
+                return null;
+            }
+        }
+
+
+
+
+
+        public async Task<bool> CheckItemExistsAsync(string itemCode)
+        {
+            try
+            {
+                return await _unitOfWork.ItemRepositories
+                    .GetQueryable()
+                    .AnyAsync(x => x.ItemCode.ToLower() == itemCode.ToLower());
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, $"Failed to check Item-Code exists: {itemCode}");
+                throw; // rethrow for upper layers
+            }
+        }
+        public async Task<ScreenManagement?> GetWeightConfigAsync()
+        {
+            try
+            {
+                return await _unitOfWork.ScreenManagements
+                    .GetQueryable()
+                    .Where(x => x.ScreenName == "Item" && x.Display == "Material Weight")
+                    .FirstOrDefaultAsync();
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, "Failed to load Weight Config for Item Screen");
+                throw;
+            }
+        }
+
+        public async Task<CompMasterVM> GetCompMasterByIdAsync(int id)
+        {
+            var entity = await _unitOfWork.CompMasters.GetQueryable()
+                .Include(q => q.ProcessFlowCharts).ThenInclude(s => s.Process)
+                .Include(q => q.RawMaterial)
+                .Include(q => q.ProcessFlowCharts).ThenInclude(s => s.Machine)
+                .Include(q => q.ProcessFlowCharts).ThenInclude(s => s.Vendor)
+                .FirstOrDefaultAsync(q => q.Id == id);
+
+            if (entity == null) return new CompMasterVM();
+
+            return _mapper.Map<CompMasterVM>(entity);
+        }
+
+
+        public async Task<bool> DeleteCompMasterWithProcessFlowAsync(int compMasterId)
+        {
+            try
+            {
+                if (compMasterId <= 0)
+                    return false;
+
+                var processFlows = await _unitOfWork.ProcessFlowCharts.GetQueryable()
+                                    .Where(f => f.Id == compMasterId)
+                                    .ToListAsync();
+
+                foreach (var flow in processFlows)
+                {
+                    await _unitOfWork.ProcessFlowCharts.DeleteAsync(flow.Id);
+                }
+
+                await _unitOfWork.CompMasters.DeleteAsync(compMasterId);
+                await _unitOfWork.SaveAsync();
+
+                return true;
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, $"DeleteCompMasterWithProcessFlowAsync failed for Id: {compMasterId}");
+                return false;
+            }
+        }
+
+        public async Task<ItemVM> UpsertItem(ItemVM vm)
+        {
+            if (vm == null)
+                throw new ArgumentNullException(nameof(vm));
+
+            var now = DateTime.Now;
+            var currentUser = await _userService.GetUsernameAsync();
+            var changes = new StringBuilder();
+
+            using var transaction = await _unitOfWork.BeginTransactionAsync();
+
+            try
+            {
+                Item entity;
+
+                if (vm.ItemId == 0)
+                {
+                    entity = _mapper.Map<Item>(vm);
+
+                    entity.CreatedBy = currentUser;
+                    entity.CreatedDate = now;
+
+                    await _unitOfWork.ItemRepositories.CreateAsync(entity);
+                    await _unitOfWork.SaveAsync();
+
+                    changes.AppendLine("Item Created.");
+                }
+                else
+                {
+                    entity = await _unitOfWork.ItemRepositories.GetQueryable()
+                        .FirstOrDefaultAsync(q => q.ItemId == vm.ItemId)
+                        ?? throw new InvalidOperationException("Item not found.");
+
+                    var parentChanges = GetPropertyChanges(entity, vm);
+                    if (!string.IsNullOrEmpty(parentChanges))
+                        changes.AppendLine("Parent Changes:\n" + parentChanges);
+
+                    _mapper.Map(vm, entity);
+                    entity.ModifiedBy = currentUser;
+                    entity.ModifiedDate = now;
+
+                    await _unitOfWork.ItemRepositories.UpdateAsync(entity);
+                    await _unitOfWork.SaveAsync();
+
+                    changes.AppendLine("Item Updated.");
+                }
+
+                await _unitOfWork.SaveAsync();
+
+
+                await transaction.CommitAsync();
+
+                await LogChangesAsync(changes, vm.ItemId == 0 ? "Item Created" : "Item Updated");
+
+                var savedEntity = await _unitOfWork.ItemRepositories.GetQueryable()
+                    .FirstOrDefaultAsync(q => q.ItemId == entity.ItemId);
+
+                return _mapper.Map<ItemVM>(savedEntity!);
+            }
+            catch (Exception ex)
+            {
+                await transaction.RollbackAsync();
+                await _logs.LogDeveloperError(ex, $"Failed to upsert Item: {vm.ItemCode}");
+                throw new InvalidOperationException("Failed to save Item. Please try again.");
+            }
+        }
+
+        public async Task EnsureSingleDefaultRMAsync(int compItemId)
+        {
+            try
+            {
+                var existing = await _unitOfWork.CompMasters
+                    .GetQueryable()
+                    .Where(c => c.CompItemId == compItemId
+                                && c.IsDefaultRM)
+                    .ToListAsync();
+
+                if(existing.Any())
+                {
+                    foreach(var r in existing)
+                    {
+                        r.IsDefaultRM = false;
+                        await _unitOfWork.CompMasters.UpdateAsync(r);
+                        await _unitOfWork.SaveAsync();
+                    }
+                }
+
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex,
+                    $"Error in EnsureSingleDefaultRMAsync for CompItemId {compItemId}");
+                throw;
+            }
+        }
+
+        public async Task<(bool Success, List<Factor> Factors)> ToggleGroupingAsync(bool enable)
+        {
+            try
+            {
+                if (enable)
+                {
+                    var factors = await _unitOfWork.Factors.GetAllAsync();
+                    await _logs.LogDeveloperInfo("Grouping enabled and factors loaded.", "ToggleGroupingAsync");
+
+                    return (true, factors.ToList());
+                }
+                else
+                {
+                    await _logs.LogDeveloperInfo("Grouping disabled and factors cleared.", "ToggleGroupingAsync");
+                    return (true, new List<Factor>());
+                }
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, "Error in ToggleGroupingAsync");
+                return (false, new List<Factor>());
+            }
+        }
+
+
+        public async Task<List<Grouping>> GetFrcNoByFactorIdAsync(int factorId)
+        {
+            try
+            {
+                var result = await _unitOfWork.Groupings.GetQueryable()
+                    .Join(
+                        _unitOfWork.GroupingSubs.GetQueryable(),
+                        g => g.ID,
+                        gs => gs.GroupingId,
+                        (g, gs) => new { g, gs }
+                    )
+                    .Where(x => x.gs.Factors == factorId)
+                    .Select(x => new Grouping
+                    {
+                        ID = x.g.ID,
+                        Prefix = x.g.Prefix,
+                        FRCNo = x.g.FRCNo
+                    })
+                    .Distinct()
+                    .ToListAsync();
+
+                return result;
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, $"Error loading FRC No for FactorId: {factorId}");
+                return new List<Grouping>();
+            }
+        }
+
+        public async Task<List<ProcessFlowChartVM>> GetAllProcessByGroupingId(int groupingId,int compItemId,int rmId,decimal weight)
+        {
+            try
+            {
+                var data = await _unitOfWork.GroupingSubs.GetQueryable()
+                    .Where(gs => gs.GroupingId == groupingId)
+                    .Select(gs => new
+                    {
+                        gs.Process.ProcessId,
+                        gs.Process.ProcessName
+                    })
+                    .ToListAsync();
+
+                int slNo = 1;
+                int subProcess = 1;
+
+                var result = data.Select(d => new ProcessFlowChartVM
+                {
+                    SlNo = slNo++,
+                    CompItemId = compItemId,
+                    RMId = rmId,
+                    ProcId = d.ProcessId,
+                    ProcessName = d.ProcessName,
+                    CompWt = weight,
+                    RmWt = weight,
+
+                    GroupKey = Guid.NewGuid().ToString(),
+                    SubProcess = subProcess++,
+
+                    IsEditable = true
+
+                }).ToList();
+
+                return result;
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, $"Error loading processes for GroupingId: {groupingId}");
+                return new List<ProcessFlowChartVM>();
+            }
+        }
+
+        public async Task<List<ProcessFlowChartVM>> GetProcessFlowChartByCompMasterIdAndRMIdAsync(int compItemId,int rmId)
+        {
+            try
+            {
+                var data = await _unitOfWork.ProcessFlowCharts.GetQueryable()
+                    .Where(p => p.CompItemId == compItemId && p.RMId == rmId)
+                    .OrderBy(p => p.SlNo)
+                    .ToListAsync();
+
+                return _mapper.Map<List<ProcessFlowChartVM>>(data);
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex,
+                    $"Error fetching ProcessFlowChart for CompItemId={compItemId}, RMId={rmId}");
+                return new List<ProcessFlowChartVM>();
+            }
+        }
+
+
+
+        public async Task<CompMasterVM> UpsertProcessFlow(CompMasterVM compVM)
+        {
+            if (compVM == null)
+                throw new ArgumentNullException(nameof(compVM));
+
+            var now = DateTime.Now;
+            var currentUser = await _userService.GetUsernameAsync();
+            var changes = new StringBuilder();
+
+            using var transaction = await _unitOfWork.BeginTransactionAsync();
+
+            try
+            {
+                CompMaster entity;
+
+                if (compVM.Id == 0)
+                {
+                    entity = _mapper.Map<CompMaster>(compVM);
+
+                    entity.CreatedBy = currentUser;
+                    entity.CreatedDate = now;
+
+                    entity.ProcessFlowCharts = compVM.ProcessFlowCharts.Select(s => _mapper.Map<ProcessFlowChart>(s)).ToList();
+
+                    await _unitOfWork.CompMasters.CreateAsync(entity);
+                    await _unitOfWork.SaveAsync();
+
+                    changes.AppendLine("Raw-Material and Process Allocated to the Component.");
+                }
+                else
+                {
+                    entity = await _unitOfWork.CompMasters.GetQueryable()
+                        .Include(q => q.ProcessFlowCharts)
+                        .FirstOrDefaultAsync(q => q.Id == compVM.Id)
+                        ?? throw new InvalidOperationException("Comp Master not found.");
+
+                    var parentChanges = GetPropertyChanges(entity, compVM);
+                    if (!string.IsNullOrEmpty(parentChanges))
+                        changes.AppendLine("Parent Changes:\n" + parentChanges);
+
+                    _mapper.Map(compVM, entity);
+                    entity.ModifiedBy = currentUser;
+                    entity.ModifiedDate = now;
+
+                    await HandleChildUpdatesAsync(entity, compVM.ProcessFlowCharts, changes);
+
+                    changes.AppendLine("Raw-Material and Process Allocated to the Component Updated.");
+                }
+
+                await _unitOfWork.SaveAsync();
+
+                await transaction.CommitAsync();
+
+                await LogChangesAsync(changes, compVM.Id == 0 ? "Raw-Material and Process Flow Created" : "Raw-Material and Process Flow Updated");
+
+                var savedEntity = await _unitOfWork.CompMasters.GetQueryable()
+                    .Include(q => q.ProcessFlowCharts).ThenInclude(s => s.Process)
+                    .Include(q => q.RawMaterial)
+                    .Include(q => q.ProcessFlowCharts).ThenInclude(s => s.Machine)
+                    .FirstOrDefaultAsync(q => q.Id == entity.Id);
+
+                return _mapper.Map<CompMasterVM>(savedEntity!);
+            }
+            catch (Exception ex)
+            {
+                await transaction.RollbackAsync();
+                await _logs.LogDeveloperError(ex, $"Failed to upsert Comp Master: {compVM.RMCode}");
+                throw new InvalidOperationException("Failed to save Comp master. Please try again.");
+            }
+        }
+
+        private async Task HandleChildUpdatesAsync(CompMaster existingComponent, List<ProcessFlowChartVM> incomingSubVMs, StringBuilder changes)
+        {
+            var existingSubIds = existingComponent.ProcessFlowCharts.Select(s => s.Id).ToHashSet();
+            var incomingSubIds = incomingSubVMs.Select(s => s.SubId).ToHashSet();
+
+            // DELETE removed children
+            foreach (var sub in existingComponent.ProcessFlowCharts.Where(s => !incomingSubIds.Contains(s.SubId)).ToList())
+            {
+                changes.AppendLine($"Child Deleted - SubId: {sub.SubId}, Process: {sub.Process?.ProcessName}");
+                await _unitOfWork.ProcessFlowCharts.DeleteAsync(sub.SubId);
+                await _unitOfWork.SaveAsync();
+            }
+
+            // ADD or UPDATE children
+            foreach (var subVM in incomingSubVMs)
+            {
+                if (subVM.SubId == 0)
+                {
+                    var newSub = _mapper.Map<ProcessFlowChart>(subVM);
+                    newSub.Id = subVM.Id;
+                    await _unitOfWork.ProcessFlowCharts.CreateAsync(newSub);
+                    await _unitOfWork.SaveAsync();
+
+                    changes.AppendLine($"Child Added - Process: {subVM.ProcessName}, Unit Price: {subVM.UnitPrice}");
+
+                }
+                else
+                {
+                    var existingSub = existingComponent.ProcessFlowCharts.FirstOrDefault(s => s.SubId == subVM.SubId);
+                    if (existingSub != null)
+                    {
+                        var subChanges = GetPropertyChanges(existingSub, subVM);
+                        if (!string.IsNullOrEmpty(subChanges))
+                            changes.AppendLine($"Child Updated - Process {subVM.ProcessName}:\n{subChanges}");
+
+                        _mapper.Map(subVM, existingSub);
+
+                        await _unitOfWork.ProcessFlowCharts.UpdateAsync(existingSub);
+                        await _unitOfWork.SaveAsync();
+                    }
+                }
+            }
+        }
+
+        // Get property changes for logging
+        private string GetPropertyChanges<TSource, TTarget>(TSource entity, TTarget vm)
+        {
+            var sb = new StringBuilder();
+            foreach (var prop in typeof(TSource).GetProperties())
+            {
+                var vmProp = typeof(TTarget).GetProperty(prop.Name);
+                if (vmProp == null) continue;
+
+                var oldVal = prop.GetValue(entity)?.ToString() ?? "null";
+                var newVal = vmProp.GetValue(vm)?.ToString() ?? "null";
+
+                if (oldVal != newVal)
+                    sb.AppendLine($"{prop.Name}: '{oldVal}' → '{newVal}'");
+            }
+            return sb.ToString();
+        }
+
+        // Logging
+        private async Task LogChangesAsync(StringBuilder changes, string action)
+        {
+            if (changes.Length == 0) return;
+
+            await _logs.LogUserAction(
+                UserName: await _userService.GetUsernameAsync(),
+                Machine: _userService.MachineName,
+                IP_Address: _userService.IpAddress,
+                screen: "Item",
+                action: action,
+                additionalInfo: changes.ToString()
+            );
+        }
+
+        public async Task<(List<ItemVM> itemVMs, int TotalCount)>SearchWithDynamicFilterAsync(int pageNumber, int pageSize, Dictionary<string, object>? filters)
+        {
+            var query = _unitOfWork.ItemRepositories.GetQueryable().AsQueryable(); // IQueryable<Item>
+
+            // Apply Filters
+            if (filters != null)
+            {
+                foreach (var f in filters)
+                {
+                    query = DynamicWhereBuilder.ApplyFilter(query, f.Key, f.Value);
+                }
+            }
+
+            var total = await query.CountAsync();
+
+            // Fetch Data
+            var items = await query
+                .OrderByDescending(x => x.ItemId)
+                .Skip((pageNumber - 1) * pageSize)
+                .Take(pageSize)
+                .ToListAsync();
+
+            // Convert Entity → VM
+            var itemVMs = _mapper.Map<List<ItemVM>>(items);
+
+            return (itemVMs, total);
+        }
+
+
+        public static class DynamicWhereBuilder
+        {
+            public static IQueryable<Item> ApplyFilter(IQueryable<Item> query, string field, object value)
+            {
+                if (value == null) return query;
+
+                switch (field)
+                {
+                    case "CategoryName":
+                        return query.Where(x => x.Category.CategoryName.Contains(value.ToString()));
+
+                    case "CreatedBy":
+                        return query.Where(x => x.CreatedBy.Contains(value.ToString()));
+
+                    case "FromDate":
+                        if (DateTime.TryParse(value.ToString(), out DateTime fromDate))
+                        {
+                            return query.Where(x => x.CreatedDate >= fromDate);
+                        }
+                        break;
+
+                    case "ToDate":
+                        if (DateTime.TryParse(value.ToString(), out DateTime toDate))
+                        {
+                            return query.Where(x => x.CreatedDate <= toDate);
+                        }
+                        break;
+                }
+
+                return query;
+            }
+        }
+
+        public async Task<ItemVM?> GetItemByItemIdAsync(int itemId)
+        {
+            try
+            {
+                var entity = await _unitOfWork.ItemRepositories.GetAsync(itemId);
+
+                if (entity == null)
+                    return null;
+
+                return _mapper.Map<ItemVM>(entity);
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, $"Failed to get Item by ItemId {itemId}");
+                throw;
+            }
+        }
+
+
 
         public async Task<(bool CanDelete, string Message)> CanDeleteItemAsync(int itemId)
         {
@@ -57,31 +763,36 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.MasterService.InventorySe
             }
         }
 
-        public async Task<List<Item>> InstantSearchItemsAsync(ItemVM search)
-        {
-            if (search.TypeOfItem != null)
-            {
-                if (search.TypeOfItem == "Brought-Out")
-                {
-                    search.TypeOfItem = "BtOt";
-                }
-                else
-                {
-                    search.TypeOfItem = "Mfg";
-                }
-            }
-            return await _unitOfWork.ItemRepositories.InstantSearchItemsAsync(search);
-        }
-
         public async Task DeleteItemAsync(int itemId)
         {
-            var item = await _unitOfWork.ItemRepositories.GetAsync(itemId);
 
-            if (item != null)
+            try
             {
-                await _unitOfWork.ItemRepositories.DeleteAsync(item);
-                await _unitOfWork.SaveAsync();
+                var item = await _unitOfWork.ItemRepositories.GetAsync(itemId);
+
+                if (item != null)
+                {
+                    await _unitOfWork.ItemRepositories.DeleteAsync(item);
+                    await _unitOfWork.SaveAsync();
+                }
+
+                await _logs.LogUserAction(
+                    await _userService.GetUsernameAsync(),
+                    _userService.MachineName,
+                    _userService.IpAddress,
+                    "Item List",
+                    "Delete",
+                    $"Deleted Item: {item?.ItemCode}"
+                );
             }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, $"Failed to Delete Item ItemId {itemId}");
+                throw;
+            }
+
+            
+
         }
 
         public async Task<(List<Item> Items, int TotalCount)> GetPagedItemsAsync(

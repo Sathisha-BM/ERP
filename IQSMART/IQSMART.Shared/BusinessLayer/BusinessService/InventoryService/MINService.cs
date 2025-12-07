@@ -109,7 +109,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.InventoryService
            => await _commonService.GetAllCostCenterDetails();
 
         //Uom
-        public async Task<List<string>> GetUOMsAsync()
+        public async Task<List<UOM>> GetUOMsAsync()
         {
             return await _commonService.GetUOMsAsync();
         }

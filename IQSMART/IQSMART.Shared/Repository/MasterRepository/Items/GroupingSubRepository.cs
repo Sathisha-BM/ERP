@@ -91,28 +91,32 @@ namespace IQSMART.Shared.Repository.MasterRepository.ItemsRepository
 
         public async Task<List<ProcessFlowChart>> GetProcessFlowChartsByGroupingId(int groupingId)
         {
-            var result = await (from gs in _db.GroupingSub
-                                join p in _db.Process on gs.Processid equals p.ProcessId
-                                where gs.GroupingId == groupingId
-                                select new ProcessFlowChart
-                                {
-                                    ProcId = p.ProcessId,
-                                    RmWt = 0,
-                                    CompWt = 0,
-                                    ScrapWt = 0,
-                                    ScrapEndBit = null,
-                                    MachId = null,
-                                    VendorCode = null,
-                                    Rate = 0,
-                                    Program = string.Empty,
-                                    CycleTime = 0,
-                                    SettingTime = 0,
-                                    BOM = false,
-                                    Inspection = false,
-                                    ProcessSkip = false,
-                                    Remarks = string.Empty
-                                }).ToListAsync();
+            var result = await(from gs in _db.GroupingSub
+                               join p in _db.Process on gs.Processid equals p.ProcessId
+                               where gs.GroupingId == groupingId
+                               select new ProcessFlowChart
+                               {
+                                   ProcId = p.ProcessId,
+                                   RmWt = 0,
+                                   CompWt = 0,
+                                   ScrapWt = 0,
+                                   ScrapEndBit = null,
+                                   MachId = null,
+                                   VendorCode = null,
+                                   UnitPrice = 0,
+                                   Program = string.Empty,
 
+                                   // Updated for TimeSpan:
+                                   CycleTime = TimeSpan.Zero,
+                                   SettingTime = TimeSpan.Zero,
+
+                                   BOM = false,
+                                   Inspection = false,
+                                   ProcessSkip = false,
+                                   Remarks = string.Empty
+                               }).ToListAsync();
+
+            // Assign SlNo (1,2,3...)
             for (int i = 0; i < result.Count; i++)
             {
                 result[i].SlNo = i + 1;
@@ -120,6 +124,7 @@ namespace IQSMART.Shared.Repository.MasterRepository.ItemsRepository
 
             return result;
         }
+
 
 
     }

@@ -68,7 +68,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.MasterService.InventorySe
             {
                 var result = await _unitOfWork.ProcessFlowCharts.GetQueryable()
                     .Include(pf => pf.Process)
-                    .Where(pf => pf.ItemId == assyId && pf.BOM == true)
+                    .Where(pf => pf.CompItemId == assyId && pf.BOM == true)
                     .Select(pf => new Process
                     {
                         ProcessId = pf.Process.ProcessId,
@@ -112,15 +112,15 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.MasterService.InventorySe
                 searchText = searchText.Trim().ToLower();
 
                 var items = await _unitOfWork.ProcessFlowCharts.GetQueryable()
-                    .Include(p => p.Item)
+                    .Include(p => p.ComponentItem)
                     .Where(p => p.BOM &&
-                                !p.Item.Hide &&
-                                (EF.Functions.Like(p.Item.ItemCode.ToLower(), $"%{searchText}%") ||
-                                 EF.Functions.Like(p.Item.ItemName.ToLower(), $"%{searchText}%")))
-                    .GroupBy(p => new { p.ItemId, p.Item.ItemCode, p.Item.ItemName })
+                                !p.ComponentItem.Hide &&
+                                (EF.Functions.Like(p.ComponentItem.ItemCode.ToLower(), $"%{searchText}%") ||
+                                 EF.Functions.Like(p.ComponentItem.ItemName.ToLower(), $"%{searchText}%")))
+                    .GroupBy(p => new { p.CompItemId, p.ComponentItem.ItemCode, p.ComponentItem.ItemName })
                     .Select(g => new ItemVM
                     {
-                        ItemId = g.Key.ItemId,
+                        ItemId = g.Key.CompItemId,
                         ItemCode = g.Key.ItemCode,
                         ItemName = g.Key.ItemName
                     })
@@ -168,12 +168,12 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.MasterService.InventorySe
                         ItemCode = g.Key.ItemCode,
                         ItemName = g.Key.ItemName,
                         Rate = g.Key.Rate,
-                        measureUnit = g.Key.MeasureUnit,
-                        HsnCode = g.Key.HSNCode,
+                        MeasureUnit = g.Key.MeasureUnit,
+                        HSNCode = g.Key.HSNCode,
                         SACCode = g.Key.SACCode,
-                        CGSTRate = g.Key.CGST,
-                        SGSTRate = g.Key.SGST,
-                        IGSTRate = g.Key.IGST
+                        CGST = g.Key.CGST,
+                        SGST = g.Key.SGST,
+                        IGST = g.Key.IGST
                     })
                     .ToListAsync();
 

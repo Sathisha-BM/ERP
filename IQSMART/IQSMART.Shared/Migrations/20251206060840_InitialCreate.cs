@@ -8,7 +8,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 namespace IQSMART.Shared.Migrations
 {
     /// <inheritdoc />
-    public partial class InitaialCreate1 : Migration
+    public partial class InitialCreate : Migration
     {
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
@@ -377,7 +377,7 @@ namespace IQSMART.Shared.Migrations
                 {
                     RMId = table.Column<int>(type: "int", nullable: false)
                         .Annotation("SqlServer:Identity", "1, 1"),
-                    Materials = table.Column<string>(type: "nvarchar(50)", maxLength: 50, nullable: false),
+                    RMName = table.Column<string>(type: "nvarchar(50)", maxLength: 50, nullable: false),
                     Grade = table.Column<string>(type: "nvarchar(50)", maxLength: 50, nullable: false),
                     Specification = table.Column<string>(type: "nvarchar(250)", maxLength: 250, nullable: true),
                     Density = table.Column<decimal>(type: "decimal(18,3)", precision: 18, scale: 3, nullable: false),
@@ -1072,7 +1072,7 @@ namespace IQSMART.Shared.Migrations
                 {
                     ItemId = table.Column<int>(type: "int", nullable: false)
                         .Annotation("SqlServer:Identity", "1, 1"),
-                    ItemCode = table.Column<string>(type: "nvarchar(200)", maxLength: 200, nullable: false),
+                    ItemCode = table.Column<string>(type: "nvarchar(250)", maxLength: 250, nullable: false),
                     ItemName = table.Column<string>(type: "nvarchar(250)", maxLength: 250, nullable: false),
                     Specification = table.Column<string>(type: "nvarchar(500)", maxLength: 500, nullable: true),
                     DrawingNo = table.Column<string>(type: "nvarchar(50)", maxLength: 50, nullable: true),
@@ -1080,20 +1080,20 @@ namespace IQSMART.Shared.Migrations
                     QRCode = table.Column<string>(type: "nvarchar(max)", nullable: true),
                     ImagePath = table.Column<string>(type: "nvarchar(max)", nullable: true),
                     BtOtorMfg = table.Column<string>(type: "nvarchar(max)", nullable: false),
-                    Remarks = table.Column<string>(type: "nvarchar(max)", nullable: true),
+                    Remarks = table.Column<string>(type: "nvarchar(1000)", maxLength: 1000, nullable: true),
                     CategoryCode = table.Column<int>(type: "int", nullable: false),
                     Hide = table.Column<bool>(type: "bit", nullable: false),
                     MeasureUnit = table.Column<string>(type: "nvarchar(450)", nullable: false),
                     PurchaseUnit = table.Column<string>(type: "nvarchar(max)", nullable: true),
                     UnitConvert = table.Column<decimal>(type: "decimal(18,4)", precision: 18, scale: 4, nullable: true),
-                    RackNo = table.Column<string>(type: "nvarchar(max)", nullable: true),
+                    RackNo = table.Column<string>(type: "nvarchar(50)", maxLength: 50, nullable: true),
                     ROL = table.Column<decimal>(type: "decimal(18,3)", precision: 18, scale: 3, nullable: true),
                     MOL = table.Column<decimal>(type: "decimal(18,3)", precision: 18, scale: 3, nullable: true),
                     leadTime = table.Column<int>(type: "int", nullable: true),
                     PartWeight = table.Column<decimal>(type: "decimal(18,3)", precision: 18, scale: 3, nullable: false),
                     BinLocation = table.Column<string>(type: "nvarchar(max)", nullable: true),
                     ConsiderAsRm = table.Column<bool>(type: "bit", nullable: false),
-                    Make = table.Column<string>(type: "nvarchar(max)", nullable: true),
+                    Make = table.Column<string>(type: "nvarchar(100)", maxLength: 100, nullable: true),
                     RmId = table.Column<int>(type: "int", nullable: true),
                     Shape = table.Column<string>(type: "nvarchar(max)", nullable: true),
                     Density = table.Column<decimal>(type: "decimal(18,3)", precision: 18, scale: 3, nullable: false),
@@ -1105,6 +1105,7 @@ namespace IQSMART.Shared.Migrations
                     OuterDia = table.Column<decimal>(type: "decimal(18,3)", precision: 18, scale: 3, nullable: false),
                     InnerDia = table.Column<decimal>(type: "decimal(18,3)", precision: 18, scale: 3, nullable: false),
                     Weight = table.Column<decimal>(type: "decimal(18,3)", precision: 18, scale: 3, nullable: false),
+                    BatchNo = table.Column<string>(type: "nvarchar(max)", nullable: true),
                     Rate = table.Column<decimal>(type: "decimal(18,3)", precision: 18, scale: 3, nullable: false),
                     AltRate = table.Column<decimal>(type: "decimal(18,3)", precision: 18, scale: 3, nullable: false),
                     HSNCode = table.Column<string>(type: "nvarchar(max)", nullable: false),
@@ -1567,30 +1568,30 @@ namespace IQSMART.Shared.Migrations
                 name: "CompMaster",
                 columns: table => new
                 {
-                    CompId = table.Column<int>(type: "int", nullable: false)
+                    Id = table.Column<int>(type: "int", nullable: false)
                         .Annotation("SqlServer:Identity", "1, 1"),
-                    ItemId = table.Column<int>(type: "int", nullable: true),
+                    CompItemId = table.Column<int>(type: "int", nullable: true),
                     RMId = table.Column<int>(type: "int", nullable: false),
                     Weight = table.Column<decimal>(type: "decimal(18,3)", precision: 18, scale: 3, nullable: false),
                     OtherDet = table.Column<string>(type: "nvarchar(max)", nullable: true),
                     LabWORM = table.Column<bool>(type: "bit", nullable: false),
-                    IsDefaultRM = table.Column<bool>(type: "bit", nullable: false),
-                    EBLength = table.Column<decimal>(type: "decimal(18,3)", precision: 18, scale: 3, nullable: false),
-                    EBWidth = table.Column<decimal>(type: "decimal(18,3)", precision: 18, scale: 3, nullable: false)
+                    IsDefaultRM = table.Column<bool>(type: "bit", nullable: false)
                 },
                 constraints: table =>
                 {
-                    table.PrimaryKey("PK_CompMaster", x => x.CompId);
+                    table.PrimaryKey("PK_CompMaster", x => x.Id);
                     table.ForeignKey(
-                        name: "FK_CompMaster_Item_ItemId",
-                        column: x => x.ItemId,
+                        name: "FK_CompMaster_Item_CompItemId",
+                        column: x => x.CompItemId,
                         principalTable: "Item",
-                        principalColumn: "ItemId");
+                        principalColumn: "ItemId",
+                        onDelete: ReferentialAction.Restrict);
                     table.ForeignKey(
                         name: "FK_CompMaster_Item_RMId",
                         column: x => x.RMId,
                         principalTable: "Item",
-                        principalColumn: "ItemId");
+                        principalColumn: "ItemId",
+                        onDelete: ReferentialAction.Cascade);
                 });
 
             migrationBuilder.CreateTable(
@@ -2380,10 +2381,11 @@ namespace IQSMART.Shared.Migrations
                 name: "ProcessFlowChart",
                 columns: table => new
                 {
-                    Id = table.Column<int>(type: "int", nullable: false)
+                    SubId = table.Column<int>(type: "int", nullable: false)
                         .Annotation("SqlServer:Identity", "1, 1"),
-                    ItemId = table.Column<int>(type: "int", nullable: false),
-                    CompId = table.Column<int>(type: "int", nullable: false),
+                    Id = table.Column<int>(type: "int", nullable: false),
+                    CompItemId = table.Column<int>(type: "int", nullable: false),
+                    RMId = table.Column<int>(type: "int", nullable: false),
                     SlNo = table.Column<int>(type: "int", nullable: false),
                     ProcId = table.Column<int>(type: "int", nullable: false),
                     RmWt = table.Column<decimal>(type: "decimal(18,2)", precision: 18, scale: 2, nullable: false),
@@ -2393,41 +2395,43 @@ namespace IQSMART.Shared.Migrations
                     MachId = table.Column<int>(type: "int", nullable: true),
                     VendorCode = table.Column<int>(type: "int", nullable: true),
                     Remarks = table.Column<string>(type: "nvarchar(max)", nullable: true),
-                    Rate = table.Column<decimal>(type: "decimal(18,2)", precision: 18, scale: 2, nullable: false),
+                    UnitPrice = table.Column<decimal>(type: "decimal(18,2)", precision: 18, scale: 2, nullable: false),
                     Program = table.Column<string>(type: "nvarchar(max)", nullable: true),
-                    CycleTime = table.Column<decimal>(type: "decimal(18,2)", precision: 18, scale: 2, nullable: false),
-                    SettingTime = table.Column<decimal>(type: "decimal(18,2)", precision: 18, scale: 2, nullable: false),
+                    CycleTime = table.Column<TimeSpan>(type: "time", nullable: false),
+                    SettingTime = table.Column<TimeSpan>(type: "time", nullable: false),
                     BOM = table.Column<bool>(type: "bit", nullable: false),
                     Inspection = table.Column<bool>(type: "bit", nullable: false),
                     ProcessSkip = table.Column<bool>(type: "bit", nullable: false)
                 },
                 constraints: table =>
                 {
-                    table.PrimaryKey("PK_ProcessFlowChart", x => x.Id);
+                    table.PrimaryKey("PK_ProcessFlowChart", x => x.SubId);
                     table.ForeignKey(
-                        name: "FK_ProcessFlowChart_CompMaster_CompId",
-                        column: x => x.CompId,
+                        name: "FK_ProcessFlowChart_CompMaster_Id",
+                        column: x => x.Id,
                         principalTable: "CompMaster",
-                        principalColumn: "CompId",
+                        principalColumn: "Id",
                         onDelete: ReferentialAction.Cascade);
                     table.ForeignKey(
-                        name: "FK_ProcessFlowChart_Item_ItemId",
-                        column: x => x.ItemId,
+                        name: "FK_ProcessFlowChart_Item_CompItemId",
+                        column: x => x.CompItemId,
                         principalTable: "Item",
-                        principalColumn: "ItemId",
-                        onDelete: ReferentialAction.Cascade);
+                        principalColumn: "ItemId");
+                    table.ForeignKey(
+                        name: "FK_ProcessFlowChart_Item_RMId",
+                        column: x => x.RMId,
+                        principalTable: "Item",
+                        principalColumn: "ItemId");
                     table.ForeignKey(
                         name: "FK_ProcessFlowChart_Machine_MachId",
                         column: x => x.MachId,
                         principalTable: "Machine",
-                        principalColumn: "MachineId",
-                        onDelete: ReferentialAction.Restrict);
+                        principalColumn: "MachineId");
                     table.ForeignKey(
                         name: "FK_ProcessFlowChart_Process_ProcId",
                         column: x => x.ProcId,
                         principalTable: "Process",
-                        principalColumn: "ProcessId",
-                        onDelete: ReferentialAction.Cascade);
+                        principalColumn: "ProcessId");
                     table.ForeignKey(
                         name: "FK_ProcessFlowChart_RawMaterial_ScrapEndBit",
                         column: x => x.ScrapEndBit,
@@ -2438,8 +2442,7 @@ namespace IQSMART.Shared.Migrations
                         name: "FK_ProcessFlowChart_Vendor_VendorCode",
                         column: x => x.VendorCode,
                         principalTable: "Vendor",
-                        principalColumn: "VendorCode",
-                        onDelete: ReferentialAction.Restrict);
+                        principalColumn: "VendorCode");
                 });
 
             migrationBuilder.CreateTable(
@@ -4300,9 +4303,9 @@ namespace IQSMART.Shared.Migrations
                 column: "StateCode");
 
             migrationBuilder.CreateIndex(
-                name: "IX_CompMaster_ItemId",
+                name: "IX_CompMaster_CompItemId",
                 table: "CompMaster",
-                column: "ItemId");
+                column: "CompItemId");
 
             migrationBuilder.CreateIndex(
                 name: "IX_CompMaster_RMId",
@@ -4781,14 +4784,14 @@ namespace IQSMART.Shared.Migrations
                 column: "RefPoSubId");
 
             migrationBuilder.CreateIndex(
-                name: "IX_ProcessFlowChart_CompId",
+                name: "IX_ProcessFlowChart_CompItemId",
                 table: "ProcessFlowChart",
-                column: "CompId");
+                column: "CompItemId");
 
             migrationBuilder.CreateIndex(
-                name: "IX_ProcessFlowChart_ItemId",
+                name: "IX_ProcessFlowChart_Id",
                 table: "ProcessFlowChart",
-                column: "ItemId");
+                column: "Id");
 
             migrationBuilder.CreateIndex(
                 name: "IX_ProcessFlowChart_MachId",
@@ -4799,6 +4802,11 @@ namespace IQSMART.Shared.Migrations
                 name: "IX_ProcessFlowChart_ProcId",
                 table: "ProcessFlowChart",
                 column: "ProcId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_ProcessFlowChart_RMId",
+                table: "ProcessFlowChart",
+                column: "RMId");
 
             migrationBuilder.CreateIndex(
                 name: "IX_ProcessFlowChart_ScrapEndBit",

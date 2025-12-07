@@ -1,5 +1,6 @@
 ﻿using IQSMART.Shared.Data.Master.Company_Module;
 using IQSMART.Shared.Data.Planning.AssyJobOrder;
+using IQSMART.Shared.Data.SalesAndLabour.SalesPo;
 using IQSMART.Shared.ViewModels;
 using IQSMART.Shared.ViewModels.MfgAndlabourViewModel.ManufacturingPoVM;
 using IQSMART.Shared.ViewModels.PlanningViewModel.JobOrderViewModel;
@@ -23,9 +24,12 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IPlannin
         Task<Companydetails?> GetCompanyDetailsAsync();
         Task<decimal> GetAvailableStockByItemIdAsync(int itemId, int? storeId);
 
-
         // Job Order-specific logic
 
+        Task<List<ItemVM>> GetRawMaterialByCompItemId(int compItemId);
+
+        Task<MfgPoSub?> GetPOQtyAndRCBalQtyByPoIdAndCompId(int poId, int compId);
+        Task<RMDetailsVM?> GetRMDetails(int rmId, decimal rcQty);
         Task<List<ItemVM>> GetAssemblyItemsByPO(int? poId);
         Task<List<ItemVM>> GetComponentItemsByPO(int? poId);
         Task<RouteCardVM?> GetRouteCardByRCIdAsync(int rcId);

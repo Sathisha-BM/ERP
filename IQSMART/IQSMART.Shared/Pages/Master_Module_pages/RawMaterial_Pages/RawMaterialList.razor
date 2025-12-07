@@ -68,7 +68,7 @@ else
                         <div class="table-responsive">
 
                         <QuickGrid Items="FilteredRm.AsQueryable()" Class="quickgrid table table-secondary text-lg-start table-bordered">
-                            <PropertyColumn Title="RawMaterial Name" Property="@(r => r.Materials)" Sortable="true"/>
+                            <PropertyColumn Title="RawMaterial Name" Property="@(r => r.RMName)" Sortable="true"/>
                             <PropertyColumn Title="Grade" Property="@(r => r.Grade)" Sortable="true"/>
                             <PropertyColumn Title="RM Specification" Property="@(r => r.Specification)" Sortable="true"/>
                             <PropertyColumn Title="Density" Property="@(r => r.Density)" Sortable="true"/>
@@ -127,7 +127,7 @@ else
     string.IsNullOrWhiteSpace(searchText)
         ? rawMaterials
         : rawMaterials.Where(r =>
-            (r.Materials ?? "").Contains(searchText, StringComparison.OrdinalIgnoreCase) ||
+            (r.RMName ?? "").Contains(searchText, StringComparison.OrdinalIgnoreCase) ||
             (r.Grade ?? "").Contains(searchText, StringComparison.OrdinalIgnoreCase) ||
             (r.Specification ?? "").Contains(searchText, StringComparison.OrdinalIgnoreCase) ||
             (r.CreatedBy ?? "").Contains(searchText, StringComparison.OrdinalIgnoreCase) ||
@@ -201,8 +201,8 @@ else
                     await _unitOfWork.SaveAsync();
                     await _js.ToastrSuccess("Raw-Material deleted successfully.");
                     await LoggingService.LogUserAction(UserName: await currentUserService.GetUsernameAsync(), Machine: currentUserService.MachineName, IP_Address: currentUserService.IpAddress, 
-                    screen: "RawMaterialList", action: $"User deleted an existing RawMaterial. {Raw.Materials}",
-                    additionalInfo: $"RawMaterialName: {Raw.Materials}");
+                    screen: "RawMaterialList", action: $"User deleted an existing RawMaterial. {Raw.RMName}",
+                    additionalInfo: $"RawMaterialName: {Raw.RMName}");
                 }
                 else
                 {

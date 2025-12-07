@@ -9,15 +9,21 @@ namespace IQSMART.Shared.Data.Master.Inventory_module
     public class ProcessFlowChart
     {
         [Key]
+        public int SubId { get; set; }
+
         public int Id { get; set; }
-        public int ItemId { get; set; }
-
-        [ForeignKey(nameof(ItemId))]
-        public Item? Item { get; set; }
-
-        public int CompId { get; set; }
-        [ForeignKey(nameof(CompId))]
+        [ForeignKey(nameof(Id))]
         public CompMaster CompMaster { get; set; }
+
+        public int CompItemId { get; set; }
+
+        [ForeignKey(nameof(CompItemId))]
+        public Item? ComponentItem { get; set; }
+
+        public int RMId { get; set; }
+
+        [ForeignKey(nameof(RMId))]
+        public Item? RawMaterialItem { get; set; }
 
         [Required]
         public int SlNo { get; set; }
@@ -55,29 +61,32 @@ namespace IQSMART.Shared.Data.Master.Inventory_module
 
         public string? Remarks { get; set; }
 
-        [Range(0, double.MaxValue, ErrorMessage = "Rate must be a non-negative number.")]
+        [Range(0, double.MaxValue, ErrorMessage = "UnitPrice must be a non-negative number.")]
         [Precision(18, 2)]
-        public decimal Rate { get; set; }
-
+        public decimal UnitPrice { get; set; }
         public string? Program { get; set; }
 
-        [Required(ErrorMessage = "Please Enter CycleTime")]
-        [Range(0, 999999.99, ErrorMessage = "Cycle Time must be a non-negative number.")]
-        [Precision(18, 2)]
-        public decimal CycleTime { get; set; }
 
-        [Range(0, 999999.99, ErrorMessage = "Setting Time must be a non-negative number.")]
-        [Precision(18, 2)]
-        public decimal SettingTime { get; set; }
+        [Required(ErrorMessage = "Please select Cycle Time")]
+        public TimeSpan CycleTime { get; set; }
+        public TimeSpan SettingTime { get; set; }
+
+
+        [Required(ErrorMessage = "Please select Sub Process.")]
+        [Range(1, int.MaxValue, ErrorMessage = "Sub Process must start from 1.")]
+        public int SubProcess { get; set; }
+        public bool UseSameSubProcess { get; set; } = false;
+
+        // Optional: GroupKey for SubProcess logic
+        public string? GroupKey { get; set; }
 
         public bool BOM { get; set; } = false;
         public bool Inspection { get; set; } = false;
         public bool ProcessSkip { get; set; } = false;
 
 
-        // Local use only (not mapped to DB)
-        [NotMapped]
-        public bool IsEditable { get; set; } = false;
+
+
 
     }
 }

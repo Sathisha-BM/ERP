@@ -38,18 +38,18 @@ else
 
                         <div class="row g-3">
 
-                            @if (rawMaterial != null && rawMaterial.RMId > 0 && !string.IsNullOrWhiteSpace(rawMaterial.Materials))
+                            @if (rawMaterial != null && rawMaterial.RMId > 0 && !string.IsNullOrWhiteSpace(rawMaterial.RMName))
                             {
                                 <CorrespondenceStatus ReferenceType="Raw-Material"
                                                       ReferenceId="@rawMaterial.RMId"
-                                                      ReferenceTypeName="@rawMaterial.Materials" />
+                                                      ReferenceTypeName="@rawMaterial.RMName" />
                             }
 
                             <div class="col-12">
                                 <div class="form-floating">
-                                    <InputText @bind-Value="rawMaterial.Materials" class="form-control" id="RawMaterial" placeholder="RawMaterial Name" CssClass="form-control" @oninput="OnRawMaterialChanged" />
+                                    <InputText @bind-Value="rawMaterial.RMName" class="form-control" id="RawMaterial" placeholder="RawMaterial Name" CssClass="form-control" @oninput="OnRawMaterialChanged" />
                                     <label for="RawMaterial">RawMaterial Name</label>
-                                    <ValidationMessage for="@(() => rawMaterial.Materials)" />
+                                    <ValidationMessage for="@(() => rawMaterial.RMName)" />
                                 </div>
                             </div>
 
@@ -176,7 +176,7 @@ else
 
     private void OnRawMaterialChanged(ChangeEventArgs e)
     {
-        rawMaterial.Materials = e.Value?.ToString()?.ToUpperInvariant() ?? string.Empty;
+        rawMaterial.RMName = e.Value?.ToString()?.ToUpperInvariant() ?? string.Empty;
     }
 
     private async Task LoadRm()
@@ -206,14 +206,14 @@ else
 
             // Check if a category with the same name already exists
             bool isDuplicate = await _unitOfWork.RawMaterial
-                .ExistsByNameAsync("Materials", rawMaterial.Materials, "RmId", rawMaterial.RMId == 0 ? null : rawMaterial.RMId);
+                .ExistsByNameAsync("Materials", rawMaterial.RMName, "RmId", rawMaterial.RMId == 0 ? null : rawMaterial.RMId);
 
             if (isDuplicate)
             {
                 await _js.ToastrError("Raw-Material name already exists.");
                 await LoggingService.LogUserAction(UserName: await _userService.GetUsernameAsync(), Machine: _userService.MachineName, IP_Address: _userService.IpAddress, 
-                screen: "RawMaterial", action: $"User tried to create duplicate RawMaterial. {rawMaterial.Materials}",
-                additionalInfo: $"RAWMaterialName: {rawMaterial.Materials}");
+                screen: "RawMaterial", action: $"User tried to create duplicate RawMaterial. {rawMaterial.RMName}",
+                additionalInfo: $"RAWMaterialName: {rawMaterial.RMName}");
                 isProcessing = false;
                 return;
             }
@@ -225,8 +225,8 @@ else
                 await _unitOfWork.SaveAsync();
                 await _js.ToastrSuccess("RawMaterial Created Successfully");
                 await LoggingService.LogUserAction(UserName: await _userService.GetUsernameAsync(), Machine: _userService.MachineName, IP_Address: _userService.IpAddress, 
-                screen: "RawMaterial", action: $"User create a  RawMaterial. {rawMaterial.Materials}",
-                additionalInfo: $"RAWMaterialName: {rawMaterial.Materials}");
+                screen: "RawMaterial", action: $"User create a  RawMaterial. {rawMaterial.RMName}",
+                additionalInfo: $"RAWMaterialName: {rawMaterial.RMName}");
             }
             else
             {
@@ -237,8 +237,8 @@ else
                 await _unitOfWork.SaveAsync();
                 await _js.ToastrSuccess("RawMaterial Updated Successfully");
                 await LoggingService.LogUserAction(UserName: await _userService.GetUsernameAsync(), Machine: _userService.MachineName, IP_Address: _userService.IpAddress,
-                screen: "RawMaterial", action: $"User Modified and existing RawMaterial. {rawMaterial.Materials}",
-                additionalInfo: $"RAWMaterialName: {rawMaterial.Materials}");
+                screen: "RawMaterial", action: $"User Modified and existing RawMaterial. {rawMaterial.RMName}",
+                additionalInfo: $"RAWMaterialName: {rawMaterial.RMName}");
             }
 
             isProcessing = false;

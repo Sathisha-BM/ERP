@@ -1,4 +1,5 @@
 ﻿using IQSMART.Shared.Data.Master.Inventory;
+using IQSMART.Shared.Data.SalesAndLabour.SalesPo;
 using Microsoft.EntityFrameworkCore;
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
@@ -8,9 +9,9 @@ namespace IQSMART.Shared.Data.Master.Inventory_module
     public class CompMaster
     {
         [Key]
-        public int CompId { get; set; }
-        public int? ItemId { get; set; }
-        [ForeignKey(nameof(ItemId))]
+        public int Id { get; set; }
+        public int? CompItemId { get; set; }
+        [ForeignKey(nameof(CompItemId))]
         public Item? ComponentItem { get; set; }
 
         [Required(ErrorMessage = "Please select Raw-Material")]
@@ -25,6 +26,21 @@ namespace IQSMART.Shared.Data.Master.Inventory_module
         public string? OtherDet { get; set; }
         public bool LabWORM { get; set; } = false;
         public bool IsDefaultRM { get; set; }
+
+        [Precision(18, 3)]
+        public decimal EBLength { get; set; }
+
+        [Precision(18, 3)]
+        public decimal EBWidth { get; set; }
+
+        [StringLength(100)]
+        public string CreatedBy { get; set; }
+        public DateTime CreatedDate { get; set; } = DateTime.Now;
+        [StringLength(100)]
+        public string? ModifiedBy { get; set; }
+        public DateTime? ModifiedDate { get; set; }
+
+        public virtual ICollection<ProcessFlowChart> ProcessFlowCharts { get; set; } = new List<ProcessFlowChart>();
 
     }
 }

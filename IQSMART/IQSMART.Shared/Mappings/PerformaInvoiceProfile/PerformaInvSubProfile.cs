@@ -26,8 +26,8 @@ namespace IQSMART.Shared.Mappings.PerformaInvoiceProfile
                     ItemId = src.Item.ItemId,
                     ItemCode = src.Item.ItemCode,
                     ItemName = src.Item.ItemName,
-                    HsnCode = src.Item.HSNCode,
-                    measureUnit = src.Item.MeasureUnit
+                    HSNCode = src.Item.HSNCode,
+                    MeasureUnit = src.Item.MeasureUnit
                 } : null));
 
             // ===================== VM -> Entity =====================
