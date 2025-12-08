@@ -9,13 +9,16 @@ using IQSMART.Shared.Data.Master.General;
 using IQSMART.Shared.Data.Master.Inventory;
 using IQSMART.Shared.Data.Master.Inventory_module;
 using IQSMART.Shared.Data.Master.MasterScreeenManagement;
+using IQSMART.Shared.Data.Production.ProductionIssueWOAssy;
 using IQSMART.Shared.Data.SalesAndLabour_Module.SalesQuotation;
 using IQSMART.Shared.Repository.IRepository;
 using IQSMART.Shared.Services;
 using IQSMART.Shared.ViewModels;
 using IQSMART.Shared.ViewModels.MfgAndlabourViewModel.QuotationVM;
 using Microsoft.EntityFrameworkCore;
+using System;
 using System.Text;
+using System.Text.RegularExpressions;
 
 namespace IQSMART.Shared.BusinessLayer.BusinessService.MasterService.InventoryService
 {
@@ -56,10 +59,282 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.MasterService.InventorySe
 
         public async Task<List<Machine>> GetAllMachineAsync()
             => await _commonService.GetAllMachineAsync();
+        public async Task<List<CustomerVM>> GetCustomersAsync()
+            => await _commonService.GetAllActiveCustomersAsync();
 
         public async Task<IEnumerable<ItemVM>> SearchRawMaterialItemsAsync(string searchText)
             => await _commonService.SearchRawMaterialItemsAsync(searchText);
 
+        public async Task<IEnumerable<CustomerVM>> SearchCustomersAsync(string searchText)
+        {
+            return await _commonService.SearchCustomersAsync(searchText);
+        }
+        public async Task<IEnumerable<VendorVM>> SearchVenorsAsync(string searchText)
+        {
+            return await _commonService.SearchVendorsAsync(searchText);
+        }
+
+        public async Task<bool> DeleteItemProductAssign(ItemProductAssign assign)
+        {
+            try
+            {
+                await _unitOfWork.ItemProductAssigns.DeleteAsync(assign);
+                await _unitOfWork.SaveAsync();
+
+                await _logs.LogUserAction(
+                       UserName: await _userService.GetUsernameAsync(),
+                       Machine: _userService.MachineName,
+                       IP_Address: _userService.IpAddress,
+                       screen: "Item Substitution",
+                       action: "Delete ItemSubstitution",
+                       additionalInfo: $"Deleted Item Substitution Item Code {assign.Item.ItemCode}");
+
+                return true;
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, "Error in DeleteItemProductAssign");
+                return false;
+            }
+        }
+
+        public async Task<bool> DeleteItemRateAssign(ItemSub sub)
+        {
+            try
+            {
+                await _unitOfWork.ItemSubs.DeleteAsync(sub);
+                await _unitOfWork.SaveAsync();
+
+                await _logs.LogUserAction(
+                       UserName: await _userService.GetUsernameAsync(),
+                       Machine: _userService.MachineName,
+                       IP_Address: _userService.IpAddress,
+                       screen: "Item Rate Assign",
+                       action: "Delete Rate Assign",
+                       additionalInfo: $"Deleted Item Rate Assign Item Code {sub.Item.ItemCode}");
+
+                return true;
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, "Error in DeleteItemRateAssign");
+                return false;
+            }
+        }
+
+
+        public async Task<List<ItemSub>> LoadItemSubAsync(int? itemId)
+        {
+            try
+            {
+                if (itemId.HasValue && itemId > 0)
+                {
+                    var records = await _unitOfWork.ItemSubs.GetQueryable()
+                        .Include(x =>x.Customer)
+                        .Include(x =>x.Vendor)
+                        .Where(x => x.ItemId == itemId).ToListAsync();
+
+                    return records?.ToList() ?? new List<ItemSub>();
+                }
+
+                return new List<ItemSub>();
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, "Error while loading Item Sub details.");
+                throw; 
+            }
+        }
+
+        public async Task<List<ItemProductAssign>> LoadItemProductAssignAsync(int? itemId)
+        {
+            try
+            {
+                if (itemId.HasValue && itemId > 0)
+                {
+                    var list = await _unitOfWork.ItemProductAssigns.GetQueryable()
+                        .Where(x => x.ItemId == itemId).ToListAsync();
+
+                    return list ?? new List<ItemProductAssign> ();
+                }
+
+                return new List<ItemProductAssign> ();
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, "Error while loading Item Product Assign details.");
+                throw; // Do not swallow — let UI decide the notification
+            }
+        }
+
+        public async Task<ItemVM> GenerateNewRevisionAsync(int itemId)
+        {
+            if (itemId == 0)
+                throw new Exception("Item must be saved before creating a revision.");
+
+            var existingItem = await _unitOfWork.ItemRepositories
+                .FirstOrDefaultAsync(x => x.ItemId == itemId);
+
+            if (existingItem == null)
+                throw new Exception("Existing item not found.");
+
+            existingItem.Hide = true;
+
+            string prefix = "R";
+            int nextNumber = 1;
+
+            if (!string.IsNullOrWhiteSpace(existingItem.Rev))
+            {
+                var match = Regex.Match(existingItem.Rev, @"^([A-Za-z]+)(\d+)$");
+                if (match.Success)
+                {
+                    prefix = match.Groups[1].Value;
+                    int.TryParse(match.Groups[2].Value, out int currentNumber);
+                    nextNumber = currentNumber + 1;
+                }
+                else
+                {
+                    prefix = existingItem.Rev;
+                    nextNumber = 1;
+                }
+            }
+
+            string newRev = $"{prefix}{nextNumber}";
+
+            var newItem = new Item
+            {
+                ItemCode = $"{existingItem.ItemCode} {newRev}",
+                ItemName = existingItem.ItemName,
+                CategoryCode = existingItem.CategoryCode,
+                BtOtorMfg = existingItem.BtOtorMfg,
+                Specification = existingItem.Specification,
+                DrawingNo = existingItem.DrawingNo,
+                ImagePath = existingItem.ImagePath,
+                Remarks = existingItem.Remarks,
+                Hide = false,
+                MeasureUnit = existingItem.MeasureUnit,
+                PurchaseUnit = existingItem.PurchaseUnit,
+                UnitConvert = existingItem.UnitConvert,
+                RackNo = existingItem.RackNo,
+                ROL = existingItem.ROL,
+                MOL = existingItem.MOL,
+                leadTime = existingItem.leadTime,
+                PartWeight = existingItem.PartWeight,
+                BinLocation = existingItem.BinLocation,
+                ConsiderAsRm = existingItem.ConsiderAsRm,
+                Make = existingItem.Make,
+                RmId = existingItem.RmId,
+                Shape = existingItem.Shape,
+                Density = existingItem.Density,
+                Length = existingItem.Length,
+                Width = existingItem.Width,
+                Height = existingItem.Height,
+                Thickness = existingItem.Thickness,
+                WallThickness = existingItem.WallThickness,
+                OuterDia = existingItem.OuterDia,
+                InnerDia = existingItem.InnerDia,
+                Weight = existingItem.Weight,
+                Rate = existingItem.Rate,
+                AltRate = existingItem.AltRate,
+                HSNCode = existingItem.HSNCode,
+                SACCode = existingItem.SACCode,
+                IsServcS = existingItem.IsServcS,
+                IsServcL = existingItem.IsServcL,
+                CGST = existingItem.CGST,
+                SGST = existingItem.SGST,
+                IGST = existingItem.IGST,
+                RevItemId = existingItem.ItemId,
+                Rev = newRev
+            };
+
+            return _mapper.Map<ItemVM>(newItem);
+        }
+
+        public async Task<ItemVM> CopyItemAsync(int itemId)
+        {
+            if (itemId == 0)
+                throw new Exception("Please save the item before copying.");
+
+            var existingItem = await _unitOfWork.ItemRepositories
+                .FirstOrDefaultAsync(x => x.ItemId == itemId);
+
+            if (existingItem == null)
+                throw new Exception("Item not found.");
+
+            string prefix = "copy";
+            int nextNumber = 1;
+            string baseCode = existingItem.ItemCode;
+
+            if (!string.IsNullOrWhiteSpace(baseCode))
+            {
+                baseCode = Regex.Replace(
+                    baseCode,
+                    @"\s*copy(?:\[(\d+)\])?$",
+                    "",
+                    RegexOptions.IgnoreCase
+                );
+
+                var match = Regex.Match(existingItem.ItemCode, @"copy\[(\d+)\]$", RegexOptions.IgnoreCase);
+
+                if (match.Success && int.TryParse(match.Groups[1].Value, out int currentNumber))
+                {
+                    nextNumber = currentNumber + 1;
+                }
+                else if (existingItem.ItemCode.EndsWith("copy", StringComparison.OrdinalIgnoreCase))
+                {
+                    nextNumber = 2;
+                }
+            }
+
+            string newItemCode = $"{baseCode} {prefix}[{nextNumber}]";
+
+            var newItem = new Item
+            {
+                ItemCode = newItemCode,
+                ItemName = existingItem.ItemName,
+                CategoryCode = existingItem.CategoryCode,
+                BtOtorMfg = existingItem.BtOtorMfg,
+                Specification = existingItem.Specification,
+                DrawingNo = existingItem.DrawingNo,
+                ImagePath = existingItem.ImagePath,
+                Remarks = existingItem.Remarks,
+                Hide = false,
+                MeasureUnit = existingItem.MeasureUnit,
+                PurchaseUnit = existingItem.PurchaseUnit,
+                UnitConvert = existingItem.UnitConvert,
+                RackNo = existingItem.RackNo,
+                ROL = existingItem.ROL,
+                MOL = existingItem.MOL,
+                leadTime = existingItem.leadTime,
+                PartWeight = existingItem.PartWeight,
+                BinLocation = existingItem.BinLocation,
+                ConsiderAsRm = existingItem.ConsiderAsRm,
+                Make = existingItem.Make,
+                RmId = existingItem.RmId,
+                Shape = existingItem.Shape,
+                Density = existingItem.Density,
+                Length = existingItem.Length,
+                Width = existingItem.Width,
+                Height = existingItem.Height,
+                Thickness = existingItem.Thickness,
+                WallThickness = existingItem.WallThickness,
+                OuterDia = existingItem.OuterDia,
+                InnerDia = existingItem.InnerDia,
+                Weight = existingItem.Weight,
+                Rate = existingItem.Rate,
+                AltRate = existingItem.AltRate,
+                HSNCode = existingItem.HSNCode,
+                SACCode = existingItem.SACCode,
+                IsServcS = existingItem.IsServcS,
+                IsServcL = existingItem.IsServcL,
+                CGST = existingItem.CGST,
+                SGST = existingItem.SGST,
+                IGST = existingItem.IGST
+            };
+
+            // Return mapped VM (not saved)
+            return _mapper.Map<ItemVM>(newItem);
+        }
 
         public async Task<List<CompMasterVM>> GetCompMastersByItemIdAsync(int itemId)
         {
@@ -279,6 +554,131 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.MasterService.InventorySe
             {
                 await _logs.LogDeveloperError(ex, $"DeleteCompMasterWithProcessFlowAsync failed for Id: {compMasterId}");
                 return false;
+            }
+        }
+
+        public async Task<ItemProductAssign> UpsertItemSubstitution(ItemProductAssign assign)
+        {
+            if (assign == null)
+                throw new ArgumentNullException(nameof(assign));
+
+            var now = DateTime.Now;
+            var currentUser = await _userService.GetUsernameAsync();
+            var changes = new StringBuilder();
+
+            using var transaction = await _unitOfWork.BeginTransactionAsync();
+
+            try
+            {
+
+                if (assign.Id == 0)
+                {
+                    assign.CreatedBy = currentUser;
+                    assign.CreatedDate = now;
+
+                    await _unitOfWork.ItemProductAssigns.CreateAsync(assign);
+                    await _unitOfWork.SaveAsync();
+
+                    changes.AppendLine("Item Substituion Created.");
+                }
+                else
+                {
+                    var oldentity = await _unitOfWork.ItemProductAssigns.GetQueryable()
+                        .FirstOrDefaultAsync(q => q.Id == assign.Id)
+                        ?? throw new InvalidOperationException("Item Substitution not found.");
+
+                    var parentChanges = GetPropertyChanges(oldentity, assign);
+                    if (!string.IsNullOrEmpty(parentChanges))
+                        changes.AppendLine("Parent Changes:\n" + parentChanges);
+
+                    assign.ModifiedBy = currentUser;
+                    assign.ModifiedDate = now;
+
+                    await _unitOfWork.ItemProductAssigns.UpdateAsync(assign);
+                    await _unitOfWork.SaveAsync();
+
+                    changes.AppendLine("Item Substituion Updated.");
+                }
+
+                await _unitOfWork.SaveAsync();
+
+
+                await transaction.CommitAsync();
+
+                await LogChangesAsync(changes, assign.Id == 0 ? "Item Substitution Created" : "Item Substitution Updated");
+
+                var savedEntity = await _unitOfWork.ItemProductAssigns.GetQueryable()
+                    .FirstOrDefaultAsync(q => q.Id == assign.Id);
+
+                return savedEntity;
+            }
+            catch (Exception ex)
+            {
+                await transaction.RollbackAsync();
+                await _logs.LogDeveloperError(ex, $"Failed to upsert Item Substitution: {assign.Item.ItemCode}");
+                throw new InvalidOperationException("Failed to save Item Substitution. Please try again.");
+            }
+        }
+        public async Task<ItemSub> UpsertItemRateAssign(ItemSub sub)
+        {
+            if (sub == null)
+                throw new ArgumentNullException(nameof(sub));
+
+            var now = DateTime.Now;
+            var currentUser = await _userService.GetUsernameAsync();
+            var changes = new StringBuilder();
+
+            using var transaction = await _unitOfWork.BeginTransactionAsync();
+
+            try
+            {
+
+                if (sub.Id == 0)
+                {
+                    sub.CreatedBy = currentUser;
+                    sub.CreatedDate = now;
+
+                    await _unitOfWork.ItemSubs.CreateAsync(sub);
+                    await _unitOfWork.SaveAsync();
+
+                    changes.AppendLine("Item Rate Assign Created.");
+                }
+                else
+                {
+                    var oldentity = await _unitOfWork.ItemSubs.GetQueryable()
+                        .FirstOrDefaultAsync(q => q.Id == sub.Id)
+                        ?? throw new InvalidOperationException("Item Rate Assign not found.");
+
+                    var parentChanges = GetPropertyChanges(oldentity, sub);
+                    if (!string.IsNullOrEmpty(parentChanges))
+                        changes.AppendLine("Parent Changes:\n" + parentChanges);
+
+                    sub.ModifiedBy = currentUser;
+                    sub.ModifiedDate = now;
+
+                    await _unitOfWork.ItemSubs.UpdateAsync(sub);
+                    await _unitOfWork.SaveAsync();
+
+                    changes.AppendLine("Item Rate Assign Updated.");
+                }
+
+                await _unitOfWork.SaveAsync();
+
+
+                await transaction.CommitAsync();
+
+                await LogChangesAsync(changes, sub.Id == 0 ? "Item Rate Assign Created" : "Item Rate Assign Updated");
+
+                var savedEntity = await _unitOfWork.ItemSubs.GetQueryable()
+                    .FirstOrDefaultAsync(q => q.Id == sub.Id);
+
+                return savedEntity;
+            }
+            catch (Exception ex)
+            {
+                await transaction.RollbackAsync();
+                await _logs.LogDeveloperError(ex, $"Failed to upsert Item Rate Assign: {sub.Item.ItemCode}");
+                throw new InvalidOperationException("Failed to save Item Rate Assign. Please try again.");
             }
         }
 
@@ -677,34 +1077,55 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.MasterService.InventorySe
         {
             public static IQueryable<Item> ApplyFilter(IQueryable<Item> query, string field, object value)
             {
-                if (value == null) return query;
+                if (value == null)
+                    return query;
+
+                string val = value.ToString()?.Trim();
+                if (string.IsNullOrEmpty(val))
+                    return query;
 
                 switch (field)
                 {
+                    case "ItemCode":
+                        return query.Where(x => x.ItemCode.Contains(val));
+
+                    case "ItemName":
+                        return query.Where(x => x.ItemName.Contains(val));
+
                     case "CategoryName":
-                        return query.Where(x => x.Category.CategoryName.Contains(value.ToString()));
+                        return query.Where(x => x.Category.CategoryName.Contains(val));
+
+                    case "ActiveStatus":
+                        return ApplyStatusFilter(query, val);
 
                     case "CreatedBy":
-                        return query.Where(x => x.CreatedBy.Contains(value.ToString()));
+                        return query.Where(x => x.CreatedBy.Contains(val));
 
                     case "FromDate":
-                        if (DateTime.TryParse(value.ToString(), out DateTime fromDate))
-                        {
+                        if (DateTime.TryParse(val, out DateTime fromDate))
                             return query.Where(x => x.CreatedDate >= fromDate);
-                        }
                         break;
 
                     case "ToDate":
-                        if (DateTime.TryParse(value.ToString(), out DateTime toDate))
-                        {
+                        if (DateTime.TryParse(val, out DateTime toDate))
                             return query.Where(x => x.CreatedDate <= toDate);
-                        }
                         break;
                 }
 
                 return query;
             }
+
+            private static IQueryable<Item> ApplyStatusFilter(IQueryable<Item> query, string status)
+            {
+                return status switch
+                {
+                    "Active" => query.Where(x => x.Hide == false),
+                    "InActive" => query.Where(x => x.Hide == true),
+                    _ => query
+                };
+            }
         }
+
 
         public async Task<ItemVM?> GetItemByItemIdAsync(int itemId)
         {
@@ -723,7 +1144,31 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.MasterService.InventorySe
                 throw;
             }
         }
+        public async Task<CustomerVM?> GetCustomerByCustIdAsync(int custId)
+        {
+            try
+            {
+                return await _commonService.GetCustomerByIdAsync(custId);
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, $"Failed to get Customer by CustId {custId}");
+                throw;
+            }
+        }
 
+        public async Task<VendorVM?> GetVendorByVendorIdAsync(int vendorCode)
+        {
+            try
+            {
+                return await _commonService.GetVendorByVenerCodeAsync(vendorCode);
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, $"Failed to get Vendor by VendorCode {vendorCode}");
+                throw;
+            }
+        }
 
 
         public async Task<(bool CanDelete, string Message)> CanDeleteItemAsync(int itemId)

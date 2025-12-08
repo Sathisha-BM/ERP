@@ -21,54 +21,5 @@ namespace IQSMART.Shared.Repository.MasterRepository.ItemsRepository
             _currentUserService = currentUserService;
         }
 
-        public override async Task<ItemProductAssign> UpdateAsync(ItemProductAssign obj)
-        {
-            try
-            {
-                var tracked = await _db.ItemProductAssign.FirstOrDefaultAsync(c => c.Id == obj.Id);
-
-                if (tracked == null)
-                    return new ItemProductAssign();
-
-                var originalValues = _db.Entry(tracked).OriginalValues.Clone();
-
-                // Apply new values to tracked entity
-                _db.Entry(tracked).CurrentValues.SetValues(obj);
-
-                var changes = new StringBuilder();
-                foreach (var prop in _db.Entry(tracked).Properties)
-                {
-                    var oldVal = originalValues[prop.Metadata.Name]?.ToString() ?? "null";
-                    var newVal = prop.CurrentValue?.ToString() ?? "null";
-
-                    if (oldVal != newVal)
-                    {
-                        changes.AppendLine($"{prop.Metadata.Name}: '{oldVal}' → '{newVal}'");
-                    }
-                }
-
-                if (changes.Length == 0)
-                    return tracked; // No changes detected
-
-
-                await _loggingService.LogUserAction(
-                    UserName: await _currentUserService.GetUsernameAsync(),
-                    Machine: _currentUserService.MachineName,
-                    IP_Address: _currentUserService.IpAddress,
-                    screen: "Item Product Assign",
-                    action: "Updated",
-                    additionalInfo: changes.ToString()
-                );
-
-                return tracked;
-            }
-            catch (Exception ex)
-            {
-                await _loggingService.LogDeveloperError(ex, "Error in ItemProductAssignRepository.UpdateAsync");
-                return new ItemProductAssign();
-            }
-        }
-
-
     }
 }

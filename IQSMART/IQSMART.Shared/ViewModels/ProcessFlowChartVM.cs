@@ -56,7 +56,6 @@ namespace IQSMART.Shared.ViewModels
         [Range(0.001, double.MaxValue, ErrorMessage = "Component Weight must be a positive number.")]
         public decimal? CompWt { get; set; }
 
-        [Required(ErrorMessage = "Scrap Weight is required.")]
         [Range(0, double.MaxValue, ErrorMessage = "Scrap Weight must be a non-negative number.")]
         public decimal? ScrapWt { get; set; }
 

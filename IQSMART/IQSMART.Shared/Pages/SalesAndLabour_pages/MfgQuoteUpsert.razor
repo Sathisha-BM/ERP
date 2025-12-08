@@ -1736,7 +1736,6 @@ else
         }
         catch (OperationCanceledException)
         {
-            // Typing too fast, search canceled - silently ignore
             return Enumerable.Empty<ItemVM>();
         }
         catch (Exception ex)
@@ -1781,7 +1780,6 @@ else
             }
             else
             {
-                // Reset when deselected
                 subitem.SelectedItem = null;
                 subitem.ItemId = null;
                 subitem.ItemCode = null;

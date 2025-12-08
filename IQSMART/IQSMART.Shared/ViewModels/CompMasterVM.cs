@@ -26,6 +26,8 @@ namespace IQSMART.Shared.ViewModels
         public string? RMCode { get; set; }
         public string? RMName { get; set; }
 
+        public string? MeasureUnit { get; set; }
+
         public ItemVM? SelectedRawMaterialVM { get; set; }
 
         // Weight

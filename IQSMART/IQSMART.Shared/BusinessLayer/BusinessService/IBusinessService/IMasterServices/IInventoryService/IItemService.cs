@@ -1,4 +1,5 @@
 ﻿using IQSMART.Shared.Data.Master.Inventory;
+using IQSMART.Shared.Data.Master.Inventory_module;
 using IQSMART.Shared.Data.Master.MasterScreeenManagement;
 using IQSMART.Shared.ViewModels;
 using System;
@@ -11,13 +12,25 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IMasterS
 {
     public interface IItemService
     {
+        Task<ItemVM> CopyItemAsync(int itemId);
+        Task<ItemVM> GenerateNewRevisionAsync(int itemId);
+        Task<ItemSub> UpsertItemRateAssign(ItemSub sub);
+        Task<IEnumerable<VendorVM>> SearchVenorsAsync(string searchText);
+        Task<IEnumerable<CustomerVM>> SearchCustomersAsync(string searchText);
         Task<List<Category>> GetAllCategoriesAsync();
         Task<List<UOM>> GetAllUOMAsync();
         Task<List<HSNMaster>> GetAllHSNAsync();
         Task<List<RawMaterial>> GetAllRMAsync();
         Task<List<VendorVM>> GetAllActiveVendorsAsync();
+        Task<List<CustomerVM>> GetCustomersAsync();
 
-
+        Task<VendorVM?> GetVendorByVendorIdAsync(int vendorCode);
+        Task<CustomerVM?> GetCustomerByCustIdAsync(int custId);
+        Task<bool> DeleteItemRateAssign(ItemSub sub);
+        Task<bool> DeleteItemProductAssign(ItemProductAssign assign);
+        Task<ItemProductAssign> UpsertItemSubstitution(ItemProductAssign assign);
+        Task<List<ItemProductAssign>> LoadItemProductAssignAsync(int? itemId);
+        Task<List<ItemSub>> LoadItemSubAsync(int? itemId);
         Task<List<CompMasterVM>> GetPrevProcessFlowRMAsyncByCompItemId(int compItemId);
         Task<List<ProcessFlowChartVM>> GetProcessFlowChartByCompMasterIdAndRMIdAsync(int compItemId, int rmId);
         Task<List<ProcessFlowChartVM>> GetAllProcessByGroupingId(

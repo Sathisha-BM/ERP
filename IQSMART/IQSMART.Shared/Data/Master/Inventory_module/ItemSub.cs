@@ -1,4 +1,5 @@
 ﻿using IQSMART.Shared.Data.Master.General;
+using IQSMART.Shared.Data.Master.Inventory;
 using Microsoft.EntityFrameworkCore;
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
@@ -9,7 +10,12 @@ namespace IQSMART.Shared.Data.Master.Inventory_module
     {
         public int Id { get; set; }
 
+
         public int? ItemId { get; set; }
+
+        [ForeignKey(nameof(ItemId))]
+        public Item? Item { get; set; } 
+
 
         public int? VendorId { get; set; }
 
@@ -30,6 +36,12 @@ namespace IQSMART.Shared.Data.Master.Inventory_module
 
         [NotMapped]
         public bool IsEditable { get; set; } = false;
+
+
+        public string CreatedBy { get; set; }
+        public DateTime CreatedDate { get; set; } = DateTime.Now;
+        public string? ModifiedBy { get; set; }
+        public DateTime? ModifiedDate { get; set; }
 
         public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
         {
