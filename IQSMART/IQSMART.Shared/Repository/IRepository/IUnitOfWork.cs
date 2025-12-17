@@ -181,8 +181,9 @@ namespace IQSMART.Shared.Repository.IRepository
         IProductionSCNAssySubRepository ProductionSCNAssySubs { get; }
 
         IProductionLogRepository ProductionLogs { get; }
+        IProductionLogSubRepository ProductionLogSubs { get; }
 
 
-    }
+        }
 
 }

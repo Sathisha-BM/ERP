@@ -40,9 +40,11 @@ namespace IQSMART.Shared.ViewModels.InventoryViewModel.SCNGenViewModel
         public string? SubAssyItemCode { get; set; }
         public string? SubAssyItemName { get; set; }
 
+
         public int? SubAssyId2 { get; set; }
         public string? SubAssyItemCode2 { get; set; }
         public string? SubAssyItemName2 { get; set; }
+
 
         public int? SubAssyId3 { get; set; }
         public string? SubAssyItemCode3 { get; set; }

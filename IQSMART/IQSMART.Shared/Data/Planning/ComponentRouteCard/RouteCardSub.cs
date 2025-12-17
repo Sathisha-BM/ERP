@@ -1,4 +1,6 @@
-﻿using IQSMART.Shared.Data.Master.Inventory;
+﻿using IQSMART.Shared.Data.Master.General;
+using IQSMART.Shared.Data.Master.Inventory;
+using IQSMART.Shared.Data.SalesAndLabour.SalesPo;
 using Microsoft.EntityFrameworkCore;
 using System;
 using System.Collections.Generic;
@@ -14,52 +16,87 @@ namespace IQSMART.Shared.Data.Planning.ComponentRouteCard
     {
         [Key]
         public int RCSubId { get; set; }
+        public int RCId { get; set; }
 
-        public int? RCId { get; set; }
         [ForeignKey(nameof(RCId))]
-        public virtual RouteCard RouteCard { get; set; }
-
+        public virtual RouteCard? RouteCard { get; set; }
 
         public int SlNo { get; set; }
-        public int? ProcessId { get; set; }
+
+        public int? SeqNo { get; set; }// For Sub-Process Mode
+        public int ProcessId { get; set; }
         [ForeignKey(nameof(ProcessId))]
         public virtual Process? Process { get; set; }
-        
-
-        public virtual Item? Item { get; set; }
-        public int? ItemInId { get; set; }
-        public virtual Item? ItemIn { get; set; }
-
-        public int? ItemOutId { get; set; }
-        public virtual Item? ItemOut { get; set; }
 
 
+        // Input / Output Item
+        public int? ItemIdIn { get; set; }
 
-        [Precision(18, 3)]
+        [ForeignKey(nameof(ItemIdIn))]
+        public virtual Item? IncomingItem { get; set; }
+
+        public int? ItemIdOut { get; set; }
+
+        [ForeignKey(nameof(ItemIdOut))]
+        public virtual Item? OutgoingItem { get; set; }
+
+
+        // Quantities
+        [Precision(18, 3)] 
         public decimal TotalQty { get; set; }
 
-        [Precision(18, 3)]
+        [Precision(18, 3)] 
+        public decimal BalQty { get; set; }
+
+
+        [Precision(18, 3)] 
         public decimal AccQty { get; set; }
 
-        [Precision(18, 3)]
+        [Precision(18, 3)] 
         public decimal RejQty { get; set; }
-        public string? RejReason { get; set; }
 
-        [Precision(18, 3)]
+        [Precision(18, 3)] 
         public decimal RewQty { get; set; }
-        public string? RewReason { get; set; }
 
-        [Precision(18,3)]
+        [Precision(18, 3)] 
         public decimal WIPQty { get; set; }
 
+        [Precision(18, 3)] 
+        public decimal NextProcessQty { get; set; }
 
 
-        [Precision(18, 4)]
+        // Machine / Vendor
+        public int? MachineId { get; set; }
+
+        [ForeignKey(nameof(MachineId))]
+        public virtual Machine? Machine { get; set; }
+
+
+        public int? VendorId { get; set; }
+        [ForeignKey(nameof(VendorId))]
+        public virtual Vendor? Vendor { get; set; }
+
         public decimal ProcessCost { get; set; }
-        public bool IsProcessSkip { get; set; } = false;
-        public bool IsFinalProcess { get; set; } = false;
 
-        public byte ProcessStatus { get; set; } // 0=Pending 1=InProgress 2=Completed 3=Cancelled
+        // Time
+        public TimeSpan? CycleTime { get; set; }
+        public TimeSpan? SettingTime { get; set; }
+
+
+        // Flags
+        public bool IsBOM { get; set; }
+        public bool IsInspection { get; set; }
+        public bool IsProcessSkip { get; set; }
+        public bool IsFinalProcess { get; set; }
+
+        // Process Status
+        public byte ProcessStatus { get; set; }
+        // 0 = Pending
+        // 1 = InProgress
+        // 2 = Partially Completed
+        // 3 = Completed
+
+
 
     }
 

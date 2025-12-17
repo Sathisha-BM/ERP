@@ -414,14 +414,13 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.MasterService.InventorySe
             }
         }
 
-
-
-        public async Task<List<ProcessFlowChartVM>> DeleteAndRecalculateProcessFlowAsync(int processFlowId,int compMasterId)
+        public async Task<List<ProcessFlowChartVM>> DeleteAndRecalculateProcessFlowAsync(int processFlowId, int compMasterId)
         {
             using var transaction = await _unitOfWork.BeginTransactionAsync();
 
             try
             {
+                // 1. Find row to delete
                 var row = await _unitOfWork.ProcessFlowCharts.GetAsync(processFlowId);
                 if (row == null)
                 {
@@ -429,9 +428,11 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.MasterService.InventorySe
                     return null;
                 }
 
+                // 2. Delete that row
                 await _unitOfWork.ProcessFlowCharts.DeleteAsync(row.SubId);
                 await _unitOfWork.SaveAsync();
 
+                // 3. Load all flow rows again
                 var processFlows = await _unitOfWork.ProcessFlowCharts.GetQueryable()
                     .Where(p => p.Id == compMasterId)
                     .OrderBy(p => p.SlNo)
@@ -443,27 +444,34 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.MasterService.InventorySe
                     return new List<ProcessFlowChartVM>();
                 }
 
+                // 4. Reset SLNO
                 int slNo = 1;
                 foreach (var item in processFlows)
                     item.SlNo = slNo++;
 
-                int subProc = 1;
+                // 5. REAL SubProcess recalculation (Excel logic)
                 string lastGroupKey = null;
+                int subProcCounter = 0;
 
                 foreach (var item in processFlows)
                 {
-                    if (item.GroupKey == lastGroupKey)
+                    // NEW GROUP → increment SubProcess
+                    if (item.GroupKey != lastGroupKey)
                     {
-                        item.SubProcess = subProc;
+                        subProcCounter++;
+                        item.UseSameSubProcess = false;
                     }
                     else
                     {
-                        item.SubProcess = subProc++;
+                        // SAME GROUP → same SubProcess
+                        item.UseSameSubProcess = true;
                     }
 
+                    item.SubProcess = subProcCounter;
                     lastGroupKey = item.GroupKey;
                 }
 
+                // 6. Update DB
                 foreach (var item in processFlows)
                     await _unitOfWork.ProcessFlowCharts.UpdateAsync(item);
 
@@ -479,10 +487,6 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.MasterService.InventorySe
                 return null;
             }
         }
-
-
-
-
 
         public async Task<bool> CheckItemExistsAsync(string itemCode)
         {
@@ -969,7 +973,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.MasterService.InventorySe
 
         private async Task HandleChildUpdatesAsync(CompMaster existingComponent, List<ProcessFlowChartVM> incomingSubVMs, StringBuilder changes)
         {
-            var existingSubIds = existingComponent.ProcessFlowCharts.Select(s => s.Id).ToHashSet();
+            var existingSubIds = existingComponent.ProcessFlowCharts.Select(s => s.SubId).ToHashSet();
             var incomingSubIds = incomingSubVMs.Select(s => s.SubId).ToHashSet();
 
             // DELETE removed children

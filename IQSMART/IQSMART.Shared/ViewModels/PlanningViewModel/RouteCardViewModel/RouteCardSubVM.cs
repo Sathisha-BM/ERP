@@ -2,6 +2,7 @@
 using Microsoft.EntityFrameworkCore;
 using System;
 using System.Collections.Generic;
+using System.ComponentModel.DataAnnotations;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
@@ -12,49 +13,60 @@ namespace IQSMART.Shared.ViewModels.PlanningViewModel.RouteCardViewModel
     {
         public int RCSubId { get; set; }
         public int? RCId { get; set; }
-
         public int SlNo { get; set; }
+        public int? SeqNo { get; set; }
 
-        public int? ProcessId { get; set; }
+        public int ProcessId { get; set; }
         public string? ProcessName { get; set; }
 
-        // Item Info
         public int? ItemIdIn { get; set; }
         public string? ItemCodeIn { get; set; }
+
         public int? ItemIdOut { get; set; }
         public string? ItemCodeOut { get; set; }
 
-        // Production Quantities
-        [Precision(18, 3)]
-        public decimal TotalQty { get; set; }
 
         [Precision(18, 3)]
-        public decimal IssueQty { get; set; }
+        public decimal? TotalQty { get; set; }
 
         [Precision(18, 3)]
-        public decimal AccQty { get; set; }
+        public decimal? BalQty { get; set; }
 
         [Precision(18, 3)]
-        public decimal RejQty { get; set; }
-        public string? RejReason { get; set; }
+        public decimal? AccQty { get; set; }
 
         [Precision(18, 3)]
-        public decimal RewQty { get; set; }
-        public string? RewReason { get; set; }
-
+        public decimal? RejQty { get; set; }
 
         [Precision(18, 3)]
-        public decimal WIPQty { get; set; }
+        public decimal? RewQty { get; set; }
+
+        [Precision(18, 3)]
+        public decimal? WIPQty { get; set; }
+
+        [Precision(18, 3)]
+        public decimal? NextProcessQty { get; set; }
 
 
-        [Precision(18, 4)]
-        public decimal ProcessCost { get; set; }
-        public bool IsProcessSkip { get; set; } = false;
-        public bool IsFinalProcess { get; set; } = false;
+        public int? MachineId { get; set; }
+        public string? MachineName { get; set; }
 
-        public byte ProcessStatus { get; set; } // 0=Pending  1=InProgress  2=Completed  3=Cancelled
+        public int? VendorId { get; set; }
+        public string? VendorName { get; set; }
 
+        public decimal? ProcessCost { get; set; }
+
+        public TimeSpan? CycleTime { get; set; }
+        public TimeSpan? SettingTime { get; set; }
+
+        public bool IsBOM { get; set; }
+        public bool IsInspection { get; set; }
+        public bool IsProcessSkip { get; set; }
+        public bool IsFinalProcess { get; set; }
+
+        public byte ProcessStatus { get; set; }
     }
+
 
 
 }

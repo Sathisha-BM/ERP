@@ -1,4 +1,5 @@
 ﻿using IQSMART.Shared.Data.Master.Company_Module;
+using IQSMART.Shared.Data.Master.Inventory_module;
 using IQSMART.Shared.Data.Planning.AssyJobOrder;
 using IQSMART.Shared.Data.SalesAndLabour.SalesPo;
 using IQSMART.Shared.ViewModels;
@@ -26,10 +27,15 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IPlannin
 
         // Job Order-specific logic
 
+        Task<List<ProcessFlowChart>> GetProcessFlowAsync(int compItemId, int rmId);
         Task<List<ItemVM>> GetRawMaterialByCompItemId(int compItemId);
 
+        Task<RouteCardVM> UpsertRouteCardAsync(RouteCardVM routeCardVM);
+
         Task<MfgPoSub?> GetPOQtyAndRCBalQtyByPoIdAndCompId(int poId, int compId);
-        Task<RMDetailsVM?> GetRMDetails(int rmId, decimal rcQty);
+
+        Task<RMDetailsVM?> GetRMDetails(int rmId, int compItemId, decimal rcQty);
+
         Task<List<ItemVM>> GetAssemblyItemsByPO(int? poId);
         Task<List<ItemVM>> GetComponentItemsByPO(int? poId);
         Task<RouteCardVM?> GetRouteCardByRCIdAsync(int rcId);
@@ -53,7 +59,6 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IPlannin
         Task<bool> HasProductionIssueForJobAsync(int itemId, int jobId);
         Task UpdateItemCancelAsync(JobOrderSubVM subItem);
         Task<List<JobOrderSubVM>> GetJobOrderSubByJobIdAsync(int jobId);
-        Task<JobOrderVM> UpsertJobOrderAsync(JobOrderVM jobOrderVM);
         Task<List<MfgPoVM>> GetPendingPOsByCustomerAsync(int custId);
         Task<List<JobOrderAssyPoItemVM>> GetAssemblyItemsByPoIdAsync(int poId);
         Task<List<JobOrderPreviewVM>> GetBOMHierarchyAsync(List<int> assyIds, List<JobOrderAssyPoItemVM> selectedAssys);

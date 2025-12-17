@@ -5,6 +5,7 @@ using IQSMART.Shared.Data.Master.Admin_Module;
 using IQSMART.Shared.Data.Master.Company_Module;
 using IQSMART.Shared.Data.Master.General;
 using IQSMART.Shared.Data.Master.General_Module;
+using IQSMART.Shared.Data.Master.HumanResourceMaster_Module;
 using IQSMART.Shared.Data.Master.Inventory;
 using IQSMART.Shared.Data.Master.MasterScreeenManagement;
 using IQSMART.Shared.Data.Master.MasterScreeenManagement_Module;
@@ -176,6 +177,11 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService
         #region Machine
 
         Task<List<Machine>> GetAllMachineAsync();
+
+        #endregion
+
+        #region shifts
+        Task<IEnumerable<ShiftAllocation>> GetAllShiftsAsync();
 
         #endregion
     }

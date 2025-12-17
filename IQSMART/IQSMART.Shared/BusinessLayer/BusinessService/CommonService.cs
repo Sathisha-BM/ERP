@@ -9,6 +9,7 @@ using IQSMART.Shared.Data.Master.Admin_Module;
 using IQSMART.Shared.Data.Master.Company_Module;
 using IQSMART.Shared.Data.Master.General;
 using IQSMART.Shared.Data.Master.General_Module;
+using IQSMART.Shared.Data.Master.HumanResourceMaster_Module;
 using IQSMART.Shared.Data.Master.Inventory;
 using IQSMART.Shared.Data.Master.MasterScreeenManagement;
 using IQSMART.Shared.Data.Master.MasterScreeenManagement_Module;
@@ -36,8 +37,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService
         // Cache decimal places for performance
         private static int? _cachedDecimalPlaces;
 
-        public CommonService(
-            IUnitOfWork unitOfWork,
+        public CommonService(IUnitOfWork unitOfWork,
             CurrentUserService userService,
             ILoggingService loggingService)
         {
@@ -353,7 +353,6 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService
                 return Enumerable.Empty<ItemVM>();
             }
         }
-
 
         public async Task<IEnumerable<ItemVM>> SearchAssyAndSubAssyItemsAsync(string searchText)
         {
@@ -903,6 +902,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService
                 return Enumerable.Empty<Store>();
             }
         }
+        
 
         public async Task<IEnumerable<Store>> GetAllActiveStoresAsync()
         {
@@ -1195,8 +1195,21 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService
 
         #endregion
 
+        #region Shifts
+        public async Task<IEnumerable<ShiftAllocation>> GetAllShiftsAsync()
+        {
+            try
+            {
+                return await _unitOfWork.ShiftAllocations.GetAllAsync();
+            }
+            catch (Exception ex)
+            {
+                await _loggingService.LogDeveloperError(ex, "Error fetching shift allocations");
+                return Enumerable.Empty<ShiftAllocation>();
+            }
+        }
 
 
-
+        #endregion
     }
 }

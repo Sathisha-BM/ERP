@@ -24,6 +24,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IMasterS
         Task<List<VendorVM>> GetAllActiveVendorsAsync();
         Task<List<CustomerVM>> GetCustomersAsync();
 
+
         Task<VendorVM?> GetVendorByVendorIdAsync(int vendorCode);
         Task<CustomerVM?> GetCustomerByCustIdAsync(int custId);
         Task<bool> DeleteItemRateAssign(ItemSub sub);

@@ -750,6 +750,8 @@ else
 
     private async Task confirmDelete_Click(bool confirmed)
     {
+        await _js.InvokeVoidAsync("HideConfirmationModal");
+
         if (!confirmed || DeleteItemId == 0)
             return;
         isProcessing = true;

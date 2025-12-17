@@ -42,6 +42,8 @@ namespace IQSMART.Shared.ViewModels.PlanningViewModel.RouteCardViewModel
         [Precision(18, 3)]
         public decimal RefPoQty { get; set; }
 
+        [Precision(18, 3)]
+        public decimal RCBalQty { get; set; }
 
         // New fields
         public string SelectedItemType { get; set; }

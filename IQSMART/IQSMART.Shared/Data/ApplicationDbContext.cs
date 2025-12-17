@@ -194,7 +194,7 @@ namespace IQSMART.Shared.Data
         public DbSet<ProductionSCNAssySub> ProductionSCNAssySub { get; set; }
 
         public DbSet<ProductionLog> ProductionLog { get; set; }
-
+        public DbSet<ProductionLogSub> ProductionLogSub { get; set; }
 
         protected override void OnModelCreating(ModelBuilder builder)
         {

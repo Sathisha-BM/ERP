@@ -9,6 +9,7 @@ using IQSMART.Shared.Data.Master.Company_Module;
 using IQSMART.Shared.Data.Master.General;
 using IQSMART.Shared.Data.Master.Inventory;
 using IQSMART.Shared.Data.Master.MasterScreeenManagement_Module;
+using IQSMART.Shared.Data.Production.DailyProductionLog;
 using IQSMART.Shared.Data.Production.ProductionIssueWOAssy;
 using IQSMART.Shared.Data.Production.ProductionSCNAssembly;
 using IQSMART.Shared.Data.SalesAndLabour_Module.SalesQuotation;
@@ -18,6 +19,7 @@ using IQSMART.Shared.ViewModels;
 using IQSMART.Shared.ViewModels.InventoryViewModel.ToolCribViewModels;
 using IQSMART.Shared.ViewModels.MfgAndlabourViewModel.QuotationVM;
 using IQSMART.Shared.ViewModels.ProductionViewModel.ProductionIssueWOAssyVM;
+using IQSMART.Shared.ViewModels.ProductionViewModel.ProductionLogViewModel;
 using IQSMART.Shared.ViewModels.ProductionViewModel.ProductionReturnAssyViewModel;
 using IQSMART.Shared.ViewModels.ProductionViewModel.ProductionSCNAssyViewModel;
 using Microsoft.EntityFrameworkCore;
@@ -315,6 +317,41 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
                 .ToListAsync();
         }
 
+        
+
+        public async Task<bool> CheckIfTransactionsMadeAsync(
+                List<int> itemIds,
+                int storeId,
+                int screenCode,
+                List<int> refSubItemIds)
+        {
+            if (itemIds == null || !itemIds.Any() ||
+                storeId <= 0 || screenCode <= 0 ||
+                refSubItemIds == null || !refSubItemIds.Any())
+                return false;
+
+            try
+            {
+                // 🔹 Single query to check if any stock AddQty != BalQty
+                var anyTransaction = await _unitOfWork.StockAdds.GetQueryable()
+                    .Where(s =>
+                        itemIds.Contains(s.ItemId) &&
+                        s.StoreId == storeId &&
+                        s.ScreenCode == screenCode &&
+                        refSubItemIds.Contains(s.SubItemRefID) &&
+                        s.AddQty != s.BalQty)
+                    .AnyAsync();
+
+                return anyTransaction;
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex,
+                    $"Error checking transactions for StoreId: {storeId}, ScreenCode: {screenCode}");
+                throw new InvalidOperationException("Failed to verify transaction status. Please try again.");
+            }
+        }
+
         public async Task<ProductionSCNAssyVM?> GetProductionSCNByScnIdAsync(int scnId)
         {
             try
@@ -365,39 +402,6 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
             {
                 await _logs.LogDeveloperError(ex, $"GetProductionSCNByScnIdAsync({scnId})");
                 return null;
-            }
-        }
-
-        public async Task<bool> CheckIfTransactionsMadeAsync(
-                List<int> itemIds,
-                int storeId,
-                int screenCode,
-                List<int> refSubItemIds)
-        {
-            if (itemIds == null || !itemIds.Any() ||
-                storeId <= 0 || screenCode <= 0 ||
-                refSubItemIds == null || !refSubItemIds.Any())
-                return false;
-
-            try
-            {
-                // 🔹 Single query to check if any stock AddQty != BalQty
-                var anyTransaction = await _unitOfWork.StockAdds.GetQueryable()
-                    .Where(s =>
-                        itemIds.Contains(s.ItemId) &&
-                        s.StoreId == storeId &&
-                        s.ScreenCode == screenCode &&
-                        refSubItemIds.Contains(s.SubItemRefID) &&
-                        s.AddQty != s.BalQty)
-                    .AnyAsync();
-
-                return anyTransaction;
-            }
-            catch (Exception ex)
-            {
-                await _logs.LogDeveloperError(ex,
-                    $"Error checking transactions for StoreId: {storeId}, ScreenCode: {screenCode}");
-                throw new InvalidOperationException("Failed to verify transaction status. Please try again.");
             }
         }
 

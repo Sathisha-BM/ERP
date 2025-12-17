@@ -1,16 +1,12 @@
-﻿using IQSMART.Shared.Data.Master.Accounts_Module;
+﻿
+
+using IQSMART.Shared.Data.Master.Accounts_Module;
 using IQSMART.Shared.Data.Master.General;
 using IQSMART.Shared.Data.Master.Inventory;
 using IQSMART.Shared.Data.SalesAndLabour.SalesPo;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Storage.ValueConversion.Internal;
-using System;
-using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 
 namespace IQSMART.Shared.Data.Planning.ComponentRouteCard
 {
@@ -21,15 +17,20 @@ namespace IQSMART.Shared.Data.Planning.ComponentRouteCard
         public bool MfgOrLab { get; set; } = true;
         public bool IsManual { get; set; } = false;
 
+        [Required]
         public string RCNo { get; set; }
+        [Required]
         public string Suffix { get; set; }
+        [Required]
         public DateTime RCDate { get; set; } = DateTime.Now;
         public DateTime? RCDateNow { get; set; } = DateTime.Now;
+        [Required]
         // Qty
         public decimal RcQty { get; set; }
 
-        public byte RcType { get; set; }  // 1=Manual, 2=Auto, 3=SubProcess
-        public byte RcStatus { get; set; }  // 0=Pending 1=InProgress 2=Completed 3=Cancelled
+        [Required]
+        public byte RcType { get; set; } = 1;  // 1=Manual, 2=Auto, 3=SubProcess
+        public byte RcStatus { get; set; } = 0;  // 0=Pending 1=InProgress 2=Completed 3=Cancelled
 
         public int? CustId { get; set; }
         [ForeignKey(nameof(CustId))]
@@ -43,16 +44,19 @@ namespace IQSMART.Shared.Data.Planning.ComponentRouteCard
         public decimal RefPoQty { get; set; }
 
         // New fields
+        [Required]
         public string SelectedItemType { get; set; }
 
-        public int? CompId { get; set; }
-        [ForeignKey(nameof(CompId))]
+        [Required]
+        public int? CompItemId { get; set; }
+        [ForeignKey(nameof(CompItemId))]
         public virtual Item? ComponentItem { get; set; }
 
 
         public int? AssyId { get; set; }
         [ForeignKey(nameof(AssyId))]
         public virtual Item? AssemblyItem { get; set; }
+
 
         public int? SubAssyId { get; set; }
         [ForeignKey(nameof(SubAssyId))]
@@ -78,9 +82,7 @@ namespace IQSMART.Shared.Data.Planning.ComponentRouteCard
         public decimal RMWeight { get; set; }
         public string? RMBatchNo { get; set; }
 
-
         public string? MainRemarks { get; set; }
-
 
         // Stores
         public int? IssueStoreId { get; set; }
@@ -91,17 +93,14 @@ namespace IQSMART.Shared.Data.Planning.ComponentRouteCard
         [ForeignKey(nameof(AddStoreId))]
         public virtual Store? AddStore { get; set; }
 
-
         // Media
         public byte[]? BarCodeImage { get; set; }
         public byte[]? QrCodeImage { get; set; }
-
 
         //Cost-Center
         public int? CostId { get; set; }
         [ForeignKey(nameof(CostId))]
         public virtual CostCenter? CostCenter { get; set; }
-
 
         // Audit
         public string CreatedBy { get; set; }
@@ -109,7 +108,7 @@ namespace IQSMART.Shared.Data.Planning.ComponentRouteCard
         public string? ModifiedBy { get; set; }
         public DateTime? ModifiedDate { get; set; }
 
-        public ICollection<RouteCardSub> RouteCardSubs { get; set; }
+        public virtual ICollection<RouteCardSub> RouteCardSubs { get; set; } = new List<RouteCardSub>();
     }
 
 }

@@ -16,6 +16,7 @@ namespace IQSMART.Shared.Mappings.PlanningMappingProfile.JobOrderMappingProfile
         {
             // ===================== Entity -> VM =====================
             CreateMap<JobOrder, JobOrderVM>()
+
                 .ForMember(dest => dest.CustomerName,
                     opt => opt.MapFrom(src => src.Customer != null ? src.Customer.CustName : string.Empty))
 

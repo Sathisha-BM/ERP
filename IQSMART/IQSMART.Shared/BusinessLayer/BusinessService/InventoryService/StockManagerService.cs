@@ -123,11 +123,11 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.InventoryService
                 if (!allowMultipleIssue)
                 {
                     existingIssue = await _unitOfWork.StockIssues.GetQueryable()
-                        .FirstOrDefaultAsync(x =>
-                            x.ItemId == itemId &&
-                            x.SubItemRefID == subItemRefId &&
-                            x.RefNo == refNo &&
-                            x.ScreenCode == screenCode);
+                                    .FirstOrDefaultAsync(x =>
+                                        x.ItemId == itemId &&
+                                        x.SubItemRefID == subItemRefId &&
+                                        x.RefNo == refNo &&
+                                        x.ScreenCode == screenCode);
                 }
 
                 if (existingIssue != null)

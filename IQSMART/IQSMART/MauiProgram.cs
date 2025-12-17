@@ -356,6 +356,8 @@ namespace IQSMART
             builder.Services.AddScoped<IProductionReturnAssyService, ProductionReturnAssyService>();
             builder.Services.AddScoped<IProductionSCNAssyservice, ProductionSCNAssyService>();
 
+            builder.Services.AddScoped<IProductionLogService, ProductionLogService>();
+
 
             //Settings service
             builder.Services.AddScoped<IStoreMappingService, StoreMapService>();

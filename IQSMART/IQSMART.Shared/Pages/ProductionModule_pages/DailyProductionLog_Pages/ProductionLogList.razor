@@ -6,6 +6,7 @@
 @using IQSMART.Shared.ViewModels.PlanningViewModel.JobOrderViewModel
 @using IQSMART.Shared.ViewModels.ProductionViewModel.ProductionIssueWOAssyVM
 @using System.Text.Json
+@using IQSMART.Shared.ViewModels.ProductionViewModel.ProductionLogViewModel
 
 @inherits BaseUserRightsComponent
 
@@ -15,8 +16,7 @@
 @inject IColumnPreferenceService PreferenceService
 @inject NavigationManager _navigation
 
-@inject IProductionIssueAssyService productionIssueAssyService
-
+@inject IProductionLogService productionLogService
 
 <MasterModal IsVisible="isModalVisible" Title="@MasterModalTitle" MaxWidth="800px" OnClose="CloseModal">
     @if (ActiveModal == "InstantSearch")
@@ -29,7 +29,6 @@
             OnSearch="ApplySearchFilters" />
     }
 </MasterModal>
-
 
 <BsModal OnModalConfirmation="HandleModalConfirmation"
          Title="@ModalTitle"
@@ -56,9 +55,9 @@ else
     <div class="container-fluid px-2 px-md-5 mt-4">
         <div class="card shadow-sm border-1">
 
-            <PageHeader TitleText="Material Issue Assembly List"
+            <PageHeader TitleText="Daily Production Log List"
                         TitleIcon="bi bi-receipt-cutoff"
-                        Breadcrumbs="@materialIssueBreadcrumbs" />
+                        Breadcrumbs="@prouctionLogBreadcrumbs" />
 
             <div class="card-body p-4">
 
@@ -123,118 +122,187 @@ else
 
                 </div>
 
-                @if (ProductionIssueAssyVMs.Any())
+                @if (ProductionLogVMs.Any())
                 {
                     <div class="table-responsive">
 
-                        <QuickGrid Items="ProductionIssueAssyVMs.AsQueryable()"
+                        <QuickGrid Items="ProductionLogVMs.AsQueryable()"
                                    Class="quickgrid table table-bordered text-wrap">
 
                             @if (Columns.Count(c => c.IsVisible) >= 1)
                             {
                                 @foreach (var col in Columns.Where(c => c.IsVisible))
                                 {
-                                    <div>
-                                        @switch (col.Field)
-                                        {
-                                            case "IssueId":
-                                                <PropertyColumn Title="Issue ID" Property="@(c => c.IssueId)" />
-                                                break;
+                                    @switch (col.Field)
+                                    {
+                                        case "LogId":
+                                            <PropertyColumn Title="Log ID" Property="@(c => c.LogId)" />
+                                            break;
 
-                                            case "IssueNo":
-                                                <PropertyColumn Title="Issue No" Property="@(c => c.IssueNo + c.Suffix)" Sortable="true" />
-                                                break;
+                                        case "LogNo":
+                                            <PropertyColumn Title="Log No"
+                                                            Property="@(c => c.LogNo + " " + c.Suffix)"
+                                                            Sortable="true" />
+                                            break;
 
-                                            case "IssueDate":
-                                                <PropertyColumn Title="Issue Date" Property="@(c => c.IssueDate)" Format="dd/MM/yyyy" Sortable="true" />
-                                                break;
+                                        case "LogDate":
+                                            <PropertyColumn Title="Log Date"
+                                                            Property="@(c => c.LogDate)"
+                                                            Format="dd/MM/yyyy"
+                                                            Sortable="true" />
+                                            break;
 
-                                            case "Status":
-                                                <TemplateColumn Title="Status" Context="c">
-                                                    @if (c.IssueTally == true)
-                                                    {
-                                                        <span class="badge text-bg-success bg-gradient shadow-sm px-3 py-1 rounded-pill">
-                                                            <i class="bi bi-check-circle me-1"></i> Complete
-                                                        </span>
-                                                    }
-                                                    else
-                                                    {
-                                                        <span class="badge text-bg-warning bg-gradient shadow-sm px-3 py-1 rounded-pill">
-                                                            <i class="bi bi-hourglass-split me-1"></i> Pending
-                                                        </span>
-                                                    }
-                                                </TemplateColumn>
-                                                break;
+                                        case "RCNo":
+                                            <PropertyColumn Title="RC No"
+                                                            Property="@(c => c.RCNo)"
+                                                            Sortable="true" />
+                                            break;
 
-                                            case "IssueToWhom":
-                                                <PropertyColumn Title="Issued To Whom" Property="@(c => c.IssueToWhom)" Sortable="true" />
-                                                break;
+                                        case "ProcessName":
+                                            <PropertyColumn Title="Process"
+                                                            Property="@(c => c.ProcessName)" />
+                                            break;
 
-                                            case "StoreIssName":
-                                                <PropertyColumn Title="Store Name" Property="@(c => c.StoreIssName)" />
-                                                break;
+                                        case "ShiftName":
+                                            <PropertyColumn Title="Shift"
+                                                            Property="@(c => c.ShiftName)" />
+                                            break;
 
-                                            case "NoOfItems":
-                                                <PropertyColumn Title="No. of Items" Property="@(c => c.NoOfItems)" />
-                                                break;
+                                        case "StartTime":
+                                            <PropertyColumn Title="Start Time"
+                                                            Property="@(c => c.StartTime)" />
+                                            break;
 
-                                            case "MainRemark":
-                                                <PropertyColumn Title="Main Remarks" Property="@(c => c.MainRemark)" />
-                                                break;
+                                        case "EndTime":
+                                            <PropertyColumn Title="End Time"
+                                                            Property="@(c => c.EndTime)" />
+                                            break;
 
-                                            case "CreatedBy":
-                                                <PropertyColumn Title="Created By" Property="@(c => c.CreatedBy)" />
-                                                break;
+                                        case "TotalTime":
+                                            <PropertyColumn Title="Total Time"
+                                                            Property="@(c => c.TotalTime)"/>
+                                            break;
 
-                                            case "CreatedDate":
-                                                <PropertyColumn Title="Created Date" Property="@(c => c.CreatedDate)" Format="dd/MM/yyyy" />
-                                                break;
+                                        case "MachineName":
+                                            <PropertyColumn Title="Machine"
+                                                            Property="@(c => c.MachineName)" />
+                                            break;
 
-                                            case "ModifiedBy":
-                                                <PropertyColumn Title="Modified By" Property="@(c => c.ModifiedBy)" />
-                                                break;
+                                        case "OperatorName":
+                                            <PropertyColumn Title="Operator"
+                                                            Property="@(c => c.OperatorName)" />
+                                            break;
 
-                                            case "ModifiedDate":
-                                                <PropertyColumn Title="Modified Date" Property="@(c => c.ModifiedDate)" Format="dd/MM/yyyy" />
-                                                break;
-                                        }
-                                    </div>
+                                        case "CustomerName":
+                                            <PropertyColumn Title="Customer"
+                                                            Property="@(c => c.CustomerName)" />
+                                            break;
+
+                                        case "ItemOutName":
+                                            <PropertyColumn Title="Output Item"
+                                                            Property="@(c => c.ItemOutName)" />
+                                            break;
+
+                                        case "QtyOut":
+                                            <PropertyColumn Title="Output Qty"
+                                                            Property="@(c => c.QtyOut)" />
+                                            break;
+
+                                        case "ItemInName":
+                                            <PropertyColumn Title="Input Item"
+                                                            Property="@(c => c.ItemInName)" />
+                                            break;
+
+                                        case "InputQty":
+                                            <PropertyColumn Title="Input Qty"
+                                                            Property="@(c => c.InputQty)" />
+                                            break;
+
+                                        case "AccQty":
+                                            <PropertyColumn Title="Accepted Qty"
+                                                            Property="@(c => c.AccQty)" />
+                                            break;
+
+                                        case "RejQty":
+                                            <PropertyColumn Title="Rejected Qty"
+                                                            Property="@(c => c.RejQty)" />
+                                            break;
+
+                                        case "ExpectedQty":
+                                            <PropertyColumn Title="Expected Qty"
+                                                            Property="@(c => c.ExpectedQty)" />
+                                            break;
+
+                                        case "TargetQtyForTotalHours":
+                                            <PropertyColumn Title="Target Qty"
+                                                            Property="@(c => c.TargetQtyForTotalHours)" />
+                                            break;
+
+                                        case "EfficiencyPercent":
+                                            <PropertyColumn Title="Efficiency %"
+                                                            Property="@(c => c.EfficiencyPercent)" />
+                                            break;
+
+                                        case "CreatedBy":
+                                            <PropertyColumn Title="Created By"
+                                                            Property="@(c => c.CreatedBy)" />
+                                            break;
+
+                                        case "CreatedDate":
+                                            <PropertyColumn Title="Created Date"
+                                                            Property="@(c => c.CreatedDate)"
+                                                            Format="dd/MM/yyyy" />
+                                            break;
+
+                                        case "UpdatedBy":
+                                            <PropertyColumn Title="Updated By"
+                                                            Property="@(c => c.UpdatedBy)" />
+                                            break;
+
+                                        case "UpdatedDate":
+                                            <PropertyColumn Title="Updated Date"
+                                                            Property="@(c => c.UpdatedDate)"
+                                                            Format="dd/MM/yyyy" />
+                                            break;
+                                    }
                                 }
                             }
                             else
                             {
-                                <PropertyColumn Title="Issue No" Property="@(c => c.IssueNo)" />
+                                <!-- Default fallback columns -->
+                                <PropertyColumn Title="Log No" Property="@(c => c.LogNo)" />
                                 <PropertyColumn Title="Suffix" Property="@(c => c.Suffix)" />
-                                <PropertyColumn Title="Issue Date" Property="@(c => c.IssueDate)" Format="dd/MM/yyyy" />
-                                <PropertyColumn Title="Issued To Whom" Property="@(c => c.IssueToWhom)" />
-                                <PropertyColumn Title="No. of Items" Property="@(c => c.NoOfItems)" />
-                                <PropertyColumn Title="Main Remarks" Property="@(c => c.MainRemark)" />
+                                <PropertyColumn Title="Log Date" Property="@(c => c.LogDate)" Format="dd/MM/yyyy" />
+                                <PropertyColumn Title="RC No" Property="@(c => c.RCNo)" />
+                                <PropertyColumn Title="Process" Property="@(c => c.ProcessName)" />
+                                <PropertyColumn Title="Operator" Property="@(c => c.OperatorName)" />
+                                <PropertyColumn Title="Expected Qty" Property="@(c => c.ExpectedQty)" />
                             }
 
-
+                            <!-- ACTIONS -->
                             <TemplateColumn Title="Actions" Context="c">
                                 <div class="d-flex justify-content-end gap-2">
                                     @if (CanEdit)
                                     {
-                                        <a href="@($"productionIssueAssy/update/{c.IssueId}")"
-                                            class="btn btn-sm btn-outline-primary"
-                                            title="Edit">
+                                        <a href="@($"productionLog/update/{c.LogId}")"
+                                           class="btn btn-sm btn-outline-primary"
+                                           title="Edit">
                                             <i class="bi bi-pencil-square"></i>
                                         </a>
                                     }
                                     @if (CanView)
                                     {
-                                        <a href="@($"productionIssueAssy/details/{c.IssueId}")"
-                                            class="btn btn-sm btn-outline-info"
-                                            title="View">
+                                        <a href="@($"productionlog/details/{c.LogId}")"
+                                           class="btn btn-sm btn-outline-info"
+                                           title="View">
                                             <i class="bi bi-eye"></i>
                                         </a>
                                     }
                                     @if (CanDelete)
                                     {
                                         <button class="btn btn-sm btn-outline-danger"
-                                                title="Delete"
-                                                @onclick="() => HandleDelete(c.IssueId)">
+                                                title="Delete SCN"
+                                                @onclick="() => HandleDelete(c.LogId)">
                                             <i class="bi bi-trash3"></i>
                                         </button>
                                     }
@@ -242,6 +310,7 @@ else
                             </TemplateColumn>
 
                         </QuickGrid>
+
                     </div>
 
 
@@ -277,6 +346,7 @@ else
                     <p class="text-center">No Item available.</p>
                 }
 
+
             </div>
         </div>
     </div>
@@ -286,17 +356,16 @@ else
 
     #region === Screen Configuration ===
 
-    protected override string ScreenName => "Production Issue WO Assembly";
+    protected override string ScreenName => "Daily Production Log";
     private bool isProcessing = true;
     private bool preferencesLoaded = false;
     private string? UserName;
-    private int DeleteIssueId = 0;
+    private long DeleteLogId = 0;
     private string selectedStatus = "";
 
     private int screenCode{ get; set; }
 
-    private List<ProductionIssueAssyVM> ProductionIssueAssyVMs = new();
-
+    private List<ProductionLogVM> ProductionLogVMs = new();
 
     // === Paging & Search ===
     private int totalItems;
@@ -329,11 +398,10 @@ else
 
     #endregion
 
-    private List<PageHeader.BreadcrumbItem> materialIssueBreadcrumbs = new()
+    private List<PageHeader.BreadcrumbItem> prouctionLogBreadcrumbs = new()
     {
         new PageHeader.BreadcrumbItem { Text = "Production" },
-        new PageHeader.BreadcrumbItem { Text = "Assembly" },
-        new PageHeader.BreadcrumbItem { Text = "Material Issue", IsLast = true }
+        new PageHeader.BreadcrumbItem { Text = "Daily Prouction Log", IsLast = true }
     };
 
     #region === initilization ===
@@ -352,7 +420,7 @@ else
 
             await InitializeColumns(IsHidden);
 
-            screenCode = await productionIssueAssyService.GetScreenCodeByScreenNameAsync(ScreenName);
+            screenCode = await productionLogService.GetScreenCodeByScreenNameAsync(ScreenName);
             UserName = await CurrentUserService.GetUsernameAsync();
 
             //InstantSearch
@@ -362,7 +430,7 @@ else
                 SearchFilters = JsonSerializer.Deserialize<Dictionary<string, object>>(Filter);
             }
 
-            await LoadAllProuctionAssyIssues();
+            await LoadAllProuctionLogs();
             await LoadColumnPreferences(UserName);
 
         }
@@ -388,27 +456,77 @@ else
         {
             Columns = new List<GridColumn>
             {
-                new() { Title = "Issue ID", Field = "IssueId", IsVisible = false },
-                new() { Title = "Issue No", Field = "IssueNo", IsVisible = true },
-                new() { Title = "Issue Date", Field = "IssueDate", IsVisible = true },
-                
-                new() { Title = "Issued To Whom", Field = "IssueToWhom", IsVisible = true },
-                new() { Title = "Category Name", Field = "CategoryName", IsVisible = true },
-                new() { Title = "Store Name", Field = "StoreIssName", IsVisible = true },
-                new() { Title = "Returnable", Field = "IsReturn", IsVisible = true },
-                new() { Title = "No. of Items", Field = "NoOfItems", IsVisible = true },
-                new() { Title = "Main Remarks", Field = "MainRemark", IsVisible = true },
-                new() { Title = "Status", Field = "Status", IsVisible = false },
+                // =========================
+                // PRIMARY
+                // =========================
+                new() { Title = "Log ID", Field = "LogId", IsVisible = false },
+                new() { Title = "Log No", Field = "LogNo", IsVisible = true },
+                new() { Title = "Suffix", Field = "Suffix", IsVisible = true },
+                new() { Title = "Log Date", Field = "LogDate", IsVisible = true },
 
+                // =========================
+                // ROUTE CARD & PROCESS
+                // =========================
+                new() { Title = "RC No", Field = "RCNo", IsVisible = true },
+                new() { Title = "RC Qty", Field = "RCQty", IsVisible = true },
+                new() { Title = "Process", Field = "ProcessName", IsVisible = true },
+                new() { Title = "Cycle Time", Field = "CycleTime", IsVisible = false },
+                new() { Title = "Setting Time", Field = "SettingTime", IsVisible = false },
+
+                // =========================
+                // SHIFT & TIME
+                // =========================
+                new() { Title = "Shift", Field = "ShiftName", IsVisible = true },
+                new() { Title = "Start Time", Field = "StartTime", IsVisible = true },
+                new() { Title = "End Time", Field = "EndTime", IsVisible = true },
+                new() { Title = "Total Time", Field = "TotalTime", IsVisible = true },
+
+                // =========================
+                // MACHINE & OPERATOR
+                // =========================
+                new() { Title = "Machine", Field = "MachineName", IsVisible = true },
+                new() { Title = "Operator", Field = "OperatorName", IsVisible = true },
+
+                // =========================
+                // CUSTOMER
+                // =========================
+                new() { Title = "Customer", Field = "CustomerName", IsVisible = true },
+
+                // =========================
+                // ITEM DETAILS
+                // =========================
+                new() { Title = "Output Item", Field = "ItemOutName", IsVisible = true },
+                new() { Title = "Output Qty", Field = "QtyOut", IsVisible = true },
+                new() { Title = "Input Item", Field = "ItemInName", IsVisible = true },
+                new() { Title = "Input Qty", Field = "InputQty", IsVisible = true },
+
+                // =========================
+                // RESULT QUANTITIES
+                // =========================
+                new() { Title = "Accepted Qty", Field = "AccQty", IsVisible = true },
+                new() { Title = "Rejected Qty", Field = "RejQty", IsVisible = true },
+                new() { Title = "Returned Qty", Field = "ReturnQty", IsVisible = false },
+
+                // =========================
+                // PERFORMANCE
+                // =========================
+                new() { Title = "Expected Qty", Field = "ExpectedQty", IsVisible = true },
+                new() { Title = "Target Qty", Field = "TargetQtyForTotalHours", IsVisible = true },
+                new() { Title = "Efficiency %", Field = "EfficiencyPercent", IsVisible = true },
+                new() { Title = "Machine Util %", Field = "MachineUtilizationPercent", IsVisible = false },
+
+                // =========================
+                // AUDIT
+                // =========================
                 new() { Title = "Created By", Field = "CreatedBy", IsVisible = false },
                 new() { Title = "Created Date", Field = "CreatedDate", IsVisible = false },
-                new() { Title = "Modified By", Field = "ModifiedBy", IsVisible = false },
-                new() { Title = "Modified Date", Field = "ModifiedDate", IsVisible = false },
+                new() { Title = "Updated By", Field = "UpdatedBy", IsVisible = false },
+                new() { Title = "Updated Date", Field = "UpdatedDate", IsVisible = false }
             };
 
             if (!Hidden)
             {
-
+                // Optional: dynamically toggle visibility if required
             }
         }
         catch (Exception ex)
@@ -416,6 +534,7 @@ else
             await LoggingService.LogDeveloperError(ex, "Error in InitializeColumns()");
         }
     }
+
 
     private async Task LoadColumnPreferences(string UserName)
     {
@@ -458,22 +577,22 @@ else
 
     #region === Data Loading ===
 
-    private async Task LoadAllProuctionAssyIssues()
+    private async Task LoadAllProuctionLogs()
     {
         try
         {
-            var result = await productionIssueAssyService.SearchWithDynamicFilterAsync(
+            var result = await productionLogService.SearchWithDynamicFilterAsync(
                 pageNumber: currentPage,
                 pageSize: pageSize,
                 filters: SearchFilters
             );
 
-            ProductionIssueAssyVMs = result.issueAssyVMs;
+            ProductionLogVMs = result.logVMs;
             totalItems = result.TotalCount;
         }
         catch (Exception ex)
         {
-            await LoggingService.LogDeveloperError(ex, "Error loading Production Return Assembly");
+            await LoggingService.LogDeveloperError(ex, "Error loading Production Log");
         }
     }
 
@@ -489,13 +608,13 @@ else
             if (currentPage != 1)
             {
                 currentPage = 1;
-                await LoadAllProuctionAssyIssues();
+                await LoadAllProuctionLogs();
             }
         }
         catch (Exception ex)
         {
 
-            await LoggingService.LogDeveloperError(ex, "Error navigating to first page in Production Assembly Issue");
+            await LoggingService.LogDeveloperError(ex, "Error navigating to first page in Production Logs");
             await _JS.ToastrError("Failed to navigate to first page.");
         }
         finally
@@ -512,12 +631,12 @@ else
             if (currentPage > 1)
             {
                 currentPage--;
-                await LoadAllProuctionAssyIssues();
+                await LoadAllProuctionLogs();
             }
         }
         catch (Exception ex)
         {
-            await LoggingService.LogDeveloperError(ex, "Error navigating to previous page in Production Assembly Issue");
+            await LoggingService.LogDeveloperError(ex, "Error navigating to previous page in Production Logs");
             await _JS.ToastrError("Failed to navigate to previous page.");
         }
         finally
@@ -534,12 +653,12 @@ else
             if (currentPage < totalPages)
             {
                 currentPage++;
-                await LoadAllProuctionAssyIssues();
+                await LoadAllProuctionLogs();
             }
         }
         catch (Exception ex)
         {
-            await LoggingService.LogDeveloperError(ex, "Error navigating to next page in Production Assembly Issue");
+            await LoggingService.LogDeveloperError(ex, "Error navigating to next page in Production Logs");
             await _JS.ToastrError("Failed to navigate to next page.");
         }
         finally
@@ -556,12 +675,12 @@ else
             if (currentPage != totalPages)
             {
                 currentPage = totalPages;
-                await LoadAllProuctionAssyIssues();
+                await LoadAllProuctionLogs();
             }
         }
         catch (Exception ex)
         {
-            await LoggingService.LogDeveloperError(ex, "Error navigating to last page in Production Assembly Issue");
+            await LoggingService.LogDeveloperError(ex, "Error navigating to last page in Production Logs");
             await _JS.ToastrError("Failed to navigate to last page.");
         }
         finally
@@ -577,11 +696,11 @@ else
             isProcessing = true;
             pageSize = int.Parse(e.Value?.ToString() ?? "10");
             currentPage = 1;
-            await LoadAllProuctionAssyIssues();
+            await LoadAllProuctionLogs();
         }
         catch (Exception ex)
         {
-            await LoggingService.LogDeveloperError(ex, "Error changing page size in Production Assembly Issue");
+            await LoggingService.LogDeveloperError(ex, "Error changing page size in Production Logs");
             await _JS.ToastrError("Failed to change page size.");
         }
         finally
@@ -596,12 +715,12 @@ else
         {
             isProcessing = true;
             SearchFilters = new Dictionary<string, object>();
-            await LoadAllProuctionAssyIssues();
+            await LoadAllProuctionLogs();
             StateHasChanged();
         }
         catch (Exception ex)
         {
-            await LoggingService.LogDeveloperError(ex, "Error refreshing Production Assembly Issue page");
+            await LoggingService.LogDeveloperError(ex, "Error refreshing Production Logs page");
             await _JS.ToastrError("Failed to refresh page.");
         }
         finally
@@ -615,7 +734,7 @@ else
 
 
 
-    #region Production Material Issue Status Changes
+    #region Production Log Status Changes
 
     private async Task OnStatusChanged(ChangeEventArgs e)
     {
@@ -633,12 +752,12 @@ else
 
 
             currentPage = 1;
-            await LoadAllProuctionAssyIssues();
+            await LoadAllProuctionLogs();
         }
         catch (Exception ex)
         {
-            await LoggingService.LogDeveloperError(ex, "Error OnStatusChanged in Production Assembly Issue");
-            await _JS.ToastrError("Failed to Load Production Assembly Issue filters.");
+            await LoggingService.LogDeveloperError(ex, "Error OnStatusChanged in Production Log");
+            await _JS.ToastrError("Failed to Load Production Log filters.");
         }
         finally
         {
@@ -650,16 +769,16 @@ else
 
     #region === Deletion Flow ===
 
-    private async Task HandleDelete(int issueId)
+    private async Task HandleDelete(long logId)
     {
         try
         {
-            bool hasProdReturnTransMade = await productionIssueAssyService.HasAnyProdReturnAssyTransactionMadeAsync(issueId);
-            if (hasProdReturnTransMade)
-            {
-                await _JS.ToastrWarning("Cannot delete this Production as a Production Return Assy transaction exists.");
-                return;
-            }
+            // bool hasProdReturnTransMade = await productionLogService.HasAnyProdReturnAssyTransactionMadeAsync(issueId);
+            // if (hasProdReturnTransMade)
+            // {
+            //     await _JS.ToastrWarning("Cannot delete this Production as a Production Return Assy transaction exists.");
+            //     return;
+            // }
 
             ModalTitle = "Are you sure you want to delete this Production Assembly?";
             btnColor = "btn-danger";
@@ -667,12 +786,12 @@ else
             confirmation = "Delete";
             showCancelReasonBox = false;
 
-            DeleteIssueId = issueId;
+            DeleteLogId = logId;
             await _JS.InvokeVoidAsync("ShowConfirmationModal");
         }
         catch (Exception ex)
         {
-            await LoggingService.LogDeveloperError(ex, $"Error initiating delete for IssueId: {issueId}");
+            await LoggingService.LogDeveloperError(ex, $"Error initiating delete for LogId: {logId}");
             await _JS.ToastrError("Failed to initiate delete operation.");
         }
     }
@@ -686,27 +805,27 @@ else
 
             if (!isConfirmed) return;
 
-            var deleted = await productionIssueAssyService.DeleteProdAssyIssueByIssueIdAsync(DeleteIssueId, screenCode);
-            if (deleted)
-            {
-                await _JS.ToastrSuccess("Production Issue Assembly deleted successfully.");
-                await LoadAllProuctionAssyIssues();
-                await InvokeAsync(StateHasChanged);
-            }
-            else
-            {
-                await _JS.ToastrWarning("Tool Crib Issue could not be deleted. It may not exist or has dependencies.");
-            }
+            // var deleted = await productionLogService.DeleteProdAssyIssueByIssueIdAsync(DeleteIssueId, screenCode);
+            // if (deleted)
+            // {
+            //     await _JS.ToastrSuccess("Production Issue Assembly deleted successfully.");
+            //     await LoadAllProuctionAssyIssues();
+            //     await InvokeAsync(StateHasChanged);
+            // }
+            // else
+            // {
+            //     await _JS.ToastrWarning("Tool Crib Issue could not be deleted. It may not exist or has dependencies.");
+            // }
         }
         catch (Exception ex)
         {
-            await LoggingService.LogDeveloperError(ex, $"Error deleting IssueId: {DeleteIssueId}");
-            await _JS.ToastrError("Failed to delete Production issue Assy.");
+            await LoggingService.LogDeveloperError(ex, $"Error deleting LogId: {DeleteLogId}");
+            await _JS.ToastrError("Failed to delete Production Logs.");
         }
         finally
         {
             isProcessing = false;
-            DeleteIssueId = 0;
+            DeleteLogId = 0;
         }
     }
 
@@ -781,12 +900,12 @@ else
             isProcessing = true;
             SearchFilters = filters;
             currentPage = 1;
-            await LoadAllProuctionAssyIssues();
+            await LoadAllProuctionLogs();
             StateHasChanged();
         }
         catch (Exception ex)
         {
-            await LoggingService.LogDeveloperError(ex, "Error applying search filters in Production Assembly Issue");
+            await LoggingService.LogDeveloperError(ex, "Error applying search filters in Production Logs");
             await _JS.ToastrError("Failed to apply search filters.");
         }
         finally

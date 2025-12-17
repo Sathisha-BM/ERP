@@ -236,6 +236,7 @@ namespace IQSMART.Shared.Repository
         public IProductionSCNAssySubRepository ProductionSCNAssySubs { get; private set; }
 
         public IProductionLogRepository ProductionLogs { get; private set; }
+        public IProductionLogSubRepository ProductionLogSubs { get; private set; }
 
 
 
@@ -376,6 +377,7 @@ namespace IQSMART.Shared.Repository
             ProductionSCNAssySubs = new ProductionSCNAssySubRepository(_db, loggingService);
 
             ProductionLogs = new ProductionLogRepository(_db, loggingService);
+            ProductionLogSubs = new ProductionLogSubRepository(_db, loggingService);
 
 
             //Correspondence

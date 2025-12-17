@@ -328,6 +328,9 @@ builder.Services.AddScoped<IRouteCardService, RouteCardService>();
 builder.Services.AddScoped<IProductionReturnAssyService, ProductionReturnAssyService>();
 builder.Services.AddScoped<IProductionSCNAssyservice, ProductionSCNAssyService>();
 
+
+builder.Services.AddScoped<IProductionLogService, ProductionLogService>();
+
 builder.Services.AddScoped<IApprovalService, ApprovalService>();
 
 // ===============================

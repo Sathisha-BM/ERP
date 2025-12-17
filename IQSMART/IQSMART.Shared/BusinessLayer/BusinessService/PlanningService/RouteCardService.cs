@@ -4,6 +4,7 @@ using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService;
 using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IInventoryService;
 using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IPlanningService;
 using IQSMART.Shared.Data.Master.Company_Module;
+using IQSMART.Shared.Data.Master.Inventory_module;
 using IQSMART.Shared.Data.Planning.AssyJobOrder;
 using IQSMART.Shared.Data.Planning.ComponentRouteCard;
 using IQSMART.Shared.Data.SalesAndLabour.SalesPo;
@@ -13,6 +14,7 @@ using IQSMART.Shared.ViewModels;
 using IQSMART.Shared.ViewModels.MfgAndlabourViewModel.ManufacturingPoVM;
 using IQSMART.Shared.ViewModels.PlanningViewModel.JobOrderViewModel;
 using IQSMART.Shared.ViewModels.PlanningViewModel.RouteCardViewModel;
+using IQSMART.Shared.ViewModels.ProductionViewModel.ProductionSCNAssyViewModel;
 using Microsoft.EntityFrameworkCore;
 using System;
 using System.Collections.Generic;
@@ -181,8 +183,6 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.PlanningService
         }
 
 
-
-
         public async Task<List<ItemVM>> GetRawMaterialByCompItemId(int compItemId)
         {
             try
@@ -207,13 +207,13 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.PlanningService
         }
 
 
-        public async Task<RMDetailsVM?> GetRMDetails(int rmId, decimal rcQty)
+        public async Task<RMDetailsVM?> GetRMDetails(int rmId, int compItemId, decimal rcQty)
         {
             try
             {
-                var rm = await _unitOfWork.ItemRepositories
-                    .GetQueryable()
-                    .FirstOrDefaultAsync(x => x.ItemId == rmId);
+                var rm = await _unitOfWork.CompMasters.GetQueryable()
+                    .Include(x=>x.RawMaterial)
+                    .Where(x => x.RMId == rmId && x.CompItemId == compItemId).FirstOrDefaultAsync();
 
                 if (rm == null)
                     return null;
@@ -225,8 +225,8 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.PlanningService
                     RequiredQty = rm.Weight * rcQty,
                     StockQty = stock,
                     Weight = rm.Weight,
-                    BatchNo = rm.BatchNo ?? "",
-                    Remarks = rm.Remarks ?? ""
+                    BatchNo = rm.RawMaterial?.BatchNo ?? "",
+                    Remarks = ""
                 };
             }
             catch (Exception ex)
@@ -237,46 +237,74 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.PlanningService
         }
 
 
-
-        public async Task<(List<RouteCardVM> routeCardVMs, int TotalCount)> SearchWithDynamicFilterAsync(int pageNumber, int pageSize, Dictionary<string, object>? filters)
+        public async Task<List<ProcessFlowChart>> GetProcessFlowAsync(int compItemId, int rmId)
         {
-            var query = _unitOfWork.RouteCards.GetQueryable()
-                .Include(j => j.Customer)
-                .Include(j => j.MfgPo)
-                .Include(j => j.ComponentItem)
-                .Include(j => j.AssemblyItem)
-                .Include(j => j.SubAssemblyItem)
-                .Include(j => j.SubAssemblyItem2)
-                .Include(j => j.SubAssemblyItem3)
-                .Include(j => j.RawMaterialItem)
-                .Include(j => j.AddStore)
-                .Include(j => j.IssueStore)
-                .Include(j => j.RouteCardSubs)
-                    .ThenInclude(s => s.Process)
-                .AsQueryable();
-
-            // Apply Dynamic Filters
-            if (filters != null)
+            try
             {
-                foreach (var f in filters)
-                {
-                    query = RouteCardFilterBuilder.ApplyFilter(query, f.Key, f.Value);
-                }
-            }
-
-            var total = await query.CountAsync();
-
-            var list = await query
-                .OrderByDescending(x => x.RCId)
-                .Skip((pageNumber - 1) * pageSize)
-                .Take(pageSize)
+                return await _unitOfWork.ProcessFlowCharts.GetQueryable()
+                .Include(x => x.Process)
+                .Include(x => x.Machine)
+                .Include(x => x.Vendor)
+                .Where(x => x.CompItemId == compItemId && x.RMId == rmId)
+                .OrderBy(x => x.SlNo)
                 .ToListAsync();
-
-            // Use AutoMapper
-            var vmList = _mapper.Map<List<RouteCardVM>>(list);
-
-            return (vmList, total);
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, $"Failed to load RC Process for RMId {rmId} And CompItemId {compItemId}");
+                throw;
+            }
         }
+
+
+        public async Task<(List<RouteCardVM> routeCardVMs, int TotalCount)>SearchWithDynamicFilterAsync(int pageNumber, int pageSize, Dictionary<string, object>? filters)
+        {
+            try
+            {
+                var query = _unitOfWork.RouteCards.GetQueryable()
+                    .Include(j => j.Customer)
+                    .Include(j => j.MfgPo)
+                    .Include(j => j.ComponentItem)
+                    .Include(j => j.AssemblyItem)
+                    .Include(j => j.SubAssemblyItem)
+                    .Include(j => j.SubAssemblyItem2)
+                    .Include(j => j.SubAssemblyItem3)
+                    .Include(j => j.RawMaterialItem)
+                    .Include(j => j.AddStore)
+                    .Include(j => j.IssueStore)
+                    .Include(j => j.RouteCardSubs)
+                        .ThenInclude(s => s.Process)
+                    .AsQueryable();
+
+                // Apply Dynamic Filters
+                if (filters != null)
+                {
+                    foreach (var f in filters)
+                    {
+                        query = RouteCardFilterBuilder.ApplyFilter(query, f.Key, f.Value);
+                    }
+                }
+
+                var total = await query.CountAsync();
+
+                var list = await query
+                    .OrderByDescending(x => x.RCId)
+                    .Skip((pageNumber - 1) * pageSize)
+                    .Take(pageSize)
+                    .ToListAsync();
+
+                // AutoMapper mapping
+                var vmList = _mapper.Map<List<RouteCardVM>>(list);
+
+                return (vmList, total);
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, $"SearchWithDynamicFilterAsync on RouteCrad Load");
+                return (new List<RouteCardVM>(), 0);
+            }
+        }
+
 
         public static class RouteCardFilterBuilder
         {
@@ -380,18 +408,23 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.PlanningService
             }
         }
 
+
         public async Task<RouteCardVM?> GetRouteCardByRCIdAsync(int rcId)
         {
             try
             {
                 var entity = await _unitOfWork.RouteCards.GetQueryable()
-                    .Include(q => q.RouteCardSubs)
-                    .Include(q => q.RouteCardSubs).ThenInclude(s => s.ItemIn)
-                    .Include(q => q.RouteCardSubs).ThenInclude(s => s.ItemOut)
-                    .Include(q => q.Customer)
-                    .Include(q => q.AssemblyItem)
-                    .Include(q => q.MfgPo)
-                    .FirstOrDefaultAsync(q => q.RCId == rcId);
+                             .Include(q => q.RouteCardSubs
+                                 .OrderBy(s => s.SlNo))
+                             .Include(q => q.Customer)
+                             .Include(q => q.AssemblyItem)
+                             .Include(q => q.SubAssemblyItem)
+                             .Include(q => q.SubAssemblyItem2)
+                             .Include(q => q.SubAssemblyItem3)
+                             .Include(q => q.ComponentItem)
+                             .Include(q => q.RawMaterialItem)
+                             .Include(q => q.MfgPo)
+                             .FirstOrDefaultAsync(q => q.RCId == rcId);
 
                 return _mapper.Map<RouteCardVM?>(entity);
             }
@@ -401,6 +434,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.PlanningService
                 return null;
             }
         }
+
 
         public async Task UpdateItemCancelAsync(JobOrderSubVM subItem)
         {
@@ -416,7 +450,6 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.PlanningService
                 subEntity.ItemCancel = subItem.ItemCancel;
                 subEntity.ItemCancelReason = subItem.ItemCancelReason;
                 await _unitOfWork.JobOrderSubs.UpdateAsync(subEntity);
-
                 await _unitOfWork.SaveAsync();
 
                 await transaction.CommitAsync();
@@ -545,10 +578,10 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.PlanningService
         }
 
 
-        public async Task<JobOrderVM> UpsertJobOrderAsync(JobOrderVM jobOrderVM)
+        public async Task<RouteCardVM> UpsertRouteCardAsync(RouteCardVM routeCardVM)
         {
-            if (jobOrderVM == null)
-                throw new ArgumentNullException(nameof(jobOrderVM));
+            if (routeCardVM == null)
+                throw new ArgumentNullException(nameof(routeCardVM));
 
             var now = DateTime.Now;
             var currentUser = await _currentUserService.GetUsernameAsync();
@@ -558,126 +591,126 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.PlanningService
 
             try
             {
-                JobOrder entity;
+                RouteCard entity;
 
-                if (jobOrderVM.JobId == 0)
+                if (routeCardVM.RCId == 0)
                 {
-                    entity = _mapper.Map<JobOrder>(jobOrderVM);
+                    entity = _mapper.Map<RouteCard>(routeCardVM);
 
                     // 🔹 Get last number with locking from repository
-                    var NextNumber = await _unitOfWork.JobOrders.GetLastJobNoAsync(entity.Suffix);
-                    entity.JobNo = NextNumber;
+                    var NextNumber = await _unitOfWork.RouteCards.GetLastRcNoAsync(entity.Suffix);
+                    entity.RCNo = NextNumber;
 
                     entity.CreatedBy = currentUser;
                     entity.CreatedDate = now;
-                    entity.JobOrderSubs = jobOrderVM.JobOrderSubVMs.Select(s => _mapper.Map<JobOrderSub>(s)).ToList();
+                    entity.RouteCardSubs = routeCardVM.RouteCardSubVMs.Select(s => _mapper.Map<RouteCardSub>(s)).ToList();
 
-                    await _unitOfWork.JobOrders.CreateAsync(entity);
+                    await _unitOfWork.RouteCards.CreateAsync(entity);
                     await _unitOfWork.SaveAsync();
 
-                    changes.AppendLine("Job Order Created.");
+                    changes.AppendLine("Route Card Created.");
                 }
                 else
                 {
-                    entity = await _unitOfWork.JobOrders.GetQueryable()
-                        .Include(q => q.JobOrderSubs)
-                        .FirstOrDefaultAsync(q => q.JobId == jobOrderVM.JobId)
-                        ?? throw new InvalidOperationException("Job Order not found.");
+                    entity = await _unitOfWork.RouteCards.GetQueryable()
+                        .Include(q => q.RouteCardSubs)
+                        .FirstOrDefaultAsync(q => q.RCId == routeCardVM.RCId)
+                        ?? throw new InvalidOperationException("Route Card not found.");
 
-                    var parentChanges = GetPropertyChanges(entity, jobOrderVM);
+                    var parentChanges = GetPropertyChanges(entity, routeCardVM);
                     if (!string.IsNullOrEmpty(parentChanges))
                         changes.AppendLine("Parent Changes:\n" + parentChanges);
 
-                    _mapper.Map(jobOrderVM, entity);
+                    _mapper.Map(routeCardVM, entity);
                     entity.ModifiedBy = currentUser;
                     entity.ModifiedDate = now;
 
-                    await HandleChildUpdatesAsync(entity, jobOrderVM.JobOrderSubVMs, changes);
+                    await HandleChildUpdatesAsync(entity, routeCardVM.RouteCardSubVMs, changes);
 
                     changes.AppendLine("Job Order Updated.");
                 }
 
                 await _unitOfWork.SaveAsync();
 
-                await UpdateJobTallyStatusAsync(jobOrderVM.JobId);
+                //await UpdateJobTallyStatusAsync(jobOrderVM.JobId);
 
                 await transaction.CommitAsync();
 
-                await LogChangesAsync(changes, jobOrderVM.JobId == 0 ? "Job Order Created" : "Job Order Updated");
+                await LogChangesAsync(changes, routeCardVM.RCId == 0 ? "Route Card Created" : "Route Card Updated");
 
-                var savedEntity = await _unitOfWork.JobOrders.GetQueryable()
-                    .Include(q => q.JobOrderSubs).ThenInclude(s => s.Item)
+                var savedEntity = await _unitOfWork.RouteCards.GetQueryable()
+                    .Include(q => q.RouteCardSubs).ThenInclude(s => s.Process)
                     .Include(q => q.Customer)
-                    .Include(q => q.JobOrderSubs).ThenInclude(s => s.CostCenter)
-                    .FirstOrDefaultAsync(q => q.JobId == entity.JobId);
+                    .Include(q => q.RouteCardSubs)
+                    .FirstOrDefaultAsync(q => q.RCId == entity.RCId);
 
-                return _mapper.Map<JobOrderVM>(savedEntity!);
+                return _mapper.Map<RouteCardVM>(savedEntity!);
 
             }
             catch (Exception ex)
             {
                 await transaction.RollbackAsync();
-                await _logs.LogDeveloperError(ex, $"Failed to upsert Job Order : {jobOrderVM.JobNo}");
-                throw new InvalidOperationException("Failed to save Job Order. Please try again.");
+                await _logs.LogDeveloperError(ex, $"Failed to upsert Route Card : {routeCardVM.RCNo}");
+                throw new InvalidOperationException("Failed to save Route Card. Please try again.");
             }
         }
 
-        public async Task UpdateJobTallyStatusAsync(int jobId)
+        //public async Task UpdateRouteCardTallyStatusAsync(int rcId)
+        //{
+        //    try
+        //    {
+        //        decimal totalBalQty = await _unitOfWork.RouteCardSubs
+        //            .GetQueryable()
+        //            .Where(x => x.JobId == jobId && !x.ItemCancel)
+        //            .SumAsync(x => (decimal?)x.BalQty) ?? 0;
+
+        //        var jobOrder = await _unitOfWork.JobOrders.GetAsync(jobId);
+        //        if (jobOrder == null)
+        //            return;
+
+        //        jobOrder.JobTally = (totalBalQty == 0);
+
+        //        await _unitOfWork.JobOrders.UpdateAsync(jobOrder);
+        //        await _unitOfWork.SaveAsync();
+        //    }
+        //    catch (Exception ex)
+        //    {
+        //        await _logs.LogDeveloperError(ex, $"[UpdateJobTallyStatusAsync] Error updating JobId {jobId}");
+        //        throw new InvalidOperationException("Failed to update Job Order Tally status. Please contact support.");
+        //    }
+        //}
+
+        private async Task HandleChildUpdatesAsync(RouteCard existingRC, List<RouteCardSubVM> incomingSubVMs, StringBuilder changes)
         {
-            try
+            var existingSubIds = existingRC.RouteCardSubs.Select(s => s.RCSubId).ToHashSet();
+            var incomingSubIds = incomingSubVMs.Select(s => s.RCSubId).ToHashSet();
+
+            foreach (var sub in existingRC.RouteCardSubs.Where(s => !incomingSubIds.Contains(s.RCSubId)).ToList())
             {
-                decimal totalBalQty = await _unitOfWork.JobOrderSubs
-                    .GetQueryable()
-                    .Where(x => x.JobId == jobId && !x.ItemCancel)
-                    .SumAsync(x => (decimal?)x.BalQty) ?? 0;
-
-                var jobOrder = await _unitOfWork.JobOrders.GetAsync(jobId);
-                if (jobOrder == null)
-                    return;
-
-                jobOrder.JobTally = (totalBalQty == 0);
-
-                await _unitOfWork.JobOrders.UpdateAsync(jobOrder);
-                await _unitOfWork.SaveAsync();
-            }
-            catch (Exception ex)
-            {
-                await _logs.LogDeveloperError(ex, $"[UpdateJobTallyStatusAsync] Error updating JobId {jobId}");
-                throw new InvalidOperationException("Failed to update Job Order Tally status. Please contact support.");
-            }
-        }
-
-        private async Task HandleChildUpdatesAsync(JobOrder existingJO, List<JobOrderSubVM> incomingSubVMs, StringBuilder changes)
-        {
-            var existingSubIds = existingJO.JobOrderSubs.Select(s => s.JobSubId).ToHashSet();
-            var incomingSubIds = incomingSubVMs.Select(s => s.JobSubId).ToHashSet();
-
-            foreach (var sub in existingJO.JobOrderSubs.Where(s => !incomingSubIds.Contains(s.JobSubId)).ToList())
-            {
-                changes.AppendLine($"Child Deleted - JobSubId: {sub.JobSubId}, Item: {sub.Item?.ItemCode}");
-                await _unitOfWork.JobOrderSubs.DeleteAsync(sub.JobSubId);
+                changes.AppendLine($"Child Deleted - RcSubId: {sub.RCSubId}, Process : {sub.Process?.ProcessName}");
+                await _unitOfWork.RouteCardSubs.DeleteAsync(sub.RCSubId);
                 await _unitOfWork.SaveAsync();
             }
 
             foreach (var subVM in incomingSubVMs)
             {
-                if (subVM.JobSubId == 0)
+                if (subVM.RCSubId == 0)
                 {
-                    var newSub = _mapper.Map<JobOrderSub>(subVM);
-                    newSub.JobId = existingJO.JobId;
-                    await _unitOfWork.JobOrderSubs.CreateAsync(newSub);
+                    var newSub = _mapper.Map<RouteCardSub>(subVM);
+                    newSub.RCId = existingRC.RCId;
+                    await _unitOfWork.RouteCardSubs.CreateAsync(newSub);
                     await _unitOfWork.SaveAsync();
 
-                    changes.AppendLine($"Child Added - ItemCode: {subVM.ItemCode}");
+                    changes.AppendLine($"Child Added - Process: {subVM.ProcessName}");
                 }
                 else
                 {
-                    var existingSub = existingJO.JobOrderSubs.FirstOrDefault(s => s.JobSubId == subVM.JobSubId);
+                    var existingSub = existingRC.RouteCardSubs.FirstOrDefault(s => s.RCSubId == subVM.RCSubId);
                     if (existingSub != null)
                     {
                         var subChanges = GetPropertyChanges(existingSub, subVM);
                         if (!string.IsNullOrEmpty(subChanges))
-                            changes.AppendLine($"Child Updated - ItemCode {subVM.ItemCode}:\n{subChanges}");
+                            changes.AppendLine($"Child Updated - ProcessName {subVM.ProcessName}:\n{subChanges}");
 
                         _mapper.Map(subVM, existingSub);
                     }

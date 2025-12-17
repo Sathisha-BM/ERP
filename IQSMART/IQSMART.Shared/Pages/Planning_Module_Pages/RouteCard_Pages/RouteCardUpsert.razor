@@ -275,7 +275,7 @@ else
                                         </div>
 
                                         <!-- Customer PO -->
-                                        @if(CustomerPendingPOs.Any())
+                                        @if(CustomerPendingPOs.Any() && RouteCardVMs.RCId == 0)
                                         {
                                             <div class="mb-2 row">
                                                 <label class="col-12 col-sm-3 col-form-label text-dark">
@@ -294,6 +294,19 @@ else
                                                     </select>
 
                                                     <ValidationMessage For="@(() => RouteCardVMs.RefPoId)" />
+                                                </div>
+                                            </div>
+                                        }
+                                        else
+                                        {
+                                           <div class="mb-2 row">
+                                                <label class="col-12 col-sm-3 col-form-label text-dark">
+                                                    <small>PO No*</small>
+                                                </label>
+
+                                                <div class="col-12 col-sm-9">
+                                                    <input type="text" class="form-select form-select-sm rounded-3"
+                                                     @bind="RouteCardVMs.RefPoNo"  readonly/>
                                                 </div>
                                             </div>
                                         }
@@ -329,20 +342,32 @@ else
                                             <!-- Load Assembly/SubAssy/Component Items -->
                                             @if(!string.IsNullOrEmpty(RouteCardVMs.SelectedItemType))
                                             {
+
                                                 @if (RouteCardVMs.SelectedItemType == "ASSY" && RouteCardVMs.AssyItemVMs.Count > 0)
                                                 {
                                                     <div class="mb-2 row">
                                                         <label class="col-sm-3 col-form-label"><small>Assembly</small></label>
                                                         <div class="col-sm-9">
-                                                            <select class="form-select form-select-sm"
-                                                                    value="@RouteCardVMs.AssyId"
-                                                                    @onchange="OnAssemblyChanged">
-                                                                <option value="">-- Select Assembly --</option>
-                                                                @foreach (var item in RouteCardVMs.AssyItemVMs)
-                                                                {
-                                                                    <option value="@item.ItemId">@item.ItemCode</option>
-                                                                }
-                                                            </select>
+
+                                                            @if(RouteCardVMs.RCId == 0)
+                                                            {
+                                                               <select class="form-select form-select-sm"
+                                                                        value="@RouteCardVMs.AssyId"
+                                                                        @onchange="OnAssemblyChanged">
+                                                                    <option value="">-- Select Assembly --</option>
+                                                                    @foreach (var item in RouteCardVMs.AssyItemVMs)
+                                                                    {
+                                                                        <option value="@item.ItemId">@item.ItemCode</option>
+                                                                    }
+                                                                </select>
+                                                            }
+                                                            else
+                                                            {
+                                                                <input type="text" class="form-select form-select-sm rounded-3"
+                                                                        @bind="RouteCardVMs.AssyCode" readonly />
+                                                            }
+
+
                                                         </div>
                                                     </div>
                                                 }
@@ -352,31 +377,102 @@ else
                                                     <div class="mb-2 row">
                                                         <label class="col-sm-3 col-form-label"><small>Sub-Assembly</small></label>
                                                         <div class="col-sm-9">
-                                                            <select class="form-select form-select-sm"
-                                                                    value="@RouteCardVMs.SubAssyId"
-                                                                    @onchange="OnSubAssy1Changed">
-                                                                <option value="">-- Select Sub-Assembly --</option>
-                                                                @foreach (var item in RouteCardVMs.SubAssyItemVMs)
-                                                                {
-                                                                    <option value="@item.ItemId">@item.ItemCode</option>
-                                                                }
-                                                            </select>
+                                                            @if(RouteCardVMs.RCId == 0)
+                                                            {
+                                                                <select class="form-select form-select-sm"
+                                                                        value="@RouteCardVMs.SubAssyId"
+                                                                        @onchange="OnSubAssy1Changed">
+                                                                    <option value="">-- Select Sub-Assembly --</option>
+                                                                    @foreach (var item in RouteCardVMs.SubAssyItemVMs)
+                                                                    {
+                                                                        <option value="@item.ItemId">@item.ItemCode</option>
+                                                                    }
+                                                                </select>
+                                                            }
+                                                            else
+                                                            {
+                                                                <input type="text" class="form-select form-select-sm rounded-3"
+                                                                        @bind="RouteCardVMs.SubAssyCode" readonly/>
+                                                            }
                                                         </div>
                                                     </div>
                                                 }
 
+                                                @if (RouteCardVMs.SubAssyId > 0 && RouteCardVMs.SubAssyItemVM2s.Count > 0)
+                                                {
+                                                    <div class="mb-2 row">
+                                                        <label class="col-sm-3 col-form-label"><small>Sub-Assembly-2</small></label>
+                                                        <div class="col-sm-9">
+                                                            @if(RouteCardVMs.RCId == 0)
+                                                            {
+                                                                <select class="form-select form-select-sm"
+                                                                        value="@RouteCardVMs.SubAssyId2"
+                                                                        @onchange="OnSubAssy2Changed">
+                                                                    <option value="">-- Select Sub-Assembly-2 --</option>
+                                                                    @foreach (var item in RouteCardVMs.SubAssyItemVM2s)
+                                                                    {
+                                                                        <option value="@item.ItemId">@item.ItemCode</option>
+                                                                    }
+                                                                </select>
+                                                            }
+                                                            else
+                                                            {
+                                                                <input type="text" class="form-select form-select-sm rounded-3"
+                                                                        @bind="RouteCardVMs.SubAssyCode2" readonly/>
+                                                            }
+                                                        </div>
+                                                    </div>
+                                                }
+
+                                                @if (RouteCardVMs.SubAssyId2 > 0 && RouteCardVMs.SubAssyItemVM3s.Count > 0)
+                                                {
+                                                    <div class="mb-2 row">
+                                                        <label class="col-sm-3 col-form-label"><small>Sub-Assembly-3</small></label>
+                                                        <div class="col-sm-9">
+                                                            @if(RouteCardVMs.RCId == 0)
+                                                            {
+                                                                <select class="form-select form-select-sm"
+                                                                        value="@RouteCardVMs.SubAssyId3"
+                                                                        @onchange="OnSubAssy3Changed">
+                                                                    <option value="">-- Select Sub-Assembly-3 --</option>
+                                                                    @foreach (var item in RouteCardVMs.SubAssyItemVM3s)
+                                                                    {
+                                                                        <option value="@item.ItemId">@item.ItemCode</option>
+                                                                    }
+                                                                </select>
+                                                            }
+                                                            else
+                                                            {
+                                                                <input type="text" class="form-select form-select-sm rounded-3"
+                                                                        @bind="RouteCardVMs.SubAssyCode3" readonly />
+                                                            }
+                                                        </div>
+                                                    </div>
+                                                }
+
+
                                                 <div class="mb-2 row">
                                                     <label class="col-sm-3 col-form-label"><small>Component</small></label>
                                                     <div class="col-sm-9">
-                                                        <select class="form-select form-select-sm"
-                                                                value="@RouteCardVMs.CompItemId"
-                                                                @onchange="OnComponentChanged">
-                                                            <option value="">-- Select Component --</option>
-                                                            @foreach (var item in RouteCardVMs.CompItemVMs)
-                                                            {
-                                                                <option value="@item.ItemId">@item.ItemCode</option>
-                                                            }
-                                                        </select>
+                                                        @if(RouteCardVMs.RCId == 0)
+                                                        {
+                                                            <select class="form-select form-select-sm"
+                                                                    value="@RouteCardVMs.CompItemId"
+                                                                    @onchange="OnComponentChanged">
+                                                                <option value="">-- Select Component --</option>
+                                                                @foreach (var item in RouteCardVMs.CompItemVMs)
+                                                                {
+                                                                    <option value="@item.ItemId">@item.ItemCode</option>
+                                                                }
+                                                            </select>
+                                                        }
+                                                        else
+                                                        {
+                                                            <input type="text" class="form-select form-select-sm rounded-3"
+                                                                    @bind="RouteCardVMs.CompItemCode" readonly />
+                                                        }
+
+
                                                     </div>
                                                 </div>
 
@@ -385,15 +481,30 @@ else
                                                     <div class="mb-2 row">
                                                         <label class="col-sm-3 col-form-label"><small>Route Card Qty.</small></label>
                                                         <div class="col-sm-9">
-                                                            <input type="number" 
-                                                            class="form-control form-control-sm" 
-                                                            @bind="RouteCardVMs.RcQty"/>
+                                                            <input type="number"
+                                                                           class="form-control form-control-sm"
+                                                                           min="0"
+                                                                           step="any"
+                                                                           max="@RouteCardVMs.RefPoQty"
+                                                                           @bind="RouteCardVMs.RcQty"
+                                                                           @bind:event="oninput"
+                                                                           @bind:after='() => OnRcQtyChanged()' />
                                                             <ValidationMessage For="@(() => RouteCardVMs.RcQty)" />
                                                         </div>
                                                     </div>
 
                                                     <div class="mb-2 row">
-                                                        <label class="col-sm-3 col-form-label"><small>PO Bal Qty.</small></label>
+                                                        <label class="col-sm-3 col-form-label"><small>RC Bal Qty.</small></label>
+                                                        <div class="col-sm-9">
+                                                            <input type="number" 
+                                                            class="form-control form-control-sm" 
+                                                            @bind="RouteCardVMs.RCBalQty" readonly/>
+                                                            <ValidationMessage For="@(() => RouteCardVMs.RCBalQty)" />
+                                                        </div>
+                                                    </div>
+
+                                                    <div class="mb-2 row">
+                                                        <label class="col-sm-3 col-form-label"><small>PO Qty.</small></label>
                                                         <div class="col-sm-9">
                                                             <input type="number" 
                                                             class="form-control form-control-sm" 
@@ -404,7 +515,6 @@ else
                                                 }
                                             }
                                         }
-
                                     </div>
                                 </div>
                             </div>
@@ -425,15 +535,24 @@ else
                                                     <tr>
                                                         <td class="col-sm-3"><small>Raw Material</small></td>
                                                         <td class="col-sm-9">
-                                                            <select class="form-select form-select-sm"
-                                                                    value="@RouteCardVMs.RMId"
-                                                                    @onchange="OnRMChanged">
-                                                                <option value="">-- Select Raw Material --</option>
-                                                                @foreach (var item in RouteCardVMs.RMItemVMs)
-                                                                {
-                                                                    <option value="@item.ItemId">@item.ItemCode</option>
-                                                                }
-                                                            </select>
+
+                                                            @if(RouteCardVMs.RCId == 0)
+                                                            {
+                                                                <select class="form-select form-select-sm"
+                                                                        value="@RouteCardVMs.RMId"
+                                                                        @onchange="OnRMChanged">
+                                                                    <option value="">-- Select Raw Material --</option>
+                                                                    @foreach (var item in RouteCardVMs.RMItemVMs)
+                                                                    {
+                                                                        <option value="@item.ItemId">@item.ItemCode</option>
+                                                                    }
+                                                                </select>
+                                                            }
+                                                            else
+                                                            {
+                                                                <input type="text" class="form-select form-select-sm rounded-3"
+                                                                    @bind="RouteCardVMs.RMCode" readonly />
+                                                            }
 
                                                         </td>
                                                     </tr>
@@ -496,80 +615,153 @@ else
 
                             <div class="card-body p-2">
                                 <div class="table-responsive" style="overflow-x:auto;">
-                                    <table class="table table-bordered table-sm align-middle text-center mb-0" style="table-layout: fixed; min-width: 1700px;">
-                                        <thead class="custom-blue">
+                                    <table class="table table-bordered table-sm align-middle text-center mb-0" 
+                                            style="table-layout: fixed; min-width: 1800px;">
+
+                                        <thead class="table-dark">
                                             <tr>
-                                                <th style="width:50px;">Sl.No</th>
+                                                <th style="width:80px;">Sl.No</th>
+                                                <th style="width:90px;">Seq No.</th>
                                                 <th style="width:200px;">Process</th>
                                                 <th style="width:110px;">Total Qty</th>
+                                                <th style="width:120px;">WIP Qty</th>
+
                                                 <th style="width:110px;">Acc Qty</th>
                                                 <th style="width:110px;">Rej Qty</th>
                                                 <th style="width:110px;">Rew Qty</th>
-                                                <th style="width:120px;">WIP Qty</th>
+
+                                                <th style="width:140px;">Machine Name</th>
+                                                <th style="width:120px;">Vendor Name</th>
+
+                                                <th style="width:120px;">Cycle Time</th>
+                                                <th style="width:120px;">Setting Time</th>
+
                                                 <th style="width:120px;">Process Skip</th>
-                                                <th style="width:150px;">Is Final Process</th>
+                                                <th style="width:150px;">Final Process</th>
+
                                                 <th style="width:150px;">Process Cost</th>
+
                                                 <th style="width:140px;">Status</th>
-                                                <th style="width:80px;">Actions</th>
+                                                <th style="width:90px;">Actions</th>
                                             </tr>
                                         </thead>
 
-                                        <tbody class="custom-size">
-                                            @foreach (var subitem in RouteCardVMs.RouteCardSubVMs)
+                                        <tbody>
+                                            @foreach (var sub in RouteCardVMs.RouteCardSubVMs)
                                             {
-                                                <tr @key="subitem">
-                                                    <td>@subitem.SlNo</td>
+                                                <tr @key="sub">
+                                                    <td>@sub.SlNo</td>
+                                                    <td>@sub.SeqNo</td>
 
-                                                    <!-- Item Code + Attachments -->
-                                                    <td>
-                                                        <div class="row g-1 align-items-center">
-                                                            @subitem.ProcessName
-                                                        </div>
+                                                    <!-- Process Name -->
+                                                    <td class="text-start">
+                                                        <span class="fw-bold">@sub.ProcessName</span>
                                                     </td>
 
-                                                    <td>@subitem.TotalQty</td>
-                                                    <td>@subitem.AccQty</td>
+                                                    <!-- Total Qty -->
+                                                    <td>
+                                                        @sub.TotalQty
+                                                    </td>
+
+                                                    <!-- WIP Qty -->
+                                                    <td>
+                                                        @sub.WIPQty
+                                                    </td>
+
+                                                    <!-- Accepted Qty Input -->
+                                                    <td>
+                                                         @sub.AccQty
+                                                    </td>
+
+
+                                                    <!-- Rejected Qty Input -->
+                                                    <td>
+                                                         @sub.RejQty
+                                                    </td>
+
+                                                    <!-- Rework Qty Input -->
+                                                    <td>
+                                                         @sub.RewQty
+                                                    </td>
+
+
 
                                                     <td>
-                                                        <span>@subitem.RejQty</span>
+                                                        @sub.MachineName
                                                     </td>
 
                                                     <td>
-                                                        <span>@subitem.RewQty</span>
+                                                        @sub.VendorName
                                                     </td>
 
                                                     <td>
-                                                        <span>@subitem.WIPQty</span>
+                                                        @sub.CycleTime
                                                     </td>
 
+                                                    <td>
+                                                        @sub.SettingTime
+                                                    </td>
+
+                                                    <!-- Process Skip Checkbox -->
                                                     <td class="text-center">
-                                                        <InputCheckbox @bind-Value="subitem.IsProcessSkip"
-                                                                       class="form-check-input" />
+                                                        <InputCheckbox @bind-Value="sub.IsProcessSkip"
+                                                                        class="form-check-input" disabled/>
                                                     </td>
 
+                                                    <!-- Final Process Checkbox -->
                                                     <td class="text-center">
-                                                        <InputCheckbox @bind-Value="subitem.IsFinalProcess"
-                                                                       class="form-check-input" />
+                                                        <InputCheckbox @bind-Value="sub.IsFinalProcess"
+                                                                        class="form-check-input" disabled/>
                                                     </td>
 
+                                                    <!-- Process Cost -->
+                                                    <td class="text-end">
+                                                        @sub.ProcessCost
+                                                    </td>
+
+                                                    <!-- Status Badge -->
                                                     <td>
-                                                        <span>@subitem.ProcessCost</span>
+                                                        @if (sub.ProcessStatus == 0)
+                                                        {
+                                                            <span class="badge bg-secondary">
+                                                                <i class="bi bi-hourglass-split me-1"></i> Pending
+                                                            </span>
+                                                        }
+                                                        else if (sub.ProcessStatus == 1)
+                                                        {
+                                                            <span class="badge bg-info text-dark">
+                                                                <i class="bi bi-arrow-repeat me-1"></i> In Progress
+                                                            </span>
+                                                        }
+                                                        else if (sub.ProcessStatus == 2)
+                                                        {
+                                                            <span class="badge bg-warning text-dark">
+                                                                <i class="bi bi-exclamation-triangle me-1"></i> Partially Completed
+                                                            </span>
+                                                        }
+                                                        else
+                                                        {
+                                                            <span class="badge bg-success">
+                                                                <i class="bi bi-check-circle me-1"></i> Completed
+                                                            </span>
+                                                        }
                                                     </td>
 
-                                                    <!-- Cost Center -->
-                                                    <td>
-                                                        @subitem.ProcessStatus
+                                                    <!-- Actions -->
+                                                    <td class="text-center">
+                                                        <button class="btn btn-sm btn-outline-primary">
+                                                            <i class="bi bi-pencil-square"></i>
+                                                        </button>
                                                     </td>
-
                                                 </tr>
                                             }
                                         </tbody>
                                     </table>
                                 </div>
                             </div>
+
                         </div>
                     </div>
- 
 
                     <div class="row g-3">
 
@@ -590,7 +782,7 @@ else
                         }
 
                         <div class="col-12 col-md-3">
-                            <a href="/jobOrderList"
+                            <a href="/routeCardList"
                                 class="btn btn-secondary w-100 rounded-3 d-flex align-items-center justify-content-center"
                                 disabled="@isProcessing">
                                 <i class="bi bi-arrow-left-circle me-2"></i>
@@ -767,14 +959,14 @@ else
             if (RouteCardVMs.SelectedCustomer != null)
                 await ApplyCustomerSelectionAsync(RouteCardVMs.SelectedCustomer);
 
-            foreach (var rcSub in RouteCardVMs.RouteCardSubVMs.Where(q => q.ItemIdIn > 0))
-            {
-                attachmentCounts[rcSub.ItemIdIn.Value] =
-                    await rcService.GetCorrespondenceAttachmentsCountAsync(rcSub.ItemIdIn.Value, "Item");
+            // foreach (var rcSub in RouteCardVMs.RouteCardSubVMs.Where(q => q.ItemIdIn > 0))
+            // {
+            //     attachmentCounts[rcSub.ItemIdIn.Value] =
+            //         await rcService.GetCorrespondenceAttachmentsCountAsync(rcSub.ItemIdIn.Value, "Item");
 
-                var stock = await rcService.GetAvailableStockByItemIdAsync(rcSub.ItemIdIn.Value, null);
-                // rcSub.stockQty = stock;
-            }
+            //     var stock = await rcService.GetAvailableStockByItemIdAsync(rcSub.ItemIdIn.Value, null);
+            //     // rcSub.stockQty = stock;
+            // }
 
             IsSomeItemsTransMade = CheckIsTransMade();
         }
@@ -787,21 +979,13 @@ else
 
     private bool CheckIsTransMade()
     {
-        // var list = RouteCardVMs?.RouteCardSubVMs;
-        // if (list == null || list.Count == 0)
-        //     return false;
+        if (RouteCardVMs?.RouteCardSubVMs == null || RouteCardVMs.RouteCardSubVMs.Count == 0)
+            return false;
 
-        // decimal totalQty = 0, totalBalQty = 0;
-
-        // for (int i = 0; i < list.Count; i++)
-        // {
-        //     totalQty += list[i].AccQty.GetValueOrDefault();
-        //     totalBalQty += list[i].Next.GetValueOrDefault();
-        // }
-
-        // return totalQty != totalBalQty;+
-        return false;
+        return RouteCardVMs.RouteCardSubVMs
+                           .Any(x => x.WIPQty.HasValue && x.WIPQty > 0);
     }
+
 
     #endregion
 
@@ -899,42 +1083,38 @@ else
         {
             isProcessing = true;
 
-            // JobOrderVMs.JobOrderSubVMs.RemoveAll(x =>
-            //     !x.ItemId.HasValue &&
-            //     (!x.ReqQty.HasValue || x.ReqQty == 0));
+            if (! RouteCardVMs.RouteCardSubVMs.Any())
+            {
+                await _js.ToastrError("Cannot save a RouteCard without valid items.");
+                return;
+            }
 
-            // if (! JobOrderVMs.JobOrderSubVMs.Any())
-            // {
-            //     await _js.ToastrError("Cannot save a Job Order without valid items.");
-            //     return;
-            // }
+            // Validate each line
+            foreach (var line in  RouteCardVMs.RouteCardSubVMs)
+            {
+                bool isValid = await ValidateRouteCardLineAsync(line);
+                if (!isValid) return;
+            }
 
-            // // Validate each line
-            // foreach (var line in  JobOrderVMs.JobOrderSubVMs)
-            // {
-            //     bool isValid = await ValidateJobOrderLineAsync(line);
-            //     if (!isValid) return;
-            // }
+            // Save
+            var isNewRC = RouteCardVMs.RCId == 0;
 
-            // // Save
-            // var isNewJobOrder = JobOrderVMs.JobId == 0;
+            try
+            {
+                await rcService.UpsertRouteCardAsync(RouteCardVMs);
+            }
+            catch (Exception ex)
+            {
+                await _js.ToastrError(ex.Message);
+                return;
+            }
 
-            // try
-            // {
-            //     await jobOrderService.UpsertJobOrderAsync(JobOrderVMs);
-            // }
-            // catch (Exception ex)
-            // {
-            //     await _js.ToastrError(ex.Message);
-            //     return;
-            // }
+            if (isNewRC)
+                await _js.ToastrSuccess("Route Card saved successfully.");
+            else
+                await _js.ToastrSuccess("Route Card updated successfully.");
 
-            // if (isNewJobOrder)
-            //     await _js.ToastrSuccess("Job Order saved successfully.");
-            // else
-            //     await _js.ToastrSuccess("Job Order updated successfully.");
-
-            // _navigationManager.NavigateTo("/jobOrderList");
+            _navigationManager.NavigateTo("/routeCardList");
         }
         catch (Exception ex)
         {
@@ -947,19 +1127,13 @@ else
         }
     }
 
-    private async Task<bool> ValidateJobOrderLineAsync(JobOrderSubVM line)
+    private async Task<bool> ValidateRouteCardLineAsync(RouteCardSubVM line)
     {
         try
         {
-            if (!line.ItemId.HasValue)
+            if (line.ProcessId == 0)
             {
                 await _js.ToastrError("One or more items are missing Item selection.");
-                return false;
-            }
-
-            if (!line.ReqQty.HasValue || line.ReqQty <= 0)
-            {
-                await _js.ToastrError($"Item {line.ItemCode}: Req. Qty must be greater than 0.");
                 return false;
             }
 
@@ -967,8 +1141,8 @@ else
         }
         catch (Exception ex)
         {
-            await LoggingService.LogDeveloperError(ex, "ValidateJobOrderLineAsync failed.");
-            await _js.ToastrError("Error Validate job Order Item line.");
+            await LoggingService.LogDeveloperError(ex, "ValidateRouteCardLineAsync failed.");
+            await _js.ToastrError("Error Validate Route Card Order Item line.");
             return false;
         }
     }
@@ -1210,10 +1384,10 @@ else
             }
             else
             {
-                RouteCardVMs.AssyId = 0;
-                RouteCardVMs.SubAssyId = 0;
-                RouteCardVMs.SubAssyId2 = 0;
-                RouteCardVMs.SubAssyId3 = 0;
+                RouteCardVMs.AssyId = null;
+                RouteCardVMs.SubAssyId = null;
+                RouteCardVMs.SubAssyId2 = null;
+                RouteCardVMs.SubAssyId3 = null;
 
                 RouteCardVMs.AssyItemVMs = new();
                 RouteCardVMs.SubAssyItemVMs = new();
@@ -1283,15 +1457,15 @@ else
 
             RouteCardVMs.SubAssyItemVMs = await rcService.GetSubAssyByParentAsync(assyId);
 
-            RouteCardVMs.SubAssyId = 0;
-            RouteCardVMs.SubAssyId2 = 0;
-            RouteCardVMs.SubAssyId3 = 0;
+            RouteCardVMs.SubAssyId = null;
+            RouteCardVMs.SubAssyId2 = null;
+            RouteCardVMs.SubAssyId3 = null;
 
             RouteCardVMs.CompItemVMs = await rcService.GetComponentsByParentAsync(assyId);
         }
         else
         {
-            RouteCardVMs.AssyId = 0;
+            RouteCardVMs.AssyId = null;
             RouteCardVMs.SubAssyItemVMs = new();
         }
     }
@@ -1306,14 +1480,14 @@ else
 
             RouteCardVMs.SubAssyItemVM2s = await rcService.GetSubAssyByParentAsync(subAssyId);
 
-            RouteCardVMs.SubAssyId2 = 0;
-            RouteCardVMs.SubAssyId3 = 0;
+            RouteCardVMs.SubAssyId2 = null;
+            RouteCardVMs.SubAssyId3 = null;
 
             RouteCardVMs.CompItemVMs = await rcService.GetComponentsByParentAsync(subAssyId);
         }
         else
         {
-            RouteCardVMs.SubAssyId = 0;
+            RouteCardVMs.SubAssyId = null;
             RouteCardVMs.SubAssyItemVM2s = new();
         }
     }
@@ -1327,7 +1501,7 @@ else
             RouteCardVMs.SubAssyId2 = subAssyId2;
 
             RouteCardVMs.SubAssyItemVM3s = await rcService.GetSubAssyByParentAsync(subAssyId2);
-            RouteCardVMs.SubAssyId3 = 0;
+            RouteCardVMs.SubAssyId3 = null;
 
             RouteCardVMs.CompItemVMs = await rcService.GetComponentsByParentAsync(subAssyId2);
         }
@@ -1353,6 +1527,25 @@ else
 
     private async Task OnComponentChanged(ChangeEventArgs e)
     {
+        if (e.Value == null || string.IsNullOrWhiteSpace(e.Value.ToString()))
+        {
+            RouteCardVMs.CompItemId = 0;
+
+            RouteCardVMs.RcQty = 0;
+            RouteCardVMs.RefPoQty = 0;
+            RouteCardVMs.RCBalQty = 0;
+
+            RouteCardVMs.RMId = null;
+            RouteCardVMs.RMItemVMs = new List<ItemVM>();
+            RouteCardVMs.RMReqQty = 0;
+            RouteCardVMs.RMStockQty = 0;
+            RouteCardVMs.RMWeight = 0;
+            RouteCardVMs.RMBatchNo = string.Empty;
+
+            StateHasChanged();
+            return;
+        }
+
         RouteCardVMs.CompItemId = Convert.ToInt32(e.Value);
 
         if (RouteCardVMs.SelectedItemType == "COMP")
@@ -1364,25 +1557,19 @@ else
             if (mfgPoSub != null)
             {
                 RouteCardVMs.RcQty = mfgPoSub.Qty;
-                RouteCardVMs.RefPoQty = mfgPoSub.RouteCardBalQty;
+                RouteCardVMs.RefPoQty = mfgPoSub.Qty;
+                RouteCardVMs.RCBalQty = mfgPoSub.RouteCardBalQty;
             }
             else
             {
                 RouteCardVMs.RcQty = 0;
                 RouteCardVMs.RefPoQty = 0;
+                RouteCardVMs.RCBalQty = 0;
             }
         }
 
-        else
-        {
-            
-        }
-
-
-        // Load RawMaterial based on Component
         RouteCardVMs.RMItemVMs = await rcService.GetRawMaterialByCompItemId(RouteCardVMs.CompItemId.Value);
 
-        // If only ONE RawMaterial → Auto-select
         if (RouteCardVMs.RMItemVMs != null && RouteCardVMs.RMItemVMs.Count == 1)
         {
             var rm = RouteCardVMs.RMItemVMs.First();
@@ -1392,15 +1579,51 @@ else
         }
         else
         {
-            // Clear previous values when multiple RM options
-            RouteCardVMs.RMId = 0;
+            RouteCardVMs.RMId = null;
             RouteCardVMs.RMReqQty = 0;
             RouteCardVMs.RMStockQty = 0;
             RouteCardVMs.RMWeight = 0;
             RouteCardVMs.RMBatchNo = string.Empty;
         }
+
+        StateHasChanged();
     }
 
+
+
+    #endregion
+
+    #region RCQty Changed
+
+    private async Task OnRcQtyChanged()
+    {
+        try
+        {
+            decimal req = RouteCardVMs.RcQty;
+
+            if (req < 0)
+            {
+                RouteCardVMs.RcQty = 0;
+                await _js.ToastrWarning("RC Qty cannot be negative.");
+                return;
+            }
+            else if (req > RouteCardVMs.RCBalQty)
+            {
+                RouteCardVMs.RcQty = RouteCardVMs.RCBalQty;
+                await _js.ToastrWarning($"RC Qty cannot exceed {RouteCardVMs.RCBalQty} (PO Balance)");
+                return;
+            }
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, $"Error in OnRCQtyChanged for Item: {RouteCardVMs?.CompItemCode})");
+            await _js.ToastrError("Something went wrong while updating RC Quantity.");
+        }
+        finally
+        {
+            StateHasChanged();
+        }
+    }
 
     #endregion
 
@@ -1408,33 +1631,150 @@ else
 
     private async Task OnRMChanged(ChangeEventArgs e)
     {
-        int rmId = Convert.ToInt32(e.Value);
-        RouteCardVMs.RMId = rmId;
+        try
+        {
+            int rmId = Convert.ToInt32(e.Value);
+            RouteCardVMs.RMId = rmId;
 
-        if (rmId > 0)
+            if (rmId == 0)
+            {
+                RouteCardVMs.RMReqQty = 0;
+                RouteCardVMs.RMStockQty = 0;
+                RouteCardVMs.RMWeight = 0;
+                RouteCardVMs.RMBatchNo = string.Empty;
+                RouteCardVMs.MainRemarks = string.Empty;
+                return;
+            }
+
             await LoadRawMaterialDetails(rmId);
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, $"Error in OnRMChanged for RM Id: {RouteCardVMs?.RMId}");
+            await _js.ToastrError("Something went wrong while loading raw material details.");
+        }
     }
+
 
     private async Task LoadRawMaterialDetails(int rmId)
     {
-        var details = await rcService.GetRMDetails(rmId,RouteCardVMs.RcQty);
-
-        if (details != null)
+        try
         {
-            RouteCardVMs.RMReqQty = details.RequiredQty;
-            RouteCardVMs.RMStockQty = details.StockQty;
-            RouteCardVMs.RMWeight = details.Weight;
-            RouteCardVMs.RMBatchNo = details.BatchNo;
-            RouteCardVMs.MainRemarks = details.Remarks;
+            if (!RouteCardVMs.CompItemId.HasValue || RouteCardVMs.CompItemId.Value == 0)
+            {
+                await _js.ToastrWarning("Please select the Component Item first.");
+                return;
+            }
+
+            var details = await rcService.GetRMDetails(rmId, RouteCardVMs.CompItemId.Value, RouteCardVMs.RcQty);
+
+            if (details != null)
+            {
+                RouteCardVMs.RMReqQty   = details.RequiredQty;
+                RouteCardVMs.RMStockQty = details.StockQty;
+                RouteCardVMs.RMWeight   = details.Weight;
+                RouteCardVMs.RMBatchNo  = details.BatchNo;
+                RouteCardVMs.MainRemarks = details.Remarks;
+            }
+            else
+            {
+                RouteCardVMs.RMReqQty = 0;
+                RouteCardVMs.RMStockQty = 0;
+                RouteCardVMs.RMWeight = 0;
+                RouteCardVMs.RMBatchNo = string.Empty;
+                RouteCardVMs.MainRemarks = string.Empty;
+            }
+
+            await LoadProcessFlowList(RouteCardVMs.CompItemId.Value, rmId);
         }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex,
+                $"Error in LoadRawMaterialDetails for RM Id: {rmId}");
 
-
-
-
-
-
+            await _js.ToastrError("Failed to load raw material details. Please try again.");
+        }
     }
 
+
+    private async Task LoadProcessFlowList(int compItemId, int rmId)
+    {
+        try
+        {
+            var flowList = await rcService.GetProcessFlowAsync(compItemId, rmId);
+
+            if (flowList == null || !flowList.Any())
+            {
+                RouteCardVMs.RouteCardSubVMs = new List<RouteCardSubVM>();
+                return;
+            }
+
+            int finalSlNo = flowList.Max(x => x.SlNo);
+
+            RouteCardVMs.RouteCardSubVMs = flowList
+                .OrderBy(x => x.SlNo)
+                .Select(p =>
+                {
+                    bool isFirstProcess = p.SubProcess == 1;
+
+                    return new RouteCardSubVM
+                    {
+                        RCSubId = 0,
+                        RCId = RouteCardVMs.RCId,
+
+                        SlNo = p.SlNo,
+                        SeqNo = p.SubProcess,
+
+                        ProcessId = p.ProcId,
+                        ProcessName = p.Process?.ProcessName,
+
+                        // ------------------ ITEM IN / ITEM OUT ------------------
+                        ItemIdOut = isFirstProcess ? p.RMId : p.CompItemId,
+                        ItemCodeOut = isFirstProcess ? p.RawMaterialItem?.ItemCode : p.ComponentItem?.ItemCode,
+
+                        ItemIdIn = p.CompItemId,
+                        ItemCodeIn = p.ComponentItem?.ItemCode,
+
+                        // ------------------ QUANTITIES ------------------
+                        TotalQty = RouteCardVMs.RcQty,
+                        BalQty = RouteCardVMs.RcQty,
+                        AccQty = 0,
+                        RejQty = 0,
+                        RewQty = 0,
+                        WIPQty = 0,
+                        NextProcessQty =0,
+
+                        // ------------------ MACHINE / VENDOR ------------------
+                        MachineId = p.MachId,
+                        MachineName = p.Machine?.MachineName,
+
+                        VendorId = p.VendorCode,
+                        VendorName = p.Vendor?.VendorName,
+
+                        // ------------------ TIME & COST ------------------
+                        CycleTime = p.CycleTime,
+                        SettingTime = p.SettingTime,
+                        ProcessCost = p.UnitPrice,
+
+                        // ------------------ FLAGS ------------------
+                        IsBOM = p.BOM,
+                        IsInspection = p.Inspection,
+                        IsProcessSkip = p.ProcessSkip,
+
+                        IsFinalProcess = (p.SlNo == finalSlNo),
+                        ProcessStatus = 0
+                    };
+                })
+                .ToList();
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex,
+                $"Error in LoadProcessFlowList for CompItemId: {compItemId}, RMId: {rmId}");
+
+            await _js.ToastrError("Failed to load process flow. Please try again.");
+        }
+    }
 
 
     #endregion

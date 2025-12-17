@@ -77,8 +77,6 @@ else
                                 Breadcrumbs="@itemBreadcrumbs" />
                  }
                 
-
-
                 <div class="card-body">
                     <EditForm Model="Items" OnValidSubmit="UpsertItem">
                         <DataAnnotationsValidator />
@@ -1390,7 +1388,7 @@ else
                                                                         }
                                                                         else
                                                                         {
-                                                                            <span>@processFlow.CycleTime?.ToString(@"hh\:mm")</span>
+                                                                            <span>@processFlow.SettingTime?.ToString(@"hh\:mm")</span>
                                                                         }
                                                                         <ValidationMessage For="@(() => processFlow.SettingTime)" />
 
@@ -1422,8 +1420,6 @@ else
                                                                         {
                                                                             <ValidationMessage For="@(() => processFlow.Inspection)" />
                                                                         }
-
-
                                                                     </td>
 
                                                                     @* Process Skip *@
@@ -1438,7 +1434,6 @@ else
                                                                         {
                                                                             <ValidationMessage For="@(() => processFlow.ProcessSkip)" />
                                                                         }
-
                                                                     </td>
 
                                                                     @* Remarks *@
@@ -2911,7 +2906,6 @@ else
 
                 if (previousRec != null)
                 {
-                    // Load previous weights
                     processFlowVM.RmWt = previousRec.RmWt;
                     processFlowVM.CompWt = previousRec.CompWt;
 
@@ -2929,8 +2923,8 @@ else
                 }
                 else if (Items != null)
                 {
-                    processFlowVM.RmWt = Items.Weight;
-                    processFlowVM.CompWt = Items.Weight;
+                    processFlowVM.RmWt = compMaster.Weight;
+                    processFlowVM.CompWt = compMaster.Weight;
                 }
             }
             else
@@ -2958,66 +2952,71 @@ else
         {
             row.UseSameSubProcess = value;
 
-            int index = compMaster.ProcessFlowCharts.IndexOf(row);
-
-            if (index > 0)
+            // If ungrouping → give new GroupKey
+            if (!value)
             {
-                var prev = compMaster.ProcessFlowCharts[index - 1];
-
-                if (value)
-                {
-                    row.GroupKey = prev.GroupKey;
-                }
-                else
-                {
-                    row.GroupKey = Guid.NewGuid().ToString();
-                }
+                row.GroupKey = Guid.NewGuid().ToString();
             }
             else
             {
-                row.GroupKey = Guid.NewGuid().ToString();
+                // If grouping → copy previous row group
+                var ordered = compMaster.ProcessFlowCharts.OrderBy(x => x.SlNo).ToList();
+                int idx = ordered.IndexOf(row);
+
+                if (idx > 0)
+                {
+                    var prev = ordered[idx - 1];
+                    row.GroupKey = prev.GroupKey;
+                }
             }
 
             await RecalculateSubProcess();
         }
         catch (Exception ex)
-        { 
-            await _logger.LogDeveloperError(ex, "Error in OnUseSameSubProcessChanged");
-            await _js.ToastrError("An error occurred while changing the SubProcess process.");
+        {
+            await _logger.LogDeveloperError(ex, "Toggle SubProcess Error");
+            await _js.ToastrError("Error updating SubProcess grouping.");
         }
     }
+
 
     private async Task RecalculateSubProcess()
     {
         try
         {
-            if (compMaster?.ProcessFlowCharts == null || compMaster.ProcessFlowCharts.Count == 0)
+            var list = compMaster?.ProcessFlowCharts;
+            if (list == null || list.Count == 0)
                 return;
 
-            int number = 1;
-            string? lastGroupKey = null;
+            var ordered = list.OrderBy(x => x.SlNo).ToList();
 
-            foreach (var row in compMaster.ProcessFlowCharts.OrderBy(x => x.SlNo))
+            string lastGroupKey = null;
+            int subProcessCounter = 0;
+
+            foreach (var row in ordered)
             {
-                if (row.GroupKey == lastGroupKey)
+                // If first row OR group changed → new SubProcess ID
+                if (row.GroupKey != lastGroupKey)
                 {
-                    row.SubProcess = number - 1;
+                    subProcessCounter++;
+                    row.UseSameSubProcess = false;
                 }
                 else
                 {
-                    row.SubProcess = number++;
+                    // Same group → same SubProcess ID
+                    row.UseSameSubProcess = true;
                 }
 
+                row.SubProcess = subProcessCounter;
                 lastGroupKey = row.GroupKey;
             }
         }
         catch (Exception ex)
         {
-            await _logger.LogDeveloperError(ex, "Error in RecalculateSubProcess()");
-            await _js.ToastrError("Error while recalculating sub-process.");
+            await _logger.LogDeveloperError(ex, "Recalc SubProcess Error");
+            await _js.ToastrError("Error recalculating SubProcess.");
         }
     }
-
 
     private async Task<bool> ValidateRowAsync(ProcessFlowChartVM row)
     {
@@ -3262,6 +3261,7 @@ else
                 {
                     await ResetProcessFlowChartSlno();
                     await RecalculateSubProcess();
+
                 }
             }
 
