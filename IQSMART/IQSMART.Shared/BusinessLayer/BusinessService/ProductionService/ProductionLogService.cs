@@ -504,7 +504,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
         public async Task<List<Process>> LoadNextHierarchyAsync(int rcId)
         {
             var list = await _unitOfWork.RouteCardSubs.GetQueryable()
-                .Where(x => x.RCId == rcId)
+                .Where(x => x.RCId == rcId && !x.IsProcessSkip)
                 .OrderBy(x => x.SeqNo)
                 .ToListAsync();
 
@@ -513,16 +513,16 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
 
             List<RouteCardSub> hierarchy = new();
 
-            // =====================================================
-            // STEP 1: FIND CURRENT STARTING SEQ (WIP → PENDING)
-            // =====================================================
+            // =========================================
+            // STEP 1: FIND CURRENT SEQ (WIP OR PENDING)
+            // =========================================
             int? currentSeq =
-                list.Where(x => !x.IsProcessSkip && x.WIPQty > 0 && x.ProcessStatus != 3)
+                list.Where(x => x.WIPQty > 0 && x.ProcessStatus != 3)
                     .OrderBy(x => x.SeqNo)
                     .Select(x => x.SeqNo)
                     .FirstOrDefault()
                 ??
-                list.Where(x => !x.IsProcessSkip && x.BalQty > 0 && x.ProcessStatus != 3)
+                list.Where(x => x.BalQty > 0 && x.ProcessStatus != 3)
                     .OrderBy(x => x.SeqNo)
                     .Select(x => x.SeqNo)
                     .FirstOrDefault();
@@ -530,94 +530,78 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
             if (currentSeq == null)
                 return new List<Process>();
 
-            // =====================================================
-            // STEP 2: BUILD PROCESS HIERARCHY
-            // =====================================================
+            // =========================================
+            // STEP 2: BUILD HIERARCHY
+            // =========================================
             while (currentSeq != null)
             {
-                // ---------------------------------------------
-                // CURRENT SEQ PROCESSES (NON-SKIPPED)
-                // ---------------------------------------------
                 var currentSeqProcesses = list
-                    .Where(x => x.SeqNo == currentSeq && !x.IsProcessSkip)
+                    .Where(x => x.SeqNo == currentSeq)
                     .ToList();
 
                 if (!currentSeqProcesses.Any())
                     break;
 
-                // ---------------------------------------------
-                // NEXT PROCESS QTY VALIDATION
-                // ---------------------------------------------
+                hierarchy.AddRange(currentSeqProcesses);
+
+                // =========================================
+                // NEXT PROCESS VALIDATION LOGIC
+                // =========================================
                 bool canMoveNext = false;
-                List<RouteCardSub> validProcesses = new();
 
                 if (currentSeqProcesses.Count == 1)
                 {
-                    var p = currentSeqProcesses[0];
-                    canMoveNext = p.NextProcessQty > 0;
-                    validProcesses.Add(p);
+                    // ✔ Single process → direct check
+                    canMoveNext = currentSeqProcesses[0].NextProcessQty > 0;
                 }
                 else
                 {
-                    // 🔥 MIN NextProcessQty (IGNORE SKIPPED)
-                    var minNextQty = currentSeqProcesses
-                        .Min(x => x.NextProcessQty);
+                    // ✔ Multiple processes → MIN qty rule
+                    var minNextQty = currentSeqProcesses.Min(x => x.NextProcessQty);
 
                     canMoveNext = minNextQty > 0;
 
                     if (canMoveNext)
                     {
-                        validProcesses = currentSeqProcesses
-                            .Where(x => x.NextProcessQty == minNextQty)
-                            .ToList();
+                        // Keep only processes aligned with min qty
+                        hierarchy.RemoveAll(x => x.SeqNo == currentSeq);
+
+                        hierarchy.AddRange(
+                            currentSeqProcesses
+                                .Where(x => x.NextProcessQty == minNextQty)
+                        );
                     }
                 }
-
-                hierarchy.AddRange(validProcesses);
 
                 if (!canMoveNext)
                     break;
 
-                // =====================================================
-                // STEP 3: FIND NEXT VALID SEQNO
-                // =====================================================
-                int? nextSeq = null;
-
-                var futureSeqs = list
+                // =========================================
+                // FIND NEXT AVAILABLE SEQNO
+                // =========================================
+                var nextSeq = list
                     .Where(x => x.SeqNo > currentSeq)
+                    .OrderBy(x => x.SeqNo)
                     .Select(x => x.SeqNo)
-                    .Distinct()
-                    .OrderBy(x => x)
-                    .ToList();
-
-                foreach (var seq in futureSeqs)
-                {
-                    var seqProcesses = list.Where(x => x.SeqNo == seq).ToList();
-
-                    // ✔ All skipped → jump ahead
-                    if (seqProcesses.All(x => x.IsProcessSkip))
-                        continue;
-
-                    // ✔ All completed → stop
-                    if (seqProcesses.All(x => x.ProcessStatus == 3))
-                        return hierarchy
-                            .Select(x => x.Process)
-                            .Distinct()
-                            .ToList();
-
-                    nextSeq = seq;
-                    break;
-                }
+                    .FirstOrDefault();
 
                 if (nextSeq == null)
+                    break;
+
+                // Stop if all next seq processes completed
+                bool allCompleted = list
+                    .Where(x => x.SeqNo == nextSeq)
+                    .All(x => x.ProcessStatus == 3);
+
+                if (allCompleted)
                     break;
 
                 currentSeq = nextSeq;
             }
 
-            // =====================================================
+            // =========================================
             // RETURN DISTINCT PROCESS MASTER
-            // =====================================================
+            // =========================================
             var processIds = hierarchy
                 .Select(x => x.ProcessId)
                 .Distinct()
@@ -632,7 +616,6 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
                 })
                 .ToListAsync();
         }
-
 
 
 

@@ -673,7 +673,6 @@ else
                                                          @sub.AccQty
                                                     </td>
 
-
                                                     <!-- Rejected Qty Input -->
                                                     <td>
                                                          @sub.RejQty
@@ -683,8 +682,6 @@ else
                                                     <td>
                                                          @sub.RewQty
                                                     </td>
-
-
 
                                                     <td>
                                                         @sub.MachineName
@@ -702,11 +699,12 @@ else
                                                         @sub.SettingTime
                                                     </td>
 
-                                                    <!-- Process Skip Checkbox -->
-                                                    <td class="text-center">
+                                                   <td class="text-center">
                                                         <InputCheckbox @bind-Value="sub.IsProcessSkip"
-                                                                        class="form-check-input" disabled/>
+                                                                       class="form-check-input"
+                                                                       disabled="@(sub.AccQty + sub.RejQty + sub.RewQty + sub.WIPQty > 0)" />
                                                     </td>
+
 
                                                     <!-- Final Process Checkbox -->
                                                     <td class="text-center">

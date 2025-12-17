@@ -414,19 +414,27 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.PlanningService
             try
             {
                 var entity = await _unitOfWork.RouteCards.GetQueryable()
-                             .Include(q => q.RouteCardSubs
-                                 .OrderBy(s => s.SlNo))
-                             .Include(q => q.Customer)
-                             .Include(q => q.AssemblyItem)
-                             .Include(q => q.SubAssemblyItem)
-                             .Include(q => q.SubAssemblyItem2)
-                             .Include(q => q.SubAssemblyItem3)
-                             .Include(q => q.ComponentItem)
-                             .Include(q => q.RawMaterialItem)
-                             .Include(q => q.MfgPo)
-                             .FirstOrDefaultAsync(q => q.RCId == rcId);
+                    .Include(q => q.RouteCardSubs)
+                    .Include(q => q.Customer)
+                    .Include(q => q.AssemblyItem)
+                    .Include(q => q.SubAssemblyItem)
+                    .Include(q => q.SubAssemblyItem2)
+                    .Include(q => q.SubAssemblyItem3)
+                    .Include(q => q.ComponentItem)
+                    .Include(q => q.RawMaterialItem)
+                    .Include(q => q.MfgPo)
+                    .FirstOrDefaultAsync(q => q.RCId == rcId);
 
-                return _mapper.Map<RouteCardVM?>(entity);
+                if (entity == null)
+                    return null;
+
+                // ✅ ORDER CHILD COLLECTION EXPLICITLY
+                entity.RouteCardSubs = entity.RouteCardSubs
+                    .OrderBy(x => x.RCSubId)       // or RCSubId
+                    .ThenBy(x => x.RCSubId)
+                    .ToList();
+
+                return _mapper.Map<RouteCardVM>(entity);
             }
             catch (Exception ex)
             {
