@@ -12,8 +12,8 @@ using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 namespace IQSMART.Shared.Migrations
 {
     [DbContext(typeof(ApplicationDbContext))]
-    [Migration("20251212055458_AddDailyProuctionLogSub")]
-    partial class AddDailyProuctionLogSub
+    [Migration("20251218070138_AssemblydefModifications")]
+    partial class AssemblydefModifications
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -5709,8 +5709,7 @@ namespace IQSMART.Shared.Migrations
                         .HasColumnType("int");
 
                     b.Property<string>("CreatedBy")
-                        .HasMaxLength(50)
-                        .HasColumnType("nvarchar(50)");
+                        .HasColumnType("nvarchar(max)");
 
                     b.Property<DateTime>("CreatedDate")
                         .HasColumnType("datetime2");
@@ -5722,8 +5721,7 @@ namespace IQSMART.Shared.Migrations
                         .HasColumnType("int");
 
                     b.Property<string>("ModifiedBy")
-                        .HasMaxLength(50)
-                        .HasColumnType("nvarchar(50)");
+                        .HasColumnType("nvarchar(max)");
 
                     b.Property<DateTime?>("ModifiedDate")
                         .HasColumnType("datetime2");
@@ -7239,6 +7237,10 @@ namespace IQSMART.Shared.Migrations
                         .HasPrecision(18, 3)
                         .HasColumnType("decimal(18,3)");
 
+                    b.Property<decimal>("BalQty")
+                        .HasPrecision(18, 3)
+                        .HasColumnType("decimal(18,3)");
+
                     b.Property<TimeSpan?>("CycleTime")
                         .HasColumnType("time");
 
@@ -7254,10 +7256,6 @@ namespace IQSMART.Shared.Migrations
                     b.Property<bool>("IsProcessSkip")
                         .HasColumnType("bit");
 
-                    b.Property<decimal>("IssueQty")
-                        .HasPrecision(18, 3)
-                        .HasColumnType("decimal(18,3)");
-
                     b.Property<int?>("ItemIdIn")
                         .HasColumnType("int");
 
@@ -7266,6 +7264,10 @@ namespace IQSMART.Shared.Migrations
 
                     b.Property<int?>("MachineId")
                         .HasColumnType("int");
+
+                    b.Property<decimal>("NextProcessQty")
+                        .HasPrecision(18, 3)
+                        .HasColumnType("decimal(18,3)");
 
                     b.Property<decimal>("ProcessCost")
                         .HasColumnType("decimal(18,2)");
@@ -7286,9 +7288,6 @@ namespace IQSMART.Shared.Migrations
                     b.Property<decimal>("RewQty")
                         .HasPrecision(18, 3)
                         .HasColumnType("decimal(18,3)");
-
-                    b.Property<int?>("RouteCardRCId")
-                        .HasColumnType("int");
 
                     b.Property<int?>("SeqNo")
                         .HasColumnType("int");
@@ -7320,7 +7319,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasIndex("ProcessId");
 
-                    b.HasIndex("RouteCardRCId");
+                    b.HasIndex("RCId");
 
                     b.HasIndex("VendorId");
 
@@ -7342,6 +7341,13 @@ namespace IQSMART.Shared.Migrations
                     b.Property<int?>("AddStoreId")
                         .HasColumnType("int");
 
+                    b.Property<string>("BatchNo")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<decimal>("BonusEfficiencyPercent")
+                        .HasColumnType("decimal(18,2)");
+
                     b.Property<int?>("CostId")
                         .HasColumnType("int");
 
@@ -7355,15 +7361,27 @@ namespace IQSMART.Shared.Migrations
                     b.Property<int?>("CustId")
                         .HasColumnType("int");
 
-                    b.Property<DateTime?>("EndTime")
-                        .HasColumnType("datetime2");
+                    b.Property<TimeSpan?>("CycleTime")
+                        .HasColumnType("time");
+
+                    b.Property<decimal>("EffectiveWorkingMinutes")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal>("EfficiencyPercent")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<TimeOnly?>("EndTime")
+                        .HasColumnType("time");
+
+                    b.Property<decimal>("ExpectedQty")
+                        .HasColumnType("decimal(18,2)");
 
                     b.Property<decimal>("InputQty")
                         .HasPrecision(18, 3)
                         .HasColumnType("decimal(18,3)");
 
-                    b.Property<bool?>("IsQcPassed")
-                        .HasColumnType("bit");
+                    b.Property<string>("InsNo")
+                        .HasColumnType("nvarchar(max)");
 
                     b.Property<bool>("IsQcRequired")
                         .HasColumnType("bit");
@@ -7380,6 +7398,9 @@ namespace IQSMART.Shared.Migrations
                     b.Property<DateTime>("LogDate")
                         .HasColumnType("datetime2");
 
+                    b.Property<DateTime>("LogDateNow")
+                        .HasColumnType("datetime2");
+
                     b.Property<string>("LogNo")
                         .IsRequired()
                         .HasMaxLength(50)
@@ -7392,18 +7413,26 @@ namespace IQSMART.Shared.Migrations
                         .HasColumnType("int");
 
                     b.Property<decimal>("MachineIdleTime")
+                        .HasPrecision(18, 2)
                         .HasColumnType("decimal(18,2)");
 
                     b.Property<string>("Operator")
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<decimal>("Possible")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal>("ProcessCost")
+                        .HasColumnType("decimal(18,2)");
+
                     b.Property<int?>("ProcessId")
                         .HasColumnType("int");
 
-                    b.Property<string>("QcRemarks")
-                        .HasColumnType("nvarchar(max)");
-
                     b.Property<decimal>("QtyOut")
+                        .HasPrecision(18, 3)
+                        .HasColumnType("decimal(18,3)");
+
+                    b.Property<decimal>("QtyOutPerUnit")
                         .HasPrecision(18, 3)
                         .HasColumnType("decimal(18,3)");
 
@@ -7413,6 +7442,10 @@ namespace IQSMART.Shared.Migrations
                     b.Property<int?>("RCProcessId")
                         .HasColumnType("int");
 
+                    b.Property<decimal>("RCQty")
+                        .HasPrecision(18, 3)
+                        .HasColumnType("decimal(18,3)");
+
                     b.Property<decimal>("RejQty")
                         .HasPrecision(18, 3)
                         .HasColumnType("decimal(18,3)");
@@ -7420,15 +7453,17 @@ namespace IQSMART.Shared.Migrations
                     b.Property<string>("RejReason")
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<string>("Remark")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
                     b.Property<decimal>("ReturnQty")
                         .HasPrecision(18, 3)
                         .HasColumnType("decimal(18,3)");
 
                     b.Property<string>("ReturnReason")
                         .HasColumnType("nvarchar(max)");
-
-                    b.Property<int?>("ReturnStoreId")
-                        .HasColumnType("int");
 
                     b.Property<int?>("RewProcessId")
                         .HasColumnType("int");
@@ -7440,18 +7475,31 @@ namespace IQSMART.Shared.Migrations
                     b.Property<string>("RewReason")
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<TimeSpan?>("SettingTime")
+                        .HasColumnType("time");
+
+                    b.Property<TimeOnly?>("ShiftEndTime")
+                        .HasColumnType("time");
+
                     b.Property<int?>("ShiftId")
                         .HasColumnType("int");
 
-                    b.Property<DateTime>("StartTime")
-                        .HasColumnType("datetime2");
+                    b.Property<TimeOnly?>("ShiftStartTime")
+                        .HasColumnType("time");
+
+                    b.Property<TimeOnly?>("StartTime")
+                        .HasColumnType("time");
 
                     b.Property<string>("Suffix")
                         .IsRequired()
                         .HasMaxLength(50)
                         .HasColumnType("nvarchar(50)");
 
+                    b.Property<decimal>("TargetQtyForTotalHours")
+                        .HasColumnType("decimal(18,2)");
+
                     b.Property<decimal>("TotalHours")
+                        .HasPrecision(18, 2)
                         .HasColumnType("decimal(18,2)");
 
                     b.Property<string>("UpdatedBy")
@@ -7481,8 +7529,6 @@ namespace IQSMART.Shared.Migrations
                     b.HasIndex("RCId");
 
                     b.HasIndex("RCProcessId");
-
-                    b.HasIndex("ReturnStoreId");
 
                     b.HasIndex("RewProcessId");
 
@@ -10637,8 +10683,9 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasOne("IQSMART.Shared.Data.Planning.ComponentRouteCard.RouteCard", "RouteCard")
                         .WithMany("RouteCardSubs")
-                        .HasForeignKey("RouteCardRCId")
-                        .OnDelete(DeleteBehavior.Restrict);
+                        .HasForeignKey("RCId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
 
                     b.HasOne("IQSMART.Shared.Data.Master.General.Vendor", "Vendor")
                         .WithMany()
@@ -10710,11 +10757,6 @@ namespace IQSMART.Shared.Migrations
                         .HasForeignKey("RCProcessId")
                         .OnDelete(DeleteBehavior.Restrict);
 
-                    b.HasOne("IQSMART.Shared.Data.Master.Inventory.Store", "ReturnStore")
-                        .WithMany()
-                        .HasForeignKey("ReturnStoreId")
-                        .OnDelete(DeleteBehavior.Restrict);
-
                     b.HasOne("IQSMART.Shared.Data.Master.Inventory.Process", "ReworkProcess")
                         .WithMany()
                         .HasForeignKey("RewProcessId")
@@ -10740,8 +10782,6 @@ namespace IQSMART.Shared.Migrations
                     b.Navigation("Machine");
 
                     b.Navigation("Process");
-
-                    b.Navigation("ReturnStore");
 
                     b.Navigation("ReworkProcess");
 

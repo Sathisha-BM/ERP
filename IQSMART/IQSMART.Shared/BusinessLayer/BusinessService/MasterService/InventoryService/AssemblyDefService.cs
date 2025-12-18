@@ -1,12 +1,10 @@
-﻿using AutoMapper;
-using DocumentFormat.OpenXml.InkML;
-using DocumentFormat.OpenXml.Spreadsheet;
-using DocumentFormat.OpenXml.Vml.Office;
+﻿
+
+using AutoMapper;
 using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService;
 using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IInventoryService;
 using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IMasterServices.IInventoryService;
 using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSourcingService.IMaterialRequisitionService;
-using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IPlanningService;
 using IQSMART.Shared.Data.Inventory_Stock_.StoreTransferNote;
 using IQSMART.Shared.Data.Master.Inventory;
 using IQSMART.Shared.Data.Master.Inventory_module;
@@ -16,10 +14,7 @@ using IQSMART.Shared.Services;
 using IQSMART.Shared.ViewModels;
 using IQSMART.Shared.ViewModels.InventoryViewModel.SCNGenViewModel;
 using Microsoft.EntityFrameworkCore;
-using MudBlazor;
-using System.Reflection;
 using System.Text;
-using static MudBlazor.Icons;
 
 namespace IQSMART.Shared.BusinessLayer.BusinessService.MasterService.InventoryService
 {
@@ -62,6 +57,235 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.MasterService.InventorySe
         public async Task<ItemVM?> GetItemByItemIdAsync(int? itemId)
             => await _commonService.GetItemByItemIdAsync(itemId);
 
+
+
+        public async Task UploadBomAsync(List<BomUploadRowViewModel> bomList)
+        {
+            if (bomList == null || !bomList.Any())
+                return;
+
+            using var transaction = await _unitOfWork.BeginTransactionAsync();
+
+            try
+            {
+                // ===============================
+                // STEP 1: ITEM + RM CREATION
+                // ===============================
+                foreach (var row in bomList)
+                {
+                    await ProcessBomRowAsync(row);
+                }
+
+                // ===============================
+                // STEP 2: ASSEMBLY DEFINITIONS
+                // ===============================
+                await ProcessAssemblyAsync(bomList);
+
+                await transaction.CommitAsync();
+            }
+            catch
+            {
+                await transaction.RollbackAsync();
+                throw;
+            }
+        }
+
+        private async Task ProcessBomRowAsync(BomUploadRowViewModel row)
+        {
+            if (string.IsNullOrWhiteSpace(row.PartNumber))
+                return;
+
+            string uom = row.UOM?.Split('-')[0].Trim() ?? "NOS";
+            string rmUom = row.RMUOM?.Split('-')[0].Trim() ?? "NOS";
+            string shape = row.Shape?.Trim() ?? "";
+            string material = row.Material?.Trim() ?? "";
+            string grade = row.MaterialGrade?.Trim() ?? "";
+            string materialWithGrade = $"{material} {grade}".Trim();
+
+            int? categoryCode = await EnsureCategoryAsync(row.Category);
+
+            string itemCode = builditemcode(
+                row.ODLengthComp ?? 0,
+                row.IDWidthComp ?? 0,
+                row.WallThicknessComp ?? 0,
+                row.ThicknessLengthHeightComp ?? 0,
+                row.PartNumber.Trim(),
+                shape,
+                materialWithGrade,
+                false);
+
+            string rmItemCode = builditemcode(
+                row.ODLength_RM ?? 0,
+                row.IDWidth_RM ?? 0,
+                row.WallThickness_RM ?? 0,
+                row.ThicknessLengthHeight_RM ?? 0,
+                row.PartNumber.Trim(),
+                shape,
+                materialWithGrade,
+                true);
+
+            if (string.IsNullOrWhiteSpace(itemCode))
+                return;
+
+            if (await _unitOfWork.ItemRepositories
+                .AnyAsync(x => x.ItemCode == itemCode || x.ItemCode == rmItemCode))
+                return;
+
+            var rm = await EnsureRawMaterialAsync(row);
+
+            await EnsureHSNAsync(row.HSNCode);
+            await EnsureHSNAsync(row.SACCode);
+
+            // === Component Item ===
+            var componentItem = await EnsureComponentItemAsync(row,itemCode,uom,categoryCode,rm,shape);
+
+            // === RM Item + Mapping ===
+            if (!string.IsNullOrWhiteSpace(rmItemCode))
+            {
+                var rmItem = await EnsureRMItemAsync(row,rmItemCode,rmUom,1, rm,shape);
+
+                await EnsureCompMasterAsync(componentItem.ItemId,rmItem.ItemId,row);
+            }
+        }
+
+
+        private async Task ProcessAssemblyAsync(List<BomUploadRowViewModel> bomList)
+        {
+            try
+            {
+                int assyId = 0;
+                string assemblyName = string.Empty;
+
+                // ============================
+                // STEP 1: Identify Main Assembly
+                // ============================
+                foreach (var row in bomList)
+                {
+                    if (row.Category?.Split('-')[0].Trim() == "3"
+                        && !string.IsNullOrWhiteSpace(row.PartNumber))
+                    {
+                        assemblyName = row.PartNumber.Trim();
+                        assyId = await _unitOfWork.ItemRepositories.GetItemIdByCodeAsync(assemblyName);
+                        break;
+                    }
+                }
+
+                if (assyId == 0)
+                    throw new InvalidOperationException("Main Assembly item not found in BOM.");
+
+                int mainSlNo = await _unitOfWork.AssmblyDefs.GetNextSlNoAsync(assyId);
+
+                // ============================
+                // STEP 2: Loop BOM Rows
+                // ============================
+                foreach (var row in bomList)
+                {
+                    try
+                    {
+                        if (string.IsNullOrWhiteSpace(row.PartNumber))
+                            continue;
+
+                        int mainAssyId = await _unitOfWork.ItemRepositories
+                            .GetItemIdByCodeAsync(row.MainAssembly?.Trim());
+
+                        string builtCode = builditemcode(
+                            row.ODLengthComp.GetValueOrDefault(),
+                            row.IDWidthComp.GetValueOrDefault(),
+                            row.WallThicknessComp.GetValueOrDefault(),
+                            row.ThicknessLengthHeightComp.GetValueOrDefault(),
+                            row.PartNumber.Trim(),
+                            row.Shape?.Trim() ?? string.Empty,
+                            $"{row.Material?.Trim()} {row.MaterialGrade?.Trim()}",
+                            false);
+
+                        int itemId = await _unitOfWork.ItemRepositories.GetItemIdByCodeAsync(builtCode);
+
+                        if (itemId == 0)
+                            itemId = await _unitOfWork.ItemRepositories
+                                .GetItemIdByCodeAsync(row.PartNumber.Trim());
+
+                        if (itemId == 0)
+                            throw new InvalidOperationException($"Item not found for PartNumber: {row.PartNumber}");
+
+                        // ============================
+                        // MAIN ASSEMBLY CHILD
+                        // ============================
+                        if (assyId == mainAssyId)
+                        {
+                            if (await _unitOfWork.AssmblyDefs.ExistsAsync(mainAssyId, itemId))
+                                continue;
+
+                            var assy = new AssmblyDef
+                            {
+                                AssmblyID = mainAssyId,
+                                ItemId = itemId,
+                                UtilQty = row.Qty.GetValueOrDefault(),
+                                SlNo = mainSlNo++,
+                                CreatedBy = await _userService.GetUsernameAsync(),
+                                CreatedDate = DateTime.Now,
+                                Remarks = row.Remarks?.Trim(),
+                                BalQty = row.Qty.GetValueOrDefault()
+                                
+
+                            };
+
+                            await _unitOfWork.AssmblyDefs.CreateAsync(assy);
+                            await _unitOfWork.SaveAsync();
+                        }
+                        // ============================
+                        // SUB ASSEMBLY CHILD
+                        // ============================
+                        else if (mainAssyId == 0)
+                        {
+                            int subAssyId =
+                                await _unitOfWork.ItemRepositories.GetItemIdByCodeAsync(row.SubAssembly1?.Trim());
+
+                            if (subAssyId == 0 && string.IsNullOrWhiteSpace(row.SubAssembly1))
+                                subAssyId = await _unitOfWork.ItemRepositories.GetItemIdByCodeAsync(row.SubAssembly2?.Trim());
+
+                            if (subAssyId == 0 && string.IsNullOrWhiteSpace(row.SubAssembly2))
+                                subAssyId = await _unitOfWork.ItemRepositories.GetItemIdByCodeAsync(row.SubAssembly3?.Trim());
+
+                            if (subAssyId == 0)
+                                continue;
+
+                            if (await _unitOfWork.AssmblyDefs.ExistsAsync(subAssyId, itemId))
+                                continue;
+
+                            int subSlNo = await _unitOfWork.AssmblyDefs.GetNextSlNoAsync(subAssyId);
+
+                            var def = new AssmblyDef
+                            {
+                                AssmblyID = subAssyId,
+                                ItemId = itemId,
+                                UtilQty = row.Qty.GetValueOrDefault(),
+                                SlNo = subSlNo,
+                                CreatedBy = await _userService.GetUsernameAsync(),
+                                CreatedDate = DateTime.Now,
+                                Remarks = row.Remarks?.Trim(),
+                                BalQty = row.Qty.GetValueOrDefault()
+                            };
+
+                            await _unitOfWork.AssmblyDefs.CreateAsync(def);
+                            await _unitOfWork.SaveAsync();
+                        }
+                    }
+                    catch (Exception rowEx)
+                    {
+                        await _logs.LogDeveloperError(rowEx, $"Error processing BOM row for PartNumber {row.PartNumber}");
+                        throw new ApplicationException($"Error processing BOM row. PartNumber: {row.PartNumber}", rowEx);
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, "Error while processing assembly BOM");
+                throw new ApplicationException("Failed to process Assembly BOM.", ex);
+            }
+        }
+
+
+
         public async Task<IEnumerable<Process>> LoadSelectedProcessAsync(int assyId)
         {
             try
@@ -85,6 +309,254 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.MasterService.InventorySe
                 return Enumerable.Empty<Process>();
             }
         }
+
+        private string builditemcode(decimal len, decimal wid, decimal wt, decimal thick, string itemcode, string shape, string mtl, bool isRMcode = false)
+        {
+            if (isRMcode && len <= 0) return "";
+
+            List<string> dim = new List<string>();
+            if (len != 0) dim.Add(len.ToString());
+            if (wid != 0) dim.Add(wid.ToString());
+            if (thick != 0) dim.Add(thick.ToString());
+            if (wt != 0) dim.Add(wt.ToString());
+
+            if (dim.Count == 0) return itemcode;
+
+            if (!string.IsNullOrEmpty(shape))
+            {
+                if (shape.Contains("Round", StringComparison.OrdinalIgnoreCase))
+                {
+                    return itemcode + ' ' + mtl + " Ø" + string.Join("x", dim);
+                }
+
+                return itemcode + ' ' + shape + ' ' + mtl + ' ' + string.Join("x", dim);
+            }
+
+            return itemcode + ' ' + string.Join("x", dim);
+        }
+
+        private async Task<int?> EnsureCategoryAsync(string? categoryValue)
+        {
+            if (string.IsNullOrWhiteSpace(categoryValue))
+                return null;
+
+            var parts = categoryValue.Split('-', 2, StringSplitOptions.RemoveEmptyEntries);
+            if (parts.Length < 2)
+                return null;
+
+            string categoryName = parts[1].Trim();
+            if (string.IsNullOrWhiteSpace(categoryName))
+                return null;
+
+            var existingCategory = await _unitOfWork.Categories
+                .FirstOrDefaultAsync(c =>
+                    c.CategoryName.ToLower() == categoryName.ToLower());
+
+            if (existingCategory != null)
+                return existingCategory.CategoryCode;
+
+            var newCategory = new Category
+            {
+                CategoryName = categoryName,
+                CategoryDesc = string.Empty,
+                IsSystemDefined = false
+            };
+
+            await _unitOfWork.Categories.CreateAsync(newCategory);
+
+            await _unitOfWork.SaveAsync();
+            return newCategory.CategoryCode;
+        }
+
+        private async Task<RawMaterial?> EnsureRawMaterialAsync(BomUploadRowViewModel row)
+        {
+            string material = row.Material?.Trim() ?? "";
+            string grade = row.MaterialGrade?.Trim() ?? "";
+
+            if (string.IsNullOrWhiteSpace(material))
+                return null;
+
+            var rm = await _unitOfWork.RawMaterial.FirstOrDefaultAsync(r =>
+                r.RMName.ToLower() == material.ToLower() &&
+                r.Grade == grade);
+
+            if (rm != null)
+                return rm;
+
+            rm = new RawMaterial
+            {
+                RMName = material,
+                Grade = grade,
+                Density = row.Density.GetValueOrDefault()
+            };
+
+            await _unitOfWork.RawMaterial.CreateAsync(rm);
+            await _unitOfWork.SaveAsync(); // OK inside transaction
+
+            await _logs.LogUserAction(
+                await _userService.GetUsernameAsync(),
+                _userService.MachineName,
+                _userService.IpAddress,
+                "Raw Material Creation",
+                $"Created Raw Material: {rm.RMName} - {rm.Grade} (Density: {rm.Density})",
+                "SaveBOM"
+            );
+
+            return rm;
+        }
+
+
+        private async Task EnsureHSNAsync(string? code)
+        {
+            if (string.IsNullOrWhiteSpace(code))
+                return;
+
+            var hsn = await _unitOfWork.HSNMasters
+                .FirstOrDefaultAsync(h => h.HSNcode == code);
+
+            if (hsn == null)
+            {
+                hsn = new HSNMaster
+                {
+                    HSNCategoryCode = code.Length >= 2 ? code.Substring(0, 2) : code,
+                    HSNcode = code,
+                    Required = true
+                };
+
+                await _unitOfWork.HSNMasters.CreateAsync(hsn);
+            }
+            else if (!hsn.Required)
+            {
+                hsn.Required = true;
+                await _unitOfWork.HSNMasters.UpdateAsync(hsn);
+            }
+
+            await _unitOfWork.SaveAsync(); // keep transaction-safe
+        }
+
+        private async Task<Item> EnsureComponentItemAsync(BomUploadRowViewModel row,string itemCode,string uom,
+                                    int? categoryCode,RawMaterial? rm,string? shape)
+        {
+            var existing = await _unitOfWork.ItemRepositories
+                .FirstOrDefaultAsync(x => x.ItemCode == itemCode);
+
+            if (existing != null)
+                return existing;
+
+            var item = new Item
+            {
+                ItemCode = itemCode,
+                ItemName = row.PartName?.Trim() ?? ".",
+                Rate = row.Rate.GetValueOrDefault(),
+                ROL = (int?)row.ROL,
+                HSNCode = row.HSNCode?.Trim(),
+                SACCode = row.SACCode?.Trim(),
+                CategoryCode = categoryCode,
+                MeasureUnit = uom,
+                PurchaseUnit = uom,
+                Specification = row.Specification?.Trim(),
+                Shape = shape,
+                RmId = rm?.RMId,
+                BtOtorMfg = row.ItemType?.Trim() == "BOP-Broughtout/Purchase" ? "BtOt" : "Mfg",
+                Density = row.Density.GetValueOrDefault(),
+                Weight = row.RMWt.GetValueOrDefault(),
+                Length = row.ODLengthComp.GetValueOrDefault(),
+                Width = row.IDWidthComp.GetValueOrDefault(),
+                Thickness = row.ThicknessLengthHeightComp.GetValueOrDefault(),
+                WallThickness = row.WallThicknessComp.GetValueOrDefault(),
+                CreatedDate = DateTime.Now,
+                CreatedBy = await _userService.GetUsernameAsync()
+            };
+
+            await _unitOfWork.ItemRepositories.CreateAsync(item);
+            await _unitOfWork.SaveAsync();
+
+            await _logs.LogUserAction(await _userService.GetUsernameAsync(),_userService.MachineName,
+                _userService.IpAddress,"Item Creation",$"Component Item Created: {itemCode} - {item.ItemName}","SaveBOM");
+
+            return item;
+        }
+
+        private async Task<Item> EnsureRMItemAsync(BomUploadRowViewModel row,string rmItemCode,string rmUOM,
+                    int? rmCategoryCode,RawMaterial? rm,string? shape)
+        {
+            var existing = await _unitOfWork.ItemRepositories
+                .FirstOrDefaultAsync(x => x.ItemCode == rmItemCode);
+
+            if (existing != null)
+                return existing;
+
+            var rmItem = new Item
+            {
+                ItemCode = rmItemCode,
+                ItemName = row.PartName?.Trim() ?? ".",
+                Rate = row.Rate.GetValueOrDefault(),
+                ROL = (int?)row.ROL,
+                MeasureUnit = rmUOM,
+                PurchaseUnit = rmUOM,
+                CategoryCode = rmCategoryCode,
+                HSNCode = row.HSNCode?.Trim(),
+                SACCode = row.SACCode?.Trim(),
+                Specification = row.Specification?.Trim(),
+                BtOtorMfg = row.ItemType?.Trim() == "BOP-Broughtout/Purchase" ? "BtOt" : "Mfg",
+                Shape = shape,
+                RmId = rm?.RMId,
+                Density = row.Density.GetValueOrDefault(),
+                Weight = row.RMWt.GetValueOrDefault(),
+                Length = row.ODLength_RM.GetValueOrDefault(),
+                Width = row.IDWidth_RM.GetValueOrDefault(),
+                Thickness = row.ThicknessLengthHeight_RM.GetValueOrDefault(),
+                WallThickness = row.WallThickness_RM.GetValueOrDefault(),
+                CreatedDate = DateTime.Now,
+                CreatedBy = await _userService.GetUsernameAsync()
+            };
+
+            await _unitOfWork.ItemRepositories.CreateAsync(rmItem);
+            await _unitOfWork.SaveAsync();
+
+            await _logs.LogUserAction(
+                await _userService.GetUsernameAsync(),
+                _userService.MachineName,
+                _userService.IpAddress,
+                "Item Creation",
+                $"Raw Material Item Created: {rmItemCode} - {rmItem.ItemName}",
+                "SaveBOM");
+
+            return rmItem;
+        }
+
+        private async Task EnsureCompMasterAsync(int componentItemId,int rmItemId,BomUploadRowViewModel row)
+        {
+            bool exists = await _unitOfWork.CompMasters.AnyAsync(x =>
+                x.CompItemId == componentItemId &&
+                x.RMId == rmItemId);
+
+            if (exists)
+                return;
+
+            var compMaster = new CompMaster
+            {
+                CompItemId = componentItemId,
+                RMId = rmItemId,
+                Weight = row.RMWt.GetValueOrDefault(),
+                LabWORM = false,
+                CreatedBy = await _userService.GetUsernameAsync(),
+                CreatedDate = DateTime.Now
+
+            };
+
+            await _unitOfWork.CompMasters.CreateAsync(compMaster);
+            await _unitOfWork.SaveAsync();
+
+            await _logs.LogUserAction(
+                await _userService.GetUsernameAsync(),
+                _userService.MachineName,
+                _userService.IpAddress,
+                "Component Mapping",
+                $"Component {componentItemId} mapped to RM {rmItemId} with weight {compMaster.Weight}",
+                "SaveBOM");
+        }
+
 
         public async Task<(decimal UtilQty, decimal BalQty)> GetUtiliyQtyById(int id)
         {

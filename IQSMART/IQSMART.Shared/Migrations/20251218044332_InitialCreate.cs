@@ -1444,35 +1444,6 @@ namespace IQSMART.Shared.Migrations
                 });
 
             migrationBuilder.CreateTable(
-                name: "ItemSub",
-                columns: table => new
-                {
-                    Id = table.Column<int>(type: "int", nullable: false)
-                        .Annotation("SqlServer:Identity", "1, 1"),
-                    ItemId = table.Column<int>(type: "int", nullable: true),
-                    VendorId = table.Column<int>(type: "int", nullable: true),
-                    CustomerId = table.Column<int>(type: "int", nullable: true),
-                    Rate = table.Column<decimal>(type: "decimal(18,2)", precision: 18, scale: 2, nullable: false),
-                    ClassId = table.Column<int>(type: "int", nullable: false)
-                },
-                constraints: table =>
-                {
-                    table.PrimaryKey("PK_ItemSub", x => x.Id);
-                    table.ForeignKey(
-                        name: "FK_ItemSub_Customer_CustomerId",
-                        column: x => x.CustomerId,
-                        principalTable: "Customer",
-                        principalColumn: "CustId",
-                        onDelete: ReferentialAction.Restrict);
-                    table.ForeignKey(
-                        name: "FK_ItemSub_Vendor_VendorId",
-                        column: x => x.VendorId,
-                        principalTable: "Vendor",
-                        principalColumn: "VendorCode",
-                        onDelete: ReferentialAction.Restrict);
-                });
-
-            migrationBuilder.CreateTable(
                 name: "VendorContact",
                 columns: table => new
                 {
@@ -1575,7 +1546,13 @@ namespace IQSMART.Shared.Migrations
                     Weight = table.Column<decimal>(type: "decimal(18,3)", precision: 18, scale: 3, nullable: false),
                     OtherDet = table.Column<string>(type: "nvarchar(max)", nullable: true),
                     LabWORM = table.Column<bool>(type: "bit", nullable: false),
-                    IsDefaultRM = table.Column<bool>(type: "bit", nullable: false)
+                    IsDefaultRM = table.Column<bool>(type: "bit", nullable: false),
+                    EBLength = table.Column<decimal>(type: "decimal(18,3)", precision: 18, scale: 3, nullable: false),
+                    EBWidth = table.Column<decimal>(type: "decimal(18,3)", precision: 18, scale: 3, nullable: false),
+                    CreatedBy = table.Column<string>(type: "nvarchar(100)", maxLength: 100, nullable: false),
+                    CreatedDate = table.Column<DateTime>(type: "datetime2", nullable: false),
+                    ModifiedBy = table.Column<string>(type: "nvarchar(100)", maxLength: 100, nullable: true),
+                    ModifiedDate = table.Column<DateTime>(type: "datetime2", nullable: true)
                 },
                 constraints: table =>
                 {
@@ -1602,9 +1579,13 @@ namespace IQSMART.Shared.Migrations
                         .Annotation("SqlServer:Identity", "1, 1"),
                     ItemId = table.Column<int>(type: "int", nullable: false),
                     CustId = table.Column<int>(type: "int", nullable: false),
-                    ProuctName = table.Column<string>(type: "nvarchar(200)", maxLength: 200, nullable: false),
+                    ProductName = table.Column<string>(type: "nvarchar(200)", maxLength: 200, nullable: false),
                     Description = table.Column<string>(type: "nvarchar(500)", maxLength: 500, nullable: true),
-                    HSNCode = table.Column<string>(type: "nvarchar(max)", nullable: true)
+                    HSNCode = table.Column<string>(type: "nvarchar(max)", nullable: true),
+                    CreatedBy = table.Column<string>(type: "nvarchar(max)", nullable: false),
+                    CreatedDate = table.Column<DateTime>(type: "datetime2", nullable: false),
+                    ModifiedBy = table.Column<string>(type: "nvarchar(max)", nullable: true),
+                    ModifiedDate = table.Column<DateTime>(type: "datetime2", nullable: true)
                 },
                 constraints: table =>
                 {
@@ -1621,6 +1602,45 @@ namespace IQSMART.Shared.Migrations
                         principalTable: "Item",
                         principalColumn: "ItemId",
                         onDelete: ReferentialAction.Cascade);
+                });
+
+            migrationBuilder.CreateTable(
+                name: "ItemSub",
+                columns: table => new
+                {
+                    Id = table.Column<int>(type: "int", nullable: false)
+                        .Annotation("SqlServer:Identity", "1, 1"),
+                    ItemId = table.Column<int>(type: "int", nullable: true),
+                    VendorId = table.Column<int>(type: "int", nullable: true),
+                    CustomerId = table.Column<int>(type: "int", nullable: true),
+                    Rate = table.Column<decimal>(type: "decimal(18,2)", precision: 18, scale: 2, nullable: false),
+                    ClassId = table.Column<int>(type: "int", nullable: false),
+                    CreatedBy = table.Column<string>(type: "nvarchar(max)", nullable: false),
+                    CreatedDate = table.Column<DateTime>(type: "datetime2", nullable: false),
+                    ModifiedBy = table.Column<string>(type: "nvarchar(max)", nullable: true),
+                    ModifiedDate = table.Column<DateTime>(type: "datetime2", nullable: true)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_ItemSub", x => x.Id);
+                    table.ForeignKey(
+                        name: "FK_ItemSub_Customer_CustomerId",
+                        column: x => x.CustomerId,
+                        principalTable: "Customer",
+                        principalColumn: "CustId",
+                        onDelete: ReferentialAction.Restrict);
+                    table.ForeignKey(
+                        name: "FK_ItemSub_Item_ItemId",
+                        column: x => x.ItemId,
+                        principalTable: "Item",
+                        principalColumn: "ItemId",
+                        onDelete: ReferentialAction.Restrict);
+                    table.ForeignKey(
+                        name: "FK_ItemSub_Vendor_VendorId",
+                        column: x => x.VendorId,
+                        principalTable: "Vendor",
+                        principalColumn: "VendorCode",
+                        onDelete: ReferentialAction.Restrict);
                 });
 
             migrationBuilder.CreateTable(
@@ -2399,6 +2419,9 @@ namespace IQSMART.Shared.Migrations
                     Program = table.Column<string>(type: "nvarchar(max)", nullable: true),
                     CycleTime = table.Column<TimeSpan>(type: "time", nullable: false),
                     SettingTime = table.Column<TimeSpan>(type: "time", nullable: false),
+                    SubProcess = table.Column<int>(type: "int", nullable: false),
+                    UseSameSubProcess = table.Column<bool>(type: "bit", nullable: false),
+                    GroupKey = table.Column<string>(type: "nvarchar(max)", nullable: true),
                     BOM = table.Column<bool>(type: "bit", nullable: false),
                     Inspection = table.Column<bool>(type: "bit", nullable: false),
                     ProcessSkip = table.Column<bool>(type: "bit", nullable: false)
@@ -2621,7 +2644,7 @@ namespace IQSMART.Shared.Migrations
                     RefPoId = table.Column<int>(type: "int", nullable: true),
                     RefPoQty = table.Column<decimal>(type: "decimal(18,3)", precision: 18, scale: 3, nullable: false),
                     SelectedItemType = table.Column<string>(type: "nvarchar(max)", nullable: false),
-                    CompId = table.Column<int>(type: "int", nullable: true),
+                    CompItemId = table.Column<int>(type: "int", nullable: false),
                     AssyId = table.Column<int>(type: "int", nullable: true),
                     SubAssyId = table.Column<int>(type: "int", nullable: true),
                     SubAssyId2 = table.Column<int>(type: "int", nullable: true),
@@ -2663,11 +2686,11 @@ namespace IQSMART.Shared.Migrations
                         principalColumn: "ItemId",
                         onDelete: ReferentialAction.Restrict);
                     table.ForeignKey(
-                        name: "FK_RouteCard_Item_CompId",
-                        column: x => x.CompId,
+                        name: "FK_RouteCard_Item_CompItemId",
+                        column: x => x.CompItemId,
                         principalTable: "Item",
                         principalColumn: "ItemId",
-                        onDelete: ReferentialAction.Restrict);
+                        onDelete: ReferentialAction.Cascade);
                     table.ForeignKey(
                         name: "FK_RouteCard_Item_RMId",
                         column: x => x.RMId,
@@ -2776,20 +2799,26 @@ namespace IQSMART.Shared.Migrations
                 {
                     RCSubId = table.Column<int>(type: "int", nullable: false)
                         .Annotation("SqlServer:Identity", "1, 1"),
-                    RCId = table.Column<int>(type: "int", nullable: true),
+                    RCId = table.Column<int>(type: "int", nullable: false),
                     SlNo = table.Column<int>(type: "int", nullable: false),
-                    ProcessId = table.Column<int>(type: "int", nullable: true),
-                    ItemId = table.Column<int>(type: "int", nullable: true),
-                    ItemInId = table.Column<int>(type: "int", nullable: true),
-                    ItemOutId = table.Column<int>(type: "int", nullable: true),
+                    SeqNo = table.Column<int>(type: "int", nullable: true),
+                    ProcessId = table.Column<int>(type: "int", nullable: false),
+                    ItemIdIn = table.Column<int>(type: "int", nullable: true),
+                    ItemIdOut = table.Column<int>(type: "int", nullable: true),
                     TotalQty = table.Column<decimal>(type: "decimal(18,3)", precision: 18, scale: 3, nullable: false),
+                    BalQty = table.Column<decimal>(type: "decimal(18,3)", precision: 18, scale: 3, nullable: false),
                     AccQty = table.Column<decimal>(type: "decimal(18,3)", precision: 18, scale: 3, nullable: false),
                     RejQty = table.Column<decimal>(type: "decimal(18,3)", precision: 18, scale: 3, nullable: false),
-                    RejReason = table.Column<string>(type: "nvarchar(max)", nullable: true),
                     RewQty = table.Column<decimal>(type: "decimal(18,3)", precision: 18, scale: 3, nullable: false),
-                    RewReason = table.Column<string>(type: "nvarchar(max)", nullable: true),
                     WIPQty = table.Column<decimal>(type: "decimal(18,3)", precision: 18, scale: 3, nullable: false),
-                    ProcessCost = table.Column<decimal>(type: "decimal(18,4)", precision: 18, scale: 4, nullable: false),
+                    NextProcessQty = table.Column<decimal>(type: "decimal(18,3)", precision: 18, scale: 3, nullable: false),
+                    MachineId = table.Column<int>(type: "int", nullable: true),
+                    VendorId = table.Column<int>(type: "int", nullable: true),
+                    ProcessCost = table.Column<decimal>(type: "decimal(18,2)", nullable: false),
+                    CycleTime = table.Column<TimeSpan>(type: "time", nullable: true),
+                    SettingTime = table.Column<TimeSpan>(type: "time", nullable: true),
+                    IsBOM = table.Column<bool>(type: "bit", nullable: false),
+                    IsInspection = table.Column<bool>(type: "bit", nullable: false),
                     IsProcessSkip = table.Column<bool>(type: "bit", nullable: false),
                     IsFinalProcess = table.Column<bool>(type: "bit", nullable: false),
                     ProcessStatus = table.Column<byte>(type: "tinyint", nullable: false)
@@ -2798,34 +2827,40 @@ namespace IQSMART.Shared.Migrations
                 {
                     table.PrimaryKey("PK_RouteCardSub", x => x.RCSubId);
                     table.ForeignKey(
-                        name: "FK_RouteCardSub_Item_ItemId",
-                        column: x => x.ItemId,
+                        name: "FK_RouteCardSub_Item_ItemIdIn",
+                        column: x => x.ItemIdIn,
                         principalTable: "Item",
                         principalColumn: "ItemId",
                         onDelete: ReferentialAction.Restrict);
                     table.ForeignKey(
-                        name: "FK_RouteCardSub_Item_ItemInId",
-                        column: x => x.ItemInId,
+                        name: "FK_RouteCardSub_Item_ItemIdOut",
+                        column: x => x.ItemIdOut,
                         principalTable: "Item",
                         principalColumn: "ItemId",
                         onDelete: ReferentialAction.Restrict);
                     table.ForeignKey(
-                        name: "FK_RouteCardSub_Item_ItemOutId",
-                        column: x => x.ItemOutId,
-                        principalTable: "Item",
-                        principalColumn: "ItemId",
+                        name: "FK_RouteCardSub_Machine_MachineId",
+                        column: x => x.MachineId,
+                        principalTable: "Machine",
+                        principalColumn: "MachineId",
                         onDelete: ReferentialAction.Restrict);
                     table.ForeignKey(
                         name: "FK_RouteCardSub_Process_ProcessId",
                         column: x => x.ProcessId,
                         principalTable: "Process",
                         principalColumn: "ProcessId",
-                        onDelete: ReferentialAction.Restrict);
+                        onDelete: ReferentialAction.Cascade);
                     table.ForeignKey(
                         name: "FK_RouteCardSub_RouteCard_RCId",
                         column: x => x.RCId,
                         principalTable: "RouteCard",
                         principalColumn: "RCId",
+                        onDelete: ReferentialAction.Cascade);
+                    table.ForeignKey(
+                        name: "FK_RouteCardSub_Vendor_VendorId",
+                        column: x => x.VendorId,
+                        principalTable: "Vendor",
+                        principalColumn: "VendorCode",
                         onDelete: ReferentialAction.Restrict);
                 });
 
@@ -2902,21 +2937,30 @@ namespace IQSMART.Shared.Migrations
                     LogNo = table.Column<string>(type: "nvarchar(50)", maxLength: 50, nullable: false),
                     Suffix = table.Column<string>(type: "nvarchar(50)", maxLength: 50, nullable: false),
                     LogDate = table.Column<DateTime>(type: "datetime2", nullable: false),
-                    RouteCardId = table.Column<int>(type: "int", nullable: true),
-                    RouteCardProcessId = table.Column<int>(type: "int", nullable: true),
+                    LogDateNow = table.Column<DateTime>(type: "datetime2", nullable: false),
+                    RCId = table.Column<int>(type: "int", nullable: true),
+                    RCQty = table.Column<decimal>(type: "decimal(18,3)", precision: 18, scale: 3, nullable: false),
+                    RCProcessId = table.Column<int>(type: "int", nullable: true),
                     ProcessId = table.Column<int>(type: "int", nullable: true),
+                    ProcessCost = table.Column<decimal>(type: "decimal(18,2)", nullable: false),
+                    CycleTime = table.Column<TimeSpan>(type: "time", nullable: true),
+                    SettingTime = table.Column<TimeSpan>(type: "time", nullable: true),
                     ShiftId = table.Column<int>(type: "int", nullable: true),
-                    StartTime = table.Column<DateTime>(type: "datetime2", nullable: false),
-                    EndTime = table.Column<DateTime>(type: "datetime2", nullable: true),
-                    TotalHours = table.Column<decimal>(type: "decimal(18,2)", nullable: false),
-                    MachineIdleTime = table.Column<decimal>(type: "decimal(18,2)", nullable: false),
+                    ShiftStartTime = table.Column<TimeOnly>(type: "time", nullable: true),
+                    ShiftEndTime = table.Column<TimeOnly>(type: "time", nullable: true),
+                    StartTime = table.Column<TimeOnly>(type: "time", nullable: true),
+                    EndTime = table.Column<TimeOnly>(type: "time", nullable: true),
+                    TotalHours = table.Column<decimal>(type: "decimal(18,2)", precision: 18, scale: 2, nullable: false),
+                    MachineIdleTime = table.Column<decimal>(type: "decimal(18,2)", precision: 18, scale: 2, nullable: false),
                     MachineId = table.Column<int>(type: "int", nullable: true),
                     Operator = table.Column<string>(type: "nvarchar(max)", nullable: true),
                     CustId = table.Column<int>(type: "int", nullable: true),
                     ItemIdOut = table.Column<int>(type: "int", nullable: true),
                     QtyOut = table.Column<decimal>(type: "decimal(18,3)", precision: 18, scale: 3, nullable: false),
+                    QtyOutPerUnit = table.Column<decimal>(type: "decimal(18,3)", precision: 18, scale: 3, nullable: false),
                     ItemIdIn = table.Column<int>(type: "int", nullable: true),
                     InputQty = table.Column<decimal>(type: "decimal(18,3)", precision: 18, scale: 3, nullable: false),
+                    BatchNo = table.Column<string>(type: "nvarchar(50)", maxLength: 50, nullable: true),
                     AccQty = table.Column<decimal>(type: "decimal(18,3)", precision: 18, scale: 3, nullable: false),
                     RejQty = table.Column<decimal>(type: "decimal(18,3)", precision: 18, scale: 3, nullable: false),
                     RejReason = table.Column<string>(type: "nvarchar(max)", nullable: true),
@@ -2927,12 +2971,17 @@ namespace IQSMART.Shared.Migrations
                     AddStoreId = table.Column<int>(type: "int", nullable: true),
                     ReturnQty = table.Column<decimal>(type: "decimal(18,3)", precision: 18, scale: 3, nullable: false),
                     ReturnReason = table.Column<string>(type: "nvarchar(max)", nullable: true),
-                    ReturnStoreId = table.Column<int>(type: "int", nullable: true),
                     CostId = table.Column<int>(type: "int", nullable: true),
                     IsQcRequired = table.Column<bool>(type: "bit", nullable: false),
-                    IsQcPassed = table.Column<bool>(type: "bit", nullable: true),
-                    QcRemarks = table.Column<string>(type: "nvarchar(max)", nullable: true),
+                    InsNo = table.Column<string>(type: "nvarchar(max)", nullable: true),
+                    Possible = table.Column<decimal>(type: "decimal(18,2)", nullable: false),
+                    ExpectedQty = table.Column<decimal>(type: "decimal(18,2)", nullable: false),
+                    TargetQtyForTotalHours = table.Column<decimal>(type: "decimal(18,2)", nullable: false),
+                    EfficiencyPercent = table.Column<decimal>(type: "decimal(18,2)", nullable: false),
+                    BonusEfficiencyPercent = table.Column<decimal>(type: "decimal(18,2)", nullable: false),
+                    EffectiveWorkingMinutes = table.Column<decimal>(type: "decimal(18,2)", nullable: false),
                     LogStatus = table.Column<bool>(type: "bit", nullable: false),
+                    Remark = table.Column<string>(type: "nvarchar(300)", maxLength: 300, nullable: false),
                     CreatedBy = table.Column<string>(type: "nvarchar(max)", nullable: false),
                     CreatedDate = table.Column<DateTime>(type: "datetime2", nullable: false),
                     UpdatedBy = table.Column<string>(type: "nvarchar(max)", nullable: true),
@@ -2984,14 +3033,14 @@ namespace IQSMART.Shared.Migrations
                         principalColumn: "ProcessId",
                         onDelete: ReferentialAction.Restrict);
                     table.ForeignKey(
-                        name: "FK_ProductionLog_RouteCardSub_RouteCardProcessId",
-                        column: x => x.RouteCardProcessId,
+                        name: "FK_ProductionLog_RouteCardSub_RCProcessId",
+                        column: x => x.RCProcessId,
                         principalTable: "RouteCardSub",
                         principalColumn: "RCSubId",
                         onDelete: ReferentialAction.Restrict);
                     table.ForeignKey(
-                        name: "FK_ProductionLog_RouteCard_RouteCardId",
-                        column: x => x.RouteCardId,
+                        name: "FK_ProductionLog_RouteCard_RCId",
+                        column: x => x.RCId,
                         principalTable: "RouteCard",
                         principalColumn: "RCId",
                         onDelete: ReferentialAction.Restrict);
@@ -3010,12 +3059,6 @@ namespace IQSMART.Shared.Migrations
                     table.ForeignKey(
                         name: "FK_ProductionLog_Stores_IssueStoreId",
                         column: x => x.IssueStoreId,
-                        principalTable: "Stores",
-                        principalColumn: "StoreId",
-                        onDelete: ReferentialAction.Restrict);
-                    table.ForeignKey(
-                        name: "FK_ProductionLog_Stores_ReturnStoreId",
-                        column: x => x.ReturnStoreId,
                         principalTable: "Stores",
                         principalColumn: "StoreId",
                         onDelete: ReferentialAction.Restrict);
@@ -3260,6 +3303,34 @@ namespace IQSMART.Shared.Migrations
                         column: x => x.InvId,
                         principalTable: "PerformaInv",
                         principalColumn: "InvId",
+                        onDelete: ReferentialAction.Cascade);
+                });
+
+            migrationBuilder.CreateTable(
+                name: "ProductionLogSub",
+                columns: table => new
+                {
+                    LogSubId = table.Column<long>(type: "bigint", nullable: false)
+                        .Annotation("SqlServer:Identity", "1, 1"),
+                    LogId = table.Column<long>(type: "bigint", nullable: false),
+                    LogSettingId = table.Column<int>(type: "int", nullable: false),
+                    ProductionStopageSettingsId = table.Column<int>(type: "int", nullable: true),
+                    StopageTime = table.Column<TimeSpan>(type: "time", nullable: true)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_ProductionLogSub", x => x.LogSubId);
+                    table.ForeignKey(
+                        name: "FK_ProductionLogSub_ProductionLogSetting_ProductionStopageSettingsId",
+                        column: x => x.ProductionStopageSettingsId,
+                        principalTable: "ProductionLogSetting",
+                        principalColumn: "Id",
+                        onDelete: ReferentialAction.Restrict);
+                    table.ForeignKey(
+                        name: "FK_ProductionLogSub_ProductionLog_LogId",
+                        column: x => x.LogId,
+                        principalTable: "ProductionLog",
+                        principalColumn: "LogId",
                         onDelete: ReferentialAction.Cascade);
                 });
 
@@ -4468,6 +4539,11 @@ namespace IQSMART.Shared.Migrations
                 column: "CustomerId");
 
             migrationBuilder.CreateIndex(
+                name: "IX_ItemSub_ItemId",
+                table: "ItemSub",
+                column: "ItemId");
+
+            migrationBuilder.CreateIndex(
                 name: "IX_ItemSub_VendorId",
                 table: "ItemSub",
                 column: "VendorId");
@@ -4894,9 +4970,14 @@ namespace IQSMART.Shared.Migrations
                 column: "ProcessId");
 
             migrationBuilder.CreateIndex(
-                name: "IX_ProductionLog_ReturnStoreId",
+                name: "IX_ProductionLog_RCId",
                 table: "ProductionLog",
-                column: "ReturnStoreId");
+                column: "RCId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_ProductionLog_RCProcessId",
+                table: "ProductionLog",
+                column: "RCProcessId");
 
             migrationBuilder.CreateIndex(
                 name: "IX_ProductionLog_RewProcessId",
@@ -4904,19 +4985,19 @@ namespace IQSMART.Shared.Migrations
                 column: "RewProcessId");
 
             migrationBuilder.CreateIndex(
-                name: "IX_ProductionLog_RouteCardId",
-                table: "ProductionLog",
-                column: "RouteCardId");
-
-            migrationBuilder.CreateIndex(
-                name: "IX_ProductionLog_RouteCardProcessId",
-                table: "ProductionLog",
-                column: "RouteCardProcessId");
-
-            migrationBuilder.CreateIndex(
                 name: "IX_ProductionLog_ShiftId",
                 table: "ProductionLog",
                 column: "ShiftId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_ProductionLogSub_LogId",
+                table: "ProductionLogSub",
+                column: "LogId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_ProductionLogSub_ProductionStopageSettingsId",
+                table: "ProductionLogSub",
+                column: "ProductionStopageSettingsId");
 
             migrationBuilder.CreateIndex(
                 name: "IX_ProductionReturnAssy_AddStoreId",
@@ -5019,9 +5100,9 @@ namespace IQSMART.Shared.Migrations
                 column: "AssyId");
 
             migrationBuilder.CreateIndex(
-                name: "IX_RouteCard_CompId",
+                name: "IX_RouteCard_CompItemId",
                 table: "RouteCard",
-                column: "CompId");
+                column: "CompItemId");
 
             migrationBuilder.CreateIndex(
                 name: "IX_RouteCard_CostId",
@@ -5064,19 +5145,19 @@ namespace IQSMART.Shared.Migrations
                 column: "SubAssyId3");
 
             migrationBuilder.CreateIndex(
-                name: "IX_RouteCardSub_ItemId",
+                name: "IX_RouteCardSub_ItemIdIn",
                 table: "RouteCardSub",
-                column: "ItemId");
+                column: "ItemIdIn");
 
             migrationBuilder.CreateIndex(
-                name: "IX_RouteCardSub_ItemInId",
+                name: "IX_RouteCardSub_ItemIdOut",
                 table: "RouteCardSub",
-                column: "ItemInId");
+                column: "ItemIdOut");
 
             migrationBuilder.CreateIndex(
-                name: "IX_RouteCardSub_ItemOutId",
+                name: "IX_RouteCardSub_MachineId",
                 table: "RouteCardSub",
-                column: "ItemOutId");
+                column: "MachineId");
 
             migrationBuilder.CreateIndex(
                 name: "IX_RouteCardSub_ProcessId",
@@ -5087,6 +5168,11 @@ namespace IQSMART.Shared.Migrations
                 name: "IX_RouteCardSub_RCId",
                 table: "RouteCardSub",
                 column: "RCId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_RouteCardSub_VendorId",
+                table: "RouteCardSub",
+                column: "VendorId");
 
             migrationBuilder.CreateIndex(
                 name: "IX_SCNGen_AssyId",
@@ -5380,10 +5466,7 @@ namespace IQSMART.Shared.Migrations
                 name: "ProcessFlowChart");
 
             migrationBuilder.DropTable(
-                name: "ProductionLog");
-
-            migrationBuilder.DropTable(
-                name: "ProductionLogSetting");
+                name: "ProductionLogSub");
 
             migrationBuilder.DropTable(
                 name: "ProductionReturnAssyTrack");
@@ -5461,13 +5544,10 @@ namespace IQSMART.Shared.Migrations
                 name: "CompMaster");
 
             migrationBuilder.DropTable(
-                name: "Machine");
+                name: "ProductionLogSetting");
 
             migrationBuilder.DropTable(
-                name: "RouteCardSub");
-
-            migrationBuilder.DropTable(
-                name: "ShiftAllocation");
+                name: "ProductionLog");
 
             migrationBuilder.DropTable(
                 name: "ProductionReturnAssySub");
@@ -5497,13 +5577,13 @@ namespace IQSMART.Shared.Migrations
                 name: "Users");
 
             migrationBuilder.DropTable(
-                name: "Vendor");
-
-            migrationBuilder.DropTable(
                 name: "Bank");
 
             migrationBuilder.DropTable(
-                name: "RouteCard");
+                name: "RouteCardSub");
+
+            migrationBuilder.DropTable(
+                name: "ShiftAllocation");
 
             migrationBuilder.DropTable(
                 name: "ProductionIssueAssySub");
@@ -5512,13 +5592,22 @@ namespace IQSMART.Shared.Migrations
                 name: "ProductionReturnAssy");
 
             migrationBuilder.DropTable(
-                name: "Process");
-
-            migrationBuilder.DropTable(
                 name: "Screens");
 
             migrationBuilder.DropTable(
                 name: "ToolCribIssue");
+
+            migrationBuilder.DropTable(
+                name: "Machine");
+
+            migrationBuilder.DropTable(
+                name: "Process");
+
+            migrationBuilder.DropTable(
+                name: "RouteCard");
+
+            migrationBuilder.DropTable(
+                name: "Vendor");
 
             migrationBuilder.DropTable(
                 name: "JobOrderSub");

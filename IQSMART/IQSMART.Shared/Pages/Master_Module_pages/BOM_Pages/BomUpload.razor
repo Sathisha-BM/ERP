@@ -10,6 +10,8 @@
 @inject IUnitOfWork _unitOfWork
 @inject CurrentUserService _userService
 
+@inject IAssemblyDefService assemblyDefService
+
 <BsModal OnModalConfirmation="confirmSave_Click"
          ButtonBootstrapStyle="btn-success"
          ButtonText="Save"
@@ -601,357 +603,359 @@ else
     private decimal TODecimal(string input) => decimal.TryParse(input, out var val) ? val : 0;
 
 
-
-    private string builditemcode(decimal len, decimal wid, decimal wt, decimal thick, string itemcode, string shape, string mtl, bool isRMcode = false)
-    {
-        if (isRMcode && len <= 0) return "";
-
-        List<string> dim = new List<string>();
-        if (len != 0) dim.Add(len.ToString());
-        if (wid != 0) dim.Add(wid.ToString());
-        if (thick != 0) dim.Add(thick.ToString());
-        if (wt != 0) dim.Add(wt.ToString());
-
-        if (dim.Count == 0) return itemcode;
-
-        if (!string.IsNullOrEmpty(shape))
-        {
-            if (shape.Contains("Round", StringComparison.OrdinalIgnoreCase))
-            {
-                return itemcode + ' ' + mtl + " Ø" + string.Join("x", dim);
-            }
-
-            return itemcode + ' ' + shape + ' ' + mtl + ' ' + string.Join("x", dim);
-        }
-
-        return itemcode + ' ' + string.Join("x", dim);
-    }
-
-
-
-
-
     private async Task confirmSave_Click(bool isConfirmed)
     {
+        await _js.InvokeVoidAsync("HideConfirmationModal");
+
+        if (!isConfirmed)
+            return;
 
         try
         {
-            await _js.InvokeVoidAsync("HideConfirmationModal");
+            isProcessing = true;
 
-            if (isConfirmed)
-            {
-                isProcessing = true;
-                string assemblyName = string.Empty;
-                if (BomList == null || !BomList.Any()) return;
+            await assemblyDefService.UploadBomAsync(BomList);
 
-                string createdBy = await _userService.GetUsernameAsync();
-
-                foreach (var row in BomList)
-                {
-                    if (string.IsNullOrWhiteSpace(row.PartNumber)) continue;
-
-                    string uom = row.UOM?.Split('-')[0].Trim() ?? "NOS";
-                    string rmUOM = row.RMUOM?.Split('-')[0].Trim() ?? "NOS";
-                    string shape = row.Shape?.Trim() ?? "";
-                    string mtl = row.Material?.Trim() ?? "";
-                    string grade = row.MaterialGrade?.Trim() ?? "";
-                    string materialWithGrade = $"{mtl} {grade}".Trim();
-
-                    // === Category Handling ===
-                    int? categoryCode = null;
-                    if (!string.IsNullOrWhiteSpace(row.Category))
-                    {
-                        var parts = row.Category.Split('-', 2);
-                        if (parts.Length >= 2)
-                        {
-                            string categoryName = parts[1].Trim();
-                            var existingCategory = (await _unitOfWork.Categories.GetAllAsync())
-                                .FirstOrDefault(c => c.CategoryName.Equals(categoryName, StringComparison.OrdinalIgnoreCase));
-
-                            if (existingCategory != null)
-                                categoryCode = existingCategory.CategoryCode;
-                            else
-                            {
-                                var newCategory = new Category
-                                    {
-                                        CategoryName = categoryName,
-                                        CategoryDesc = "",
-                                        IsSystemDefined = false
-                                    };
-                                await _unitOfWork.Categories.CreateAsync(newCategory);
-                                await _unitOfWork.SaveAsync();
-                                categoryCode = newCategory.CategoryCode;
-                            }
-                        }
-                    }
-
-                    // === Generate Codes ===
-                    string itemCode = builditemcode(
-                        row.ODLengthComp.GetValueOrDefault(),
-                        row.IDWidthComp.GetValueOrDefault(),
-                        row.WallThicknessComp.GetValueOrDefault(),
-                        row.ThicknessLengthHeightComp.GetValueOrDefault(),
-                        row.PartNumber.Trim(), shape, materialWithGrade, false);
-
-                    string RMitemCode = builditemcode(
-                        row.ODLength_RM.GetValueOrDefault(),
-                        row.IDWidth_RM.GetValueOrDefault(),
-                        row.WallThickness_RM.GetValueOrDefault(),
-                        row.ThicknessLengthHeight_RM.GetValueOrDefault(),
-                        row.PartNumber.Trim(), shape, materialWithGrade, true);
-
-                    if (string.IsNullOrWhiteSpace(itemCode)) continue;
-                    if (await _unitOfWork.ItemRepositories.AnyAsync(x => x.ItemCode == itemCode || x.ItemCode == RMitemCode)) continue;
-
-                    // === Raw Material ===
-                    var rm = await _unitOfWork.RawMaterial.FirstOrDefaultAsync(r =>
-                        r.RMName.ToLower() == mtl.ToLower() && r.Grade == grade);
-
-                    if (rm == null && !string.IsNullOrEmpty(mtl))
-                    {
-                        rm = new RawMaterial
-                            {
-                                RMName = mtl,
-                                Grade = grade,
-                                Density = row.Density.GetValueOrDefault()
-                            };
-                        await _unitOfWork.RawMaterial.CreateAsync(rm);
-                        await _unitOfWork.SaveAsync();
-
-                        await LoggingService.LogUserAction(
-                            createdBy, _userService.MachineName, _userService.IpAddress,
-                            "Raw Material Creation",
-                            $"Created Raw Material: {rm.RMName} - {rm.Grade} with Density: {rm.Density}",
-                            "SaveBOM"
-                        );
-                    }
-
-                    // === HSN/SAC Codes ===
-                    async Task<HSNMaster> EnsureHSNExists(string code)
-                    {
-                        if (string.IsNullOrWhiteSpace(code)) return null;
-
-                        var hsn = await _unitOfWork.HSNMasters.FirstOrDefaultAsync(r => r.HSNcode == code);
-                        if (hsn == null)
-                        {
-                            hsn = new HSNMaster
-                                {
-                                    HSNCategoryCode = code.Substring(0, 2),
-                                    HSNcode = code,
-                                    Required = true
-                                };
-                            await _unitOfWork.HSNMasters.CreateAsync(hsn);
-                        }
-                        else if (!hsn.Required)
-                        {
-                            hsn.Required = true;
-                            await _unitOfWork.HSNMasters.UpdateAsync(hsn);
-                        }
-                        await _unitOfWork.SaveAsync();
-                        return hsn;
-                    }
-
-                    await EnsureHSNExists(row.HSNCode);
-                    await EnsureHSNExists(row.SACCode);
-
-                    // === Component Item ===
-                    var newItem = new Item
-                        {
-                            ItemCode = itemCode,
-                            ItemName = row.PartName?.Trim() ?? ".",
-                            Rate = row.Rate.GetValueOrDefault(),
-                            ROL = (int?)row.ROL,
-                            HSNCode = row.HSNCode?.Trim(),
-                            SACCode = row.SACCode?.Trim(),
-                            CategoryCode = categoryCode,
-                            MeasureUnit = uom,
-                            PurchaseUnit = uom,
-                            Specification = row.Specification?.Trim(),
-                            Shape = shape,
-                            RmId = rm?.RMId,
-                            BtOtorMfg = row.ItemType?.Trim() == "BOP-Broughtout/Purchase" ? "BtOt" : "Mfg",
-                            Density = row.Density.GetValueOrDefault(),
-                            Weight = row.RMWt.GetValueOrDefault(),
-                            Length = row.ODLengthComp.GetValueOrDefault(),
-                            Width = row.IDWidthComp.GetValueOrDefault(),
-                            Thickness = row.ThicknessLengthHeightComp.GetValueOrDefault(),
-                            WallThickness = row.WallThicknessComp.GetValueOrDefault(),
-                            CreatedDate = DateTime.Now,
-                            CreatedBy = createdBy
-                        };
-                    await _unitOfWork.ItemRepositories.CreateAsync(newItem);
-                    await _unitOfWork.SaveAsync();
-
-                    await LoggingService.LogUserAction(
-                        createdBy, _userService.MachineName, _userService.IpAddress,
-                        "Item Creation",
-                        $"Component Item Created: {itemCode} - {newItem.ItemName}",
-                        "SaveBOM"
-                    );
-
-                    // === RM Item ===
-                    if (!string.IsNullOrWhiteSpace(RMitemCode))
-                    {
-                        var rmItem = new Item
-                            {
-                                ItemCode = RMitemCode,
-                                ItemName = row.PartName?.Trim() ?? ".",
-                                Rate = row.Rate.GetValueOrDefault(),
-                                ROL = (int?)row.ROL,
-                                MeasureUnit = rmUOM,
-                                PurchaseUnit = rmUOM,
-                                CategoryCode = 1,
-                                HSNCode = row.HSNCode?.Trim(),
-                                SACCode = row.SACCode?.Trim(),
-                                Specification = row.Specification?.Trim(),
-                                BtOtorMfg = row.ItemType?.Trim() == "BOP-Broughtout/Purchase" ? "BtOt" : "Mfg",
-                                Shape = shape,
-                                RmId = rm?.RMId,
-                                Density = row.Density.GetValueOrDefault(),
-                                Weight = row.RMWt.GetValueOrDefault(),
-                                Length = row.ODLength_RM.GetValueOrDefault(),
-                                Width = row.IDWidth_RM.GetValueOrDefault(),
-                                Thickness = row.ThicknessLengthHeight_RM.GetValueOrDefault(),
-                                WallThickness = row.WallThickness_RM.GetValueOrDefault(),
-                                CreatedDate = DateTime.Now,
-                                CreatedBy = createdBy
-                            };
-                        await _unitOfWork.ItemRepositories.CreateAsync(rmItem);
-                        await _unitOfWork.SaveAsync();
-
-                        await LoggingService.LogUserAction(
-                            createdBy, _userService.MachineName, _userService.IpAddress,
-                            "Item Creation",
-                            $"Raw Material Item Created: {RMitemCode} - {rmItem.ItemName}",
-                            "SaveBOM"
-                        );
-
-                        var compMaster = new CompMaster
-                            {
-                                CompItemId = newItem.ItemId,
-                                RMId = rmItem.ItemId,
-                                Weight = row.RMWt.GetValueOrDefault(),
-                                LabWORM = false
-                            };
-                        await _unitOfWork.CompMasters.CreateAsync(compMaster);
-                        await _unitOfWork.SaveAsync();
-
-                        await LoggingService.LogUserAction(
-                            createdBy, _userService.MachineName, _userService.IpAddress,
-                            "Component Mapping",
-                            $"Component {itemCode} mapped to RM {RMitemCode} with weight {compMaster.Weight}",
-                            "SaveBOM"
-                        );
-                    }
-                }
-
-                // === Assembly Section ===
-                int assyId = 0;
-                foreach (var row in BomList)
-                {
-
-                    if (row.Category?.Split('-')[0].Trim() == "3")
-                    {
-                        assemblyName = row.PartNumber.Trim();
-                        assyId = await _unitOfWork.ItemRepositories.GetItemIdByCodeAsync(assemblyName);
-                    }
-                }
-                if (assyId == 0) return;
-
-                int slNo = await _unitOfWork.AssmblyDefs.GetNextSlNoAsync(assyId);
-
-                foreach (var row in BomList)
-                {
-                    if (string.IsNullOrWhiteSpace(row.PartNumber)) continue;
-
-
-                    int mainAssyId = await _unitOfWork.ItemRepositories.GetItemIdByCodeAsync(row.MainAssembly?.Trim());
-
-                    string builtCode = builditemcode(
-                        row.ODLengthComp.GetValueOrDefault(),
-                        row.IDWidthComp.GetValueOrDefault(),
-                        row.WallThicknessComp.GetValueOrDefault(),
-                        row.ThicknessLengthHeightComp.GetValueOrDefault(),
-                        row.PartNumber?.Trim(),
-                        row.Shape?.Trim() ?? "",
-                        $"{row.Material?.Trim()} {row.MaterialGrade?.Trim()}",
-                        false);
-
-                    int itemId = await _unitOfWork.ItemRepositories.GetItemIdByCodeAsync(builtCode);
-                    if (itemId == 0)
-                        itemId = await _unitOfWork.ItemRepositories.GetItemIdByCodeAsync(row.PartNumber?.Trim());
-
-                    if (assyId == mainAssyId)
-                    {
-                        if (await _unitOfWork.AssmblyDefs.ExistsAsync(mainAssyId, itemId)) continue;
-
-                        var assy = new AssmblyDef
-                            {
-                                AssmblyID = mainAssyId,
-                                ItemId = itemId,
-                                UtilQty = row.Qty.GetValueOrDefault(),
-                                SlNo = slNo,
-                                CreatedBy = createdBy,
-                                CreatedDate = DateTime.Now,
-                                Remarks = row.Remarks?.Trim(),
-                                BalQty = row.Qty.GetValueOrDefault()
-                            };
-                        await _unitOfWork.AssmblyDefs.CreateAsync(assy);
-                        await _unitOfWork.SaveAsync();
-                        slNo++;
-                    }
-                    else if (mainAssyId == 0)
-                    {
-                        int subassySlno = 0;
-                        int subAssyId = await _unitOfWork.ItemRepositories.GetItemIdByCodeAsync(row.SubAssembly1?.Trim());
-
-                        if (string.IsNullOrWhiteSpace(row.SubAssembly1) && string.IsNullOrWhiteSpace(row.SubAssembly3) && subAssyId == 0)
-                            subAssyId = await _unitOfWork.ItemRepositories.GetItemIdByCodeAsync(row.SubAssembly2?.Trim());
-                        else if (string.IsNullOrWhiteSpace(row.SubAssembly1) && string.IsNullOrWhiteSpace(row.SubAssembly2) && subAssyId == 0)
-                            subAssyId = await _unitOfWork.ItemRepositories.GetItemIdByCodeAsync(row.SubAssembly3?.Trim());
-
-                        if (subAssyId == 0) continue;
-
-                        subassySlno = await _unitOfWork.AssmblyDefs.GetNextSlNoAsync(subAssyId);
-                        if (await _unitOfWork.AssmblyDefs.ExistsAsync(subAssyId, itemId)) continue;
-
-                        var def = new AssmblyDef
-                            {
-                                AssmblyID = subAssyId,
-                                ItemId = itemId,
-                                UtilQty = row.Qty.GetValueOrDefault(),
-                                SlNo = subassySlno,
-                                CreatedBy = createdBy,
-                                CreatedDate = DateTime.Now,
-                                Remarks = row.Remarks?.Trim(),
-                                BalQty = row.Qty.GetValueOrDefault()
-                            };
-                        await _unitOfWork.AssmblyDefs.CreateAsync(def);
-                        await _unitOfWork.SaveAsync();
-                        subassySlno++;
-                    }
-                }
-
-                
-
-                await JS.ToastrSuccess("BOM Uploaded successfully");
-                _navigationManager.NavigateTo("/bomList");
-                await LoggingService.LogUserAction(
-                    createdBy, _userService.MachineName, _userService.IpAddress,
-                    "BOM Upload",
-                    $"BOM For {assemblyName} uploaded successfully",
-                    "SaveBOM"
-                );
-            }
+            await JS.ToastrSuccess("BOM Uploaded successfully");
+            _navigationManager.NavigateTo("/bomList");
         }
         catch (Exception ex)
         {
-            await JS.ToastrError("An error occurred while saving items.");
-            await LoggingService.LogDeveloperError(ex, "Error while saving BOM rows.");
+            await JS.ToastrError("An error occurred while saving BOM.");
+            await LoggingService.LogDeveloperError(ex, "SaveBOM");
         }
         finally
         {
             isProcessing = false;
         }
     }
+
+
+
+    // private async Task confirmSave_Click(bool isConfirmed)
+    // {
+
+    //     try
+    //     {
+    //         await _js.InvokeVoidAsync("HideConfirmationModal");
+
+    //         if (isConfirmed)
+    //         {
+    //             isProcessing = true;
+    //             string assemblyName = string.Empty;
+    //             if (BomList == null || !BomList.Any()) return;
+
+    //             string createdBy = await _userService.GetUsernameAsync();
+
+    //             foreach (var row in BomList)
+    //             {
+    //                 if (string.IsNullOrWhiteSpace(row.PartNumber)) continue;
+
+    //                 string uom = row.UOM?.Split('-')[0].Trim() ?? "NOS";
+    //                 string rmUOM = row.RMUOM?.Split('-')[0].Trim() ?? "NOS";
+    //                 string shape = row.Shape?.Trim() ?? "";
+    //                 string mtl = row.Material?.Trim() ?? "";
+    //                 string grade = row.MaterialGrade?.Trim() ?? "";
+    //                 string materialWithGrade = $"{mtl} {grade}".Trim();
+
+    //                 // === Category Handling ===
+    //                 int? categoryCode = null;
+    //                 if (!string.IsNullOrWhiteSpace(row.Category))
+    //                 {
+    //                     var parts = row.Category.Split('-', 2);
+    //                     if (parts.Length >= 2)
+    //                     {
+    //                         string categoryName = parts[1].Trim();
+    //                         var existingCategory = (await _unitOfWork.Categories.GetAllAsync())
+    //                             .FirstOrDefault(c => c.CategoryName.Equals(categoryName, StringComparison.OrdinalIgnoreCase));
+
+    //                         if (existingCategory != null)
+    //                             categoryCode = existingCategory.CategoryCode;
+    //                         else
+    //                         {
+    //                             var newCategory = new Category
+    //                                 {
+    //                                     CategoryName = categoryName,
+    //                                     CategoryDesc = "",
+    //                                     IsSystemDefined = false
+    //                                 };
+    //                             await _unitOfWork.Categories.CreateAsync(newCategory);
+    //                             await _unitOfWork.SaveAsync();
+    //                             categoryCode = newCategory.CategoryCode;
+    //                         }
+    //                     }
+    //                 }
+
+    //                 // === Generate Codes ===
+    //                 string itemCode = builditemcode(
+    //                     row.ODLengthComp.GetValueOrDefault(),
+    //                     row.IDWidthComp.GetValueOrDefault(),
+    //                     row.WallThicknessComp.GetValueOrDefault(),
+    //                     row.ThicknessLengthHeightComp.GetValueOrDefault(),
+    //                     row.PartNumber.Trim(), shape, materialWithGrade, false);
+
+    //                 string RMitemCode = builditemcode(
+    //                     row.ODLength_RM.GetValueOrDefault(),
+    //                     row.IDWidth_RM.GetValueOrDefault(),
+    //                     row.WallThickness_RM.GetValueOrDefault(),
+    //                     row.ThicknessLengthHeight_RM.GetValueOrDefault(),
+    //                     row.PartNumber.Trim(), shape, materialWithGrade, true);
+
+    //                 if (string.IsNullOrWhiteSpace(itemCode)) continue;
+    //                 if (await _unitOfWork.ItemRepositories.AnyAsync(x => x.ItemCode == itemCode || x.ItemCode == RMitemCode)) continue;
+
+    //                 // === Raw Material ===
+    //                 var rm = await _unitOfWork.RawMaterial.FirstOrDefaultAsync(r =>
+    //                     r.RMName.ToLower() == mtl.ToLower() && r.Grade == grade);
+
+    //                 if (rm == null && !string.IsNullOrEmpty(mtl))
+    //                 {
+    //                     rm = new RawMaterial
+    //                         {
+    //                             RMName = mtl,
+    //                             Grade = grade,
+    //                             Density = row.Density.GetValueOrDefault()
+    //                         };
+    //                     await _unitOfWork.RawMaterial.CreateAsync(rm);
+    //                     await _unitOfWork.SaveAsync();
+
+    //                     await LoggingService.LogUserAction(
+    //                         createdBy, _userService.MachineName, _userService.IpAddress,
+    //                         "Raw Material Creation",
+    //                         $"Created Raw Material: {rm.RMName} - {rm.Grade} with Density: {rm.Density}",
+    //                         "SaveBOM"
+    //                     );
+    //                 }
+
+    //                 // === HSN/SAC Codes ===
+    //                 async Task<HSNMaster> EnsureHSNExists(string code)
+    //                 {
+    //                     if (string.IsNullOrWhiteSpace(code)) return null;
+
+    //                     var hsn = await _unitOfWork.HSNMasters.FirstOrDefaultAsync(r => r.HSNcode == code);
+    //                     if (hsn == null)
+    //                     {
+    //                         hsn = new HSNMaster
+    //                             {
+    //                                 HSNCategoryCode = code.Substring(0, 2),
+    //                                 HSNcode = code,
+    //                                 Required = true
+    //                             };
+    //                         await _unitOfWork.HSNMasters.CreateAsync(hsn);
+    //                     }
+    //                     else if (!hsn.Required)
+    //                     {
+    //                         hsn.Required = true;
+    //                         await _unitOfWork.HSNMasters.UpdateAsync(hsn);
+    //                     }
+    //                     await _unitOfWork.SaveAsync();
+    //                     return hsn;
+    //                 }
+
+    //                 await EnsureHSNExists(row.HSNCode);
+    //                 await EnsureHSNExists(row.SACCode);
+
+    //                 // === Component Item ===
+    //                 var newItem = new Item
+    //                     {
+    //                         ItemCode = itemCode,
+    //                         ItemName = row.PartName?.Trim() ?? ".",
+    //                         Rate = row.Rate.GetValueOrDefault(),
+    //                         ROL = (int?)row.ROL,
+    //                         HSNCode = row.HSNCode?.Trim(),
+    //                         SACCode = row.SACCode?.Trim(),
+    //                         CategoryCode = categoryCode,
+    //                         MeasureUnit = uom,
+    //                         PurchaseUnit = uom,
+    //                         Specification = row.Specification?.Trim(),
+    //                         Shape = shape,
+    //                         RmId = rm?.RMId,
+    //                         BtOtorMfg = row.ItemType?.Trim() == "BOP-Broughtout/Purchase" ? "BtOt" : "Mfg",
+    //                         Density = row.Density.GetValueOrDefault(),
+    //                         Weight = row.RMWt.GetValueOrDefault(),
+    //                         Length = row.ODLengthComp.GetValueOrDefault(),
+    //                         Width = row.IDWidthComp.GetValueOrDefault(),
+    //                         Thickness = row.ThicknessLengthHeightComp.GetValueOrDefault(),
+    //                         WallThickness = row.WallThicknessComp.GetValueOrDefault(),
+    //                         CreatedDate = DateTime.Now,
+    //                         CreatedBy = createdBy
+    //                     };
+    //                 await _unitOfWork.ItemRepositories.CreateAsync(newItem);
+    //                 await _unitOfWork.SaveAsync();
+
+    //                 await LoggingService.LogUserAction(
+    //                     createdBy, _userService.MachineName, _userService.IpAddress,
+    //                     "Item Creation",
+    //                     $"Component Item Created: {itemCode} - {newItem.ItemName}",
+    //                     "SaveBOM"
+    //                 );
+
+    //                 // === RM Item ===
+    //                 if (!string.IsNullOrWhiteSpace(RMitemCode))
+    //                 {
+    //                     var rmItem = new Item
+    //                         {
+    //                             ItemCode = RMitemCode,
+    //                             ItemName = row.PartName?.Trim() ?? ".",
+    //                             Rate = row.Rate.GetValueOrDefault(),
+    //                             ROL = (int?)row.ROL,
+    //                             MeasureUnit = rmUOM,
+    //                             PurchaseUnit = rmUOM,
+    //                             CategoryCode = 1,
+    //                             HSNCode = row.HSNCode?.Trim(),
+    //                             SACCode = row.SACCode?.Trim(),
+    //                             Specification = row.Specification?.Trim(),
+    //                             BtOtorMfg = row.ItemType?.Trim() == "BOP-Broughtout/Purchase" ? "BtOt" : "Mfg",
+    //                             Shape = shape,
+    //                             RmId = rm?.RMId,
+    //                             Density = row.Density.GetValueOrDefault(),
+    //                             Weight = row.RMWt.GetValueOrDefault(),
+    //                             Length = row.ODLength_RM.GetValueOrDefault(),
+    //                             Width = row.IDWidth_RM.GetValueOrDefault(),
+    //                             Thickness = row.ThicknessLengthHeight_RM.GetValueOrDefault(),
+    //                             WallThickness = row.WallThickness_RM.GetValueOrDefault(),
+    //                             CreatedDate = DateTime.Now,
+    //                             CreatedBy = createdBy
+    //                         };
+    //                     await _unitOfWork.ItemRepositories.CreateAsync(rmItem);
+    //                     await _unitOfWork.SaveAsync();
+
+    //                     await LoggingService.LogUserAction(
+    //                         createdBy, _userService.MachineName, _userService.IpAddress,
+    //                         "Item Creation",
+    //                         $"Raw Material Item Created: {RMitemCode} - {rmItem.ItemName}",
+    //                         "SaveBOM"
+    //                     );
+
+    //                     var compMaster = new CompMaster
+    //                         {
+    //                             CompItemId = newItem.ItemId,
+    //                             RMId = rmItem.ItemId,
+    //                             Weight = row.RMWt.GetValueOrDefault(),
+    //                             LabWORM = false
+    //                         };
+    //                     await _unitOfWork.CompMasters.CreateAsync(compMaster);
+    //                     await _unitOfWork.SaveAsync();
+
+    //                     await LoggingService.LogUserAction(
+    //                         createdBy, _userService.MachineName, _userService.IpAddress,
+    //                         "Component Mapping",
+    //                         $"Component {itemCode} mapped to RM {RMitemCode} with weight {compMaster.Weight}",
+    //                         "SaveBOM"
+    //                     );
+    //                 }
+    //             }
+
+    //             // === Assembly Section ===
+    //             int assyId = 0;
+    //             foreach (var row in BomList)
+    //             {
+
+    //                 if (row.Category?.Split('-')[0].Trim() == "3")
+    //                 {
+    //                     assemblyName = row.PartNumber.Trim();
+    //                     assyId = await _unitOfWork.ItemRepositories.GetItemIdByCodeAsync(assemblyName);
+    //                 }
+    //             }
+    //             if (assyId == 0) return;
+
+    //             int slNo = await _unitOfWork.AssmblyDefs.GetNextSlNoAsync(assyId);
+
+    //             foreach (var row in BomList)
+    //             {
+    //                 if (string.IsNullOrWhiteSpace(row.PartNumber)) continue;
+
+
+    //                 int mainAssyId = await _unitOfWork.ItemRepositories.GetItemIdByCodeAsync(row.MainAssembly?.Trim());
+
+    //                 string builtCode = builditemcode(
+    //                     row.ODLengthComp.GetValueOrDefault(),
+    //                     row.IDWidthComp.GetValueOrDefault(),
+    //                     row.WallThicknessComp.GetValueOrDefault(),
+    //                     row.ThicknessLengthHeightComp.GetValueOrDefault(),
+    //                     row.PartNumber?.Trim(),
+    //                     row.Shape?.Trim() ?? "",
+    //                     $"{row.Material?.Trim()} {row.MaterialGrade?.Trim()}",
+    //                     false);
+
+    //                 int itemId = await _unitOfWork.ItemRepositories.GetItemIdByCodeAsync(builtCode);
+    //                 if (itemId == 0)
+    //                     itemId = await _unitOfWork.ItemRepositories.GetItemIdByCodeAsync(row.PartNumber?.Trim());
+
+    //                 if (assyId == mainAssyId)
+    //                 {
+    //                     if (await _unitOfWork.AssmblyDefs.ExistsAsync(mainAssyId, itemId)) continue;
+
+    //                     var assy = new AssmblyDef
+    //                         {
+    //                             AssmblyID = mainAssyId,
+    //                             ItemId = itemId,
+    //                             UtilQty = row.Qty.GetValueOrDefault(),
+    //                             SlNo = slNo,
+    //                             CreatedBy = createdBy,
+    //                             CreatedDate = DateTime.Now,
+    //                             Remarks = row.Remarks?.Trim(),
+    //                             BalQty = row.Qty.GetValueOrDefault()
+    //                         };
+    //                     await _unitOfWork.AssmblyDefs.CreateAsync(assy);
+    //                     await _unitOfWork.SaveAsync();
+    //                     slNo++;
+    //                 }
+    //                 else if (mainAssyId == 0)
+    //                 {
+    //                     int subassySlno = 0;
+    //                     int subAssyId = await _unitOfWork.ItemRepositories.GetItemIdByCodeAsync(row.SubAssembly1?.Trim());
+
+    //                     if (string.IsNullOrWhiteSpace(row.SubAssembly1) && string.IsNullOrWhiteSpace(row.SubAssembly3) && subAssyId == 0)
+    //                         subAssyId = await _unitOfWork.ItemRepositories.GetItemIdByCodeAsync(row.SubAssembly2?.Trim());
+    //                     else if (string.IsNullOrWhiteSpace(row.SubAssembly1) && string.IsNullOrWhiteSpace(row.SubAssembly2) && subAssyId == 0)
+    //                         subAssyId = await _unitOfWork.ItemRepositories.GetItemIdByCodeAsync(row.SubAssembly3?.Trim());
+
+    //                     if (subAssyId == 0) continue;
+
+    //                     subassySlno = await _unitOfWork.AssmblyDefs.GetNextSlNoAsync(subAssyId);
+    //                     if (await _unitOfWork.AssmblyDefs.ExistsAsync(subAssyId, itemId)) continue;
+
+    //                     var def = new AssmblyDef
+    //                         {
+    //                             AssmblyID = subAssyId,
+    //                             ItemId = itemId,
+    //                             UtilQty = row.Qty.GetValueOrDefault(),
+    //                             SlNo = subassySlno,
+    //                             CreatedBy = createdBy,
+    //                             CreatedDate = DateTime.Now,
+    //                             Remarks = row.Remarks?.Trim(),
+    //                             BalQty = row.Qty.GetValueOrDefault()
+    //                         };
+    //                     await _unitOfWork.AssmblyDefs.CreateAsync(def);
+    //                     await _unitOfWork.SaveAsync();
+    //                     subassySlno++;
+    //                 }
+    //             }
+
+                
+
+    //             await JS.ToastrSuccess("BOM Uploaded successfully");
+    //             _navigationManager.NavigateTo("/bomList");
+    //             await LoggingService.LogUserAction(
+    //                 createdBy, _userService.MachineName, _userService.IpAddress,
+    //                 "BOM Upload",
+    //                 $"BOM For {assemblyName} uploaded successfully",
+    //                 "SaveBOM"
+    //             );
+    //         }
+    //     }
+    //     catch (Exception ex)
+    //     {
+    //         await JS.ToastrError("An error occurred while saving items.");
+    //         await LoggingService.LogDeveloperError(ex, "Error while saving BOM rows.");
+    //     }
+    //     finally
+    //     {
+    //         isProcessing = false;
+    //     }
+    // }
+
+
+
 }

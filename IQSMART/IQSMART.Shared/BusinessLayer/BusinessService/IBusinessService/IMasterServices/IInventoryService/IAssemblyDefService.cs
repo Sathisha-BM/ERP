@@ -26,6 +26,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IMasterS
 
         // 🔹 BOM (Bill of Material) Related
 
+        Task UploadBomAsync(List<BomUploadRowViewModel> bomList);
         Task<List<AssmblyDef>> GetAllAsyItemsByAssyId(int assemblyId);
         Task<List<AssemblyDefVM>> GetAllAssembliesAsync();
         Task<List<AssemblyModify>> GetAllAssyModifyTrakByAssyId(int assemblyId);

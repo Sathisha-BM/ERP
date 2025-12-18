@@ -12,8 +12,8 @@ using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 namespace IQSMART.Shared.Migrations
 {
     [DbContext(typeof(ApplicationDbContext))]
-    [Migration("20251216121521_RemoveIssueQtyToRoutecard")]
-    partial class RemoveIssueQtyToRoutecard
+    [Migration("20251218044332_InitialCreate")]
+    partial class InitialCreate
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -7343,6 +7343,10 @@ namespace IQSMART.Shared.Migrations
                     b.Property<int?>("AddStoreId")
                         .HasColumnType("int");
 
+                    b.Property<string>("BatchNo")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
                     b.Property<decimal>("BonusEfficiencyPercent")
                         .HasColumnType("decimal(18,2)");
 
@@ -7450,6 +7454,11 @@ namespace IQSMART.Shared.Migrations
 
                     b.Property<string>("RejReason")
                         .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Remark")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
 
                     b.Property<decimal>("ReturnQty")
                         .HasPrecision(18, 3)

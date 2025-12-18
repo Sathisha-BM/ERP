@@ -13,13 +13,13 @@ namespace IQSMART.Shared.Data.Master.Inventory_module
         public int Id { get; set; }
 
         [Required]
-        public int AssmblyID { get; set; }
-
-        [Required]
-        public int ItemId { get; set; }
+        public int AssmblyID { get; set; } 
 
         [ForeignKey(nameof(AssmblyID))]
         public Item? AssemblyItem { get; set; }
+
+        [Required]
+        public int ItemId { get; set; }
 
         [ForeignKey(nameof(ItemId))]
         public Item? PartItem { get; set; }
@@ -38,10 +38,9 @@ namespace IQSMART.Shared.Data.Master.Inventory_module
         public decimal BalQty { get; set; }
 
         public bool Cancel { get; set; }
+        public bool IsComponent { get; set; }
 
-        public bool IsComponent { get; set; } = false;
         public int? ProcessId { get; set; }
-        [ForeignKey(nameof(ProcessId))]
         public Process? Process { get; set; }
 
         public decimal StockConvertedQty { get; set; }
@@ -50,13 +49,10 @@ namespace IQSMART.Shared.Data.Master.Inventory_module
         public string? Remarks { get; set; }
         public bool Completed { get; set; }
 
-        [StringLength(50)]
         public string? CreatedBy { get; set; }
         public DateTime CreatedDate { get; set; } = DateTime.Now;
 
-        [StringLength(50)]
         public string? ModifiedBy { get; set; }
-
         public DateTime? ModifiedDate { get; set; }
     }
 
