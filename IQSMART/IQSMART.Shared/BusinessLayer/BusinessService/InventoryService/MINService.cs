@@ -581,7 +581,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.InventoryService
 
                     foreach (var subVM in entity.MaterialIssNoteSubs)
                     {
-                        await _stockManagerService.IssueStockAsync(subVM.ItemId.Value, entity.StoreIssId.Value, subVM.IssueQty,
+                        await _stockManagerService.IssueOrUpdateStockAsync(subVM.ItemId.Value, entity.StoreIssId.Value, subVM.IssueQty,
                             subVM.UnitPrice, subVM.BatchNo, screenCode, subVM.MINSubId, entity.IssueNo, entity.IssueDate);
                     }
 
@@ -654,7 +654,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.InventoryService
 
                     changes.AppendLine($"Child Added - ItemCode: {subVM.ItemCode},Issue Qty: {subVM.IssueQty}");
 
-                    await _stockManagerService.IssueStockAsync(subVM.ItemId.Value, existingMin.StoreIssId.Value, subVM.IssueQty.GetValueOrDefault(),
+                    await _stockManagerService.IssueOrUpdateStockAsync(subVM.ItemId.Value, existingMin.StoreIssId.Value, subVM.IssueQty.GetValueOrDefault(),
                         subVM.UnitPrice.GetValueOrDefault(), subVM.BatchNo, screenCode, subVM.MINSubId, existingMin.IssueNo, existingMin.IssueDate);
 
                 }
@@ -663,7 +663,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.InventoryService
                     var existingSub = existingMin.MaterialIssNoteSubs.FirstOrDefault(s => s.MINSubId == subVM.MINSubId);
                     if (existingSub != null)
                     {
-                        await _stockManagerService.IssueStockAsync(subVM.ItemId.Value, existingMin.StoreIssId.Value, subVM.IssueQty.GetValueOrDefault(),
+                        await _stockManagerService.IssueOrUpdateStockAsync(subVM.ItemId.Value, existingMin.StoreIssId.Value, subVM.IssueQty.GetValueOrDefault(),
                         subVM.UnitPrice.GetValueOrDefault(), subVM.BatchNo, screenCode, subVM.MINSubId, existingMin.IssueNo, existingMin.IssueDate);
 
                         var subChanges = GetPropertyChanges(existingSub, subVM);

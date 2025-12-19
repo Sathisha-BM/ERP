@@ -27,31 +27,25 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IProduct
         Task<(int StoreId, string StoreName)> GetMappedStoreForFormAsync(string formName);
         Task<Dictionary<int, decimal>> GetStockForItemsAsync(IEnumerable<int> itemIds, int storeId);
         Task<int> GetScreenCodeByScreenNameAsync(string screenName);
-
         Task<decimal> GetAvailableStockByItemIdAsync(int itemId, int? storeId);
-        Task<decimal> GetAvailableStockByItemIdAndRcAndScreenAsync(int itemId, int? storeId, string refNo, int screenCode);
+        Task<decimal> GetAvailableStockByItemIdAndRcAndScreenAsync(int itemId, int? storeId, int subItemRefId, int screenCode);
+
+
+
 
         // 🔹 Production Logs logic
-
         Task<ProductionLogVM?> GetActiveProductionLogAsync(int rcId, int processId);
         Task<ProductionLogVM> GetRCProcessDetailsByRcIdAndProcessId(int rcId, int processId, int issueStoreid, int screenCode);
         Task<List<Process>> LoadNextHierarchyAsync(int rcId);
         Task<List<RouteCardVM>> GetPendingRouteCardsAsync();
         Task<List<ProductionLogSetting>> GetAllActiveProdLogSettingsAsync();
         Task<List<ProductionLogSubVM>> GetProductionLogSubByLogId(long logId);
-
         Task<ProductionLogVM> UpsertproductionLogAsync(ProductionLogVM prodLogVM, int screenCode);
         Task<ProductionLogVM?> GetProductionLogByLogIdAsync(int logId);
         Task<string> GetLogNumberAsync(string suffix);
-
-
         Task<(List<ProductionLogVM> logVMs, int TotalCount)> SearchWithDynamicFilterAsync(int pageNumber, int pageSize,
                     Dictionary<string, object>? filters);
-        Task<bool> CheckIfTransactionsMadeAsync(
-                List<int> itemIds,
-                int storeId,
-                int screenCode,
-                List<int> refSubItemIds);
+        Task<bool> CheckIfTransactionsMadeAsync(List<int> itemIds,int storeId,int screenCode,List<int> refSubItemIds);
         Task<bool> DeleteProdAssySCNBySCNIdAsync(int scnId, int screenCode);
         Task<(bool CanDelete, string Message)> CanDeleteProductionSCNAssyAsync(int scnId, int screenCode);
         Task<ProductionSCNAssySubVM?> GetSCNAssyItemDetailByScnSubIdAsync(int scnSubId);
@@ -61,7 +55,6 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IProduct
         Task<ProductionSCNAssySubVM?> GetProdScnSubItemDetailByScnSubIdAsync(int scnSubId);
         Task<List<Dictionary<string, object>>> GetProductionAssyReturnDetails();
         Task<int> GetReturnPendingCountAsync();
-
         Task<List<ProductionSCNAssySubVM>> GetDistinctRefGRNNOsbySCNIdAsync(int SCNId);
        
     }

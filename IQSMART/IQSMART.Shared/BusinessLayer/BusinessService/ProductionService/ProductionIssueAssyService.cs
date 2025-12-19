@@ -617,7 +617,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
                         if (sub.RefJobOrderSubId > 0)
                             await AdjustJobOrderBalanceAsync(sub.RefJobOrderSubId, 0, sub.IssueQty, "Production Issue Assembly create");
 
-                        await _stockManagerService.IssueStockAsync(
+                        await _stockManagerService.IssueOrUpdateStockAsync(
                             sub.ItemId,
                             entity.StoreIssId,
                             sub.IssueQty,
@@ -730,7 +730,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
 
                     changes.AppendLine($"Child Added - ItemCode: {subVM.ItemCode},Issue Qty: {subVM.IssueQty}");
 
-                    await _stockManagerService.IssueStockAsync(newSub.ItemId, existingIssue.StoreIssId, newSub.IssueQty,
+                    await _stockManagerService.IssueOrUpdateStockAsync(newSub.ItemId, existingIssue.StoreIssId, newSub.IssueQty,
                          newSub.UnitPrice, null, screenCode, newSub.IssueSubId, existingIssue.IssueNo, existingIssue.IssueDate);
 
                     if (subVM.RefJobOrderSubId > 0)
@@ -746,7 +746,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
                         if (subVM.RefJobOrderSubId > 0)
                             await AdjustJobOrderBalanceAsync(subVM.RefJobOrderSubId, existingSub.IssueQty, subVM.IssueQty ?? 0, "Production Issue Assembly Update");
 
-                        await _stockManagerService.IssueStockAsync(subVM.ItemId.Value, existingIssue.StoreIssId, subVM.IssueQty.GetValueOrDefault(),
+                        await _stockManagerService.IssueOrUpdateStockAsync(subVM.ItemId.Value, existingIssue.StoreIssId, subVM.IssueQty.GetValueOrDefault(),
                         subVM.UnitPrice, null, screenCode, subVM.IssueSubId, existingIssue.IssueNo, existingIssue.IssueDate);
 
                         var subChanges = GetPropertyChanges(existingSub, subVM);

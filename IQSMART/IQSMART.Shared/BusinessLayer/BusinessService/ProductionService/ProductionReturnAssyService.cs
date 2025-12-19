@@ -1344,7 +1344,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
 
                     var ScnScreenCode = await GetScreenCodeByScreenNameAsync("Production SCN Assembly");
 
-                    await _stockManagerService.IssueStockAsync(sub.ItemId, grn.AddStoreId.Value, sub.AccQty,
+                    await _stockManagerService.IssueOrUpdateStockAsync(sub.ItemId, grn.AddStoreId.Value, sub.AccQty,
                         sub.UnitPrice, null, ScnScreenCode, sub.SCNSubId, scn.SCNNo, scn.SCNDate, allowMultipleIssue: true);
 
                     await _stockManagerService.AddOrUpdateStockAsync(sub.ItemId, addStore, sub.AccQty,

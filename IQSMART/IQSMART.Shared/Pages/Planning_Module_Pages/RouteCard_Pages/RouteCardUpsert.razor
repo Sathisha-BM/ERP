@@ -232,7 +232,6 @@ else
                                                 <ValidationMessage For="@(() => RouteCardVMs.ProjectNo)" />
                                             </div>
                                         </div>
-
                                         
                                     </div>
                                 </div>
@@ -624,7 +623,6 @@ else
                                                 <th style="width:90px;">Seq No.</th>
                                                 <th style="width:200px;">Process</th>
                                                 <th style="width:110px;">Total Qty</th>
-                                                <th style="width:120px;">WIP Qty</th>
 
                                                 <th style="width:110px;">Acc Qty</th>
                                                 <th style="width:110px;">Rej Qty</th>
@@ -663,10 +661,6 @@ else
                                                         @sub.TotalQty
                                                     </td>
 
-                                                    <!-- WIP Qty -->
-                                                    <td>
-                                                        @sub.WIPQty
-                                                    </td>
 
                                                     <!-- Accepted Qty Input -->
                                                     <td>
@@ -702,7 +696,7 @@ else
                                                    <td class="text-center">
                                                         <InputCheckbox @bind-Value="sub.IsProcessSkip"
                                                                        class="form-check-input"
-                                                                       disabled="@(sub.AccQty + sub.RejQty + sub.RewQty + sub.WIPQty > 0)" />
+                                                                       disabled="@(sub.AccQty + sub.RejQty + sub.RewQty > 0)" />
                                                     </td>
 
 
@@ -980,8 +974,9 @@ else
         if (RouteCardVMs?.RouteCardSubVMs == null || RouteCardVMs.RouteCardSubVMs.Count == 0)
             return false;
 
-        return RouteCardVMs.RouteCardSubVMs
-                           .Any(x => x.WIPQty.HasValue && x.WIPQty > 0);
+        // return RouteCardVMs.RouteCardSubVMs
+        //                    .Any(x => x.RCSubId.HasValue && x.AccQty > 0 + );
+        return false;
     }
 
 
@@ -1739,7 +1734,6 @@ else
                         AccQty = 0,
                         RejQty = 0,
                         RewQty = 0,
-                        WIPQty = 0,
                         NextProcessQty =0,
 
                         // ------------------ MACHINE / VENDOR ------------------

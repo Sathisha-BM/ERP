@@ -489,7 +489,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
                             var totQty = sub.AccQty + sub.RejQty + sub.RewQty;
                             await AdjustReturnAssyBalanceAsync(sub.RefReturnSubId, 0, totQty, "Production SCN Assembly Creation");
 
-                            await _stockManagerService.IssueStockAsync(sub.ItemId, entity.IssueStoreId.Value, sub.AccQty, 
+                            await _stockManagerService.IssueOrUpdateStockAsync(sub.ItemId, entity.IssueStoreId.Value, sub.AccQty, 
                                 sub.UnitPrice, null, screenCode, sub.SCNSubId, entity.SCNNo, entity.SCNDate, allowMultipleIssue: true);
 
                             await _stockManagerService.AddOrUpdateStockAsync(sub.ItemId, entity.AddStoreId.Value, sub.AccQty,
@@ -497,7 +497,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
 
                             if (sub.RejQty > 0)
                             {
-                                await _stockManagerService.IssueStockAsync(sub.ItemId, entity.IssueStoreId.Value, sub.RejQty,
+                                await _stockManagerService.IssueOrUpdateStockAsync(sub.ItemId, entity.IssueStoreId.Value, sub.RejQty,
                                 sub.UnitPrice, null, screenCode, sub.SCNSubId, entity.SCNNo, entity.SCNDate, allowMultipleIssue: true);
 
                                 await _stockManagerService.AddOrUpdateStockAsync(sub.ItemId, 6, sub.RejQty,
@@ -505,7 +505,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
                             }
                             if (sub.RewQty > 0)
                             {
-                                await _stockManagerService.IssueStockAsync(sub.ItemId, entity.IssueStoreId.Value, sub.RewQty,
+                                await _stockManagerService.IssueOrUpdateStockAsync(sub.ItemId, entity.IssueStoreId.Value, sub.RewQty,
                                 sub.UnitPrice, null, screenCode, sub.SCNSubId, entity.SCNNo, entity.SCNDate, allowMultipleIssue: true);
 
                                 await _stockManagerService.AddOrUpdateStockAsync(sub.ItemId, 7, sub.RewQty,
@@ -600,7 +600,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
                         var totQty = newSub.AccQty + newSub.RejQty + newSub.RewQty;
                         await AdjustReturnAssyBalanceAsync(newSub.RefReturnSubId, 0, totQty, "Production SCN Assembly Creation");
 
-                        await _stockManagerService.IssueStockAsync(newSub.ItemId, existingProdScn.IssueStoreId.Value, newSub.AccQty, newSub.UnitPrice, null, 
+                        await _stockManagerService.IssueOrUpdateStockAsync(newSub.ItemId, existingProdScn.IssueStoreId.Value, newSub.AccQty, newSub.UnitPrice, null, 
                             screenCode, newSub.SCNSubId, existingProdScn.SCNNo, existingProdScn.SCNDate, allowMultipleIssue: true);
 
                         await _stockManagerService.AddOrUpdateStockAsync(newSub.ItemId, existingProdScn.AddStoreId.Value, newSub.AccQty,
@@ -608,7 +608,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
 
                         if (newSub.RejQty > 0)
                         {
-                            await _stockManagerService.IssueStockAsync(newSub.ItemId, existingProdScn.IssueStoreId.Value, newSub.RejQty, newSub.UnitPrice, null,
+                            await _stockManagerService.IssueOrUpdateStockAsync(newSub.ItemId, existingProdScn.IssueStoreId.Value, newSub.RejQty, newSub.UnitPrice, null,
                                 screenCode, newSub.SCNSubId, existingProdScn.SCNNo, existingProdScn.SCNDate, allowMultipleIssue: true);
 
                             await _stockManagerService.AddOrUpdateStockAsync(newSub.ItemId, 6, newSub.RejQty,
@@ -616,7 +616,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
                         }
                         if (newSub.RewQty > 0)
                         {
-                            await _stockManagerService.IssueStockAsync(newSub.ItemId, existingProdScn.IssueStoreId.Value, newSub.RewQty, newSub.UnitPrice, null,
+                            await _stockManagerService.IssueOrUpdateStockAsync(newSub.ItemId, existingProdScn.IssueStoreId.Value, newSub.RewQty, newSub.UnitPrice, null,
                                 screenCode, newSub.SCNSubId, existingProdScn.SCNNo, existingProdScn.SCNDate, allowMultipleIssue: true);
 
                             await _stockManagerService.AddOrUpdateStockAsync(newSub.ItemId, 7, newSub.RewQty,
@@ -639,7 +639,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
                             var newQty = (subVM.AccQty ?? 0) + (subVM.RejQty ?? 0) + (subVM.RewQty ?? 0);
                             await AdjustReturnAssyBalanceAsync(subVM.RefReturnSubId, existingQty, newQty, "Production SCN Assembly Update");
 
-                            await _stockManagerService.IssueStockAsync(subVM.ItemId.Value , existingProdScn.IssueStoreId.Value, subVM.AccQty.GetValueOrDefault(), subVM.UnitPrice.GetValueOrDefault(), null,
+                            await _stockManagerService.IssueOrUpdateStockAsync(subVM.ItemId.Value , existingProdScn.IssueStoreId.Value, subVM.AccQty.GetValueOrDefault(), subVM.UnitPrice.GetValueOrDefault(), null,
                            screenCode, subVM.SCNSubId, existingProdScn.SCNNo, existingProdScn.SCNDate,allowMultipleIssue : true);
 
                             await _stockManagerService.AddOrUpdateStockAsync(subVM.ItemId.Value, existingProdScn.AddStoreId.Value, subVM.AccQty.GetValueOrDefault(),
@@ -647,7 +647,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
 
                             if (subVM.RejQty > 0)
                             {
-                                await _stockManagerService.IssueStockAsync(subVM.ItemId.Value, existingProdScn.IssueStoreId.Value, 
+                                await _stockManagerService.IssueOrUpdateStockAsync(subVM.ItemId.Value, existingProdScn.IssueStoreId.Value, 
                                     subVM.RejQty.GetValueOrDefault(), subVM.UnitPrice.GetValueOrDefault(), null,
                                     screenCode, subVM.SCNSubId, existingProdScn.SCNNo, existingProdScn.SCNDate, allowMultipleIssue: true);
 
@@ -657,7 +657,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
                             }
                             if (subVM.RewQty > 0)
                             {
-                                await _stockManagerService.IssueStockAsync(subVM.ItemId.Value, existingProdScn.IssueStoreId.Value, subVM.RewQty.GetValueOrDefault(), 
+                                await _stockManagerService.IssueOrUpdateStockAsync(subVM.ItemId.Value, existingProdScn.IssueStoreId.Value, subVM.RewQty.GetValueOrDefault(), 
                                     subVM.UnitPrice.GetValueOrDefault(), null,
                                     screenCode, subVM.SCNSubId, existingProdScn.SCNNo, existingProdScn.SCNDate, allowMultipleIssue: true);
 

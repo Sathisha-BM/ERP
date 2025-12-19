@@ -7253,6 +7253,10 @@ namespace IQSMART.Shared.Migrations
                     b.Property<bool>("IsProcessSkip")
                         .HasColumnType("bit");
 
+                    b.Property<decimal>("IssuedQty")
+                        .HasPrecision(18, 3)
+                        .HasColumnType("decimal(18,3)");
+
                     b.Property<int?>("ItemIdIn")
                         .HasColumnType("int");
 
@@ -7301,10 +7305,6 @@ namespace IQSMART.Shared.Migrations
 
                     b.Property<int?>("VendorId")
                         .HasColumnType("int");
-
-                    b.Property<decimal>("WIPQty")
-                        .HasPrecision(18, 3)
-                        .HasColumnType("decimal(18,3)");
 
                     b.HasKey("RCSubId");
 

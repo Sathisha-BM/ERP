@@ -379,7 +379,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.InventoryService
 
                     foreach (var subVM in entity.ToolCribIssueSubs)
                     {
-                        await _stockManagerService.IssueStockAsync(
+                        await _stockManagerService.IssueOrUpdateStockAsync(
                             subVM.ItemId!.Value,
                             entity.StoreId!.Value,
                             subVM.QtyOut,
@@ -491,7 +491,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.InventoryService
 
                     changes.AppendLine($"Child Added - ItemCode: {subVM.ItemCode},Issue Qty: {subVM.QtyOut}");
 
-                    await _stockManagerService.IssueStockAsync(newSub.ItemId.Value, existingTCIssue.StoreId.Value, newSub.QtyOut,
+                    await _stockManagerService.IssueOrUpdateStockAsync(newSub.ItemId.Value, existingTCIssue.StoreId.Value, newSub.QtyOut,
                         newSub.UnitPrice, null, screenCode, newSub.TCIssueSubId, existingTCIssue.TCIssueNo, existingTCIssue.TCIssueDate);
 
                 }
@@ -500,7 +500,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.InventoryService
                     var existingSub = existingTCIssue.ToolCribIssueSubs.FirstOrDefault(s => s.TCIssueSubId == subVM.TCIssueSubId);
                     if (existingSub != null)
                     {
-                        await _stockManagerService.IssueStockAsync(subVM.ItemId.Value, existingTCIssue.StoreId.Value, subVM.QtyOut.GetValueOrDefault(),
+                        await _stockManagerService.IssueOrUpdateStockAsync(subVM.ItemId.Value, existingTCIssue.StoreId.Value, subVM.QtyOut.GetValueOrDefault(),
                         subVM.UnitPrice.GetValueOrDefault(), null, screenCode, subVM.TCIssueSubId, existingTCIssue.TCIssueNo, existingTCIssue.TCIssueDate);
 
                         var subChanges = GetPropertyChanges(existingSub, subVM);

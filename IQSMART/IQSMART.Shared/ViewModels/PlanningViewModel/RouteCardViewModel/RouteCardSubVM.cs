@@ -32,6 +32,11 @@ namespace IQSMART.Shared.ViewModels.PlanningViewModel.RouteCardViewModel
         [Precision(18, 3)]
         public decimal? BalQty { get; set; }
 
+
+
+        [Precision(18, 3)]
+        public decimal IssuedQty { get; set; }
+
         [Precision(18, 3)]
         public decimal? AccQty { get; set; }
 
@@ -40,9 +45,6 @@ namespace IQSMART.Shared.ViewModels.PlanningViewModel.RouteCardViewModel
 
         [Precision(18, 3)]
         public decimal? RewQty { get; set; }
-
-        [Precision(18, 3)]
-        public decimal? WIPQty { get; set; }
 
         [Precision(18, 3)]
         public decimal? NextProcessQty { get; set; }
