@@ -117,6 +117,12 @@ namespace IQSMART.Shared.ViewModels.ProductionViewModel.ProductionLogViewModel
         public string? ItemInCode { get; set; }
         public string? ItemInName { get; set; }
 
+
+        //Important: MaxAllowedQty is used to restrict the maximum quantity that can be logged for input.
+        public decimal MaxAllowedQty { get; set; } = 0;
+
+
+
         [Required(ErrorMessage = "Input Quantity is required")]
         [Range(0.001, double.MaxValue, ErrorMessage = "Input Quantity must be greater than zero")]
         public decimal InputQty { get; set; }

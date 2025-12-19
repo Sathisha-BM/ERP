@@ -470,9 +470,12 @@ else
                                                    @bind="ProductionLogVMs.InputQty"
                                                    @bind:event="oninput"
                                                    @onchange="@(e => OnQtyChange(e, ProductionLogVMs))"
+                                                   min="0"
+                                                   max="@ProductionLogVMs.MaxAllowedQty"
                                                    readonly="@(ProductionLogVMs.LogId > 0)" />
                                             <ValidationMessage For="@(() => ProductionLogVMs.InputQty)" />
                                         </div>
+
 
                                         <!-- Stores / Cost / Process -->
                                         <div class="col-sm-3">
@@ -790,6 +793,8 @@ else
         try
         {
             ProductionLogVMs = await productionLogService.GetProductionLogByLogIdAsync(LogId.Value);
+
+
 
             if (ProductionLogVMs == null)
             {
@@ -1294,7 +1299,6 @@ else
         Console.WriteLine("Machine Status Clicked");
     }
 
-
     #endregion
 
 
@@ -1338,13 +1342,11 @@ else
 
         try
         {
-            // =====================================================
-            // RESET ONLY RC + PROCESS DEPENDENT FIELDS
-            // (KEEP LogNo, LogDate, User-entered header fields)
-            // =====================================================
+
             ResetRcProcessFields();
 
             ProductionLogVMs.RCId = rcId;
+            ProductionLogVMs.RCNo = routeCardVMs.FirstOrDefault(r => r.RCId == rcId)?.RCNo;
 
             // =====================================================
             // LOAD NEXT VALID PROCESS HIERARCHY
@@ -1482,7 +1484,7 @@ else
         // =============================
         // LOAD RC PROCESS DATA
         // =============================
-        var rcData = await productionLogService.GetRCProcessDetailsByRcIdAndProcessId(rcId, processId);
+        var rcData = await productionLogService.GetRCProcessDetailsByRcIdAndProcessId(rcId, processId, ProductionLogVMs.IssueStoreId.Value,screenCode);
 
         if (rcData == null)
             return;
@@ -1511,12 +1513,20 @@ else
         ProductionLogVMs.ItemIdOut = rcData.ItemIdOut;
         ProductionLogVMs.ItemOutCode = rcData.ItemOutCode;
 
+        //Important: Max Allowed Qty is based on RC Qty
+        ProductionLogVMs.MaxAllowedQty = rcData.InputQty;
+
         ProductionLogVMs.InputQty = rcData.InputQty;
         ProductionLogVMs.QtyOut = rcData.QtyOut;
         ProductionLogVMs.QtyOutPerUnit = rcData.QtyOutPerUnit;
 
+        //Stock
+        ProductionLogVMs.RMStock = rcData.RMStock;
+
+
         ProductionLogVMs.CycleTime = rcData.CycleTime;
         ProductionLogVMs.SettingTime = rcData.SettingTime;
+
 
         ProductionLogVMs.AccQty = rcData.AccQty;
         ProductionLogVMs.RejQty = rcData.RejQty;
@@ -1526,17 +1536,8 @@ else
         ProductionLogVMs.CostId = rcData.CostId;
         ProductionLogVMs.CostCenterName = rcData.CostCenterName;
 
-        // =============================
-        // STOCK
-        // =============================
-        if (ProductionLogVMs.ItemIdOut.HasValue)
-        {
-            ProductionLogVMs.RMStock =
-                await productionLogService.GetAvailableStockByItemIdAsync(
-                    ProductionLogVMs.ItemIdOut.Value,
-                    ProductionLogVMs.IssueStoreId);
-        }
 
+       
         // =============================
         // VALIDATE & AUTO-ADJUST QTY
         // =============================
@@ -1584,6 +1585,7 @@ else
         return Math.Floor(
             (decimal)(effectiveMinutes / cycleTime.Value.TotalMinutes));
     }
+
 
     public static class ProductionTimeHelper
     {
@@ -1790,7 +1792,7 @@ else
     private async Task ValidateAndAdjustQtyAsync(ProductionLogVM vm)
     {
         decimal inputQty = vm.InputQty;
-        decimal rcQty = vm.RCQty;
+        decimal maxAllowedQty = vm.MaxAllowedQty;
         decimal qtyPerUnit = vm.QtyOutPerUnit;
         decimal rmStockQty = vm.RMStock;
 
@@ -1809,10 +1811,10 @@ else
         // =============================
         // RC QTY VALIDATION
         // =============================
-        if (inputQty > rcQty)
+        if (inputQty > maxAllowedQty)
         {
-            inputQty = rcQty;
-            await _js.ToastrWarning($"Input Qty cannot be greater than Route Card Qty ({rcQty})."
+            inputQty = maxAllowedQty;
+            await _js.ToastrWarning($"Input Qty cannot be greater than Max Allowed Qty ({maxAllowedQty})."
             );
         }
         else if (inputQty < 0)

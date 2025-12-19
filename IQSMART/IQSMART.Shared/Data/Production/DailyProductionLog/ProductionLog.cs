@@ -114,6 +114,9 @@ namespace IQSMART.Shared.Data.Production.DailyProductionLog
         [ForeignKey(nameof(ItemIdIn))]
         public virtual Item? ItemIn { get; set; }
 
+
+
+
         [Precision(18, 3)]
         public decimal InputQty { get; set; }
 
