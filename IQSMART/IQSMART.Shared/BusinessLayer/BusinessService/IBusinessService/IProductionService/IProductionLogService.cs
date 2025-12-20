@@ -32,16 +32,16 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IProduct
 
 
 
-
         // 🔹 Production Logs logic
-        Task<ProductionLogVM?> GetActiveProductionLogAsync(int rcId, int processId);
+
+        Task<ProductionLogVM?> GetProductionLogByLogIdAsync(int logId, int screenCode);
+        Task<List<ProductionLogSubVM>> GetProductionLogSubByLogId(long logId, int ScreenCode);
+        Task<ProductionLogVM?> GetActiveProductionLogAsync(int rcId, int processId, int screenCode);
         Task<ProductionLogVM> GetRCProcessDetailsByRcIdAndProcessId(int rcId, int processId, int issueStoreid, int screenCode);
         Task<List<Process>> LoadNextHierarchyAsync(int rcId);
         Task<List<RouteCardVM>> GetPendingRouteCardsAsync();
         Task<List<ProductionLogSetting>> GetAllActiveProdLogSettingsAsync();
-        Task<List<ProductionLogSubVM>> GetProductionLogSubByLogId(long logId);
         Task<ProductionLogVM> UpsertproductionLogAsync(ProductionLogVM prodLogVM, int screenCode);
-        Task<ProductionLogVM?> GetProductionLogByLogIdAsync(int logId);
         Task<string> GetLogNumberAsync(string suffix);
         Task<(List<ProductionLogVM> logVMs, int TotalCount)> SearchWithDynamicFilterAsync(int pageNumber, int pageSize,
                     Dictionary<string, object>? filters);

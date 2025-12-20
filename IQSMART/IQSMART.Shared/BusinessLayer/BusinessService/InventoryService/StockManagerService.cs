@@ -114,7 +114,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.InventoryService
         #region Issue Stock
 
         public async Task IssueOrUpdateStockAsync(int itemId,int storeId,decimal issueQty,decimal unitPrice,string? batchNo,int screenCode,
-                                            int? subItemRefId,string? refNo,DateTime? refDate,bool allowMultipleIssue = false)
+                                            int? subItemRefId,string? refNo,DateTime? refDate, long? logId = null ,bool allowMultipleIssue = false)
         {
             try
             {
@@ -157,8 +157,10 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.InventoryService
                         SubItemRefID = subItemRefId,
                         RefNo = refNo,
                         RefDate = refDate,
+                        ProductionLogId = logId,
                         IssuedBy = await _userService.GetUsernameAsync(),
                         CreatedDate = DateTime.Now
+
                     };
 
                     await _unitOfWork.StockIssues.CreateAsync(stockIssue);
@@ -182,66 +184,75 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.InventoryService
         #region FIFO Stock Tracking
         private async Task TrackStockUsageAsync(StockIssue stockIssue, decimal newIssueQty, int itemId, int storeId)
         {
-            // 1️⃣ Fetch previous usage for this issue
-            var previousTracks = await _unitOfWork.StockIssueTracks.GetQueryable()
+            try
+            {
+                // 1️⃣ Fetch previous usage for this issue
+                var previousTracks = await _unitOfWork.StockIssueTracks.GetQueryable()
                 .Where(t => t.IssueId == stockIssue.IssueId)
                 .OrderBy(t => t.AddId)
                 .ToListAsync();
 
-            decimal previousQty = previousTracks.Sum(t => t.UsedQty);
+                decimal previousQty = previousTracks.Sum(t => t.UsedQty);
 
-            // 2️⃣ Restore previous stock to StockAdd (if reducing issue)
-            foreach (var track in previousTracks)
-            {
-                var add = await _unitOfWork.StockAdds.GetAsync(track.AddId.Value);
-                if (add != null)
+                // 2️⃣ Restore previous stock to StockAdd (if reducing issue)
+                foreach (var track in previousTracks)
                 {
-                    add.BalQty += track.UsedQty;
-                    await _unitOfWork.StockAdds.UpdateAsync(add);
+                    var add = await _unitOfWork.StockAdds.GetAsync(track.AddId.Value);
+                    if (add != null)
+                    {
+                        add.BalQty += track.UsedQty;
+                        await _unitOfWork.StockAdds.UpdateAsync(add);
+                    }
+                    await _unitOfWork.StockIssueTracks.DeleteAsync(track);
                 }
-                await _unitOfWork.StockIssueTracks.DeleteAsync(track);
-            }
 
-            await _unitOfWork.SaveAsync(); // save restored balances
+                await _unitOfWork.SaveAsync(); // save restored balances
 
-            // 3️⃣ Calculate remaining quantity to issue (newIssueQty)
-            var remainingQty = newIssueQty;
+                // 3️⃣ Calculate remaining quantity to issue (newIssueQty)
+                var remainingQty = newIssueQty;
 
-            // 4️⃣ Fetch StockAdds in FIFO order
-            var stockAdds = await _unitOfWork.StockAdds.GetQueryable()
-                .Where(sa => sa.ItemId == itemId && sa.StoreId == storeId && sa.BalQty > 0)
-                .OrderBy(sa => sa.AddDate)
-                .ToListAsync();
+                // 4️⃣ Fetch StockAdds in FIFO order
+                var stockAdds = await _unitOfWork.StockAdds.GetQueryable()
+                    .Where(sa => sa.ItemId == itemId && sa.StoreId == storeId && sa.BalQty > 0)
+                    .OrderBy(sa => sa.AddDate)
+                    .ToListAsync();
 
-            if (!stockAdds.Any())
-                throw new Exception("No available stock to issue.");
+                if (!stockAdds.Any())
+                    throw new Exception("No available stock to issue.");
 
-            // 5️⃣ Create new StockIssueTrack records
-            foreach (var add in stockAdds)
-            {
-                if (remainingQty <= 0)
-                    break;
-
-                var used = Math.Min(add.BalQty, remainingQty);
-                add.BalQty -= used;
-                remainingQty -= used;
-
-                await _unitOfWork.StockAdds.UpdateAsync(add);
-
-                var newTrack = new StockIssueTrack
+                // 5️⃣ Create new StockIssueTrack records
+                foreach (var add in stockAdds)
                 {
-                    IssueId = stockIssue.IssueId,
-                    AddId = add.AddId,
-                    UsedQty = used
-                };
+                    if (remainingQty <= 0)
+                        break;
 
-                await _unitOfWork.StockIssueTracks.CreateAsync(newTrack);
+                    var used = Math.Min(add.BalQty, remainingQty);
+                    add.BalQty -= used;
+                    remainingQty -= used;
+
+                    await _unitOfWork.StockAdds.UpdateAsync(add);
+
+                    var newTrack = new StockIssueTrack
+                    {
+                        IssueId = stockIssue.IssueId,
+                        AddId = add.AddId,
+                        UsedQty = used
+                    };
+
+                    await _unitOfWork.StockIssueTracks.CreateAsync(newTrack);
+                }
+
+                if (remainingQty > 0)
+                    throw new Exception("Not enough stock to issue the requested quantity.");
+
+                await _unitOfWork.SaveAsync();
             }
-
-            if (remainingQty > 0)
-                throw new Exception("Not enough stock to issue the requested quantity.");
-
-            await _unitOfWork.SaveAsync();
+            catch(Exception ex)
+            {
+                await _logs.LogDeveloperError(ex,$"TrackStockUsageAsync failed | " +$"IssueId: {stockIssue?.IssueId}, " +
+                    $"ItemId: {itemId}, " +$"StoreId: {storeId}, " +$"NewIssueQty: {newIssueQty}");
+                throw;
+            }
         }
 
         #endregion
@@ -415,10 +426,10 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.InventoryService
         #endregion
 
 
-        #region Issue Stock
+        #region RouteCard Issue Stock
 
         public async Task IssueOrUpdateStockForRouteCardAsync(int itemId, int storeId, decimal issueQty, decimal unitPrice, string? batchNo, int screenCode,
-                                            int? subItemRefId, string? refNo, DateTime? refDate, bool allowMultipleIssue = false)
+                                            int? subItemRefId, string? refNo, DateTime? refDate, long? logId = null, bool allowMultipleIssue = false)
         {
             try
             {
@@ -445,7 +456,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.InventoryService
                     existingIssue.CreatedDate = DateTime.Now;
 
                     await _unitOfWork.StockIssues.UpdateAsync(existingIssue);
-                    await TrackStockUsageAsync(existingIssue, issueQty, itemId, storeId);
+                    await TrackStockUsageForRouteCardAsync(existingIssue, issueQty, itemId, storeId, subItemRefId.Value);
                 }
                 else
                 {
@@ -461,14 +472,16 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.InventoryService
                         SubItemRefID = subItemRefId,
                         RefNo = refNo,
                         RefDate = refDate,
+                        ProductionLogId = logId,
                         IssuedBy = await _userService.GetUsernameAsync(),
                         CreatedDate = DateTime.Now
+
                     };
 
                     await _unitOfWork.StockIssues.CreateAsync(stockIssue);
                     await _unitOfWork.SaveAsync();
 
-                    await TrackStockUsageForRouteCardAsync(stockIssue, issueQty, itemId, storeId);
+                    await TrackStockUsageForRouteCardAsync(stockIssue, issueQty, itemId, storeId, subItemRefId.Value);
                 }
 
                 await _unitOfWork.SaveAsync();
@@ -480,75 +493,88 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.InventoryService
             }
         }
 
-        #endregion
-
 
         #region FIFO Stock Tracking
-        private async Task TrackStockUsageForRouteCardAsync(StockIssue stockIssue, decimal newIssueQty, int itemId, int storeId)
+        private async Task TrackStockUsageForRouteCardAsync(StockIssue stockIssue, decimal newIssueQty, int itemId, int storeId, int subItemRefId)
         {
-            // 1️⃣ Fetch previous usage for this issue
-            var previousTracks = await _unitOfWork.StockIssueTracks.GetQueryable()
+            try
+            {
+
+                // 1️⃣ Fetch previous usage for this issue
+                var previousTracks = await _unitOfWork.StockIssueTracks.GetQueryable()
                 .Where(t => t.IssueId == stockIssue.IssueId)
                 .OrderBy(t => t.AddId)
                 .ToListAsync();
 
-            decimal previousQty = previousTracks.Sum(t => t.UsedQty);
+                decimal previousQty = previousTracks.Sum(t => t.UsedQty);
 
-            // 2️⃣ Restore previous stock to StockAdd (if reducing issue)
-            foreach (var track in previousTracks)
-            {
-                var add = await _unitOfWork.StockAdds.GetAsync(track.AddId.Value);
-                if (add != null)
+                // 2️⃣ Restore previous stock to StockAdd (if reducing issue)
+                foreach (var track in previousTracks)
                 {
-                    add.BalQty += track.UsedQty;
-                    await _unitOfWork.StockAdds.UpdateAsync(add);
+                    var add = await _unitOfWork.StockAdds.GetAsync(track.AddId.Value);
+                    if (add != null)
+                    {
+                        add.BalQty += track.UsedQty;
+                        await _unitOfWork.StockAdds.UpdateAsync(add);
+                    }
+                    await _unitOfWork.StockIssueTracks.DeleteAsync(track);
                 }
-                await _unitOfWork.StockIssueTracks.DeleteAsync(track);
-            }
 
-            await _unitOfWork.SaveAsync(); 
+                await _unitOfWork.SaveAsync();
 
-            // 3️⃣ Calculate remaining quantity to issue (newIssueQty)
-            var remainingQty = newIssueQty;
+                // 3️⃣ Calculate remaining quantity to issue (newIssueQty)
+                var remainingQty = newIssueQty;
 
-            // 4️⃣ Fetch StockAdds in FIFO order
-            var stockAdds = await _unitOfWork.StockAdds.GetQueryable()
-                .Where(sa => sa.ItemId == itemId && sa.StoreId == storeId && sa.BalQty > 0)
-                .OrderBy(sa => sa.AddDate)
-                .ToListAsync();
+                // 4️⃣ Fetch StockAdds in FIFO order
+                var stockAdds = await _unitOfWork.StockAdds.GetQueryable()
+                    .Where(sa => sa.ItemId == itemId && sa.StoreId == storeId && sa.SubItemRefID == subItemRefId && sa.BalQty > 0)
+                    .OrderBy(sa => sa.AddDate)
+                    .ToListAsync();
 
-            if (!stockAdds.Any())
-                throw new Exception("No available stock to issue.");
+                if (!stockAdds.Any())
+                    throw new Exception("No available stock to issue.");
 
-            // 5️⃣ Create new StockIssueTrack records
-            foreach (var add in stockAdds)
-            {
-                if (remainingQty <= 0)
-                    break;
-
-                var used = Math.Min(add.BalQty, remainingQty);
-                add.BalQty -= used;
-                remainingQty -= used;
-
-                await _unitOfWork.StockAdds.UpdateAsync(add);
-
-                var newTrack = new StockIssueTrack
+                // 5️⃣ Create new StockIssueTrack records
+                foreach (var add in stockAdds)
                 {
-                    IssueId = stockIssue.IssueId,
-                    AddId = add.AddId,
-                    UsedQty = used
-                };
+                    if (remainingQty <= 0)
+                        break;
 
-                await _unitOfWork.StockIssueTracks.CreateAsync(newTrack);
+                    var used = Math.Min(add.BalQty, remainingQty);
+                    add.BalQty -= used;
+                    remainingQty -= used;
+
+                    await _unitOfWork.StockAdds.UpdateAsync(add);
+
+                    var newTrack = new StockIssueTrack
+                    {
+                        IssueId = stockIssue.IssueId,
+                        AddId = add.AddId,
+                        UsedQty = used
+                    };
+
+                    await _unitOfWork.StockIssueTracks.CreateAsync(newTrack);
+                }
+
+                if (remainingQty > 0)
+                    throw new Exception("Not enough stock to issue the requested quantity.");
+
+                await _unitOfWork.SaveAsync();
             }
-
-            if (remainingQty > 0)
-                throw new Exception("Not enough stock to issue the requested quantity.");
-
-            await _unitOfWork.SaveAsync();
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, $"TrackStockUsageForRouteCardAsync failed | " + $"IssueId: {stockIssue?.IssueId}, " +
+                    $"ItemId: {itemId}, " + $"StoreId: {storeId}, " + $"RCSubId: {subItemRefId}, " + $"NewIssueQty: {newIssueQty}");
+                throw;
+            }
         }
 
         #endregion
+
+        #endregion
+
+
+
 
 
     }

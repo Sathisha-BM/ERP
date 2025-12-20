@@ -792,9 +792,7 @@ else
     {
         try
         {
-            ProductionLogVMs = await productionLogService.GetProductionLogByLogIdAsync(LogId.Value);
-
-
+            ProductionLogVMs = await productionLogService.GetProductionLogByLogIdAsync(LogId.Value, screenCode);
 
             if (ProductionLogVMs == null)
             {
@@ -1085,7 +1083,7 @@ else
                     {
                         ProductionLogVMs.ProductionLogSubVMs =
                             await productionLogService.GetProductionLogSubByLogId(
-                                ProductionLogVMs.LogId);
+                                ProductionLogVMs.LogId,screenCode);
                     }
                     else
                     {
@@ -1231,6 +1229,7 @@ else
             isProcessing = false;
         }
     }
+
 
     private async Task<bool> ValidateProdSCNLineAsync(ProductionSCNAssySubVM line)
     {
@@ -1460,7 +1459,7 @@ else
         // =============================
         // CHECK EXISTING PRODUCTION LOG
         // =============================
-        var existingLog = await productionLogService.GetActiveProductionLogAsync(rcId, processId);
+        var existingLog = await productionLogService.GetActiveProductionLogAsync(rcId, processId,screenCode);
 
         if (existingLog != null)
         {

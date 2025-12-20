@@ -5,6 +5,7 @@ using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService;
 using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IInventoryService;
 using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IProductionService;
 using IQSMART.Shared.Data.GeneralSettingsMaster;
+using IQSMART.Shared.Data.Inventory_Stock_;
 using IQSMART.Shared.Data.Master.Company_Module;
 using IQSMART.Shared.Data.Master.HumanResourceMaster_Module;
 using IQSMART.Shared.Data.Master.Inventory;
@@ -126,7 +127,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
 
 
         // 🔹 Production Log operations
-        public async Task<ProductionLogVM?> GetActiveProductionLogAsync(int rcId, int processId)
+        public async Task<ProductionLogVM?> GetActiveProductionLogAsync(int rcId, int processId, int screenCode)
         {
             try
             {
@@ -142,7 +143,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
                 if (!logId.HasValue)
                     return null;
 
-                var logDetail = await GetProductionLogByLogIdAsync((int)logId);
+                var logDetail = await GetProductionLogByLogIdAsync((int)logId, screenCode);
 
                 return logDetail == null ? null : _mapper.Map<ProductionLogVM>(logDetail);
             }
@@ -387,11 +388,13 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
         }
 
 
-        public async Task<ProductionLogVM?> GetProductionLogByLogIdAsync(int logId)
+        public async Task<ProductionLogVM?> GetProductionLogByLogIdAsync(int logId, int screenCode)
         {
             try
             {
-                // Load the production log with all related entities
+                // =========================
+                // LOAD PRODUCTION LOG
+                // =========================
                 var entity = await _unitOfWork.ProductionLogs.GetQueryable()
                     .Include(q => q.RouteCardProcess)
                     .Include(q => q.Process)
@@ -408,26 +411,65 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
                 if (entity == null)
                     return null;
 
-                // Map to ViewModel
+                // =========================
+                // MAP TO VM
+                // =========================
                 var logVM = _mapper.Map<ProductionLogVM>(entity);
 
-                // Load current stock for the output item
-                if (logVM.ItemIdOut.HasValue && logVM.IssueStoreId.HasValue)
+                // =========================
+                // LOAD RM STOCK
+                // =========================
+                if (logVM.ItemIdOut.HasValue &&
+                    logVM.IssueStoreId.HasValue &&
+                    entity.RouteCardProcess != null)
                 {
-                    logVM.RMStock = await _stockManagerService.GetStockForItemAsync(
-                        logVM.ItemIdOut.Value,
-                        logVM.IssueStoreId.Value);
+                    decimal stock = 0;
+
+                    // =========================
+                    // SEQ NO = 1 → DIRECT STORE
+                    // =========================
+                    if (entity.RouteCardProcess.SeqNo == 1)
+                    {
+                        stock = await GetAvailableStockByItemIdAsync(
+                            logVM.ItemIdOut.Value,
+                            logVM.IssueStoreId.Value);
+                    }
+                    else
+                    {
+                        var sourceRcSubIds = await GetIssueSourceRCSubIdsAsync(
+                            logVM.RCId!.Value,
+                            entity.RouteCardProcess.SeqNo.Value,
+                            logVM.RCProcessId!.Value);
+
+                        foreach (var rcSubId in sourceRcSubIds)
+                        {
+                            var availableStock =
+                                await GetAvailableStockByItemIdAndRcAndScreenAsync(
+                                    logVM.ItemIdOut.Value,
+                                    logVM.IssueStoreId.Value,
+                                    rcSubId,
+                                    screenCode);
+
+                            stock += availableStock;
+                        }
+                    }
+
+                    logVM.RMStock = stock;
                 }
 
-                // Calculate Max Allowed Qty (hierarchy-aware)
-                if (logVM.RCProcessId > 0)
+                // =========================
+                // MAX ALLOWED QTY (HIERARCHY AWARE)
+                // =========================
+                if (logVM.RCProcessId.HasValue && logVM.RCProcessId.Value > 0)
                 {
-                    var currentRouteCardSub = await _unitOfWork.RouteCardSubs.GetQueryable()
-                        .FirstOrDefaultAsync(r => r.RCSubId == logVM.RCProcessId);
+                    var currentRouteCardSub = await _unitOfWork.RouteCardSubs
+                        .GetQueryable()
+                        .FirstOrDefaultAsync(r => r.RCSubId == logVM.RCProcessId.Value);
 
                     if (currentRouteCardSub != null)
                     {
-                        logVM.MaxAllowedQty = await CalculateQtyInAsync(currentRouteCardSub);
+                        logVM.MaxAllowedQty =
+                            await CalculateQtyInAsync(currentRouteCardSub);
                     }
                 }
 
@@ -435,10 +477,14 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
             }
             catch (Exception ex)
             {
-                await _logs.LogDeveloperError(ex, $"GetProductionLogByLogIdAsync({logId})");
+                await _logs.LogDeveloperError(
+                    ex,
+                    $"GetProductionLogByLogIdAsync({logId})");
+
                 return null;
             }
         }
+
 
 
 
@@ -855,7 +901,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
         }
 
 
-        public async Task<List<ProductionLogSubVM>> GetProductionLogSubByLogId(long logId)
+        public async Task<List<ProductionLogSubVM>> GetProductionLogSubByLogId(long logId, int ScreenCode)
         {
             var list = await _unitOfWork.ProductionLogSubs.GetQueryable ()
                 .Include (q => q.ProductionStopageSettings)
@@ -865,7 +911,8 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
         }
 
 
-        public async Task<ProductionLogVM> UpsertproductionLogAsync(ProductionLogVM prodLogVM, int screenCode)
+        public async Task<ProductionLogVM> UpsertproductionLogAsync(
+            ProductionLogVM prodLogVM, int screenCode)
         {
             if (prodLogVM == null)
                 throw new ArgumentNullException(nameof(prodLogVM));
@@ -887,8 +934,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
                 {
                     entity = _mapper.Map<ProductionLog>(prodLogVM);
 
-                    entity.LogNo =
-                        await _unitOfWork.ProductionLogs.GetLastLogNoAsync(entity.Suffix);
+                    entity.LogNo = await _unitOfWork.ProductionLogs.GetLastLogNoAsync(entity.Suffix);
 
                     entity.CreatedBy = currentUser;
                     entity.CreatedDate = now;
@@ -896,14 +942,13 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
                     await _unitOfWork.ProductionLogs.CreateAsync(entity);
                     await _unitOfWork.SaveAsync();
 
-                    // =====================================================
-                    // ISSUE RAW MATERIAL (RC-AWARE)
-                    // =====================================================
+                    // =========================
+                    // ISSUE RAW MATERIAL
+                    // =========================
                     decimal remainingQty = entity.QtyOut;
 
                     if (entity.RouteCardProcess.SeqNo == 1)
                     {
-                        // Seq 1 → direct store issue
                         await _stockManagerService.IssueOrUpdateStockAsync(
                             entity.ItemIdOut.Value,
                             entity.IssueStoreId!.Value,
@@ -914,14 +959,15 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
                             entity.RCProcessId,
                             $"{entity.RouteCard.RCNo}{entity.RouteCard.Suffix}",
                             entity.LogDate,
+                            logId: entity.LogId,
                             allowMultipleIssue: false);
                     }
                     else
                     {
                         var issueSubIds = await GetIssueSourceRCSubIdsAsync(
-                                                entity.RCId.Value,
-                                                entity.RouteCardProcess.SeqNo.Value,
-                                                entity.RCProcessId.Value);
+                            entity.RCId.Value,
+                            entity.RouteCardProcess.SeqNo.Value,
+                            entity.RCProcessId.Value);
 
                         foreach (var subId in issueSubIds)
                         {
@@ -940,7 +986,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
 
                             var issueQty = Math.Min(available, remainingQty);
 
-                            await _stockManagerService.IssueOrUpdateStockAsync(
+                            await _stockManagerService.IssueOrUpdateStockForRouteCardAsync(
                                 entity.ItemIdOut.Value,
                                 entity.IssueStoreId!.Value,
                                 issueQty,
@@ -950,6 +996,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
                                 subId,
                                 $"{entity.RouteCard.RCNo}{entity.RouteCard.Suffix}",
                                 entity.LogDate,
+                                logId: entity.LogId,
                                 allowMultipleIssue: false);
 
                             remainingQty -= issueQty;
@@ -958,24 +1005,21 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
                         if (remainingQty > 0)
                             throw new InvalidOperationException(
                                 $"Insufficient RC stock. Remaining Qty: {remainingQty}");
-
                     }
 
-                    // =====================================================
+                    // =========================
                     // UPDATE ROUTE CARD PROCESS
-                    // =====================================================
+                    // =========================
                     var routeCardProcess = await _unitOfWork.RouteCardSubs
                         .GetQueryable()
                         .Include(x => x.RouteCard)
-                        .FirstOrDefaultAsync(x =>
-                            x.RCSubId == entity.RCProcessId!.Value)
+                        .FirstOrDefaultAsync(x => x.RCSubId == entity.RCProcessId!.Value)
                         ?? throw new Exception("Route Card Process not found");
 
                     routeCardProcess.IssuedQty += entity.InputQty;
                     routeCardProcess.BalQty -= entity.InputQty;
 
-                    routeCardProcess.ProcessStatus =
-                        await GetProcessStatusAsync(routeCardProcess);
+                    routeCardProcess.ProcessStatus = await GetProcessStatusAsync(routeCardProcess);
 
                     await _unitOfWork.RouteCardSubs.UpdateAsync(routeCardProcess);
                     await _unitOfWork.SaveAsync();
@@ -1002,8 +1046,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
                     var routeCardProcess = await _unitOfWork.RouteCardSubs
                         .GetQueryable()
                         .Include(x => x.RouteCard)
-                        .FirstOrDefaultAsync(x =>
-                            x.RCSubId == entity.RCProcessId!.Value)
+                        .FirstOrDefaultAsync(x => x.RCSubId == entity.RCProcessId!.Value)
                         ?? throw new Exception("Route Card Process not found");
 
                     // =========================
@@ -1016,9 +1059,8 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
 
                     if (entity.ReturnQty > 0)
                     {
-                        routeCardProcess.IssuedQty -= entity.ReturnQty;
-                        if (routeCardProcess.IssuedQty < 0)
-                            routeCardProcess.IssuedQty = 0;
+                        routeCardProcess.IssuedQty =
+                            Math.Max(0, routeCardProcess.IssuedQty - entity.ReturnQty);
 
                         routeCardProcess.BalQty += entity.ReturnQty;
                     }
@@ -1074,27 +1116,86 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
                             entity.Remark,
                             allowMultipleAdd: true);
 
+                    // =========================
+                    // RETURN & RE-ISSUE LOGIC
+                    // =========================
                     if (entity.ReturnQty > 0)
                     {
-                        // Important Exact Logic
-                        var returnedQty = entity.ReturnQty * entity.QtyOutPerUnit;
-                        var ExactIssueQty = entity.QtyOut - returnedQty;
+                        var returnIssueQty = entity.ReturnQty * entity.QtyOutPerUnit;
+                        var exactIssueQty = entity.QtyOut - returnIssueQty;
 
-                        await _stockManagerService.IssueOrUpdateStockAsync(
-                            entity.ItemIdOut.Value,
+                        decimal remainingIssueQty = exactIssueQty;
+
+                        if (entity.RouteCardProcess.SeqNo == 1)
+                        {
+                            await _stockManagerService.IssueOrUpdateStockAsync(
+                                entity.ItemIdOut.Value,
                                 entity.IssueStoreId!.Value,
-                                ExactIssueQty,
+                                remainingIssueQty,
                                 entity.ProcessCost,
                                 null,
                                 screenCode,
-                                entity.RCProcessId.Value,
+                                entity.RCProcessId,
                                 $"{entity.RouteCard.RCNo}{entity.RouteCard.Suffix}",
                                 entity.LogDate,
+                                logId: entity.LogId,
                                 allowMultipleIssue: false);
-                        
+                        }
+                        else
+                        {
+                            var stockIssues = await _unitOfWork.StockIssues
+                                .GetQueryable()
+                                .Where(x => x.ProductionLogId == entity.LogId)
+                                .ToListAsync();
 
+                            foreach (var issue in stockIssues)
+                                await _stockManagerService.DeleteStockIssueAsync(issue.IssueId);
+
+                            var issueSubIds = await GetIssueSourceRCSubIdsAsync(
+                                entity.RCId.Value,
+                                entity.RouteCardProcess.SeqNo.Value,
+                                entity.RCProcessId.Value);
+
+                            foreach (var subId in issueSubIds)
+                            {
+                                if (remainingIssueQty <= 0)
+                                    break;
+
+                                var available =
+                                    await GetAvailableStockByItemIdAndRcAndScreenAsync(
+                                        entity.ItemIdOut.Value,
+                                        entity.IssueStoreId!.Value,
+                                        subId,
+                                        screenCode);
+
+                                if (available <= 0)
+                                    continue;
+
+                                var issueQty = Math.Min(available, remainingIssueQty);
+
+                                await _stockManagerService.IssueOrUpdateStockForRouteCardAsync(
+                                    entity.ItemIdOut.Value,
+                                    entity.IssueStoreId!.Value,
+                                    issueQty,
+                                    entity.ProcessCost,
+                                    null,
+                                    screenCode,
+                                    subId,
+                                    $"{entity.RouteCard.RCNo}{entity.RouteCard.Suffix}",
+                                    entity.LogDate,
+                                    logId: entity.LogId,
+                                    allowMultipleIssue: false);
+
+                                remainingIssueQty -= issueQty;
+                            }
+
+                            if (remainingIssueQty > 0)
+                                throw new InvalidOperationException(
+                                    $"Insufficient RC stock after return adjustment. Remaining Qty: {remainingIssueQty}");
+                        }
+
+                            
                     }
-
 
                     changes.AppendLine("Production Log Updated.");
                 }
@@ -1122,6 +1223,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
                 await transaction.RollbackAsync();
                 await _logs.LogDeveloperError(ex,
                     $"Failed to upsert Production Log: {prodLogVM.LogNo}");
+
                 throw new InvalidOperationException(
                     "Failed to save Production Log. Please try again.");
             }
@@ -1143,8 +1245,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
             {
                 var prevIds = await _unitOfWork.RouteCardSubs
                     .GetQueryable()
-                    .Where(x =>
-                        x.RCId == rcId &&
+                    .Where(x => x.RCId == rcId &&
                         x.SeqNo == prevSeqNo.Value &&
                         !x.IsProcessSkip)
                     .Select(x => x.RCSubId)
@@ -1154,7 +1255,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
             }
 
             return rcSubIds.Distinct().ToList();
-        }
+        }                                                                                                            
 
 
 
@@ -1165,9 +1266,12 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
                 if (routeCardProcess == null)
                     throw new ArgumentNullException(nameof(routeCardProcess));
 
+                decimal balQty = routeCardProcess.BalQty;
+
                 decimal accQty = routeCardProcess.AccQty;
                 decimal rejQty = routeCardProcess.RejQty;
                 decimal rewQty = routeCardProcess.RewQty;
+
                 decimal issuedQty = routeCardProcess.IssuedQty;
 
                 decimal usedQty = accQty + rejQty + rewQty;
@@ -1182,16 +1286,12 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
                 }
                 else
                 {
-                    int? prevSeqNo = await GetEffectivePreviousSeqNoAsync(
-                        routeCardProcess.RCId,
-                        routeCardProcess.SeqNo.Value);
+                    int? prevSeqNo = await GetEffectivePreviousSeqNoAsync(routeCardProcess.RCId, routeCardProcess.SeqNo.Value);
 
                     if (prevSeqNo == null)
                         return 0;
 
-                    compareQty = await GetPrevSeqMinNextQtyAsync(
-                        routeCardProcess.RCId,
-                        prevSeqNo.Value);
+                    compareQty = await GetPrevSeqMinNextQtyAsync(routeCardProcess.RCId, prevSeqNo.Value);
                 }
 
                 // =========================
@@ -1199,16 +1299,15 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
                 // =========================
 
                 // Completed
-                if (usedQty == compareQty && compareQty > 0)
+                if (usedQty == compareQty && compareQty > 0 && balQty == 0)
                     return 3;
 
                 // Partially Completed
-                if (rejQty > 0 || rewQty > 0)
+                if ((rejQty > 0 || rewQty > 0) && balQty >0 )
                     return 2;
 
                 // In Progress
-                // 🔥 KEY FIX: IssuedQty means work has started
-                if (usedQty > 0 || issuedQty > 0)
+                if ((usedQty > 0 || issuedQty > 0) && balQty > 0)
                     return 1;
 
                 // Not Started
@@ -1226,11 +1325,9 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
                     $"RewQty: {routeCardProcess?.RewQty}"
                 );
 
-                throw new InvalidOperationException(
-                    "Failed to calculate process status. Please try again.", ex);
+                throw new InvalidOperationException("Failed to calculate process status. Please try again.", ex);
             }
         }
-
 
 
         private async Task DeleteStockIssueAndTrackAsync(int scnSubId, int itemId, int screenCode)
@@ -1247,6 +1344,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
                     await _stockManagerService.DeleteStockIssueAsync(issueId);
             }
         }
+
 
         private async Task DeleteStockAddAsync(int scnSubId, int itemId, int screenCode)
         {

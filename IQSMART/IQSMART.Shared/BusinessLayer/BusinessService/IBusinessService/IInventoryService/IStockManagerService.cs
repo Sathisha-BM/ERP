@@ -12,7 +12,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IInvento
                                     string refNo,DateTime refDate,string? remarks,bool allowMultipleAdd = false);
 
         Task IssueOrUpdateStockAsync(int itemId, int storeId, decimal issueQty, decimal unitPrice, string? batchNo, int screenCode,
-                                            int? subItemRefId, string? refNo, DateTime? refDate, bool allowMultipleIssue = false);
+                                            int? subItemRefId, string? refNo, DateTime? refDate, long? logId = null, bool allowMultipleIssue = false);
         Task DeleteStockAddAsync(int addId);
 
         Task DeleteStockIssueAsync(int issueId);
@@ -23,6 +23,8 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IInvento
 
         Task<decimal> GetStockForItemAsync(int itemId, int? storeId);
 
+        Task IssueOrUpdateStockForRouteCardAsync(int itemId, int storeId, decimal issueQty, decimal unitPrice, string? batchNo, int screenCode,
+                                            int? subItemRefId, string? refNo, DateTime? refDate, long? logId = null, bool allowMultipleIssue = false);
 
     }
 }

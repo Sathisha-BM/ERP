@@ -737,6 +737,9 @@ namespace IQSMART.Shared.Migrations
                     b.Property<int>("ItemId")
                         .HasColumnType("int");
 
+                    b.Property<long?>("ProductionLogId")
+                        .HasColumnType("bigint");
+
                     b.Property<DateTime?>("RefDate")
                         .HasColumnType("datetime2");
 
@@ -785,6 +788,9 @@ namespace IQSMART.Shared.Migrations
                     b.Property<int>("IssueId")
                         .HasColumnType("int");
 
+                    b.Property<int?>("StockIssueIssueId")
+                        .HasColumnType("int");
+
                     b.Property<decimal>("UsedQty")
                         .HasPrecision(18, 3)
                         .HasColumnType("decimal(18,3)");
@@ -794,6 +800,8 @@ namespace IQSMART.Shared.Migrations
                     b.HasIndex("AddId");
 
                     b.HasIndex("IssueId");
+
+                    b.HasIndex("StockIssueIssueId");
 
                     b.ToTable("StockIssueTrack");
                 });
@@ -9749,6 +9757,11 @@ namespace IQSMART.Shared.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
+                    b.HasOne("IQSMART.Shared.Data.Inventory_Stock_.StockIssue", null)
+                        .WithMany("StockIssueTracks")
+                        .HasForeignKey("StockIssueIssueId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.Navigation("StockAdd");
 
                     b.Navigation("StockIssue");
@@ -11359,6 +11372,11 @@ namespace IQSMART.Shared.Migrations
             modelBuilder.Entity("IQSMART.Shared.Data.Inventory_Stock_.MaterialIssueNote.MaterialIssNote", b =>
                 {
                     b.Navigation("MaterialIssNoteSubs");
+                });
+
+            modelBuilder.Entity("IQSMART.Shared.Data.Inventory_Stock_.StockIssue", b =>
+                {
+                    b.Navigation("StockIssueTracks");
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.Inventory_Stock_.StoreTransferNote.SCNGen", b =>

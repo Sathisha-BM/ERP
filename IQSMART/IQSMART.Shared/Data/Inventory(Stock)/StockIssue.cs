@@ -59,7 +59,12 @@ namespace IQSMART.Shared.Data.Inventory_Stock_
         public DateTime? RefDate { get; set; }
         public string? Remarks { get; set; }
 
+        public long? ProductionLogId { get; set; }
+
         public string? IssuedBy { get; set; }
         public DateTime? CreatedDate { get; set; } = DateTime.Now;
+
+        public ICollection<StockIssueTrack> StockIssueTracks { get; set; }
+            = new List<StockIssueTrack>();
     }
 }
