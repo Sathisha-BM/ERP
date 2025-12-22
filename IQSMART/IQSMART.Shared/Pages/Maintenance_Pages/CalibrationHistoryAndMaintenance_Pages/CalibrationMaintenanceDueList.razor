@@ -1,0 +1,240 @@
+﻿@page "/CalibrationMaintenance/CalibrationMaintenanceDueList"
+@using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IMaintenanceService
+@using IQSMART.Shared.ViewModels.MaintenanceViewModel.CalibrationHistoryAndMaintenanceVM
+
+@inherits BaseUserRightsComponent
+
+@inject ICalibrationHistoryAndMaintenanceService calibrationservice
+@inject NavigationManager _navigation
+@inject ILoggingService LoggingService
+
+@if (isProcessing)
+{
+    <div class="d-flex justify-content-center align-items-center vh-100">
+        <div class="spinner-border text-primary" role="status">
+            <span class="visually-hidden">Loading...</span>
+        </div>
+    </div>
+}
+else
+{
+    @if (!CanView)
+    {
+        <RedirectToLogin />
+    }
+    else
+    {
+        <div class="d-flex justify-content-center mt-4">
+            <div class="card shadow-sm p-4 border-1 rounded-3" style="max-width: 900px; width:100%;">
+
+                <h5 class="text-primary fw-bold mb-3">Calibration Due Status</h5>
+                <hr/>
+
+                <!-- FILTERS -->
+                <div class="row g-3 mb-3">
+
+                    <!-- Not reached due date -->
+                    <div class="col-12 col-lg-6">
+                        <label class="form-label fw-semibold">Not Reached Due Date :</label>
+                        <div class="input-group input-group-sm">
+
+                            <span class="input-group-text fw-bold bg-success bg-opacity-25 border-success">
+                                Due Before
+                            </span>
+
+                            <input type="number"
+                            class="form-control border-success fw-semibold"
+                            @bind="DueBeforeDays" />
+
+                            <span class="input-group-text fw-bold bg-success bg-opacity-25 border-success">
+                                days
+                            </span>
+                        </div>
+                    </div>
+
+                    <!-- Crossed due date -->
+                    <div class="col-12 col-lg-6">
+                        <label class="form-label fw-semibold">Crossed Due Date :</label>
+                        <div class="input-group input-group-sm">
+
+                            <span class="input-group-text fw-bold bg-danger bg-opacity-25 border-danger">
+                                Due After
+                            </span>
+
+                            <input type="number"
+                            class="form-control border-danger fw-semibold"
+                            @bind="DueAfterDays" />
+
+                            <span class="input-group-text fw-bold bg-danger bg-opacity-25 border-danger">
+                                days
+                            </span>
+                        </div>
+                    </div>
+
+                </div>
+
+                <div class="d-flex justify-content-end gap-2 flex-wrap">
+
+                    <select class="form-select form-select-sm shadow-sm w-auto"
+                    @onchange="OnPageSizeChanged"
+                    title="Select number of records per page">
+                        <option value="10" selected>10 per page</option>
+                        <option value="20">20 per page</option>
+                        <option value="50">50 per page</option>
+                    </select>
+
+                    <button class="btn btn-primary btn-sm px-3" @onclick="LoadDueData">
+                        <i class="bi bi-eye"></i> View
+                    </button>
+
+                </div>
+
+                <hr />
+
+                <!-- TABLE -->
+                <div class="table-responsive">
+                    <QuickGrid TGridItem="CalibrationDueModelVM"
+                    class="table table-striped table-bordered align-middle text-wrap"
+                    Items="DueList.AsQueryable()"
+                    ItemKey="@(m => m.UniqueId)"
+                    Pagination="paginationState">
+
+                        <!-- Serial Number Column -->
+                        <PropertyColumn Property="@(x => x.SerialNo)" Title="Sl.No" />
+
+                        <!-- Item Name -->
+                        <PropertyColumn Property="@(x => x.ItemName)" Title="Item Code (Name)" />
+
+                        <!-- Unique ID -->
+                        <PropertyColumn Property="@(x => x.UniqueId)" Title="Unique ID No" />
+
+                        <!-- Due Date -->
+                        <PropertyColumn Property="@(x => x.DueDate.ToString("dd/MM/yyyy"))" Title="Due On" />
+
+                        <!-- Days Left -->
+                        <PropertyColumn Property="@(x => x.DaysLeft)" Title="Days Left" />
+
+                        <!-- Status -->
+                        <PropertyColumn Property="@(x => x.DueStatus)" Title="Due By" />
+
+                    </QuickGrid>
+
+                </div>
+
+                <div class="card-footer bg-white border-0 mt-3">
+                    <Paginator State="paginationState" />
+                </div>
+
+                <div class="d-flex justify-content-end mt-3 gap-2">
+                    <button class="btn btn-secondary btn-sm px-3">
+                        <i class="bi bi-printer"></i> Print
+                    </button>
+
+                    <button class="btn btn-danger btn-sm px-3" @onclick="GoBackToList">
+                        <i class="bi bi-x-circle"></i> Close
+                    </button>
+                </div>
+            </div>
+        </div>
+    }
+}
+
+
+@code {
+    protected override string ScreenName => "CalibrationHistoryAndMaintenance";
+    private bool isProcessing = true;
+    public int DueBeforeDays { get; set; } = 30;
+    public int DueAfterDays { get; set; } = 90;
+    int sn = 1;
+
+    public List<CalibrationDueModelVM> DueList { get; set; } = new();
+    private PaginationState paginationState = new() { ItemsPerPage = 5 };
+
+    public CalibrationDueModelVM CalibrationDueModel = new CalibrationDueModelVM();
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadRightsAsync();
+
+        if (!CanView)
+        {
+            _navigation.NavigateTo("/access-denied");
+            return;
+        }
+        await LoadDueData();
+    }
+
+    private async Task LoadDueData()
+    {
+        try
+        { 
+                isProcessing = true;
+                    DueList = new();
+
+                    var history = await calibrationservice.GetAllCalibrationHistories();
+
+                    foreach (var h in history)
+                    {
+                        if (h.ExpectedCalibrate == null)
+                            continue;
+
+                        var dueDate = h.ExpectedCalibrate.Value.Date;
+                        var daysLeft = (dueDate - DateTime.Now.Date).Days;
+                        int i = 1;
+                        DueList.ForEach(x => x.SerialNo = i++);
+
+                        if (daysLeft >= 0 && daysLeft <= DueBeforeDays)
+                        {
+                    DueList.Add(new CalibrationDueModelVM
+                                {
+                                    ItemName = h.Instrument?.Item?.ItemName,
+                                    UniqueId = h.Instrument?.UniqueId,
+                                    DueDate = dueDate,
+                                    DaysLeft = daysLeft,
+                                    DueStatus = "Due Before " + DueBeforeDays + " days"
+                                });
+                        }
+
+                        else if (daysLeft < 0 && Math.Abs(daysLeft) <= DueAfterDays)
+                        {
+                    DueList.Add(new CalibrationDueModelVM
+                                {
+                                    ItemName = h.Instrument?.Item?.ItemName,
+                                    UniqueId = h.Instrument?.UniqueId,
+                                    DueDate = dueDate.Date,
+                                    DaysLeft = daysLeft,
+                                    DueStatus = "Crossed Due Date"
+                                });
+                        }
+               
+                    }
+            isProcessing = false;
+        }
+        catch (Exception ex)
+        {
+                isProcessing = false;
+                await LoggingService.LogDeveloperError(ex, "An error occurred while loading calibration due data in CalibrationMaintenanceDueList page.");
+        }
+    }
+
+    public void GoBackToList()
+    {
+        _navigation.NavigateTo("/CalibrationMaintenance");
+    }
+
+    private async Task OnPageSizeChanged(ChangeEventArgs e)
+    {
+        try
+        {
+            if (e.Value is not null)
+            {
+                paginationState.ItemsPerPage = int.Parse((string)e.Value);
+                await LoadDueData();
+            }
+        }
+        catch (Exception ex)
+        {
+
+            await LoggingService.LogDeveloperError(ex, "An error occurred while handling the OnPageSizeChanged() method for MachineList");
+        }
+    }
+}

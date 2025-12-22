@@ -1,0 +1,500 @@
+﻿@page "/CalibrationMaintenance"
+
+@using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IMaintenanceService
+@using IQSMART.Shared.BusinessLayer.BusinessService.MaintenanceService
+@using IQSMART.Shared.Data.Maintanence
+@using IQSMART.Shared.Data.Maintenance.CalibrationHistoryAndMaintenance
+@using IQSMART.Shared.Data.Master.Inventory
+@using IQSMART.Shared.ViewModels
+@using IQSMART.Shared.ViewModels.MaintenanceViewModel.BreakdownMaintenanceVM
+
+@inherits BaseUserRightsComponent
+
+@inject ICalibrationHistoryAndMaintenanceService calibrationservice
+@inject IColumnPreferenceService PreferenceService
+@inject CurrentUserService currentUserService
+@inject ILoggingService LoggingService
+@inject IJSRuntime _js
+@inject NavigationManager _navigation
+
+<MasterModal IsVisible="isModalVisible" Title="@MasterModalTitle" MaxWidth="800px" OnClose="CloseModal">
+    @if (ActiveModal == "InstantSearch")
+    {
+        
+    }
+</MasterModal>
+
+<BsModal OnModalConfirmation="confirmDelete_Click"
+         ButtonBootstrapStyle="btn-danger"
+         ButtonText="Delete"
+         Title="Are you sure you want to delete this Calibration?">
+</BsModal>
+
+@if (isProcessing)
+{
+    <div class="position-absolute w-75 h-75 d-flex flex-column align-items-center bg-white justify-content-center">
+        <img src="/_content/IQSMART.Shared/images/loading.gif" alt="loading.." />
+    </div>
+}
+else if (!CanView)
+{
+    <RedirectToLogin />
+    return;
+}
+else
+{
+    <div class="container-fluid px-2 px-md-5 mt-4">
+        <div class="card shadow-sm border-1">
+            <!-- Card Header -->
+            <PageHeader TitleText="@ScreenTitle"
+                        TitleIcon="@MachineIcon"
+                        Breadcrumbs="@ScreenBreadcrumbs" />
+            <div class="card-body">
+
+                <!-- Filter Controls -->
+                <div class="row g-3 align-items-center mb-2">
+
+                    <div class="col-12 col-lg-3">
+                        <ColumnMenu Columns="Columns" 
+                            ScreenName="CalibrationHistoryAndMaintenance" 
+                            UserId="@UserName"
+                            MaxVisible="int.MaxValue"
+                            OnChanged="HandleColumnChange" />
+                    </div>
+
+                    <div class="col-12 col-lg-3">
+                        <div class="input-group input-group-sm">
+                            <button class="btn btn-sm btn-outline-danger" @onclick="Search">Search</button>
+                        </div>
+                    </div>
+
+                    <!-- DROPDOWN -->
+                    <div class="col-12 col-lg-2">
+                        <select class="form-select form-select-sm shadow-sm" @onchange="FilterRows">
+                            <option value="">-- All --</option>
+                            @foreach (var item in InstrumentList)
+                            {
+                                <option value="@item.ItemId">@item.ItemName</option>
+                            })
+                        </select>
+                    </div>
+
+
+                    <div class="col-12 col-lg-2">
+                        <select class="form-select form-select-sm shadow-sm"
+                                @onchange="OnPageSizeChanged"
+                                title="Select number of records per page">
+                            <option value="10" selected>10 per page</option>
+                            <option value="20">20 per page</option>
+                            <option value="50">50 per page</option>
+                        </select>
+                    </div>
+
+                    @if (CanCreate)
+                    {
+                        <div class="col-12 col-lg-2 ms-lg-auto text-end">
+                            <a href="/CalibrationMaintenance/create"
+                               class="btn btn-success btn-sm shadow-sm d-block d-md-inline-block w-100 w-md-auto"
+                               title="Create New Breakdown">
+                                <i class="bi bi-plus-square me-1"></i> Add New Calibration
+                            </a>
+                        </div>
+                    }
+                </div>
+
+
+                @if (CalibrationHistoryList.Any())
+                {
+                    <div class="table-responsive">
+                        <QuickGrid class="table table-striped table-bordered align-middle text-wrap"
+                                   Items="CalibrationHistoryList.AsQueryable()"
+                                   ItemKey="@(m => m.CalibrateId)"
+                                   Pagination="paginationState">
+
+                            @if (Columns.Count(c => c.IsVisible) >= 1)
+{
+                            foreach (var col in Columns.Where(c => c.IsVisible))
+                            {
+                                <div>
+                                    @switch (col.Field)
+                                    {
+                                        // Instrument
+                                            case "Instrument":
+                                                <PropertyColumn Title="Gauge/Instrument"
+                                                            Property="@(c => c.Instrument.Item.ItemName)"
+                                                            Sortable="false" />
+                                            break;
+
+                                        // UniqueId
+                                            case "Uniqueid":
+                                                <PropertyColumn Title="Unique ID"
+                                                            Property="@(c => c.Instrument.UniqueId)"
+                                                            Sortable="true" />
+                                            break;
+
+                                        // Next Date
+                                            case "NextCalibrationDate":
+                                                <PropertyColumn Title="Next Calibration Date"
+                                                             Property="@(c => c.ExpectedCalibrate.HasValue ? c.ExpectedCalibrate.Value.ToString("dd/MM/yyyy") : string.Empty)" />
+                                    
+                                            break;
+
+                                        // Previous Date
+                                            case "LastCalibrationDate":
+                                                <PropertyColumn Title="Last Calibration Date"
+                                                            Property="@(c => c.PrevDate.HasValue? c.PrevDate.Value.ToString("dd/MM/yyyy"): string.Empty)" />
+                                            break;
+
+                                        // Report No.
+                                            case "ReportNo":
+                                                <PropertyColumn Title="Report No."
+                                                                Property="@(c => c.CalibrateNo)" />
+                                            break;
+
+                                        // Status
+                                            case "Status":
+                                                <PropertyColumn Title="Status"
+                                                            Property="@(c => c.CalibrateStat)" />
+                                            break;
+
+                                        // Authorised By        
+                                            case "Authorised":
+                                                <PropertyColumn Title="Authorised By"
+                                                            Property="@(c => c.Authorised)" />
+                                            break;
+
+                                        // Details
+                                            case "Details":
+                                                <PropertyColumn Title="Details"
+                                                            Property="@(c => c.CalibrateDetails)" />
+                                            break;
+
+                                            case "Frequency":
+                                                <PropertyColumn Title="Frequency"
+                                                                Property="@(c => c.Instrument.Frequency)" />
+                                                break;
+
+                                            case "Range":
+                                                <PropertyColumn Title="Range"
+                                                                Property="@(c => c.Instrument.Range)" />
+                                                break;
+                                            case "LeastCount":
+                                                <PropertyColumn Title="Least Count"
+                                                                Property="@(c => c.Instrument.LeastCount)" />
+                                                break;
+                                    }
+                                </div>
+                            }
+                        }
+
+                        <TemplateColumn Title="Actions" Context="c">
+                            <div class="d-flex gap-2">
+                                @if (CanEdit)
+                                {
+                                        <a href="@($"CalibrationMaintenance/update/{c.CalibrateId}")"
+                                        class="btn btn-sm btn-outline-primary"
+                                        title="Edit Item">
+                                            <i class="bi bi-eye"></i>
+                                    </a>
+                                }
+                                @if (CanDelete)
+                                {
+                                    <button class="btn btn-sm btn-outline-danger"
+                                            title="Delete Item"
+                                            @onclick="() => HandleDelete(c.CalibrateId)">
+                                        <i class="bi bi-trash3"></i>
+                                    </button>
+                                }
+                            </div>
+                        </TemplateColumn>
+                        </QuickGrid>
+                    </div>
+
+                    <div class="card-footer bg-white border-0 mt-3">
+                        <Paginator State="paginationState" />
+                    </div>
+                    <div class="card-footer bg-white border-0 mt-3">
+                        <div class="d-flex flex-column flex-lg-row justify-content-end gap-2">
+
+                            <button class="btn btn-success d-flex align-items-center px-3" @onclick=MovetoDue>
+                                <i class="bi bi-eye me-2"></i>
+                                View Due
+                            </button>
+
+                            <button class="btn btn-primary d-flex align-items-center px-3">
+                                <i class="bi bi-printer me-2"></i>
+                                Print
+                            </button>
+
+                        </div>
+                    </div>
+
+                }
+                else
+                {
+                    <p class="text-center mt-4 text-muted">No categories available.</p>
+                }
+            </div>
+        </div>
+    </div>
+}
+
+
+
+
+@code {
+    // User Rights
+    protected override string ScreenName => "CalibrationHistoryAndMaintenance";
+    private DateTime? todate = DateTime.Now;
+    private DateTime? fromdate = DateTime.Now;
+    private bool isProcessing = true;
+    private string? UserName;
+    private int DeleteID = 0;
+    private IEnumerable<CalibrationHistory> CalibrationHistoryList = new List<CalibrationHistory>();
+    private IEnumerable<CalibrationHistory> TempCalibrationHistoryList = new List<CalibrationHistory>();
+    private string? machineNameFilter;
+    private PaginationState paginationState = new() { ItemsPerPage = 5 };
+    private List<ItemVM> InstrumentList = new();
+    private Timer? debounceTimer;
+    private Dictionary<string, string?> SearchFilters = new();
+
+    // Modal state
+    private bool isModalVisible = false;
+    private string ActiveModal = "";
+    private string MasterModalTitle = "";
+
+    private List<PageHeader.BreadcrumbItem> ScreenBreadcrumbs = new()
+    {
+        new PageHeader.BreadcrumbItem { Text = "Maintenance" },
+        new PageHeader.BreadcrumbItem { Text = "Calibration History & Maintenance", IsLast = true }
+    };
+
+    private string ScreenTitle => "Calibration History & Maintenance";
+    private string MachineIcon => "bi bi-tools";
+    public List<GridColumn> Columns { get; set; } = new();
+
+    public async Task InitializeColumns(bool hidden)
+    {
+        try
+        {
+            Columns = new List<GridColumn>
+            {
+                new() { Title = "Gauge/Instrument", Field = "Instrument", IsVisible = true },
+                new() { Title = "Unique ID", Field = "Uniqueid", IsVisible = false },
+                new() { Title = "Next Calibration Date", Field = "NextCalibrationDate", IsVisible = false },
+                new() { Title = "Last Calibration Date", Field = "LastCalibrationDate", IsVisible = false },
+                new() { Title = "Report No.", Field = "ReportNo", IsVisible = false },
+                new() { Title = "Status", Field = "Status", IsVisible = false },
+                new() { Title = "Authorised By", Field = "Authorised", IsVisible = false },
+                new() { Title = "Details", Field = "Details", IsVisible = false },
+                new() { Title = "Frequency", Field = "Frequency", IsVisible = false },
+                new() { Title = "Range", Field = "Range", IsVisible = false },
+                new() { Title = "LeastCount", Field = "LeastCount", IsVisible = false },
+            };
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "An error occurred while handling the ItemList InitializeColumns() Method");
+        }
+    }
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            await LoadRightsAsync();
+
+            if (!CanView)
+            {
+                _navigation.NavigateTo("/access-denied");
+                return;
+            }
+            UserName = await currentUserService.GetUsernameAsync();
+
+            await InitializeColumns(IsHidden);
+            var savedPreferences = await PreferenceService.LoadPreferencesAsync("CalibrationHistoryAndMaintenance", UserName);
+
+            if (savedPreferences?.Any() == true)
+            {
+                foreach (var col in Columns)
+                {
+                    var match = savedPreferences.FirstOrDefault(s => s.Field == col.Field);
+                    if (match != null)
+                        col.IsVisible = match.IsVisible;
+                }
+            }
+
+            InstrumentList = await calibrationservice.GetAllActiveInstrumentsAsynv();
+            await loadCalibrationHistory();
+            TempCalibrationHistoryList = CalibrationHistoryList;
+            isProcessing = false;
+        }
+        catch (Exception ex)
+        {
+
+            await LoggingService.LogDeveloperError(ex, "An error occurred while handling the OnInitializedAsync() method for MachineList");
+        }
+    }
+
+    public void Search()
+    {
+        isModalVisible = true;
+        ActiveModal = "InstantSearch";
+
+    }
+
+    private async Task loadCalibrationHistory()
+    {
+        try
+        {
+            var allMachines = await calibrationservice.GetAllCalibrationHistories();
+
+            if (string.IsNullOrWhiteSpace(machineNameFilter))
+            {
+                CalibrationHistoryList = await calibrationservice.GetAllCalibrationHistories();
+            }
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "An error occurred while handling the loadMachines() method for MachineList");
+        }
+    }
+
+    private async Task OnPageSizeChanged(ChangeEventArgs e)
+    {
+        try
+        {
+            if (e.Value is not null)
+            {
+                paginationState.ItemsPerPage = int.Parse((string)e.Value);
+                await loadCalibrationHistory();
+            }
+        }
+        catch (Exception ex)
+        {
+
+            await LoggingService.LogDeveloperError(ex, "An error occurred while handling the OnPageSizeChanged() method for MachineList");
+        }
+    }
+
+    private async Task MovetoDue()
+    {
+        try
+        {
+            _navigation.NavigateTo("/CalibrationMaintenance/CalibrationMaintenanceDueList");
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "An error occurred while handling the MovetoDue() method for MachineList");
+        }
+    }
+
+    private async Task HandleDelete(int ? id)
+    {
+        try
+        {
+            if (id.HasValue)
+            {
+                DeleteID = id.Value;
+            }
+            var machine = await calibrationservice.GetCalbrationById(DeleteID);
+            await _js.InvokeVoidAsync("ShowConfirmationModal");
+        }
+        catch (Exception ex)
+        {
+
+            await LoggingService.LogDeveloperError(ex, "An error occurred while handling the HandleDelete() method for MachineList");
+        }
+    }
+
+    private async Task confirmDelete_Click(bool isConfirmed)
+    {
+        try
+        {
+            await _js.InvokeVoidAsync("HideConfirmationModal");
+
+            if (isConfirmed && DeleteID != 0)
+            {
+                var mach = await calibrationservice.GetCalbrationById(DeleteID);
+                await LoggingService.LogUserAction(UserName: await currentUserService.GetUsernameAsync(), Machine: currentUserService.MachineName, IP_Address: currentUserService.IpAddress,
+                screen: "MaintenanceBreakdown", action: $"User Deleted an existing Calibration of a Gauge. {mach.Instrument.Item.ItemName}",
+                additionalInfo: $"ItemName: {mach.Instrument.Item.ItemName}");
+                var deleted = await calibrationservice.DeleteCalibrationHistory(DeleteID);
+                if (deleted)
+                {
+                    await _js.ToastrSuccess("Calibration deleted successfully.");
+                }
+                else
+                {
+                    await _js.ToastrError("Error encountered while deleting Calibration.");
+                }
+
+                await loadCalibrationHistory();
+                isProcessing = false;
+            }
+
+            DeleteID = 0;
+        }
+        catch (Exception ex)
+        {
+
+            await LoggingService.LogDeveloperError(ex, "An error occurred while handling the confirmDelete_Click() event for MachineList");
+        }
+    }
+
+    private async Task HandleColumnChange(List<GridColumn> updated)
+    {
+        try
+        {
+            Columns = updated;
+            await InvokeAsync(StateHasChanged);
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "An error occurred while handling the ItemList HandleColumnChange() Method");
+        }
+    }
+
+    private async Task CloseModal()
+    {
+        try
+        {
+            isModalVisible = false;
+            ActiveModal = "";
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, $"CloseModal failed for type: {ActiveModal}");
+            await _js.ToastrError("Failed to close modal. Please try again.");
+        }
+    }
+
+    public void Dispose()
+    {
+        debounceTimer?.Dispose();
+    }
+
+    private async Task FilterRows(ChangeEventArgs e)
+    {
+        var value = e.Value?.ToString();
+
+        if (string.IsNullOrEmpty(value))
+        {
+            // Load full data again
+            CalibrationHistoryList = TempCalibrationHistoryList.ToList();
+            return;
+        }
+
+        // Convert MachineId
+        int selectedItemId = int.Parse(value);
+
+        // Filter by selected MachineId
+        CalibrationHistoryList = TempCalibrationHistoryList
+        .Where(x => x.Instrument.ItemId == selectedItemId)
+            .ToList();
+    }
+
+    private async Task HandleInstantSearch(Dictionary<string, string?> filters)
+    {
+        
+    }
+}

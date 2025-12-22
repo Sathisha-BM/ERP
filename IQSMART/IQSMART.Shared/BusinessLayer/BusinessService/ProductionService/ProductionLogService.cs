@@ -997,7 +997,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
                                 $"{entity.RouteCard.RCNo}{entity.RouteCard.Suffix}",
                                 entity.LogDate,
                                 logId: entity.LogId,
-                                allowMultipleIssue: false);
+                                allowMultipleIssue: true);
 
                             remainingQty -= issueQty;
                         }
@@ -1139,7 +1139,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
                                 $"{entity.RouteCard.RCNo}{entity.RouteCard.Suffix}",
                                 entity.LogDate,
                                 logId: entity.LogId,
-                                allowMultipleIssue: false);
+                                allowMultipleIssue: true);
                         }
                         else
                         {
@@ -1184,7 +1184,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
                                     $"{entity.RouteCard.RCNo}{entity.RouteCard.Suffix}",
                                     entity.LogDate,
                                     logId: entity.LogId,
-                                    allowMultipleIssue: false);
+                                    allowMultipleIssue: true);
 
                                 remainingIssueQty -= issueQty;
                             }

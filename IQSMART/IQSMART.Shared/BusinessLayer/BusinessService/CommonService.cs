@@ -195,6 +195,39 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService
             }
         }
 
+
+        public async Task<List<ItemVM>> GetAllActiveItemsByCategooryAsync(string category)
+        {
+            try
+            {
+                var items = await _unitOfWork.ItemRepositories.GetQueryable()
+                    .Include(i => i.Category)
+                    .Where(i => !i.Hide && i.Category.CategoryName == category)
+                    .Select(c => new ItemVM
+                    {
+                        ItemId = c.ItemId,
+                        ItemCode = c.ItemCode,
+                        ItemName = c.ItemName,
+                        Rate = c.Rate,
+                        MeasureUnit = c.MeasureUnit,
+                        HSNCode = c.HSNCode,
+                        SACCode = c.SACCode,
+                        CGST = c.CGST,
+                        SGST = c.SGST,
+                        IGST = c.IGST
+                    })
+                    .ToListAsync();
+
+                return items;
+            }
+            catch (Exception ex)
+            {
+                await _loggingService.LogDeveloperError(ex, "Error fetching active items.");
+                return new List<ItemVM>();
+            }
+        }
+
+
         public async Task<ItemVM?> GetItemByItemIdAsync(int? itemId)
         {
             if (itemId == null || itemId <= 0) return null;

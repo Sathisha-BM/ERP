@@ -110,7 +110,6 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.InventoryService
 
         #endregion
 
-
         #region Issue Stock
 
         public async Task IssueOrUpdateStockAsync(int itemId,int storeId,decimal issueQty,decimal unitPrice,string? batchNo,int screenCode,
@@ -186,7 +185,6 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.InventoryService
         {
             try
             {
-                // 1️⃣ Fetch previous usage for this issue
                 var previousTracks = await _unitOfWork.StockIssueTracks.GetQueryable()
                 .Where(t => t.IssueId == stockIssue.IssueId)
                 .OrderBy(t => t.AddId)
@@ -194,7 +192,6 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.InventoryService
 
                 decimal previousQty = previousTracks.Sum(t => t.UsedQty);
 
-                // 2️⃣ Restore previous stock to StockAdd (if reducing issue)
                 foreach (var track in previousTracks)
                 {
                     var add = await _unitOfWork.StockAdds.GetAsync(track.AddId.Value);
@@ -206,12 +203,10 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.InventoryService
                     await _unitOfWork.StockIssueTracks.DeleteAsync(track);
                 }
 
-                await _unitOfWork.SaveAsync(); // save restored balances
+                await _unitOfWork.SaveAsync();
 
-                // 3️⃣ Calculate remaining quantity to issue (newIssueQty)
                 var remainingQty = newIssueQty;
 
-                // 4️⃣ Fetch StockAdds in FIFO order
                 var stockAdds = await _unitOfWork.StockAdds.GetQueryable()
                     .Where(sa => sa.ItemId == itemId && sa.StoreId == storeId && sa.BalQty > 0)
                     .OrderBy(sa => sa.AddDate)
@@ -220,7 +215,6 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.InventoryService
                 if (!stockAdds.Any())
                     throw new Exception("No available stock to issue.");
 
-                // 5️⃣ Create new StockIssueTrack records
                 foreach (var add in stockAdds)
                 {
                     if (remainingQty <= 0)

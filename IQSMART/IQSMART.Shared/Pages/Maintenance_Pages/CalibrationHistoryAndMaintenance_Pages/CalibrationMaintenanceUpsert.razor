@@ -1,0 +1,560 @@
+﻿@page "/CalibrationMaintenance/create"
+@page "/CalibrationMaintenance/update/{CalibrateId:int}"
+@using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IMaintenanceService
+@using IQSMART.Shared.Data.Maintanence
+@using IQSMART.Shared.Data.Maintenance.CalibrationHistoryAndMaintenance
+
+@inherits BaseUserRightsComponent
+
+@inject NavigationManager _navigationManager
+@inject IItemService itemService
+@inject ICalibrationHistoryAndMaintenanceService calibrationservice
+@inject ILoggingService LoggingService
+@inject CurrentUserService _userService
+@inject IJSRuntime _js
+
+<BsModal OnModalConfirmation="confirmDelete_Click"
+         ButtonBootstrapStyle="btn-danger"
+         ButtonText="Delete"
+         Title="Are you sure you want to delete this Calibration?">
+</BsModal>
+
+@if (isProcessing)
+{
+    <div class="position-absolute w-75 h-75 d-flex flex-column align-items-center bg-white justify-content-center">
+        <img src="/_content/IQSMART.Shared/images/loading.gif" alt="loading.." />
+    </div>
+}
+else if (!CanView)
+{
+    <RedirectToLogin />
+    return;
+}
+else
+{
+    <div class="container-fluid px-2 px-md-5 mt-4">
+        <div class="card shadow-sm border-1">
+
+            <!-- Card Header -->
+            <PageHeader TitleText="@(CalibrateId == 0 || CalibrateId == null ? "Create Calibration" : "Update Calibration")"
+                        TitleIcon="@(CalibrateId == 0 || CalibrateId == null ? "bi bi-plus-circle" : "bi bi-pencil-square")"
+                        Breadcrumbs="@ScreenBreadcrumbs" />
+
+            <EditForm Model="instrumentDetails" OnValidSubmit="Upsert">
+                <DataAnnotationsValidator />
+                <ValidationSummary />
+
+                <div class="card-body fw-bold">
+                    <div class="row">
+
+                        <!-- LEFT PANEL -->
+                        <div class="col-12 mb-4">
+                            <div class="shadow rounded-4 border-0">
+
+                                <!-- Header -->
+   
+                                <div class="card-header d-flex justify-content-between align-items-center bg-primary-subtle text-dark">
+                                    <span class="fw-bold fs-6"> Details of Instrument / Gauges</span>
+                                </div>
+
+                                <div class="p-3 bg-white rounded-bottom-4">
+
+                                    <label class="form-label">Instrument / Gauges Name</label>
+                                    @if(!IsEditMode)
+                                    {
+                                        <select class="form-select mb-3" @onchange="OnSelectedChange">
+                                            <option value="0">--Select Instrument--</option>
+                                            @foreach (var item in InstrumentList)
+                                            {
+                                                <option value="@item.ItemId">@item.ItemName</option>
+                                            }
+                                        </select>
+                                    }
+
+                                    else
+                                    {
+                                        <input class="form-control mb-3" @bind-value=instrumentDetails.Item.ItemName/>
+                                    }
+
+                                    <label class="form-label">Unique Identification No.</label>
+                                    <div class="input-group mb-3">
+                                        <input type="text"
+                                               class="form-control"
+                                               placeholder="Enter ID or select"
+                                               @bind="instrumentDetails.UniqueId"
+                                               @oninput="OnTextBoxTyping">
+
+                                        <button class="btn btn-outline-secondary dropdown-toggle"
+                                                type="button"
+                                                data-bs-toggle="dropdown">
+                                        </button>
+
+                                        <ul class="dropdown-menu dropdown-menu-end">
+                                            @foreach (var detail in InstrumentDetailsList)
+                                            {
+                                                <li>
+                                                    <button type="button"
+                                                            class="dropdown-item"
+                                                            @onclick="() => OnTextOrSelectChange(detail.UniqueId)">
+                                                        @detail.UniqueId
+                                                    </button>
+                                                </li>
+                                            }
+                                        </ul>
+                                    </div>
+
+
+
+                                    <label class="form-label">Frequency of Calibration</label>
+                                    <input class="form-control mb-3" placeholder="Enter frequency" @bind-value=instrumentDetails.Frequency/>
+
+                                    <div class="row">
+                                        <div class="col">
+                                            <label class="form-label">Range</label>
+                                            <input class="form-control mb-3" @bind-value=instrumentDetails.Range/>
+                                        </div>
+                                        <div class="col">
+                                            <label class="form-label">Least Count</label>
+                                            <input class="form-control mb-3" @bind-value=instrumentDetails.LeastCount />
+                                        </div>
+                                    </div>
+
+                                    <label class="form-label">Other Details</label>
+                                    <InputTextArea class="form-control mb-3" rows="3" placeholder="Additional info" @bind-value="instrumentDetails.OtherDetails"></InputTextArea>
+
+                                    <label class="form-label">Scheduled Date of NEXT Calibration</label>
+                                    <div class="d-flex gap-2">
+                                        <input type="date" class="form-control" @bind-value="instrumentDetails.NextCalibrate" />
+                                        <button type="button" class="btn btn-success" @onclick="Upsert">
+                                            <i class="bi bi-save"></i> @SaveButtonTitle
+                                        </button>
+                                    </div>
+
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- RIGHT PANEL -->
+                        <div class="col-12 mb-4">
+                            <div class="shadow rounded-4 border-0">
+
+                                <!-- Header -->
+                                <div class="card-header d-flex justify-content-between align-items-center bg-danger-subtle text-dark">
+                                    <span class="fw-bold fs-6"> Calibration Report Details</span>
+                                </div>
+
+                                <div class="p-3 bg-white rounded-bottom-4">
+
+                                    <!-- Scheduled NEXT Calibration - READ ONLY -->
+                                    <label class="form-label">Scheduled Date of NEXT Calibration</label>
+                                    <input type="date"
+                                           class="form-control mb-3 bg-warning-subtle fw-bold"
+                                           value="@instrumentDetails.NextCalibrate?.ToString("yyyy-MM-dd")"
+                                           readonly />
+
+                                    <!-- Date Calibration was made -->
+                                    <label class="form-label">Date of Calibration was made</label>
+                                    <InputDate class="form-control mb-3"
+                                               @bind-Value="calibrationHistory.PrevDate" />
+
+                                    <!-- Report No -->
+                                    <label class="form-label">Calibration Report No.</label>
+                                    <InputText class="form-control mb-3"
+                                               @bind-Value="calibrationHistory.CalibrateNo" />
+
+                                    <!-- Status -->
+                                    <label class="form-label">Calibration Status</label>
+                                    <InputText class="form-control mb-3"
+                                               @bind-Value="calibrationHistory.CalibrateStat" />
+
+                                    <!-- Authorised -->
+                                    <label class="form-label">Authorised By</label>
+                                    <InputText class="form-control mb-3"
+                                               @bind-Value="calibrationHistory.Authorised" />
+
+                                    <!-- Details -->
+                                    <label class="form-label">Calibration Details</label>
+                                    <InputTextArea class="form-control mb-3"
+                                                   style="height:58px;"
+                                                   @bind-Value="calibrationHistory.CalibrateDetails" />
+
+                                    <div class="d-flex gap-2">
+
+                                        <button disabled="@NewbuttonVisible"type="button" class="btn btn-success" @onclick="NewRecord">
+                                            New
+                                            <i class="bi bi-plus-square"></i> 
+                                        </button>
+
+                                        <button disabled="@IsReportEdit" type="submit" class="btn btn-primary" @onclick="CreateNew">
+                                            <i class="bi bi-save"></i> Save
+                                        </button>
+
+                                        <button disabled="@deletebuttonVisible" type="button" class="btn btn-danger" @onclick="DeleteRecord">
+                                            <i class="bi bi-trash"></i> Delete
+                                        </button>
+                                    </div>
+
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="shadow rounded-4 border-0 p-3">
+                        <div class="col-12 col-lg-4 ms-lg-auto">
+                            <a href="/CalibrationMaintenance" class="btn btn-secondary w-100" disabled="@isProcessing">
+                                <i class="bi bi-arrow-bar-left me-1"></i> Back To List
+                            </a>
+                        </div>
+                    </div>
+
+                </div>
+
+            </EditForm>
+
+        </div>
+    </div>
+}
+
+@code {
+    protected override string ScreenName => "CalibrationHistoryAndMaintenance";
+    private bool isProcessing = false;
+    [Parameter]
+    public int? CalibrateId { get; set; }
+    private bool fromdelete = false;
+    private bool IsEditMode =false;
+    private bool IsReportEdit = false;
+    private bool NewbuttonVisible = false;
+    private bool deletebuttonVisible = false;
+
+    private CalibrationHistory calibrationHistory = new();
+    private List<InstrumentDetails> InstrumentDetailsList = new();
+    private InstrumentDetails instrumentDetails = new();
+    private List<ItemVM> InstrumentList = new();
+
+    private string SaveButtonTitle = "Save";
+    private bool isSaving = true;
+    private List<PageHeader.BreadcrumbItem> ScreenBreadcrumbs = new()
+    {
+        new PageHeader.BreadcrumbItem { Text = "Maintenance" },
+        new PageHeader.BreadcrumbItem { Text = "Calibration History & Maintenance", IsLast = true }
+    };
+    private bool CanView = true; // Set this based on user authorization logic
+    protected override async Task OnInitializedAsync()
+    {
+        isProcessing = true;
+        // Simulate data loading
+        await Task.Delay(500);
+        // Here you would typically check user permissions and load any necessary data
+        InstrumentList = await calibrationservice.GetAllActiveInstrumentsAsynv();
+        instrumentDetails.NextCalibrate = DateTime.Now;
+        calibrationHistory.PrevDate = DateTime.Now;
+        await LoadCalibrationHistory();
+        isProcessing = false;
+    }
+
+    private async Task LoadCalibrationHistory()
+    {
+        try
+        {
+            await LoadRightsAsync();
+
+            if (!CanView)
+            {
+                _navigationManager.NavigateTo("/access-denied");
+                return;
+            }
+            isProcessing = true;
+            if (CalibrateId is int id && id > 0)
+            {
+                IsEditMode = true;
+                IsReportEdit = true;
+                SaveButtonTitle = "Modify";
+                var existing = await calibrationservice.GetCalbrationById(id);
+
+                if (existing != null)
+                    calibrationHistory = existing;
+                if (!fromdelete)
+                {
+                    var details = await calibrationservice.GetInstrumentDetailsById(existing.Id);
+                    if (details != null)
+                        instrumentDetails = details;
+                }
+            }
+            else
+            {
+                instrumentDetails = new InstrumentDetails();
+            }
+            isProcessing = false;
+
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "Error in LoadCalibrationHistory()");
+            await _js.ToastrError("An error occurred while loading calibration history.");
+        }
+    }
+
+    private async Task Upsert()
+    {
+        try
+        {
+            isProcessing = true;
+            if (instrumentDetails.ItemId == 0)
+            {
+                await _js.ToastrError("Please select Instrument.");
+                isProcessing = false;
+                return;
+            }
+
+            if(string.IsNullOrWhiteSpace(instrumentDetails.UniqueId))
+            {
+                await _js.ToastrError("Unique ID cannot be empty.");
+                isProcessing = false;
+                return;
+            }
+
+            bool isDuplicate = await calibrationservice.IsUniqueIdExists(
+                instrumentDetails.ItemId,
+                instrumentDetails.UniqueId ?? string.Empty
+            );
+            if (isDuplicate)
+            {
+                isSaving = false;
+            }
+
+            if (isSaving && instrumentDetails.Id==0) // New
+            {
+                instrumentDetails.CreatedBy = await _userService.GetUsernameAsync();
+                instrumentDetails.CreatedDate = DateTime.Now;
+                await calibrationservice.CreateInstrumentDetailsAsync(instrumentDetails);
+
+                await _js.ToastrSuccess("instrumentDetails created successfully.");
+                SaveButtonTitle = "Modify";
+                IsEditMode = true;
+                await LoggingService.LogUserAction(
+                    UserName: instrumentDetails.CreatedBy,
+                    Machine: instrumentDetails.Item?.ItemName ?? "",
+                    IP_Address: _userService.IpAddress,
+                    screen: "Calibration History & Maintenance",
+                    action: $"User created new Calibration. {instrumentDetails.UniqueId}",
+                    additionalInfo: $"ItemId: {instrumentDetails.ItemId}, CreatedDate: {instrumentDetails.CreatedDate}");
+            }
+            else // Update
+            {
+                instrumentDetails.ModifiedBy = await _userService.GetUsernameAsync();
+                instrumentDetails.ModifiedDate = DateTime.Now;
+                await calibrationservice.UpdateInstrumentDetails(instrumentDetails);
+                await _js.ToastrSuccess("instrumentDetails updated successfully.");
+                await LoggingService.LogUserAction(
+                    UserName: instrumentDetails.ModifiedBy,
+                    Machine: instrumentDetails.Item?.ItemName ?? "",
+                    IP_Address: _userService.IpAddress,
+                    screen: "Calibra tion History & Maintenance",
+                    action: $"User created new Calibration. {instrumentDetails.UniqueId}",
+                    additionalInfo: $"ItemId: {instrumentDetails.ItemId}, CreatedDate: {instrumentDetails.CreatedDate}");
+            }
+
+            isProcessing = false;
+        }
+        catch (Exception ex)
+        {
+
+            await LoggingService.LogDeveloperError(ex, "An error occurred while Saving Calibration History");
+            await _js.ToastrError("An error occurred while saving calibration history.");
+        }
+    }
+
+    private async Task OnSelectedChange(ChangeEventArgs e)
+    {
+        try
+        {
+            var selectedId = Convert.ToInt32(e.Value);
+            instrumentDetails.ItemId = selectedId;
+
+            InstrumentDetailsList = await calibrationservice.FindAllUID(selectedId);
+
+            // Reset fields when different instrument selected
+            instrumentDetails.UniqueId = string.Empty;
+            instrumentDetails.Range = string.Empty;
+            instrumentDetails.LeastCount = string.Empty;
+            instrumentDetails.OtherDetails = string.Empty;
+            instrumentDetails.NextCalibrate = DateTime.Now;
+            StateHasChanged();
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "An error occurred while handling the OnSelectedChange() event for CalibrationMaintenanceUpsert");
+            await _js.ToastrError("An error occurred while selecting the instrument.");
+        }
+    }
+
+    private async Task OnTextOrSelectChange(string? uid)
+    {
+        try
+        {
+            instrumentDetails.UniqueId = uid;
+            SaveButtonTitle = "Modify";
+            var selected = InstrumentDetailsList
+                .FirstOrDefault(x => x.UniqueId == uid);
+
+            if (selected != null)
+            {
+                // Update only the required fields → Do NOT replace object
+                instrumentDetails.Id = selected.Id;
+                instrumentDetails.Range = selected.Range;
+                instrumentDetails.LeastCount = selected.LeastCount;
+                instrumentDetails.OtherDetails = selected.OtherDetails;
+                instrumentDetails.Frequency = selected.Frequency;
+                instrumentDetails.NextCalibrate = selected.NextCalibrate;
+            }
+
+            StateHasChanged();
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "An error occurred while handling the OnTextOrSelectChange() event for CalibrationMaintenanceUpsert");
+            await _js.ToastrError("An error occurred while selecting the Unique ID.");
+        }
+    }
+
+    private void OnTextBoxTyping(ChangeEventArgs e)
+    {
+        instrumentDetails.UniqueId = e.Value?.ToString();
+
+        // Clear dependent fields
+        instrumentDetails.Frequency = string.Empty;
+        instrumentDetails.Range = string.Empty;
+        instrumentDetails.LeastCount = string.Empty;
+        instrumentDetails.OtherDetails = string.Empty;
+        instrumentDetails.NextCalibrate = DateTime.Now;
+        SaveButtonTitle = "Save";
+        StateHasChanged();   
+    }
+
+    private async Task CreateNew()
+    {
+        try
+        {
+            isProcessing = true;
+            if(instrumentDetails.Id == 0)
+            {
+                await _js.ToastrError("Please save Instrument Details first before creating Calibration Report.");
+                isProcessing = false;
+                return;
+            }
+
+            if(string.IsNullOrWhiteSpace(calibrationHistory.CalibrateNo) ||
+               string.IsNullOrWhiteSpace(calibrationHistory.CalibrateStat) ||
+               string.IsNullOrWhiteSpace(calibrationHistory.Authorised) )
+            {
+                await _js.ToastrError("Please fill all Calibration Report details before saving.");
+                isProcessing = false;
+                return;
+            }
+
+            calibrationHistory.Id = instrumentDetails.Id;
+            calibrationHistory.ExpectedCalibrate = instrumentDetails.NextCalibrate;
+            calibrationHistory.CreatedBy = await _userService.GetUsernameAsync();
+            calibrationHistory.CreatedDate = DateTime.Now;
+            await calibrationservice.CreateCalibrationAsync(calibrationHistory);
+
+            await _js.ToastrSuccess("Calibration created successfully.");
+
+            await LoggingService.LogUserAction(
+                UserName: instrumentDetails.CreatedBy,
+                Machine: instrumentDetails.Item?.ItemName ?? "",
+                IP_Address: _userService.IpAddress,
+                screen: "Calibration History & Maintenance",
+                action: $"User created new Calibration. {instrumentDetails.UniqueId}",
+                additionalInfo: $"ItemId: {instrumentDetails.ItemId}, CreatedDate: {instrumentDetails.CreatedDate}");
+            IsReportEdit = true;
+            NewbuttonVisible = false;
+            deletebuttonVisible = false;
+            CalibrateId = calibrationHistory.CalibrateId;
+            await LoadCalibrationHistory();
+            isProcessing = false;
+        }
+        catch (Exception ex)
+        {
+
+            await LoggingService.LogDeveloperError(ex, "An error occurred while Saving the New Instrument in CalibrationMaintenanceUpsert");
+            await _js.ToastrError("An error occurred while creating new calibration.");
+        }
+    }
+
+    private async Task DeleteRecord()
+    {
+        await _js.InvokeVoidAsync("ShowConfirmationModal");
+    }
+
+    private async Task confirmDelete_Click(bool isConfirmed)
+    {
+        try
+        {
+            await _js.InvokeVoidAsync("HideConfirmationModal");
+            // Logging
+            await LoggingService.LogUserAction(
+                UserName: instrumentDetails.CreatedBy,
+                Machine: _userService.MachineName,
+                IP_Address: _userService.IpAddress,
+                screen: "Maintenance Schedule",
+                action: $"Deleted the calibration for Instrument : {calibrationHistory.Instrument.Item.ItemName}"
+            );
+            var deleted = await calibrationservice.DeleteCalibrationHistory(calibrationHistory.CalibrateId!.Value);
+            if (deleted)
+            {
+                await _js.ToastrSuccess("Calibration deleted successfully.");
+            }
+            else
+            {
+                await _js.ToastrError("Error encountered while deleting Calibration.");
+            }
+            fromdelete = true;
+            await LoadCalibrationHistory();
+            isProcessing = false;
+            StateHasChanged();
+            _navigationManager.NavigateTo("/CalibrationMaintenance");
+        }
+        catch (Exception ex)
+        {
+
+            await LoggingService.LogDeveloperError(ex, "An error occurred while handling the confirmDelete_Click() event for CalibrationDeletion");
+            await _js.ToastrError("An error occurred while deleting calibration.");
+        }
+    }
+
+    private void NewRecord()
+    {
+        try
+        {
+        calibrationHistory = new CalibrationHistory()
+        {
+            CalibrateId = null,
+            Id = 0,
+            PrevDate = DateTime.Now,
+            CalibrateNo = string.Empty,
+            CalibrateStat = string.Empty,
+            Authorised = string.Empty,
+            CalibrateDetails = string.Empty,
+            ExpectedCalibrate = null,
+            CreatedBy = null,
+            CreatedDate = null,
+            ModifiedBy = null,
+            ModifiedDate = null
+        };
+        NewbuttonVisible = true;
+        IsReportEdit = false;
+        deletebuttonVisible = true;
+        }
+        catch (Exception ex)
+        {
+            LoggingService.LogDeveloperError(ex, "An error occurred while creating a new record in CalibrationMaintenanceUpsert").Wait();
+            _js.ToastrError("An error occurred while creating a new record.").Wait();
+        }
+    }
+
+    private void SelectValue(string value)
+    {
+        instrumentDetails.UniqueId = value;
+    }
+}

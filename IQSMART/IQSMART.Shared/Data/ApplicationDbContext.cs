@@ -5,6 +5,7 @@ using IQSMART.Shared.Data.Inventory_Stock_;
 using IQSMART.Shared.Data.Inventory_Stock_.MaterialIssueNote;
 using IQSMART.Shared.Data.Inventory_Stock_.StoreTransferNote;
 using IQSMART.Shared.Data.Inventory_Stock_.ToolCrib;
+using IQSMART.Shared.Data.Maintanence;
 using IQSMART.Shared.Data.Master.Accounts;
 using IQSMART.Shared.Data.Master.Accounts_Module;
 using IQSMART.Shared.Data.Master.Admin;
@@ -195,6 +196,18 @@ namespace IQSMART.Shared.Data
 
         public DbSet<ProductionLog> ProductionLog { get; set; }
         public DbSet<ProductionLogSub> ProductionLogSub { get; set; }
+
+
+        //Maintenance
+        public DbSet<MaintenanceSchedule> MaintenanceSchedule { get; set; }
+
+        public DbSet<MaintenanceProcess> MaintenanceProcess { get; set; }
+
+        public DbSet<BreakdownMaintenance> BreakdownMaintenance { get; set; }
+
+        public DbSet<InstrumentDetails> InstrumentDetails { get; set; }
+        public DbSet<CalibrationHistory> CalibrationHistory { get; set; }
+
 
         protected override void OnModelCreating(ModelBuilder builder)
         {
@@ -420,7 +433,12 @@ namespace IQSMART.Shared.Data
                 new Screens { Id = 60, ScreenCode = 60, ScreenName = "Route Card", IsPrintRequired = false },
                 new Screens { Id = 61, ScreenCode = 61, ScreenName = "Production Log Setting", IsPrintRequired = false },
                 new Screens { Id = 62, ScreenCode = 62, ScreenName = "Daily Production Log", IsPrintRequired = false },
-                new Screens { Id = 63, ScreenCode = 63, ScreenName = "Process Flow-RC", IsPrintRequired = false }
+                new Screens { Id = 63, ScreenCode = 63, ScreenName = "Process Flow-RC", IsPrintRequired = false },
+
+                new Screens { Id = 64, ScreenCode = 64, ScreenName = "MaintenanceSchedule", IsPrintRequired = false },
+                new Screens { Id = 65, ScreenCode = 65, ScreenName = "MaintenanceProcess", IsPrintRequired = false },
+                new Screens { Id = 66, ScreenCode = 66, ScreenName = "BreakdownMaintenance", IsPrintRequired = false },
+                new Screens { Id = 67, ScreenCode = 67, ScreenName = "CalibrationHistoryAndMaintenance", IsPrintRequired = false }
 
 
             );
@@ -495,7 +513,12 @@ namespace IQSMART.Shared.Data
 
                 new UserRight { Id = 61, UserId = 1, ScreenCode = 61, CanView = true, CanCreate = true, CanEdit = true, CanDelete = true },
                 new UserRight { Id = 62, UserId = 1, ScreenCode = 62, CanView = true, CanCreate = true, CanEdit = true, CanDelete = true },
-                new UserRight { Id = 63, UserId = 1, ScreenCode = 63, CanView = true, CanCreate = true, CanEdit = true, CanDelete = true }
+                new UserRight { Id = 63, UserId = 1, ScreenCode = 63, CanView = true, CanCreate = true, CanEdit = true, CanDelete = true },
+
+                 new UserRight { Id = 64, UserId = 1, ScreenCode = 64, CanView = true, CanCreate = true, CanEdit = true, CanDelete = true },
+                 new UserRight { Id = 65, UserId = 1, ScreenCode = 65, CanView = true, CanCreate = true, CanEdit = true, CanDelete = true },
+                 new UserRight { Id = 66, UserId = 1, ScreenCode = 66, CanView = true, CanCreate = true, CanEdit = true, CanDelete = true },
+                 new UserRight { Id = 67, UserId = 1, ScreenCode = 67, CanView = true, CanCreate = true, CanEdit = true, CanDelete = true }
 
             );
 

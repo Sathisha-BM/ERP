@@ -4,6 +4,10 @@ using IQSMART.Shared.Repository.IRepository.IInventoryStockRepository.IMaterialI
 using IQSMART.Shared.Repository.IRepository.IInventoryStockRepository.IStockAdditionRepository;
 using IQSMART.Shared.Repository.IRepository.IInventoryStockRepository.IToolCribIssueRepo;
 using IQSMART.Shared.Repository.IRepository.IInventoryStockRepository.IToolCribReturnRepo;
+using IQSMART.Shared.Repository.IRepository.IMaintenanceRepository.IBreakdownMaintenance;
+using IQSMART.Shared.Repository.IRepository.IMaintenanceRepository.ICalibrationHistoryAndMaintenance;
+using IQSMART.Shared.Repository.IRepository.IMaintenanceRepository.IMaintenanceProcess;
+using IQSMART.Shared.Repository.IRepository.IMaintenanceRepository.IMaintenanceSchedule;
 using IQSMART.Shared.Repository.IRepository.IMasterRepository.IAccounts;
 using IQSMART.Shared.Repository.IRepository.IMasterRepository.IAccountsRepository;
 using IQSMART.Shared.Repository.IRepository.IMasterRepository.IAdminRepository;
@@ -184,6 +188,14 @@ namespace IQSMART.Shared.Repository.IRepository
         IProductionLogSubRepository ProductionLogSubs { get; }
 
 
-        }
+        //Maintenance 
+        IMaintenanceScheduleRepository MaintenanceSchedules { get; }
+        IMaintenanceProcessRepository MaintenanceProcesses { get; }
+        IBreakdownMaintenanceRepository BreakdownMaintenances { get; }
+        IInstrumentDetailsRepository AllInstrumentDetails { get; }
+        ICalibrationHistoryRepository CalibrationHistories { get; }
+
+
+    }
 
 }

@@ -1,0 +1,459 @@
+﻿@page "/maintenanceprocess/maintenancereport/"
+
+@using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IMaintenanceService
+@using IQSMART.Shared.BusinessLayer.BusinessService.MaintenanceService
+@using IQSMART.Shared.Data.Maintanence
+
+@inherits BaseUserRightsComponent
+
+@inject ILoggingService LoggingService
+@inject CurrentUserService CurrentUserService
+@inject IJSRuntime _js
+@inject MaintenanceProcessService _maintenanceProcessService
+@inject IColumnPreferenceService PreferenceService
+@inject NavigationManager _navigation
+@inject IEnquirySalesService enquiryService
+
+<style>
+    /* Sticky Header */
+    table thead th {
+        position: sticky;
+    }
+
+    /* Sticky Last Column (both th and td) */
+    table th:last-child,
+    table td:last-child {
+        position: sticky;
+        right: 0;
+        background-color: white;
+        z-index: 5;
+    }
+
+    /* Ensure last header cell stays above */
+    table thead th:last-child {
+        z-index: 15;
+    }
+
+    /* Table cell font size */
+    table td {
+        font-size: 12px;
+    }
+    .custom-center-table th,
+    .custom-center-table td {
+        text-align: center !important;
+        vertical-align: middle !important;
+    }
+
+</style>
+
+@if (isProcessing)
+{
+    <div class="position-absolute w-75 h-75 d-flex flex-column align-items-center bg-white justify-content-center">
+        <img src="/_content/IQSMART.Shared/images/loading.gif" alt="loading.." />
+    </div>
+}
+
+else
+{
+if (!CanView)
+{
+    <RedirectToLogin />
+    return;
+}
+else
+{
+        <div class="container-fluid px-2 px-md-5 mt-4">
+            <div class="card shadow-sm border-1">
+                <PageHeader TitleText="Maintenance Report"
+                            TitleIcon="bi bi-list-check"
+                            Breadcrumbs="@EnquirySalesBreadcrumbs" />
+                <label class="form-label fw-bold ms-3 mt-3">Select Maintenance Between Date : </label>
+
+                <div class="card-body p-4">
+                    <div class="row g-3 align-items-center">
+
+                        <!-- FROM DATE -->
+                        <div class="col-12 col-lg-2 d-flex align-items-center">
+                            <input type="date" class="form-control" @bind-value="fromdate" />
+                            <span class="mx-2 fw-bold">to</span>
+                        </div>
+
+                        <!-- TO DATE -->
+                        <div class="col-12 col-lg-2 ms-lg-3">
+                            <input type="date" class="form-control" @bind-value="todate" />
+                        </div>
+
+                        <!-- SEARCH BOX -->
+                        <div class="col-12 col-lg-2">
+                            <div class="input-group input-group-sm">
+                                <span class="input-group-text bg-white border-end-0">
+                                    <i class="bi bi-search text-muted"></i>
+                                </span>
+                                <InputText @bind-Value="searchText"
+                                           @oninput="ApplyFilters"
+                                           class="form-control border-start-0"
+                                           placeholder="Search here" />
+                            </div>
+                        </div>
+
+                        <!-- DROPDOWN -->
+                        <div class="col-12 col-lg-2">
+                            <select class="form-select form-select-sm shadow-sm" @onchange="FilterRows">
+                                <option value="">-- All --</option>
+                                <option value="Completed">Completed</option>
+                                <option value="Pending">Pending</option>
+                            </select>
+                        </div>
+
+                        <!-- Rows Selection -->
+                        <div class="col-12 col-lg-2">
+                            <select class="form-select form-select-sm shadow-sm"
+                                    @onchange="OnPageSizeChanged"
+                                    title="Select number of records per page">
+                                <option value="10" selected>10 per page</option>
+                                <option value="20">20 per page</option>
+                                <option value="50">50 per page</option>
+                            </select>
+                        </div>
+
+                        <!-- VIEW BUTTON -->
+                        <div class="col-12 col-lg-1 text-lg-end">
+                            <button class="btn btn-success btn-sm w-100 w-lg-auto"
+                                    @onclick="() => LoadMaintenanceProcessList(fromdate, todate)">
+                                View
+                            </button>
+                        </div>
+
+                    </div>
+
+                        @if (MaintenanceScheduleList?.Any()==true)
+                        {
+                       
+                                <div class="table-responsive mt-3">
+                                        <QuickGrid Items="MaintenanceScheduleList.AsQueryable()"
+                                               Pagination="@pagination"
+                                               Class="quickgrid table table-bordered text-center text-wrap">
+                                            <!-- Simple property columns -->
+                                            <PropertyColumn Title="Machine Name" Property="@(c => c.Machine.MachineName)" />
+                                            <PropertyColumn Title="Description" Property="@(c => c.Description)" />
+                                            <PropertyColumn Title="Maintenance Type" Property="@(c => c.MaintenanceName)" />
+
+                                            <TemplateColumn Title="Due Days" Context="context">
+                                                    @{
+                                                        var dueDays = (context.ScheduleDate.Date - DateTime.Now.Date).Days;
+                                                        if (dueDays > 0)
+                                                        {
+                                                            <span class="badge bg-warning text-dark">@dueDays days left</span>
+                                                        }
+                                                        else if (dueDays < 0)
+                                                        {
+                                                            <span class="badge bg-warning text-black">@Math.Abs(dueDays) days overdue</span>
+                                                        }
+                                                        else
+                                                        {
+                                                            <span class="badge bg-primary">Due today</span>
+                                                        }
+                                                    }
+                                            </TemplateColumn>
+
+                                            <PropertyColumn Title="Schedule Date" Property="@(c => c.ScheduleDate.ToString("dd-MM-yyyy"))" />
+
+                                            <!-- Computed column: Status -->
+                                            <TemplateColumn Title="Status" Context="context">
+                                          
+                                                    @if (maintenanceProcessStatus.TryGetValue((context.MachineId, context.ScheduleId, context.ScheduleDate), out var list)
+                                                        && list.Any())
+                                                    {
+                                                        var process = list.First();
+
+                                                        if (process.ScheduleId == context.ScheduleId && process.MaintenanceStatus == true &&
+                                                            process.MachineId == context.MachineId && process.MaintenanceId == context.MaintenanceId &&
+                                                            process.ModifiedDate.HasValue &&
+                                                            (process.MaintenanceId == 1
+                                                                ? (process.ModifiedDate.Value.Date == context.ScheduleDate.Date)
+                                                                : true))
+                                                        {
+                                                            <span class="badge bg-success">
+                                                                <i class="bi bi-check-square"></i> Completed
+                                                            </span>;
+                                                        }
+                                                        else
+                                                        {
+                                                            <span class="badge bg-danger">
+                                                                <i class="bi bi-x-square"></i> Pending
+                                                            </span>;
+                                                        }
+                                                    }
+                                                    else
+                                                    {
+                                                        <span class="badge bg-danger">
+                                                            <i class="bi bi-x-square"></i> Pending
+                                                        </span>;
+                                                    }
+                                            </TemplateColumn>
+
+                                            <!-- Button column -->
+                                            <TemplateColumn Title="Details" Context="context">
+
+                                                    <button class="btn btn-sm btn-outline-info" @onclick="(() => GoToMaintenanceDetails(context))">
+                                                        <i class="bi bi-eye"></i>
+                                                    </button>
+
+                                            </TemplateColumn>
+                                    </QuickGrid>
+                                </div>
+
+                                <div class="row card-footer bg-white border-0 mt-3">
+
+                                    <div class="col-12">
+                                            <Paginator State="@pagination" />
+                                    </div>
+
+                                    <div class="col-12 col-lg-2 mb-2 ms-lg-auto mt-2">
+                                        <button class="btn btn-outline-dark w-100" @onclick="GotoMaintenanceProcessScreen">Close</button>
+                                    </div>
+
+                                </div>
+
+                        }
+                        else
+                        {
+                            <p class="text-center">No Schedules found.</p>
+                        }
+                        <hr/>
+                </div>
+            </div>
+        </div>
+    }
+}
+
+@code {
+    protected override string ScreenName => "MaintenanceProcess";
+    private bool isProcessing = true;
+    private string? searchText { get; set; } = string.Empty;
+    private PaginationState pagination = new() { ItemsPerPage = 10 };
+    private Dictionary<(int MachineId, int ScheduleId, DateTime SelectedDate), List<MaintenanceProcess>> maintenanceProcessStatus =
+        new Dictionary<(int MachineId, int ScheduleId, DateTime SelectedDate), List<MaintenanceProcess>>();
+    private Dictionary<int, MaintenanceProcess?> MaintenanceProcessStatus = new();
+    private List<MaintenanceSchedule> MaintenanceScheduleList = new();
+    private List<MaintenanceSchedule> FilterMaintenanceSchedules = new();
+    private List<MaintenanceProcess> MaintenanceProcessList = new();
+    private MaintenanceSchedule list;
+    private String LatestMaintenanceDate;
+    private DateTime? SelectedDate;
+    private String? MaintenanceName = null;
+    private DateTime? todate = DateTime.Now;  
+    private DateTime? fromdate=DateTime.Now.AddDays(-7);
+    private DateTime NextDueDate = DateTime.Now;
+    private bool status = false;
+    private String? selectedStatus;
+    private List<PageHeader.BreadcrumbItem> EnquirySalesBreadcrumbs = new()
+    {
+        new PageHeader.BreadcrumbItem { Text = "Maintenance" },
+        new PageHeader.BreadcrumbItem { Text = "Maintenance Process" },
+        new PageHeader.BreadcrumbItem { Text = "Report", IsLast = true }
+    };
+
+    protected override async Task OnInitializedAsync()
+    {
+
+        try
+        {
+            await LoadRightsAsync();
+
+            if (!CanView)
+            {
+                _navigation.NavigateTo("/access-denied");
+                return;
+            }
+            if (!_maintenanceProcessService.IsReturnfromPage)
+            {
+                await LoadMaintenanceProcessList(fromdate, todate);
+            }
+            else
+            {
+                fromdate = _maintenanceProcessService.Tempfromdate;
+                todate = _maintenanceProcessService.Temptodate;
+                await LoadMaintenanceProcessList(fromdate, todate);
+                await InvokeAsync(StateHasChanged);
+                _maintenanceProcessService.IsReturnfromPage = false;
+            }
+            FilterMaintenanceSchedules = MaintenanceScheduleList.ToList();
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "Error in OnInitializedAsync()");
+            await _js.ToastrError("An error occurred during initialization.");
+        }
+        finally
+        {
+            isProcessing = false;
+        }
+
+    }
+ 
+    private async Task LoadMaintenanceProcessList(DateTime? fromdate , DateTime? todate)
+    {
+        _maintenanceProcessService.IsReport = true;
+        if (fromdate == null && todate==null)
+        {
+            await _js.ToastrError("Please select both Date and Type");
+            return;
+        }
+        try
+        {
+            isProcessing = true;
+            MaintenanceScheduleList = new List<MaintenanceSchedule>();
+            StateHasChanged();
+            _maintenanceProcessService.IsRepeating = true;
+            for (DateTime? tempdate = fromdate; tempdate <= todate; tempdate = tempdate?.AddDays(1))
+            {
+                MaintenanceScheduleList = await _maintenanceProcessService.ShowMaintenanceProcessList(tempdate.Value);
+            }
+            // Clear and repopulate the status dictionary
+            MaintenanceProcessList = new List<MaintenanceProcess>();
+            if (MaintenanceScheduleList?.Any() == true)
+            {
+                for (DateTime? tempdate = fromdate; tempdate <= todate; tempdate = tempdate?.AddDays(1))
+                {
+                    foreach (var schedule in MaintenanceScheduleList)
+                    {
+                        var key = (schedule.MachineId, schedule.ScheduleId, tempdate.Value);
+                        // Get the list of processes for the schedule
+                        var processList = await _maintenanceProcessService.GetMaintenanceProcessesById(schedule.MachineId, schedule.MaintenanceId, schedule.ScheduleId, tempdate.Value);
+                        // Store the first process (or null if none) in the dictionary
+                        if (!maintenanceProcessStatus.ContainsKey(key))
+                            maintenanceProcessStatus[key] = new List<MaintenanceProcess>();
+
+                        if (processList != null)
+                            maintenanceProcessStatus[key].AddRange(processList);
+                    }
+                }
+            }
+            else
+            {
+                await _js.ToastrSuccess("No Schedules is found");
+                MaintenanceProcessList = new List<MaintenanceProcess>();
+                return;
+            }
+            isProcessing = false;
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "Error in LoadMaintenance Process List()");
+            await _js.ToastrError("An error occurred while loading the MaintenanceProcess list.");
+        }
+        finally
+        {
+            await InvokeAsync(StateHasChanged);
+        }
+    }
+        private void GotoMaintenanceReport()
+    {
+        _navigation.NavigateTo("maintenanceprocess/MaintenanceReport");
+    }
+
+    private async Task GoToMaintenanceDetails(MaintenanceSchedule list)
+    {
+        isProcessing = true;
+        _maintenanceProcessService.IsReport = true;
+        _maintenanceProcessService.Tempfromdate = fromdate.Value;
+        _maintenanceProcessService.Temptodate = todate.Value;
+        _maintenanceProcessService.TempMaintenanceSchedule = list;
+        _navigation.NavigateTo("/maintenanceprocess/details");
+        isProcessing = false;
+    }
+    private void GotoMaintenanceProcessScreen()
+    {
+        isProcessing = true;
+        _maintenanceProcessService.IsReport = false;
+        _navigation.NavigateTo("/maintenanceprocess");
+        isProcessing = false;
+    }
+    private void FilterRows(ChangeEventArgs e)
+    {
+        isProcessing = true;
+        selectedStatus = e.Value?.ToString();
+        if (string.IsNullOrEmpty(selectedStatus))
+        {
+            // If no status is selected, reload the full list
+            _ = LoadMaintenanceProcessList(fromdate, todate);
+        }
+        else
+        {
+            // Filter the MaintenanceScheduleList based on the selected status
+            
+            if (selectedStatus == "Completed")
+            {
+                MaintenanceScheduleList = FilterMaintenanceSchedules.Where(schedule =>
+                {
+                    var key = (schedule.MachineId, schedule.ScheduleId, schedule.ScheduleDate);
+                    if (maintenanceProcessStatus.TryGetValue(key, out var processList) && processList.Any())
+                    {
+                        var process = processList.First();
+                        return process.MaintenanceStatus == true &&
+                               process.MachineId == schedule.MachineId &&
+                               process.MaintenanceId == schedule.MaintenanceId &&
+                               (process.MaintenanceId == 1 ? (process.ModifiedDate.HasValue && process.ModifiedDate.Value.Date == schedule.ScheduleDate.Date) : true);
+                    }
+                    return false;
+                }).ToList();
+            }
+            else if (selectedStatus == "Pending")
+            {
+                MaintenanceScheduleList = FilterMaintenanceSchedules.Where(schedule =>
+                {
+                    var key = (schedule.MachineId, schedule.ScheduleId, schedule.ScheduleDate);
+                    if (maintenanceProcessStatus.TryGetValue(key, out var processList) && processList.Any())
+                    {
+                        var process = processList.First();
+                        return !(process.MaintenanceStatus == true &&
+                                 process.MachineId == schedule.MachineId &&
+                                 process.MaintenanceId == schedule.MaintenanceId &&
+                                 (process.MaintenanceId == 1 ? (process.ModifiedDate.HasValue && process.ModifiedDate.Value.Date == schedule.ScheduleDate.Date) : true));
+                    }
+                    return true; // No process means it's pending
+                }).ToList();
+            }
+        }
+        isProcessing = false;
+    }
+
+    private void ApplyFilters(ChangeEventArgs e)
+    {
+        searchText = e.Value?.ToString() ?? string.Empty;
+        if (string.IsNullOrWhiteSpace(searchText))
+        {
+            // If search text is empty, reload the full list
+            _ = LoadMaintenanceProcessList(fromdate, todate);
+        }
+        else
+        {
+            // Filter the MaintenanceScheduleList based on the search text
+            MaintenanceScheduleList = MaintenanceScheduleList.Where(schedule =>
+                (schedule.Machine?.MachineName != null && schedule.Machine.MachineName.Contains(searchText, StringComparison.OrdinalIgnoreCase)) ||
+                (schedule.Description != null && schedule.Description.Contains(searchText, StringComparison.OrdinalIgnoreCase)) ||
+                (schedule.MaintenanceName != null && schedule.MaintenanceName.Contains(searchText, StringComparison.OrdinalIgnoreCase)) ||
+                schedule.ScheduleDate.ToString("dd-MM-yyyy").Contains(searchText)
+            ).ToList();
+        }
+    }
+
+    private async Task OnPageSizeChanged(ChangeEventArgs e)
+    {
+        try
+        {
+            if (e.Value is not null && int.TryParse(e.Value.ToString(), out int pageSize))
+            {
+                pagination.ItemsPerPage = pageSize;
+                await InvokeAsync(StateHasChanged);
+            }
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "OnPageSizeChanged");
+            await _js.ToastrError("Failed to update page size.");
+        }
+    }
+}
+
