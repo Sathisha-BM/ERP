@@ -23,6 +23,9 @@ namespace IQSMART.Shared.Data.Planning.ComponentRouteCard
 
         public int SlNo { get; set; }
 
+        public bool UseSameSeq { get; set; } = false;
+        public string? GroupKey { get; set; }
+
         public int? SeqNo { get; set; }// For Sub-Process Mode
         public int ProcessId { get; set; }
         [ForeignKey(nameof(ProcessId))]

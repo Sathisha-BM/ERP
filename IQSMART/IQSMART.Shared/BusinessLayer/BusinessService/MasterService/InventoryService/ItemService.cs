@@ -55,7 +55,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.MasterService.InventorySe
             => await _commonService.GetAllActiveVendorsAsync();
 
         public async Task<List<Process>> GetAllProcessAsync()
-            => (await _commonService.LoadAllProcessAsync()).ToList();
+            => (await _commonService.GetAllProcessAsync()).ToList();
 
         public async Task<List<Machine>> GetAllMachineAsync()
             => await _commonService.GetAllMachineAsync();

@@ -29,7 +29,7 @@ namespace IQSMART.Shared.Data.Planning.ComponentRouteCard
         public decimal RcQty { get; set; }
 
         [Required]
-        public byte RcType { get; set; } = 1;  // 1=Manual, 2=Auto, 3=SubProcess
+        public byte RcType { get; set; } = 1;  // 1=Auto, 2=Manual
         public byte RcStatus { get; set; } = 0;  // 0=Pending 1=InProgress 2=Completed 3=Cancelled
 
         public int? CustId { get; set; }

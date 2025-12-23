@@ -398,7 +398,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService
 
                 var query = _unitOfWork.ItemRepositories.GetQueryable()
                     .Where(i => !i.Hide &&
-                                (i.CategoryCode == 3 || i.CategoryCode == 7) && 
+                                (i.CategoryCode == 3 || i.CategoryCode == 7) &&
                                 (EF.Functions.Like(i.ItemCode.ToLower(), $"%{searchText}%") ||
                                  EF.Functions.Like(i.ItemName.ToLower(), $"%{searchText}%")))
                     .Select(i => new ItemVM
@@ -753,7 +753,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService
             try
             {
                 return await _unitOfWork.VendorInDirects.GetQueryable()
-                    .Where (x => x.AltVendorCode == AltVendorCode).FirstOrDefaultAsync();
+                    .Where(x => x.AltVendorCode == AltVendorCode).FirstOrDefaultAsync();
             }
             catch (Exception ex)
             {
@@ -935,7 +935,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService
                 return Enumerable.Empty<Store>();
             }
         }
-        
+
 
         public async Task<IEnumerable<Store>> GetAllActiveStoresAsync()
         {
@@ -1101,7 +1101,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService
             {
                 var screenCode = await _unitOfWork.Screens
                     .GetQueryable()
-                    .Where(s=>s.ScreenName == screenName)
+                    .Where(s => s.ScreenName == screenName)
                     .Select(c => c.ScreenCode)
                     .FirstOrDefaultAsync();
 
@@ -1161,7 +1161,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService
 
         #region Process
 
-        public async Task<IEnumerable<Process>> LoadAllProcessAsync()
+        public async Task<IEnumerable<Process>> GetAllProcessAsync()
         {
             try
             {
@@ -1244,5 +1244,27 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService
 
 
         #endregion
+
+        #region Screen Managements
+
+        public async Task<bool> GetScreenPermissionsAsync(string screenName, string displayName)
+        {
+            try
+            {
+                return await _unitOfWork.ScreenManagements.GetQueryable()
+                    .AnyAsync(s =>
+                        s.ScreenName == screenName &&
+                        s.Display == displayName &&
+                        s.Required);
+            }
+            catch (Exception ex)
+            {
+                await _loggingService.LogDeveloperError(ex, "Error checking screen permissions");
+                return false;
+            }
+        }
+
+        #endregion
+
     }
 }

@@ -34,6 +34,7 @@
     }
 </MasterModal>
 
+
 @if (isProcessing)
 {
     <div class="position-fixed top-50 start-50 translate-middle d-flex align-items-center justify-content-center"
@@ -124,6 +125,8 @@ else
 
                     </div>
 
+                    
+
                     @if(!RouteCardVMs.IsManual)
                     {
                         <div class="row g-3 mb-2">
@@ -131,37 +134,72 @@ else
                             <!-- =================== Barcode & QR =================== -->
                             <div class="col-12 col-lg-6 mb-3 d-flex">
                                 <div class="card shadow-sm border-0 rounded-3 w-100 h-100">
-                                    <div class="card-header fw-semibold text-primary py-2" style="background-color:#EAF3FF;">
-                                        <i class="bi bi-upc-scan me-2"></i> Barcode & QR Code
+
+                                    <!-- Header -->
+                                    <div class="card-header d-flex justify-content-between align-items-center
+                                                fw-semibold text-primary py-2"
+                                         style="background-color:#EAF3FF;">
+                                        <div>
+                                            <i class="bi bi-upc-scan me-2"></i> Barcode & QR Code
+                                        </div>
+
+                                        <!-- RC Type Toggle -->
+                                        <div class="btn-group btn-group-sm" role="group">
+                                            <button type="button"
+                                                    class="btn @(RouteCardVMs.RcType == 1 ? "btn-warning" : "btn-outline-primary")"
+                                                    title="Pre-allocated process from Item routing"
+                                                    disabled="@IsRcTypeLocked"
+                                                    @onclick="OnAutoRcClick">
+                                                Auto RC
+                                            </button>
+
+                                            <button type="button"
+                                                    class="btn @(RouteCardVMs.RcType == 2 ? "btn-danger" : "btn-outline-primary")"
+                                                    title="Manually define sequence, process, machine and supplier"
+                                                    disabled="@IsRcTypeLocked"
+                                                    @onclick="OnManualRcClick">
+                                                Manual RC
+                                            </button>
+                                        </div>
                                     </div>
 
-                                    <div class="card bg-light p-3 border-0 rounded-3 h-100">
-                                        <div class="d-flex flex-column flex-md-row justify-content-center 
-                                                    justify-content-md-around align-items-center gap-4">
+                                    <!-- Body -->
+                                    <div class="card-body bg-light rounded-bottom-3 h-100">
+                                        <div class="d-flex flex-column flex-md-row
+                                                    justify-content-center justify-content-md-around
+                                                    align-items-center gap-4 h-100">
 
-                                            @if (RouteCardVMs.BarCodeBase64 != null)
+                                            @if (!string.IsNullOrWhiteSpace(RouteCardVMs.BarCodeBase64))
                                             {
                                                 <div class="text-center">
                                                     <p class="mb-1 small text-muted">Barcode</p>
                                                     <img src="@RouteCardVMs.BarCodeBase64"
-                                                         style="width:250px; height:auto; border:1px solid #ccc; 
-                                                                padding:5px; background:white;" />
+                                                         class="bg-white p-2 border rounded"
+                                                         style="width:250px; height:auto;" />
                                                 </div>
                                             }
 
-                                            @if (RouteCardVMs.QrCodeBase64 != null)
+                                            @if (!string.IsNullOrWhiteSpace(RouteCardVMs.QrCodeBase64))
                                             {
                                                 <div class="text-center">
                                                     <p class="mb-1 small text-muted">QR Code</p>
                                                     <img src="@RouteCardVMs.QrCodeBase64"
-                                                         style="height:100px; width:100px; object-fit:contain; 
-                                                                border:1px solid #ccc; padding:5px; background:white;" />
+                                                         class="bg-white p-2 border rounded"
+                                                         style="width:100px; height:100px; object-fit:contain;" />
                                                 </div>
+                                            }
+
+                                            @if (string.IsNullOrWhiteSpace(RouteCardVMs.BarCodeBase64) && string.IsNullOrWhiteSpace(RouteCardVMs.QrCodeBase64))
+                                            {
+                                                <p class="text-muted small mb-0">
+                                                    Barcode and QR will be generated after saving Route Card
+                                                </p>
                                             }
                                         </div>
                                     </div>
                                 </div>
                             </div>
+
 
 
                             <!-- =================== Route Card Details =================== -->
@@ -613,28 +651,32 @@ else
                             </div>
 
                             <div class="card-body p-2">
+
                                 <div class="table-responsive" style="overflow-x:auto;">
                                     <table class="table table-bordered table-sm align-middle text-center mb-0" 
                                             style="table-layout: fixed; min-width: 1800px;">
 
-                                        <thead class="table-dark">
+                                        <thead class="custom-blue">
                                             <tr>
                                                 <th style="width:80px;">Sl.No</th>
-                                                <th style="width:90px;">Seq No.</th>
-                                                <th style="width:200px;">Process</th>
+                                                <th style="width:100px">Same Seq.</th>
+                                                <th style="width:80px;">Seq No.</th>
+                                                <th style="width:170px;">Process</th>
                                                 <th style="width:110px;">Total Qty</th>
 
                                                 <th style="width:110px;">Acc Qty</th>
                                                 <th style="width:110px;">Rej Qty</th>
                                                 <th style="width:110px;">Rew Qty</th>
 
-                                                <th style="width:140px;">Machine Name</th>
-                                                <th style="width:120px;">Vendor Name</th>
+                                                <th style="width:180px;">Machine Name</th>
+                                                <th style="width:180px;">Vendor Name</th>
 
                                                 <th style="width:120px;">Cycle Time</th>
                                                 <th style="width:120px;">Setting Time</th>
 
                                                 <th style="width:120px;">Process Skip</th>
+                                                <th style="width:80px;">BOM</th>
+                                                <th style="width:120px;">Inspection</th>
                                                 <th style="width:150px;">Final Process</th>
 
                                                 <th style="width:150px;">Process Cost</th>
@@ -644,112 +686,267 @@ else
                                             </tr>
                                         </thead>
 
-                                        <tbody>
+                                        <tbody class="custom-size">
                                             @foreach (var sub in RouteCardVMs.RouteCardSubVMs)
                                             {
+                                                bool isManualEditable = sub.IsEditable && RouteCardVMs.RcType == 2;
+                                                bool isProcessLocked = (sub.AccQty + sub.RejQty + sub.RewQty) > 0;
+
                                                 <tr @key="sub">
+
                                                     <td>@sub.SlNo</td>
-                                                    <td>@sub.SeqNo</td>
 
-                                                    <!-- Process Name -->
-                                                    <td class="text-start">
-                                                        <span class="fw-bold">@sub.ProcessName</span>
-                                                    </td>
-
-                                                    <!-- Total Qty -->
-                                                    <td>
-                                                        @sub.TotalQty
-                                                    </td>
-
-
-                                                    <!-- Accepted Qty Input -->
-                                                    <td>
-                                                         @sub.AccQty
-                                                    </td>
-
-                                                    <!-- Rejected Qty Input -->
-                                                    <td>
-                                                         @sub.RejQty
-                                                    </td>
-
-                                                    <!-- Rework Qty Input -->
-                                                    <td>
-                                                         @sub.RewQty
-                                                    </td>
-
-                                                    <td>
-                                                        @sub.MachineName
-                                                    </td>
-
-                                                    <td>
-                                                        @sub.VendorName
-                                                    </td>
-
-                                                    <td>
-                                                        @sub.CycleTime
-                                                    </td>
-
-                                                    <td>
-                                                        @sub.SettingTime
-                                                    </td>
-
-                                                   <td class="text-center">
-                                                        <InputCheckbox @bind-Value="sub.IsProcessSkip"
-                                                                       class="form-check-input"
-                                                                       disabled="@(sub.AccQty + sub.RejQty + sub.RewQty > 0)" />
-                                                    </td>
-
-
-                                                    <!-- Final Process Checkbox -->
+                                                    <!-- Use Same Sequence -->
                                                     <td class="text-center">
-                                                        <InputCheckbox @bind-Value="sub.IsFinalProcess"
-                                                                        class="form-check-input" disabled/>
-                                                    </td>
-
-                                                    <!-- Process Cost -->
-                                                    <td class="text-end">
-                                                        @sub.ProcessCost
-                                                    </td>
-
-                                                    <!-- Status Badge -->
-                                                    <td>
-                                                        @if (sub.ProcessStatus == 0)
+                                                        @if (RouteCardVMs.RcType == 2)
                                                         {
-                                                            <span class="badge bg-secondary">
-                                                                <i class="bi bi-hourglass-split me-1"></i> Pending
-                                                            </span>
-                                                        }
-                                                        else if (sub.ProcessStatus == 1)
-                                                        {
-                                                            <span class="badge bg-info text-dark">
-                                                                <i class="bi bi-arrow-repeat me-1"></i> In Progress
-                                                            </span>
-                                                        }
-                                                        else if (sub.ProcessStatus == 2)
-                                                        {
-                                                            <span class="badge bg-warning text-dark">
-                                                                <i class="bi bi-exclamation-triangle me-1"></i> Partially Completed
-                                                            </span>
+                                                            <div class="form-check form-switch d-flex justify-content-center">
+                                                                <InputCheckbox class="form-check-input border border-2 shadow-lg 
+                                                                                      focus-ring focus-ring-primary p-2 fs-4 rounded-pill"
+                                                                               @bind-Value="sub.UseSameSeq"
+                                                                               @bind-Value:event="onchange"
+                                                                               ValueChanged="@(value => OnUseSameSubProcessChanged(sub, value))"
+                                                                               disabled="@(sub.SeqNo == 1)" />
+                                                            </div>
                                                         }
                                                         else
                                                         {
-                                                            <span class="badge bg-success">
-                                                                <i class="bi bi-check-circle me-1"></i> Completed
-                                                            </span>
+                                                            <span>@(sub.UseSameSeq ? "Yes" : "No")</span>
                                                         }
                                                     </td>
 
-                                                    <!-- Actions -->
-                                                    <td class="text-center">
-                                                        <button class="btn btn-sm btn-outline-primary">
-                                                            <i class="bi bi-pencil-square"></i>
-                                                        </button>
+                                                    <td>@sub.SeqNo</td>
+
+
+                                                    <!-- Process -->
+                                                    <td>
+                                                        @if (isManualEditable)
+                                                        {
+                                                            <select class="form-select form-select-sm rounded-3"
+                                                                    value="@sub.ProcessId"
+                                                                    @onchange="e => OnProcessChanged(e, sub)">
+                                                                <option value="">-- Select Process --</option>
+                                                                @foreach (var process in ProcessList)
+                                                                {
+                                                                    <option value="@process.ProcessId">@process.ProcessName</option>
+                                                                }
+                                                            </select>
+                                                        }
+                                                        else
+                                                        {
+                                                            <span class="fw-semibold">@sub.ProcessName</span>
+                                                        }
+                                                        <ValidationMessage For="@(() => sub.ProcessId)" class="text-danger small" />
                                                     </td>
+
+                                                    <td>@sub.TotalQty</td>
+                                                    <td>@sub.AccQty</td>
+                                                    <td>@sub.RejQty</td>
+                                                    <td>@sub.RewQty</td>
+
+                                                    <!-- Machine -->
+                                                    <td>
+                                                        @if (isManualEditable)
+                                                        {
+                                                            <select class="form-select form-select-sm rounded-3"
+                                                                    value="@sub.MachineId"
+                                                                    @onchange="e => OnMachineChanged(e, sub)">
+                                                                <option value="">-- Select Machine --</option>
+                                                                @foreach (var machine in MachineList)
+                                                                {
+                                                                    <option value="@machine.MachineId">@machine.MachineName</option>
+                                                                }
+                                                            </select>
+                                                        }
+                                                        else
+                                                        {
+                                                            <span>@sub.MachineName</span>
+                                                        }
+                                                        <ValidationMessage For="@(() => sub.MachineId)" class="text-danger small" />
+                                                    </td>
+
+                                                    <!-- Vendor -->
+                                                    <td>
+                                                        @if (isManualEditable)
+                                                        {
+                                                            <select class="form-select form-select-sm rounded-3"
+                                                                    value="@sub.VendorId"
+                                                                    @onchange="e => OnVendorChanged(e, sub)">
+                                                                <option value="">-- Select Vendor --</option>
+                                                                @foreach (var vendor in VendorList)
+                                                                {
+                                                                    <option value="@vendor.VendorCode">@vendor.VendorName</option>
+                                                                }
+                                                            </select>
+                                                        }
+                                                        else
+                                                        {
+                                                            <span>@sub.VendorName</span>
+                                                        }
+                                                        <ValidationMessage For="@(() => sub.VendorId)" class="text-danger small" />
+                                                    </td>
+
+                                                    <!-- Cycle Time -->
+                                                    <td>
+                                                        @if (isManualEditable)
+                                                        {
+                                                            <InputText class="form-control form-control-sm"
+                                                                        placeholder="HH:MM or Min"
+                                                                        @bind-Value="sub.CycleTimeText" />
+                                                        }
+                                                        else
+                                                        {
+                                                            <span>@sub.CycleTime?.ToString(@"hh\:mm")</span>
+                                                        }
+                                                         <ValidationMessage For="@(() => sub.CycleTime)" class="text-danger small" />
+                                                    </td>
+
+                                                    <!-- Setting Time -->
+                                                    <td>
+                                                        @if (isManualEditable)
+                                                        {
+                                                            <InputText class="form-control form-control-sm"
+                                                                        placeholder="HH:MM or Min"
+                                                                        @bind-Value="sub.SettingTimeText" />
+                                                        }
+                                                        else
+                                                        {
+                                                            <span>@sub.SettingTime?.ToString(@"hh\:mm")</span>
+                                                        }
+                                                    </td>
+
+                                                    <!-- Skip Process -->
+                                                    <td class="text-center">
+                                                        <div class="form-check d-flex justify-content-center">
+                                                            <InputCheckbox @bind-Value="sub.IsProcessSkip"
+                                                                            class="form-check-input border border-3 p-2"
+                                                                                                style="transform: scale(1);"
+                                                                            disabled="@isProcessLocked" />
+                                                        </div> 
+                                                    </td>
+
+                                                    <!-- BOM -->
+                                                    <td class="text-center">
+                                                        <div class="form-check d-flex justify-content-center">
+                                                            <InputCheckbox @bind-Value="sub.IsBOM"
+                                                                class="form-check-input border border-3 p-2"
+                                                                                    style="transform: scale(1);"
+                                                                disabled="@( !isManualEditable )" />
+                                                        </div>
+                                                    </td>
+
+                                                    <!-- Inspection -->
+                                                    <td class="text-center">
+                                                        <div class="form-check d-flex justify-content-center">
+                                                            <InputCheckbox @bind-Value="sub.IsInspection"
+                                                                        class="form-check-input border border-3 p-2"
+                                                                                            style="transform: scale(1);"
+                                                                        disabled="@( !isManualEditable )" />
+                                                        </div>
+                                                    </td>
+
+                                                    <!-- Final Process -->
+                                                    <td class="text-center">
+                                                        <div class="form-check d-flex justify-content-center">
+                                                            <InputCheckbox @bind-Value="sub.IsFinalProcess"
+                                                                        class="form-check-input border border-3 p-2"
+                                                                                            style="transform: scale(1);"
+                                                                        disabled="@( !isManualEditable )" />
+                                                        </div>
+                                                    </td>
+
+                                                    <!-- Process Cost -->
+                                                    <td>
+                                                        @if (isManualEditable)
+                                                        {
+                                                            <input type="number"
+                                                                    class="form-control form-control-sm rounded-3 text-end"
+                                                                    min="0"
+                                                                    step="any"
+                                                                    @bind="sub.ProcessCost" />
+                                                        }
+                                                        else
+                                                        {
+                                                            <span class="float-end">@sub.ProcessCost</span>
+                                                        }
+                                                        <ValidationMessage For="@(() => sub.ProcessCost)" class="text-danger small" />
+                                                    </td>
+
+                                                    <!-- Status -->
+                                                    <td class="text-center align-middle">
+                                                        <div class="d-flex justify-content-center align-items-center">
+                                                            @switch (sub.ProcessStatus)
+                                                            {
+                                                                case 0:
+                                                                    <span class="badge bg-secondary">
+                                                                        <i class="bi bi-hourglass-split me-1"></i> Pending
+                                                                    </span>
+                                                                    break;
+
+                                                                case 1:
+                                                                    <span class="badge bg-info text-dark">
+                                                                        <i class="bi bi-arrow-repeat me-1"></i> In Progress
+                                                                    </span>
+                                                                    break;
+
+                                                                case 2:
+                                                                    <span class="badge bg-warning text-dark">
+                                                                        <i class="bi bi-exclamation-triangle me-1"></i> Partially Completed
+                                                                    </span>
+                                                                    break;
+
+                                                                default:
+                                                                    <span class="badge bg-success">
+                                                                        <i class="bi bi-check-circle me-1"></i> Completed
+                                                                    </span>
+                                                                    break;
+                                                            }
+                                                        </div>
+                                                    </td>
+                                                    
+                                                    <!-- Actions -->
+                                                    <td class="freeze-last-col text-end">
+                                                        @if (isManualEditable)
+                                                        {
+                                                            <button type="button" class="btn btn-success btn-icon btn-sm" title="Save" 
+                                                                    @onclick="async () => await SaveRow(sub)">
+                                                                <i class="bi bi-check-lg"></i>
+                                                            </button>
+                                                            <button type="button" class="btn btn-secondary btn-icon btn-sm" title="Cancel" 
+                                                                    @onclick="async () => await CancelEdit(sub, RouteCardVMs)">
+                                                                <i class="bi bi-x-lg"></i>
+                                                            </button>
+                                                        }
+                                                        else
+                                                        {
+                                                            <button type="button" class="btn btn-primary btn-icon btn-sm" title="Edit" 
+                                                                    @onclick="async () => await EditRowAsync(sub)">
+                                                                <i class="bi bi-pencil"></i>
+                                                            </button>
+                                                            <button type="button" class="btn btn-danger btn-icon btn-sm" title="Delete" 
+                                                                    @onclick="async () => await RemoveRow(sub)">
+                                                                <i class="bi bi-trash"></i>
+                                                            </button>
+                                                        }
+                                                    </td>
+
                                                 </tr>
                                             }
-                                        </tbody>
+                                            </tbody>
+
+
                                     </table>
                                 </div>
+
+                                @if(RouteCardVMs.RcType == 2) // Manual RC
+                                {
+                                    <div class="mt-2 text-start">
+                                        <button type="button" class="btn btn-success btn-sm" @onclick="AddRow">
+                                            <i class="bi bi-plus-circle me-1"></i> Add Item
+                                        </button>
+                                    </div>
+                                }
+
                             </div>
 
                         </div>
@@ -792,6 +989,7 @@ else
 } 
 
 
+
 @code
 {
 
@@ -799,11 +997,20 @@ else
 
     protected override string ScreenName => "Job Order";
 
-    [Parameter] public int? RCId { get; set; }
+    [Parameter] 
+    public int? RCId { get; set; }
 
     private bool isProcessing = true;
 
     private RouteCardVM RouteCardVMs { get; set; } = new();
+    private RouteCardSubVM? rowToDelete;
+
+    private bool IsRcTypeLocked => RouteCardVMs?.RouteCardSubVMs?.Any(x => x.ProcessId.HasValue && x.ProcessId > 0) == true;
+
+    private List<Machine> MachineList = new();
+    private List<Process> ProcessList = new();
+    private List<VendorVM> VendorList = new();
+
 
     private List<MfgPoVM> CustomerPendingPOs = new();
 
@@ -905,7 +1112,22 @@ else
             }
             else
             {
-                RouteCardVMs = new();
+
+                // Screen Settings
+                bool IsManual = await rcService.GetScreenPermissionsAsync();
+
+                if(!IsManual)
+                {
+                    RouteCardVMs.RcType = 1;  // Auto RC
+                }
+                else
+                {
+                    RouteCardVMs.RcType = 2;  // Manual RC
+                    await LoadProcessVendorAndMachineAsync();
+
+                }
+
+
 
                 RouteCardVMs.Suffix = FinancialYearHelper.GetFinancialYearSuffix(DateTime.Now);
                 var RcNo = await rcService.GetPreviewRcNoAsync(RouteCardVMs.Suffix);
@@ -927,6 +1149,22 @@ else
             StateHasChanged();
         }
     }
+
+    private async Task LoadProcessVendorAndMachineAsync()
+    {
+        try
+        {
+            ProcessList = (await rcService.GetAllProcessesAsync()).ToList();
+            MachineList = await rcService.GetAllMachinesAsync();
+            VendorList = await rcService.GetAllVendorsAsync();
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "LoadProcessVendorAndMachineAsync failed.");
+        }
+
+    }
+
 
     private async Task LoadExistingRouteCard(int rcId)
     {
@@ -979,6 +1217,276 @@ else
         return false;
     }
 
+
+    #endregion
+
+    #region Toggle Manual And Auto RC
+
+    private async Task OnAutoRcClick()
+    {
+        RouteCardVMs.RcType = 1;
+        await InvokeAsync(StateHasChanged);
+    }
+
+    private async Task OnManualRcClick()
+    {
+        try
+        {
+            isProcessing = true;
+
+            RouteCardVMs.RcType = 2;
+            await LoadProcessVendorAndMachineAsync();
+        }
+        catch(Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "OnManualRcClick failed.");
+        }
+        finally
+        {
+            isProcessing = false;
+            await InvokeAsync(StateHasChanged);
+        }
+    }
+
+    #endregion
+
+
+    #region Row Operations
+
+    private async Task<bool> ValidateRowAsync(RouteCardSubVM row)
+    {
+        try
+        {
+            var errors = new List<string>();
+
+            if (row.ProcessId == null || row.ProcessId == 0)
+                errors.Add("Please select a Process.");
+
+            if (row.ProcessCost == null || row.ProcessCost <= 0)
+                errors.Add("Process Cost must be greater than 0.");
+
+            if (!row.CycleTime.HasValue || row.CycleTime.Value.TotalSeconds <= 0)
+                errors.Add("Cycle Time must be greater than 0.");
+
+            if ((row.MachineId == null || row.MachineId <= 0) &&
+                (row.VendorId == null || row.VendorId <= 0))
+                errors.Add("Please select either Machine or Vendor for this Process.");
+
+            if (errors.Any())
+            {
+                await _js.ToastrInfo(string.Join("<br>", errors));
+                return false;
+            }
+
+            return true;
+        }
+        catch (Exception ex)
+        {
+            await _js.ToastrError("Error validating row.");
+            await LoggingService.LogDeveloperError(ex, "ValidateRowAsync failed.");
+            return false;
+        }
+    }
+
+    private async Task<bool> ValidateLastRowAsync()
+    {
+        try
+        {
+            var lastRow = RouteCardVMs.RouteCardSubVMs.LastOrDefault();
+            if (lastRow == null) return true;
+
+            if (!await ValidateRowAsync(lastRow)) return false;
+
+            lastRow.IsEditable = false;
+            return true;
+        }
+        catch (Exception ex)
+        {
+            await _js.ToastrError("Error validating last row.");
+            await LoggingService.LogDeveloperError(ex, "ValidateLastRowAsync failed.");
+            return false;
+        }
+    }
+
+    private async Task AddRow()
+    {
+        try
+        {
+            if (!RouteCardVMs.RMId.HasValue || RouteCardVMs.RMId <= 0)
+            {
+                await _js.ToastrWarning("Please select Raw Material first.");
+                return;
+            }
+
+            if (!await ValidateLastRowAsync())
+                return;
+
+            // Determine next sequence number
+            int? nextSeqNo = RouteCardVMs.RouteCardSubVMs.Any()
+                ? RouteCardVMs.RouteCardSubVMs.Max(x => x.SeqNo) + 1
+                : 1;
+
+            var newRow = new RouteCardSubVM
+            {
+                RCId = RouteCardVMs.RCId,
+                IsEditable = true,
+                SeqNo = nextSeqNo,
+                GroupKey = Guid.NewGuid().ToString()
+            };
+
+            // 🔥 Item In / Out logic
+            if (nextSeqNo == 1)
+            {
+                newRow.ItemIdIn  = RouteCardVMs.CompItemId; // Component
+                newRow.ItemIdOut = RouteCardVMs.RMId;   // Raw Material
+            }
+            else
+            {
+                newRow.ItemIdIn  = RouteCardVMs.CompItemId;
+                newRow.ItemIdOut = RouteCardVMs.CompItemId;
+            }
+
+            RouteCardVMs.RouteCardSubVMs.Add(newRow);
+
+            await ResetSlno();
+            StateHasChanged();
+        }
+        catch (Exception ex)
+        {
+            await _js.ToastrError("Error adding new row.");
+            await LoggingService.LogDeveloperError(ex, "Route-Card Sub Process Add failed.");
+        }
+    }
+
+
+    private async Task SaveRow(RouteCardSubVM row)
+    {
+        try
+        {
+            if (!await ValidateRowAsync(row))
+            {
+                row.IsEditable = true;
+                return;
+            }
+
+            // Ensure row ALWAYS has a group
+            if (string.IsNullOrEmpty(row.GroupKey))
+                row.GroupKey = Guid.NewGuid().ToString();
+
+            row.IsEditable = false;
+
+            if (!RouteCardVMs.RouteCardSubVMs.Any(x => x.IsEditable))
+            {
+                RouteCardVMs.RouteCardSubVMs.Add(new RouteCardSubVM
+                {
+                    RCId = RouteCardVMs.RCId,
+                    IsEditable = true,
+                    GroupKey = Guid.NewGuid().ToString()
+                });
+            }
+
+            await ResetSlno();
+            StateHasChanged();
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, $"SaveRow failed for RcSubId: {row?.RCSubId}");
+            await _js.ToastrError("Failed to save the row. Please try again.");
+        }
+    }
+
+    private async Task EditRowAsync(RouteCardSubVM row)
+    {
+        try
+        {
+            row.IsEditable = true;
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, $"EditRowAsync failed for RcSubId: {row?.RCSubId}");
+            await _js.ToastrError("Failed to edit the row. Please try again.");
+        }
+    }
+
+    private async Task CancelEdit(RouteCardSubVM row, RouteCardVM routeCardVm)
+    {
+        try
+        {
+            if (row == null || routeCardVm == null) return;
+
+            bool isInvalid = (row.ProcessId == null || row.ProcessId <= 0);
+
+            if (isInvalid)
+            {
+                routeCardVm.RouteCardSubVMs.Remove(row);
+                await ResetSlno();
+            }
+            else
+            {
+                row.IsEditable = false;
+            }
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, $"CancelEdit failed for RcSubId: {row?.RCSubId}");
+            await _js.ToastrError("Failed to cancel edit. Please try again.");
+        }
+    }
+
+    private async Task RemoveRow(RouteCardSubVM row)
+    {
+        try
+        {
+            if (RouteCardVMs.RouteCardSubVMs.Count == 1 && row.RCSubId > 0)
+            {
+                await _js.ToastrWarning("At least 1 row is required.");
+                return;
+            }
+
+            if (row.ProcessId == null || row.ProcessId == 0)
+            {
+                RouteCardVMs.RouteCardSubVMs.Remove(row);
+                await ResetSlno();
+                await _js.ToastrSuccess("New process row removed successfully.");
+                StateHasChanged();
+                return;
+            }
+
+            // Open modal
+            rowToDelete = row;
+            ModalTitle = "Are you sure you want to delete this row?";
+            btnColor = "btn-danger";
+            btnText = "Yes! Delete";
+            confirmation = "confirmDeleteProcessRow_Click";
+
+            await _js.InvokeVoidAsync("ShowConfirmationModal");
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, $"RemoveRow failed for RcSubId: {row?.RCSubId}");
+            await _js.ToastrError("Failed to remove the row. Please try again.");
+        }
+    }
+
+    private async Task ResetSlno()
+    {
+        try
+        {
+            int counter = 1;
+            foreach (var sub in RouteCardVMs.RouteCardSubVMs)
+            {
+                sub.SlNo = counter++;
+            }
+
+            await RecalculateSubProcess();
+
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "ResetSlno failed.");
+            await _js.ToastrError("Failed to reset row serial numbers.");
+        }
+    }
 
     #endregion
 
@@ -1678,7 +2186,11 @@ else
                 RouteCardVMs.MainRemarks = string.Empty;
             }
 
-            await LoadProcessFlowList(RouteCardVMs.CompItemId.Value, rmId);
+            if(RouteCardVMs.RcType == 1) // if Pre-Allocated Process Than load Process Flow
+            {
+                await LoadProcessFlowList(RouteCardVMs.CompItemId.Value, rmId);
+            }
+
         }
         catch (Exception ex)
         {
@@ -1734,7 +2246,7 @@ else
                         AccQty = 0,
                         RejQty = 0,
                         RewQty = 0,
-                        NextProcessQty =0,
+                        NextProcessQty = 0,
 
                         // ------------------ MACHINE / VENDOR ------------------
                         MachineId = p.MachId,
@@ -1770,5 +2282,206 @@ else
 
 
     #endregion
+
+
+    #region SameSeqNo Validation
+
+    private async Task OnUseSameSubProcessChanged(RouteCardSubVM row, bool value)
+    {
+        try
+        {
+            if (row.SeqNo == 1)
+            {
+                row.UseSameSeq = false;
+                return;
+            }
+
+            row.UseSameSeq = value;
+
+            if (!value)
+            {
+                row.GroupKey = Guid.NewGuid().ToString();
+            }
+            else
+            {
+                var ordered = RouteCardVMs.RouteCardSubVMs
+                    .OrderBy(x => x.SlNo)
+                    .ToList();
+
+                int idx = ordered.IndexOf(row);
+
+                if (idx > 0)
+                {
+                    var prev = ordered[idx - 1];
+
+                    if (prev.SeqNo == 1)
+                    {
+                        row.UseSameSeq = false;
+                        row.GroupKey = Guid.NewGuid().ToString();
+                        return;
+                    }
+
+                    row.GroupKey = prev.GroupKey;
+                }
+            }
+
+            await RecalculateSubProcess();
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "Toggle SubProcess Error");
+            await _js.ToastrError("Error updating SubProcess grouping.");
+        }
+    }
+
+
+    private async Task RecalculateSubProcess()
+    {
+        try
+        {
+            var list = RouteCardVMs.RouteCardSubVMs;
+            if (list == null || list.Count == 0)
+                return;
+
+            var ordered = list.OrderBy(x => x.SlNo).ToList();
+
+            string lastGroupKey = null;
+            int subProcessCounter = 0;
+
+            foreach (var row in ordered)
+            {
+                // First row → always SeqNo = 1 and never grouped
+                if (subProcessCounter == 0)
+                {
+                    subProcessCounter = 1;
+                    row.SeqNo = 1;
+                    row.UseSameSeq = false;
+                    row.GroupKey ??= Guid.NewGuid().ToString();
+                }
+                else if (row.GroupKey != lastGroupKey)
+                {
+                    subProcessCounter++;
+                    row.SeqNo = subProcessCounter;
+                    row.UseSameSeq = false;
+                }
+                else
+                {
+                    row.SeqNo = subProcessCounter;
+                    row.UseSameSeq = true;
+                }
+
+                lastGroupKey = row.GroupKey;
+            }
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "Recalc Seq No. Error");
+            await _js.ToastrError("Error recalculating Seq No.");
+        }
+    }
+
+
+    #endregion 
+
+
+    #region Process selection Changed
+
+    private async Task OnProcessChanged(ChangeEventArgs e, RouteCardSubVM subVM)
+    {
+        try
+        {
+            if (int.TryParse(e.Value?.ToString(), out var selectedProcId))
+            {
+                subVM.ProcessId = selectedProcId;
+                subVM.ProcessName = ProcessList.FirstOrDefault(p => p.ProcessId == selectedProcId)?.ProcessName;
+
+                // Find the previous record based on same item and previous SlNo
+                var previousRec = RouteCardVMs.RouteCardSubVMs
+                    .Where(x => x.SlNo < subVM.SlNo)
+                    .OrderByDescending(x => x.SlNo)
+                    .FirstOrDefault();
+
+                if (previousRec != null)
+                {
+                    subVM.MachineId = previousRec.MachineId;
+                    subVM.MachineName = previousRec.MachineName;
+
+                    subVM.VendorId = previousRec.VendorId;
+                    subVM.VendorName = previousRec.VendorName;
+
+                    subVM.CycleTime = previousRec.CycleTime;
+                    subVM.SettingTime = previousRec.SettingTime;
+
+                    subVM.ProcessCost = previousRec.ProcessCost;
+                }
+            }
+            else
+            {
+                subVM.ProcessId = null;
+            }
+
+            StateHasChanged();
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "Error in OnProcessChanged");
+            await _js.ToastrError("An error occurred while changing the process.");
+        }
+    }
+    #endregion 
+
+    private async Task OnMachineChanged(ChangeEventArgs e, RouteCardSubVM subVM)
+    {
+        try
+        {
+            if (int.TryParse(e.Value?.ToString(), out var selectedMachineId))
+            {
+                subVM.MachineId = selectedMachineId;
+                subVM.MachineName = MachineList.FirstOrDefault(p => p.MachineId == selectedMachineId)?.MachineName;
+
+                subVM.VendorId = null;
+                subVM.VendorName = null;
+            }
+            else
+            {
+                subVM.MachineId = null;
+                subVM.MachineName = null;
+            }
+
+            StateHasChanged();
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "Error in OnMachineChanged");
+            await _js.ToastrError("An error occurred while selecting the machine.");
+        }
+    }
+
+    private async Task OnVendorChanged(ChangeEventArgs e, RouteCardSubVM subVM)
+    {
+        try
+        {
+            if (int.TryParse(e.Value?.ToString(), out var selectedVendorId))
+            {
+                subVM.VendorId = selectedVendorId;
+                subVM.VendorName = VendorList.FirstOrDefault(p => p.VendorCode == selectedVendorId)?.VendorName;
+
+                subVM.MachineId = null;
+                subVM.MachineName = null;
+            }
+            else
+            {
+                subVM.VendorId = null;
+                subVM.VendorName = null;
+            }
+
+            StateHasChanged();
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "Error in OnVendorChanged");
+            await _js.ToastrError("An error occurred while selecting the vendor.");
+        }
+    }
 
 }

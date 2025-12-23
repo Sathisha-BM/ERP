@@ -544,12 +544,24 @@ namespace IQSMART.Shared.Data
                 new ScreenManagement
                 {
                     Id = 3,
-                    ScreenName = "SalesOrder", 
+                    ScreenName = "Sales-Order", 
                     Display = "Auto Generate SalesOrder No.",
                     Topic = "Automatically generate SalesOrder numbers for new PO",
                     Description = "When enabled, the system will automatically assign a unique SalesOrder number to each new quote created, following a predefined format or sequence.",
                     Required = false
+                },
+
+
+                new ScreenManagement
+                {
+                    Id = 4,
+                    ScreenName = "Route Card",
+                    Display = "Manual RC",
+                    Topic = "Manual Process Allocation",
+                    Description = "When enabled, the user must manually define the process sequence, machine, and supplier for the Route Card instead of using predefined item routing.",
+                    Required = false
                 }
+
             );  
 
             builder.Entity<Category>().HasData(

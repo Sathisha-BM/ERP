@@ -23,6 +23,8 @@ namespace IQSMART.Shared.Repository.MaintenanceRepository.BreakdownMaintenanceRe
             _currentUserService = currentUserService;
             _loggingService = loggingService;
         }
+
+
         public async Task<List<BreakdownMaintenance>> GetAllBreakdownMaintenance()
         {
             try
@@ -38,6 +40,8 @@ namespace IQSMART.Shared.Repository.MaintenanceRepository.BreakdownMaintenanceRe
                 return new List<BreakdownMaintenance>();
             }
         }
+
+
         public async Task<bool> ExistsByMachineAndDateAsync(int machineId, DateTime breakdownDate, int? excludeId = null)
         {
             return await _db.BreakdownMaintenance
@@ -45,7 +49,6 @@ namespace IQSMART.Shared.Repository.MaintenanceRepository.BreakdownMaintenanceRe
                                && b.BreakdownDate.Date == breakdownDate.Date
                                && (excludeId == null || b.BreakdownId != excludeId));
         }
-
 
     }
 }

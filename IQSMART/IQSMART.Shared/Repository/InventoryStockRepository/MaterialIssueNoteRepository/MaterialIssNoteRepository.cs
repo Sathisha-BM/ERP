@@ -46,5 +46,7 @@ namespace IQSMART.Shared.Repository.InventoryStockRepository.MaterialIssueNoteRe
 
 
 
+
+
     }
 }

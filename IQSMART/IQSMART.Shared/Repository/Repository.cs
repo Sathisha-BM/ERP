@@ -46,6 +46,7 @@ namespace IQSMART.Shared.Repository
 
             return await query.ToListAsync();
         }
+
         public virtual async Task<IEnumerable<T>> GetAllAsync(Expression<Func<T, bool>> predicate)
                => await _dbSet.Where(predicate).ToListAsync();
 
@@ -285,6 +286,8 @@ namespace IQSMART.Shared.Repository
             _dbSet.RemoveRange(entities);
             return Task.CompletedTask;
         }
+
+
         public IQueryable<T> GetQueryable()
         {
             return _dbSet.AsQueryable();

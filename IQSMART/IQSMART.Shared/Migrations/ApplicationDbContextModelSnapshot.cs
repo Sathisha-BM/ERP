@@ -6343,8 +6343,17 @@ namespace IQSMART.Shared.Migrations
                             Description = "When enabled, the system will automatically assign a unique SalesOrder number to each new quote created, following a predefined format or sequence.",
                             Display = "Auto Generate SalesOrder No.",
                             Required = false,
-                            ScreenName = "SalesOrder",
+                            ScreenName = "Sales-Order",
                             Topic = "Automatically generate SalesOrder numbers for new PO"
+                        },
+                        new
+                        {
+                            Id = 4,
+                            Description = "When enabled, the user must manually define the process sequence, machine, and supplier for the Route Card instead of using predefined item routing.",
+                            Display = "Manual RC",
+                            Required = false,
+                            ScreenName = "Route Card",
+                            Topic = "Manual Process Allocation"
                         });
                 });
 
@@ -7598,6 +7607,9 @@ namespace IQSMART.Shared.Migrations
                     b.Property<TimeSpan?>("CycleTime")
                         .HasColumnType("time");
 
+                    b.Property<string>("GroupKey")
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<bool>("IsBOM")
                         .HasColumnType("bit");
 
@@ -7659,6 +7671,9 @@ namespace IQSMART.Shared.Migrations
                     b.Property<decimal>("TotalQty")
                         .HasPrecision(18, 3)
                         .HasColumnType("decimal(18,3)");
+
+                    b.Property<bool>("UseSameSeq")
+                        .HasColumnType("bit");
 
                     b.Property<int?>("VendorId")
                         .HasColumnType("int");

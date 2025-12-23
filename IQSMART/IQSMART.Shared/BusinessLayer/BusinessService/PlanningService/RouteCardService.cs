@@ -4,6 +4,7 @@ using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService;
 using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IInventoryService;
 using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IPlanningService;
 using IQSMART.Shared.Data.Master.Company_Module;
+using IQSMART.Shared.Data.Master.Inventory;
 using IQSMART.Shared.Data.Master.Inventory_module;
 using IQSMART.Shared.Data.Planning.AssyJobOrder;
 using IQSMART.Shared.Data.Planning.ComponentRouteCard;
@@ -75,8 +76,23 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.PlanningService
         public async Task<Companydetails?> GetCompanyDetailsAsync()
             => await _commonService.GetCompanyDetailsAsync();
 
+        public Task<IEnumerable<Process>> GetAllProcessesAsync()
+            => _commonService.GetAllProcessAsync();
+
+        public Task<List<Machine>> GetAllMachinesAsync()
+            => _commonService.GetAllMachineAsync();
+        public Task<List<VendorVM>> GetAllVendorsAsync()
+            => _commonService.GetAllActiveVendorsAsync();
+
+
         public async Task<decimal> GetAvailableStockByItemIdAsync(int itemId, int? storeId)
             => await _stockManagerService.GetStockForItemAsync(itemId, storeId);
+
+
+
+        public async Task<bool> GetScreenPermissionsAsync()
+            => await _commonService.GetScreenPermissionsAsync("Route Card", "Manual RC");
+
 
 
         // 🔹 Route Card operations

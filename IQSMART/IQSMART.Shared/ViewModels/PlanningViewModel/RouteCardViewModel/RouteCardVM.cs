@@ -6,6 +6,7 @@ using IQSMART.Shared.Data.SalesAndLabour.SalesPo;
 using Microsoft.EntityFrameworkCore;
 using System;
 using System.Collections.Generic;
+using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
 using System.Linq;
 using System.Text;
@@ -20,15 +21,23 @@ namespace IQSMART.Shared.ViewModels.PlanningViewModel.RouteCardViewModel
         public bool MfgOrLab { get; set; } = true;
         public bool IsManual { get; set; } = false;
 
+        [Required(ErrorMessage = "Route Card No is required.")]
+        [StringLength(50, ErrorMessage = "Route Card No cannot exceed 50 characters.")]
         public string RCNo { get; set; }
+
+        [Required(ErrorMessage = "Route Card Suffix is required.")]
         public string Suffix { get; set; }
+
+        [Required(ErrorMessage = "Route Card Date is required.")]
         public DateTime RCDate { get; set; } = DateTime.Now;
         public DateTime? RCDateNow { get; set; } = DateTime.Now;
         // Qty
+        [Precision(18, 3)]
         public decimal RcQty { get; set; }
 
-        public byte RcType { get; set; }  // 1=Manual, 2=Auto, 3=SubProcess
+        public byte RcType { get; set; }  // 1=Auto, 2=Manual
         public byte RcStatus { get; set; }  // 0=Pending 1=InProgress 2=Completed 3=Cancelled
+
 
         public int? CustId { get; set; }
         public string CustName { get; set; }
@@ -46,8 +55,11 @@ namespace IQSMART.Shared.ViewModels.PlanningViewModel.RouteCardViewModel
         public decimal RCBalQty { get; set; }
 
         // New fields
+
+        [Required(ErrorMessage = "Selected Item Type is required.")]
         public string SelectedItemType { get; set; }
 
+        [Required(ErrorMessage = "Select Component Item is required")]
         public int? CompItemId { get; set; }
         public string? CompItemCode { get; set; }
         public List<ItemVM> CompItemVMs { get; set; } = new();
@@ -73,6 +85,7 @@ namespace IQSMART.Shared.ViewModels.PlanningViewModel.RouteCardViewModel
         public List<ItemVM> SubAssyItemVM3s { get; set; } = new();
 
 
+        [Required(ErrorMessage = "Select Raw Material is required")]
         public int? RMId { get; set; }
         public string? RMCode { get; set; }
         public List<ItemVM> RMItemVMs { get; set; } = new();
@@ -89,14 +102,6 @@ namespace IQSMART.Shared.ViewModels.PlanningViewModel.RouteCardViewModel
         public string? RMBatchNo { get; set; }
 
         public string? MainRemarks { get; set; }
-
-
-        // Stores
-        public int? IssueStoreId { get; set; }
-        public string? IssueStoreName { get; set; }
-
-        public int? AddStoreId { get; set; }
-        public string? AddStoreName { get; set; }
 
         // Media
         public byte[]? BarCodeImage { get; set; }
@@ -120,6 +125,8 @@ namespace IQSMART.Shared.ViewModels.PlanningViewModel.RouteCardViewModel
         public DateTime? ModifiedDate { get; set; }
 
         // Child List
+        [MinLength(1, ErrorMessage = "At least one RC Process is required.")]
+        [ValidateComplexType]
         public List<RouteCardSubVM> RouteCardSubVMs { get; set; } = new();
     }
 

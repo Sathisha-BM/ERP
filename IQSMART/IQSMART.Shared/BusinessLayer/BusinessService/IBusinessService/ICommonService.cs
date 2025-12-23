@@ -168,7 +168,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService
         #endregion
 
         #region Process
-        Task<IEnumerable<Process>> LoadAllProcessAsync();
+        Task<IEnumerable<Process>> GetAllProcessAsync();
         #endregion
 
         #region Print Settings
@@ -184,6 +184,11 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService
 
         #region shifts
         Task<IEnumerable<ShiftAllocation>> GetAllShiftsAsync();
+
+        #endregion
+
+        #region Screen Management
+        Task<bool> GetScreenPermissionsAsync(string screenName, string displayName);
 
         #endregion
     }

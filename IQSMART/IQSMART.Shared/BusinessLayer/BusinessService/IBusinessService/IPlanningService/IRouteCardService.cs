@@ -1,4 +1,5 @@
 ﻿using IQSMART.Shared.Data.Master.Company_Module;
+using IQSMART.Shared.Data.Master.Inventory;
 using IQSMART.Shared.Data.Master.Inventory_module;
 using IQSMART.Shared.Data.Planning.AssyJobOrder;
 using IQSMART.Shared.Data.SalesAndLabour.SalesPo;
@@ -24,6 +25,12 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IPlannin
         Task<int> GetCorrespondenceAttachmentsCountAsync(int refId, string refType);
         Task<Companydetails?> GetCompanyDetailsAsync();
         Task<decimal> GetAvailableStockByItemIdAsync(int itemId, int? storeId);
+        Task<bool> GetScreenPermissionsAsync();
+
+        Task<List<VendorVM>> GetAllVendorsAsync();
+
+        Task<List<Machine>> GetAllMachinesAsync();
+        Task<IEnumerable<Process>> GetAllProcessesAsync();
 
         // Job Order-specific logic
 

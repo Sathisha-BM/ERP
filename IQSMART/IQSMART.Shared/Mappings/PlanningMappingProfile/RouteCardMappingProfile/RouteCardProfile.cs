@@ -45,14 +45,6 @@ namespace IQSMART.Shared.Mappings.PlanningMappingProfile.RouteCardMappingProfile
                  opt => opt.MapFrom(src => src.RawMaterialItem != null ? src.RawMaterialItem.ItemCode : string.Empty))
 
 
-             // ---------------- STORE NAMES ----------------
-             .ForMember(dest => dest.IssueStoreName,
-                 opt => opt.MapFrom(src => src.IssueStore != null ? src.IssueStore.StoreName : string.Empty))
-
-             .ForMember(dest => dest.AddStoreName,
-                 opt => opt.MapFrom(src => src.AddStore != null ? src.AddStore.StoreName : string.Empty))
-
-
              // ---------------- COST CENTER ----------------
              .ForMember(dest => dest.ProjectNo,
                  opt => opt.MapFrom(src => src.CostCenter != null ? src.CostCenter.ProjectNo : string.Empty))
