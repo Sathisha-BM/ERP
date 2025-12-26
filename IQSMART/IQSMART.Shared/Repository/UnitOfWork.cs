@@ -8,12 +8,14 @@ using IQSMART.Shared.Data.Utilities;
 using IQSMART.Shared.Repository.InventoryStockRepository;
 using IQSMART.Shared.Repository.InventoryStockRepository.MaterialIssueNoteRepository;
 using IQSMART.Shared.Repository.InventoryStockRepository.StockAdditionRepository;
+using IQSMART.Shared.Repository.InventoryStockRepository.StoreInterTransferRepository;
 using IQSMART.Shared.Repository.InventoryStockRepository.TooCribIssueRepo;
 using IQSMART.Shared.Repository.InventoryStockRepository.ToolCribReturnRepo;
 using IQSMART.Shared.Repository.IRepository;
 using IQSMART.Shared.Repository.IRepository.IInventoryStockRepository;
 using IQSMART.Shared.Repository.IRepository.IInventoryStockRepository.IMaterialIssueNoteRepository;
 using IQSMART.Shared.Repository.IRepository.IInventoryStockRepository.IStockAdditionRepository;
+using IQSMART.Shared.Repository.IRepository.IInventoryStockRepository.IStoreInterTransferRepository;
 using IQSMART.Shared.Repository.IRepository.IInventoryStockRepository.IToolCribIssueRepo;
 using IQSMART.Shared.Repository.IRepository.IInventoryStockRepository.IToolCribReturnRepo;
 using IQSMART.Shared.Repository.IRepository.IMaintenanceRepository.IBreakdownMaintenance;
@@ -38,6 +40,7 @@ using IQSMART.Shared.Repository.IRepository.IOutSourcingRepository.IPurchOrSubCo
 using IQSMART.Shared.Repository.IRepository.IPlanningRepository;
 using IQSMART.Shared.Repository.IRepository.IPlanningRepository.IJobOrderRepo;
 using IQSMART.Shared.Repository.IRepository.IPlanningRepository.IRouteCardRepo;
+using IQSMART.Shared.Repository.IRepository.IProductionRepository.IProductionCompRepo;
 using IQSMART.Shared.Repository.IRepository.IProductionRepository.IProductionIssueWOAssyRepo;
 using IQSMART.Shared.Repository.IRepository.IProductionRepository.IProductionLogRepo;
 using IQSMART.Shared.Repository.IRepository.IProductionRepository.IProductionReturnAssyRepo;
@@ -72,6 +75,7 @@ using IQSMART.Shared.Repository.ProductionRepository.ProductionIssueWOAssyRepo;
 using IQSMART.Shared.Repository.ProductionRepository.ProductionLogRepo;
 using IQSMART.Shared.Repository.ProductionRepository.ProductionReturnAssyRepo;
 using IQSMART.Shared.Repository.ProductionRepository.ProductionSCNAssyRepo;
+using IQSMART.Shared.Repository.ProductionRepository.ProuctionCompRepo;
 using IQSMART.Shared.Repository.SalesAndLabourRepository.MfgLeads;
 using IQSMART.Shared.Repository.SalesAndLabourRepository.MfgQuotation;
 using IQSMART.Shared.Repository.SalesAndLabourRepository.PerformaInvoiceRepository;
@@ -210,11 +214,16 @@ namespace IQSMART.Shared.Repository
         public IStockIssueRepository StockIssues { get; private set; }
         public IStockIssueTrackRepository StockIssueTracks { get; private set; }
 
+
         public IToolCribIssueRepository ToolCribIssues { get; private set; }
         public IToolCribIssueSubRepository ToolCribIssueSubs { get; private set; }
         public IToolCribReturnRepository ToolCribReturns { get; private set; }
         public IToolCribReturnSubRepository ToolCribReturnSubs { get; private set; }
 
+
+
+        public IStoreInterTransRepository StoreInterTrans { get; private set; }
+        public IStoreInterTransSubRepository StoreInterTransSubs { get; private set; }
 
 
 
@@ -243,6 +252,9 @@ namespace IQSMART.Shared.Repository
         public IProductionLogSubRepository ProductionLogSubs { get; private set; }
 
 
+        public IProductionIssueCompRepository ProductionIssueComps { get; private set; }
+        public IProductionIssueCompSubRepository ProductionIssueCompSubs { get; private set; }
+
         //Maintenance
         public IMaintenanceScheduleRepository MaintenanceSchedules { get; private set; }
         public IMaintenanceProcessRepository MaintenanceProcesses { get; private set; }
@@ -250,7 +262,6 @@ namespace IQSMART.Shared.Repository
 
         public IInstrumentDetailsRepository AllInstrumentDetails { get; private set; }
         public ICalibrationHistoryRepository CalibrationHistories { get; private set; }
-
 
 
         public UnitOfWork(ITenantDbContextFactory dbFactory, IPasswordHasher<User> passwordHasher, ILoggingService loggingService,
@@ -368,6 +379,9 @@ namespace IQSMART.Shared.Repository
             ToolCribReturns = new ToolCribReturnRepository(_db, loggingService, currentUserService);
             ToolCribReturnSubs = new ToolCribReturnSubRepository(_db, loggingService, currentUserService);
 
+            StoreInterTrans = new StoreInterTransRepository(_db, loggingService);
+            StoreInterTransSubs = new StoreInterTransSubRepository(_db, loggingService);
+
             //Planning
             ApprovalHistories = new ApprovalHistoryRepository(_db, loggingService, currentUserService);
             JobOrders = new JobOrderRepository(_db, loggingService);
@@ -390,6 +404,8 @@ namespace IQSMART.Shared.Repository
             ProductionLogs = new ProductionLogRepository(_db, loggingService);
             ProductionLogSubs = new ProductionLogSubRepository(_db, loggingService);
 
+            ProductionIssueComps = new ProductionIssueCompRepository(_db, loggingService);
+            ProductionIssueCompSubs = new ProductionIssueCompSubRepository(_db, loggingService);
 
             //Correspondence
             Correspondances = new CorrespondanceRepository(_db, loggingService, currentUserService);

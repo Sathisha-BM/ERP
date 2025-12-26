@@ -249,6 +249,8 @@ builder.Services.AddScoped<ISCNGenSubRepository, SCNGenSubRepository>();
 builder.Services.AddScoped<IStockAddRepository, StockAddRepository>();
 builder.Services.AddScoped<IStockIssueRepository, StockIssueRepository>();
 
+builder.Services.AddScoped<IStoreInterTransService, StoreInterTransService>();
+
 //Planning
 builder.Services.AddScoped<IProductionIssueAssyRepository, ProductionIssueAssyRepository>();
 builder.Services.AddScoped<IProductionIssueAssySubRepository, ProductionIssueAssySubRepository>();
@@ -324,12 +326,12 @@ builder.Services.AddScoped<IProductionIssueAssyService, ProductionIssueAssyServi
 
 builder.Services.AddScoped<IRouteCardService, RouteCardService>();
 
-
 builder.Services.AddScoped<IProductionReturnAssyService, ProductionReturnAssyService>();
 builder.Services.AddScoped<IProductionSCNAssyservice, ProductionSCNAssyService>();
 
-
 builder.Services.AddScoped<IProductionLogService, ProductionLogService>();
+
+builder.Services.AddScoped<IProductionIssueCompService, ProductionIssueCompService>();
 
 builder.Services.AddScoped<IApprovalService, ApprovalService>();
 

@@ -2,6 +2,7 @@
 using IQSMART.Shared.Data.Enum;
 using IQSMART.Shared.Data.GeneralSettingsMaster;
 using IQSMART.Shared.Data.Inventory_Stock_;
+using IQSMART.Shared.Data.Inventory_Stock_.InterStoreTransfer;
 using IQSMART.Shared.Data.Inventory_Stock_.MaterialIssueNote;
 using IQSMART.Shared.Data.Inventory_Stock_.StoreTransferNote;
 using IQSMART.Shared.Data.Inventory_Stock_.ToolCrib;
@@ -25,6 +26,7 @@ using IQSMART.Shared.Data.Planning;
 using IQSMART.Shared.Data.Planning.AssyJobOrder;
 using IQSMART.Shared.Data.Planning.ComponentRouteCard;
 using IQSMART.Shared.Data.Production.DailyProductionLog;
+using IQSMART.Shared.Data.Production.ProductionComponent;
 using IQSMART.Shared.Data.Production.ProductionIssueWOAssy;
 using IQSMART.Shared.Data.Production.ProductionReturnGrnAssy;
 using IQSMART.Shared.Data.Production.ProductionSCNAssembly;
@@ -157,6 +159,10 @@ namespace IQSMART.Shared.Data
         public DbSet<StockAdd> StockAdd { get; set; }
         public DbSet<StockIssue> StockIssue { get; set; }
         public DbSet<StockIssueTrack> StockIssueTrack { get; set; }
+        public DbSet<StoreInterTrans> StoreInterTrans { get; set; }
+        public DbSet<StoreInterTransSub> StoreInterTransSub { get; set; }
+
+
 
 
         public DbSet<ToolCribIssue> ToolCribIssue { get; set; }
@@ -194,8 +200,15 @@ namespace IQSMART.Shared.Data
         public DbSet<ProductionSCNAssy> ProductionSCNAssy { get; set; }
         public DbSet<ProductionSCNAssySub> ProductionSCNAssySub { get; set; }
 
+        //ProductionLog
         public DbSet<ProductionLog> ProductionLog { get; set; }
         public DbSet<ProductionLogSub> ProductionLogSub { get; set; }
+
+
+        //Production Component 
+        public DbSet<ProductionIssueComp> ProductionIssueComp { get; set; }
+        public DbSet<ProductionIssueCompSub> ProductionIssueCompSub { get; set; }
+
 
 
         //Maintenance
@@ -342,6 +355,33 @@ namespace IQSMART.Shared.Data
                 .HasForeignKey(m => m.CurrId)
                 .OnDelete(DeleteBehavior.Restrict); // Avoid cascade
 
+
+            // -- Production Issue Component Sub configuration ---
+            builder.Entity<ProductionIssueCompSub>()
+                .HasOne(x => x.IncomingItem)
+                .WithMany()
+                .HasForeignKey(x => x.ItemInId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            builder.Entity<ProductionIssueCompSub>()
+                .HasOne(x => x.OutgoingItem)
+                .WithMany()
+                .HasForeignKey(x => x.ItemOutId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+
+
+            //Stock Issue Track configuration done above
+
+            builder.Entity<StoreInterTrans>()
+                .HasOne(s => s.StoreIssue)
+                .WithMany()
+                .HasForeignKey(s => s.StoreIssueId)
+                .OnDelete(DeleteBehavior.Restrict); // or NoAction
+
+
+
+
             // --- Global Restrict for all FKs unless explicitly set ---
             foreach (var relationship in builder.Model.GetEntityTypes()
                          .SelectMany(e => e.GetForeignKeys()))
@@ -438,7 +478,10 @@ namespace IQSMART.Shared.Data
                 new Screens { Id = 64, ScreenCode = 64, ScreenName = "MaintenanceSchedule", IsPrintRequired = false },
                 new Screens { Id = 65, ScreenCode = 65, ScreenName = "MaintenanceProcess", IsPrintRequired = false },
                 new Screens { Id = 66, ScreenCode = 66, ScreenName = "BreakdownMaintenance", IsPrintRequired = false },
-                new Screens { Id = 67, ScreenCode = 67, ScreenName = "CalibrationHistoryAndMaintenance", IsPrintRequired = false }
+                new Screens { Id = 67, ScreenCode = 67, ScreenName = "CalibrationHistoryAndMaintenance", IsPrintRequired = false },
+
+                new Screens { Id = 68, ScreenCode = 68, ScreenName = "Production Issue WO Component", IsPrintRequired = false },
+                new Screens { Id = 69, ScreenCode = 69, ScreenName = "Inter Store Transfer", IsPrintRequired = false }
 
 
             );
@@ -518,7 +561,10 @@ namespace IQSMART.Shared.Data
                  new UserRight { Id = 64, UserId = 1, ScreenCode = 64, CanView = true, CanCreate = true, CanEdit = true, CanDelete = true },
                  new UserRight { Id = 65, UserId = 1, ScreenCode = 65, CanView = true, CanCreate = true, CanEdit = true, CanDelete = true },
                  new UserRight { Id = 66, UserId = 1, ScreenCode = 66, CanView = true, CanCreate = true, CanEdit = true, CanDelete = true },
-                 new UserRight { Id = 67, UserId = 1, ScreenCode = 67, CanView = true, CanCreate = true, CanEdit = true, CanDelete = true }
+                 new UserRight { Id = 67, UserId = 1, ScreenCode = 67, CanView = true, CanCreate = true, CanEdit = true, CanDelete = true },
+
+                 new UserRight { Id = 68, UserId = 1, ScreenCode = 68, CanView = true, CanCreate = true, CanEdit = true, CanDelete = true },
+                 new UserRight { Id = 69, UserId = 1, ScreenCode = 69, CanView = true, CanCreate = true, CanEdit = true, CanDelete = true }
 
             );
 
@@ -588,9 +634,9 @@ namespace IQSMART.Shared.Data
             builder.Entity<Store>().HasData(
             new Store { StoreId = 1, StoreName = "MAIN STORE", StoreDesc = "Central store for all incoming and outgoing materials.", CanIssue = true, CanAdd = true, IsSystemDefined = true },
             new Store { StoreId = 2, StoreName = "PURCHASE STORE", StoreDesc = "Stores all materials received directly from vendors.", CanIssue = false, CanAdd = true, IsSystemDefined = true },
-            new Store { StoreId = 3, StoreName = "SUB-CONTRACT STORE", StoreDesc = "Used for storing items related to subcontract operations.", CanIssue = false, CanAdd = true, IsSystemDefined = true },
-            new Store { StoreId = 4, StoreName = "LABOUR STORE", StoreDesc = "Used for managing labour-related tools and materials.", CanIssue = false, CanAdd = true, IsSystemDefined = true },
-            new Store { StoreId = 5, StoreName = "PRODUCTION STORE", StoreDesc = "Holds raw materials and components for internal production use.", CanIssue = false, CanAdd = true, IsSystemDefined = true },
+            new Store { StoreId = 3, StoreName = "SUB-CONTRACT STORE", StoreDesc = "Used for storing items related to subcontract operations.", CanIssue = true, CanAdd = true, IsSystemDefined = true },
+            new Store { StoreId = 4, StoreName = "LABOUR STORE", StoreDesc = "Used for managing labour-related tools and materials.", CanIssue = true, CanAdd = true, IsSystemDefined = true },
+            new Store { StoreId = 5, StoreName = "PRODUCTION STORE", StoreDesc = "Holds raw materials and components for internal production use.", CanIssue = true, CanAdd = true, IsSystemDefined = true },
             new Store { StoreId = 6, StoreName = "REJECTION STORE", StoreDesc = "Stores all rejected or defective materials after quality checks.", CanIssue = true, CanAdd = true, IsSystemDefined = true },
             new Store { StoreId = 7, StoreName = "REWORK STORE", StoreDesc = "Stores items that need rework or correction before reuse.", CanIssue = true, CanAdd = true, IsSystemDefined = true },
             new Store { StoreId = 8, StoreName = "FINISH GOODS (FG) STORE", StoreDesc = "Stores finished products ready for dispatch or delivery.", CanIssue = true, CanAdd = true, IsSystemDefined = true },

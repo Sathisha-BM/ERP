@@ -106,6 +106,7 @@
                 <MudNavLink Href="minIssList">Material Issue Note (Reduction)</MudNavLink>
                 <MudNavLink Href="tcIssueList">Tool-Crib Issue</MudNavLink>
                 <MudNavLink Href="tcReturnList">Tool-Crib Return</MudNavLink>
+                <MudNavLink Href="storeIntertransList">Inter Store Transfer</MudNavLink>
             </MudNavGroup>
 
             <!-- Planning -->
@@ -125,11 +126,17 @@
                     <MudNavLink Href="productionAssySCNList">Store Credit Note(SCN)</MudNavLink>
                 </MudNavGroup>
 
+                <MudNavGroup Title="Component">
+                    <MudNavLink Href="productionCompIssueList">Material Issue</MudNavLink>
+                    <MudNavLink Href="productionCompReturnAssyList">Return GRN</MudNavLink>
+                    <MudNavLink Href="productionCompSCNList">Store Credit Note(SCN)</MudNavLink>
+                </MudNavGroup>
+
                 <MudNavLink Href="productionLogList">Daily Production Log</MudNavLink>
 
             </MudNavGroup>
 
-                        <!-- Maintenance -->
+            <!-- Maintenance -->
             <MudNavGroup Title="Maintenance" Icon="@Icons.Material.Filled.Assignment">
                 <MudNavLink Href="MaintenanceSchedule">Maintenance Schedule</MudNavLink>
                 <MudNavLink Href="MaintenanceProcess">Maintenance Process</MudNavLink>
@@ -145,6 +152,7 @@
             <MudNavLink Href="instantSearch">Instant Search</MudNavLink>
 
         </Authorized>
+
 
         <NotAuthorized>
             <MudNavLink Href="login">

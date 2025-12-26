@@ -2,6 +2,7 @@
 using IQSMART.Shared.Repository.IRepository.IInventoryStockRepository;
 using IQSMART.Shared.Repository.IRepository.IInventoryStockRepository.IMaterialIssueNoteRepository;
 using IQSMART.Shared.Repository.IRepository.IInventoryStockRepository.IStockAdditionRepository;
+using IQSMART.Shared.Repository.IRepository.IInventoryStockRepository.IStoreInterTransferRepository;
 using IQSMART.Shared.Repository.IRepository.IInventoryStockRepository.IToolCribIssueRepo;
 using IQSMART.Shared.Repository.IRepository.IInventoryStockRepository.IToolCribReturnRepo;
 using IQSMART.Shared.Repository.IRepository.IMaintenanceRepository.IBreakdownMaintenance;
@@ -26,6 +27,7 @@ using IQSMART.Shared.Repository.IRepository.IOutSourcingRepository.IPurchOrSubCo
 using IQSMART.Shared.Repository.IRepository.IPlanningRepository;
 using IQSMART.Shared.Repository.IRepository.IPlanningRepository.IJobOrderRepo;
 using IQSMART.Shared.Repository.IRepository.IPlanningRepository.IRouteCardRepo;
+using IQSMART.Shared.Repository.IRepository.IProductionRepository.IProductionCompRepo;
 using IQSMART.Shared.Repository.IRepository.IProductionRepository.IProductionIssueWOAssyRepo;
 using IQSMART.Shared.Repository.IRepository.IProductionRepository.IProductionLogRepo;
 using IQSMART.Shared.Repository.IRepository.IProductionRepository.IProductionReturnAssyRepo;
@@ -167,6 +169,10 @@ namespace IQSMART.Shared.Repository.IRepository
         IToolCribReturnSubRepository ToolCribReturnSubs { get; }
 
 
+        IStoreInterTransRepository StoreInterTrans { get; }
+        IStoreInterTransSubRepository StoreInterTransSubs { get; }
+
+
         //Planning
         IApprovalHistoryRepository ApprovalHistories { get; }
         IJobOrderRepository JobOrders { get; }
@@ -187,6 +193,9 @@ namespace IQSMART.Shared.Repository.IRepository
         IProductionLogRepository ProductionLogs { get; }
         IProductionLogSubRepository ProductionLogSubs { get; }
 
+
+        IProductionIssueCompRepository ProductionIssueComps { get; }
+        IProductionIssueCompSubRepository ProductionIssueCompSubs { get; }
 
         //Maintenance 
         IMaintenanceScheduleRepository MaintenanceSchedules { get; }

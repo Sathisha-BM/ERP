@@ -1431,7 +1431,7 @@ else
                 .Distinct()
                 .ToList();
 
-            int storeId = ProductionSCNAssyVMs.AddStoreId ?? 0;
+            int storeId = ProductionSCNAssyVMs.IssueStoreId ?? 0;
 
             var storeStock = await _unitOfWork.StockAdds.GetQueryable()
                 .Where(s => s.StoreId == storeId && itemIds.Contains(s.ItemId))

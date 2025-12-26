@@ -1593,6 +1593,10 @@ else
             // Validate each line
             foreach (var line in  RouteCardVMs.RouteCardSubVMs)
             {
+
+                line.TotalQty = RouteCardVMs.RcQty;
+                line.BalQty = RouteCardVMs.RcQty;
+
                 bool isValid = await ValidateRouteCardLineAsync(line);
                 if (!isValid) return;
             }

@@ -269,6 +269,9 @@ namespace IQSMART
             builder.Services.AddScoped<IStockAddRepository, StockAddRepository>();
             builder.Services.AddScoped<IStockIssueRepository, StockIssueRepository>();
 
+            builder.Services.AddScoped<IStoreInterTransService, StoreInterTransService>();
+
+
             // Approval
             builder.Services.AddScoped<IApprovalHistoryRepository, ApprovalHistoryRepository>();
 
@@ -286,13 +289,10 @@ namespace IQSMART
             builder.Services.AddScoped<IProductionSCNAssyRepository, ProductionSCNAssyRepository>();
             builder.Services.AddScoped<IProductionSCNAssySubRepository, ProductionSCNAssySubRepository>();
 
-
             // Terms & Correspondence
             builder.Services.AddScoped<ITermsAndConditionsRepository, TermsAndConditionsRepository>();
             builder.Services.AddScoped<ICorrespondanceRepository, CorrespondanceRepository>();
             builder.Services.AddScoped<IStoreMapRepository, StoreMapRepository>();
-
-
 
             // =========================
             // Services
@@ -357,6 +357,8 @@ namespace IQSMART
             builder.Services.AddScoped<IProductionSCNAssyservice, ProductionSCNAssyService>();
 
             builder.Services.AddScoped<IProductionLogService, ProductionLogService>();
+
+            builder.Services.AddScoped<IProductionIssueCompService, ProductionIssueCompService>();
 
 
             //Settings service
