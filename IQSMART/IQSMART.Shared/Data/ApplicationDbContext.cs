@@ -356,21 +356,6 @@ namespace IQSMART.Shared.Data
                 .OnDelete(DeleteBehavior.Restrict); // Avoid cascade
 
 
-            // -- Production Issue Component Sub configuration ---
-            builder.Entity<ProductionIssueCompSub>()
-                .HasOne(x => x.IncomingItem)
-                .WithMany()
-                .HasForeignKey(x => x.ItemInId)
-                .OnDelete(DeleteBehavior.Restrict);
-
-            builder.Entity<ProductionIssueCompSub>()
-                .HasOne(x => x.OutgoingItem)
-                .WithMany()
-                .HasForeignKey(x => x.ItemOutId)
-                .OnDelete(DeleteBehavior.Restrict);
-
-
-
             //Stock Issue Track configuration done above
 
             builder.Entity<StoreInterTrans>()

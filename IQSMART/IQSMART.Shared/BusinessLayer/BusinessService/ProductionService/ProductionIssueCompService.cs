@@ -3,29 +3,19 @@ using AutoMapper.QueryableExtensions;
 using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService;
 using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IInventoryService;
 using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IProductionService;
-using IQSMART.Shared.Data.Master.Accounts;
 using IQSMART.Shared.Data.Master.Company_Module;
-using IQSMART.Shared.Data.Master.General;
 using IQSMART.Shared.Data.Master.General_Module;
 using IQSMART.Shared.Data.Master.Inventory;
-using IQSMART.Shared.Data.Master.MasterScreeenManagement_Module;
 using IQSMART.Shared.Data.Planning.ComponentRouteCard;
 using IQSMART.Shared.Data.Production.ProductionComponent;
 using IQSMART.Shared.Data.Production.ProductionIssueWOAssy;
-using IQSMART.Shared.Data.SalesAndLabour_Module.SalesQuotation;
 using IQSMART.Shared.Repository.IRepository;
 using IQSMART.Shared.Services;
 using IQSMART.Shared.ViewModels;
-using IQSMART.Shared.ViewModels.MfgAndlabourViewModel.QuotationVM;
-using IQSMART.Shared.ViewModels.MfgAndlabourViewModel.SalesDCVM;
 using IQSMART.Shared.ViewModels.ProductionViewModel.ProductionIssueWOAssyVM;
 using IQSMART.Shared.ViewModels.ProductionViewModel.ProuctionCompViewModel;
 using Microsoft.EntityFrameworkCore;
-using System;
-using System.Collections.Generic;
-using System.Linq;
 using System.Text;
-using System.Threading.Tasks;
 
 namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
 {
@@ -107,9 +97,66 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
             return result.ToList();
         }
 
+        //Stock
+        public async Task<decimal> GetStockForItemsAsync(int itemId, int storeId)
+        {
+            return await _stockManagerService.GetStockForItemAsync(itemId, storeId);
+        }
 
 
         //Material Issue Operations
+
+        public async Task<ProductionIssueCompVM?> GetProductionByIssueIdAsync(int issueId)
+        {
+            try
+            {
+                var entity = await _unitOfWork.ProductionIssueComps.GetQueryable()
+                    .Include(q => q.StoreIssue)
+                    .Include(q => q.Customer)
+                    .Include(q => q.ProductionIssueCompSubs)
+                    .ThenInclude(s => s.Item)
+                    .Include(q => q.ProductionIssueCompSubs)
+                    .ThenInclude(s => s.CostCenter)
+                    .Include(q => q.ProductionIssueCompSubs)
+                    .ThenInclude(s => s.ComponentRouteCardSub)
+                    .Include(q => q.ProductionIssueCompSubs)
+                    .ThenInclude(s => s.Process)
+                    .FirstOrDefaultAsync(q => q.IssueId == issueId);
+
+                if (entity == null)
+                    return null;
+
+                // Map entity → ViewModel
+                var vm = _mapper.Map<ProductionIssueCompVM>(entity);
+
+                var itemIds = vm.ProductionIssueCompSubVMs
+                    .Where(s => s.ItemId.HasValue)
+                    .Select(s => s.ItemId!.Value)
+                    .Distinct()
+                    .ToList();
+
+                if (itemIds.Count > 0 && vm.StoreIssId.HasValue)
+                {
+                    var stockDict = await _stockManagerService.GetStockForItemsAsync(itemIds, vm.StoreIssId.Value);
+
+                    foreach (var sub in vm.ProductionIssueCompSubVMs)
+                    {
+                        if (sub.ItemId.HasValue && stockDict.TryGetValue(sub.ItemId.Value, out var qty))
+                            sub.StockQty = qty;
+                        else
+                            sub.StockQty = 0m;
+                    }
+                }
+
+                return vm;
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, $"GetProductionByIssueIdAsync({issueId})");
+                return null;
+            }
+        }
+
 
         public async Task<int> GetPendingRcCountAsync()
         {
@@ -157,8 +204,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
                     .Include(r => r.RouteCardSubs).ThenInclude(s => s.OutgoingItem)
                     .Include(r => r.RouteCardSubs).ThenInclude(s => s.Machine)
                     .Include(r => r.RouteCardSubs).ThenInclude(s => s.Process)
-                    .Where(r => r.RcStatus < 2)
-                    .ToListAsync();
+                    .Where(r => r.RcStatus < 2).ToListAsync();
 
                 var finalList = new List<Dictionary<string, object>>();
 
@@ -308,6 +354,295 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
         }
 
 
+        public async Task<ProductionIssueCompVM> UpsertProdIssueComp(ProductionIssueCompVM issueVM, int screenCode)
+        {
+            if (issueVM == null)
+                throw new ArgumentNullException(nameof(issueVM));
+
+            var now = DateTime.Now;
+            var currentUser = await _currentUserService.GetUsernameAsync();
+            var changes = new StringBuilder();
+
+            await using var transaction = await _unitOfWork.BeginTransactionAsync();
+
+            try
+            {
+                ProductionIssueComp entity;
+
+                if (issueVM.IssueId == 0)
+                {
+                    entity = _mapper.Map<ProductionIssueComp>(issueVM);
+
+                    var nextNumber = await _unitOfWork.ProductionIssueComps.GetLastIssueNoAsync(entity.Suffix);
+                    entity.IssueNo = nextNumber;
+
+                    entity.CreatedBy = currentUser;
+                    entity.CreatedDate = now;
+
+                    entity.ProductionIssueCompSubs = issueVM.ProductionIssueCompSubVMs
+                        .Select(s => _mapper.Map<ProductionIssueCompSub>(s))
+                        .ToList();
+
+                    await _unitOfWork.ProductionIssueComps.CreateAsync(entity);
+                    await _unitOfWork.SaveAsync();
+
+                    foreach (var sub in entity.ProductionIssueCompSubs)
+                    {
+                        //if (sub.RefJobOrderSubId > 0)
+                        //    await AdjustJobOrderBalanceAsync(sub.RefJobOrderSubId, 0, sub.IssueQty, "Production Issue Assembly create");
+
+                        if(sub.TransType == "Out")
+                        {
+                            await _stockManagerService.IssueOrUpdateStockAsync(
+                                sub.ItemId.Value,
+                                entity.StoreIssId,
+                                sub.Qty.GetValueOrDefault(),
+                                sub.UnitPrice,
+                                null,
+                                screenCode,
+                                sub.IssueSubId,
+                                entity.IssueNo,
+                                entity.IssueDate
+                            );
+                        }
+                    }
+
+                    changes.AppendLine("Production Issue Assembly Created.");
+                }
+
+                else
+                {
+                    entity = await _unitOfWork.ProductionIssueComps.GetQueryable()
+                        .Include(q => q.ProductionIssueCompSubs)
+                        .FirstOrDefaultAsync(q => q.IssueId == issueVM.IssueId)
+                        ?? throw new InvalidOperationException("Production Issue Comp not found.");
+
+                    var parentChanges = GetPropertyChanges(entity, issueVM);
+                    if (!string.IsNullOrEmpty(parentChanges))
+                        changes.AppendLine("Parent Changes:\n" + parentChanges);
+
+                    _mapper.Map(issueVM, entity);
+                    entity.ModifiedBy = currentUser;
+                    entity.ModifiedDate = now;
+
+                    await HandleChildUpdatesAsync(entity, issueVM.ProductionIssueCompSubVMs, changes, screenCode);
+
+                    changes.AppendLine("Production Issue Component Updated.");
+                }
+
+                await _unitOfWork.SaveAsync();
+
+                //await UpdatePoductionIssueAssyTallyStatusAsync(issueVM.IssueId);
+
+                await LogChangesAsync(changes, issueVM.IssueId == 0 ? "Prouction Issue Component Created" : "Production Issue Component Updated");
+
+                await transaction.CommitAsync();
+
+                var savedEntity = await _unitOfWork.ProductionIssueComps.GetQueryable()
+                    .Include(q => q.StoreIssue)
+                    .Include(q => q.ProductionIssueCompSubs)
+                        .ThenInclude(s => s.Item)
+                    .FirstOrDefaultAsync(q => q.IssueId == entity.IssueId);
+
+                return _mapper.Map<ProductionIssueCompVM>(savedEntity!);
+            }
+            catch (Exception ex)
+            {
+                await transaction.RollbackAsync();
+                await _logs.LogDeveloperError(ex, $"Failed to upsert production Issue Component: {issueVM.IssueNo}");
+                throw new InvalidOperationException("Failed to save production Issue Component. All changes have been reverted.");
+            }
+        }
+
+        public async Task<(List<ProductionIssueCompVM> issueCompVMs, int TotalCount)> SearchWithDynamicFilterAsync(int pageNumber, int pageSize,
+                    Dictionary<string, object>? filters)
+        {
+            var query = _unitOfWork.ProductionIssueComps.GetQueryable()
+                .Include(j => j.StoreIssue)
+                .Include(j => j.ProductionIssueCompSubs)
+                    .ThenInclude(s => s.Item)
+                .Include(j => j.ProductionIssueCompSubs)
+                    .ThenInclude(s => s.ComponentRouteCardSub)
+                .Include(j => j.ProductionIssueCompSubs)
+                    .ThenInclude(s => s.CostCenter)
+                .AsQueryable();
+
+            // Apply Dynamic Filters
+            if (filters != null)
+            {
+                foreach (var f in filters)
+                {
+                    query = MaterialIssueFilterBuilder.ApplyFilter(query, f.Key, f.Value);
+                }
+            }
+
+            var total = await query.CountAsync();
+
+            var list = await query
+                .OrderByDescending(x => x.IssueId)
+                .Skip((pageNumber - 1) * pageSize)
+                .Take(pageSize)
+                .ToListAsync();
+
+            // Use AutoMapper
+            var vmList = _mapper.Map<List<ProductionIssueCompVM>>(list);
+
+            return (vmList, total);
+        }
+
+        public static class MaterialIssueFilterBuilder
+        {
+            public static IQueryable<ProductionIssueComp> ApplyFilter(
+                IQueryable<ProductionIssueComp> query, string field, object value)
+            {
+                if (value == null || string.IsNullOrWhiteSpace(value.ToString()))
+                    return query;
+
+                string val = value.ToString().Trim();
+
+                switch (field)
+                {
+                    case "IssueNo":
+                        {
+                            string input = val;
+                            if (string.IsNullOrEmpty(input))
+                                return query;
+
+                            string part1 = input;
+                            string part2 = "";
+
+                            int slashIndex = input.IndexOf('/');
+
+                            if (slashIndex > -1)
+                            {
+                                part1 = input.Substring(0, slashIndex).Trim();
+                                part2 = input.Substring(slashIndex + 1).Trim(); // FIXED
+                            }
+
+                            return query.Where(x =>
+                                (string.IsNullOrEmpty(part1) || x.IssueNo.StartsWith(part1)) &&
+                                (string.IsNullOrEmpty(part2) || x.Suffix.Contains(part2))
+                            );
+                        }
+
+                    case "RCNo":
+                        {
+                            string input = val;
+                            if (string.IsNullOrEmpty(input))
+                                return query;
+
+                            string part1 = input;
+                            string part2 = "";
+
+                            int slashIndex = input.IndexOf('/');
+
+                            if (slashIndex > -1)
+                            {
+                                part1 = input.Substring(0, slashIndex).Trim();
+                                part2 = input.Substring(slashIndex + 1).Trim(); // FIXED
+                            }
+
+                            return query.Where(x =>
+                                x.ProductionIssueCompSubs.Any(s =>
+                                    (string.IsNullOrEmpty(part1) || s.ComponentRouteCardSub.RouteCard.RCNo.StartsWith(part1)) &&
+                                    (string.IsNullOrEmpty(part2) || s.ComponentRouteCardSub.RouteCard.Suffix.Contains(part2))
+                                )
+                            );
+                        }
+
+
+                    case "ItemCode":
+                        return query.Where(x => x.ProductionIssueCompSubs
+                            .Any(s => s.Item.ItemCode.Contains(val)));
+
+                    case "ItemName":
+                        return query.Where(x => x.ProductionIssueCompSubs
+                            .Any(s => s.Item.ItemName.Contains(val)));
+
+                    case "Status":
+                        return ApplyStatusFilter(query, val);
+
+                    case "CreatedBy":
+                        return query.Where(x => x.CreatedBy.Contains(val));
+
+                    case "FromDate":
+                        if (DateTime.TryParse(val, out var fromDate))
+                            return query.Where(x => x.IssueDateNow >= fromDate);
+                        break;
+
+                    case "ToDate":
+                        if (DateTime.TryParse(val, out var toDate))
+                            return query.Where(x => x.IssueDateNow <= toDate);
+                        break;
+                }
+
+                return query;
+            }
+
+            private static IQueryable<ProductionIssueComp> ApplyStatusFilter(
+                IQueryable<ProductionIssueComp> query, string status)
+            {
+                return status switch
+                {
+                    "Completed" => query.Where(x => x.IssueTally == true),
+                    "Pending" => query.Where(x => x.IssueTally == false),
+                    _ => query
+                };
+            }
+        }
+
+
+        public async Task<bool> DeleteProdCompIssueByIssueIdAsync(int issueId, int screenCode)
+        {
+            using var transaction = await _unitOfWork.BeginTransactionAsync();
+            try
+            {
+                var productionIssueAssy = await _unitOfWork.ProductionIssueComps
+                    .GetQueryable()
+                    .Include(e => e.ProductionIssueCompSubs)
+                    .FirstOrDefaultAsync(e => e.IssueId == issueId);
+
+                if (productionIssueAssy == null)
+                    return false;
+
+                var changes = new StringBuilder();
+
+                foreach (var sub in productionIssueAssy.ProductionIssueCompSubs)
+                {
+                    //if (sub.RefJobOrderSubId > 0)
+                    //{
+                    //    await AdjustJobOrderBalanceAsync(sub.RefJobOrderSubId, sub.IssueQty, 0, "Production Issue Assembly Deletion");
+                    //}
+                    //await DeleteStockIssueAndTrackAsync(sub.IssueSubId, sub.ItemId, screenCode);
+                }
+
+                var ProductionIssueComp = await _unitOfWork.ProductionIssueComps.GetAsync(issueId);
+                await _unitOfWork.ProductionIssueComps.DeleteAsync(ProductionIssueComp);
+
+                await _unitOfWork.SaveAsync();
+                await transaction.CommitAsync();
+
+                await _logs.LogUserAction(
+                    UserName: await _currentUserService.GetUsernameAsync(),
+                    Machine: _currentUserService.MachineName,
+                    IP_Address: _currentUserService.IpAddress,
+                    screen: "Production Issue Component",
+                    action: $"Deleted Issue no: {ProductionIssueComp.IssueNo}",
+                    additionalInfo: $"Issue Id: {ProductionIssueComp.IssueId}\n{changes}"
+                );
+
+                return true;
+            }
+            catch (Exception ex)
+            {
+                await transaction.RollbackAsync();
+                await _logs.LogDeveloperError(ex, $"Failed to delete Production Issue Component: {issueId}");
+                throw;
+            }
+        }
+
+
+
 
 
 
@@ -336,65 +671,6 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
             {
                 await _logs.LogDeveloperError(ex, $"GetDcSubConByIdAsync({issueId})");
                 return null;
-            }
-        }
-
-
-        private void DetermineSavedMode(ProductionIssueCompVM vm)
-        {
-            if (vm.ProductionIssueCompSubVMs == null || !vm.ProductionIssueCompSubVMs.Any())
-            {
-                //vm.Mode = "Multiple";
-                vm.IsMultipleMode = true;
-                vm.IsSingleOutMode = false;
-                vm.IsSingleInMode = false;
-                return;
-            }
-
-            // Group by BaseSlNo
-            var groups = vm.ProductionIssueCompSubVMs
-                .GroupBy(x => x.BaseSlNo)
-                .ToList();
-
-            bool hasSingleOutPattern = false;
-            bool hasSingleInPattern = false;
-
-            foreach (var group in groups)
-            {
-                var outItems = group.Where(x => x.TranType == "OUT").ToList();
-                var inItems = group.Where(x => x.TranType == "IN").ToList();
-
-                if (outItems.Count == 1 && inItems.Count >= 1)
-                {
-                    hasSingleOutPattern = true;
-                }
-                else if (inItems.Count == 1 && outItems.Count >= 1)
-                {
-                    hasSingleInPattern = true;
-                }
-            }
-
-            // Set mode
-            if (hasSingleOutPattern && !hasSingleInPattern)
-            {
-                //vm.Mode = "SingleOut";
-                vm.IsSingleOutMode = true;
-                vm.IsSingleInMode = false;
-                vm.IsMultipleMode = false;
-            }
-            else if (hasSingleInPattern && !hasSingleOutPattern)
-            {
-                //vm.Mode = "SingleIn";
-                vm.IsSingleOutMode = false;
-                vm.IsSingleInMode = true;
-                vm.IsMultipleMode = false;
-            }
-            else
-            {
-                //vm.Mode = "Multiple";
-                vm.IsSingleOutMode = false;
-                vm.IsSingleInMode = false;
-                vm.IsMultipleMode = true;
             }
         }
 
@@ -484,67 +760,88 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
         }
 
 
-        public async Task<Dictionary<int, decimal>> GetBulkLastUnitPricesAsync(List<int> itemIds, int VendorCode)
+        public async Task<Dictionary<int, decimal>> GetBulkLastUnitPricesAsync(List<int> itemIds, int? custId)
         {
             var result = new Dictionary<int, decimal>();
 
             try
             {
-                //foreach (var itemId in itemIds.Distinct())
-                //{
-                //    decimal rate = 0;
+                var distinctItemIds = itemIds.Distinct().ToList();
 
-                //    rate = await (from qs in _unitOfWork.PurchPoSubs.GetQueryable()
-                //                  join q in _unitOfWork.PurchPos.GetQueryable() on qs.PoId equals q.PoId
-                //                  where qs.ItemId == itemId && q.VendorCode == VendorCode
-                //                  orderby q.PoId descending
-                //                  select qs.UnitPrice)
-                //                    .FirstOrDefaultAsync();
+                foreach (var itemId in distinctItemIds)
+                {
+                    decimal rate = 0;
 
-                //    if (rate == 0)
-                //    {
-                //        rate = await (from qs in _unitOfWork.PurchPoSubs.GetQueryable()
-                //                      where qs.ItemId == itemId
-                //                      orderby qs.PoSubId descending
-                //                      select qs.UnitPrice)
-                //                        .FirstOrDefaultAsync();
-                //    }
+                    // 1️⃣ Last Issue price (Customer specific IF custId exists)
+                    var issueQuery =
+                        from qs in _unitOfWork.ProductionIssueCompSubs.GetQueryable()
+                        join q in _unitOfWork.ProductionIssueComps.GetQueryable()
+                            on qs.IssueId equals q.IssueId
+                        where qs.ItemId == itemId
+                        select new { qs.UnitPrice, q.CustId, q.IssueId };
 
-                //    if (rate == 0)
-                //    {
-                //        rate = await (from isub in _unitOfWork.ItemSubs.GetQueryable()
-                //                      where isub.ItemId == itemId && isub.VendorId == VendorCode
-                //                      select isub.Rate)
-                //                        .FirstOrDefaultAsync();
-                //    }
+                    if (custId.HasValue)
+                        issueQuery = issueQuery.Where(x => x.CustId == custId);
 
-                //    if (rate == 0)
-                //    {
-                //        rate = await (from i in _unitOfWork.ItemRepositories.GetQueryable()
-                //                      where i.ItemId == itemId
-                //                      select i.Rate)
-                //                        .FirstOrDefaultAsync();
-                //    }
+                    rate = await issueQuery
+                        .OrderByDescending(x => x.IssueId)
+                        .Select(x => x.UnitPrice)
+                        .FirstOrDefaultAsync();
 
-                //    result[itemId] = rate;
-                //}
+                    // 2️⃣ Last Issue price (ANY customer)
+                    if (rate == 0)
+                    {
+                        rate = await _unitOfWork.ProductionIssueCompSubs.GetQueryable()
+                            .Where(x => x.ItemId == itemId)
+                            .OrderByDescending(x => x.IssueSubId)
+                            .Select(x => x.UnitPrice)
+                            .FirstOrDefaultAsync();
+                    }
 
-                //return result;
-                return null;
+                    // 3️⃣ Customer Item Master rate
+                    if (rate == 0 && custId.HasValue)
+                    {
+                        rate = await _unitOfWork.ItemSubs.GetQueryable()
+                            .Where(x => x.ItemId == itemId && x.CustomerId == custId)
+                            .Select(x => x.Rate)
+                            .FirstOrDefaultAsync();
+                    }
+
+                    // 4️⃣ Item Master default rate
+                    if (rate == 0)
+                    {
+                        rate = await _unitOfWork.ItemRepositories.GetQueryable()
+                            .Where(x => x.ItemId == itemId)
+                            .Select(x => x.Rate)
+                            .FirstOrDefaultAsync();
+                    }
+
+                    result[itemId] = rate;
+                }
+
+                return result;
             }
             catch (Exception ex)
             {
-                await _logs.LogDeveloperError(ex, $"Error fetching bulk last unit prices for CustId: {VendorCode}");
-                throw new InvalidOperationException("Failed to fetch last unit prices. Please try again.");
+                await _logs.LogDeveloperError(
+                    ex,
+                    $"Error fetching bulk last unit prices. CustId: {custId?.ToString() ?? "NULL"}"
+                );
+
+                throw new InvalidOperationException(
+                    "Failed to fetch last unit prices. Please try again."
+                );
             }
         }
 
 
-        public async Task<List<Dictionary<string, object>>> GetPoDetailsByCustId(int custId)
+
+        public async Task<List<Dictionary<string, object>>> GetPoDetailsByCustId(int custId, int? storeId)
         {
             try
             {
-                var result = await (
+                // 1️⃣ Fetch PO data
+                var poData = await (
                     from p in _unitOfWork.MfgPos.GetQueryable()
                     join ps in _unitOfWork.MfgPoSubs.GetQueryable()
                         on p.PoId equals ps.PoId
@@ -565,8 +862,6 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
                         ps.Item.ItemCode,
                         ps.Item.ItemName,
                         ps.Item.MeasureUnit,
-                        ps.Item.CategoryCode,
-                        ps.Item.Category.CategoryName,
 
                         ps.BalQty,
                         ps.UnitPrice,
@@ -578,38 +873,64 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
                     }
                 ).ToListAsync();
 
-                return result.Select(r => new Dictionary<string, object>
+                if (!poData.Any())
+                    return new List<Dictionary<string, object>>();
+
+                // 2️⃣ Fetch stock for all PO items (single call)
+                var itemIds = poData
+                    .Select(x => x.ItemId)
+                    .Distinct()
+                    .ToList();
+
+                var stockMap = await _stockManagerService.GetStockForItemsAsync(itemIds, storeId);
+
+                // 3️⃣ Merge PO + Stock
+                var result = poData.Select(r =>
                 {
-                    ["Selected"] = false,
-                    ["PoSubId"] = r.PoSubId,
-                    ["PoId"] = r.PoId,
-                    ["IsOpenPo"] = r.IsOpenPO ? "Yes" : "No",
-                    ["PoNo"] = $"{r.PONo}{r.Suffix}",
-                    ["PoDate"] = r.PODate,
-                    ["ItemId"] = r.ItemId,
-                    ["ItemCode"] = r.ItemCode ?? string.Empty,
-                    ["ItemName"] = r.ItemName ?? string.Empty,
-                    ["UOM"] = r.MeasureUnit ?? string.Empty,
+                    stockMap.TryGetValue(r.ItemId, out var stockQty);
 
-                    ["CategoryCode"] = r.CategoryCode,
-                    ["CategoryName"] = r.CategoryName,
+                    return new Dictionary<string, object>
+                    {
+                        ["Selected"] = false,
+                        ["PoSubId"] = r.PoSubId,
+                        ["PoId"] = r.PoId,
+                        ["IsOpenPo"] = r.IsOpenPO ? "Yes" : "No",
+                        ["TransType"] = "In",
 
-                    ["Qty"] = r.BalQty,
-                    ["BalQty"] = r.BalQty,
-                    ["UnitPrice"] = r.UnitPrice,
-                    ["PoDuedate"] = r.DueDate,
-                    ["CostCenterId"] = r.CostCenterId,
-                    ["ProjectNo"] = r.ProjectNo ?? string.Empty,
-                    ["Remark"] = r.MainRemark ?? string.Empty
+                        ["PoNo"] = $"{r.PONo}{r.Suffix}",
+                        ["PoDate"] = r.PODate,
+
+                        ["ItemId"] = r.ItemId,
+                        ["ItemCode"] = r.ItemCode ?? string.Empty,
+                        ["ItemName"] = r.ItemName ?? string.Empty,
+                        ["UOM"] = r.MeasureUnit ?? string.Empty,
+
+                        ["Qty"] = r.BalQty,
+                        ["BalQty"] = r.BalQty,
+                        ["UnitPrice"] = r.UnitPrice,
+                        ["PoDuedate"] = r.DueDate,
+
+                        ["StockQty"] = stockQty, // 🔥 HERE
+                        ["CostCenterId"] = r.CostCenterId,
+                        ["ProjectNo"] = r.ProjectNo ?? string.Empty,
+                        ["Remark"] = r.MainRemark ?? string.Empty
+                    };
                 }).ToList();
+
+                return result;
             }
             catch (Exception ex)
             {
-                await _logs.LogDeveloperError(ex, $"Error fetching PO details for CustId: {custId}");
+                await _logs.LogDeveloperError(
+                    ex,
+                    $"Error fetching PO details for CustId: {custId}, StoreId: {storeId}"
+                );
+
                 throw new InvalidOperationException(
                     "Failed to retrieve PO details. Please try again.", ex);
             }
         }
+
 
 
         public async Task<bool> IsOpenPoAsync(int poSubId)
@@ -624,6 +945,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
             //    .FirstOrDefaultAsync();
             return false;
         }
+
 
         public async Task<ProductionIssueCompVM> UpsertDcSubConAsync(ProductionIssueCompVM compVM, int screenCode)
         {
@@ -707,15 +1029,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
                 throw new InvalidOperationException($"Failed to save DcSubConOutgoing. Error: {ex.Message}");
             }
         }
-        private async Task<ProductionIssueComp> GetDcSubConWithDetailsAsync(int issueId)
-        {
-            return await _unitOfWork.ProductionIssueComps.GetQueryable()
-                .Include(q => q.ProductionIssueCompSubs)
-                .ThenInclude(s => s.IncomingItem)  // Include related item details
-                .Include(q => q.ProductionIssueCompSubs)
-                .ThenInclude(s => s.OutgoingItem)  // Include related out item details
-                .FirstOrDefaultAsync(q => q.IssueId == issueId);
-        }
+
 
         private async Task HandleChildUpdatesAsync(ProductionIssueComp existingComp, List<ProductionIssueCompSubVM> incomingSubVMs, StringBuilder changes, int screenCode)
         {
@@ -1073,7 +1387,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
                         _currentUserService.MachineName,
                         _currentUserService.IpAddress,
                         "DcSubConOut",
-                        $"Deleted Item: {subitem.ItemCodeOut}",
+                        $"Deleted Item: {subitem.ItemCode}",
                         $"DcNo No: {compIssueVM?.IssueNo}"
                     );
                 }
@@ -1138,44 +1452,13 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
             return (data, totalCount);
         }
 
-        public async Task<(List<ProductionIssueCompVM> dcout, int TotalCount)> SearchWithDynamicFilterAsync(int pageNumber, int pageSize, Dictionary<string, object>? filters)
-        {
-            var query = _unitOfWork.ProductionIssueComps.GetQueryable()
-                .AsNoTracking()
-                .Include(j => j.ProductionIssueCompSubs)
-                .Include(j => j.StoreIssue)
-                .AsQueryable();
+       
 
-            if (query == null)
-                return (new List<ProductionIssueCompVM>(), 0);
-
-            if (filters != null)
-            {
-                foreach (var f in filters)
-                {
-                    query = DynamicWhereBuilder.ApplyFilter(query, f.Key, f.Value);
-                }
-            }
-
-            var total = await query.CountAsync();
-
-            var list = await query
-                .OrderByDescending(x => x.IssueId)
-                .Skip((pageNumber - 1) * pageSize)
-                .Take(pageSize)
-                .ToListAsync();
-
-            // Use AutoMapper
-            var vmList = _mapper.Map<List<ProductionIssueCompVM>>(list);
-
-            return (vmList, total);
-        }
         public async Task<List<AssemblyDefVM>> GetAssemblyItemsAsync(int assemblyId)
         {
-            return await (
-                from i in _unitOfWork.ItemRepositories.GetQueryable().AsNoTracking()
+            return await (from i in _unitOfWork.ItemRepositories.GetQueryable().AsNoTracking()
                 join a in _unitOfWork.AssmblyDefs.GetQueryable().AsNoTracking()
-                    on i.ItemId equals a.ItemId
+                on i.ItemId equals a.ItemId
                 where a.AssmblyID == assemblyId
                 select new AssemblyDefVM
                 {
@@ -1188,35 +1471,6 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
         }
 
 
-
-        public static class DynamicWhereBuilder
-        {
-            public static IQueryable<ProductionIssueComp> ApplyFilter(IQueryable<ProductionIssueComp> query, string field, object value)
-            {
-                if (value == null) return query;
-
-                switch (field)
-                {
-                    case "IssueNo":
-                        return query.Where(x => x.IssueNo.Contains(value.ToString()));
-                    case "Customer":
-                        return query.Where(x => x.Customer.CustName.Contains(value.ToString()));
-                    //case "ItemCode":
-                    //    return query.Where(x => x.DcSubConOutgoingSubs.Any(s => s.Item.ItemCode.Contains(value.ToString())));
-                    //case "ItemName":
-                    //    return query.Where(x => x.DcSubConOutgoingSubs.Any(s => s.Item.ItemName.Contains(value.ToString())));
-                    case "CreatedBy":
-                        return query.Where(x => x.CreatedBy.Contains(value.ToString()));
-
-                    case "FromDate":
-                        return query.Where(x => x.CreatedDate >= DateTime.Parse(value.ToString()));
-
-                    case "ToDate":
-                        return query.Where(x => x.CreatedDate <= DateTime.Parse(value.ToString()));
-                }
-
-                return query;
-            }
-        }
+       
     }
 }

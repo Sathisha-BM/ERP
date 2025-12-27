@@ -52,12 +52,9 @@ namespace IQSMART.Shared.Data.Production.ProductionComponent
 
         public bool IssueTally { get; set; }
 
-        // Modes
-        public bool IsMultipleMode { get; set; }
-        public bool IsSingleOutMode { get; set; }
-        public bool IsSingleInMode { get; set; }
 
         // Audit
+
         [Required, MaxLength(100)]
         public string CreatedBy { get; set; } = string.Empty;
 
@@ -70,8 +67,7 @@ namespace IQSMART.Shared.Data.Production.ProductionComponent
         public DateTime? ModifiedDate { get; set; }
 
         // Navigation
-        public virtual ICollection<ProductionIssueCompSub> ProductionIssueCompSubs { get; set; }
-            = new List<ProductionIssueCompSub>();
+        public virtual ICollection<ProductionIssueCompSub> ProductionIssueCompSubs { get; set; } = new List<ProductionIssueCompSub>();
     }
 
 }

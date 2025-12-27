@@ -37,19 +37,12 @@ namespace IQSMART.Shared.ViewModels.ProductionViewModel.ProuctionCompViewModel
 
         public int NoOfItems => ProductionIssueCompSubVMs?.Count ?? 0;
 
-        [Precision(18, 3)]
-        public decimal IssueQty =>
-            ProductionIssueCompSubVMs?.Sum(x => x.QtyOut ?? 0) ?? 0;
 
         [MaxLength(300)]
         public string? MainRemark { get; set; }
 
         public bool IssueTally { get; set; }
 
-        // Modes
-        public bool IsMultipleMode { get; set; } = true;
-        public bool IsSingleOutMode { get; set; }
-        public bool IsSingleInMode { get; set; }
 
         // Audit
         public string CreatedBy { get; set; } = string.Empty;
@@ -57,13 +50,10 @@ namespace IQSMART.Shared.ViewModels.ProductionViewModel.ProuctionCompViewModel
         public string? ModifiedBy { get; set; }
         public DateTime? ModifiedDate { get; set; }
 
-        // UI helpers
-        public List<int> SelectedJobOrderIds { get; set; } = new();
 
         [MinLength(1)]
         [ValidateComplexType]
-        public List<ProductionIssueCompSubVM> ProductionIssueCompSubVMs { get; set; }
-            = new();
+        public List<ProductionIssueCompSubVM> ProductionIssueCompSubVMs { get; set; } = new();
     }
 
 }

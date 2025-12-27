@@ -34,25 +34,30 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IProduct
         Task<List<Store>> GetAllAddStoresAsync();
         Task<(int StoreId, string StoreName)> GetMappedStoreForFormAsync(string formName);
         Task<(List<ProductionIssueCompVM> dcout, int totalCount)> GetPagedDcSubConOutAsync(int pageNumber, int pageSize, string search);
-        Task<(List<ProductionIssueCompVM> dcout, int TotalCount)> SearchWithDynamicFilterAsync(int pageNumber, int pageSize, Dictionary<string, object>? filters);
         Task<ProductionIssueCompVM> GetDcSubConByIdAsync(int DcId);
         Task<List<ProductionIssueCompSubVM>> GetDcSubConByDcidAsync(int Dcid);
         Task<ProductionIssueCompSubVM?> GetSubItemDetailBysubConDCSubIdAsync(int DcsubId);
         Task<ProductionIssueCompVM> UpsertDcSubConAsync(ProductionIssueCompVM purchgrn, int screenCode);
         Task DeleteAndResequenceAsync(ProductionIssueCompSubVM subitem, ProductionIssueCompVM dcVM);
-
+        Task<decimal> GetStockForItemsAsync(int itemId, int storeId);
 
 
         /////////////
 
+
+        Task<ProductionIssueCompVM?> GetProductionByIssueIdAsync(int issueId);
+        Task<bool> DeleteProdCompIssueByIssueIdAsync(int issueId, int screenCode);
+        Task<(List<ProductionIssueCompVM> issueCompVMs, int TotalCount)> SearchWithDynamicFilterAsync(int pageNumber, int pageSize,
+                    Dictionary<string, object>? filters);
+        Task<ProductionIssueCompVM> UpsertProdIssueComp(ProductionIssueCompVM issueVM, int screenCode);
+        Task<List<Dictionary<string, object>>> GetPoDetailsByCustId(int custId, int? storeId);
+        Task<Dictionary<int, decimal>> GetBulkLastUnitPricesAsync(List<int> itemIds, int? custId);
         Task<List<AssemblyDefVM>> GetAssemblyItemsAsync(int assemblyId);
         Task<int> GetPendingRcCountAsync();
         Task<string> GetMaterialIssueNumberAsync(string suffix);
-        Task<List<Dictionary<string, object>>> GetPoDetailsByCustId(int custId);
         Task<List<Dictionary<string, object>>> GetAllOpenRcAsync(int storeId);
         Task<int> GetPendingPoCountAsync(int VendorCode);
         Task<decimal> GetPoItemBalQtyFromPoSubId(int poSubId);
-        Task<Dictionary<int, decimal>> GetBulkLastUnitPricesAsync(List<int> itemIds, int VendorCode);
         Task<bool> IsOpenPoAsync(int poSubId);
         Task<bool> DeletePurchaseGRNByIdAsync(int GRNId, int screenCode);
         Task<(bool CanDelete, string Message)> ToCheck_Stock_Qty_Issued(int GRNId, int screenCode, string refNo);
