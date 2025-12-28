@@ -508,6 +508,15 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService
             return categories;
         }
 
+        public async Task<int?> GetItemCategoryCodeByItemIdAsync(int itemId)
+        {
+            return await _unitOfWork.ItemRepositories.GetQueryable()
+                .Where(i => i.ItemId == itemId)
+                .Select(i => (int?)i.CategoryCode)
+                .FirstOrDefaultAsync();
+        }
+
+
         #endregion
 
         #region Customer

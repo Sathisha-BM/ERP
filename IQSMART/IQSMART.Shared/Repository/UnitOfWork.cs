@@ -251,9 +251,16 @@ namespace IQSMART.Shared.Repository
         public IProductionLogRepository ProductionLogs { get; private set; }
         public IProductionLogSubRepository ProductionLogSubs { get; private set; }
 
-
         public IProductionIssueCompRepository ProductionIssueComps { get; private set; }
         public IProductionIssueCompSubRepository ProductionIssueCompSubs { get; private set; }
+
+        public IProductionReturnCompRepository ProductionReturnComps { get; private set; }
+        public IProductionReturnCompSubRepository ProductionReturnCompSubs { get; private set; }
+
+        public IProductionSCNCompRepository ProductionSCNComps { get; private set; }
+        public IProductionSCNCompSubRepository ProductionSCNCompSubs { get; private set; }
+
+
 
         //Maintenance
         public IMaintenanceScheduleRepository MaintenanceSchedules { get; private set; }
@@ -406,6 +413,12 @@ namespace IQSMART.Shared.Repository
 
             ProductionIssueComps = new ProductionIssueCompRepository(_db, loggingService);
             ProductionIssueCompSubs = new ProductionIssueCompSubRepository(_db, loggingService);
+            ProductionReturnComps = new ProductionReturnCompRepository(_db, loggingService);
+            ProductionReturnCompSubs = new ProductionReturnCompSubRepository(_db, loggingService);
+            ProductionSCNComps = new ProductionSCNCompRepository(_db, loggingService);
+            ProductionSCNCompSubs = new ProductionSCNCompSubRepository(_db, loggingService);
+
+
 
             //Correspondence
             Correspondances = new CorrespondanceRepository(_db, loggingService, currentUserService);

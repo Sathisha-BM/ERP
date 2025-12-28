@@ -27,6 +27,7 @@ namespace IQSMART.Shared.Data.Planning.ComponentRouteCard
         [Required]
         // Qty
         public decimal RcQty { get; set; }
+        public decimal RcBalQty { get; set; }
 
         [Required]
         public byte RcType { get; set; } = 1;  // 1=Auto, 2=Manual

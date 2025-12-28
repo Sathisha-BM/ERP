@@ -3035,6 +3035,28 @@ namespace IQSMART.Shared.Migrations
                             IsHide = false,
                             ScreenCode = 69,
                             UserId = 1
+                        },
+                        new
+                        {
+                            Id = 70,
+                            CanCreate = true,
+                            CanDelete = true,
+                            CanEdit = true,
+                            CanView = true,
+                            IsHide = false,
+                            ScreenCode = 70,
+                            UserId = 1
+                        },
+                        new
+                        {
+                            Id = 71,
+                            CanCreate = true,
+                            CanDelete = true,
+                            CanEdit = true,
+                            CanView = true,
+                            IsHide = false,
+                            ScreenCode = 71,
+                            UserId = 1
                         });
                 });
 
@@ -6990,6 +7012,20 @@ namespace IQSMART.Shared.Migrations
                             IsPrintRequired = false,
                             ScreenCode = 69,
                             ScreenName = "Inter Store Transfer"
+                        },
+                        new
+                        {
+                            Id = 70,
+                            IsPrintRequired = false,
+                            ScreenCode = 70,
+                            ScreenName = "Production Return Component"
+                        },
+                        new
+                        {
+                            Id = 71,
+                            IsPrintRequired = false,
+                            ScreenCode = 71,
+                            ScreenName = "Production SCN Component"
                         });
                 });
 
@@ -7670,6 +7706,9 @@ namespace IQSMART.Shared.Migrations
                         .HasPrecision(18, 3)
                         .HasColumnType("decimal(18,3)");
 
+                    b.Property<decimal>("RcBalQty")
+                        .HasColumnType("decimal(18,2)");
+
                     b.Property<decimal>("RcQty")
                         .HasColumnType("decimal(18,2)");
 
@@ -8223,6 +8262,325 @@ namespace IQSMART.Shared.Migrations
                     b.HasIndex("RefPoSubId");
 
                     b.ToTable("ProductionIssueCompSub");
+                });
+
+            modelBuilder.Entity("IQSMART.Shared.Data.Production.ProductionComponent.ProductionReturnComp", b =>
+                {
+                    b.Property<int>("ReturnId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("ReturnId"));
+
+                    b.Property<int?>("AddStoreId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("CreatedBy")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<DateTime>("CreatedDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("CustId")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("IsNoInspection")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("MainRemark")
+                        .HasMaxLength(250)
+                        .HasColumnType("nvarchar(250)");
+
+                    b.Property<string>("ModifiedBy")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<DateTime?>("ModifiedDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<bool>("Rejection")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("Return")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("ReturnBy")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime>("ReturnDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("ReturnDateNow")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("ReturnNo")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<bool>("ReturnTally")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Suffix")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("nvarchar(10)");
+
+                    b.HasKey("ReturnId");
+
+                    b.HasIndex("AddStoreId");
+
+                    b.HasIndex("CustId");
+
+                    b.ToTable("ProductionReturnComp");
+                });
+
+            modelBuilder.Entity("IQSMART.Shared.Data.Production.ProductionComponent.ProductionReturnCompSub", b =>
+                {
+                    b.Property<int>("ReturnSubId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("ReturnSubId"));
+
+                    b.Property<decimal>("BalQty")
+                        .HasPrecision(18, 3)
+                        .HasColumnType("decimal(18,3)");
+
+                    b.Property<int?>("CostId")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("ItemId")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("ProductionReturnCompReturnId")
+                        .HasColumnType("int");
+
+                    b.Property<decimal?>("QtyReturned")
+                        .HasPrecision(18, 3)
+                        .HasColumnType("decimal(18,3)");
+
+                    b.Property<int?>("RefPoSubId")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("RefRcSubId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Remarks")
+                        .HasMaxLength(250)
+                        .HasColumnType("nvarchar(250)");
+
+                    b.Property<int>("ReturnId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("SlNo")
+                        .HasColumnType("int");
+
+                    b.Property<string>("TransType")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<decimal>("UnitPrice")
+                        .HasPrecision(18, 3)
+                        .HasColumnType("decimal(18,3)");
+
+                    b.HasKey("ReturnSubId");
+
+                    b.HasIndex("CostId");
+
+                    b.HasIndex("ItemId");
+
+                    b.HasIndex("ProductionReturnCompReturnId");
+
+                    b.HasIndex("RefPoSubId");
+
+                    b.HasIndex("RefRcSubId");
+
+                    b.HasIndex("ReturnId");
+
+                    b.ToTable("ProductionReturnCompSub");
+                });
+
+            modelBuilder.Entity("IQSMART.Shared.Data.Production.ProductionComponent.ProductionReturnCompTrack", b =>
+                {
+                    b.Property<int>("TrackId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("TrackId"));
+
+                    b.Property<string>("CreatedBy")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<DateTime>("CreatedDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("ItemIdIn")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("ItemIdOut")
+                        .HasColumnType("int");
+
+                    b.Property<decimal?>("QtyIn")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal?>("QtyOut")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<int?>("RefIssueSubId")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("RefRcSubId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("RefReturnSubId")
+                        .HasColumnType("int");
+
+                    b.HasKey("TrackId");
+
+                    b.HasIndex("ItemIdIn");
+
+                    b.HasIndex("ItemIdOut");
+
+                    b.HasIndex("RefIssueSubId");
+
+                    b.HasIndex("RefRcSubId");
+
+                    b.HasIndex("RefReturnSubId");
+
+                    b.ToTable("ProductionReturnCompTrack");
+                });
+
+            modelBuilder.Entity("IQSMART.Shared.Data.Production.ProductionComponent.ProductionSCNComp", b =>
+                {
+                    b.Property<int>("SCNId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("SCNId"));
+
+                    b.Property<int?>("AddStoreId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("CreatedBy")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<DateTime>("CreatedDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("IssueStoreId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("MainRemark")
+                        .HasMaxLength(250)
+                        .HasColumnType("nvarchar(250)");
+
+                    b.Property<string>("ModifiedBy")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<DateTime?>("ModifiedDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("SCNDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("SCNDateNow")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("SCNNo")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<string>("Suffix")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("nvarchar(10)");
+
+                    b.HasKey("SCNId");
+
+                    b.HasIndex("AddStoreId");
+
+                    b.HasIndex("IssueStoreId");
+
+                    b.ToTable("ProductionSCNComp");
+                });
+
+            modelBuilder.Entity("IQSMART.Shared.Data.Production.ProductionComponent.ProductionSCNCompSub", b =>
+                {
+                    b.Property<int>("SCNSubId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("SCNSubId"));
+
+                    b.Property<decimal>("AccQty")
+                        .HasPrecision(18, 3)
+                        .HasColumnType("decimal(18,3)");
+
+                    b.Property<decimal>("BalQty")
+                        .HasPrecision(18, 3)
+                        .HasColumnType("decimal(18,3)");
+
+                    b.Property<int?>("CostId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("InsNO")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int>("ItemId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("NCRNo")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int?>("RefReturnSubId")
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("RejQty")
+                        .HasPrecision(18, 3)
+                        .HasColumnType("decimal(18,3)");
+
+                    b.Property<string>("RejReason")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Remark")
+                        .HasMaxLength(250)
+                        .HasColumnType("nvarchar(250)");
+
+                    b.Property<decimal>("RewQty")
+                        .HasPrecision(18, 3)
+                        .HasColumnType("decimal(18,3)");
+
+                    b.Property<string>("RewReason")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int>("SCNId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("SlNo")
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("UnitPrice")
+                        .HasPrecision(18, 3)
+                        .HasColumnType("decimal(18,3)");
+
+                    b.HasKey("SCNSubId");
+
+                    b.HasIndex("CostId");
+
+                    b.HasIndex("ItemId");
+
+                    b.HasIndex("RefReturnSubId");
+
+                    b.HasIndex("SCNId");
+
+                    b.ToTable("ProductionSCNCompSub");
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.Production.ProductionIssueWOAssy.ProductionIssueAssy", b =>
@@ -11628,6 +11986,156 @@ namespace IQSMART.Shared.Migrations
                     b.Navigation("ProductionIssueComp");
                 });
 
+            modelBuilder.Entity("IQSMART.Shared.Data.Production.ProductionComponent.ProductionReturnComp", b =>
+                {
+                    b.HasOne("IQSMART.Shared.Data.Master.Inventory.Store", "AddStore")
+                        .WithMany()
+                        .HasForeignKey("AddStoreId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("IQSMART.Shared.Data.Master.General.Customer", "Customer")
+                        .WithMany()
+                        .HasForeignKey("CustId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("AddStore");
+
+                    b.Navigation("Customer");
+                });
+
+            modelBuilder.Entity("IQSMART.Shared.Data.Production.ProductionComponent.ProductionReturnCompSub", b =>
+                {
+                    b.HasOne("IQSMART.Shared.Data.Master.Accounts_Module.CostCenter", "CostCenter")
+                        .WithMany()
+                        .HasForeignKey("CostId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("IQSMART.Shared.Data.Master.Inventory.Item", "Item")
+                        .WithMany()
+                        .HasForeignKey("ItemId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("IQSMART.Shared.Data.Production.ProductionComponent.ProductionReturnComp", null)
+                        .WithMany("ProductionReturnCompSubs")
+                        .HasForeignKey("ProductionReturnCompReturnId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("IQSMART.Shared.Data.SalesAndLabour.SalesPo.MfgPoSub", "MfgPoSub")
+                        .WithMany()
+                        .HasForeignKey("RefPoSubId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("IQSMART.Shared.Data.Planning.ComponentRouteCard.RouteCardSub", "RouteCardSubs")
+                        .WithMany()
+                        .HasForeignKey("RefRcSubId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("IQSMART.Shared.Data.Production.ProductionReturnGrnAssy.ProductionReturnAssy", "ProductionReturnAssy")
+                        .WithMany()
+                        .HasForeignKey("ReturnId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("CostCenter");
+
+                    b.Navigation("Item");
+
+                    b.Navigation("MfgPoSub");
+
+                    b.Navigation("ProductionReturnAssy");
+
+                    b.Navigation("RouteCardSubs");
+                });
+
+            modelBuilder.Entity("IQSMART.Shared.Data.Production.ProductionComponent.ProductionReturnCompTrack", b =>
+                {
+                    b.HasOne("IQSMART.Shared.Data.Master.Inventory.Item", "InComingItem")
+                        .WithMany()
+                        .HasForeignKey("ItemIdIn")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("IQSMART.Shared.Data.Master.Inventory.Item", "OutgoingItem")
+                        .WithMany()
+                        .HasForeignKey("ItemIdOut")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("IQSMART.Shared.Data.Production.ProductionComponent.ProductionIssueCompSub", "ProductionIssueCompSub")
+                        .WithMany()
+                        .HasForeignKey("RefIssueSubId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("IQSMART.Shared.Data.Planning.ComponentRouteCard.RouteCardSub", "RouteCardSub")
+                        .WithMany()
+                        .HasForeignKey("RefRcSubId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("IQSMART.Shared.Data.Production.ProductionComponent.ProductionReturnCompSub", "ProductionReturnCompSub")
+                        .WithMany()
+                        .HasForeignKey("RefReturnSubId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("InComingItem");
+
+                    b.Navigation("OutgoingItem");
+
+                    b.Navigation("ProductionIssueCompSub");
+
+                    b.Navigation("ProductionReturnCompSub");
+
+                    b.Navigation("RouteCardSub");
+                });
+
+            modelBuilder.Entity("IQSMART.Shared.Data.Production.ProductionComponent.ProductionSCNComp", b =>
+                {
+                    b.HasOne("IQSMART.Shared.Data.Master.Inventory.Store", "AddStore")
+                        .WithMany()
+                        .HasForeignKey("AddStoreId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("IQSMART.Shared.Data.Master.Inventory.Store", "IssueStore")
+                        .WithMany()
+                        .HasForeignKey("IssueStoreId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("AddStore");
+
+                    b.Navigation("IssueStore");
+                });
+
+            modelBuilder.Entity("IQSMART.Shared.Data.Production.ProductionComponent.ProductionSCNCompSub", b =>
+                {
+                    b.HasOne("IQSMART.Shared.Data.Master.Accounts_Module.CostCenter", "CostCenter")
+                        .WithMany()
+                        .HasForeignKey("CostId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("IQSMART.Shared.Data.Master.Inventory.Item", "Item")
+                        .WithMany()
+                        .HasForeignKey("ItemId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("IQSMART.Shared.Data.Production.ProductionComponent.ProductionReturnCompSub", "ProductionReturnCompSubs")
+                        .WithMany()
+                        .HasForeignKey("RefReturnSubId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("IQSMART.Shared.Data.Production.ProductionComponent.ProductionSCNComp", "ProductionSCNComp")
+                        .WithMany("ProductionSCNCompSubs")
+                        .HasForeignKey("SCNId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("CostCenter");
+
+                    b.Navigation("Item");
+
+                    b.Navigation("ProductionReturnCompSubs");
+
+                    b.Navigation("ProductionSCNComp");
+                });
+
             modelBuilder.Entity("IQSMART.Shared.Data.Production.ProductionIssueWOAssy.ProductionIssueAssy", b =>
                 {
                     b.HasOne("IQSMART.Shared.Data.Master.Inventory.Store", "StoreIssue")
@@ -12287,6 +12795,16 @@ namespace IQSMART.Shared.Migrations
             modelBuilder.Entity("IQSMART.Shared.Data.Production.ProductionComponent.ProductionIssueComp", b =>
                 {
                     b.Navigation("ProductionIssueCompSubs");
+                });
+
+            modelBuilder.Entity("IQSMART.Shared.Data.Production.ProductionComponent.ProductionReturnComp", b =>
+                {
+                    b.Navigation("ProductionReturnCompSubs");
+                });
+
+            modelBuilder.Entity("IQSMART.Shared.Data.Production.ProductionComponent.ProductionSCNComp", b =>
+                {
+                    b.Navigation("ProductionSCNCompSubs");
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.Production.ProductionIssueWOAssy.ProductionIssueAssy", b =>

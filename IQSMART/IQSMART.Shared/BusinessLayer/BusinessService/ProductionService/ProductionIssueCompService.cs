@@ -28,12 +28,12 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
         private readonly IMapper _mapper;
         private readonly IStockManagerService _stockManagerService;
         public ProductionIssueCompService(
-         IUnitOfWork unitOfWork,
-         ICommonService commonService,
-         CurrentUserService userService,
-         IStockManagerService stockManagerService,
-         ILoggingService logs,
-         IMapper mapper)
+                 IUnitOfWork unitOfWork,
+                 ICommonService commonService,
+                 CurrentUserService userService,
+                 IStockManagerService stockManagerService,
+                 ILoggingService logs,
+                 IMapper mapper)
         {
             _unitOfWork = unitOfWork;
             _commonService = commonService;

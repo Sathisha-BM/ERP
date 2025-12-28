@@ -2,6 +2,7 @@
 @page "/ProductionIssueComp/update/{IssueId:int}"
 
 
+@using IQSMART.Shared.Pages.Master_Module_pages.VendorSupplier_Pages
 @using IQSMART.Shared.ViewModels.ProductionViewModel.ProuctionCompViewModel
 @using MudBlazor
 
@@ -905,7 +906,7 @@ else
     #endregion
 
 
-    #region Vendor data Handlers
+    #region Customer data Handlers
 
     private async Task<IEnumerable<CustomerVM>> SearchCustomers(string value, CancellationToken token)
     {

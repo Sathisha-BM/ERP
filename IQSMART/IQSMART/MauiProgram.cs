@@ -359,7 +359,8 @@ namespace IQSMART
             builder.Services.AddScoped<IProductionLogService, ProductionLogService>();
 
             builder.Services.AddScoped<IProductionIssueCompService, ProductionIssueCompService>();
-
+            builder.Services.AddScoped<IProductionReturnCompService, ProductionReturnCompService>();
+            builder.Services.AddScoped<IProductionSCNCompService, ProductionSCNCompService>();
 
             //Settings service
             builder.Services.AddScoped<IStoreMappingService, StoreMapService>();

@@ -209,17 +209,23 @@ namespace IQSMART.Shared.Data
         public DbSet<ProductionIssueComp> ProductionIssueComp { get; set; }
         public DbSet<ProductionIssueCompSub> ProductionIssueCompSub { get; set; }
 
+        public DbSet<ProductionReturnComp> ProductionReturnComp { get; set; }
+        public DbSet<ProductionReturnCompSub> ProductionReturnCompSub { get; set; }
+        public DbSet<ProductionReturnCompTrack> ProductionReturnCompTrack { get; set; }
+
+        public DbSet<ProductionSCNComp> ProductionSCNComp { get; set; }
+        public DbSet<ProductionSCNCompSub> ProductionSCNCompSub { get; set; }
+
 
 
         //Maintenance
         public DbSet<MaintenanceSchedule> MaintenanceSchedule { get; set; }
-
         public DbSet<MaintenanceProcess> MaintenanceProcess { get; set; }
-
         public DbSet<BreakdownMaintenance> BreakdownMaintenance { get; set; }
-
         public DbSet<InstrumentDetails> InstrumentDetails { get; set; }
         public DbSet<CalibrationHistory> CalibrationHistory { get; set; }
+
+
 
 
         protected override void OnModelCreating(ModelBuilder builder)
@@ -466,7 +472,10 @@ namespace IQSMART.Shared.Data
                 new Screens { Id = 67, ScreenCode = 67, ScreenName = "CalibrationHistoryAndMaintenance", IsPrintRequired = false },
 
                 new Screens { Id = 68, ScreenCode = 68, ScreenName = "Production Issue WO Component", IsPrintRequired = false },
-                new Screens { Id = 69, ScreenCode = 69, ScreenName = "Inter Store Transfer", IsPrintRequired = false }
+                new Screens { Id = 69, ScreenCode = 69, ScreenName = "Inter Store Transfer", IsPrintRequired = false },
+                new Screens { Id = 70, ScreenCode = 70, ScreenName = "Production Return Component", IsPrintRequired = false },
+                new Screens { Id = 71, ScreenCode = 71, ScreenName = "Production SCN Component", IsPrintRequired = false }
+
 
 
             );
@@ -549,9 +558,11 @@ namespace IQSMART.Shared.Data
                  new UserRight { Id = 67, UserId = 1, ScreenCode = 67, CanView = true, CanCreate = true, CanEdit = true, CanDelete = true },
 
                  new UserRight { Id = 68, UserId = 1, ScreenCode = 68, CanView = true, CanCreate = true, CanEdit = true, CanDelete = true },
-                 new UserRight { Id = 69, UserId = 1, ScreenCode = 69, CanView = true, CanCreate = true, CanEdit = true, CanDelete = true }
-
+                 new UserRight { Id = 69, UserId = 1, ScreenCode = 69, CanView = true, CanCreate = true, CanEdit = true, CanDelete = true },
+                 new UserRight { Id = 70, UserId = 1, ScreenCode = 70, CanView = true, CanCreate = true, CanEdit = true, CanDelete = true },
+                 new UserRight { Id = 71, UserId = 1, ScreenCode = 71, CanView = true, CanCreate = true, CanEdit = true, CanDelete = true }
             );
+
 
             builder.Entity<ScreenManagement>().HasData(
                 new ScreenManagement
@@ -592,8 +603,8 @@ namespace IQSMART.Shared.Data
                     Description = "When enabled, the user must manually define the process sequence, machine, and supplier for the Route Card instead of using predefined item routing.",
                     Required = false
                 }
-
             );  
+
 
             builder.Entity<Category>().HasData(
                 new Category { CategoryCode = 1, CategoryName = "RAW MATERIAL", CategoryDesc = "Basic unprocessed materials used in the manufacturing of products.", IsSystemDefined = true },

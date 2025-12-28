@@ -193,9 +193,15 @@ namespace IQSMART.Shared.Repository.IRepository
         IProductionLogRepository ProductionLogs { get; }
         IProductionLogSubRepository ProductionLogSubs { get; }
 
-
         IProductionIssueCompRepository ProductionIssueComps { get; }
         IProductionIssueCompSubRepository ProductionIssueCompSubs { get; }
+
+        IProductionReturnCompRepository  ProductionReturnComps { get; }
+        IProductionReturnCompSubRepository  ProductionReturnCompSubs { get; }
+
+        IProductionSCNCompRepository ProductionSCNComps { get; }
+        IProductionSCNCompSubRepository ProductionSCNCompSubs { get; }
+
 
         //Maintenance 
         IMaintenanceScheduleRepository MaintenanceSchedules { get; }

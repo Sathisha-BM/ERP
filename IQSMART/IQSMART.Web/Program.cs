@@ -332,6 +332,9 @@ builder.Services.AddScoped<IProductionSCNAssyservice, ProductionSCNAssyService>(
 builder.Services.AddScoped<IProductionLogService, ProductionLogService>();
 
 builder.Services.AddScoped<IProductionIssueCompService, ProductionIssueCompService>();
+builder.Services.AddScoped<IProductionReturnCompService, ProductionReturnCompService>();
+builder.Services.AddScoped<IProductionSCNCompService, ProductionSCNCompService>();
+
 
 builder.Services.AddScoped<IApprovalService, ApprovalService>();
 

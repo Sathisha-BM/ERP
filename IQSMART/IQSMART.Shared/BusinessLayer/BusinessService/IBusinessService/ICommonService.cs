@@ -73,6 +73,8 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService
         #region Categories
         Task<List<Category>> GetAllActiveCategoriesAsync();
 
+        Task<int?> GetItemCategoryCodeByItemIdAsync(int itemId);
+
         #endregion
 
         #region Item
