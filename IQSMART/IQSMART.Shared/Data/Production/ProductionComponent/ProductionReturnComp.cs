@@ -58,6 +58,7 @@ namespace IQSMART.Shared.Data.Production.ProductionComponent
         public DateTime? ModifiedDate { get; set; }
 
         public virtual ICollection<ProductionReturnCompSub>? ProductionReturnCompSubs { get; set; }
+        public virtual ICollection<ProductionReturnCompTrack>? ProductionReturnCompTracks { get; set; }
 
     }
 }

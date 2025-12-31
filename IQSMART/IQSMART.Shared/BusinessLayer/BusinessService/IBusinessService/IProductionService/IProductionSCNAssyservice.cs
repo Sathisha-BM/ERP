@@ -31,6 +31,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IProduct
 
         // 🔹 Quotation-specific logic
 
+        Task<List<Dictionary<string, object>>> GetProductionCompReturnDetails();
         Task<(List<ProductionSCNAssyVM> scnAssyVMs, int TotalCount)> SearchWithDynamicFilterAsync(int pageNumber, int pageSize,
                     Dictionary<string, object>? filters);
         Task<bool> CheckIfTransactionsMadeAsync(
@@ -46,7 +47,6 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IProduct
         Task<List<ProductionSCNAssySubVM>> GetProdSCNSubBySCNIdAsync(int scnId);
         Task<decimal> GetProdReturnItemBalQtyFromReturnSubId(int returnSubId);
         Task<ProductionSCNAssySubVM?> GetProdScnSubItemDetailByScnSubIdAsync(int scnSubId);
-        Task<List<Dictionary<string, object>>> GetProductionAssyReturnDetails();
         Task<ProductionSCNAssyVM> UpsertproductionSCNAsync(ProductionSCNAssyVM prodAssyVM, int screenCode);
         Task<string> GetSCNNumberAsync(string suffix);
         Task<int> GetReturnPendingCountAsync();

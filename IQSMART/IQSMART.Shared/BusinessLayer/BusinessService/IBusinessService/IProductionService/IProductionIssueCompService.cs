@@ -36,7 +36,6 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IProduct
         Task<(List<ProductionIssueCompVM> dcout, int totalCount)> GetPagedDcSubConOutAsync(int pageNumber, int pageSize, string search);
         Task<ProductionIssueCompVM> GetDcSubConByIdAsync(int DcId);
         Task<List<ProductionIssueCompSubVM>> GetDcSubConByDcidAsync(int Dcid);
-        Task<ProductionIssueCompSubVM?> GetSubItemDetailBysubConDCSubIdAsync(int DcsubId);
         Task<ProductionIssueCompVM> UpsertDcSubConAsync(ProductionIssueCompVM purchgrn, int screenCode);
         Task DeleteAndResequenceAsync(ProductionIssueCompSubVM subitem, ProductionIssueCompVM dcVM);
         Task<decimal> GetStockForItemsAsync(int itemId, int storeId);
@@ -44,7 +43,9 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IProduct
 
         /////////////
 
-
+        Task<ProductionIssueCompSubVM?> GetProductionIssueSubItemDetailByIssueSubIdAsync(int issueSubId);
+        Task<decimal> GetRcItemBalQtyFromRcSubId(int rcSubId);
+        Task<ProductionIssueCompSubVM?> GetSubItemDetailByIssueIdAsync(int issueSubId);
         Task<ProductionIssueCompVM?> GetProductionByIssueIdAsync(int issueId);
         Task<bool> DeleteProdCompIssueByIssueIdAsync(int issueId, int screenCode);
         Task<(List<ProductionIssueCompVM> issueCompVMs, int TotalCount)> SearchWithDynamicFilterAsync(int pageNumber, int pageSize,

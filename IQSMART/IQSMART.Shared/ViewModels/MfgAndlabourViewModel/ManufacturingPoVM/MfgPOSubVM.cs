@@ -71,6 +71,10 @@ namespace IQSMART.Shared.ViewModels.MfgAndlabourViewModel.ManufacturingPoVM
         [Range(0, double.MaxValue)]
         public decimal RouteCardBalQty { get; set; }
 
+        [Precision(18, 3)]
+        [Range(0, double.MaxValue)]
+        public decimal ProdCompBalQty { get; set; }
+
         public bool ItemCancel { get; set; } = false;
         public string? ItemCancelReason { get; set; }
 

@@ -106,6 +106,43 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
 
         //Material Issue Operations
 
+        public async Task<decimal> GetRcItemBalQtyFromRcSubId(int rcSubId)
+        {
+            try
+            {
+                return await _unitOfWork.RouteCardSubs.GetQueryable()
+                    .Where(e => e.RCSubId == rcSubId)
+                    .Select(e => e.BalQty)
+                    .FirstOrDefaultAsync();
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, $"Error fetching BalQty for RcSubId: {rcSubId}");
+                throw new InvalidOperationException("Failed to retrieve Route Card balance quantity.");
+            }
+        }
+
+        public async Task<ProductionIssueCompSubVM?> GetProductionIssueSubItemDetailByIssueSubIdAsync(int issueSubId)
+        {
+            try
+            {
+                return await _unitOfWork.ProductionIssueCompSubs
+                    .GetQueryable()
+                    .Where(q => q.IssueSubId == issueSubId)
+                    .Select(q => new ProductionIssueCompSubVM
+                    {
+                        Qty = q.Qty,
+                        BalQty = q.BalQty
+                    })
+                    .FirstOrDefaultAsync();
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, $"Error fetching production sub item detail for IssueSubId: {issueSubId}");
+                throw new InvalidOperationException("Failed to retrieve production sub-item details.");
+            }
+        }
+
         public async Task<ProductionIssueCompVM?> GetProductionByIssueIdAsync(int issueId)
         {
             try
@@ -118,7 +155,11 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
                     .Include(q => q.ProductionIssueCompSubs)
                     .ThenInclude(s => s.CostCenter)
                     .Include(q => q.ProductionIssueCompSubs)
+                    .ThenInclude(s => s.MfgPoSub)
+                    .ThenInclude(s => s.MfgPo)
+                    .Include(q => q.ProductionIssueCompSubs)
                     .ThenInclude(s => s.ComponentRouteCardSub)
+                    .ThenInclude(s => s.RouteCard)
                     .Include(q => q.ProductionIssueCompSubs)
                     .ThenInclude(s => s.Process)
                     .FirstOrDefaultAsync(q => q.IssueId == issueId);
@@ -126,7 +167,6 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
                 if (entity == null)
                     return null;
 
-                // Map entity → ViewModel
                 var vm = _mapper.Map<ProductionIssueCompVM>(entity);
 
                 var itemIds = vm.ProductionIssueCompSubVMs
@@ -147,7 +187,6 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
                             sub.StockQty = 0m;
                     }
                 }
-
                 return vm;
             }
             catch (Exception ex)
@@ -157,7 +196,6 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
             }
         }
 
-
         public async Task<int> GetPendingRcCountAsync()
         {
             return await _unitOfWork.RouteCards
@@ -166,7 +204,6 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
                 .Where(j => j.RcStatus < 2)
                 .CountAsync();
         }
-
         public async Task<string> GetMaterialIssueNumberAsync(string suffix)
         {
             try
@@ -200,21 +237,28 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
             {
                 var routeCards = await _unitOfWork.RouteCards.GetQueryable()
                     .Include(r => r.CostCenter)
-                    .Include(r => r.RouteCardSubs).ThenInclude(s => s.IncomingItem)
-                    .Include(r => r.RouteCardSubs).ThenInclude(s => s.OutgoingItem)
-                    .Include(r => r.RouteCardSubs).ThenInclude(s => s.Machine)
-                    .Include(r => r.RouteCardSubs).ThenInclude(s => s.Process)
-                    .Where(r => r.RcStatus < 2).ToListAsync();
+                    .Include(r => r.RouteCardSubs)
+                        .ThenInclude(s => s.IncomingItem)
+                    .Include(r => r.RouteCardSubs)
+                        .ThenInclude(s => s.OutgoingItem)
+                    .Include(r => r.RouteCardSubs)
+                        .ThenInclude(s => s.Machine)
+                    .Include(r => r.RouteCardSubs)
+                        .ThenInclude(s => s.Process)
+                    .Where(r => r.RcStatus < 2)
+                    .ToListAsync();
 
                 var finalList = new List<Dictionary<string, object>>();
 
+                // 🔹 Collect all outgoing item IDs which have balance
                 var allItemIds = routeCards
                     .SelectMany(r => r.RouteCardSubs)
-                    .Where(s => s.ItemIdIn != null && s.BalQty > 0)
-                    .Select(s => s.ItemIdIn!.Value)
+                    .Where(s => s.ItemIdOut.HasValue && s.BalQty > 0)
+                    .Select(s => s.ItemIdOut!.Value)
                     .Distinct()
                     .ToList();
 
+                // 🔹 Fetch stock in one shot
                 var stockDict = await _stockManagerService
                     .GetStockForItemsAsync(allItemIds, storeId);
 
@@ -228,9 +272,19 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
 
                     foreach (var s in validSubs)
                     {
-                        var stockQty = stockDict.TryGetValue(s.ItemIdIn!.Value, out var qty)
+                        if (!s.ItemIdOut.HasValue)
+                            continue;
+
+                        var stockQty = stockDict.TryGetValue(s.ItemIdOut.Value, out var qty)
                             ? qty
                             : 0m;
+
+                        decimal qtyIn;
+
+                        if (s.SeqNo == 1)
+                            qtyIn = rc.RcQty;
+                        else
+                            qtyIn = s.BalQty;
 
                         finalList.Add(new Dictionary<string, object>
                         {
@@ -245,6 +299,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
                             ["ItemCodeIn"] = s.IncomingItem?.ItemCode ?? "",
                             ["ItemNameIn"] = s.IncomingItem?.ItemName ?? "",
                             ["MeasureUnitIn"] = s.IncomingItem?.MeasureUnit ?? "",
+                            ["QtyIn"] = Math.Round(qtyIn, 3),
 
                             ["ItemIdOut"] = s.ItemIdOut,
                             ["ItemCodeOut"] = s.OutgoingItem?.ItemCode ?? "",
@@ -257,7 +312,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
                             ["MachineId"] = s.MachineId,
                             ["MachineName"] = s.Machine?.MachineName ?? "",
 
-                            ["Qty"] = Math.Round(s.BalQty, 3),
+                            ["QtyOut"] = Math.Round(s.BalQty, 3),
                             ["StockQty"] = Math.Round(stockQty, 3),
 
                             ["ProcessCost"] = s.ProcessCost,
@@ -404,6 +459,23 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
                                 entity.IssueNo,
                                 entity.IssueDate
                             );
+
+                            if (sub.RcSubId > 0 && sub.TransType == "Out")
+                            {
+                                var routeCardProcess = await _unitOfWork.RouteCardSubs
+                                                        .GetQueryable()
+                                                        .Include(x => x.RouteCard)
+                                                        .FirstOrDefaultAsync(x => x.RCSubId == sub.RcSubId)
+                                                        ?? throw new Exception("Route Card Process not found");
+
+                                routeCardProcess.IssuedQty += sub.Qty.GetValueOrDefault();
+                                routeCardProcess.BalQty -= sub.Qty.GetValueOrDefault();
+
+                                routeCardProcess.ProcessStatus = await GetProcessStatusAsync(routeCardProcess);
+
+                                await _unitOfWork.RouteCardSubs.UpdateAsync(routeCardProcess);
+                                await _unitOfWork.SaveAsync();
+                            }
                         }
                     }
 
@@ -453,6 +525,127 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
                 throw new InvalidOperationException("Failed to save production Issue Component. All changes have been reverted.");
             }
         }
+
+        private async Task<byte> GetProcessStatusAsync(RouteCardSub routeCardProcess)
+        {
+            try
+            {
+                if (routeCardProcess == null)
+                    throw new ArgumentNullException(nameof(routeCardProcess));
+
+                decimal balQty = routeCardProcess.BalQty;
+
+                decimal accQty = routeCardProcess.AccQty;
+                decimal rejQty = routeCardProcess.RejQty;
+                decimal rewQty = routeCardProcess.RewQty;
+
+                decimal issuedQty = routeCardProcess.IssuedQty;
+
+                decimal usedQty = accQty + rejQty + rewQty;
+                decimal compareQty = 0;
+
+                // =========================
+                // DETERMINE COMPARISON QTY
+                // =========================
+                if (routeCardProcess.SeqNo == 1)
+                {
+                    compareQty = routeCardProcess.RouteCard.RcQty;
+                }
+                else
+                {
+                    int? prevSeqNo = await GetEffectivePreviousSeqNoAsync(routeCardProcess.RCId, routeCardProcess.SeqNo.Value);
+
+                    if (prevSeqNo == null)
+                        return 0;
+
+                    compareQty = await GetPrevSeqMinNextQtyAsync(routeCardProcess.RCId, prevSeqNo.Value);
+                }
+
+                // =========================
+                // STATUS DECISION
+                // =========================
+
+                // Completed
+                if (usedQty == compareQty && compareQty > 0 && balQty == 0)
+                    return 3;
+
+                // Partially Completed
+                if ((rejQty > 0 || rewQty > 0) && balQty > 0)
+                    return 2;
+
+                // In Progress
+                if ((usedQty > 0 || issuedQty > 0) && balQty > 0)
+                    return 1;
+
+                // Not Started
+                return 0;
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(
+                    ex,
+                    $"Failed to calculate Process Status | RCId: {routeCardProcess?.RCId}, " +
+                    $"SeqNo: {routeCardProcess?.SeqNo}, " +
+                    $"IssuedQty: {routeCardProcess?.IssuedQty}, " +
+                    $"AccQty: {routeCardProcess?.AccQty}, " +
+                    $"RejQty: {routeCardProcess?.RejQty}, " +
+                    $"RewQty: {routeCardProcess?.RewQty}"
+                );
+
+                throw new InvalidOperationException("Failed to calculate process status. Please try again.", ex);
+            }
+        }
+
+        private async Task<int?> GetEffectivePreviousSeqNoAsync(int rcId, int currentSeqNo)
+        {
+            try
+            {
+                var prevSeqNos = await _unitOfWork.RouteCardSubs.GetQueryable()
+                    .Where(x => x.RCId == rcId && x.SeqNo < currentSeqNo)
+                    .Select(x => x.SeqNo)
+                    .Distinct()
+                    .OrderByDescending(x => x)
+                    .ToListAsync();
+
+                foreach (var seq in prevSeqNos)
+                {
+                    bool allSkipped = await _unitOfWork.RouteCardSubs.GetQueryable()
+                        .Where(x => x.RCId == rcId && x.SeqNo == seq)
+                        .AllAsync(x => x.IsProcessSkip);
+
+                    if (!allSkipped)
+                        return seq;
+                }
+
+                return null;
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, $"Error finding previous SeqNo for RCId={rcId}, currentSeqNo={currentSeqNo}");
+                throw;
+            }
+        }
+
+        // Get the MIN NextProcessQty of all non-skipped processes in previous SeqNo
+        private async Task<decimal> GetPrevSeqMinNextQtyAsync(int rcId, int prevSeqNo)
+        {
+            try
+            {
+                var query = _unitOfWork.RouteCardSubs.GetQueryable()
+                    .Where(x => x.RCId == rcId && x.SeqNo == prevSeqNo && !x.IsProcessSkip);
+
+                if (!await query.AnyAsync())
+                    return 0;
+
+                return await query.MinAsync(x => x.NextProcessQty);
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, $"Error calculating Min NextProcessQty for RCId={rcId}, prevSeqNo={prevSeqNo}");
+                throw;
+            }
+        }
+
 
         public async Task<(List<ProductionIssueCompVM> issueCompVMs, int TotalCount)> SearchWithDynamicFilterAsync(int pageNumber, int pageSize,
                     Dictionary<string, object>? filters)
@@ -714,22 +907,21 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
             }
         }
 
-        public async Task<ProductionIssueCompSubVM?> GetSubItemDetailBysubConDCSubIdAsync(int issueSubId)
+        public async Task<ProductionIssueCompSubVM?> GetSubItemDetailByIssueIdAsync(int issueSubId)
         {
             try
             {
-                //return await _unitOfWork.ProductionIssueCompSubs
-                //    .GetQueryable()
-                //    .AsNoTracking()
-                //    .AsSplitQuery()
-                //    .Where(q => q.IssueSubId == issueSubId)
-                //    .Select(q => new ProductionIssueCompSubVM
-                //    {
-                //        Qty = q.Qty,
-                //        BalQty = q.BalQty
-                //    })
-                //    .FirstOrDefaultAsync();
-                return null;
+                return await _unitOfWork.ProductionIssueCompSubs
+                    .GetQueryable()
+                    .AsNoTracking()
+                    .AsSplitQuery()
+                    .Where(q => q.IssueSubId == issueSubId)
+                    .Select(q => new ProductionIssueCompSubVM
+                    {
+                        Qty = q.Qty,
+                        BalQty = q.BalQty
+                    })
+                    .FirstOrDefaultAsync();
             }
             catch (Exception ex)
             {
@@ -849,6 +1041,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
                           && !p.PoTally
                           && !p.PoCancl
                           && !ps.ItemCancel
+                          && ps.ProdCompBalQty > 0
                     select new
                     {
                         ps.PoSubId,
@@ -863,7 +1056,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
                         ps.Item.ItemName,
                         ps.Item.MeasureUnit,
 
-                        ps.BalQty,
+                        ps.ProdCompBalQty,
                         ps.UnitPrice,
                         ps.DueDate,
 
@@ -905,8 +1098,8 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
                         ["ItemName"] = r.ItemName ?? string.Empty,
                         ["UOM"] = r.MeasureUnit ?? string.Empty,
 
-                        ["Qty"] = r.BalQty,
-                        ["BalQty"] = r.BalQty,
+                        ["Qty"] = r.ProdCompBalQty,
+                        ["BalQty"] = r.ProdCompBalQty,
                         ["UnitPrice"] = r.UnitPrice,
                         ["PoDuedate"] = r.DueDate,
 

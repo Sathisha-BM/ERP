@@ -198,6 +198,8 @@ namespace IQSMART.Shared.Repository.IRepository
 
         IProductionReturnCompRepository  ProductionReturnComps { get; }
         IProductionReturnCompSubRepository  ProductionReturnCompSubs { get; }
+        IProductionReturnCompTrackRepository ProductionReturnCompTracks { get; }
+
 
         IProductionSCNCompRepository ProductionSCNComps { get; }
         IProductionSCNCompSubRepository ProductionSCNCompSubs { get; }

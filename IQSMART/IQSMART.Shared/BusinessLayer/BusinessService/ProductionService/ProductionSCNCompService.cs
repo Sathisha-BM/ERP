@@ -187,7 +187,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
         {
             try
             {
-                var scnSubIds = await _unitOfWork.ProductionSCNAssySubs
+                var scnSubIds = await _unitOfWork.ProductionSCNCompSubs
                                    .GetQueryable()
                                    .Where(s => s.SCNId == scnId)
                                    .Select(s => s.SCNSubId)
@@ -221,9 +221,9 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
             using var transaction = await _unitOfWork.BeginTransactionAsync();
             try
             {
-                var productionSCNAssy = await _unitOfWork.ProductionSCNAssys
+                var productionSCNAssy = await _unitOfWork.ProductionSCNComps
                     .GetQueryable()
-                    .Include(e => e.ProductionSCNAssySubs)
+                    .Include(e => e.ProductionSCNCompSubs)
                     .FirstOrDefaultAsync(e => e.SCNId == scnId);
 
                 if (productionSCNAssy == null)
@@ -231,7 +231,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
 
                 var changes = new StringBuilder();
 
-                foreach (var sub in productionSCNAssy.ProductionSCNAssySubs)
+                foreach (var sub in productionSCNAssy.ProductionSCNCompSubs)
                 {
 
                     await DeleteStockIssueAndTrackAsync(sub.SCNSubId, sub.ItemId, screenCode);
@@ -245,8 +245,8 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
                 }
 
 
-                var ProductionScnAssy = await _unitOfWork.ProductionSCNAssys.GetAsync(scnId);
-                await _unitOfWork.ProductionSCNAssys.DeleteAsync(ProductionScnAssy);
+                var ProductionScnAssy = await _unitOfWork.ProductionSCNComps.GetAsync(scnId);
+                await _unitOfWork.ProductionSCNComps.DeleteAsync(ProductionScnAssy);
 
                 await _unitOfWork.SaveAsync();
                 await transaction.CommitAsync();
@@ -270,14 +270,14 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
             }
         }
 
-        public async Task<ProductionSCNAssySubVM?> GetSCNAssyItemDetailByScnSubIdAsync(int scnSubId)
+        public async Task<ProductionSCNCompSubVM?> GetSCNCompItemDetailByScnSubIdAsync(int scnSubId)
         {
             try
             {
-                return await _unitOfWork.ProductionSCNAssySubs
+                return await _unitOfWork.ProductionSCNCompSubs
                     .GetQueryable()
                     .Where(q => q.SCNSubId == scnSubId)
-                    .Select(q => new ProductionSCNAssySubVM
+                    .Select(q => new ProductionSCNCompSubVM
                     {
                         AccQty = q.AccQty,
                         RejQty = q.RejQty,
@@ -292,13 +292,13 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
             }
         }
 
-        public async Task<List<ProductionSCNAssySubVM>> GetDistinctRefGRNNOsbySCNIdAsync(int SCNId)
+        public async Task<List<ProductionSCNCompSubVM>> GetDistinctRefGRNNOsbySCNIdAsync(int SCNId)
         {
-            return await _unitOfWork.ProductionSCNAssySubs
+            return await _unitOfWork.ProductionSCNCompSubs
                 .GetQueryable()
                 .Where(s => s.SCNId == SCNId)
-                .GroupBy(s => new { s.ProductionReturnAssySubs.ProductionReturnAssy.ReturnNo, s.ProductionReturnAssySubs.ProductionReturnAssy.Suffix, s.ProductionReturnAssySubs.ProductionReturnAssy.ReturnDate })
-                .Select(g => new ProductionSCNAssySubVM
+                .GroupBy(s => new { s.ProductionReturnCompSubs.ProductionReturnComp.ReturnNo, s.ProductionReturnCompSubs.ProductionReturnComp.Suffix, s.ProductionReturnCompSubs.ProductionReturnComp.ReturnDate })
+                .Select(g => new ProductionSCNCompSubVM
                 {
                     RefReturnNo = $"{g.Key.ReturnNo}{g.Key.Suffix}",
                     RefReturnDate = g.Key.ReturnDate
@@ -341,14 +341,14 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
             }
         }
 
-        public async Task<ProductionSCNAssyVM?> GetProductionSCNByScnIdAsync(int scnId)
+        public async Task<ProductionSCNCompVM?> GetProductionSCNByScnIdAsync(int scnId)
         {
             try
             {
-                var entity = await _unitOfWork.ProductionSCNAssys.GetQueryable()
-                    .Include(q => q.ProductionSCNAssySubs)
-                    .Include(q => q.ProductionSCNAssySubs).ThenInclude(s => s.Item)
-                    .Include(q => q.ProductionSCNAssySubs).ThenInclude(s => s.CostCenter)
+                var entity = await _unitOfWork.ProductionSCNComps.GetQueryable()
+                    .Include(q => q.ProductionSCNCompSubs)
+                    .Include(q => q.ProductionSCNCompSubs).ThenInclude(s => s.Item)
+                    .Include(q => q.ProductionSCNCompSubs).ThenInclude(s => s.CostCenter)
                     .Include(q => q.AddStore)
                     .Include(q => q.IssueStore)
                     .FirstOrDefaultAsync(q => q.SCNId == scnId);
@@ -356,11 +356,11 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
                 if (entity == null)
                     return null;
 
-                var scnVM = _mapper.Map<ProductionSCNAssyVM>(entity);
+                var scnVM = _mapper.Map<ProductionSCNCompVM>(entity);
 
                 int? storeId = scnVM.IssueStoreId;
 
-                var itemIds = scnVM.ProductionSCNAssySubVMs
+                var itemIds = scnVM.ProductionSCNCompSubVMs
                     .Where(s => s.ItemId.HasValue)
                     .Select(s => s.ItemId!.Value)
                     .Distinct()
@@ -371,7 +371,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
                     var stockDict = await _stockManagerService
                         .GetStockForItemsAsync(itemIds, storeId.Value);
 
-                    foreach (var sub in scnVM.ProductionSCNAssySubVMs)
+                    foreach (var sub in scnVM.ProductionSCNCompSubVMs)
                     {
                         if (sub.ItemId.HasValue &&
                             stockDict.TryGetValue(sub.ItemId.Value, out var qty))
@@ -394,18 +394,18 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
             }
         }
 
-        public async Task<List<ProductionSCNAssySubVM>> GetProdSCNSubBySCNIdAsync(int scnId)
+        public async Task<List<ProductionSCNCompSubVM>> GetProdSCNSubBySCNIdAsync(int scnId)
         {
             try
             {
-                var subs = await _unitOfWork.ProductionSCNAssySubs
+                var subs = await _unitOfWork.ProductionSCNCompSubs
                     .GetQueryable()
                     .Include(s => s.Item)
                     .Where(s => s.SCNId == scnId)
                     .OrderBy(s => s.SlNo)
                     .ToListAsync();
 
-                return _mapper.Map<List<ProductionSCNAssySubVM>>(subs);
+                return _mapper.Map<List<ProductionSCNCompSubVM>>(subs);
             }
             catch (Exception ex)
             {
@@ -418,7 +418,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
         {
             try
             {
-                var lastQuote = await _unitOfWork.ProductionSCNAssys
+                var lastQuote = await _unitOfWork.ProductionSCNComps
                     .GetQueryable()
                     .Where(q => q.Suffix == suffix)
                     .OrderByDescending(q => q.SCNNo)
@@ -441,10 +441,10 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
             }
         }
 
-        public async Task<ProductionSCNAssyVM> UpsertproductionSCNAsync(ProductionSCNAssyVM prodAssyVM, int screenCode)
+        public async Task<ProductionSCNCompVM> UpsertproductionSCNAsync(ProductionSCNCompVM prodCompVM, int screenCode)
         {
-            if (prodAssyVM == null)
-                throw new ArgumentNullException(nameof(prodAssyVM));
+            if (prodCompVM == null)
+                throw new ArgumentNullException(nameof(prodCompVM));
 
             var now = DateTime.Now;
             var currentUser = await _currentUserService.GetUsernameAsync();
@@ -454,29 +454,29 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
 
             try
             {
-                ProductionSCNAssy entity;
+                ProductionSCNComp entity;
 
-                if (prodAssyVM.SCNId == 0)
+                if (prodCompVM.SCNId == 0)
                 {
-                    entity = _mapper.Map<ProductionSCNAssy>(prodAssyVM);
+                    entity = _mapper.Map<ProductionSCNComp>(prodCompVM);
 
                     // 🔹 Get last number with locking from repository
-                    var NextNumber = await _unitOfWork.ProductionSCNAssys.GetLastSCNNoAsync(entity.Suffix);
+                    var NextNumber = await _unitOfWork.ProductionSCNComps.GetLastSCNNoAsync(entity.Suffix);
                     entity.SCNNo = NextNumber;
 
                     entity.CreatedBy = currentUser;
                     entity.CreatedDate = now;
-                    entity.ProductionSCNAssySubs = prodAssyVM.ProductionSCNAssySubVMs.Select(s => _mapper.Map<ProductionSCNAssySub>(s)).ToList();
+                    entity.ProductionSCNCompSubs = prodCompVM.ProductionSCNCompSubVMs.Select(s => _mapper.Map<ProductionSCNCompSub>(s)).ToList();
 
-                    await _unitOfWork.ProductionSCNAssys.CreateAsync(entity);
+                    await _unitOfWork.ProductionSCNComps.CreateAsync(entity);
                     await _unitOfWork.SaveAsync();
 
-                    foreach (var sub in entity.ProductionSCNAssySubs)
+                    foreach (var sub in entity.ProductionSCNCompSubs)
                     {
                         if (sub.RefReturnSubId > 0)
                         {
                             var totQty = sub.AccQty + sub.RejQty + sub.RewQty;
-                            await AdjustReturnAssyBalanceAsync(sub.RefReturnSubId, 0, totQty, "Production SCN Assembly Creation");
+                            await AdjustReturnAssyBalanceAsync(sub.RefReturnSubId, 0, totQty, "Production SCN Component Creation");
 
                             await _stockManagerService.IssueOrUpdateStockAsync(sub.ItemId, entity.IssueStoreId.Value, sub.AccQty,
                                 sub.UnitPrice, null, screenCode, sub.SCNSubId, entity.SCNNo, entity.SCNDate, allowMultipleIssue: true);
@@ -492,6 +492,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
                                 await _stockManagerService.AddOrUpdateStockAsync(sub.ItemId, 6, sub.RejQty,
                                     sub.UnitPrice, null, screenCode, sub.SCNSubId, entity.SCNNo, entity.SCNDate, $"RejReason: {sub.RejReason}", allowMultipleAdd: true);
                             }
+
                             if (sub.RewQty > 0)
                             {
                                 await _stockManagerService.IssueOrUpdateStockAsync(sub.ItemId, entity.IssueStoreId.Value, sub.RewQty,
@@ -503,70 +504,70 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
                         }
                     }
 
-                    changes.AppendLine("Production SCN Created.");
+                    changes.AppendLine("Production Component SCN Created.");
                 }
                 else
                 {
-                    entity = await _unitOfWork.ProductionSCNAssys.GetQueryable()
-                        .Include(q => q.ProductionSCNAssySubs)
-                        .FirstOrDefaultAsync(q => q.SCNId == prodAssyVM.SCNId)
+                    entity = await _unitOfWork.ProductionSCNComps.GetQueryable()
+                        .Include(q => q.ProductionSCNCompSubs)
+                        .FirstOrDefaultAsync(q => q.SCNId == prodCompVM.SCNId)
                         ?? throw new InvalidOperationException("production SCN not found.");
 
-                    var parentChanges = GetPropertyChanges(entity, prodAssyVM);
+                    var parentChanges = GetPropertyChanges(entity, prodCompVM);
                     if (!string.IsNullOrEmpty(parentChanges))
                         changes.AppendLine("Parent Changes:\n" + parentChanges);
 
-                    _mapper.Map(prodAssyVM, entity);
+                    _mapper.Map(prodCompVM, entity);
                     entity.ModifiedBy = currentUser;
                     entity.ModifiedDate = now;
 
-                    await HandleChildUpdatesAsync(entity, prodAssyVM.ProductionSCNAssySubVMs, screenCode, changes);
+                    await HandleChildUpdatesAsync(entity, prodCompVM.ProductionSCNCompSubVMs, screenCode, changes);
 
-                    changes.AppendLine("Quotation Updated.");
+                    changes.AppendLine("Production Component SCN Updated.");
                 }
 
                 await _unitOfWork.SaveAsync();
 
                 await transaction.CommitAsync();
 
-                await LogChangesAsync(changes, prodAssyVM.SCNId == 0 ? "Production SCN Created" : "Production SCN Updated");
+                await LogChangesAsync(changes, prodCompVM.SCNId == 0 ? "Production SCN Created" : "Production SCN Updated");
 
-                var savedEntity = await _unitOfWork.ProductionSCNAssys.GetQueryable()
-                    .Include(q => q.ProductionSCNAssySubs).ThenInclude(s => s.Item)
+                var savedEntity = await _unitOfWork.ProductionSCNComps.GetQueryable()
+                    .Include(q => q.ProductionSCNCompSubs).ThenInclude(s => s.Item)
                     .Include(q => q.AddStore)
                     .Include(q => q.IssueStore)
-                    .Include(q => q.ProductionSCNAssySubs).ThenInclude(s => s.CostCenter)
+                    .Include(q => q.ProductionSCNCompSubs).ThenInclude(s => s.CostCenter)
                     .FirstOrDefaultAsync(q => q.SCNId == entity.SCNId);
 
-                return _mapper.Map<ProductionSCNAssyVM>(savedEntity!);
+                return _mapper.Map<ProductionSCNCompVM>(savedEntity!);
             }
             catch (Exception ex)
             {
                 await transaction.RollbackAsync();
-                await _logs.LogDeveloperError(ex, $"Failed to upsert Production Assy SCN: {prodAssyVM.SCNNo}");
-                throw new InvalidOperationException("Failed to save Production Assy SCN. Please try again.");
+                await _logs.LogDeveloperError(ex, $"Failed to upsert Production Component SCN: {prodCompVM.SCNNo}");
+                throw new InvalidOperationException("Failed to save Production Component SCN. Please try again.");
             }
         }
 
-        private async Task HandleChildUpdatesAsync(ProductionSCNAssy existingProdScn, List<ProductionSCNAssySubVM> incomingSubVMs, int screenCode, StringBuilder changes)
+        private async Task HandleChildUpdatesAsync(ProductionSCNComp existingProdScn, List<ProductionSCNCompSubVM> incomingSubVMs, int screenCode, StringBuilder changes)
         {
-            var existingSubIds = existingProdScn.ProductionSCNAssySubs.Select(s => s.SCNSubId).ToHashSet();
+            var existingSubIds = existingProdScn.ProductionSCNCompSubs.Select(s => s.SCNSubId).ToHashSet();
             var incomingSubIds = incomingSubVMs.Select(s => s.SCNSubId).ToHashSet();
 
             // DELETE removed children
-            foreach (var sub in existingProdScn.ProductionSCNAssySubs.Where(s => !incomingSubIds.Contains(s.SCNSubId)).ToList())
+            foreach (var sub in existingProdScn.ProductionSCNCompSubs.Where(s => !incomingSubIds.Contains(s.SCNSubId)).ToList())
             {
                 await DeleteStockIssueAndTrackAsync(sub.SCNSubId, sub.ItemId, screenCode);
                 await DeleteStockAddAsync(sub.SCNSubId, sub.ItemId, screenCode);
 
                 changes.AppendLine($"Child Deleted - ScnScubId: {sub.SCNSubId}, Item: {sub.Item?.ItemCode}");
-                await _unitOfWork.ProductionSCNAssySubs.DeleteAsync(sub.SCNSubId);
+                await _unitOfWork.ProductionSCNCompSubs.DeleteAsync(sub.SCNSubId);
                 await _unitOfWork.SaveAsync();
 
                 if (sub.RefReturnSubId > 0)
                 {
                     var totQty = sub.AccQty + sub.RejQty + sub.RewQty;
-                    await AdjustReturnAssyBalanceAsync(sub.RefReturnSubId, totQty, 0, "Production SCN Assembly delete");
+                    await AdjustReturnAssyBalanceAsync(sub.RefReturnSubId, totQty, 0, "Production Component SCN delete");
 
                 }
             }
@@ -576,9 +577,9 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
             {
                 if (subVM.SCNSubId == 0)
                 {
-                    var newSub = _mapper.Map<ProductionSCNAssySub>(subVM);
+                    var newSub = _mapper.Map<ProductionSCNCompSub>(subVM);
                     newSub.SCNId = existingProdScn.SCNId;
-                    await _unitOfWork.ProductionSCNAssySubs.CreateAsync(newSub);
+                    await _unitOfWork.ProductionSCNCompSubs.CreateAsync(newSub);
                     await _unitOfWork.SaveAsync();
 
                     changes.AppendLine($"Child Added - ItemCode: {subVM.ItemCode}, Qty: {subVM.AccQty}");
@@ -587,7 +588,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
                     {
 
                         var totQty = newSub.AccQty + newSub.RejQty + newSub.RewQty;
-                        await AdjustReturnAssyBalanceAsync(newSub.RefReturnSubId, 0, totQty, "Production SCN Assembly Creation");
+                        await AdjustReturnAssyBalanceAsync(newSub.RefReturnSubId, 0, totQty, "Production SCN Component Creation");
 
                         await _stockManagerService.IssueOrUpdateStockAsync(newSub.ItemId, existingProdScn.IssueStoreId.Value, newSub.AccQty, newSub.UnitPrice, null,
                             screenCode, newSub.SCNSubId, existingProdScn.SCNNo, existingProdScn.SCNDate, allowMultipleIssue: true);
@@ -615,7 +616,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
                 }
                 else
                 {
-                    var existingSub = existingProdScn.ProductionSCNAssySubs.FirstOrDefault(s => s.SCNSubId == subVM.SCNSubId);
+                    var existingSub = existingProdScn.ProductionSCNCompSubs.FirstOrDefault(s => s.SCNSubId == subVM.SCNSubId);
                     if (existingSub != null)
                     {
 
@@ -626,7 +627,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
                         {
                             var existingQty = existingSub.AccQty + existingSub.RejQty + existingSub.RewQty;
                             var newQty = (subVM.AccQty ?? 0) + (subVM.RejQty ?? 0) + (subVM.RewQty ?? 0);
-                            await AdjustReturnAssyBalanceAsync(subVM.RefReturnSubId, existingQty, newQty, "Production SCN Assembly Update");
+                            await AdjustReturnAssyBalanceAsync(subVM.RefReturnSubId, existingQty, newQty, "Production SCN Com Update");
 
                             await _stockManagerService.IssueOrUpdateStockAsync(subVM.ItemId.Value, existingProdScn.IssueStoreId.Value, subVM.AccQty.GetValueOrDefault(), subVM.UnitPrice.GetValueOrDefault(), null,
                            screenCode, subVM.SCNSubId, existingProdScn.SCNNo, existingProdScn.SCNDate, allowMultipleIssue: true);
@@ -768,7 +769,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
                 UserName: await _currentUserService.GetUsernameAsync(),
                 Machine: _currentUserService.MachineName,
                 IP_Address: _currentUserService.IpAddress,
-                screen: "Production Assembly SCN",
+                screen: "Production Component SCN",
                 action: action,
                 additionalInfo: changes.ToString()
             );
@@ -778,7 +779,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
         {
             try
             {
-                var count = await _unitOfWork.ProductionReturnAssys.GetQueryable()
+                var count = await _unitOfWork.ProductionReturnComps.GetQueryable()
                     .Where(x => x.ReturnTally == false)
                     .CountAsync();
 
@@ -791,7 +792,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
             }
         }
 
-        public async Task DeleteAndResequenceAsync(ProductionSCNAssySubVM subitem, ProductionSCNAssyVM prodScn, int screenCode)
+        public async Task DeleteAndResequenceAsync(ProductionSCNCompSubVM subitem, ProductionSCNCompVM prodScn, int screenCode)
         {
             using var transaction = await _unitOfWork.BeginTransactionAsync();
             var changes = new StringBuilder();
@@ -800,7 +801,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
             {
                 if (subitem.SCNSubId > 0)
                 {
-                    var entity = await _unitOfWork.ProductionSCNAssySubs.GetAsync(subitem.SCNSubId);
+                    var entity = await _unitOfWork.ProductionSCNCompSubs.GetAsync(subitem.SCNSubId);
                     if (entity == null)
                         throw new InvalidOperationException("Sub item not found.");
 
@@ -813,7 +814,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
                         await AdjustReturnAssyBalanceAsync(subitem.RefReturnSubId, totQty.GetValueOrDefault(), 0, "Production SCN Assembly delete");
                     }
 
-                    await _unitOfWork.ProductionSCNAssySubs.DeleteAsync(entity.SCNSubId);
+                    await _unitOfWork.ProductionSCNCompSubs.DeleteAsync(entity.SCNSubId);
                     await _unitOfWork.SaveAsync();
 
                     await _logs.LogUserAction(
@@ -827,11 +828,11 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
                 }
                 else
                 {
-                    prodScn.ProductionSCNAssySubVMs.Remove(subitem);
+                    prodScn.ProductionSCNCompSubVMs.Remove(subitem);
                     return;
                 }
 
-                var remaining = await _unitOfWork.ProductionSCNAssySubs
+                var remaining = await _unitOfWork.ProductionSCNCompSubs
                     .GetQueryable()
                     .Where(x => x.SCNId == prodScn.SCNId)
                     .OrderBy(x => x.SlNo)
@@ -853,12 +854,13 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
             }
         }
 
-        public async Task<List<Dictionary<string, object>>> GetProductionAssyReturnDetails()
+        
+        public async Task<List<Dictionary<string, object>>> GetProductionCompReturnDetails()
         {
             try
             {
-                var result = await (from e in _unitOfWork.ProductionReturnAssys.GetQueryable()
-                                    join es in _unitOfWork.ProductionReturnAssySubs.GetQueryable()
+                var result = await (from e in _unitOfWork.ProductionReturnComps.GetQueryable()
+                                    join es in _unitOfWork.ProductionReturnCompSubs.GetQueryable()
                                         on e.ReturnId equals es.ReturnId
                                     where !e.ReturnTally && es.BalQty > 0 && !e.Rejection && !e.Return
                                     select new
@@ -871,7 +873,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
                                         es.Item.ItemCode,
                                         es.Item.ItemName,
                                         es.Item.MeasureUnit,
-                                        es.QtyReturned,
+                                        es.Qty,
                                         es.UnitPrice,
                                         es.BalQty,
                                         CostCenterId = es.CostId == 0 ? (int?)null : es.CostId,
@@ -888,7 +890,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
                     ["ItemCode"] = r.ItemCode ?? string.Empty,
                     ["ItemName"] = r.ItemName ?? string.Empty,
                     ["MeasureUnit"] = r.MeasureUnit ?? string.Empty,
-                    ["Qty"] = r.QtyReturned,
+                    ["Qty"] = r.Qty,
                     ["UnitPrice"] = r.UnitPrice,
                     ["BalQty"] = r.BalQty,
                     ["CostCenterId"] = r.CostCenterId ?? (int?)null,
@@ -897,7 +899,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
             }
             catch (Exception ex)
             {
-                await _logs.LogDeveloperError(ex, $"Error fetching Production Assy Return details");
+                await _logs.LogDeveloperError(ex, $"Error fetching Production Component Return details");
                 throw new InvalidOperationException("Failed to retrieve Production return details. Please try again.");
             }
         }
@@ -906,7 +908,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
         {
             try
             {
-                return await _unitOfWork.ProductionReturnAssySubs.GetQueryable()
+                return await _unitOfWork.ProductionReturnCompSubs.GetQueryable()
                     .Where(e => e.ReturnSubId == returnSubId)
                     .Select(e => e.BalQty)
                     .FirstOrDefaultAsync();
@@ -917,14 +919,14 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
                 throw new InvalidOperationException("Failed to retrieve Production Return balance quantity.");
             }
         }
-        public async Task<ProductionSCNAssySubVM?> GetProdScnSubItemDetailByScnSubIdAsync(int scnSubId)
+        public async Task<ProductionSCNCompSubVM?> GetProdScnSubItemDetailByScnSubIdAsync(int scnSubId)
         {
             try
             {
-                return await _unitOfWork.ProductionSCNAssySubs
+                return await _unitOfWork.ProductionSCNCompSubs
                     .GetQueryable()
                     .Where(q => q.SCNSubId == scnSubId)
-                    .Select(q => new ProductionSCNAssySubVM
+                    .Select(q => new ProductionSCNCompSubVM
                     {
                         AccQty = q.AccQty,
                         RejQty = q.RejQty,

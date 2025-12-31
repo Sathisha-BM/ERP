@@ -974,12 +974,8 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
                             if (remainingQty <= 0)
                                 break;
 
-                            var available =
-                                await GetAvailableStockByItemIdAndRcAndScreenAsync(
-                                    entity.ItemIdOut.Value,
-                                    entity.IssueStoreId!.Value,
-                                    subId,
-                                    screenCode);
+                            var available = await GetAvailableStockByItemIdAndRcAndScreenAsync(
+                                    entity.ItemIdOut.Value, entity.IssueStoreId!.Value, subId,screenCode);
 
                             if (available <= 0)
                                 continue;

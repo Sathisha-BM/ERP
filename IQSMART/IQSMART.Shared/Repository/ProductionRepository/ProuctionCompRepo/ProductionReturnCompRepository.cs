@@ -24,11 +24,10 @@ namespace IQSMART.Shared.Repository.ProductionRepository.ProuctionCompRepo
         public async Task<string> GetLastReturnNoAsync(string suffix)
         {
             var lastNumberStr = await _db.ProductionReturnComp
-                .FromSqlRaw(@"
-            SELECT TOP 1 * 
-            FROM ProductionIssueComp WITH (UPDLOCK, ROWLOCK)
-            WHERE Suffix = {0}
-            ORDER BY TRY_CAST(ReturnNo AS INT) DESC", suffix)
+                .FromSqlRaw(@"SELECT TOP 1 * 
+                 FROM ProductionReturnComp WITH (UPDLOCK, ROWLOCK)
+                 WHERE Suffix = {0}
+                 ORDER BY TRY_CAST(ReturnNo AS INT) DESC", suffix)
                 .Select(q => q.ReturnNo)
                 .FirstOrDefaultAsync();
 
@@ -42,6 +41,5 @@ namespace IQSMART.Shared.Repository.ProductionRepository.ProuctionCompRepo
 
             return nextNumber.ToString();
         }
-
     }
 }

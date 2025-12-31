@@ -46,6 +46,10 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IProduct
 
         // 🔹 Production Assembly - specific logic
 
+        Task<List<Dictionary<string, object>>> GetAllOpenRcDetailsAsync();
+        Task<ProductionReturnCompVM> UpsertProductionReturnAsync(ProductionReturnCompVM prodReturnCompVM, int screenCode);
+        Task<List<ProductionIssueCompSubVM>> GetIssuedQtyByIssueIdsAsync(List<int> issueIds);
+        Task<List<int>> GetIssueIdsByPoSubIdAsync(int poSubId);
         Task<List<Dictionary<string, object>>> GetPoDetailsByCustId(int custId);
         Task<ProductionReturnCompVM?> GetProductionByReturnIdAsync(int returnId);
         Task<List<ProductionReturnCompTrackVM>> GetAllExistingRouteCardAsync();
@@ -54,23 +58,19 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IProduct
                         int storeId,
                         int itemId,
                         int subItemRefId);
-
         Task<(bool CanDelete, string Message)> CanDeleteProductionReturnCompAsync(int returnId, int screenCode);
-
-
         Task<int> GetPendingJobOrdersCountAsync();
         Task<List<ProductionReturnAssySubVM>> GetDistinctRefJobNoByReturnIdAsync(int returnId);
         Task<(bool IsValid, string Message)> ValidateDeleteAsync(int jobId, int itemId, decimal qtyReturned, int addStoreId);
         Task<(List<ProductionReturnCompVM> returnCompVMs, int TotalCount)> SearchWithDynamicFilterAsync(int pageNumber, int pageSize,
                     Dictionary<string, object>? filters);
+
         Task<decimal> GetIssueBalQtyByIssueSubId(int issueSubId);
         Task<List<Dictionary<string, object>>> GetAllProductionIssuedItemsAsync();
-        Task<List<Dictionary<string, object>>> GetAllOpenJobOrdersAsync();
         Task<string> GetProductionReturnNumberAsync(string suffix);
         Task<List<ProductionReturnAssySubVM>> GetProductionReturnSubByReturnIdAsync(int returnId);
         Task<decimal> GetJobOrderBalQtyFromJobId(int jobId);
         Task<ProductionReturnAssySubVM?> GetProductionReturnSubItemDetailByReturnSubIdAsync(int returnSubId);
-        Task<ProductionReturnAssyVM> UpsertProductionReturnAsync(ProductionReturnAssyVM prodReturnAssyVM, int screenCode);
         Task<ProductionReturnAssySubVM?> GetProdReturnSubItemDetailByReturnSubIdAsync(int returnSubId);
         Task<bool> DeleteProdAssyReturnByReturnIdAsync(int returnId, int screenCode);
         Task<string> GetProductionIssueNumberAsync(string suffix);

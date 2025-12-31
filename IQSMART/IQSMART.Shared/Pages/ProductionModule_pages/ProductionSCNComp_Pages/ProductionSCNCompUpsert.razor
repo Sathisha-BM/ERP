@@ -8,7 +8,7 @@
 @inherits BaseUserRightsComponent
 
 @inject ICalculationService _calculationService
-@inject IProductionSCNAssyservice productionSCNService
+@inject IProductionSCNCompService productionSCNService
 @inject ILoggingService LoggingService
 
 @inject NavigationManager _navigationManager
@@ -36,7 +36,6 @@
 
 <!-- Shared Modal -->
 <MasterModal IsVisible="isModalVisible" Title="@MasterModalTitle" MaxWidth="800px" OnClose="CloseModal">
-
     @if (ActiveModal == "Attachments")
     {
         <CorrespondenceListByReference refType="Item" refId="@AttachItemSelected.ItemId"
@@ -69,29 +68,27 @@ else
     <div class="container-fluid px-2 px-md-5 mt-4">
         <div class="card shadow-sm border-1">
 
-            <PageHeader TitleText="@(ProductionSCNAssyVMs.SCNId > 0 ? "Update Production SCN" : "Create Production SCN")"
+            <PageHeader TitleText="@(ProductionSCNCompVMs.SCNId > 0 ? "Update Production SCN" : "Create Production SCN")"
                         TitleIcon="bi bi-tag"
                         Breadcrumbs="@scnBreadcrumbs" />
 
             <div class="card-body bg-light">
-                <EditForm Model="ProductionSCNAssyVMs" OnValidSubmit="UpsertProdSCN">
+                <EditForm Model="ProductionSCNCompVMs" OnValidSubmit="UpsertProdSCN">
                     <ObjectGraphDataAnnotationsValidator  />
                     <ValidationSummary />
 
                     <div class="row g-3 mb-2 align-items-center">
-                        <!-- Manufacturing / Labour Toggle -->
                         <div class="col-12 col-md-6">
                             
                         </div>
 
-                        <!-- Correspondence Status -->
                         <div class="col-12 col-md-6 d-flex justify-content-end align-items-center">
-                            @if (ProductionSCNAssyVMs.SCNId > 0 && !string.IsNullOrWhiteSpace(ProductionSCNAssyVMs.SCNNo))
+                            @if (ProductionSCNCompVMs.SCNId > 0 && !string.IsNullOrWhiteSpace(ProductionSCNCompVMs.SCNNo))
                             {
                                 <CorrespondenceStatus 
                                     ReferenceType="Production SCN Assembly"
-                                    ReferenceId="@ProductionSCNAssyVMs.SCNId"
-                                    ReferenceTypeName="@ProductionSCNAssyVMs.SCNNo" />
+                                    ReferenceId="@ProductionSCNCompVMs.SCNId"
+                                    ReferenceTypeName="@ProductionSCNCompVMs.SCNNo" />
                             }
                         </div>
                     </div>
@@ -119,13 +116,12 @@ else
                                                 <InputText class="form-control form-control-sm rounded-3"
                                                             placeholder="SCN No."
                                                             maxlength="30"
-                                                            @bind-Value="@ProductionSCNAssyVMs.SCNNo" 
+                                                            @bind-Value="@ProductionSCNCompVMs.SCNNo" 
                                                             readonly />
-
-                                                <span class="input-group-text rounded-3">@ProductionSCNAssyVMs.Suffix</span>
+                                                <span class="input-group-text rounded-3">@ProductionSCNCompVMs.Suffix</span>
                                             </div>
-                                            <ValidationMessage For="@(() => ProductionSCNAssyVMs.SCNNo)" />
-                                            <ValidationMessage For="@(() => ProductionSCNAssyVMs.Suffix)" />
+                                            <ValidationMessage For="@(() => ProductionSCNCompVMs.SCNNo)" />
+                                            <ValidationMessage For="@(() => ProductionSCNCompVMs.Suffix)" />
                                         </div>
                                     </div>
 
@@ -136,8 +132,8 @@ else
                                         </label>
                                         <div class="col-12 col-sm-9">
                                             <InputDate class="form-control form-control-sm rounded-3"
-                                                        @bind-Value="@ProductionSCNAssyVMs.SCNDate" />
-                                            <ValidationMessage For="@(() => ProductionSCNAssyVMs.SCNDate)" />
+                                                        @bind-Value="@ProductionSCNCompVMs.SCNDate" />
+                                            <ValidationMessage For="@(() => ProductionSCNCompVMs.SCNDate)" />
                                         </div>
                                     </div>
 
@@ -148,9 +144,11 @@ else
                                             <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
                                                 <small>Ref. Return GRN</small>
                                             </label>
-                                            <div class="col-12 col-sm-9 d-flex flex-wrap gap-2">
-                                                <button type="button" class="btn btn-sm btn-primary" @onclick="ShowProductionReturnDetails">
-                                                    Return GRN Details
+                                            <div class="col-12 col-sm-9 position-relative">
+                                                <button type="button"
+                                                        class="btn btn-sm btn-warning w-100 d-flex align-items-center justify-content-center"
+                                                        @onclick="ShowProductionReturnDetails">
+                                                    <i class="bi bi-list-ul me-1"></i> Return GRN Details
                                                 </button>
                                             </div>
                                         </div>
@@ -177,14 +175,14 @@ else
                                         <div class="col-12 col-sm-9">
                                             <select class="form-select form-select-sm rounded-3 w-100"
                                                     id="storeIssId"
-                                                    @bind="ProductionSCNAssyVMs.IssueStoreId" disabled>
+                                                    @bind="ProductionSCNCompVMs.IssueStoreId" disabled>
                                                 <option value="0">--Select Store--</option>
                                                 @foreach (var storeid in IssueStores)
                                                 {
                                                     <option value="@storeid.StoreId">@storeid.StoreName</option>
                                                 }
                                             </select>
-                                            <ValidationMessage For="@(() => ProductionSCNAssyVMs.IssueStoreId)" />
+                                            <ValidationMessage For="@(() => ProductionSCNCompVMs.IssueStoreId)" />
                                         </div>
                                     </div>
 
@@ -195,13 +193,13 @@ else
                                         </label>
                                         <div class="col-12 col-sm-9">
                                             <select class="form-select form-select-sm rounded-3 w-100"
-                                                    @bind="ProductionSCNAssyVMs.AddStoreId">
+                                                    @bind="ProductionSCNCompVMs.AddStoreId">
                                                 @foreach (var store in AddStores)
                                                 {
                                                     <option value="@store.StoreId">@store.StoreName</option>
                                                 }
                                             </select>
-                                            <ValidationMessage For="@(() => ProductionSCNAssyVMs.AddStoreId)" />
+                                            <ValidationMessage For="@(() => ProductionSCNCompVMs.AddStoreId)" />
                                         </div>
                                     </div>
                                     
@@ -212,9 +210,9 @@ else
                                         </label>
                                         <div class="col-12 col-sm-9">
                                             <textarea class="form-control form-control-sm rounded-3 w-100"
-                                                        rows="1"
-                                                        @bind="ProductionSCNAssyVMs.MainRemark"></textarea>
-                                            <ValidationMessage For="@(() => ProductionSCNAssyVMs.MainRemark)" />
+                                                      rows="1"
+                                                      @bind="ProductionSCNCompVMs.MainRemark"></textarea>
+                                            <ValidationMessage For="@(() => ProductionSCNCompVMs.MainRemark)" />
                                         </div>
                                     </div>
 
@@ -263,7 +261,7 @@ else
                                             </thead>
 
                                             <tbody class="custom-size">
-                                                @foreach (var subitem in ProductionSCNAssyVMs.ProductionSCNAssySubVMs)
+                                                @foreach (var subitem in ProductionSCNCompVMs.ProductionSCNCompSubVMs)
                                                 {
                                                     <tr @key="subitem">
                                                         <td>@subitem.SlNo</td>
@@ -402,6 +400,7 @@ else
                                                         <td class="fw-bold text-danger">
                                                             @subitem.StockQty
                                                         </td>
+
                                                          <!-- Inspection No. -->
                                                         <td>
                                                             @if (subitem.IsEditable)
@@ -414,6 +413,7 @@ else
                                                                 @subitem.InsNo
                                                             }
                                                         </td>
+
                                                          <!-- NCR No. -->
                                                         <td>
                                                             @if (subitem.IsEditable)
@@ -427,7 +427,6 @@ else
                                                             }
                                                         </td>
 
-                                                        
                                                         <!-- Ref Return  -->
                                                         <td>@subitem.RefReturnNo</td>
                                                         <td>@subitem.RefReturnDate?.ToString("dd/MM/yyyy")</td>
@@ -460,7 +459,7 @@ else
                                                                     <i class="bi bi-check-lg"></i>
                                                                 </button>
                                                                 <button type="button" class="btn btn-secondary btn-icon btn-sm" title="Cancel" 
-                                                                        @onclick="async () => await CancelEdit(subitem, ProductionSCNAssyVMs)">
+                                                                        @onclick="async () => await CancelEdit(subitem, ProductionSCNCompVMs)">
                                                                     <i class="bi bi-x-lg"></i>
                                                                 </button>
                                                             }
@@ -491,7 +490,7 @@ else
                         {
                             <div class="col-6 col-md-3 mt-3">
                                 <button type="submit" class="btn btn-primary w-100 rounded-3" disabled="@isProcessing">
-                                    <i class="bi bi-floppy2-fill me-1"></i> @(ProductionSCNAssyVMs.SCNId > 0 ? "Update" : "Create")
+                                    <i class="bi bi-floppy2-fill me-1"></i> @(ProductionSCNCompVMs.SCNId > 0 ? "Update" : "Create")
                                 </button>
                             </div>
                         }
@@ -514,15 +513,15 @@ else
 
     #region Parameters & Properties
 
-    protected override string ScreenName => "Production SCN Assembly";
+    protected override string ScreenName => "Production SCN Component";
 
     [Parameter] public int? SCNId { get; set; }
 
     private int screenCode { get; set; }
 
     private bool isProcessing = true;
-    private ProductionSCNAssyVM ProductionSCNAssyVMs { get; set; } = new();
-    private ProductionSCNAssySubVM? rowToDelete;
+    private ProductionSCNCompVM ProductionSCNCompVMs { get; set; } = new();
+    private ProductionSCNCompSubVM? rowToDelete;
     private List<Store> IssueStores = new();
     private List<Store> AddStores = new();
 
@@ -551,7 +550,7 @@ else
     private List<PageHeader.BreadcrumbItem> scnBreadcrumbs = new()
     {
         new PageHeader.BreadcrumbItem { Text = "Production" },
-        new PageHeader.BreadcrumbItem { Text = "Assembly" },
+        new PageHeader.BreadcrumbItem { Text = "Component" },
         new PageHeader.BreadcrumbItem { Text = "Store Credit Note (SCN)", IsLast = true }
     };
 
@@ -569,9 +568,9 @@ else
     protected override async Task OnInitializedAsync()
     {
         try
-        {
+         {
             isProcessing = true;
-            await LoadRightsAsync();
+             await LoadRightsAsync();
             if (!CanView)
             {
                 _navigationManager.NavigateTo("/access-denied");
@@ -607,27 +606,27 @@ else
     {
         try
         {
-            ProductionSCNAssyVMs = await productionSCNService.GetProductionSCNByScnIdAsync(scnId);
-            if (ProductionSCNAssyVMs == null)
+            ProductionSCNCompVMs = await productionSCNService.GetProductionSCNByScnIdAsync(scnId);
+            if (ProductionSCNCompVMs == null)
             {
                 await _js.ToastrWarning("Production SCN not found.");
                 return;
             }
 
-            foreach (var sub in ProductionSCNAssyVMs.ProductionSCNAssySubVMs.Where(q => q.ItemId > 0))
+            foreach (var sub in ProductionSCNCompVMs.ProductionSCNCompSubVMs.Where(q => q.ItemId > 0))
             {
                 attachmentCounts[sub.ItemId.Value] =
                     await productionSCNService.GetCorrespondenceAttachmentsCountAsync(sub.ItemId.Value, "Item");
             }
 
             IsSomeItemsTransMade = await productionSCNService.CheckIfTransactionsMadeAsync(
-                                ProductionSCNAssyVMs.ProductionSCNAssySubVMs
+                                ProductionSCNCompVMs.ProductionSCNCompSubVMs
                                     .Where(s => s.ItemId.HasValue)
                                     .Select(s => s.ItemId!.Value)
                                     .ToList(),
-                                ProductionSCNAssyVMs.AddStoreId ?? 0,
+                                ProductionSCNCompVMs.AddStoreId ?? 0,
                                 screenCode,
-                                ProductionSCNAssyVMs.ProductionSCNAssySubVMs
+                                ProductionSCNCompVMs.ProductionSCNCompSubVMs
                                     .Select(s => s.SCNSubId)
                                     .ToList());
         }
@@ -644,31 +643,31 @@ else
     {
         try
         {
-            ProductionSCNAssyVMs.Suffix = FinancialYearHelper.GetFinancialYearSuffix(DateTime.Now);
-            ProductionSCNAssyVMs.SCNNo = await productionSCNService.GetSCNNumberAsync(ProductionSCNAssyVMs.Suffix);
+            ProductionSCNCompVMs.Suffix = FinancialYearHelper.GetFinancialYearSuffix(DateTime.Now);
+            ProductionSCNCompVMs.SCNNo = await productionSCNService.GetSCNNumberAsync(ProductionSCNCompVMs.Suffix);
 
             var MapStoreForProdIssue = await productionSCNService.GetMappedStoreForFormAsync("PMReturnAssyForm");
             if (MapStoreForProdIssue.StoreId > 0)
             {
-                ProductionSCNAssyVMs.IssueStoreId = MapStoreForProdIssue.StoreId;
-                ProductionSCNAssyVMs.IssueStoreName = MapStoreForProdIssue.StoreName;
+                ProductionSCNCompVMs.IssueStoreId = MapStoreForProdIssue.StoreId;
+                ProductionSCNCompVMs.IssueStoreName = MapStoreForProdIssue.StoreName;
             }
             else
             {
-                ProductionSCNAssyVMs.IssueStoreId = null;
-                ProductionSCNAssyVMs.IssueStoreName = null;
+                ProductionSCNCompVMs.IssueStoreId = null;
+                ProductionSCNCompVMs.IssueStoreName = null;
             }
 
             var MapStoreFromProdAdd = await productionSCNService.GetMappedStoreForFormAsync("SCNProductionAssyForm");
             if (MapStoreFromProdAdd.StoreId > 0)
             {
-                ProductionSCNAssyVMs.AddStoreId = MapStoreFromProdAdd.StoreId;
-                ProductionSCNAssyVMs.AddStoreName = MapStoreFromProdAdd.StoreName;
+                ProductionSCNCompVMs.AddStoreId = MapStoreFromProdAdd.StoreId;
+                ProductionSCNCompVMs.AddStoreName = MapStoreFromProdAdd.StoreName;
             }
             else
             {
-                ProductionSCNAssyVMs.AddStoreId = null;
-                ProductionSCNAssyVMs.AddStoreName = null;
+                ProductionSCNCompVMs.AddStoreId = null;
+                ProductionSCNCompVMs.AddStoreName = null;
             }
 
 
@@ -684,7 +683,7 @@ else
 
     #region Row Operations
 
-    private async Task<bool> ValidateRowAsync(ProductionSCNAssySubVM row)
+    private async Task<bool> ValidateRowAsync(ProductionSCNCompSubVM row)
     {
         try
         {
@@ -714,7 +713,7 @@ else
     {
         try
         {
-            var lastRow = ProductionSCNAssyVMs.ProductionSCNAssySubVMs.LastOrDefault();
+            var lastRow = ProductionSCNCompVMs.ProductionSCNCompSubVMs.LastOrDefault();
             if (lastRow == null) return true;
 
             if (!await ValidateRowAsync(lastRow)) return false;
@@ -736,9 +735,9 @@ else
         {
             if (!await ValidateLastRowAsync()) return;
 
-            ProductionSCNAssyVMs.ProductionSCNAssySubVMs.Add(new ProductionSCNAssySubVM
+            ProductionSCNCompVMs.ProductionSCNCompSubVMs.Add(new ProductionSCNCompSubVM
             {
-                SCNId = ProductionSCNAssyVMs.SCNId,
+                SCNId = ProductionSCNCompVMs.SCNId,
                 IsEditable = true
             });
 
@@ -752,7 +751,7 @@ else
         }
     }
 
-    private async Task SaveRow(ProductionSCNAssySubVM item)
+    private async Task SaveRow(ProductionSCNCompSubVM item)
     {
         try
         {
@@ -765,11 +764,11 @@ else
             item.IsEditable = false;
 
             // Ensure at least one editable row exists for new entries
-            if (!ProductionSCNAssyVMs.ProductionSCNAssySubVMs.Any(x => x.IsEditable))
+            if (!ProductionSCNCompVMs.ProductionSCNCompSubVMs.Any(x => x.IsEditable))
             {
-                ProductionSCNAssyVMs.ProductionSCNAssySubVMs.Add(new ProductionSCNAssySubVM
+                ProductionSCNCompVMs.ProductionSCNCompSubVMs.Add(new ProductionSCNCompSubVM
                 {
-                    SCNId = ProductionSCNAssyVMs.SCNId,
+                    SCNId = ProductionSCNCompVMs.SCNId,
                     IsEditable = true
                 });
             }
@@ -784,7 +783,7 @@ else
         }
     }
 
-    private async Task EditRowAsync(ProductionSCNAssySubVM item)
+    private async Task EditRowAsync(ProductionSCNCompSubVM item)
     {
         try
         {
@@ -802,7 +801,7 @@ else
         }
     }
 
-    private async Task CancelEdit(ProductionSCNAssySubVM? item, ProductionSCNAssyVM? parentSCN)
+    private async Task CancelEdit(ProductionSCNCompSubVM? item, ProductionSCNCompVM? parentSCN)
     {
         try
         {
@@ -814,7 +813,7 @@ else
 
             if (isEmptyOrInvalid)
             {
-                parentSCN.ProductionSCNAssySubVMs.Remove(item);
+                parentSCN.ProductionSCNCompSubVMs.Remove(item);
                 await ResetSlno();
             }
             else
@@ -829,11 +828,11 @@ else
         }
     }
 
-    private async Task RemoveRow(ProductionSCNAssySubVM item)
+    private async Task RemoveRow(ProductionSCNCompSubVM item)
     {
         try
         {
-            if (ProductionSCNAssyVMs.ProductionSCNAssySubVMs.Count == 1 && item.SCNSubId > 0)
+            if (ProductionSCNCompVMs.ProductionSCNCompSubVMs.Count == 1 && item.SCNSubId > 0)
             {
                 await _js.ToastrWarning("At least 1 row item is required.");
                 return;
@@ -847,11 +846,11 @@ else
 
             if (item.ItemId == 0)
             {
-                ProductionSCNAssyVMs.ProductionSCNAssySubVMs.Remove(item);
+                ProductionSCNCompVMs.ProductionSCNCompSubVMs.Remove(item);
                 await _js.ToastrSuccess("New item row removed successfully.");
 
-                if (!ProductionSCNAssyVMs.ProductionSCNAssySubVMs.Any())
-                    ProductionSCNAssyVMs.ProductionSCNAssySubVMs = new List<ProductionSCNAssySubVM>();
+                if (!ProductionSCNCompVMs.ProductionSCNCompSubVMs.Any())
+                    ProductionSCNCompVMs.ProductionSCNCompSubVMs = new List<ProductionSCNCompSubVM>();
 
                 await ResetSlno();
                 StateHasChanged();
@@ -879,7 +878,7 @@ else
         try
         {
             int counter = 1;
-            foreach (var sub in ProductionSCNAssyVMs.ProductionSCNAssySubVMs)
+            foreach (var sub in ProductionSCNCompVMs.ProductionSCNCompSubVMs)
             {
                 sub.SlNo = counter++;
             }
@@ -902,15 +901,15 @@ else
             if (!int.TryParse(e.Value?.ToString(), out var newStoreId))
                 return;
 
-            ProductionSCNAssyVMs.IssueStoreId = newStoreId;
+            ProductionSCNCompVMs.IssueStoreId = newStoreId;
 
             if (newStoreId == 0)
             {
                 await _js.ToastrWarning("Please select a valid Store. Store is required.");
 
-                if (ProductionSCNAssyVMs.ProductionSCNAssySubVMs != null)
+                if (ProductionSCNCompVMs.ProductionSCNCompSubVMs != null)
                 {
-                    foreach (var sub in ProductionSCNAssyVMs.ProductionSCNAssySubVMs)
+                    foreach (var sub in ProductionSCNCompVMs.ProductionSCNCompSubVMs)
                         sub.StockQty = 0;
                 }
 
@@ -918,9 +917,9 @@ else
                 return;
             }
 
-            if (ProductionSCNAssyVMs.ProductionSCNAssySubVMs != null && ProductionSCNAssyVMs.ProductionSCNAssySubVMs.Any())
+            if (ProductionSCNCompVMs.ProductionSCNCompSubVMs != null && ProductionSCNCompVMs.ProductionSCNCompSubVMs.Any())
             {
-                var itemIds = ProductionSCNAssyVMs.ProductionSCNAssySubVMs
+                var itemIds = ProductionSCNCompVMs.ProductionSCNCompSubVMs
                     .Where(s => s.ItemId.HasValue)
                     .Select(s => s.ItemId!.Value)
                     .Distinct()
@@ -934,7 +933,7 @@ else
 
                 var stockDict = await productionSCNService.GetStockForItemsAsync(itemIds, newStoreId);
 
-                foreach (var sub in ProductionSCNAssyVMs.ProductionSCNAssySubVMs)
+                foreach (var sub in ProductionSCNCompVMs.ProductionSCNCompSubVMs)
                 {
                     if (sub.ItemId.HasValue && stockDict.TryGetValue(sub.ItemId.Value, out var qty))
                         sub.StockQty = qty;
@@ -1050,19 +1049,19 @@ else
 
             if (rowToDelete.SCNSubId > 0)
             {
-                await productionSCNService.DeleteAndResequenceAsync(rowToDelete, ProductionSCNAssyVMs, screenCode);
+                // await productionSCNService.DeleteAndResequenceAsync(rowToDelete, ProductionSCNCompVMs, screenCode);
 
-                ProductionSCNAssyVMs.ProductionSCNAssySubVMs = await productionSCNService.GetProdSCNSubBySCNIdAsync(ProductionSCNAssyVMs.SCNId);
+                // ProductionSCNCompVMs.ProductionSCNCompSubVMs = await productionSCNService.GetProdSCNSubBySCNIdAsync(ProductionSCNCompVMs.SCNId);
             }
             else
             {
-                ProductionSCNAssyVMs.ProductionSCNAssySubVMs.Remove(rowToDelete);
+                ProductionSCNCompVMs.ProductionSCNCompSubVMs.Remove(rowToDelete);
 
-                if (!ProductionSCNAssyVMs.ProductionSCNAssySubVMs.Any())
+                if (!ProductionSCNCompVMs.ProductionSCNCompSubVMs.Any())
                 {
-                    ProductionSCNAssyVMs.ProductionSCNAssySubVMs.Add(new ProductionSCNAssySubVM
+                    ProductionSCNCompVMs.ProductionSCNCompSubVMs.Add(new ProductionSCNCompSubVM
                     {
-                        SCNId = ProductionSCNAssyVMs.SCNId,
+                        SCNId = ProductionSCNCompVMs.SCNId,
                         IsEditable = true,
                         SlNo = 1
                     });
@@ -1070,8 +1069,8 @@ else
                 else
                 {
                     // Resequence remaining rows
-                    for (int i = 0; i < ProductionSCNAssyVMs.ProductionSCNAssySubVMs.Count; i++)
-                        ProductionSCNAssyVMs.ProductionSCNAssySubVMs[i].SlNo = i + 1;
+                    for (int i = 0; i < ProductionSCNCompVMs.ProductionSCNCompSubVMs.Count; i++)
+                        ProductionSCNCompVMs.ProductionSCNCompSubVMs[i].SlNo = i + 1;
                 }
             }
 
@@ -1079,7 +1078,7 @@ else
         }
         catch (Exception ex)
         {
-            await LoggingService.LogDeveloperError(ex, $"Error confirming deletion for SCNId: {ProductionSCNAssyVMs.SCNId}");
+            await LoggingService.LogDeveloperError(ex, $"Error confirming deletion for SCNId: {ProductionSCNCompVMs.SCNId}");
             await _js.ToastrError("An error occurred during deletion. Please try again.");
         }
         finally
@@ -1130,7 +1129,7 @@ else
 
     #region Qty Handlers
 
-    private async Task<decimal> GetIssueQtyAsync(ProductionSCNAssySubVM subVM)
+    private async Task<decimal> GetIssueQtyAsync(ProductionSCNCompSubVM subVM)
     {
         if (subVM.RefReturnSubId is null or 0)
             return 0;
@@ -1139,7 +1138,7 @@ else
     }
 
     private async Task<bool> ValidateAndAdjustAsync(
-                        ProductionSCNAssySubVM subVM,
+                        ProductionSCNCompSubVM subVM,
                         decimal newAccp,
                         decimal newRej,
                         decimal newRew,
@@ -1151,7 +1150,7 @@ else
 
         // 2. Load original saved qty (for update case)
         var original = await productionSCNService
-            .GetSCNAssyItemDetailByScnSubIdAsync(subVM.SCNSubId);
+            .GetSCNCompItemDetailByScnSubIdAsync(subVM.SCNSubId);
 
         decimal originalAccp = original?.AccQty ?? 0;
         decimal originalRej = original?.RejQty ?? 0;
@@ -1196,7 +1195,7 @@ else
 
 
 
-    private async Task OnAccpQtyChange(decimal? newValue, ProductionSCNAssySubVM subVM)
+    private async Task OnAccpQtyChange(decimal? newValue, ProductionSCNCompSubVM subVM)
     {
         try
         {
@@ -1223,7 +1222,7 @@ else
         }
     }
 
-    private async Task OnRejQtyChange(decimal? newValue, ProductionSCNAssySubVM subVM)
+    private async Task OnRejQtyChange(decimal? newValue, ProductionSCNCompSubVM subVM)
     {
         try
         {
@@ -1251,7 +1250,7 @@ else
         }
     }
 
-    private async Task OnRewQtyChange(decimal? newValue, ProductionSCNAssySubVM subVM)
+    private async Task OnRewQtyChange(decimal? newValue, ProductionSCNCompSubVM subVM)
     {
         try
         {
@@ -1279,7 +1278,6 @@ else
         }
     }
 
-
     #endregion
 
     #region Production Assembly SCN Operations
@@ -1291,28 +1289,28 @@ else
             isProcessing = true;
 
             // Remove empty/invalid rows
-            ProductionSCNAssyVMs.ProductionSCNAssySubVMs.RemoveAll(x =>
+            ProductionSCNCompVMs.ProductionSCNCompSubVMs.RemoveAll(x =>
                 !x.ItemId.HasValue || x.ItemId == 0);
 
-            if (!ProductionSCNAssyVMs.ProductionSCNAssySubVMs.Any())
+            if (!ProductionSCNCompVMs.ProductionSCNCompSubVMs.Any())
             {
                 await _js.ToastrError("Cannot save a Production SCN without valid items.");
                 return;
             }
 
             // Validate each line
-            foreach (var line in ProductionSCNAssyVMs.ProductionSCNAssySubVMs)
+            foreach (var line in ProductionSCNCompVMs.ProductionSCNCompSubVMs)
             {
                 bool isValid = await ValidateProdSCNLineAsync(line);
                 if (!isValid) return;
             }
 
             // Save
-            var isNewProdSCN = ProductionSCNAssyVMs.SCNId == 0;
+            var isNewProdSCN = ProductionSCNCompVMs.SCNId == 0;
 
             try
             {
-                await productionSCNService.UpsertproductionSCNAsync(ProductionSCNAssyVMs, screenCode);
+                await productionSCNService.UpsertproductionSCNAsync(ProductionSCNCompVMs, screenCode);
             }
             catch (Exception ex)
             {
@@ -1325,12 +1323,12 @@ else
             else
                 await _js.ToastrSuccess("Production SCN updated successfully.");
 
-            _navigationManager.NavigateTo("/productionAssySCNList");
+            _navigationManager.NavigateTo("/productionCompSCNList");
         }
         catch (Exception ex)
         {
             await LoggingService.LogDeveloperError(ex, "UpsertProdSCN failed.");
-            await _js.ToastrError("Error saving quotation.");
+            await _js.ToastrError("Error saving Production Component SCN.");
         }
         finally
         {
@@ -1338,7 +1336,7 @@ else
         }
     }
 
-    private async Task<bool> ValidateProdSCNLineAsync(ProductionSCNAssySubVM line)
+    private async Task<bool> ValidateProdSCNLineAsync(ProductionSCNCompSubVM line)
     {
         try
         {
@@ -1404,7 +1402,7 @@ else
         try
         {
             isProcessing = true;
-            ProdReturnData = await productionSCNService.GetProductionAssyReturnDetails();
+            ProdReturnData = await productionSCNService.GetProductionCompReturnDetails();
             IsProdreturnModalVisible = true;
         }
         catch (Exception ex)
@@ -1420,8 +1418,8 @@ else
 
     private async Task OnProductionReturnSelectedAsync(List<Dictionary<string, object>> selectedItems)
     {
-        if (ProductionSCNAssyVMs.ProductionSCNAssySubVMs == null)
-            ProductionSCNAssyVMs.ProductionSCNAssySubVMs = new List<ProductionSCNAssySubVM>();
+        if (ProductionSCNCompVMs.ProductionSCNCompSubVMs == null)
+            ProductionSCNCompVMs.ProductionSCNCompSubVMs = new List<ProductionSCNCompSubVM>();
 
         try
         {
@@ -1431,7 +1429,7 @@ else
                 .Distinct()
                 .ToList();
 
-            int storeId = ProductionSCNAssyVMs.IssueStoreId ?? 0;
+            int storeId = ProductionSCNCompVMs.IssueStoreId ?? 0;
 
             var storeStock = await _unitOfWork.StockAdds.GetQueryable()
                 .Where(s => s.StoreId == storeId && itemIds.Contains(s.ItemId))
@@ -1453,7 +1451,7 @@ else
                     ? Convert.ToInt32(item["RefReturnSubId"])
                     : (int?)null;
 
-                if (ProductionSCNAssyVMs.ProductionSCNAssySubVMs
+                if (ProductionSCNCompVMs.ProductionSCNCompSubVMs
                     .Any(x => x.ItemId == itemId && x.RefReturnSubId == RefReturnSubId))
                     continue;
 
@@ -1461,13 +1459,14 @@ else
                     ? storeStock[itemId]
                     : 0;
 
-                var subVm = new ProductionSCNAssySubVM
+                var subVm = new ProductionSCNCompSubVM
                 {
                     RefReturnSubId = RefReturnSubId,
                     RefReturnNo = item.ContainsKey("ReturnNo") ? item["ReturnNo"]?.ToString() : "",
                     RefReturnDate = item.ContainsKey("ReturnDate") && item["ReturnDate"] != null
                         ? Convert.ToDateTime(item["ReturnDate"])
                         : null,
+
                     ItemId = itemId,
                     ItemCode = item.ContainsKey("ItemCode") ? item["ItemCode"]?.ToString() : "",
                     ItemName = item.ContainsKey("ItemName") ? item["ItemName"]?.ToString() : "",
@@ -1484,14 +1483,15 @@ else
                             ? (Convert.ToInt32(item["CostCenterId"]) == 0 ? (int?)null : Convert.ToInt32(item["CostCenterId"]))
                             : (int?)null,
                     ProjectNo = item.ContainsKey("ProjectNo") ? item["ProjectNo"]?.ToString() : "",
+
                     IsEditable = true
                 };
 
-                ProductionSCNAssyVMs.ProductionSCNAssySubVMs.Add(subVm);
+                ProductionSCNCompVMs.ProductionSCNCompSubVMs.Add(subVm);
             }
 
             int slNo = 1;
-            foreach (var row in ProductionSCNAssyVMs.ProductionSCNAssySubVMs)
+            foreach (var row in ProductionSCNCompVMs.ProductionSCNCompSubVMs)
             {
                 row.SlNo = slNo++;
             }
@@ -1504,7 +1504,6 @@ else
             await _js.ToastrError("Error processing selected items.");
         }
     }
-
 
     #endregion
 

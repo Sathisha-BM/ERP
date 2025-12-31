@@ -32,7 +32,7 @@ namespace IQSMART.Shared.Data.Production.ProductionComponent
 
 
         [Required]
-        public string TransType { get; set; } = string.Empty;
+        public string TransType { get; set; } = "Out";
 
         [Required]
         public int? ItemId { get; set; }
@@ -60,6 +60,11 @@ namespace IQSMART.Shared.Data.Production.ProductionComponent
         public virtual Process? Process { get; set; }
 
 
+        public int? MachineId { get; set; }
+        [ForeignKey(nameof(MachineId))]
+        public virtual Machine? Machine { get; set; }
+
+
         public int? RefPoSubId { get; set; }
         [ForeignKey(nameof(RefPoSubId))]
         public virtual MfgPoSub? MfgPoSub { get; set; }
@@ -77,8 +82,6 @@ namespace IQSMART.Shared.Data.Production.ProductionComponent
         public string? BatchNo { get; set; }
 
         public string? HeatNo { get; set; }
-
-        public bool IsEditable { get; set; } = false;
 
 
     }

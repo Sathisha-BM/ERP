@@ -20,7 +20,7 @@ namespace IQSMART.Shared.ViewModels.ProductionViewModel.ProuctionCompViewModel
         public int IssueId { get; set; }
 
         [Required]
-        public string TransType { get; set; } = string.Empty;
+        public string TransType { get; set; } = "Out";
 
 
         public ItemVM? SelectedItem { get; set; }
@@ -50,7 +50,13 @@ namespace IQSMART.Shared.ViewModels.ProductionViewModel.ProuctionCompViewModel
         public int? RcSubId { get; set; }
         public string? RcNo { get; set; }
         public DateTime? RcDate { get; set; }
+
+        public int? ProcessId { get; set; }
         public string? ProcessName { get; set; }
+
+        public int? MachineId { get; set; }
+        public string? MachineName { get; set; }
+
 
 
         public int? RefPoSubId { get; set; }

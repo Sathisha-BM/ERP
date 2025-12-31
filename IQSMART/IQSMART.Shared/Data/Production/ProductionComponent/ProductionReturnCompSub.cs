@@ -23,7 +23,7 @@ namespace IQSMART.Shared.Data.Production.ProductionComponent
 
         public int ReturnId { get; set; }
         [ForeignKey(nameof(ReturnId))]
-        public virtual ProductionReturnAssy? ProductionReturnAssy { get; set; }
+        public virtual ProductionReturnComp? ProductionReturnComp { get; set; }
 
         [Required]
         public int SlNo { get; set; }
@@ -36,7 +36,7 @@ namespace IQSMART.Shared.Data.Production.ProductionComponent
         public virtual Item? Item { get; set; }
 
         [Precision(18, 3)]
-        public decimal? QtyReturned { get; set; }
+        public decimal? Qty { get; set; }
 
         [Precision(18, 3)]
         public decimal BalQty { get; set; }

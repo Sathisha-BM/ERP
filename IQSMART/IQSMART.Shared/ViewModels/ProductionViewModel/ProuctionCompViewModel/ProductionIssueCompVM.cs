@@ -54,6 +54,7 @@ namespace IQSMART.Shared.ViewModels.ProductionViewModel.ProuctionCompViewModel
         [MinLength(1)]
         [ValidateComplexType]
         public List<ProductionIssueCompSubVM> ProductionIssueCompSubVMs { get; set; } = new();
+        
     }
 
 }

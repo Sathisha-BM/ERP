@@ -2048,6 +2048,8 @@ else
         subVM.WOBalQty = newQty;
         subVM.PerformaBalQty = newQty;
         subVM.RouteCardBalQty = newQty;
+        subVM.ProdCompBalQty = newQty;
+
     }
 
 
@@ -3246,6 +3248,8 @@ else
                     WOBalQty = item.ContainsKey("BalQty") && item["BalQty"] != null ? Convert.ToInt32(item["BalQty"]) : 0,
                     PerformaBalQty = item.ContainsKey("BalQty") && item["BalQty"] != null ? Convert.ToInt32(item["BalQty"]) : 0,
                     RouteCardBalQty = item.ContainsKey("BalQty") && item["BalQty"] != null ? Convert.ToInt32(item["BalQty"]) : 0,
+                    ProdCompBalQty = item.ContainsKey("BalQty") && item["BalQty"] != null ? Convert.ToInt32(item["BalQty"]) : 0,
+
 
                     //UnitPrice = priceDict.TryGetValue(itemId, out var price) ? price : 0,
                     UnitPrice = item.ContainsKey("UnitPrice") && item["UnitPrice"] != null

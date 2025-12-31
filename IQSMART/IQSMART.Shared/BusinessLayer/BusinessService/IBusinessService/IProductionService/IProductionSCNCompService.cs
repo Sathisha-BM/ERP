@@ -27,9 +27,11 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IProduct
 
         // 🔹 Quotation-specific logic
 
+        Task<List<Dictionary<string, object>>> GetProductionCompReturnDetails();
+        Task<ProductionSCNCompVM> UpsertproductionSCNAsync(ProductionSCNCompVM prodCompVM, int screenCode);
+        Task<ProductionSCNCompVM?> GetProductionSCNByScnIdAsync(int scnId);
         Task<(List<ProductionSCNCompVM> scnCompVMs, int TotalCount)> SearchWithDynamicFilterAsync(int pageNumber, int pageSize,
                     Dictionary<string, object>? filters);
-
         Task<bool> CheckIfTransactionsMadeAsync(
                 List<int> itemIds,
                 int storeId,
@@ -37,17 +39,14 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IProduct
                 List<int> refSubItemIds);
         Task<bool> DeleteProdAssySCNBySCNIdAsync(int scnId, int screenCode);
         Task<(bool CanDelete, string Message)> CanDeleteProductionSCNAssyAsync(int scnId, int screenCode);
-        Task<ProductionSCNAssySubVM?> GetSCNAssyItemDetailByScnSubIdAsync(int scnSubId);
-        Task<ProductionSCNAssyVM?> GetProductionSCNByScnIdAsync(int scnId);
-        Task DeleteAndResequenceAsync(ProductionSCNAssySubVM subitem, ProductionSCNAssyVM prodScn, int screenCode);
-        Task<List<ProductionSCNAssySubVM>> GetProdSCNSubBySCNIdAsync(int scnId);
+        Task<ProductionSCNCompSubVM?> GetSCNCompItemDetailByScnSubIdAsync(int scnSubId);
+        Task DeleteAndResequenceAsync(ProductionSCNCompSubVM subitem, ProductionSCNCompVM prodScn, int screenCode);
+        Task<List<ProductionSCNCompSubVM>> GetProdSCNSubBySCNIdAsync(int scnId);
         Task<decimal> GetProdReturnItemBalQtyFromReturnSubId(int returnSubId);
-        Task<ProductionSCNAssySubVM?> GetProdScnSubItemDetailByScnSubIdAsync(int scnSubId);
-        Task<List<Dictionary<string, object>>> GetProductionAssyReturnDetails();
-        Task<ProductionSCNAssyVM> UpsertproductionSCNAsync(ProductionSCNAssyVM prodAssyVM, int screenCode);
+        Task<ProductionSCNCompSubVM?> GetProdScnSubItemDetailByScnSubIdAsync(int scnSubId);
         Task<string> GetSCNNumberAsync(string suffix);
         Task<int> GetReturnPendingCountAsync();
 
-        Task<List<ProductionSCNAssySubVM>> GetDistinctRefGRNNOsbySCNIdAsync(int SCNId);
+        Task<List<ProductionSCNCompSubVM>> GetDistinctRefGRNNOsbySCNIdAsync(int SCNId);
     }
 }

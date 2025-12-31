@@ -39,15 +39,14 @@
               OnSelectedItems="OnPoSelectedAsync">
 </DetailsModal>
 
-
-<DetailsModal Title="Job Order Details"
+<DetailsModal Title="Route Card Details"
               Columns="@RcColumns"
               ColumnFields="@RcFields"
               HiddenColumns="@RcHiddenColumns"
               Data="@RcData"
               IsVisible="@IsRcModalVisible"
               IsVisibleChanged="@((val) => IsRcModalVisible = val)"
-              OnSelectedItems="OnJobOrderSelectedAsync">
+              OnSelectedItems="OnRcSelectedAsync">
 </DetailsModal>
 
 <!-- Shared Modal -->
@@ -89,13 +88,12 @@ else
                         Breadcrumbs="@returnGRNBreadcrumbs" />
 
             <div class="card-body bg-light">
-                <EditForm Model="ProductionReturnCompVMs" OnValidSubmit="UpsertProdReturnAssy">
+                <EditForm Model="ProductionReturnCompVMs" OnValidSubmit="UpsertProdReturnComp">
                     <ObjectGraphDataAnnotationsValidator />
                     <ValidationSummary />
 
                     <!-- Correspondence Status -->
                     <div class="row g-3 mb-2 align-items-center">
-
                         @if (ProductionReturnCompVMs.ReturnId > 0 && !string.IsNullOrWhiteSpace(ProductionReturnCompVMs.ReturnNo))
                         {
                             <CorrespondenceStatus ReferenceType="Production Return Assembly"
@@ -127,19 +125,19 @@ else
                                         {
                                             <div class="col-12 col-sm-9">
                                                 <MudAutocomplete T="CustomerVM"
-                                                                    Value="ProductionReturnCompVMs.SelectedCustomer"
-                                                                    ValueChanged="@(async c => await OnCustomerChanged(c))"
-                                                                    ToStringFunc="@(c => c?.CustName ?? string.Empty)"
-                                                                    SearchFunc="SearchCustomers"
-                                                                    Dense="true"
-                                                                    Variant="Variant.Outlined"
-                                                                    Placeholder="Search Customer"
-                                                                    Title="Search at least 3 letters in Customer"
-                                                                    Class="w-100 autocomplete-sm"
-                                                                    MaxItems="50"
-                                                                    Clearable="true"
-                                                                    ResetValueOnEmptyText="true"
-                                                                    Required="true" />
+                                                    Value="ProductionReturnCompVMs.SelectedCustomer"
+                                                    ValueChanged="@(async c => await OnCustomerChanged(c))"
+                                                    ToStringFunc="@(c => c?.CustName ?? string.Empty)"
+                                                    SearchFunc="SearchCustomers"
+                                                    Dense="true"
+                                                    Variant="Variant.Outlined"
+                                                    Placeholder="Search Customer"
+                                                    Title="Search at least 3 letters in Customer"
+                                                    Class="w-100 autocomplete-sm"
+                                                    MaxItems="50"
+                                                    Clearable="true"
+                                                    ResetValueOnEmptyText="true"
+                                                    Required="true" />
                                             </div>
                                         }
                                         else
@@ -167,9 +165,6 @@ else
                                             </button>
                                         </div>
                                     </div>
-
-
-                                    
 
                                     @if (jobOrderPendingCount >0)
                                     {
@@ -376,8 +371,8 @@ else
                                                     <th style="width:120px;">Unit Price</th>
                                                     <th style="width:120px;">Possible Qty</th>
 
-                                                    <th style="width:100px;">Job Order</th>
-                                                    <th style="width:100px;">Job Date</th>
+                                                    <th style="width:100px;">RC No</th>
+                                                    <th style="width:100px;">RC Date</th>
 
                                                     <th style="width:100px;">Ref PO No.</th>
                                                     <th style="width:100px;">Ref Po Dt.</th>
@@ -472,7 +467,7 @@ else
                                                                 @if (subitem.IsEditable)
                                                                 {
                                                                     <InputText @bind-Value="subitem.Remark"
-                                                                               class="form-control form-control-sm text-center"
+                                                                               class="form-control form-control-sm"
                                                                                placeholder="Enter remarks" />
                                                                 }
                                                                 else
@@ -574,7 +569,8 @@ else
     protected override string ScreenName => "Production Return Component";
     private int screenCode { get; set; }
 
-    [Parameter] public int? ReturnId { get; set; }
+    [Parameter] 
+    public int? ReturnId { get; set; }
 
     private bool isProcessing = true;
     private ProductionReturnCompVM ProductionReturnCompVMs { get; set; } = new();
@@ -628,13 +624,13 @@ else
     private List<string> PoColumns = new()
     {
         "PoSubId","PoId", "IsOpenPo","Trans Type","Po No", "Po Date","ItemId",
-        "Item Code", "Item Name", "UOM", "Qty", "Bal Qty", "Unit Price","Possible Qty","Po Due Date","CostCenterId","Project No", "Remark"
+        "Item Code", "Item Name", "UOM","Category Name", "Qty", "Bal Qty", "Unit Price","Po Due Date","CostCenterId","Project No", "Remark"
     };
 
     private List<string> PoFields = new()
     {
         "PoSubId","PoId", "IsOpenPo", "TransType", "PoNo", "PoDate","ItemId",
-        "ItemCode", "ItemName", "UOM", "Qty", "BalQty", "UnitPrice","PossibleQty","PoDuedate","CostCenterId", "ProjectNo", "Remark"
+        "ItemCode", "ItemName", "UOM", "Category", "Qty", "BalQty", "UnitPrice","PoDuedate","CostCenterId", "ProjectNo", "Remark"
     };
 
     private List<string> PoHiddenColumns = new()
@@ -665,6 +661,7 @@ else
             ProductionReturnCompVMs.IsNoInspection = false;
         }
     }
+
     #endregion
 
 
@@ -677,6 +674,7 @@ else
             isProcessing = true;
 
             await LoadRightsAsync();
+
             if (!CanView)
             {
                 _navigationManager.NavigateTo("/access-denied");
@@ -810,7 +808,6 @@ else
                 ProductionReturnCompVMs.AddStoreId = null;
                 ProductionReturnCompVMs.AddStoreName = null;
             }
-
         }
         catch (Exception ex)
         {
@@ -820,6 +817,7 @@ else
     }
 
     #endregion
+
 
     #region Rejection And Return Toggle
 
@@ -1106,49 +1104,25 @@ else
 
     private async Task ConfigureJobOrderColumns()
     {
-        bool isReturnOrRejection = ProductionReturnCompVMs.Return || ProductionReturnCompVMs.Rejection;
 
-        if (!isReturnOrRejection)
+        RcColumns = new List<string>
         {
-            RcColumns = new List<string>
-        {
-            "RefJobId", "RefJobNo", "RefJobDate",
-            "Assy/SubAssyId", "Assy/SubAssyCode", "ItemName",
-            "MeasureUnit", "JobOrderQty","PossibleQty","CostCenterId","CostCenter"
+            "RefRcSubId", "RC No.", "RC Dt.","Trans Type",
+            "ItemId", "Item Code", "Item Name",
+            "MeasureUnit", "Qty","CostCenterId","CostCenter"
         };
 
-            RcFields = new List<string>
+        RcFields = new List<string>
         {
-            "RefJobId", "RefJobNo", "RefJobDate",
-            "Assy/SubAssyId", "Assy/SubAssyCode", "ItemName",
-            "MeasureUnit", "JobOrderQty","PossibleQty","CostCenterId","CostCenter"
-        };
-
-            RcHiddenColumns = new List<string> { "RefJobId", "Assy/SubAssyId", "CostCenterId" };
-        }
-        else
-        {
-            RcColumns = new List<string>
-        {
-            "RefJobId", "RefIssueSubId","RefJobNo", "RefJobDate",
+            "RefRcSubId", "RCNo", "RCDt","TransType",
             "ItemId", "ItemCode", "ItemName",
-            "MeasureUnit", "IssueBalQty","CostCenterId","CostCenter"
+            "MeasureUnit", "Qty","CostCenterId","CostCenter"
         };
 
-            RcFields = new List<string>
-        {
-            "RefJobId","RefIssueSubId", "RefJobNo", "RefJobDate",
-            "ItemId", "ItemCode", "ItemName",
-            "MeasureUnit", "IssueBalQty","CostCenterId","CostCenter"
-        };
-
-            RcHiddenColumns = new List<string> { "RefJobId", "ItemId", "CostCenterId" };
-        }
-
+        RcHiddenColumns = new List<string> { "RefRcSubId", "ItemId", "CostCenterId" };
+        
         await InvokeAsync(StateHasChanged);
     }
-
-
 
     private async Task ShowRcDetails()
     {
@@ -1160,7 +1134,7 @@ else
 
             if(!ProductionReturnCompVMs.Return && !ProductionReturnCompVMs.Rejection)
             {
-                RcData = await prodReturnCompService.GetAllOpenJobOrdersAsync();
+                RcData = await prodReturnCompService.GetAllOpenRcDetailsAsync();
                 if (RcData != null && RcData.Count > 0)
                 {
                     IsRcModalVisible = true;
@@ -1188,8 +1162,8 @@ else
         }
         catch (Exception ex)
         {
-            await logs.LogDeveloperError(ex, "ShowJobOrderDetails failed.");
-            await _js.ToastrError("Error fetching JobOrder Details list.");
+            await logs.LogDeveloperError(ex, "ShowRouteCardDetails failed.");
+            await _js.ToastrError("Error fetching RouteCard Details list.");
         }
         finally
         {
@@ -1198,7 +1172,7 @@ else
     }
 
 
-    private async Task OnJobOrderSelectedAsync(List<Dictionary<string, object>> selectedItems)
+    private async Task OnRcSelectedAsync(List<Dictionary<string, object>> selectedItems)
     {
         try
         {
@@ -1210,7 +1184,7 @@ else
 
             if (ProductionReturnCompVMs.AddStoreId.GetValueOrDefault() == 0)
             {
-                await _js.ToastrWarning("Please select 'Issue From Store' before loading Job Orders.");
+                await _js.ToastrWarning("Please select 'Issue From Store' before loading RouteCard.");
                 return;
             }
 
@@ -1218,10 +1192,8 @@ else
 
             bool isReturnOrRejection = ProductionReturnCompVMs.Return || ProductionReturnCompVMs.Rejection;
 
-            // field selector
             string itemIdField = isReturnOrRejection ? "ItemId" : "Assy/SubAssyId";
 
-            // collect itemIds
             var itemIds = selectedItems
                 .Where(x => x.ContainsKey(itemIdField) && x[itemIdField] != null)
                 .Select(x => Convert.ToInt32(x[itemIdField]))
@@ -1232,22 +1204,18 @@ else
 
             foreach (var item in selectedItems)
             {
-                // Load nullable ItemId
                 int? itemId = item.TryGetValue(itemIdField, out var iid)
                                 ? Convert.ToInt32(iid)
                                 : (int?)null;
 
-                // Load nullable JobId
                 int? jobId = item.TryGetValue("RefJobId", out var j)
                                 ? Convert.ToInt32(j)
                                 : (int?)null;
 
-                // Load nullable IssueSubId
                 int? refIssueSubId = item.TryGetValue("RefIssueSubId", out var issid)
                                         ? Convert.ToInt32(issid)
                                         : (int?)null;
 
-                // Duplicate check
                 bool exists = ProductionReturnCompVMs.ProductionReturnCompSubVMs
                     .Any(x =>
                         (isReturnOrRejection && x.RefIssueSubId == refIssueSubId) ||
@@ -1257,18 +1225,15 @@ else
                 if (exists)
                     continue;
 
-                // load qty
                 decimal qty = 0;
                 if (isReturnOrRejection)
                     qty = item.TryGetValue("IssueBalQty", out var bal) ? Convert.ToDecimal(bal) : 0;
                 else
                     qty = item.TryGetValue("PossibleQty", out var bal2) ? Convert.ToDecimal(bal2) : 0;
 
-                // nullable Unit Price
                 unitPriceMap.TryGetValue(itemId ?? 0, out decimal unitPrice);
                 decimal UnitPrice = unitPrice == 0 ? 0 : unitPrice;
 
-                // Cost Center
                 int? costId = item.TryGetValue("CostCenterId", out var cid)
                                 ? (Convert.ToInt32(cid) == 0 ? (int?)null : Convert.ToInt32(cid))
                                 : null;
@@ -1283,7 +1248,7 @@ else
                     RefRcDate = item.TryGetValue("RefJobDate", out var jdate) && jdate != null
                                       ? Convert.ToDateTime(jdate)
                                       : (DateTime?)null,
-
+                    
                     ItemId = itemId,
                     ItemCode = item.TryGetValue(isReturnOrRejection ? "ItemCode" : "Assy/SubAssyCode", out var icode)
                                 ? icode?.ToString()
@@ -1308,7 +1273,6 @@ else
             }
 
             await ResetSlno();
-
             await _js.ToastrSuccess("Selected Route Cards loaded successfully.");
         }
         catch
@@ -1474,7 +1438,7 @@ else
 
     #endregion
 
-     #region Customer data Handlers
+    #region Customer data Handlers
 
     private async Task<IEnumerable<CustomerVM>> SearchCustomers(string value, CancellationToken token)
     {
@@ -1520,9 +1484,7 @@ else
             ProductionReturnCompVMs.SelectedCustomer = customerVM;
             ProductionReturnCompVMs.CustId = customerVM?.CustId ?? 0;
             ProductionReturnCompVMs.CustName = customerVM?.CustName;
-            // ProductionIssueCompVMs.CustAdd = customerVM?.CustAddress;
-            // ProductionIssueCompVMs.VendorGstNo = customerVM?.GSTNo;
-            // ProductionIssueCompVMs.VendorContactNo = customerVM?.ContactNo;
+
 
             StateHasChanged();
         }
@@ -1585,15 +1547,69 @@ else
                                 ? Convert.ToInt32(item["PoSubId"])
                                 : 0;
 
-                // 🔒 Prevent duplicate PO Sub selection
+                decimal balQty = item.ContainsKey("BalQty") && item["BalQty"] != null
+                                    ? Convert.ToDecimal(item["BalQty"])
+                                    : 0m;
+
+                string categoryName = item.ContainsKey("Category")
+                                        ? item["Category"]?.ToString() ?? ""
+                                        : "";
+
+                // 🔹 Avoid duplicates
                 if (ProductionReturnCompVMs.ProductionReturnCompSubVMs
                     .Any(x => x.ItemId == itemId && x.RefPoSubId == poSubId))
                     continue;
-                    
+
+                // 🔹 Get Issue Ids
+                var issueIds = await prodReturnCompService
+                    .GetIssueIdsByPoSubIdAsync(poSubId);
+
+                // 🔹 Get issued qty grouped by ItemId
+                var issuedData = issueIds.Any() ? await prodReturnCompService.GetIssuedQtyByIssueIdsAsync(issueIds) : new List<ProductionIssueCompSubVM>();
+
+                var issuedLookup = issuedData.ToDictionary(x => x.ItemId, x => x.BalQty);
+
+                decimal possibleQty = 0;
+
+                if (categoryName == "ASSEMBLY" || categoryName == "SUB-ASSEMBLY")
+                {
+                    var bomData = await _unitOfWork.AssmblyDefs.GetQueryable()
+                        .Where(x => x.AssmblyID == itemId)
+                        .Select(x => new
+                        {
+                            x.ItemId,
+                            x.UtilQty
+                        })
+                        .ToListAsync();
+
+                    decimal? minPossible = null;
+
+                    foreach (var bom in bomData)
+                    {
+                        issuedLookup.TryGetValue(bom.ItemId, out decimal? issuedQty);
+
+                        if (bom.UtilQty > 0)
+                        {
+                            var possible = issuedQty / bom.UtilQty;
+                            if (minPossible == null || possible < minPossible)
+                                minPossible = possible;
+                        }
+                    }
+
+                    possibleQty = Math.Min(minPossible ?? 0, balQty);
+                }
+                else if (categoryName == "COMPONENT")
+                {
+                    issuedLookup.TryGetValue(itemId, out decimal? issuedQty);
+                    possibleQty = Math.Min(issuedQty.GetValueOrDefault(), balQty);
+                }
+
                 var subVm = new ProductionReturnCompSubVM
                 {
                     // Transaction
-                    TransType = item.ContainsKey("TransType") ? item["TransType"]?.ToString() ?? "In" : "In",
+                    TransType = item.ContainsKey("TransType")
+                                    ? item["TransType"]?.ToString() ?? "In"
+                                    : "In",
 
                     // Item
                     ItemId = itemId,
@@ -1602,34 +1618,33 @@ else
                     MeasureUnit = item.ContainsKey("UOM") ? item["UOM"]?.ToString() : null,
 
                     // Qty
-                    Qty = item.ContainsKey("Qty") && item["Qty"] != null
-                            ? Convert.ToDecimal(item["Qty"])
-                            : 0m,
-
-                    BalQty = item.ContainsKey("BalQty") && item["BalQty"] != null
-                            ? Convert.ToDecimal(item["BalQty"])
-                            : 0m,
-
+                    Qty = possibleQty,
+                    BalQty = balQty,
+                    PossibleQty = possibleQty,
                     UnitPrice = item.ContainsKey("UnitPrice") && item["UnitPrice"] != null
-                            ? Convert.ToDecimal(item["UnitPrice"])
-                            : 0m,
+                                    ? Convert.ToDecimal(item["UnitPrice"])
+                                    : 0m,
 
-                    // PO References
+                    // PO Reference
                     RefPoSubId = poSubId,
                     RefPoNo = item.ContainsKey("PoNo") ? item["PoNo"]?.ToString() : null,
                     RefPoDate = item.ContainsKey("PoDate") && item["PoDate"] != null
-                            ? Convert.ToDateTime(item["PoDate"])
-                            : null,
+                                    ? Convert.ToDateTime(item["PoDate"])
+                                    : null,
 
                     // Cost / Project
                     CostId = item.ContainsKey("CostCenterId") && item["CostCenterId"] != null
-                            ? Convert.ToInt32(item["CostCenterId"])
-                            : (int?)null,
+                                    ? Convert.ToInt32(item["CostCenterId"])
+                                    : (int?)null,
 
-                    ProjectNo = item.ContainsKey("ProjectNo") ? item["ProjectNo"]?.ToString() : null,
+                    ProjectNo = item.ContainsKey("ProjectNo")
+                                    ? item["ProjectNo"]?.ToString()
+                                    : null,
 
                     // Remarks
-                    Remark = item.ContainsKey("Remark") ? item["Remark"]?.ToString() : null,
+                    Remark = item.ContainsKey("Remark")
+                                    ? item["Remark"]?.ToString()
+                                    : null,
 
                     IsEditable = true
                 };
@@ -1637,10 +1652,7 @@ else
                 ProductionReturnCompVMs.ProductionReturnCompSubVMs.Add(subVm);
             }
 
-            // 🔢 Reset SlNo
-            int slNo = 1;
-            foreach (var row in ProductionReturnCompVMs.ProductionReturnCompSubVMs)
-                row.SlNo = slNo++;
+            await ResetSlno();
 
             StateHasChanged();
         }
@@ -1650,6 +1662,7 @@ else
             await _js.ToastrError("Error processing selected PO items.");
         }
     }
+
 
     #endregion
 
@@ -1824,7 +1837,7 @@ else
 
     #region Production Issue Assembly Operations
 
-    private async Task UpsertProdReturnAssy()
+    private async Task UpsertProdReturnComp()
     {
         try
         {
@@ -1852,7 +1865,7 @@ else
 
             try
             {
-                //await prodReturnCompService.UpsertProductionReturnAsync(ProductionReturnCompVMs, screenCode);
+                await prodReturnCompService.UpsertProductionReturnAsync(ProductionReturnCompVMs, screenCode);
             }
             catch (Exception ex)
             {
@@ -1861,16 +1874,16 @@ else
             }
 
             if (isNewProdIsssue)
-                await _js.ToastrSuccess("Production Return Assembly saved successfully.");
+                await _js.ToastrSuccess("Production Return Component saved successfully.");
             else
-                await _js.ToastrSuccess("Production Return Assembly updated successfully.");
+                await _js.ToastrSuccess("Production Return Component updated successfully.");
 
-            _navigationManager.NavigateTo("/productionReturnAssyList");
+            _navigationManager.NavigateTo("/productionCompReturnList");
         }
         catch (Exception ex)
         {
-            await logs.LogDeveloperError(ex, "UpsertProdReturnAssy failed.");
-            await _js.ToastrError("Error saving Production Return Assembly.");
+            await logs.LogDeveloperError(ex, "UpsertProdReturnComp failed.");
+            await _js.ToastrError("Error saving Production Return Component.");
         }
         finally
         {
@@ -1999,26 +2012,18 @@ else
 
             if (SubVM.ReturnSubId == 0)
             {
-                if (SubVM.RefRcSubId > 0)
-                {
-                    var PossibleQty = SubVM.PossibleQty;
+                var PossibleQty = SubVM.PossibleQty;
 
-                    if (newQty <= PossibleQty)
-                    {
-                        SubVM.Qty = newQty;
-                        SubVM.BalQty = newQty;
-                    }
-                    else
-                    {
-                        SubVM.Qty = PossibleQty;
-                        SubVM.BalQty = PossibleQty;
-                        await _js.ToastrWarning($"Qty can't be greater than Possible Job Order Qty ({PossibleQty}).");
-                    }
-                }
-                else
+                if (newQty <= PossibleQty)
                 {
                     SubVM.Qty = newQty;
                     SubVM.BalQty = newQty;
+                }
+                else
+                {
+                    SubVM.Qty = PossibleQty;
+                    SubVM.BalQty = PossibleQty;
+                    await _js.ToastrWarning($"Qty can't be greater than Possible Qty ({PossibleQty}).");
                 }
             }
             else
