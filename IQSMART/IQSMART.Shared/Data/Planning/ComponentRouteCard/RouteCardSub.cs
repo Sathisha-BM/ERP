@@ -55,6 +55,8 @@ namespace IQSMART.Shared.Data.Planning.ComponentRouteCard
         [Precision(18, 3)]
         public decimal IssuedQty { get; set; }
 
+        [Precision(18, 3)]
+        public decimal WipQty { get; set; }
 
         [Precision(18, 3)] 
         public decimal AccQty { get; set; }

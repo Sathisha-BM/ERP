@@ -40,6 +40,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IProduct
         Task DeleteAndResequenceAsync(ProductionIssueCompSubVM subitem, ProductionIssueCompVM dcVM);
         Task<decimal> GetStockForItemsAsync(int itemId, int storeId);
 
+        Task<List<Machine>> GetAllActiveMachinesAsync();
 
         /////////////
 

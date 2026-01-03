@@ -2,6 +2,7 @@
 @page "/productionLog/update/{LogId:int}"
 
 @using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IProductionService
+@using IQSMART.Shared.Data.Production.DailyProductionLog
 @using IQSMART.Shared.ViewModels.PlanningViewModel.RouteCardViewModel
 @using IQSMART.Shared.ViewModels.ProductionViewModel.ProductionLogViewModel
 @using IQSMART.Shared.ViewModels.ProductionViewModel.ProductionSCNAssyViewModel
@@ -269,10 +270,18 @@ else
 
                                         <div class="col-12 col-sm-9">
                                             <div class="input-group input-group-sm w-100">
-                                                <input type="text"
-                                                       class="form-control form-control-sm rounded-start-3"
-                                                       value="@ProductionLogVMs.MachineName"
-                                                       readonly />
+                                                <select class="form-select form-select-sm"
+                                                        value="@ProductionLogVMs.MachineId"
+                                                        @onchange="e => OnMachineChanged(e, ProductionLogVMs)">
+                                                    <option value="">-- Select Machine --</option>
+
+                                                    @foreach (var machine in MachineList)
+                                                    {
+                                                        <option value="@machine.MachineId">
+                                                            @machine.MachineName
+                                                        </option>
+                                                    }
+                                                </select>
 
                                                 <button type="button"
                                                         class="btn btn-primary btn-sm rounded-end-3"
@@ -705,6 +714,7 @@ else
     private bool isProcessing = true;
     private ProductionLogVM ProductionLogVMs { get; set; } = new();
 
+    public List<Machine> MachineList { get; set; } = new();
 
     private List<RouteCardVM> routeCardVMs = new();
     private List<Process> processes = new();
@@ -830,6 +840,7 @@ else
 
             routeCardVMs = await productionLogService.GetPendingRouteCardsAsync();
             shifts = (await productionLogService.GetAllShiftAsync()).ToList();
+            MachineList = await productionLogService.GetAllActiveMachinesAsync();
         }
         catch (Exception ex)
         {
@@ -837,7 +848,6 @@ else
             await logs.LogDeveloperError(ex, $"InitializeNewProductionLog failed");
         }
     }
-
 
     #endregion
 
@@ -1299,6 +1309,24 @@ else
 
     #endregion
 
+    #region On Machine Changed
+
+    private void OnMachineChanged(ChangeEventArgs e, ProductionLogVM row)
+    {
+        if (e.Value == null)
+            return;
+
+        int machineId = Convert.ToInt32(e.Value);
+
+        var machine = MachineList.FirstOrDefault(x => x.MachineId == machineId);
+
+        row.MachineId = machineId;
+        row.MachineName = machine?.MachineName;
+    }
+
+
+    #endregion
+
 
     #region Add / Remove / Auto Update Production Stopage
 
@@ -1331,7 +1359,6 @@ else
     #endregion 
 
     #region RcChanged
-
 
     private async Task OnRcChanged(ChangeEventArgs e)
     {
@@ -1453,7 +1480,6 @@ else
     }
 
 
-
     private async Task LoadRcProcessDataAsync(int rcId, int processId)
     {
         // =============================
@@ -1521,10 +1547,8 @@ else
         //Stock
         ProductionLogVMs.RMStock = rcData.RMStock;
 
-
         ProductionLogVMs.CycleTime = rcData.CycleTime;
         ProductionLogVMs.SettingTime = rcData.SettingTime;
-
 
         ProductionLogVMs.AccQty = rcData.AccQty;
         ProductionLogVMs.RejQty = rcData.RejQty;

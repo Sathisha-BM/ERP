@@ -168,7 +168,7 @@ else
                                         <div class="d-flex flex-column flex-md-row
                                                     justify-content-center justify-content-md-around
                                                     align-items-center gap-4 h-100">
-
+                                            
                                             @if (!string.IsNullOrWhiteSpace(RouteCardVMs.BarCodeBase64))
                                             {
                                                 <div class="text-center">
@@ -195,6 +195,7 @@ else
                                                     Barcode and QR will be generated after saving Route Card
                                                 </p>
                                             }
+
                                         </div>
                                     </div>
                                 </div>
@@ -385,13 +386,13 @@ else
                                                     <div class="mb-2 row">
                                                         <label class="col-sm-3 col-form-label"><small>Assembly</small></label>
                                                         <div class="col-sm-9">
-
                                                             @if(RouteCardVMs.RCId == 0)
                                                             {
-                                                               <select class="form-select form-select-sm"
+                                                                <select class="form-select form-select-sm"
                                                                         value="@RouteCardVMs.AssyId"
                                                                         @onchange="OnAssemblyChanged">
                                                                     <option value="">-- Select Assembly --</option>
+
                                                                     @foreach (var item in RouteCardVMs.AssyItemVMs)
                                                                     {
                                                                         <option value="@item.ItemId">@item.ItemCode</option>
@@ -403,8 +404,6 @@ else
                                                                 <input type="text" class="form-select form-select-sm rounded-3"
                                                                         @bind="RouteCardVMs.AssyCode" readonly />
                                                             }
-
-
                                                         </div>
                                                     </div>
                                                 }

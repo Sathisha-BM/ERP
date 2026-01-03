@@ -91,6 +91,10 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
             return result.ToList();
         }
 
+        //Machines
+        public Task<List<Machine>> GetAllActiveMachinesAsync()
+            => _commonService.GetAllMachineAsync();
+
         public async Task<(int StoreId, string StoreName)> GetMappedStoreForFormAsync(string formName)
             => await _commonService.GetMappedStoreForFormAsync(formName);
 
@@ -99,8 +103,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
             => await _commonService.GetScreenCodeByScreenNameAsync(screenName);
 
         public async Task<decimal> GetAvailableStockByItemIdAsync(int itemId, int? storeId)
-         => await _stockManagerService.GetStockForItemAsync(itemId, storeId);
-
+            => await _stockManagerService.GetStockForItemAsync(itemId, storeId);
 
         public async Task<decimal> GetAvailableStockByItemIdAndRcAndScreenAsync(int itemId,int? storeId,int subItemRefId,int screenCode)
         {

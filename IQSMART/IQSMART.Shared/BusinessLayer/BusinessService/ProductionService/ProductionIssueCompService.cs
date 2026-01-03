@@ -86,6 +86,9 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
         public async Task<(int StoreId, string StoreName)> GetMappedStoreForFormAsync(string formName)
            => await _commonService.GetMappedStoreForFormAsync(formName);
 
+        public async Task<decimal> GetAvailableStockByItemIdAsync(int itemId, int? storeId)
+            => await _stockManagerService.GetStockForItemAsync(itemId, storeId);
+
         //Screen
         public async Task<int> GetScreenCodeByScreenNameAsync(string screenName)
             => await _commonService.GetScreenCodeByScreenNameAsync(screenName);
@@ -96,6 +99,10 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
             var result = await _commonService.GetAllIssueStoresAsync();
             return result.ToList();
         }
+
+        //Machines
+        public Task<List<Machine>> GetAllActiveMachinesAsync()
+            => _commonService.GetAllMachineAsync();
 
         //Stock
         public async Task<decimal> GetStockForItemsAsync(int itemId, int storeId)
@@ -162,6 +169,8 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
                     .ThenInclude(s => s.RouteCard)
                     .Include(q => q.ProductionIssueCompSubs)
                     .ThenInclude(s => s.Process)
+                    .Include(q => q.ProductionIssueCompSubs)
+                    .ThenInclude(s => s.Machine)
                     .FirstOrDefaultAsync(q => q.IssueId == issueId);
 
                 if (entity == null)
@@ -250,7 +259,6 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
 
                 var finalList = new List<Dictionary<string, object>>();
 
-                // 🔹 Collect all outgoing item IDs which have balance
                 var allItemIds = routeCards
                     .SelectMany(r => r.RouteCardSubs)
                     .Where(s => s.ItemIdOut.HasValue && s.BalQty > 0)
@@ -258,9 +266,8 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
                     .Distinct()
                     .ToList();
 
-                // 🔹 Fetch stock in one shot
-                var stockDict = await _stockManagerService
-                    .GetStockForItemsAsync(allItemIds, storeId);
+                var stockRateDict =
+                    await _stockManagerService.GetStockRateForItemsAsync(allItemIds, storeId);
 
                 foreach (var rc in routeCards)
                 {
@@ -275,16 +282,40 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
                         if (!s.ItemIdOut.HasValue)
                             continue;
 
-                        var stockQty = stockDict.TryGetValue(s.ItemIdOut.Value, out var qty)
-                            ? qty
+                        decimal stockQty = 0m;
+
+                        // ==========================================
+                        // ✅ SEQ NO CHECK CORRECTLY ON SUB TABLE
+                        // ==========================================
+                        if (s.SeqNo == 1)
+                        {
+                            stockQty = await GetAvailableStockByItemIdAsync(
+                                s.ItemIdOut.Value, storeId);
+                        }
+                        else
+                        {
+                            var sourceRcSubIds =
+                                await GetIssueSourceRCSubIdsAsync(
+                                    rc.RCId,
+                                    s.SeqNo ?? 0,
+                                    s.RCSubId);
+
+                            foreach (var srcSubId in sourceRcSubIds)
+                            {
+                                stockQty += await GetAvailableStockByItemIdAndRcAndScreenAsync(
+                                    s.ItemIdOut.Value,
+                                    storeId,
+                                    srcSubId,
+                                    1);
+                            }
+                        }
+
+                        var unitPrice = stockRateDict.TryGetValue(
+                            s.ItemIdOut.Value, out var rate)
+                            ? rate
                             : 0m;
 
-                        decimal qtyIn;
-
-                        if (s.SeqNo == 1)
-                            qtyIn = rc.RcQty;
-                        else
-                            qtyIn = s.BalQty;
+                        var qtyIn = s.SeqNo == 1 ? rc.RcQty : s.BalQty;
 
                         finalList.Add(new Dictionary<string, object>
                         {
@@ -314,6 +345,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
 
                             ["QtyOut"] = Math.Round(s.BalQty, 3),
                             ["StockQty"] = Math.Round(stockQty, 3),
+                            ["UnitPrice"] = Math.Round(unitPrice, 2),
 
                             ["ProcessCost"] = s.ProcessCost,
 
@@ -328,9 +360,98 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
             catch (Exception ex)
             {
                 await _logs.LogDeveloperError(ex, "Error fetching open Route Card");
-                throw new InvalidOperationException("Failed to retrieve open Route Card. Please try again.", ex);
+                throw new InvalidOperationException(
+                    "Failed to retrieve open Route Card. Please try again.", ex);
             }
         }
+
+        public async Task<decimal> GetAvailableStockByItemIdAndRcAndScreenAsync(int itemId, int? storeId, int subItemRefId, int screenCode)
+        {
+            try
+            {
+                decimal availableStock = await _unitOfWork.StockAdds.GetQueryable()
+                    .Where(x =>
+                        x.ItemId == itemId &&
+                        x.StoreId == storeId &&
+                        x.SubItemRefID == subItemRefId &&
+                        x.ScreenCode == screenCode)
+                    .SumAsync(x => (decimal?)x.BalQty) ?? 0;
+
+                return availableStock;
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, $"Error in GetAvailableStockByItemIdAsync | ItemId={itemId}, StoreId={storeId}, RefId={subItemRefId}, ScreenCode={screenCode}");
+                throw;
+            }
+        }
+
+        private async Task<List<int>> GetIssueSourceRCSubIdsAsync(int rcId, int seqNo, int currentRcSubId)
+        {
+            var rcSubIds = new List<int>();
+
+            // SAME SEQ (PARALLEL)
+            var sameSeqIds = await GetRCSubIdsBySeqNoAsync(seqNo, rcId, currentRcSubId);
+            if (sameSeqIds.Any())
+                rcSubIds.AddRange(sameSeqIds);
+
+            // PREVIOUS EFFECTIVE SEQ
+            var prevSeqNo = await GetEffectivePreviousSeqNoAsync(rcId, seqNo);
+            if (prevSeqNo.HasValue)
+            {
+                var prevIds = await _unitOfWork.RouteCardSubs
+                    .GetQueryable()
+                    .Where(x => x.RCId == rcId &&
+                        x.SeqNo == prevSeqNo.Value &&
+                        !x.IsProcessSkip)
+                    .Select(x => x.RCSubId)
+                    .ToListAsync();
+
+                rcSubIds.AddRange(prevIds);
+            }
+
+            return rcSubIds.Distinct().ToList();
+        }
+
+        private async Task<List<int>> GetRCSubIdsBySeqNoAsync(int seqNo, int rcId, int currentRcSubId)
+        {
+            return await _unitOfWork.RouteCardSubs
+                .GetQueryable()
+                .Where(x => x.RCId == rcId && x.SeqNo == seqNo && x.RCSubId != currentRcSubId)
+                .Select(x => x.RCSubId)
+                .ToListAsync();
+        }
+
+        private async Task<int?> GetEffectivePreviousSeqNoAsync(int rcId, int currentSeqNo)
+        {
+            try
+            {
+                var prevSeqNos = await _unitOfWork.RouteCardSubs.GetQueryable()
+                    .Where(x => x.RCId == rcId && x.SeqNo < currentSeqNo)
+                    .Select(x => x.SeqNo)
+                    .Distinct()
+                    .OrderByDescending(x => x)
+                    .ToListAsync();
+
+                foreach (var seq in prevSeqNos)
+                {
+                    bool allSkipped = await _unitOfWork.RouteCardSubs.GetQueryable()
+                        .Where(x => x.RCId == rcId && x.SeqNo == seq)
+                        .AllAsync(x => x.IsProcessSkip);
+
+                    if (!allSkipped)
+                        return seq;
+                }
+
+                return null;
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, $"Error finding previous SeqNo for RCId={rcId}, currentSeqNo={currentSeqNo}");
+                throw;
+            }
+        }
+
 
 
         private List<RouteCardSub> GetCurrentHierarchySubs(List<RouteCardSub> list)
@@ -596,35 +717,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
             }
         }
 
-        private async Task<int?> GetEffectivePreviousSeqNoAsync(int rcId, int currentSeqNo)
-        {
-            try
-            {
-                var prevSeqNos = await _unitOfWork.RouteCardSubs.GetQueryable()
-                    .Where(x => x.RCId == rcId && x.SeqNo < currentSeqNo)
-                    .Select(x => x.SeqNo)
-                    .Distinct()
-                    .OrderByDescending(x => x)
-                    .ToListAsync();
-
-                foreach (var seq in prevSeqNos)
-                {
-                    bool allSkipped = await _unitOfWork.RouteCardSubs.GetQueryable()
-                        .Where(x => x.RCId == rcId && x.SeqNo == seq)
-                        .AllAsync(x => x.IsProcessSkip);
-
-                    if (!allSkipped)
-                        return seq;
-                }
-
-                return null;
-            }
-            catch (Exception ex)
-            {
-                await _logs.LogDeveloperError(ex, $"Error finding previous SeqNo for RCId={rcId}, currentSeqNo={currentSeqNo}");
-                throw;
-            }
-        }
+       
 
         // Get the MIN NextProcessQty of all non-skipped processes in previous SeqNo
         private async Task<decimal> GetPrevSeqMinNextQtyAsync(int rcId, int prevSeqNo)

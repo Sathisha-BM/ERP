@@ -1,7 +1,9 @@
 ﻿using IQSMART.Shared.Data.Master.Accounts_Module;
 using IQSMART.Shared.Data.Master.Inventory;
+using IQSMART.Shared.Data.Planning.ComponentRouteCard;
 using IQSMART.Shared.Data.Production.ProductionReturnGrnAssy;
 using IQSMART.Shared.Data.Production.ProductionSCNAssembly;
+using IQSMART.Shared.Data.SalesAndLabour.SalesPo;
 using Microsoft.EntityFrameworkCore;
 using System;
 using System.Collections.Generic;
@@ -25,6 +27,17 @@ namespace IQSMART.Shared.Data.Production.ProductionComponent
         public int? RefReturnSubId { get; set; }
         [ForeignKey(nameof(RefReturnSubId))]
         public virtual ProductionReturnCompSub? ProductionReturnCompSubs { get; set; }
+
+
+        public int? RcSubId { get; set; }
+        [ForeignKey (nameof(RcSubId))]
+        public virtual RouteCardSub? RouteCardSub { get; set; }
+
+
+        public int? PoSubId { get; set; }
+        [ForeignKey(nameof(PoSubId))]
+        public virtual MfgPoSub? MfgPoSub { get; set; }
+
 
         [Required]
         public int SlNo { get; set; }

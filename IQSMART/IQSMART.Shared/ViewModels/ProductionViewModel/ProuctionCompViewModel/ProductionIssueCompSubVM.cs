@@ -42,6 +42,9 @@ namespace IQSMART.Shared.ViewModels.ProductionViewModel.ProuctionCompViewModel
         [Precision(18, 4)]
         public decimal? UnitPrice { get; set; }
 
+        [Precision(18, 4)]
+        public decimal ProcessCost { get; set; }
+
         [Precision(18, 3)]
         public decimal? StockQty { get; set; }
 

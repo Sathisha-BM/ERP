@@ -148,7 +148,7 @@ else
                                                 <button type="button"
                                                         class="btn btn-sm btn-warning w-100 d-flex align-items-center justify-content-center"
                                                         @onclick="ShowProductionReturnDetails">
-                                                    <i class="bi bi-list-ul me-1"></i> Return GRN Details
+                                                    <i class="bi bi-list-ul me-1"></i> Return GRN / Route Card Details
                                                 </button>
                                             </div>
                                         </div>
@@ -234,6 +234,10 @@ else
                                             <thead class="custom-blue">
                                                 <tr>
                                                     <th style="width:50px;">Sl.No</th>
+
+                                                    <th style="width:110px;">Ref Return No.</th>
+                                                    <th style="width:110px;">Ref Return Date</th>
+
                                                     <th style="width:200px;">Item Code</th>
                                                     <th style="width:170px;">Item Name</th>
                                                     <th style="width:60px;">UOM</th>
@@ -249,8 +253,10 @@ else
                                                     <th style="width:120px;">Ins No.</th>
                                                     <th style="width:120px;">NCR No.</th>
 
-                                                    <th style="width:110px;">Ref Return No.</th>
-                                                    <th style="width:110px;">Ref Return Date</th>
+                                                    <th style="width:120px;">Ref PO No.</th>
+                                                    <th style="width:120px;">Ref PO Date</th>
+                                                    <th style="width:120px;">Ref RC No.</th>
+                                                    <th style="width:120px;">Ref RC Date</th>
 
                                                     <th style="width:150px;">Cost-Center</th>
 
@@ -266,7 +272,9 @@ else
                                                     <tr @key="subitem">
                                                         <td>@subitem.SlNo</td>
 
-
+                                                        <!-- Ref Return  -->
+                                                        <td>@subitem.RefReturnNo</td>
+                                                        <td>@subitem.RefReturnDate?.ToString("dd/MM/yyyy")</td>
 
                                                         <!-- Item Code + Attachments -->
                                                         <td>
@@ -427,22 +435,20 @@ else
                                                             }
                                                         </td>
 
-                                                        <!-- Ref Return  -->
-                                                        <td>@subitem.RefReturnNo</td>
-                                                        <td>@subitem.RefReturnDate?.ToString("dd/MM/yyyy")</td>
+                                                        <td>@subitem.PoNo</td>
+                                                        <td>@subitem.PoDate?.ToString("dd/MM/yyyy")</td>
 
-                                                        <!-- Cost Center -->
-                                                        <td>
-                                                            @subitem.ProjectNo
-                                                        </td>
-    
+                                                        <td>@subitem.RcNo</td>
+                                                        <td>@subitem.RcDate?.ToString("dd/MM/yyyy")</td>
+
+                                                        <td>@subitem.ProjectNo</td>
+
                                                         <!-- Remarks -->
                                                         <td>
                                                             @if (subitem.IsEditable)
                                                             {
                                                                 <InputTextArea rows="1" @bind-Value="subitem.Remark" class="form-control form-control-sm" placeholder="Enter Remarks" />
                                                                 <ValidationMessage For="@(() => subitem.Remark)" />
-
                                                             }
                                                             else
                                                             {
@@ -496,7 +502,7 @@ else
                         }
 
                         <div class="col-6 col-md-3 mt-3">
-                            <a href="/productionAssySCNList" class="btn btn-secondary w-100 rounded-3" disabled="@isProcessing">
+                            <a href="/productionCompSCNList" class="btn btn-secondary w-100 rounded-3" disabled="@isProcessing">
                                 <i class="bi bi-arrow-bar-left me-1"></i> Back To List
                             </a>
                         </div>
@@ -542,10 +548,19 @@ else
     private ItemVM? AttachItemSelected = null;
     private Dictionary<int, int> attachmentCounts = new();
 
-    private List<string> ProdReturnColumns = new() { "RefReturnSubId","ReturnNo", "ReturnDate","ItemId", "ItemCode", "ItemName","MeasureUnit", "Qty","Unit Price","BalQty.","CostCenterId","ProjectNo" };
-    private List<string> ProdReturnFields = new() { "RefReturnSubId","ReturnNo","ReturnDate","ItemId" ,"ItemCode", "ItemName","MeasureUnit", "Qty","UnitPrice", "BalQty","CostCenterId" ,"ProjectNo"};
-    private List<string> ProdReturnHiddenColumns = new() { "RefReturnSubId", "ItemId", "CostCenterId" };
+    private List<string> ProdReturnColumns = new() 
+    {
+        "RefReturnSubId","ReturnNo", "ReturnDate","RCSubId", "RC No.","RC Dt.","POSubId", "PO No.","PO Dt.","ItemId", "ItemCode", "ItemName",
+        "MeasureUnit", "Qty","Unit Price","BalQty.","CostCenterId","ProjectNo"
+    };
 
+    private List<string> ProdReturnFields = new() 
+    { 
+        "RefReturnSubId", "ReturnNo", "ReturnDate", "RCSubId", "RCNo", "RCDt","POSubId", "PONo", "PODt", "ItemId" ,"ItemCode", "ItemName",
+        "MeasureUnit", "Qty","UnitPrice", "BalQty","CostCenterId" ,"ProjectNo"
+    };
+
+    private List<string> ProdReturnHiddenColumns = new() { "RefReturnSubId","RCSubId","POSubId", "ItemId", "CostCenterId" };
 
     private List<PageHeader.BreadcrumbItem> scnBreadcrumbs = new()
     {
@@ -553,6 +568,7 @@ else
         new PageHeader.BreadcrumbItem { Text = "Component" },
         new PageHeader.BreadcrumbItem { Text = "Store Credit Note (SCN)", IsLast = true }
     };
+
 
 
     // Modal state
@@ -1145,10 +1161,8 @@ else
                         decimal stockQty,
                         string fieldName)
     {
-        // 1. Issue qty balance
         var issueQty = await GetIssueQtyAsync(subVM);
 
-        // 2. Load original saved qty (for update case)
         var original = await productionSCNService
             .GetSCNCompItemDetailByScnSubIdAsync(subVM.SCNSubId);
 
@@ -1158,26 +1172,20 @@ else
 
         decimal originalTotal = originalAccp + originalRej + originalRew;
 
-        // 3. Load current stock for item and store
         var currentStock = stockQty;
 
-        // For update → stock must consider previously allocated qty
         decimal effectiveStock = currentStock + originalTotal;
 
-        // 4. Maximum allowed qty
         decimal maxAllowedBasedOnIssue = issueQty + originalTotal;
         decimal finalMaxAllowed = Math.Min(maxAllowedBasedOnIssue, effectiveStock);
 
-        // 5. User entered qty
         decimal enteredTotal = newAccp + newRej + newRew;
 
-        // 6. Validate
         if (enteredTotal > finalMaxAllowed)
         {
             await _js.ToastrWarning(
                 $"{fieldName} change exceeded limit. Max allowed total is {finalMaxAllowed}. Auto-adjusted.");
 
-            // Adjust only the field user changed
             if (fieldName == "Accepted")
                 subVM.AccQty = finalMaxAllowed - (newRej + newRew);
 
@@ -1441,6 +1449,7 @@ else
                 })
                 .ToDictionaryAsync(x => x.ItemId, x => x.StockQty);
 
+
             foreach (var item in selectedItems)
             {
                 int itemId = item.ContainsKey("ItemId") && item["ItemId"] != null
@@ -1449,6 +1458,14 @@ else
 
                 int? RefReturnSubId = item.ContainsKey("RefReturnSubId") && item["RefReturnSubId"] != null
                     ? Convert.ToInt32(item["RefReturnSubId"])
+                    : (int?)null;
+
+                int? RefPoSubId = item.ContainsKey("POSubId") && item["POSubId"] != null
+                    ? Convert.ToInt32(item["POSubId"])
+                    : (int?)null;
+
+                int? RefRcSubId = item.ContainsKey("RCSubId") && item["RCSubId"] != null
+                    ? Convert.ToInt32(item["RCSubId"])
                     : (int?)null;
 
                 if (ProductionSCNCompVMs.ProductionSCNCompSubVMs
@@ -1465,6 +1482,18 @@ else
                     RefReturnNo = item.ContainsKey("ReturnNo") ? item["ReturnNo"]?.ToString() : "",
                     RefReturnDate = item.ContainsKey("ReturnDate") && item["ReturnDate"] != null
                         ? Convert.ToDateTime(item["ReturnDate"])
+                        : null,
+
+                    RcSubId = RefRcSubId,
+                    RcNo = item.ContainsKey("RCNo") ? item["RCNo"]?.ToString() : "",
+                    RcDate = item.ContainsKey("RCDt") && item["RCDt"] != null
+                        ? Convert.ToDateTime(item["RCDt"])
+                        : null,
+
+                    PoSubId = RefPoSubId,
+                    PoNo = item.ContainsKey("PONo") ? item["PONo"]?.ToString() : "",
+                    PoDate = item.ContainsKey("PODt") && item["PODt"] != null
+                        ? Convert.ToDateTime(item["PODt"])
                         : null,
 
                     ItemId = itemId,

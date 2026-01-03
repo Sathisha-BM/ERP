@@ -50,6 +50,9 @@ namespace IQSMART.Shared.ViewModels.PlanningViewModel.RouteCardViewModel
         public decimal IssuedQty { get; set; }
 
         [Precision(18, 3)]
+        public decimal WipQty { get; set; }
+
+        [Precision(18, 3)]
         public decimal? AccQty { get; set; }
 
         [Precision(18, 3)]

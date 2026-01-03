@@ -568,7 +568,49 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.InventoryService
         #endregion
 
 
+        #region Get Stock Weighted Average Rate
+        public async Task<Dictionary<int, decimal>> GetStockRateForItemsAsync(
+            IEnumerable<int> itemIds, int? storeId)
+        {
+            try
+            {
+                var ids = itemIds.Distinct().ToList();
 
+                var query = _unitOfWork.StockAdds.GetQueryable()
+                    .Where(sa => ids.Contains(sa.ItemId)
+                              && sa.BalQty > 0
+                              && sa.UnitPrice > 0);
+
+                // Same store logic as stock qty
+                if (!storeId.HasValue)
+                {
+                    query = query.Where(sa => sa.StoreId != 6 && sa.StoreId != 7);
+                }
+                else
+                {
+                    query = query.Where(sa => sa.StoreId == storeId.Value);
+                }
+
+                var rateDict = await query
+                    .GroupBy(sa => sa.ItemId)
+                    .Select(g => new
+                    {
+                        ItemId = g.Key,
+                        AvgRate =
+                            g.Sum(x => x.BalQty * x.UnitPrice) /
+                            (g.Sum(x => x.BalQty) == 0 ? 1 : g.Sum(x => x.BalQty))
+                    })
+                    .ToDictionaryAsync(x => x.ItemId, x => x.AvgRate);
+
+                return rateDict;
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex,$"Error fetching weighted avg rate. ItemIds: {string.Join(",", itemIds)}, StoreId: {storeId}");
+                throw new InvalidOperationException("Failed to retrieve stock rate details.");
+            }
+        }
+        #endregion
 
 
     }

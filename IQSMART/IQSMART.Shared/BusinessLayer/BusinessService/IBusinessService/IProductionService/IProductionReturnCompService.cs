@@ -42,16 +42,16 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IProduct
         Task<(int StoreId, string StoreName)> GetMappedStoreForFormAsync(string formName);
         Task<int> GetScreenCodeByScreenNameAsync(string screenName);
 
-
+        Task<List<Machine>> GetAllActiveMachinesAsync();
 
         // 🔹 Production Assembly - specific logic
-
-        Task<List<Dictionary<string, object>>> GetAllOpenRcDetailsAsync();
+        Task<List<Dictionary<string, object>>> GetAllOpenRcDetailsAsync(int? custId);
         Task<ProductionReturnCompVM> UpsertProductionReturnAsync(ProductionReturnCompVM prodReturnCompVM, int screenCode);
         Task<List<ProductionIssueCompSubVM>> GetIssuedQtyByIssueIdsAsync(List<int> issueIds);
         Task<List<int>> GetIssueIdsByPoSubIdAsync(int poSubId);
         Task<List<Dictionary<string, object>>> GetPoDetailsByCustId(int custId);
         Task<ProductionReturnCompVM?> GetProductionByReturnIdAsync(int returnId);
+        Task<List<int>> GetIssueIdsByRcSubIdAsync(int rcSubId);
         Task<List<ProductionReturnCompTrackVM>> GetAllExistingRouteCardAsync();
         Task<(decimal AddQty, decimal BalQty)> GetQtyBalQtyByStockAddAsync(
                         int screenCode,

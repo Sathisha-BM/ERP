@@ -44,6 +44,7 @@ namespace IQSMART.Shared.Data.Production.ProductionComponent
         [Precision(18, 3)]
         public decimal UnitPrice { get; set; }
 
+
         public int? RefPoSubId { get; set; }
         [ForeignKey(nameof(RefPoSubId))]
         public virtual MfgPoSub? MfgPoSub { get; set; }
@@ -52,6 +53,17 @@ namespace IQSMART.Shared.Data.Production.ProductionComponent
         public int? RefRcSubId { get; set; }
         [ForeignKey(nameof(RefRcSubId))]
         public virtual RouteCardSub? RouteCardSubs { get; set; }
+
+
+        public int? ProcessId { get; set; }
+        [ForeignKey(nameof(ProcessId))]
+        public virtual Process? Process { get; set; }
+
+
+        public int? MachineId { get; set; }
+        [ForeignKey(nameof(MachineId))]
+        public virtual Machine? Machine { get; set; }
+
 
 
         public int? CostId { get; set; }

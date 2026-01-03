@@ -20,6 +20,17 @@ namespace IQSMART.Shared.ViewModels.ProductionViewModel.ProuctionCompViewModel
 
         public DateTime? RefReturnDate { get; set; }
 
+
+        public int? RcSubId { get; set; }
+        public string? RcNo { get; set; }
+        public DateTime? RcDate { get; set; }
+
+
+        public int? PoSubId { get; set; }
+        public string? PoNo { get; set; }
+        public DateTime? PoDate { get; set; }
+
+
         public int SlNo { get; set; }
 
         [Required(ErrorMessage = "Item selection is required.")]

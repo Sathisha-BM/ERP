@@ -34,7 +34,6 @@
               OnSelectedItems="OnPoSelectedAsync">
 </DetailsModal>
 
-
 <DetailsModal Title="Job Order Details"
               Columns="@RcColumns"
               ColumnFields="@RcFields"
@@ -71,7 +70,6 @@
 
         </div>
     </HeaderContent>
-
 </DetailsModal>
 
 
@@ -522,15 +520,37 @@ else
                                                                 <td>
                                                                     @subitem.RcNo
                                                                 </td>
+
                                                                 <td>
                                                                     @subitem.RcDate
                                                                 </td>
+
                                                                 <td>
                                                                     @subitem.ProcessName
                                                                 </td>
+
                                                                 <td>
-                                                                    @subitem.MachineName
+                                                                    @if (subitem.IsEditable)
+                                                                    {
+                                                                        <select class="form-select form-select-sm"
+                                                                                value="@subitem.MachineId"
+                                                                                @onchange="e => OnMachineChanged(e, subitem)">
+                                                                            <option value="">-- Select Machine --</option>
+
+                                                                            @foreach (var machine in MachineList)
+                                                                            {
+                                                                                <option value="@machine.MachineId">
+                                                                                    @machine.MachineName
+                                                                                </option>
+                                                                            }
+                                                                        </select>
+                                                                    }
+                                                                    else
+                                                                    {
+                                                                        @subitem.MachineName
+                                                                    }
                                                                 </td>
+
                                                             }
 
                                                             <td>
@@ -741,6 +761,8 @@ else
 
     private CustomerVM? SelectedCustomer;
     private List<Store> stores = new();
+    public List<Machine> MachineList { get; set; } = new();
+
 
     // Modal properties
     private string ModalTitle = string.Empty;
@@ -793,17 +815,16 @@ else
     private List<Dictionary<string, object>> AllRcData = new();
 
     private List<string> RcColumns = new() { "RcId","RcSubId", "Ref RC No", "Ref RC Date", "ItemIdIn", "Item Code In",
-        "Item Name In", "MeasureUnit","Qty In", "ItemIdOut" ,"Item Code Out", "Item Name Out", "MeasureUnit","StockQty","ProcessId", "Process Name",
+        "Item Name In", "MeasureUnit","Qty In", "ItemIdOut" ,"Item Code Out", "Item Name Out", "MeasureUnit","StockQty","Unit Price","ProcessId", "Process Name",
         "MachineId","Machine Name", "Qty Qut","Process Cost", "CostCenterId", "Cost Center"};
 
     private List<string> RcFields = new() { "RcId","RcSubId", "RefRCNo", "RefRCDate", "ItemIdIn", "ItemCodeIn",
-        "ItemNameIn", "MeasureUnitIn", "QtyIn","ItemIdOut" ,"ItemCodeOut", "ItemNameOut", "MeasureUnitOut","StockQty","ProcessId", "ProcessName",
+        "ItemNameIn", "MeasureUnitIn", "QtyIn","ItemIdOut" ,"ItemCodeOut", "ItemNameOut", "MeasureUnitOut","StockQty","UnitPrice","ProcessId", "ProcessName",
         "MachineId","MachineName", "QtyOut","ProcessCost", "CostCenterId", "CostCenter" };
 
     private List<string> RcHiddenColumns = new() { "RcId", "RcSubId", "ItemIdIn", "ItemIdOut","ProcessId", "MachineId","CostCenterId" };
 
     #endregion
-
 
 
     private List<PageHeader.BreadcrumbItem> MaterialBreadcrumbs = new()
@@ -874,7 +895,10 @@ else
     {
         try
         {
+            MachineList = await productionIssueCompService.GetAllActiveMachinesAsync();
+
             ProductionIssueCompVMs = await productionIssueCompService.GetProductionByIssueIdAsync(issueId);
+
             if (ProductionIssueCompVMs == null)
             {
                 await _JS.ToastrWarning("Production Issue Component not found.");
@@ -1832,6 +1856,24 @@ else
     #endregion
 
 
+    #region On Machine Changed
+
+    private void OnMachineChanged(ChangeEventArgs e, ProductionIssueCompSubVM row)
+    {
+        if (e.Value == null)
+            return;
+
+        int machineId = Convert.ToInt32(e.Value);
+
+        var machine = MachineList.FirstOrDefault(x => x.MachineId == machineId);
+
+        row.MachineId = machineId;
+        row.MachineName = machine?.MachineName;
+    }
+
+
+    #endregion
+
     #region Job Order Details
 
 
@@ -1867,6 +1909,8 @@ else
                 await _JS.ToastrInfo("Select the Issue From Store first");
                 return;
             }
+
+            MachineList = await productionIssueCompService.GetAllActiveMachinesAsync();
 
             AllRcData = await productionIssueCompService.GetAllOpenRcAsync(ProductionIssueCompVMs.StoreIssId.Value);
 
@@ -1908,160 +1952,155 @@ else
 
         try
         {
-            var itemIds = selectedItems
-                .Where(i => i.ContainsKey("ItemIdIn") && i["ItemIdIn"] != null)
-                .Select(i => Convert.ToInt32(i["ItemIdIn"]))
-                .ToList();
-
             foreach (var item in selectedItems)
             {
-                int itemId = item.ContainsKey("ItemIdIn") && item["ItemIdIn"] != null
-                    ? Convert.ToInt32(item["ItemIdIn"])
-                    : 0;
-
-                int? RefRcSubId = item.ContainsKey("RcSubId") && item["RcSubId"] != null
+                int? rcSubId = item.ContainsKey("RcSubId") && item["RcSubId"] != null
                     ? Convert.ToInt32(item["RcSubId"])
                     : (int?)null;
 
-                if (ProductionIssueCompVMs.ProductionIssueCompSubVMs
-                    .Any(x => x.ItemId == itemId && x.RcSubId == RefRcSubId))
+                if (!rcSubId.HasValue)
                     continue;
 
-                var subVm = new ProductionIssueCompSubVM
+                int itemIdIn = item.ContainsKey("ItemIdIn") && item["ItemIdIn"] != null
+                    ? Convert.ToInt32(item["ItemIdIn"])
+                    : 0;
+
+                if (itemIdIn > 0 &&
+                    !ProductionIssueCompVMs.ProductionIssueCompSubVMs.Any(x =>
+                        x.ItemId == itemIdIn &&
+                        x.RcSubId == rcSubId &&
+                        x.TransType == "In"))
                 {
-                    TransType =  "In",
-                    RcSubId = RefRcSubId.Value,
+                    ProductionIssueCompVMs.ProductionIssueCompSubVMs.Add(
+                        new ProductionIssueCompSubVM
+                        {
+                            TransType = "In",
+                            RcSubId = rcSubId.Value,
 
-                    RcNo = item.ContainsKey("RefRCNo") ? item["RefRCNo"]?.ToString() : "",
-                    RcDate = item.ContainsKey("RefRCDate") && item["RefRCDate"] != null
-                            ? Convert.ToDateTime(item["RefRCDate"])
-                            : null,
+                            RcNo = item.GetValueOrDefault("RefRCNo")?.ToString() ?? "",
+                            RcDate = item.GetValueOrDefault("RefRCDate") != null
+                                ? Convert.ToDateTime(item["RefRCDate"])
+                                : null,
 
-                    ItemId = itemId,
-                    ItemCode = item.ContainsKey("ItemCodeIn") ? item["ItemCodeIn"]?.ToString() : "",
-                    ItemName = item.ContainsKey("ItemNameIn") ? item["ItemNameIn"]?.ToString() : "",
-                    MeasureUnit = item.ContainsKey("MeasureUnitIn") ? item["MeasureUnitIn"]?.ToString() : "",
+                            ItemId = itemIdIn,
+                            ItemCode = item.GetValueOrDefault("ItemCodeIn")?.ToString() ?? "",
+                            ItemName = item.GetValueOrDefault("ItemNameIn")?.ToString() ?? "",
+                            MeasureUnit = item.GetValueOrDefault("MeasureUnitIn")?.ToString() ?? "",
 
-                    Qty = item.ContainsKey("QtyIn") && item["QtyIn"] != null
-                            ? Convert.ToDecimal(item["QtyIn"])
-                            : 0,
+                            Qty = item.GetValueOrDefault("QtyIn") != null
+                                ? Convert.ToDecimal(item["QtyIn"])
+                                : 0,
 
-                    BalQty = item.ContainsKey("QtyIn") && item["QtyIn"] != null
-                        ? Convert.ToDecimal(item["QtyIn"])
-                        : 0,
+                            BalQty = item.GetValueOrDefault("QtyIn") != null
+                                ? Convert.ToDecimal(item["QtyIn"])
+                                : 0,
 
-                    ProcessId = item.ContainsKey("ProcessId") && item["ProcessId"] != null
+                            ProcessId = item.GetValueOrDefault("ProcessId") != null
                                 ? Convert.ToInt32(item["ProcessId"])
                                 : (int?)null,
 
-                    ProcessName = item.ContainsKey("ProcessName") ? item["ProcessName"]?.ToString() : "",
+                            ProcessName = item.GetValueOrDefault("ProcessName")?.ToString() ?? "",
 
-                    MachineId = item.ContainsKey("MachineId") && item["MachineId"] != null
+                            MachineId = item.GetValueOrDefault("MachineId") != null
                                 ? Convert.ToInt32(item["MachineId"])
                                 : (int?)null,
 
-                    MachineName = item.ContainsKey("MachineName") ? item["MachineName"]?.ToString() : "",
+                            MachineName = item.GetValueOrDefault("MachineName")?.ToString() ?? "",
 
-                    UnitPrice = item.ContainsKey("ProcessCost") && item["ProcessCost"] != null
+                            ProcessCost = item.GetValueOrDefault("ProcessCost") != null
                                 ? Convert.ToDecimal(item["ProcessCost"])
                                 : 0,
 
-                    CostId = item.ContainsKey("CostCenterId") && item["CostCenterId"] != null
-                            ? (Convert.ToInt32(item["CostCenterId"]) == 0
-                                 ? (int?)null
-                                 : Convert.ToInt32(item["CostCenterId"]))
-                            : (int?)null,
+                            UnitPrice = item.GetValueOrDefault("UnitPrice") != null
+                                ? Convert.ToDecimal(item["UnitPrice"])
+                                : 0,
 
-                    ProjectNo = item.ContainsKey("CostCenter") ? item["CostCenter"]?.ToString() : "",
+                            CostId = item.GetValueOrDefault("CostCenterId") != null &&
+                                     Convert.ToInt32(item["CostCenterId"]) != 0
+                                ? Convert.ToInt32(item["CostCenterId"])
+                                : (int?)null,
 
-                    IsEditable = true
-                };
+                            ProjectNo = item.GetValueOrDefault("CostCenter")?.ToString() ?? "",
+                            IsEditable = true
+                        });
+                }
 
-                ProductionIssueCompVMs.ProductionIssueCompSubVMs.Add(subVm);
-            }
+                int itemIdOut = item.ContainsKey("ItemIdOut") && item["ItemIdOut"] != null
+                    ? Convert.ToInt32(item["ItemIdOut"])
+                    : 0;
 
-            foreach (var item in selectedItems)
-            {
-                int itemId = item.ContainsKey("ItemIdOut") && item["ItemIdOut"] != null
-                            ? Convert.ToInt32(item["ItemIdOut"])
-                            : 0;
-
-                int? RefRcSubId = item.ContainsKey("RcSubId") && item["RcSubId"] != null
-                                    ? Convert.ToInt32(item["RcSubId"])
-                                    : (int?)null;
-
-                // Skip if already exists
-                if (ProductionIssueCompVMs.ProductionIssueCompSubVMs
-                    .Any(x => x.ItemId == itemId && x.RcSubId == RefRcSubId))
-                    continue;
-
-                var subVm = new ProductionIssueCompSubVM
+                if (itemIdOut > 0 &&
+                    !ProductionIssueCompVMs.ProductionIssueCompSubVMs.Any(x =>
+                        x.ItemId == itemIdOut &&
+                        x.RcSubId == rcSubId &&
+                        x.TransType == "Out"))
                 {
-                    TransType =  "Out",
-                    RcSubId = RefRcSubId.Value,
+                    ProductionIssueCompVMs.ProductionIssueCompSubVMs.Add(
+                        new ProductionIssueCompSubVM
+                        {
+                            TransType = "Out",
+                            RcSubId = rcSubId.Value,
 
-                    RcNo = item.ContainsKey("RefRCNo") ? item["RefRCNo"]?.ToString() : "",
-                    RcDate = item.ContainsKey("RefRCDate") && item["RefRCDate"] != null
-                            ? Convert.ToDateTime(item["RefRCDate"])
-                            : null,
+                            RcNo = item.GetValueOrDefault("RefRCNo")?.ToString() ?? "",
+                            RcDate = item.GetValueOrDefault("RefRCDate") != null
+                                ? Convert.ToDateTime(item["RefRCDate"])
+                                : null,
 
-                    ItemId = itemId,
-                    ItemCode = item.ContainsKey("ItemCodeOut") ? item["ItemCodeOut"]?.ToString() : "",
-                    ItemName = item.ContainsKey("ItemNameOut") ? item["ItemNameOut"]?.ToString() : "",
-                    MeasureUnit = item.ContainsKey("MeasureUnitOut") ? item["MeasureUnitOut"]?.ToString() : "",
+                            ItemId = itemIdOut,
+                            ItemCode = item.GetValueOrDefault("ItemCodeOut")?.ToString() ?? "",
+                            ItemName = item.GetValueOrDefault("ItemNameOut")?.ToString() ?? "",
+                            MeasureUnit = item.GetValueOrDefault("MeasureUnitOut")?.ToString() ?? "",
 
-                    Qty = item.ContainsKey("QtyOut") && item["QtyOut"] != null
-                            ? Convert.ToDecimal(item["QtyOut"])
-                            : 0,
+                            Qty = item.GetValueOrDefault("QtyOut") != null
+                                ? Convert.ToDecimal(item["QtyOut"])
+                                : 0,
 
-                    BalQty = item.ContainsKey("QtyOut") && item["QtyOut"] != null
-                            ? Convert.ToDecimal(item["QtyOut"])
-                            : 0,
+                            BalQty = item.GetValueOrDefault("QtyOut") != null
+                                ? Convert.ToDecimal(item["QtyOut"])
+                                : 0,
 
-                    ProcessId = item.ContainsKey("ProcessId") && item["ProcessId"] != null
+                            ProcessId = item.GetValueOrDefault("ProcessId") != null
                                 ? Convert.ToInt32(item["ProcessId"])
                                 : (int?)null,
 
-                    ProcessName = item.ContainsKey("ProcessName") ? item["ProcessName"]?.ToString() : "",
+                            ProcessName = item.GetValueOrDefault("ProcessName")?.ToString() ?? "",
 
-                    MachineId = item.ContainsKey("MachineId") && item["MachineId"] != null
+                            MachineId = item.GetValueOrDefault("MachineId") != null
                                 ? Convert.ToInt32(item["MachineId"])
                                 : (int?)null,
 
-                    MachineName = item.ContainsKey("MachineName") ? item["MachineName"]?.ToString() : "",
+                            MachineName = item.GetValueOrDefault("MachineName")?.ToString() ?? "",
 
-                    UnitPrice = item.ContainsKey("ProcessCost") && item["ProcessCost"] != null
+                            UnitPrice = item.GetValueOrDefault("ProcessCost") != null
                                 ? Convert.ToDecimal(item["ProcessCost"])
                                 : 0,
 
-                    StockQty = item.ContainsKey("StockQty") && item["StockQty"] != null
+                            StockQty = item.GetValueOrDefault("StockQty") != null
                                 ? Convert.ToDecimal(item["StockQty"])
                                 : 0,
 
-                    CostId = item.ContainsKey("CostCenterId") && item["CostCenterId"] != null
-                            ? (Convert.ToInt32(item["CostCenterId"]) == 0
-                                 ? (int?)null
-                                 : Convert.ToInt32(item["CostCenterId"]))
-                            : (int?)null,
+                            CostId = item.GetValueOrDefault("CostCenterId") != null &&
+                                     Convert.ToInt32(item["CostCenterId"]) != 0
+                                ? Convert.ToInt32(item["CostCenterId"])
+                                : (int?)null,
 
-                    ProjectNo = item.ContainsKey("CostCenter") ? item["CostCenter"]?.ToString() : "",
-
-                    IsEditable = true
-                };
-
-                ProductionIssueCompVMs.ProductionIssueCompSubVMs.Add(subVm);
+                            ProjectNo = item.GetValueOrDefault("CostCenter")?.ToString() ?? "",
+                            IsEditable = true
+                        });
+                }
             }
 
             await ResetSlno();
-
             StateHasChanged();
         }
         catch (Exception ex)
         {
-            await LoggingService.LogDeveloperError(ex, "OnJobOrderSelectedAsync failed in Production Issue Assembly.");
+            await LoggingService.LogDeveloperError(ex,
+                "OnRcSelectedAsync failed in Production Issue Assembly.");
             await _JS.ToastrError("Error processing selected items in Production Issue.");
         }
     }
+
 
     #endregion
 

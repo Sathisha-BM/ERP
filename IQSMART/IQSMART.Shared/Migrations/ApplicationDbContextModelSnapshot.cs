@@ -7859,6 +7859,10 @@ namespace IQSMART.Shared.Migrations
                     b.Property<int?>("VendorId")
                         .HasColumnType("int");
 
+                    b.Property<decimal>("WipQty")
+                        .HasPrecision(18, 3)
+                        .HasColumnType("decimal(18,3)");
+
                     b.HasKey("RCSubId");
 
                     b.HasIndex("ItemIdIn");
@@ -8219,6 +8223,10 @@ namespace IQSMART.Shared.Migrations
                     b.Property<int?>("MachineId")
                         .HasColumnType("int");
 
+                    b.Property<decimal>("ProcessCost")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
+
                     b.Property<int?>("ProcessId")
                         .HasColumnType("int");
 
@@ -8357,6 +8365,12 @@ namespace IQSMART.Shared.Migrations
                     b.Property<int?>("ItemId")
                         .HasColumnType("int");
 
+                    b.Property<int?>("MachineId")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("ProcessId")
+                        .HasColumnType("int");
+
                     b.Property<decimal?>("Qty")
                         .HasPrecision(18, 3)
                         .HasColumnType("decimal(18,3)");
@@ -8390,6 +8404,10 @@ namespace IQSMART.Shared.Migrations
                     b.HasIndex("CostId");
 
                     b.HasIndex("ItemId");
+
+                    b.HasIndex("MachineId");
+
+                    b.HasIndex("ProcessId");
 
                     b.HasIndex("RefPoSubId");
 
@@ -8541,6 +8559,12 @@ namespace IQSMART.Shared.Migrations
                     b.Property<string>("NCRNo")
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<int?>("PoSubId")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("RcSubId")
+                        .HasColumnType("int");
+
                     b.Property<int?>("RefReturnSubId")
                         .HasColumnType("int");
 
@@ -8577,6 +8601,10 @@ namespace IQSMART.Shared.Migrations
                     b.HasIndex("CostId");
 
                     b.HasIndex("ItemId");
+
+                    b.HasIndex("PoSubId");
+
+                    b.HasIndex("RcSubId");
 
                     b.HasIndex("RefReturnSubId");
 
@@ -12028,6 +12056,16 @@ namespace IQSMART.Shared.Migrations
                         .HasForeignKey("ItemId")
                         .OnDelete(DeleteBehavior.Restrict);
 
+                    b.HasOne("IQSMART.Shared.Data.Master.Inventory.Machine", "Machine")
+                        .WithMany()
+                        .HasForeignKey("MachineId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("IQSMART.Shared.Data.Master.Inventory.Process", "Process")
+                        .WithMany()
+                        .HasForeignKey("ProcessId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("IQSMART.Shared.Data.SalesAndLabour.SalesPo.MfgPoSub", "MfgPoSub")
                         .WithMany()
                         .HasForeignKey("RefPoSubId")
@@ -12048,7 +12086,11 @@ namespace IQSMART.Shared.Migrations
 
                     b.Navigation("Item");
 
+                    b.Navigation("Machine");
+
                     b.Navigation("MfgPoSub");
+
+                    b.Navigation("Process");
 
                     b.Navigation("ProductionReturnComp");
 
@@ -12129,6 +12171,16 @@ namespace IQSMART.Shared.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
+                    b.HasOne("IQSMART.Shared.Data.SalesAndLabour.SalesPo.MfgPoSub", "MfgPoSub")
+                        .WithMany()
+                        .HasForeignKey("PoSubId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("IQSMART.Shared.Data.Planning.ComponentRouteCard.RouteCardSub", "RouteCardSub")
+                        .WithMany()
+                        .HasForeignKey("RcSubId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("IQSMART.Shared.Data.Production.ProductionComponent.ProductionReturnCompSub", "ProductionReturnCompSubs")
                         .WithMany()
                         .HasForeignKey("RefReturnSubId")
@@ -12144,9 +12196,13 @@ namespace IQSMART.Shared.Migrations
 
                     b.Navigation("Item");
 
+                    b.Navigation("MfgPoSub");
+
                     b.Navigation("ProductionReturnCompSubs");
 
                     b.Navigation("ProductionSCNComp");
+
+                    b.Navigation("RouteCardSub");
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.Production.ProductionIssueWOAssy.ProductionIssueAssy", b =>

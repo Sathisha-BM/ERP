@@ -52,6 +52,15 @@ namespace IQSMART.Shared.ViewModels.ProductionViewModel.ProuctionCompViewModel
         [Precision(18, 3)]
         public decimal UnitPrice { get; set; }
 
+
+        public int? ProcessId { get; set; }
+        public string? ProcessName{ get; set; }
+
+
+        public int? MachineId { get; set; }
+        public string? MachineName { get; set; }
+
+
         public int? CostId { get; set; }
         public string? ProjectNo { get; set; }
 

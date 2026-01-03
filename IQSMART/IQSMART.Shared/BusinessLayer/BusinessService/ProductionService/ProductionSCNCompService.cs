@@ -4,6 +4,7 @@ using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IInventorySe
 using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IProductionService;
 using IQSMART.Shared.Data.Master.Company_Module;
 using IQSMART.Shared.Data.Master.Inventory;
+using IQSMART.Shared.Data.Planning.ComponentRouteCard;
 using IQSMART.Shared.Data.Production.ProductionComponent;
 using IQSMART.Shared.Data.Production.ProductionSCNAssembly;
 using IQSMART.Shared.Repository.IRepository;
@@ -344,9 +345,10 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
         public async Task<ProductionSCNCompVM?> GetProductionSCNByScnIdAsync(int scnId)
         {
             try
-            {
+            {   
                 var entity = await _unitOfWork.ProductionSCNComps.GetQueryable()
                     .Include(q => q.ProductionSCNCompSubs)
+                    .Include(q => q.ProductionSCNCompSubs).ThenInclude (s => s.ProductionReturnCompSubs)
                     .Include(q => q.ProductionSCNCompSubs).ThenInclude(s => s.Item)
                     .Include(q => q.ProductionSCNCompSubs).ThenInclude(s => s.CostCenter)
                     .Include(q => q.AddStore)
@@ -501,6 +503,30 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
                                 await _stockManagerService.AddOrUpdateStockAsync(sub.ItemId, 7, sub.RewQty,
                                     sub.UnitPrice, null, screenCode, sub.SCNSubId, entity.SCNNo, entity.SCNDate, $"RewReason: {sub.RewReason}", allowMultipleAdd: true);
                             }
+
+
+                        }
+
+                        if(sub.RcSubId.GetValueOrDefault() > 0)
+                        {
+                            var routeCardProcess = await _unitOfWork.RouteCardSubs
+                                                    .GetQueryable()
+                                                    .Include(x => x.RouteCard)
+                                                    .FirstOrDefaultAsync(x => x.RCSubId == sub.RcSubId)
+                                                    ?? throw new Exception("Route Card Process not found");
+
+                            var totalQty = sub.AccQty + sub.RejQty + sub.RewQty;
+
+                            routeCardProcess.WipQty -= totalQty;
+
+                            routeCardProcess.AccQty = sub.AccQty;
+                            routeCardProcess.RejQty = sub.RejQty;
+                            routeCardProcess.RewQty = sub.RewQty;
+
+                            routeCardProcess.ProcessStatus = await GetProcessStatusAsync(routeCardProcess);
+
+                            await _unitOfWork.RouteCardSubs.UpdateAsync(routeCardProcess);
+                            await _unitOfWork.SaveAsync();
                         }
                     }
 
@@ -549,6 +575,57 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
             }
         }
 
+        private async Task<byte> GetProcessStatusAsync(RouteCardSub routeCardProcess)
+        {
+            try
+            {
+                if (routeCardProcess == null)
+                    throw new ArgumentNullException(nameof(routeCardProcess));
+
+                decimal balQty = routeCardProcess.BalQty;
+
+                decimal accQty = routeCardProcess.AccQty;
+                decimal rejQty = routeCardProcess.RejQty;
+                decimal rewQty = routeCardProcess.RewQty;
+
+                decimal issuedQty = routeCardProcess.IssuedQty;
+                decimal wipQty = routeCardProcess.WipQty;
+
+                decimal usedQty = accQty + rejQty + rewQty;
+
+                decimal compareQty = routeCardProcess.RouteCard.RcQty;
+              
+                // Completed
+                if (usedQty == compareQty && compareQty > 0 && balQty == 0)
+                    return 3;
+
+                // Partially Completed
+                if ((rejQty > 0 || rewQty > 0) && balQty > 0)
+                    return 2;
+
+                // In Progress
+                if ((usedQty > 0 || issuedQty > 0) && balQty > 0)
+                    return 1;
+
+                // Not Started
+                return 0;
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(
+                    ex,
+                    $"Failed to calculate Process Status | RCId: {routeCardProcess?.RCId}, " +
+                    $"SeqNo: {routeCardProcess?.SeqNo}, " +
+                    $"IssuedQty: {routeCardProcess?.IssuedQty}, " +
+                    $"AccQty: {routeCardProcess?.AccQty}, " +
+                    $"RejQty: {routeCardProcess?.RejQty}, " +
+                    $"RewQty: {routeCardProcess?.RewQty}"
+                );
+
+                throw new InvalidOperationException("Failed to calculate process status. Please try again.", ex);
+            }
+        }
+
         private async Task HandleChildUpdatesAsync(ProductionSCNComp existingProdScn, List<ProductionSCNCompSubVM> incomingSubVMs, int screenCode, StringBuilder changes)
         {
             var existingSubIds = existingProdScn.ProductionSCNCompSubs.Select(s => s.SCNSubId).ToHashSet();
@@ -586,8 +663,8 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
 
                     if (newSub.RefReturnSubId > 0)
                     {
-
                         var totQty = newSub.AccQty + newSub.RejQty + newSub.RewQty;
+
                         await AdjustReturnAssyBalanceAsync(newSub.RefReturnSubId, 0, totQty, "Production SCN Component Creation");
 
                         await _stockManagerService.IssueOrUpdateStockAsync(newSub.ItemId, existingProdScn.IssueStoreId.Value, newSub.AccQty, newSub.UnitPrice, null,
@@ -630,7 +707,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
                             await AdjustReturnAssyBalanceAsync(subVM.RefReturnSubId, existingQty, newQty, "Production SCN Com Update");
 
                             await _stockManagerService.IssueOrUpdateStockAsync(subVM.ItemId.Value, existingProdScn.IssueStoreId.Value, subVM.AccQty.GetValueOrDefault(), subVM.UnitPrice.GetValueOrDefault(), null,
-                           screenCode, subVM.SCNSubId, existingProdScn.SCNNo, existingProdScn.SCNDate, allowMultipleIssue: true);
+                                screenCode, subVM.SCNSubId, existingProdScn.SCNNo, existingProdScn.SCNDate, allowMultipleIssue: true);
 
                             await _stockManagerService.AddOrUpdateStockAsync(subVM.ItemId.Value, existingProdScn.AddStoreId.Value, subVM.AccQty.GetValueOrDefault(),
                                 subVM.UnitPrice.GetValueOrDefault(), null, screenCode, subVM.SCNSubId, existingProdScn.SCNNo, existingProdScn.SCNDate, subVM.Remark, allowMultipleAdd: true);
@@ -869,6 +946,14 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
                                         e.ReturnNo,
                                         e.Suffix,
                                         e.ReturnDate,
+                                        es.RefRcSubId,
+                                        es.RouteCardSubs.RouteCard.RCNo,
+                                        es.RouteCardSubs.RouteCard.RCDate,
+
+                                        es.RefPoSubId,
+                                        es.MfgPoSub.MfgPo.PONo,
+                                        es.MfgPoSub.MfgPo.PODate,
+
                                         es.ItemId,
                                         es.Item.ItemCode,
                                         es.Item.ItemName,
@@ -882,10 +967,20 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
 
                 return result.Select(r => new Dictionary<string, object>
                 {
+
                     ["Selected"] = false,
                     ["RefReturnSubId"] = r.ReturnSubId,
                     ["ReturnNo"] = $"{r.ReturnNo}{r.Suffix}",
                     ["ReturnDate"] = r.ReturnDate,
+                    
+                    ["RCSubId"] = r.RefRcSubId,
+                    ["RCNo"] = r.RCNo,
+                    ["RCDt"] = r.RCDate,
+
+                    ["POSubId"] = r.RefPoSubId,
+                    ["PONo"]= r.PONo,
+                    ["PODt"] = r.PODate,
+
                     ["ItemId"] = r.ItemId,
                     ["ItemCode"] = r.ItemCode ?? string.Empty,
                     ["ItemName"] = r.ItemName ?? string.Empty,

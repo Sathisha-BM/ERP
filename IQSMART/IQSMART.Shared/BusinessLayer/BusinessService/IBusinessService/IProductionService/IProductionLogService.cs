@@ -30,6 +30,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IProduct
         Task<decimal> GetAvailableStockByItemIdAsync(int itemId, int? storeId);
         Task<decimal> GetAvailableStockByItemIdAndRcAndScreenAsync(int itemId, int? storeId, int subItemRefId, int screenCode);
 
+        Task<List<Machine>> GetAllActiveMachinesAsync();
 
 
         // 🔹 Production Logs logic

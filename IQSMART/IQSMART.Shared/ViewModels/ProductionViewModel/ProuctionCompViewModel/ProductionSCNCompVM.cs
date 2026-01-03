@@ -1,4 +1,5 @@
-﻿using IQSMART.Shared.ViewModels.ProductionViewModel.ProductionSCNAssyViewModel;
+﻿using DocumentFormat.OpenXml.Wordprocessing;
+using IQSMART.Shared.ViewModels.ProductionViewModel.ProductionSCNAssyViewModel;
 using System;
 using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
@@ -23,6 +24,9 @@ namespace IQSMART.Shared.ViewModels.ProductionViewModel.ProuctionCompViewModel
         public DateTime SCNDate { get; set; } = DateTime.Now;
 
         public DateTime SCNDateNow { get; set; } = DateTime.Now;
+
+
+
 
         [MaxLength(250, ErrorMessage = "Main Remark cannot exceed 250 characters.")]
         public string? MainRemark { get; set; }
