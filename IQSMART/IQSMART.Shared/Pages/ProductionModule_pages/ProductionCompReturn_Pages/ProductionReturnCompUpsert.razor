@@ -332,7 +332,6 @@ else
                                         </div>
                                     </div>
 
-
                                 </div>
                             </div>
                         </div>
@@ -374,6 +373,12 @@ else
                                                         <th style="width:130px;">RC Dt.</th>
                                                         <th style="width:130px;">Process</th>
                                                         <th style="width:130px;">Machine Name</th>
+                                                    }
+
+                                                    @if (ProductionReturnCompVMs.Return || ProductionReturnCompVMs.Rejection)
+                                                    {
+                                                        <th style="width:130px;">Issue No.</th>
+                                                        <th style="width:130px;">Issue Dt.</th>
                                                     }
 
                                                     <th style="width:120px;">Cost Center</th>
@@ -485,6 +490,17 @@ else
                                                                     {
                                                                         @subitem.MachineName
                                                                     }
+                                                                </td>
+                                                            }
+
+                                                            @if (ProductionReturnCompVMs.Return || ProductionReturnCompVMs.Rejection)
+                                                            {
+                                                                <td>
+                                                                    @subitem.RefIssueNo
+                                                                </td>
+
+                                                                <td>
+                                                                    @subitem.RefIssueDate
                                                                 </td>
                                                             }
 
@@ -651,18 +667,18 @@ else
     private List<string> PoColumns = new()
     {
         "PoSubId","PoId", "IsOpenPo","Trans Type","Po No", "Po Date","ItemId",
-        "Item Code", "Item Name", "UOM","Category Name", "Qty", "Bal Qty", "Unit Price","Po Due Date","CostCenterId","Project No", "Remark"
+        "Item Code", "Item Name", "UOM","CategoryCode","Category Name", "Qty", "Bal Qty", "Unit Price","Po Due Date","CostCenterId","Project No", "Remark"
     };
 
     private List<string> PoFields = new()
     {
         "PoSubId","PoId", "IsOpenPo", "TransType", "PoNo", "PoDate","ItemId",
-        "ItemCode", "ItemName", "UOM", "Category", "Qty", "BalQty", "UnitPrice","PoDuedate","CostCenterId", "ProjectNo", "Remark"
+        "ItemCode", "ItemName", "UOM","CategoryCode", "Category", "Qty", "BalQty", "UnitPrice","PoDuedate","CostCenterId", "ProjectNo", "Remark"
     };
 
     private List<string> PoHiddenColumns = new()
     {
-        "PoSubId", "PoId", "ItemId", "CostCenterId"
+        "PoSubId", "PoId", "ItemId", "CostCenterId","CategoryCode"
     };
 
     #endregion
@@ -711,6 +727,7 @@ else
             screenCode = await prodReturnCompService.GetScreenCodeByScreenNameAsync(ScreenName);
             Stores = await prodReturnCompService.GetAllActiveStoresAsync();
             jobOrderPendingCount = await prodReturnCompService.GetPendingJobOrdersCountAsync();
+            MachineList = await prodReturnCompService.GetAllActiveMachinesAsync();
 
             if (ReturnId.HasValue)
             {
@@ -736,7 +753,8 @@ else
     {
         try
         {
-            ProductionReturnCompVMs = await prodReturnCompService.GetProductionByReturnIdAsync(returnId);
+            ProductionReturnCompVMs =
+                await prodReturnCompService.GetProductionByReturnIdAsync(returnId);
 
             if (ProductionReturnCompVMs == null)
             {
@@ -744,56 +762,137 @@ else
                 return;
             }
 
-            if (!ProductionReturnCompVMs.Return && !ProductionReturnCompVMs.Rejection)
+            bool isReturnOrRejection =
+                ProductionReturnCompVMs.Return || ProductionReturnCompVMs.Rejection;
+
+            foreach (var sub in ProductionReturnCompVMs.ProductionReturnCompSubVMs)
             {
-                foreach (var savedSub in ProductionReturnCompVMs.ProductionReturnCompSubVMs)
+                decimal balQty = sub.BalQty ?? 0m;
+                decimal possibleQty = balQty;
+
+                // =====================================================
+                // 🔹 CASE 1: NORMAL FLOW (NOT Return / Rejection)
+                // =====================================================
+                if (!isReturnOrRejection && sub.RefPoSubId.HasValue && sub.RefPoSubId > 0)
                 {
-                    // if (savedSub.RefRcSubId == null || savedSub.RefRcSubId == 0)
-                    //     continue;
+                    var issueIds =
+                        await prodReturnCompService.GetIssueIdsByPoSubIdAsync(sub.RefPoSubId.Value);
 
-                    // int rcSubId = savedSub.RefRcSubId.Value;
+                    var issuedData = issueIds.Any()
+                        ? await prodReturnCompService.GetIssuedQtyByIssueIdsAsync(issueIds)
+                        : new List<ProductionIssueCompSubVM>();
 
-                    // var latestJobData = await prodReturnCompService.GetJobOrderDetailsByIdAsync(jobId);
+                    var issuedLookup = issuedData
+                        .Where(x => x.ItemId.HasValue)
+                        .ToDictionary(x => x.ItemId!.Value, x => x.BalQty ?? 0m);
 
-                    // if (latestJobData == null)
-                    //     continue;
+                    // 🔹 Assembly / Sub-Assembly
+                    if (sub.CategoryCode == 3 || sub.CategoryCode == 7)
+                    {
+                        var bomData = await _unitOfWork.AssmblyDefs
+                            .GetQueryable()
+                            .Where(x => x.AssmblyID == sub.ItemId)
+                            .Select(x => new { x.ItemId, x.UtilQty })
+                            .ToListAsync();
 
-                    // var latestSub = latestJobData.ProductionReturnCompSubVMs.FirstOrDefault();
-                    // if (latestSub == null)
-                    //     continue;
+                        decimal? minPossible = null;
 
-                    // savedSub.PossibleQty = Math.Round(latestSub.PossibleQty.GetValueOrDefault(), 3);
+                        foreach (var bom in bomData)
+                        {
+                            issuedLookup.TryGetValue(bom.ItemId, out var issuedQty);
+
+                            if (bom.UtilQty > 0)
+                            {
+                                var possible = issuedQty / bom.UtilQty;
+                                minPossible = minPossible == null
+                                    ? possible
+                                    : Math.Min(minPossible.Value, possible);
+                            }
+                        }
+
+                        possibleQty = Math.Min(minPossible ?? 0m, balQty);
+                    }
+                    // 🔹 Component
+                    else if (sub.ItemId.HasValue)
+                    {
+                        issuedLookup.TryGetValue(sub.ItemId.Value, out var issuedQty);
+                        possibleQty = Math.Min(issuedQty, balQty);
+                    }
                 }
-            }
-            else
-            {
-                foreach (var savedSub in ProductionReturnCompVMs.ProductionReturnCompSubVMs)
+
+                // =====================================================
+                // 🔹 CASE 2: RETURN / REJECTION (RC-based)
+                // =====================================================
+                else if (!isReturnOrRejection && sub.RefRcSubId.HasValue && sub.RefRcSubId > 0)
                 {
-                    if (savedSub.RefIssueSubId == null || savedSub.RefIssueSubId == 0)
-                        continue;
+                    var issueIds =
+                        await prodReturnCompService.GetIssueIdsByRcSubIdAsync(sub.RefRcSubId.Value);
 
-                    var IssueBalQty = await prodReturnCompService.GetIssueBalQtyByIssueSubId(savedSub.RefIssueSubId.Value);
+                    if (issueIds.Any())
+                    {
+                        var issuedData =
+                            await prodReturnCompService.GetIssuedQtyByIssueIdsAsync(issueIds);
 
-                    savedSub.PossibleQty = Math.Round(IssueBalQty, 3);
+                        var rcData =
+                            await prodReturnCompService.GetRcDetailsByRcSubIdAsync(sub.RefRcSubId.Value);
+
+                        if (rcData != null)
+                        {
+                            decimal utility =
+                                rcData.SeqNo == 1
+                                    ? rcData.RouteCard?.RMWeight ?? 1m
+                                    : 1m;
+
+                            possibleQty = Math.Min(
+                                issuedData.Sum(x => x.BalQty ?? 0m) * utility,
+                                balQty
+                            );
+                        }
+                    }
                 }
 
+                // =====================================================
+                // 🔹 CASE 3: DIRECT ISSUE RETURN (IssueSub based)
+                // =====================================================
+                else if (isReturnOrRejection && sub.RefIssueSubId.HasValue && sub.RefIssueSubId > 0)
+                {
+                    var issueBalQty =
+                        await prodReturnCompService.GetIssueBalQtyByIssueSubId(sub.RefIssueSubId.Value);
+
+                    possibleQty = issueBalQty.GetValueOrDefault();
+                }
+
+                // =====================================================
+                // 🔹 FINAL SAFETY
+                // =====================================================
+                if (possibleQty < 0)
+                    possibleQty = 0;
+
+                sub.PossibleQty = Math.Round(possibleQty, 3);
+                sub.Qty = Math.Min(sub.Qty ?? sub.PossibleQty.Value, sub.PossibleQty.Value);
             }
 
-            foreach (var prodSub in ProductionReturnCompVMs.ProductionReturnCompSubVMs
-                         .Where(q => q.ItemId.HasValue && q.ItemId > 0))
+            // 🔹 Attachment count
+            foreach (var prodSub in ProductionReturnCompVMs.ProductionReturnCompSubVMs.Where(x => x.ItemId.HasValue))
             {
                 attachmentCounts[prodSub.ItemId.Value] =
-                    await prodReturnCompService.GetCorrespondenceAttachmentsCountAsync(prodSub.ItemId.Value, "Item");
+                    await prodReturnCompService
+                        .GetCorrespondenceAttachmentsCountAsync(prodSub.ItemId.Value, "Item");
             }
 
             IsSomeItemsTransMade = CheckIsTransMade();
         }
         catch (Exception ex)
         {
-            await _js.ToastrError("Failed to load existing production Return Component.");
-            await logs.LogDeveloperError(ex, $"LoadExistingProductionReturn failed for ReturnId: {returnId}");
+            await _js.ToastrError("Failed to load existing Production Return Component.");
+            await logs.LogDeveloperError(
+                ex,
+                $"LoadExistingProductionReturn failed for ReturnId: {returnId}"
+            );
         }
     }
+
+
 
 
     private bool CheckIsTransMade()
@@ -1131,28 +1230,54 @@ else
 
     private async Task ConfigureJobOrderColumns()
     {
-        RcColumns = new List<string>
-        {
-            "RefRcSubId","ItemId","ProcessId","MachineId","CostCenterId","RC No.", "RC Date","Seq No.","Trans Type",
-            "Item Code", "Item Name", "UOM","Qty", "Utility","Unit Price","Process", "Machine","Cost Center"
+        bool isReturnOrRejection = ProductionReturnCompVMs.Return || ProductionReturnCompVMs.Rejection;
 
-        };
-
-        RcFields = new List<string>
+        if (!isReturnOrRejection)
         {
-            "RefRcSubId","ItemId","ProcessId","MachineId","CostCenterId","RCNo", "RCDt","SeqNo","TransType",
-            "ItemCode", "ItemName", "MeasureUnit", "Qty", "Utility","UnitPrice","ProcessName", "MachineName","CostCenter"
-        };
+            RcColumns = new List<string>
+            {
+                "RefRcSubId","ItemId","ProcessId","MachineId","CostCenterId","RC No.", "RC Date","Seq No.","Trans Type",
+                "Item Code", "Item Name", "UOM","CategoryCode","Category","Qty", "Utility","Unit Price","Process", "Machine","Cost Center"
 
-        RcHiddenColumns = new List<string>
+            };
+
+            RcFields = new List<string>
+            {
+                "RefRcSubId","ItemId","ProcessId","MachineId","CostCenterId","RCNo", "RCDt","SeqNo","TransType",
+                "ItemCode", "ItemName", "MeasureUnit","CategoryCode","Category", "Qty", "Utility","UnitPrice","ProcessName", "MachineName","CostCenter"
+            };
+
+            RcHiddenColumns = new List<string>
+            {
+                "RefRcSubId","ItemId","ProcessId","MachineId","CostCenterId","CategoryCode"
+            };
+        }
+
+        else
         {
-            "RefRcSubId","ItemId","ProcessId","MachineId","CostCenterId"
-        };
+            RcColumns = new List<string>
+            {
+                "RefRcSubId","ItemId","ProcessId","MachineId","CostCenterId","IssueSubId","RC No.", "RC Date", "Trans Type", "Issue No", "Issue Dt",
+                "Item Code", "Item Name", "UOM","CategoryCode","Category","Qty","Unit Price","Process", "Machine","Cost Center"
+            };
+
+            RcFields = new List<string>
+            {
+                "RefRcSubId","ItemId","ProcessId","MachineId","CostCenterId","IssueSubId","RCNo", "RCDt","TransType","IssueNo","IssueDt",
+                "ItemCode", "ItemName", "MeasureUnit","CategoryCode","Category", "Qty","UnitPrice","ProcessName", "MachineName","CostCenter"
+            };
+
+            RcHiddenColumns = new List<string>
+            {
+                "RefRcSubId","ItemId","ProcessId","MachineId","CostCenterId","IssueSubId", "CategoryCode"
+            };
+        }
 
         await InvokeAsync(StateHasChanged);
     }
-     
-    
+
+
+
     private async Task ShowRcDetails()
     {
         try
@@ -1202,8 +1327,10 @@ else
 
     private async Task OnRcSelectedAsync(List<Dictionary<string, object>> selectedItems)
     {
-        if (ProductionReturnCompVMs.ProductionReturnCompSubVMs == null)
-            ProductionReturnCompVMs.ProductionReturnCompSubVMs = new List<ProductionReturnCompSubVM>();
+        ProductionReturnCompVMs.ProductionReturnCompSubVMs ??= new();
+
+        bool isReturnOrRejection =
+            ProductionReturnCompVMs.Return || ProductionReturnCompVMs.Rejection;
 
         try
         {
@@ -1214,90 +1341,109 @@ else
 
                 int itemId = Convert.ToInt32(itemIdObj);
 
-                int rcSubId = item.TryGetValue("RefRcSubId", out var rcSubObj) && rcSubObj != null
-                                ? Convert.ToInt32(rcSubObj)
-                                : 0;
+                int rcSubId = item.TryGetValue("RefRcSubId", out var rcObj) && rcObj != null
+                    ? Convert.ToInt32(rcObj)
+                    : 0;
+
+                int issueSubId = item.TryGetValue("IssueSubId", out var issueObj) && issueObj != null
+                    ? Convert.ToInt32(issueObj)
+                    : 0;
+
+                int CategoryCode = item.TryGetValue("CategoryCode", out var catObj) && catObj != null
+                    ? Convert.ToInt32(catObj)
+                    : 0;
 
                 decimal balQty = item.TryGetValue("Qty", out var qtyObj) && qtyObj != null
-                                    ? Convert.ToDecimal(qtyObj)
-                                    : 0m;
+                    ? Convert.ToDecimal(qtyObj)
+                    : 0m;
 
-                int seqNo = item.TryGetValue("SeqNo", out var seqObj) && seqObj != null
-                                ? Convert.ToInt32(seqObj)
-                                : 0;
-                
                 decimal utility = item.TryGetValue("Utility", out var utilObj) && utilObj != null
-                                    ? Convert.ToDecimal(utilObj)
-                                    : 1m;
-                
+                    ? Convert.ToDecimal(utilObj)
+                    : 1m;
+
+                // avoid duplicates
                 if (ProductionReturnCompVMs.ProductionReturnCompSubVMs
                     .Any(x => x.ItemId == itemId && x.RefRcSubId == rcSubId))
                     continue;
 
-                var issueIds = rcSubId > 0
-                    ? await prodReturnCompService.GetIssueIdsByRcSubIdAsync(rcSubId)
-                    : new List<int>();
+                decimal qty = balQty;
 
-                var issuedData = issueIds.Any() ? await prodReturnCompService.GetIssuedQtyByIssueIdsAsync(issueIds) : new List<ProductionIssueCompSubVM>();
+                // Return / Rejection qty calculation
+                if (!isReturnOrRejection && rcSubId > 0)
+                {
+                    var issueIds = await prodReturnCompService
+                        .GetIssueIdsByRcSubIdAsync(rcSubId);
 
-                decimal issuedOutQty = issuedData.Sum(x => x.BalQty ?? 0);
+                    if (issueIds.Any())
+                    {
+                        var issuedData = await prodReturnCompService
+                            .GetIssuedQtyByIssueIdsAsync(issueIds);
 
-                decimal possibleQty = issuedOutQty * utility;
+                        qty = Math.Min(
+                            issuedData.Sum(x => x.BalQty ?? 0) * utility,
+                            balQty
+                        );
+                    }
 
-                possibleQty = Math.Min(possibleQty, balQty);
-
-                if (possibleQty < 0)
-                    possibleQty = 0;
+                    if (qty < 0) qty = 0;
+                }
 
                 var subVm = new ProductionReturnCompSubVM
                 {
-                    TransType = item.TryGetValue("TransType", out var transObj)
-                                    ? transObj?.ToString() ?? "In"
-                                    : "In",
+                    TransType = isReturnOrRejection ? "In" : "Out",
 
                     ItemId = itemId,
-                    ItemCode = item.TryGetValue("ItemCode", out var codeObj) ? codeObj?.ToString() : null,
-                    ItemName = item.TryGetValue("ItemName", out var nameObj) ? nameObj?.ToString() : null,
-                    MeasureUnit = item.TryGetValue("MeasureUnit", out var uomObj) ? uomObj?.ToString() : null,
+                    ItemCode = item.TryGetValue("ItemCode", out var c) ? c?.ToString() : null,
+                    ItemName = item.TryGetValue("ItemName", out var n) ? n?.ToString() : null,
+                    MeasureUnit = item.TryGetValue("MeasureUnit", out var u) ? u?.ToString() : null,
+                    CategoryCode = CategoryCode,
 
-                    Qty = possibleQty,
+                    Qty = qty,
                     BalQty = balQty,
-                    PossibleQty = possibleQty,
+                    PossibleQty = qty,
 
-                    UnitPrice = item.TryGetValue("UnitPrice", out var rateObj) && rateObj != null
-                                    ? Convert.ToDecimal(rateObj)
-                                    : 0m,
+                    UnitPrice = item.TryGetValue("UnitPrice", out var r) && r != null
+                        ? Convert.ToDecimal(r)
+                        : 0m,
 
                     RefRcSubId = rcSubId,
-                    RefRcNo = item.TryGetValue("RCNo", out var rcNoObj) ? rcNoObj?.ToString() : null,
-                    RefRcDate = item.TryGetValue("RCDt", out var rcDtObj) && rcDtObj != null
-                                    ? Convert.ToDateTime(rcDtObj)
-                                    : (DateTime?)null,
+                    RefRcNo = item.TryGetValue("RCNo", out var rcNo) ? rcNo?.ToString() : null,
+                    RefRcDate = item.TryGetValue("RCDt", out var rcDt) && rcDt != null
+                        ? Convert.ToDateTime(rcDt)
+                        : (DateTime?)null,
 
-                    ProcessId = item.TryGetValue("ProcessId", out var processIdObj) && processIdObj != null
-                                    ? Convert.ToInt32(processIdObj)
-                                    : (int?)null,
+                    //Important IssueId Mapping
+                    RefIssueSubId = isReturnOrRejection ? issueSubId : null,
 
-                    ProcessName = item.TryGetValue("ProcessName", out var processNameObj)
-                                    ? processNameObj?.ToString()
-                                    : null,
+                    RefIssueNo = item.TryGetValue("IssueNo", out var inNo) ? inNo?.ToString() : null,
+                    RefIssueDate = item.TryGetValue("IssueDt", out var inDt) && inDt != null
+                        ? Convert.ToDateTime(inDt)
+                        : (DateTime?)null,
 
-                    MachineId = item.TryGetValue("MachineId", out var machIdObj) && machIdObj != null
-                                    ? Convert.ToInt32(machIdObj)
-                                    : (int?)null,
-                    
-                    MachineName = item.TryGetValue("MachineName", out var machNameObj)
-                                    ? machNameObj?.ToString()
-                                    : null,
-                    
-                    CostId = item.TryGetValue("CostCenterId", out var costObj) && costObj != null
-                                    ? Convert.ToInt32(costObj)
-                                    : (int?)null,
-                    
-                    ProjectNo = item.TryGetValue("CostCenter", out var ccObj)
-                                    ? ccObj?.ToString()
-                                    : null,
-                    
+                    ProcessId = item.TryGetValue("ProcessId", out var pId) && pId != null
+                        ? Convert.ToInt32(pId)
+                        : (int?)null,
+
+                    ProcessName = item.TryGetValue("ProcessName", out var pNm)
+                        ? pNm?.ToString()
+                        : null,
+
+                    MachineId = item.TryGetValue("MachineId", out var mId) && mId != null
+                        ? Convert.ToInt32(mId)
+                        : (int?)null,
+
+                    MachineName = item.TryGetValue("MachineName", out var mNm)
+                        ? mNm?.ToString()
+                        : null,
+
+                    CostId = item.TryGetValue("CostCenterId", out var ccId) && ccId != null
+                        ? Convert.ToInt32(ccId)
+                        : (int?)null,
+
+                    ProjectNo = item.TryGetValue("ProjectNo", out var prj)
+                        ? prj?.ToString()
+                        : null,
+
                     IsEditable = true
                 };
 
@@ -1313,6 +1459,7 @@ else
             await _js.ToastrError("Error processing selected Route Card items.");
         }
     }
+
 
 
     // private async Task OnJobOrderSelectedAsync(List<Dictionary<string, object>> selectedItems)
@@ -1591,6 +1738,8 @@ else
                 int itemId = Convert.ToInt32(item["ItemId"]);
                 int poSubId = item.ContainsKey("PoSubId") && item["PoSubId"] != null ? Convert.ToInt32(item["PoSubId"]) : 0;
                 decimal balQty = item.ContainsKey("BalQty") && item["BalQty"] != null ? Convert.ToDecimal(item["BalQty"]) : 0m;
+
+                int CategoryCode = item.ContainsKey("CategoryCode") && item["CategoryCode"] != null ? Convert.ToInt32(item["CategoryCode"]) : 0;
                 string categoryName = item.ContainsKey("Category") ? item["Category"]?.ToString() ?? "" : "";
 
                 if (ProductionReturnCompVMs.ProductionReturnCompSubVMs
@@ -1648,6 +1797,7 @@ else
                     ItemCode = item.ContainsKey("ItemCode") ? item["ItemCode"]?.ToString() : null,
                     ItemName = item.ContainsKey("ItemName") ? item["ItemName"]?.ToString() : null,
                     MeasureUnit = item.ContainsKey("UOM") ? item["UOM"]?.ToString() : null,
+                    CategoryCode = CategoryCode,
 
                     Qty = possibleQty,
                     BalQty = balQty,
@@ -1859,8 +2009,8 @@ else
         }
     }
 
-
     #endregion
+
 
     #region Production Issue Assembly Operations
 
@@ -1951,7 +2101,7 @@ else
                     if (original != null)
                     {
                         decimal origBalQty = original.BalQty ?? 0m;
-                        decimal origQty = original.QtyReturned ?? 0m;
+                        decimal origQty = original.Qty ?? 0m;
                         var alreadyTransacted = origQty - origBalQty;
 
                         if (line.Qty < alreadyTransacted)
@@ -1971,40 +2121,42 @@ else
             }
             else
             {
-                if (line.ReturnSubId == 0 && line.RefIssueSubId > 0)
-                {
-                    var issueAssyItemBalQty = await prodReturnCompService.GetIssueBalQtyByIssueSubId(line.RefIssueSubId.GetValueOrDefault());
-                    if (line.Qty > issueAssyItemBalQty)
-                    {
-                        line.Qty = issueAssyItemBalQty;
-                        line.BalQty = issueAssyItemBalQty;
-                        await _js.ToastrWarning($"Qty cannot exceed Production Issue item Balance Qty ({issueAssyItemBalQty}).");
-                        return false;
-                    }
-                }
-                else if (line.ReturnSubId > 0)
-                {
-                    var original = await prodReturnCompService.GetProductionReturnSubItemDetailByReturnSubIdAsync(line.ReturnSubId);
-                    if (original != null)
-                    {
-                        decimal origBalQty = original.BalQty ?? 0m;
-                        decimal origQty = original.QtyReturned ?? 0m;
-                        var alreadyTransacted = origQty - origBalQty;
 
-                        if (line.Qty < alreadyTransacted)
-                        {
-                            line.Qty = alreadyTransacted;
-                            line.BalQty = 0m;
-                            await _js.ToastrWarning($"Qty cannot be less than {alreadyTransacted} (already transacted).");
-                            return false;
-                        }
-                        else
-                        {
-                            var difference = line.Qty.GetValueOrDefault() - origQty;
-                            line.BalQty = Math.Max(0m, origBalQty + difference);
-                        }
-                    }
-                }
+                // if (line.ReturnSubId == 0 && line.RefIssueSubId > 0)
+                // {
+                //     var issueAssyItemBalQty = await prodReturnCompService.GetIssueBalQtyByIssueSubId(line.RefIssueSubId.GetValueOrDefault());
+                //     if (line.Qty > issueAssyItemBalQty)
+                //     {
+                //         line.Qty = issueAssyItemBalQty;
+                //         line.BalQty = issueAssyItemBalQty;
+                //         await _js.ToastrWarning($"Qty cannot exceed Production Issue item Balance Qty ({issueAssyItemBalQty}).");
+                //         return false;
+                //     }
+                // }
+                // else if (line.ReturnSubId > 0)
+                // {
+                //     var original = await prodReturnCompService.GetProductionReturnSubItemDetailByReturnSubIdAsync(line.ReturnSubId);
+                //     if (original != null)
+                //     {
+                //         decimal origBalQty = original.BalQty ?? 0m;
+                //         decimal origQty = original.QtyReturned ?? 0m;
+                //         var alreadyTransacted = origQty - origBalQty;
+
+                //         if (line.Qty < alreadyTransacted)
+                //         {
+                //             line.Qty = alreadyTransacted;
+                //             line.BalQty = 0m;
+                //             await _js.ToastrWarning($"Qty cannot be less than {alreadyTransacted} (already transacted).");
+                //             return false;
+                //         }
+                //         else
+                //         {
+                //             var difference = line.Qty.GetValueOrDefault() - origQty;
+                //             line.BalQty = Math.Max(0m, origBalQty + difference);
+                //         }
+                //     }
+                // }
+
             }
             return true;
         }
@@ -2034,18 +2186,26 @@ else
 
             if (SubVM.ReturnSubId == 0)
             {
-                var PossibleQty = SubVM.PossibleQty;
-
-                if (newQty <= PossibleQty)
+                if (SubVM.RefRcSubId > 0)
                 {
-                    SubVM.Qty = newQty;
-                    SubVM.BalQty = newQty;
+                    var PossibleQty = SubVM.PossibleQty;
+
+                    if (newQty <= PossibleQty)
+                    {
+                        SubVM.Qty = newQty;
+                        SubVM.BalQty = newQty;
+                    }
+                    else
+                    {
+                        SubVM.Qty = PossibleQty;
+                        SubVM.BalQty = PossibleQty;
+                        await _js.ToastrWarning($"Qty can't be greater than Possible Route Card Qty ({PossibleQty}).");
+                    }
                 }
                 else
                 {
-                    SubVM.Qty = PossibleQty;
-                    SubVM.BalQty = PossibleQty;
-                    await _js.ToastrWarning($"Qty can't be greater than Possible Qty ({PossibleQty}).");
+                    SubVM.Qty = newQty;
+                    SubVM.BalQty = newQty;
                 }
             }
             else
@@ -2053,7 +2213,7 @@ else
                 var original = await prodReturnCompService.GetProdReturnSubItemDetailByReturnSubIdAsync(SubVM.ReturnSubId);
                 if (original == null) return;
 
-                var alreadyTransacted = original.QtyReturned - original.BalQty;
+                var alreadyTransacted = original.Qty - original.BalQty;
 
                 if (newQty < alreadyTransacted)
                 {
@@ -2066,13 +2226,12 @@ else
                 if (SubVM.RefRcSubId > 0)
                 {
                     var PossibleQty = SubVM.PossibleQty;
-                    var maxAllowedQty = original.QtyReturned + PossibleQty.GetValueOrDefault();
+                    var maxAllowedQty = original.Qty + PossibleQty.GetValueOrDefault();
 
                     if (newQty > maxAllowedQty.GetValueOrDefault())
                     {
                         SubVM.Qty = maxAllowedQty.GetValueOrDefault();
                         SubVM.BalQty = maxAllowedQty.GetValueOrDefault() - alreadyTransacted.GetValueOrDefault();
-
                         await _js.ToastrWarning($"Qty cannot be greater than {maxAllowedQty}.");
                     }
                     else

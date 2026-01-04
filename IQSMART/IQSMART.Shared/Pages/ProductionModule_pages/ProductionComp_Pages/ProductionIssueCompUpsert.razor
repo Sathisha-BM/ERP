@@ -2029,8 +2029,7 @@ else
                     ? Convert.ToInt32(item["ItemIdOut"])
                     : 0;
 
-                if (itemIdOut > 0 &&
-                    !ProductionIssueCompVMs.ProductionIssueCompSubVMs.Any(x =>
+                if (itemIdOut > 0 && !ProductionIssueCompVMs.ProductionIssueCompSubVMs.Any(x =>
                         x.ItemId == itemIdOut &&
                         x.RcSubId == rcSubId &&
                         x.TransType == "Out"))
@@ -2100,7 +2099,6 @@ else
             await _JS.ToastrError("Error processing selected items in Production Issue.");
         }
     }
-
 
     #endregion
 

@@ -44,6 +44,13 @@ namespace IQSMART.Shared.Data.Production.ProductionComponent
         [Precision(18, 3)]
         public decimal UnitPrice { get; set; }
 
+        public int? CategoryCode { get; set; }
+
+
+        public int? RefIssueSubId { get; set; }
+        [ForeignKey(nameof(RefIssueSubId))]
+        public virtual ProductionIssueCompSub? ProductionIssueCompSub { get; set; }
+
 
         public int? RefPoSubId { get; set; }
         [ForeignKey(nameof(RefPoSubId))]

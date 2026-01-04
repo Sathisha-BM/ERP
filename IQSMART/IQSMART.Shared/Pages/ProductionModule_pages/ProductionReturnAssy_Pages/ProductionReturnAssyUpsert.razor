@@ -1007,36 +1007,36 @@ else
         if (!isReturnOrRejection)
         {
             JobOrderColumns = new List<string>
-        {
-            "RefJobId", "RefJobNo", "RefJobDate",
-            "Assy/SubAssyId", "Assy/SubAssyCode", "ItemName",
-            "MeasureUnit", "JobOrderQty","PossibleQty","CostCenterId","CostCenter"
-        };
+            {
+                "RefJobId", "RefJobNo", "RefJobDate",
+                "Assy/SubAssyId", "Assy/SubAssyCode", "ItemName",
+                "MeasureUnit", "JobOrderQty","PossibleQty","CostCenterId","CostCenter"
+            };
 
             JobOrderFields = new List<string>
-        {
-            "RefJobId", "RefJobNo", "RefJobDate",
-            "Assy/SubAssyId", "Assy/SubAssyCode", "ItemName",
-            "MeasureUnit", "JobOrderQty","PossibleQty","CostCenterId","CostCenter"
-        };
+            {
+                "RefJobId", "RefJobNo", "RefJobDate",
+                "Assy/SubAssyId", "Assy/SubAssyCode", "ItemName",
+                "MeasureUnit", "JobOrderQty","PossibleQty","CostCenterId","CostCenter"
+            };
 
             JobOrderHiddenColumns = new List<string> { "RefJobId", "Assy/SubAssyId", "CostCenterId" };
         }
         else
         {
             JobOrderColumns = new List<string>
-        {
-            "RefJobId", "RefIssueSubId","RefJobNo", "RefJobDate",
-            "ItemId", "ItemCode", "ItemName",
-            "MeasureUnit", "IssueBalQty","CostCenterId","CostCenter"
-        };
+            {
+                "RefJobId", "RefIssueSubId","RefJobNo", "RefJobDate",
+                "ItemId", "ItemCode", "ItemName",
+                "MeasureUnit", "IssueBalQty","CostCenterId","CostCenter"
+            };
 
             JobOrderFields = new List<string>
-        {
-            "RefJobId","RefIssueSubId", "RefJobNo", "RefJobDate",
-            "ItemId", "ItemCode", "ItemName",
-            "MeasureUnit", "IssueBalQty","CostCenterId","CostCenter"
-        };
+            {
+                "RefJobId","RefIssueSubId", "RefJobNo", "RefJobDate",
+                "ItemId", "ItemCode", "ItemName",
+                "MeasureUnit", "IssueBalQty","CostCenterId","CostCenter"
+            };
 
             JobOrderHiddenColumns = new List<string> { "RefJobId", "ItemId", "CostCenterId" };
         }

@@ -3,6 +3,7 @@ using IQSMART.Shared.Data.Master.Company_Module;
 using IQSMART.Shared.Data.Master.General;
 using IQSMART.Shared.Data.Master.Inventory;
 using IQSMART.Shared.Data.Master.MasterScreeenManagement_Module;
+using IQSMART.Shared.Data.Planning.ComponentRouteCard;
 using IQSMART.Shared.Data.SalesAndLabour_Module.SalesQuotation;
 using IQSMART.Shared.ViewModels;
 using IQSMART.Shared.ViewModels.MfgAndlabourViewModel.QuotationVM;
@@ -44,7 +45,9 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IProduct
 
         Task<List<Machine>> GetAllActiveMachinesAsync();
 
-        // 🔹 Production Assembly - specific logic
+        // 🔹 Production Component - specific logic
+
+        Task<RouteCardSub?> GetRcDetailsByRcSubIdAsync(int rcSubId);
         Task<List<Dictionary<string, object>>> GetAllOpenRcDetailsAsync(int? custId);
         Task<ProductionReturnCompVM> UpsertProductionReturnAsync(ProductionReturnCompVM prodReturnCompVM, int screenCode);
         Task<List<ProductionIssueCompSubVM>> GetIssuedQtyByIssueIdsAsync(List<int> issueIds);
@@ -60,34 +63,18 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IProduct
                         int subItemRefId);
         Task<(bool CanDelete, string Message)> CanDeleteProductionReturnCompAsync(int returnId, int screenCode);
         Task<int> GetPendingJobOrdersCountAsync();
-        Task<List<ProductionReturnAssySubVM>> GetDistinctRefJobNoByReturnIdAsync(int returnId);
         Task<(bool IsValid, string Message)> ValidateDeleteAsync(int jobId, int itemId, decimal qtyReturned, int addStoreId);
         Task<(List<ProductionReturnCompVM> returnCompVMs, int TotalCount)> SearchWithDynamicFilterAsync(int pageNumber, int pageSize,
                     Dictionary<string, object>? filters);
 
-        Task<decimal> GetIssueBalQtyByIssueSubId(int issueSubId);
+        Task<decimal?> GetIssueBalQtyByIssueSubId(int issueSubId);
         Task<List<Dictionary<string, object>>> GetAllProductionIssuedItemsAsync();
         Task<string> GetProductionReturnNumberAsync(string suffix);
-        Task<List<ProductionReturnAssySubVM>> GetProductionReturnSubByReturnIdAsync(int returnId);
+        Task<List<ProductionReturnCompSubVM>> GetProductionReturnSubByReturnIdAsync(int returnId);
         Task<decimal> GetJobOrderBalQtyFromJobId(int jobId);
-        Task<ProductionReturnAssySubVM?> GetProductionReturnSubItemDetailByReturnSubIdAsync(int returnSubId);
-        Task<ProductionReturnAssySubVM?> GetProdReturnSubItemDetailByReturnSubIdAsync(int returnSubId);
+        Task<ProductionReturnCompSubVM?> GetProductionReturnSubItemDetailByReturnSubIdAsync(int returnSubId);
+        Task<ProductionReturnCompSubVM?> GetProdReturnSubItemDetailByReturnSubIdAsync(int returnSubId);
         Task<bool> DeleteProdAssyReturnByReturnIdAsync(int returnId, int screenCode);
-        Task<string> GetProductionIssueNumberAsync(string suffix);
-        Task DeleteAndResequenceAsync(ProductionReturnAssySubVM subitem, ProductionReturnAssyVM productionReturnAssyVM, int screenCode);
-        Task<ProductionReturnAssyVM> GetJobOrderDetailsByIdAsync(int jobId);
-        Task<bool> HasAnyItemOrQuoteCancelAsync(int quoteId);
-        Task<IEnumerable<MfgQuoteVM>> GetAllQuoteAsync();
-        Task<MfgQuote?> GetLastQuoteAsync(int custId);
-        Task<bool> HasAnyPOTransactionMadeAsync(int quoteId);
-        Task<List<Dictionary<string, object>>> GetEnquiryDetailsByCustId(int custId);
-        Task<Dictionary<int, decimal>> GetBulkLastUnitPricesAsync(List<int> itemIds);
-        Task<string> GetPrefixFromDb();
-        Task<bool> DeleteQuotationByQuoteIdAsync(int QuoteId);
-        Task UpdateItemCancelAndAddorRevertAsync(MfgQuoteSubVM subItem, int quoteId);
-        Task<decimal> GetEnquiryItemBalQtyFromEnqSubId(int enqSubId);
-        Task<List<MfgQuoteSubVM>> GetDistinctRefEnquiriesByQuoteIdAsync(int quoteId);
-        Task UpdatedCancelStatusAndAddOrRevertQty(MfgQuoteVM quoteVM);
 
     }
 }

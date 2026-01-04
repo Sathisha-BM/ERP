@@ -26,9 +26,13 @@ namespace IQSMART.Shared.ViewModels.ProductionViewModel.ProuctionCompViewModel
         public string? ItemCode { get; set; }
         public string? ItemName { get; set; }
         public string? MeasureUnit { get; set; }
+        public int? CategoryCode { get; set; }
+
 
         public int? RefIssueSubId { get; set; }
 
+        public string? RefIssueNo { get; set; }
+        public DateTime? RefIssueDate { get; set; }
 
         public int? RefPoSubId { get; set; }
         public string? RefPoNo { get; set; }

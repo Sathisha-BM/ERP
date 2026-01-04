@@ -1420,7 +1420,6 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
                 await _logs.LogDeveloperError(ex, $"Error loading Production Issue Assy details for IssueSubId: {issueSubId}");
                 throw new InvalidOperationException($"Failed to load Issue Assy details for IssueSubId: {issueSubId}", ex);
             }
-
         }
 
 

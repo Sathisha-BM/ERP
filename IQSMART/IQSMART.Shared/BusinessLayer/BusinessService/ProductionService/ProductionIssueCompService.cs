@@ -453,7 +453,6 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
         }
 
 
-
         private List<RouteCardSub> GetCurrentHierarchySubs(List<RouteCardSub> list)
         {
             if (!list.Any())
@@ -564,38 +563,14 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
 
                     foreach (var sub in entity.ProductionIssueCompSubs)
                     {
-                        //if (sub.RefJobOrderSubId > 0)
-                        //    await AdjustJobOrderBalanceAsync(sub.RefJobOrderSubId, 0, sub.IssueQty, "Production Issue Assembly create");
-
                         if(sub.TransType == "Out")
                         {
-                            await _stockManagerService.IssueOrUpdateStockAsync(
-                                sub.ItemId.Value,
-                                entity.StoreIssId,
-                                sub.Qty.GetValueOrDefault(),
-                                sub.UnitPrice,
-                                null,
-                                screenCode,
-                                sub.IssueSubId,
-                                entity.IssueNo,
-                                entity.IssueDate
-                            );
+                            await _stockManagerService.IssueOrUpdateStockAsync(sub.ItemId.Value,entity.StoreIssId,
+                                sub.Qty.GetValueOrDefault(),sub.UnitPrice,null,screenCode,sub.IssueSubId,entity.IssueNo,entity.IssueDate);
 
                             if (sub.RcSubId > 0 && sub.TransType == "Out")
                             {
-                                var routeCardProcess = await _unitOfWork.RouteCardSubs
-                                                        .GetQueryable()
-                                                        .Include(x => x.RouteCard)
-                                                        .FirstOrDefaultAsync(x => x.RCSubId == sub.RcSubId)
-                                                        ?? throw new Exception("Route Card Process not found");
-
-                                routeCardProcess.IssuedQty += sub.Qty.GetValueOrDefault();
-                                routeCardProcess.BalQty -= sub.Qty.GetValueOrDefault();
-
-                                routeCardProcess.ProcessStatus = await GetProcessStatusAsync(routeCardProcess);
-
-                                await _unitOfWork.RouteCardSubs.UpdateAsync(routeCardProcess);
-                                await _unitOfWork.SaveAsync();
+                                await AdjustRcBalanceAsync(sub.RcSubId, 0, sub.Qty ?? 0, "Production Issue Component Creation");
                             }
                         }
                     }
@@ -625,8 +600,6 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
 
                 await _unitOfWork.SaveAsync();
 
-                //await UpdatePoductionIssueAssyTallyStatusAsync(issueVM.IssueId);
-
                 await LogChangesAsync(changes, issueVM.IssueId == 0 ? "Prouction Issue Component Created" : "Production Issue Component Updated");
 
                 await transaction.CommitAsync();
@@ -646,6 +619,94 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
                 throw new InvalidOperationException("Failed to save production Issue Component. All changes have been reverted.");
             }
         }
+
+        private async Task HandleChildUpdatesAsync(ProductionIssueComp existingIssue, List<ProductionIssueCompSubVM> incomingSubVMs, StringBuilder changes, int screenCode)
+        {
+            var existingSubIds = existingIssue.ProductionIssueCompSubs.Select(s => s.IssueSubId).ToHashSet();
+            var incomingSubIds = incomingSubVMs.Select(s => s.IssueSubId).ToHashSet();
+
+            foreach (var sub in existingIssue.ProductionIssueCompSubs.Where(s => !incomingSubIds.Contains(s.IssueSubId)).ToList())
+            {
+                await DeleteStockIssueAndTrackAsync(sub.IssueSubId, sub.ItemId.Value, screenCode);
+
+                changes.AppendLine($"Child Deleted - IssueSubId: {sub.IssueSubId}, Item: {sub.Item?.ItemCode}");
+                await _unitOfWork.ProductionIssueAssySubs.DeleteAsync(sub.IssueSubId);
+                await _unitOfWork.SaveAsync();
+
+                if (sub.RcSubId > 0)
+                    await AdjustRcBalanceAsync(sub.RcSubId, sub.Qty.GetValueOrDefault(), 0, "Production Issue Component delete");
+
+            }
+
+            foreach (var subVM in incomingSubVMs)
+            {
+                if (subVM.IssueSubId == 0)
+                {
+                    var newSub = _mapper.Map<ProductionIssueCompSub>(subVM);
+                    newSub.IssueId = existingIssue.IssueId;
+                    await _unitOfWork.ProductionIssueCompSubs.CreateAsync(newSub);
+                    await _unitOfWork.SaveAsync();
+
+                    changes.AppendLine($"Child Added - ItemCode: {subVM.ItemCode},Issue Qty: {subVM.Qty}");
+
+                    if (newSub.TransType == "Out")
+                    {
+                        await _stockManagerService.IssueOrUpdateStockAsync(newSub.ItemId.Value, existingIssue.StoreIssId, newSub.Qty.GetValueOrDefault(),
+                        newSub.UnitPrice, null, screenCode, newSub.IssueSubId, existingIssue.IssueNo, existingIssue.IssueDate);
+
+                        if (newSub.RcSubId > 0 && newSub.TransType == "Out")
+                        {
+                            await AdjustRcBalanceAsync(subVM.RcSubId, 0, subVM.Qty ?? 0, "Production Issue Assembly Creation");
+                        }
+                    }
+
+                   
+                }
+                else
+                {
+                    var existingSub = existingIssue.ProductionIssueCompSubs.FirstOrDefault(s => s.IssueSubId == subVM.IssueSubId);
+                    if (existingSub != null)
+                    {
+                        if (subVM.TransType == "Out")
+                        {
+                            await _stockManagerService.IssueOrUpdateStockAsync(subVM.ItemId.Value, existingIssue.StoreIssId, subVM.Qty.GetValueOrDefault(),
+                                subVM.UnitPrice.GetValueOrDefault(), null, screenCode, subVM.IssueSubId, existingIssue.IssueNo, existingIssue.IssueDate);
+
+                            if (subVM.RcSubId > 0 && subVM.TransType == "Out")
+                            {
+                                await AdjustRcBalanceAsync(subVM.RcSubId, existingSub.Qty.GetValueOrDefault(), subVM.Qty ?? 0, "Production Issue Component Update");
+                            }
+                        }
+
+                        var subChanges = GetPropertyChanges(existingSub, subVM);
+                        if (!string.IsNullOrEmpty(subChanges))
+                            changes.AppendLine($"Child Updated - ItemCode {subVM.ItemCode}:\n{subChanges}");
+
+                        _mapper.Map(subVM, existingSub);
+                    }
+                }
+            }
+        }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
         private async Task<byte> GetProcessStatusAsync(RouteCardSub routeCardProcess)
         {
@@ -1233,243 +1294,65 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
         }
 
 
-        public async Task<ProductionIssueCompVM> UpsertDcSubConAsync(ProductionIssueCompVM compVM, int screenCode)
+
+        private async Task DeleteStockIssueAndTrackAsync(int tcIssueSubId, int itemId, int screenCode)
         {
-            if (compVM == null)
-                throw new ArgumentNullException(nameof(compVM));
+            var issueId = await _unitOfWork.StockIssues
+                .GetQueryable()
+                .Where(s => s.SubItemRefID == tcIssueSubId && s.ItemId == itemId && s.ScreenCode == screenCode)
+                .Select(s => s.IssueId)
+                .FirstOrDefaultAsync();
 
-            var now = DateTime.Now;
-            var currentUser = await _currentUserService.GetUsernameAsync();
-            var changes = new StringBuilder();
-            using var transaction = await _unitOfWork.BeginTransactionAsync();
+            if (issueId > 0)
+                await _stockManagerService.DeleteStockIssueAsync(issueId);
 
+            await _unitOfWork.SaveAsync();
+        }
+
+        private async Task AdjustRcBalanceAsync(int? refRcSubId,decimal oldQty,decimal newQty,string context)
+        {
             try
             {
-                ProductionIssueComp entity;
+                if (!refRcSubId.HasValue || refRcSubId == 0)
+                    return;
 
-                if (compVM.IssueId == 0)
+                var routeCardSub = await _unitOfWork.RouteCardSubs.GetAsync(refRcSubId.Value);
+                if (routeCardSub == null)
+                    return;
+
+                if (oldQty > 0)
                 {
-
-                    // Map from VM to Entity
-                    entity = _mapper.Map<ProductionIssueComp>(compVM);
-                    // ========== CREATE NEW ==========
-                    entity.CreatedBy = currentUser;
-                    entity.CreatedDate = now;
-
-                    entity.ProductionIssueCompSubs = compVM.ProductionIssueCompSubVMs.Select(s => _mapper.Map<ProductionIssueCompSub>(s)).ToList();
-
-                    await _unitOfWork.ProductionIssueComps.CreateAsync(entity);
-
-                    await _unitOfWork.SaveAsync();
-
-                    foreach (var sub in entity.ProductionIssueCompSubs)
-                    {
-                    //    if (sub.RefPoSubId > 0)
-                    //    {
-                    //        await AdjustPoSubBalanceAsync(sub.RefPoSubId, 0, sub.Qty ?? 0, "DcSubConOutgoing Creation");
-                    //    }
-                    //    await _stockManagerService.IssueStockAsync(sub.ItemIdOut.Value, entity.StoreIssId ?? 0, (sub.QtyOut ?? 0), sub.UnitPrice.Value,
-                    //                                                      sub.BatchNumber, screenCode, sub.DcSubConId, entity.DcNo, entity.DCDate, true);
-                    }
-                    changes.AppendLine("Purchase GRN Created.");
+                    routeCardSub.BalQty += oldQty;
+                    routeCardSub.IssuedQty -= oldQty;
                 }
-                else
+
+                if (newQty > routeCardSub.BalQty)
+                    throw new InvalidOperationException($"{context}: Qty cannot exceed Route Card Item Balance Qty.");
+
+                if (newQty > 0)
                 {
-                    // ========== UPDATE EXISTING ==========
-                    entity = await _unitOfWork.ProductionIssueComps.GetQueryable()
-                           .Include(q => q.ProductionIssueCompSubs)
-                           .FirstOrDefaultAsync(q => q.IssueId == compVM.IssueId)
-                           ?? throw new InvalidOperationException("DcSubConOutgoing found.");
-
-                    var parentChanges = GetPropertyChanges(entity, compVM);
-                    if (!string.IsNullOrEmpty(parentChanges))
-                        changes.AppendLine("Parent Changes:\n" + parentChanges);
-
-                    _mapper.Map(compVM, entity);
-                    entity.ModifiedBy = currentUser;
-                    entity.ModifiedDate = now;
-                    entity.NoOfItems = entity.ProductionIssueCompSubs.Count();
-                    await HandleChildUpdatesAsync(entity, compVM.ProductionIssueCompSubVMs, changes, screenCode);
-
-                    changes.AppendLine("DcSubConOutgoing  Updated."); ;
+                    routeCardSub.BalQty -= newQty;
+                    routeCardSub.IssuedQty += newQty;
                 }
+
+                routeCardSub.ProcessStatus =await GetProcessStatusAsync(routeCardSub);
+
+                await _unitOfWork.RouteCardSubs.UpdateAsync(routeCardSub);
                 await _unitOfWork.SaveAsync();
-                await UpdateDcTallyStatusAsync(compVM.IssueId);
-                await transaction.CommitAsync();
-
-                await LogChangesAsync(changes, compVM.IssueId == 0 ? "DcSubConOutgoing  Created" : "DcSubConOutgoing  Updated");
-
-                var savedEntity = await _unitOfWork.ProductionIssueComps.GetQueryable()
-                    .AsNoTracking()
-                    .AsSplitQuery()
-                    .Include(q => q.ProductionIssueCompSubs)
-                    .Include(q => q.StoreIssue)
-                    .FirstOrDefaultAsync(q => q.IssueId == entity.IssueId);
-
-                return _mapper.Map<ProductionIssueCompVM>(savedEntity!);
+            }
+            catch (InvalidOperationException ex)
+            {
+                await _logs.LogDeveloperError(ex,$"[AdjustRcBalanceAsync] RouteCard validation failed | Context: {context} | RcSubId: {refRcSubId}");
+                throw;
             }
             catch (Exception ex)
             {
-                await transaction.RollbackAsync();
-                await _logs.LogDeveloperError(ex, $"Failed to upsert DcSubConOutgoing Issue No: {compVM.IssueNo}");
-                throw new InvalidOperationException($"Failed to save DcSubConOutgoing. Error: {ex.Message}");
+                await _logs.LogDeveloperError(ex,$"[AdjustRcBalanceAsync] Unexpected error while adjusting RouteCard balance | Context: {context} | RcSubId: {refRcSubId}");
+                throw new InvalidOperationException("Failed to adjust Route Card balance. Please contact support.");
             }
         }
 
 
-        private async Task HandleChildUpdatesAsync(ProductionIssueComp existingComp, List<ProductionIssueCompSubVM> incomingSubVMs, StringBuilder changes, int screenCode)
-        {
-            //var existingSubIds = existingGRN.DcSubConOutgoingSubs.Select(s => s.DcSubConId).ToHashSet();
-            //var incomingSubIds = incomingSubVMs.Select(s => s.DcSubConId).ToHashSet();
-
-            //// DELETE removed children
-            //foreach (var sub in existingGRN.DcSubConOutgoingSubs.Where(s => !incomingSubIds.Contains(s.DcSubConId)).ToList())
-            //{
-
-            //    await DeleteStockAddAsync(sub.DcSubConId, sub.ItemId ?? 0, screenCode, existingGRN.DcNo);
-
-            //    changes.AppendLine($"Child Deleted - GRNSubId: {sub.DcSubConId}, Item: {sub.Item}");
-            //    await _unitOfWork.DcSubConOutgoingSubs.DeleteAsync(sub.DcSubConId);
-            //    await _unitOfWork.SaveAsync();
-
-            //    if (sub.RefPoSubId > 0)
-            //    {
-            //        await AdjustPoSubBalanceAsync(sub.RefPoSubId, sub.Qty ?? 0, 0, "GRN Deletion");
-            //    }
-
-            //}
-
-            //// ADD or UPDATE children
-            //foreach (var subVM in incomingSubVMs)
-            //{
-            //    decimal.TryParse((subVM.Qty).ToString(), out decimal qty);
-            //    if (subVM.DcSubConId == 0)
-            //    {
-            //        var newSub = _mapper.Map<DcSubConOutgoingSub>(subVM);
-            //        newSub.DcId = existingGRN.DcId;
-            //        await _unitOfWork.DcSubConOutgoingSubs.CreateAsync(newSub);
-            //        await _unitOfWork.SaveAsync();
-
-            //        changes.AppendLine($"Child Added - ItemCode: {subVM.ItemCode}, Qty: {subVM.Qty}");
-            //        if (subVM.RefPoSubId > 0)
-            //        {
-            //            await AdjustPoSubBalanceAsync(subVM.RefPoSubId, 0, subVM.Qty ?? 0, "GRN Creation");
-            //        }
-
-            //        await _stockManagerService.AddOrUpdateStockAsync(subVM.ItemId ?? 0, existingGRN.StoreIssId.Value, qty,
-            //               subVM.UnitPrice ?? 0, $"GRN-{subVM.DcId}", screenCode, newSub.DcSubConId, existingGRN.DcNo, existingGRN.DCDate, null);
-            //    }
-            //    else
-            //    {
-            //        var existingSub = existingGRN.DcSubConOutgoingSubs.FirstOrDefault(s => s.DcSubConId == subVM.DcSubConId);
-            //        if (existingSub != null)
-            //        {
-            //            //if ((existingSub.CostId != subVM.CostId) && (existingSub.RefPoSubId == null || existingSub.RefPoSubId == 0))
-            //            //    await UpdateCostCenterAsync(existingSub.CostId, false, changes);
-            //            await _stockManagerService.AddOrUpdateStockAsync(subVM.ItemId ?? 0, existingGRN.StoreIssId.Value, qty,
-            //               subVM.UnitPrice ?? 0, $"GRN-{subVM.DcId}", screenCode, subVM.DcSubConId, existingGRN.DcNo, existingGRN.DCDate, null);
-
-            //            if (subVM.RefPoSubId > 0)
-            //                await AdjustPoSubBalanceAsync(subVM.RefPoSubId, existingSub.Qty ?? 0, subVM.Qty ?? 0, "GRN Update");
-
-            //            //if ((subVM.CostId > 0) && (subVM.RefPoSubId == null || subVM.RefPoSubId == 0))
-            //            //    await UpdateCostCenterAsync(subVM.CostId, true, changes);
-
-            //            var subChanges = GetPropertyChanges(existingSub, subVM);
-            //            if (!string.IsNullOrEmpty(subChanges))
-            //                changes.AppendLine($"Child Updated - ItemCode {subVM.ItemCode}:\n{subChanges}");
-
-            //            _mapper.Map(subVM, existingSub);
-            //        }
-            //    }
-            //}
-        }
-
-        public async Task UpdateDcTallyStatusAsync(int grnId)
-        {
-            //try
-            //{
-            //    decimal totalBalQty = await _unitOfWork.DcSubConOutgoingSubs
-            //        .GetQueryable()
-            //        .Where(x => x.DcId == grnId && !x.ItemCancel)
-            //        .SumAsync(x => (decimal?)x.BalQty) ?? 0;
-
-            //    var quotation = await _unitOfWork.DcSubConOutgoings.GetAsync(grnId);
-            //    if (quotation == null)
-            //        return;
-
-            //    quotation.DcTally = (totalBalQty == 0);
-
-            //    await _unitOfWork.DcSubConOutgoings.UpdateAsync(quotation);
-            //    await _unitOfWork.SaveAsync();
-            //}
-            //catch (Exception ex)
-            //{
-            //    await _logs.LogDeveloperError(ex, $"[UpdateGRNTallyStatusAsync] Error updating GRN:- {grnId}");
-            //    throw new InvalidOperationException("Failed to update Purchase GRN Tally status. Please contact support.");
-            //}
-        }
-
-        private async Task AdjustPoSubBalanceAsync(int? refPoSubId, decimal oldQty, decimal newQty, string context)
-        {
-            //try
-            //{
-            //    if (!refPoSubId.HasValue || refPoSubId == 0) return;
-
-            //    var isOpenPo = await _unitOfWork.PurchPoSubs
-            //                    .GetQueryable()
-            //                    .Where(s => s.PoSubId == refPoSubId)
-            //                    .Join(_unitOfWork.PurchPos.GetQueryable(),
-            //                            sub => sub.PoId,
-            //                            po => po.PoId,
-            //                            (sub, po) => po.IsOpenPO)
-            //                    .FirstOrDefaultAsync();
-
-            //    if (!isOpenPo)
-            //    {
-            //        var poSub = await _unitOfWork.PurchPoSubs.GetAsync(refPoSubId.Value);
-            //        if (poSub == null) return;
-
-            //        if (oldQty > 0)
-            //            poSub.BalQty += oldQty;
-
-            //        if (newQty > poSub.BalQty)
-            //            throw new InvalidOperationException($"{context}: Qty cannot exceed Quote BalQty.");
-
-            //        if (newQty > 0)
-            //            poSub.BalQty -= newQty;
-
-            //        await _unitOfWork.PurchPoSubs.UpdateAsync(poSub);
-            //        await _unitOfWork.SaveAsync();
-
-            //        // ✅ Calculate total BalQty for the parent PO
-            //        var totalBalQty = await _unitOfWork.PurchPoSubs
-            //            .GetQueryable()
-            //            .Where(e => e.PoId == poSub.PoId)
-            //            .SumAsync(e => e.BalQty);
-
-            //        var po = await _unitOfWork.PurchPos.GetAsync(poSub.PoId);
-            //        if (po != null)
-            //        {
-            //            po.PoTally = (totalBalQty == 0); // Tally only if all BalQty consumed
-            //            await _unitOfWork.PurchPos.UpdateAsync(po);
-            //            await _unitOfWork.SaveAsync();
-            //        }
-            //    }
-
-            //}
-            //catch (InvalidOperationException ex)
-            //{
-            //    await _logs.LogDeveloperError(ex, $"[AdjustPOBalance] Validation failed in {context}");
-            //    throw; // rethrow so UI/business logic can show proper error
-            //}
-            //catch (Exception ex)
-            //{
-            //    await _logs.LogDeveloperError(ex, $"[AdjustPoBalance] Unexpected error in {context}");
-            //    throw new InvalidOperationException("Failed to adjust Po balance. Please contact support.");
-            //}
-        }
-        // Get property changes for logging
         private string GetPropertyChanges<TSource, TTarget>(TSource entity, TTarget vm)
         {
             try
@@ -1615,7 +1498,6 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
             }
         }
 
-       
 
         private async Task ValidatePurchasePoBalanceBeforeRevertAsync(ProductionIssueCompSub sub)
         {

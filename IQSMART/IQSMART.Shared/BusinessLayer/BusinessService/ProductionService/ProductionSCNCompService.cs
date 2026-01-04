@@ -241,7 +241,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
                     if (sub.RefReturnSubId > 0)
                     {
                         var totQty = sub.AccQty + sub.RejQty + sub.RewQty;
-                        await AdjustReturnAssyBalanceAsync(sub.RefReturnSubId, totQty, 0, "Production SCN Assembly delete");
+                        await AdjustReturnCompBalanceAsync(sub.RefReturnSubId, totQty, 0, "Production SCN Assembly delete");
                     }
                 }
 
@@ -478,11 +478,13 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
                         if (sub.RefReturnSubId > 0)
                         {
                             var totQty = sub.AccQty + sub.RejQty + sub.RewQty;
-                            await AdjustReturnAssyBalanceAsync(sub.RefReturnSubId, 0, totQty, "Production SCN Component Creation");
+                            await AdjustReturnCompBalanceAsync(sub.RefReturnSubId, 0, totQty, "Production SCN Component Creation");
 
+                            //Issue From DifferStore
                             await _stockManagerService.IssueOrUpdateStockAsync(sub.ItemId, entity.IssueStoreId.Value, sub.AccQty,
                                 sub.UnitPrice, null, screenCode, sub.SCNSubId, entity.SCNNo, entity.SCNDate, allowMultipleIssue: true);
 
+                            //Add To Differ Store
                             await _stockManagerService.AddOrUpdateStockAsync(sub.ItemId, entity.AddStoreId.Value, sub.AccQty,
                                 sub.UnitPrice, null, screenCode, sub.SCNSubId, entity.SCNNo, entity.SCNDate, sub.Remark, allowMultipleAdd: true);
 
@@ -504,29 +506,15 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
                                     sub.UnitPrice, null, screenCode, sub.SCNSubId, entity.SCNNo, entity.SCNDate, $"RewReason: {sub.RewReason}", allowMultipleAdd: true);
                             }
 
-
                         }
 
                         if(sub.RcSubId.GetValueOrDefault() > 0)
                         {
-                            var routeCardProcess = await _unitOfWork.RouteCardSubs
-                                                    .GetQueryable()
-                                                    .Include(x => x.RouteCard)
-                                                    .FirstOrDefaultAsync(x => x.RCSubId == sub.RcSubId)
-                                                    ?? throw new Exception("Route Card Process not found");
+                            await SyncRCSubProcessQtyAsync(sub.RcSubId,
+                                                            0, 0, 0,
+                                                            sub.AccQty, sub.RejQty, sub.RewQty,
+                                                            "QC Create");
 
-                            var totalQty = sub.AccQty + sub.RejQty + sub.RewQty;
-
-                            routeCardProcess.WipQty -= totalQty;
-
-                            routeCardProcess.AccQty = sub.AccQty;
-                            routeCardProcess.RejQty = sub.RejQty;
-                            routeCardProcess.RewQty = sub.RewQty;
-
-                            routeCardProcess.ProcessStatus = await GetProcessStatusAsync(routeCardProcess);
-
-                            await _unitOfWork.RouteCardSubs.UpdateAsync(routeCardProcess);
-                            await _unitOfWork.SaveAsync();
                         }
                     }
 
@@ -574,6 +562,70 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
                 throw new InvalidOperationException("Failed to save Production Component SCN. Please try again.");
             }
         }
+
+        private async Task SyncRCSubProcessQtyAsync(int? rcSubId,
+                    decimal oldAccQty,decimal oldRejQty,decimal oldRewQty,
+                    decimal newAccQty,decimal newRejQty,decimal newRewQty,
+                    string context)
+        {
+            try
+            {
+                if (!rcSubId.HasValue || rcSubId <= 0)
+                    return;
+
+                var routeCardProcess = await _unitOfWork.RouteCardSubs
+                    .GetQueryable()
+                    .Include(x => x.RouteCard)
+                    .FirstOrDefaultAsync(x => x.RCSubId == rcSubId.Value)
+                    ?? throw new InvalidOperationException("Route Card Process not found");
+
+                var oldTotal = oldAccQty + oldRejQty + oldRewQty;
+
+                if (oldTotal > 0)
+                {
+                    routeCardProcess.WipQty += oldTotal;
+
+                    routeCardProcess.AccQty -= oldAccQty;
+                    routeCardProcess.RejQty -= oldRejQty;
+                    routeCardProcess.RewQty -= oldRewQty;
+
+                    routeCardProcess.NextProcessQty -= oldAccQty;
+                }
+
+                var newTotal = newAccQty + newRejQty + newRewQty;
+
+                if (newTotal > 0)
+                {
+                    if (newTotal > routeCardProcess.WipQty)
+                        throw new InvalidOperationException(
+                            $"{context}: Process qty cannot exceed available WIP.");
+
+                    routeCardProcess.WipQty -= newTotal;
+
+                    routeCardProcess.AccQty += newAccQty;
+                    routeCardProcess.RejQty += newRejQty;
+                    routeCardProcess.RewQty += newRewQty;
+
+                    routeCardProcess.NextProcessQty += newAccQty;
+                }
+
+                routeCardProcess.ProcessStatus =await GetProcessStatusAsync(routeCardProcess);
+
+                await _unitOfWork.RouteCardSubs.UpdateAsync(routeCardProcess);
+                await _unitOfWork.SaveAsync();
+            }
+            catch (InvalidOperationException ex)
+            {
+                await _logs.LogDeveloperError(ex, $"[SyncRCSubProcessQtyAsync] Validation failed in {context}");
+                throw;
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, $"[SyncRCSubProcessQtyAsync] Unexpected error in {context}");
+                throw new InvalidOperationException("Failed to sync Route Card process quantities. Please contact support.");
+            }
+        }
+
 
         private async Task<byte> GetProcessStatusAsync(RouteCardSub routeCardProcess)
         {
@@ -636,15 +688,20 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
             {
                 await DeleteStockIssueAndTrackAsync(sub.SCNSubId, sub.ItemId, screenCode);
                 await DeleteStockAddAsync(sub.SCNSubId, sub.ItemId, screenCode);
-
+                
                 changes.AppendLine($"Child Deleted - ScnScubId: {sub.SCNSubId}, Item: {sub.Item?.ItemCode}");
                 await _unitOfWork.ProductionSCNCompSubs.DeleteAsync(sub.SCNSubId);
                 await _unitOfWork.SaveAsync();
 
+                var totQty = sub.AccQty + sub.RejQty + sub.RewQty;
+                await AdjustReturnCompBalanceAsync(sub.RefReturnSubId, totQty, 0, "Production Component SCN delete");
+
                 if (sub.RefReturnSubId > 0)
                 {
-                    var totQty = sub.AccQty + sub.RejQty + sub.RewQty;
-                    await AdjustReturnAssyBalanceAsync(sub.RefReturnSubId, totQty, 0, "Production Component SCN delete");
+                    await SyncRCSubProcessQtyAsync(sub.RcSubId,
+                                                    sub.AccQty, sub.RejQty, sub.RewQty,
+                                                    0, 0, 0,
+                                                    "QC Delete");
 
                 }
             }
@@ -665,7 +722,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
                     {
                         var totQty = newSub.AccQty + newSub.RejQty + newSub.RewQty;
 
-                        await AdjustReturnAssyBalanceAsync(newSub.RefReturnSubId, 0, totQty, "Production SCN Component Creation");
+                        await AdjustReturnCompBalanceAsync(newSub.RefReturnSubId, 0, totQty, "Production SCN Component Creation");
 
                         await _stockManagerService.IssueOrUpdateStockAsync(newSub.ItemId, existingProdScn.IssueStoreId.Value, newSub.AccQty, newSub.UnitPrice, null,
                             screenCode, newSub.SCNSubId, existingProdScn.SCNNo, existingProdScn.SCNDate, allowMultipleIssue: true);
@@ -689,6 +746,15 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
                             await _stockManagerService.AddOrUpdateStockAsync(newSub.ItemId, 7, newSub.RewQty,
                                 newSub.UnitPrice, null, screenCode, newSub.SCNSubId, existingProdScn.SCNNo, existingProdScn.SCNDate, $"RewReason: {newSub.RewReason}", allowMultipleAdd: true);
                         }
+
+                        if (newSub.RcSubId.GetValueOrDefault() > 0)
+                        {
+                            await SyncRCSubProcessQtyAsync(newSub.RcSubId,
+                                                            0, 0, 0,
+                                                            newSub.AccQty, newSub.RejQty, newSub.RewQty,
+                                                            "QC Create");
+
+                        }
                     }
                 }
                 else
@@ -704,7 +770,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
                         {
                             var existingQty = existingSub.AccQty + existingSub.RejQty + existingSub.RewQty;
                             var newQty = (subVM.AccQty ?? 0) + (subVM.RejQty ?? 0) + (subVM.RewQty ?? 0);
-                            await AdjustReturnAssyBalanceAsync(subVM.RefReturnSubId, existingQty, newQty, "Production SCN Com Update");
+                            await AdjustReturnCompBalanceAsync(subVM.RefReturnSubId, existingQty, newQty, "Production SCN Com Update");
 
                             await _stockManagerService.IssueOrUpdateStockAsync(subVM.ItemId.Value, existingProdScn.IssueStoreId.Value, subVM.AccQty.GetValueOrDefault(), subVM.UnitPrice.GetValueOrDefault(), null,
                                 screenCode, subVM.SCNSubId, existingProdScn.SCNNo, existingProdScn.SCNDate, allowMultipleIssue: true);
@@ -732,6 +798,13 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
                                     subVM.UnitPrice.GetValueOrDefault(), null, screenCode, subVM.SCNSubId, existingProdScn.SCNNo, existingProdScn.SCNDate, $"RewReason: {subVM.RewReason}", allowMultipleAdd: true);
                             }
 
+                            if (subVM.RcSubId.GetValueOrDefault() > 0)
+                            {
+                                await SyncRCSubProcessQtyAsync(subVM.RcSubId,
+                                        existingSub.AccQty, existingSub.RejQty, existingSub.RewQty,
+                                        subVM.AccQty ?? 0, subVM.RejQty ?? 0, subVM.RewQty ?? 0,
+                                        "QC Update");
+                            }
                         }
                         var subChanges = GetPropertyChanges(existingSub, subVM);
                         if (!string.IsNullOrEmpty(subChanges))
@@ -773,48 +846,48 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
             }
         }
 
-        private async Task AdjustReturnAssyBalanceAsync(int? refReturnSubId, decimal oldQty, decimal newQty, string context)
+        private async Task AdjustReturnCompBalanceAsync(int? refReturnSubId, decimal oldQty, decimal newQty, string context)
         {
             try
             {
                 if (!refReturnSubId.HasValue || refReturnSubId == 0) return;
 
-                var AssyReturnSub = await _unitOfWork.ProductionReturnAssySubs.GetAsync(refReturnSubId.Value);
-                if (AssyReturnSub == null) return;
+                var CompReturnSub = await _unitOfWork.ProductionReturnCompSubs.GetAsync(refReturnSubId.Value);
+                if (CompReturnSub == null) return;
 
                 if (oldQty > 0)
-                    AssyReturnSub.BalQty += oldQty;
+                    CompReturnSub.BalQty += oldQty;
 
-                if (newQty > AssyReturnSub.BalQty)
+                if (newQty > CompReturnSub.BalQty)
                     throw new InvalidOperationException($"{context}: Qty cannot exceed Production Return BalQty.");
 
                 if (newQty > 0)
-                    AssyReturnSub.BalQty -= newQty;
+                    CompReturnSub.BalQty -= newQty;
 
-                await _unitOfWork.ProductionReturnAssySubs.UpdateAsync(AssyReturnSub);
+                await _unitOfWork.ProductionReturnCompSubs.UpdateAsync(CompReturnSub);
                 await _unitOfWork.SaveAsync();
 
-                var totalBalQty = await _unitOfWork.ProductionReturnAssySubs
+                var totalBalQty = await _unitOfWork.ProductionReturnCompSubs
                     .GetQueryable()
-                    .Where(e => e.ReturnId == AssyReturnSub.ReturnId)
+                    .Where(e => e.ReturnId == CompReturnSub.ReturnId)
                     .SumAsync(e => e.BalQty);
 
-                var productionReturnAssy = await _unitOfWork.ProductionReturnAssys.GetAsync(AssyReturnSub.ReturnId);
-                if (productionReturnAssy != null)
+                var productionReturnComp = await _unitOfWork.ProductionReturnComps.GetAsync(CompReturnSub.ReturnId);
+                if (productionReturnComp != null)
                 {
-                    productionReturnAssy.ReturnTally = (totalBalQty == 0);
-                    await _unitOfWork.ProductionReturnAssys.UpdateAsync(productionReturnAssy);
+                    productionReturnComp.ReturnTally = (totalBalQty == 0);
+                    await _unitOfWork.ProductionReturnComps.UpdateAsync(productionReturnComp);
                     await _unitOfWork.SaveAsync();
                 }
             }
             catch (InvalidOperationException ex)
             {
-                await _logs.LogDeveloperError(ex, $"[AdjustReturnAssyBalanceAsync] Validation failed in {context}");
+                await _logs.LogDeveloperError(ex, $"[AdjustReturnCompBalanceAsync] Validation failed in {context}");
                 throw;
             }
             catch (Exception ex)
             {
-                await _logs.LogDeveloperError(ex, $"[AdjustReturnAssyBalanceAsync] Unexpected error in {context}");
+                await _logs.LogDeveloperError(ex, $"[AdjustReturnCompBalanceAsync] Unexpected error in {context}");
                 throw new InvalidOperationException("Failed to Adjust Return Balance. Please contact support.");
             }
         }
@@ -888,7 +961,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
                     if (subitem.RefReturnSubId > 0)
                     {
                         var totQty = subitem.AccQty + subitem.RejQty + subitem.RewQty;
-                        await AdjustReturnAssyBalanceAsync(subitem.RefReturnSubId, totQty.GetValueOrDefault(), 0, "Production SCN Assembly delete");
+                        await AdjustReturnCompBalanceAsync(subitem.RefReturnSubId, totQty.GetValueOrDefault(), 0, "Production SCN Assembly delete");
                     }
 
                     await _unitOfWork.ProductionSCNCompSubs.DeleteAsync(entity.SCNSubId);

@@ -30,6 +30,20 @@ namespace IQSMART.Shared.Mappings.ProductionMappingProfile.ProductionReturnCompM
                             ? src.MfgPoSub.MfgPo.PODate
                             : (DateTime?)null))
 
+
+                 .ForMember(dest => dest.RefIssueNo,
+                    opt => opt.MapFrom(src =>
+                        src.ProductionIssueCompSub != null
+                            ? src.ProductionIssueCompSub.ProductionIssueComp.IssueNo + "" + src.ProductionIssueCompSub.ProductionIssueComp.Suffix
+                            : string.Empty))
+
+                .ForMember(dest => dest.RefIssueDate,
+                    opt => opt.MapFrom(src =>
+                        src.ProductionIssueCompSub != null
+                            ? src.ProductionIssueCompSub.ProductionIssueComp.IssueDate
+                            : (DateTime?)null))
+
+
                  .ForMember(dest => dest.RefRcNo,
                     opt => opt.MapFrom(src =>
                         src.RouteCardSubs != null
@@ -58,6 +72,7 @@ namespace IQSMART.Shared.Mappings.ProductionMappingProfile.ProductionReturnCompM
                 .ForMember(dest => dest.ProductionReturnComp, opt => opt.Ignore())
                 .ForMember(dest => dest.Item, opt => opt.Ignore())
                 .ForMember(dest => dest.MfgPoSub, opt => opt.Ignore())
+                .ForMember(dest => dest.ProductionIssueCompSub, opt => opt.Ignore())
                 .ForMember(dest => dest.RouteCardSubs, opt => opt.Ignore())
                 .ForMember(dest => dest.CostCenter, opt => opt.Ignore());
 

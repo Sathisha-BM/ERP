@@ -1,20 +1,9 @@
-﻿using IQSMART.Shared.Data.Master.Accounts;
-using IQSMART.Shared.Data.Master.Company_Module;
-using IQSMART.Shared.Data.Master.General;
+﻿using IQSMART.Shared.Data.Master.Company_Module;
 using IQSMART.Shared.Data.Master.General_Module;
 using IQSMART.Shared.Data.Master.Inventory;
-using IQSMART.Shared.Data.Master.MasterScreeenManagement_Module;
-using IQSMART.Shared.Data.SalesAndLabour_Module.SalesQuotation;
 using IQSMART.Shared.ViewModels;
-using IQSMART.Shared.ViewModels.MfgAndlabourViewModel.QuotationVM;
-using IQSMART.Shared.ViewModels.MfgAndlabourViewModel.SalesDCVM;
-using IQSMART.Shared.ViewModels.ProductionViewModel.ProductionIssueWOAssyVM;
 using IQSMART.Shared.ViewModels.ProductionViewModel.ProuctionCompViewModel;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
+
 
 namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IProductionService
 {
@@ -36,11 +25,10 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IProduct
         Task<(List<ProductionIssueCompVM> dcout, int totalCount)> GetPagedDcSubConOutAsync(int pageNumber, int pageSize, string search);
         Task<ProductionIssueCompVM> GetDcSubConByIdAsync(int DcId);
         Task<List<ProductionIssueCompSubVM>> GetDcSubConByDcidAsync(int Dcid);
-        Task<ProductionIssueCompVM> UpsertDcSubConAsync(ProductionIssueCompVM purchgrn, int screenCode);
         Task DeleteAndResequenceAsync(ProductionIssueCompSubVM subitem, ProductionIssueCompVM dcVM);
         Task<decimal> GetStockForItemsAsync(int itemId, int storeId);
-
         Task<List<Machine>> GetAllActiveMachinesAsync();
+
 
         /////////////
 

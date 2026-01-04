@@ -9,6 +9,7 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 
+
 namespace IQSMART.Shared.Repository.MaintenanceRepository.CalibrationHistoryAndMaintenanceRepository
 {
     public class InstrumentDetailsRepository : Repository<InstrumentDetails>, IInstrumentDetailsRepository
@@ -75,8 +76,8 @@ namespace IQSMART.Shared.Repository.MaintenanceRepository.CalibrationHistoryAndM
                 await _loggingService.LogDeveloperError(ex, "Error in MaintenanceSchedule.UpdateAsync");
                 return new InstrumentDetails();
             }
-
         }
+
 
         public async Task<List<InstrumentDetails>> FindAllUID(int ItemId)
         {
@@ -93,6 +94,7 @@ namespace IQSMART.Shared.Repository.MaintenanceRepository.CalibrationHistoryAndM
             }
         }
 
+
         public async Task<bool> ExistsByUniqueIdAsync(int ItemId, string uniqueId)
         {
             try
@@ -106,5 +108,6 @@ namespace IQSMART.Shared.Repository.MaintenanceRepository.CalibrationHistoryAndM
                 return false;
             }
         }
+
     }
 }
