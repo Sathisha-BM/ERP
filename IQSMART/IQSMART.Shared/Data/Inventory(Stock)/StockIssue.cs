@@ -58,9 +58,6 @@ namespace IQSMART.Shared.Data.Inventory_Stock_
         [DataType(DataType.Date)]
         public DateTime? RefDate { get; set; }
         public string? Remarks { get; set; }
-
-        public long? ProductionLogId { get; set; }
-
         public string? IssuedBy { get; set; }
         public DateTime? CreatedDate { get; set; } = DateTime.Now;
 

@@ -62,6 +62,9 @@ namespace IQSMART.Shared.Data.Inventory_Stock_.StoreTransferNote
         [Required]
         [DataType(DataType.Date)]
         public DateTime? RefDate { get; set; }
+
+        public int? RcSubID { get; set; }
+
         public string? Remarks { get; set; }
 
         public string? AddedBy { get; set; }

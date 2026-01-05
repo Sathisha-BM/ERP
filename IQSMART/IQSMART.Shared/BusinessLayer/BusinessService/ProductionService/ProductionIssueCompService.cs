@@ -302,11 +302,8 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
 
                             foreach (var srcSubId in sourceRcSubIds)
                             {
-                                stockQty += await GetAvailableStockByItemIdAndRcAndScreenAsync(
-                                    s.ItemIdOut.Value,
-                                    storeId,
-                                    srcSubId,
-                                    1);
+                                var availableStock =await GetAvailableStockByItemIdAndRcAndScreenAsync(s.ItemIdOut.Value, storeId, srcSubId);
+                                stockQty += availableStock;
                             }
                         }
 
@@ -365,7 +362,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
             }
         }
 
-        public async Task<decimal> GetAvailableStockByItemIdAndRcAndScreenAsync(int itemId, int? storeId, int subItemRefId, int screenCode)
+        public async Task<decimal> GetAvailableStockByItemIdAndRcAndScreenAsync(int itemId, int? storeId, int rcSubId)
         {
             try
             {
@@ -373,15 +370,14 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
                     .Where(x =>
                         x.ItemId == itemId &&
                         x.StoreId == storeId &&
-                        x.SubItemRefID == subItemRefId &&
-                        x.ScreenCode == screenCode)
+                        x.RcSubID == rcSubId)
                     .SumAsync(x => (decimal?)x.BalQty) ?? 0;
 
                 return availableStock;
             }
             catch (Exception ex)
             {
-                await _logs.LogDeveloperError(ex, $"Error in GetAvailableStockByItemIdAsync | ItemId={itemId}, StoreId={storeId}, RefId={subItemRefId}, ScreenCode={screenCode}");
+                await _logs.LogDeveloperError(ex, $"Error in GetAvailableStockByItemIdAsync | ItemId={itemId}, StoreId={storeId}, rcSubId={rcSubId}");
                 throw;
             }
         }
@@ -544,17 +540,22 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
             {
                 ProductionIssueComp entity;
 
+                // =====================================================
+                // CREATE
+                // =====================================================
                 if (issueVM.IssueId == 0)
                 {
                     entity = _mapper.Map<ProductionIssueComp>(issueVM);
 
-                    var nextNumber = await _unitOfWork.ProductionIssueComps.GetLastIssueNoAsync(entity.Suffix);
-                    entity.IssueNo = nextNumber;
+                    entity.IssueNo = await _unitOfWork
+                        .ProductionIssueComps
+                        .GetLastIssueNoAsync(entity.Suffix);
 
                     entity.CreatedBy = currentUser;
                     entity.CreatedDate = now;
 
-                    entity.ProductionIssueCompSubs = issueVM.ProductionIssueCompSubVMs
+                    entity.ProductionIssueCompSubs = issueVM
+                        .ProductionIssueCompSubVMs
                         .Select(s => _mapper.Map<ProductionIssueCompSub>(s))
                         .ToList();
 
@@ -563,27 +564,30 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
 
                     foreach (var sub in entity.ProductionIssueCompSubs)
                     {
-                        if(sub.TransType == "Out")
-                        {
-                            await _stockManagerService.IssueOrUpdateStockAsync(sub.ItemId.Value,entity.StoreIssId,
-                                sub.Qty.GetValueOrDefault(),sub.UnitPrice,null,screenCode,sub.IssueSubId,entity.IssueNo,entity.IssueDate);
+                        if (sub.TransType != "Out" || sub.Qty <= 0)
+                            continue;
 
-                            if (sub.RcSubId > 0 && sub.TransType == "Out")
-                            {
-                                await AdjustRcBalanceAsync(sub.RcSubId, 0, sub.Qty ?? 0, "Production Issue Component Creation");
-                            }
+                        await IssueStockBySeqLogicAsync(sub, entity, screenCode);
+
+                        if (sub.RcSubId > 0)
+                        {
+                            await AdjustRcBalanceAsync(sub.RcSubId,0,sub.Qty ?? 0,"Production Issue Component Creation");
                         }
                     }
 
-                    changes.AppendLine("Production Issue Assembly Created.");
+                    changes.AppendLine("Production Issue Component Created.");
                 }
 
+                // =====================================================
+                // UPDATE
+                // =====================================================
                 else
                 {
                     entity = await _unitOfWork.ProductionIssueComps.GetQueryable()
-                        .Include(q => q.ProductionIssueCompSubs)
-                        .FirstOrDefaultAsync(q => q.IssueId == issueVM.IssueId)
-                        ?? throw new InvalidOperationException("Production Issue Comp not found.");
+                        .Include(x => x.ProductionIssueCompSubs)
+                        .ThenInclude(x => x.ComponentRouteCardSub)
+                        .FirstOrDefaultAsync(x => x.IssueId == issueVM.IssueId)
+                        ?? throw new InvalidOperationException("Production Issue Component not found.");
 
                     var parentChanges = GetPropertyChanges(entity, issueVM);
                     if (!string.IsNullOrEmpty(parentChanges))
@@ -593,99 +597,223 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
                     entity.ModifiedBy = currentUser;
                     entity.ModifiedDate = now;
 
-                    await HandleChildUpdatesAsync(entity, issueVM.ProductionIssueCompSubVMs, changes, screenCode);
+                    await _unitOfWork.SaveAsync();
+
+                    await HandleChildUpdatesAsync(
+                        entity,
+                        issueVM.ProductionIssueCompSubVMs,
+                        changes,
+                        screenCode);
 
                     changes.AppendLine("Production Issue Component Updated.");
                 }
 
-                await _unitOfWork.SaveAsync();
-
-                await LogChangesAsync(changes, issueVM.IssueId == 0 ? "Prouction Issue Component Created" : "Production Issue Component Updated");
+                await LogChangesAsync(
+                    changes,
+                    issueVM.IssueId == 0
+                        ? "Production Issue Component Created"
+                        : "Production Issue Component Updated");
 
                 await transaction.CommitAsync();
 
                 var savedEntity = await _unitOfWork.ProductionIssueComps.GetQueryable()
-                    .Include(q => q.StoreIssue)
-                    .Include(q => q.ProductionIssueCompSubs)
-                        .ThenInclude(s => s.Item)
-                    .FirstOrDefaultAsync(q => q.IssueId == entity.IssueId);
+                    .Include(x => x.StoreIssue)
+                    .Include(x => x.ProductionIssueCompSubs)
+                        .ThenInclude(x => x.Item)
+                    .FirstOrDefaultAsync(x => x.IssueId == entity.IssueId);
 
                 return _mapper.Map<ProductionIssueCompVM>(savedEntity!);
             }
             catch (Exception ex)
             {
                 await transaction.RollbackAsync();
-                await _logs.LogDeveloperError(ex, $"Failed to upsert production Issue Component: {issueVM.IssueNo}");
-                throw new InvalidOperationException("Failed to save production Issue Component. All changes have been reverted.");
+                await _logs.LogDeveloperError(ex, "Failed to upsert Production Issue Component");
+                throw;
             }
         }
 
-        private async Task HandleChildUpdatesAsync(ProductionIssueComp existingIssue, List<ProductionIssueCompSubVM> incomingSubVMs, StringBuilder changes, int screenCode)
-        {
-            var existingSubIds = existingIssue.ProductionIssueCompSubs.Select(s => s.IssueSubId).ToHashSet();
-            var incomingSubIds = incomingSubVMs.Select(s => s.IssueSubId).ToHashSet();
 
-            foreach (var sub in existingIssue.ProductionIssueCompSubs.Where(s => !incomingSubIds.Contains(s.IssueSubId)).ToList())
+        private async Task HandleChildUpdatesAsync(
+    ProductionIssueComp existingIssue,
+    List<ProductionIssueCompSubVM> incomingSubVMs,
+    StringBuilder changes,
+    int screenCode)
+        {
+            var existingSubs = existingIssue.ProductionIssueCompSubs.ToList();
+            var incomingIds = incomingSubVMs.Select(x => x.IssueSubId).ToHashSet();
+
+            // =====================================================
+            // DELETE
+            // =====================================================
+            foreach (var sub in existingSubs.Where(x => !incomingIds.Contains(x.IssueSubId)))
             {
                 await DeleteStockIssueAndTrackAsync(sub.IssueSubId, sub.ItemId.Value, screenCode);
 
-                changes.AppendLine($"Child Deleted - IssueSubId: {sub.IssueSubId}, Item: {sub.Item?.ItemCode}");
-                await _unitOfWork.ProductionIssueAssySubs.DeleteAsync(sub.IssueSubId);
+                if (sub.RcSubId > 0)
+                {
+                    await AdjustRcBalanceAsync(
+                        sub.RcSubId,
+                        sub.Qty ?? 0,
+                        0,
+                        "Production Issue Component Delete");
+                }
+
+                await _unitOfWork.ProductionIssueCompSubs.DeleteAsync(sub.IssueSubId);
                 await _unitOfWork.SaveAsync();
 
-                if (sub.RcSubId > 0)
-                    await AdjustRcBalanceAsync(sub.RcSubId, sub.Qty.GetValueOrDefault(), 0, "Production Issue Component delete");
-
+                changes.AppendLine($"Child Deleted - Item: {sub.Item?.ItemCode}");
             }
 
+            // =====================================================
+            // ADD / UPDATE
+            // =====================================================
             foreach (var subVM in incomingSubVMs)
             {
+                // -------------------------
+                // ADD
+                // -------------------------
                 if (subVM.IssueSubId == 0)
                 {
                     var newSub = _mapper.Map<ProductionIssueCompSub>(subVM);
                     newSub.IssueId = existingIssue.IssueId;
+
                     await _unitOfWork.ProductionIssueCompSubs.CreateAsync(newSub);
                     await _unitOfWork.SaveAsync();
 
-                    changes.AppendLine($"Child Added - ItemCode: {subVM.ItemCode},Issue Qty: {subVM.Qty}");
-
-                    if (newSub.TransType == "Out")
+                    if (newSub.TransType == "Out" && newSub.Qty > 0)
                     {
-                        await _stockManagerService.IssueOrUpdateStockAsync(newSub.ItemId.Value, existingIssue.StoreIssId, newSub.Qty.GetValueOrDefault(),
-                        newSub.UnitPrice, null, screenCode, newSub.IssueSubId, existingIssue.IssueNo, existingIssue.IssueDate);
+                        await IssueStockBySeqLogicAsync(newSub, existingIssue, screenCode);
 
-                        if (newSub.RcSubId > 0 && newSub.TransType == "Out")
+                        if (newSub.RcSubId > 0)
                         {
-                            await AdjustRcBalanceAsync(subVM.RcSubId, 0, subVM.Qty ?? 0, "Production Issue Assembly Creation");
+                            await AdjustRcBalanceAsync(
+                                newSub.RcSubId,
+                                0,
+                                newSub.Qty ?? 0,
+                                "Production Issue Component Creation");
                         }
                     }
 
-                   
+                    changes.AppendLine($"Child Added - Item: {newSub.ItemId}");
                 }
+
+                // -------------------------
+                // UPDATE
+                // -------------------------
                 else
                 {
-                    var existingSub = existingIssue.ProductionIssueCompSubs.FirstOrDefault(s => s.IssueSubId == subVM.IssueSubId);
-                    if (existingSub != null)
+                    var existingSub = existingSubs
+                        .FirstOrDefault(x => x.IssueSubId == subVM.IssueSubId);
+
+                    if (existingSub == null)
+                        continue;
+
+                    var oldQty = existingSub.Qty ?? 0;
+
+                    _mapper.Map(subVM, existingSub);
+                    await _unitOfWork.SaveAsync();
+
+                    if (existingSub.TransType == "Out")
                     {
-                        if (subVM.TransType == "Out")
+                        await IssueStockBySeqLogicAsync(existingSub, existingIssue, screenCode);
+
+                        if (existingSub.RcSubId > 0)
                         {
-                            await _stockManagerService.IssueOrUpdateStockAsync(subVM.ItemId.Value, existingIssue.StoreIssId, subVM.Qty.GetValueOrDefault(),
-                                subVM.UnitPrice.GetValueOrDefault(), null, screenCode, subVM.IssueSubId, existingIssue.IssueNo, existingIssue.IssueDate);
-
-                            if (subVM.RcSubId > 0 && subVM.TransType == "Out")
-                            {
-                                await AdjustRcBalanceAsync(subVM.RcSubId, existingSub.Qty.GetValueOrDefault(), subVM.Qty ?? 0, "Production Issue Component Update");
-                            }
+                            await AdjustRcBalanceAsync(
+                                existingSub.RcSubId,
+                                oldQty,
+                                existingSub.Qty ?? 0,
+                                "Production Issue Component Update");
                         }
-
-                        var subChanges = GetPropertyChanges(existingSub, subVM);
-                        if (!string.IsNullOrEmpty(subChanges))
-                            changes.AppendLine($"Child Updated - ItemCode {subVM.ItemCode}:\n{subChanges}");
-
-                        _mapper.Map(subVM, existingSub);
                     }
+
+                    changes.AppendLine($"Child Updated - Item: {existingSub.ItemId}");
                 }
             }
+        }
+
+
+        private async Task IssueStockBySeqLogicAsync(ProductionIssueCompSub sub,ProductionIssueComp parent,int screenCode)
+        {
+            decimal remainingQty = sub.Qty ?? 0;
+            if (remainingQty <= 0)
+                return;
+
+            // =====================================================
+            // SEQ = 1
+            // =====================================================
+            if (sub.ComponentRouteCardSub.SeqNo == 1)
+            {
+                await _stockManagerService.IssueOrUpdateStockAsync(
+                    sub.ItemId.Value,
+                    parent.StoreIssId,
+                    remainingQty,
+                    sub.UnitPrice,
+                    null,
+                    screenCode,
+                    sub.IssueSubId,
+                    parent.IssueNo,
+                    parent.IssueDate,
+                    allowMultipleIssue: false);
+
+                return;
+            }
+
+            // =====================================================
+            // SEQ > 1 → RESET FIRST
+            // =====================================================
+            var existingIssues = await _unitOfWork.StockIssues
+                .GetQueryable()
+                .Where(x =>
+                    x.SubItemRefID == sub.IssueSubId &&
+                    x.ScreenCode == screenCode)
+                .ToListAsync();
+
+            foreach (var issue in existingIssues)
+                await _stockManagerService.DeleteStockIssueAsync(issue.IssueId);
+
+            // =====================================================
+            // RE-ISSUE
+            // =====================================================
+            var issueSubIds = await GetIssueSourceRCSubIdsAsync(
+                sub.ComponentRouteCardSub.RCId,
+                sub.ComponentRouteCardSub.SeqNo.Value,
+                sub.RcSubId.Value);
+
+            foreach (var rcSubId in issueSubIds)
+            {
+                if (remainingQty <= 0)
+                    break;
+
+                var available = await GetAvailableStockByItemIdAndRcAndScreenAsync(
+                    sub.ItemId.Value,
+                    parent.StoreIssId,
+                    rcSubId);
+
+                if (available <= 0)
+                    continue;
+
+                var issueQty = Math.Min(available, remainingQty);
+
+                await _stockManagerService.IssueOrUpdateStockAsync(
+                    sub.ItemId.Value,
+                    parent.StoreIssId,
+                    issueQty,
+                    sub.UnitPrice,
+                    null,
+                    screenCode,
+                    sub.IssueSubId,
+                    parent.IssueNo,
+                    parent.IssueDate,
+                    rcSubId,
+                    allowMultipleIssue: false);
+
+                remainingQty -= issueQty;
+            }
+
+            if (remainingQty > 0)
+                throw new InvalidOperationException(
+                    $"Insufficient RC stock after adjustment. Remaining Qty: {remainingQty}");
         }
 
 

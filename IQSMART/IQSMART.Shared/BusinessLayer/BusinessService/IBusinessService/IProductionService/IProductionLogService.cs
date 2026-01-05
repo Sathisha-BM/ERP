@@ -28,7 +28,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IProduct
         Task<Dictionary<int, decimal>> GetStockForItemsAsync(IEnumerable<int> itemIds, int storeId);
         Task<int> GetScreenCodeByScreenNameAsync(string screenName);
         Task<decimal> GetAvailableStockByItemIdAsync(int itemId, int? storeId);
-        Task<decimal> GetAvailableStockByItemIdAndRcAndScreenAsync(int itemId, int? storeId, int subItemRefId, int screenCode);
+        Task<decimal> GetAvailableStockByItemIdAndRcAndScreenAsync(int itemId, int? storeId, int rcSubId);
 
         Task<List<Machine>> GetAllActiveMachinesAsync();
 

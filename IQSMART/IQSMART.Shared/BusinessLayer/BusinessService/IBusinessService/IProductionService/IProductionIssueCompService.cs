@@ -27,6 +27,9 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IProduct
         Task<List<ProductionIssueCompSubVM>> GetDcSubConByDcidAsync(int Dcid);
         Task DeleteAndResequenceAsync(ProductionIssueCompSubVM subitem, ProductionIssueCompVM dcVM);
         Task<decimal> GetStockForItemsAsync(int itemId, int storeId);
+
+        Task<decimal> GetAvailableStockByItemIdAndRcAndScreenAsync(int itemId, int? storeId, int rcSubId);
+
         Task<List<Machine>> GetAllActiveMachinesAsync();
 
 

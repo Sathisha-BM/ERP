@@ -843,9 +843,6 @@ namespace IQSMART.Shared.Migrations
                     b.Property<int>("ItemId")
                         .HasColumnType("int");
 
-                    b.Property<long?>("ProductionLogId")
-                        .HasColumnType("bigint");
-
                     b.Property<DateTime?>("RefDate")
                         .HasColumnType("datetime2");
 
@@ -1087,6 +1084,9 @@ namespace IQSMART.Shared.Migrations
                         .HasColumnType("datetime2");
 
                     b.Property<int>("ItemId")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("RcSubID")
                         .HasColumnType("int");
 
                     b.Property<DateTime>("RefDate")

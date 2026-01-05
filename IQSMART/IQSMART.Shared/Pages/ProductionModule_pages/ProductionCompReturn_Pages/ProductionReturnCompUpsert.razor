@@ -869,7 +869,7 @@ else
                     possibleQty = 0;
 
                 sub.PossibleQty = Math.Round(possibleQty, 3);
-                sub.Qty = Math.Min(sub.Qty ?? sub.PossibleQty.Value, sub.PossibleQty.Value);
+                //sub.Qty = Math.Min(sub.Qty ?? sub.PossibleQty.Value, sub.PossibleQty.Value);
             }
 
             // 🔹 Attachment count
@@ -885,8 +885,7 @@ else
         catch (Exception ex)
         {
             await _js.ToastrError("Failed to load existing Production Return Component.");
-            await logs.LogDeveloperError(
-                ex,
+            await logs.LogDeveloperError(ex,
                 $"LoadExistingProductionReturn failed for ReturnId: {returnId}"
             );
         }

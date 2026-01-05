@@ -1184,7 +1184,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
                         }
 
                         await _stockManagerService.AddOrUpdateStockAsync(sub.ItemId.Value, entity.AddStoreId.Value, sub.Qty.GetValueOrDefault(),
-                                sub.UnitPrice, null, screenCode, sub.ReturnSubId, entity.ReturnNo, entity.ReturnDate, null);
+                                sub.UnitPrice, null, screenCode, sub.ReturnSubId, entity.ReturnNo, entity.ReturnDate ,null, sub.RefRcSubId.Value);
                     }
 
                     if (entity.IsNoInspection)
@@ -1329,7 +1329,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
 
                     }
                     await _stockManagerService.AddOrUpdateStockAsync(newSub.ItemId.Value, existingProdReturnComp.AddStoreId.Value, newSub.Qty.GetValueOrDefault(),
-                        newSub.UnitPrice, null, screenCode, newSub.ReturnSubId, existingProdReturnComp.ReturnNo, existingProdReturnComp.ReturnDate, null);
+                        newSub.UnitPrice, null, screenCode, newSub.ReturnSubId, existingProdReturnComp.ReturnNo, existingProdReturnComp.ReturnDate, null, newSub.RefRcSubId.Value);
 
                     changes.AppendLine($"Child Added - ItemCode: {subVM.ItemCode}, Qty: {subVM.Qty}");
                 }
@@ -1338,7 +1338,6 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
                     var existingSub = existingProdReturnComp.ProductionReturnCompSubs.FirstOrDefault(s => s.ReturnSubId == subVM.ReturnSubId);
                     if (existingSub != null)
                     {
-
                         if (!existingProdReturnComp.Rejection && !existingProdReturnComp.Return)
                         {
                             if (existingSub.ReturnSubId > 0)
@@ -1375,7 +1374,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
                         }
 
                         await _stockManagerService.AddOrUpdateStockAsync(subVM.ItemId.Value, existingProdReturnComp.AddStoreId.Value, subVM.Qty.GetValueOrDefault(),
-                            subVM.UnitPrice, null, screenCode, subVM.ReturnSubId, existingProdReturnComp.ReturnNo, existingProdReturnComp.ReturnDate, null);
+                            subVM.UnitPrice, null, screenCode, subVM.ReturnSubId, existingProdReturnComp.ReturnNo, existingProdReturnComp.ReturnDate, null, subVM.RefRcSubId.Value);
 
                         var subChanges = GetPropertyChanges(existingSub, subVM);
                         if (!string.IsNullOrEmpty(subChanges))
@@ -1449,19 +1448,16 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
                     .FirstOrDefaultAsync(x => x.RCSubId == refRcSubId.Value)
                     ?? throw new InvalidOperationException("Route Card Process not found");
 
-                // 🔄 Revert OLD qty
                 if (oldQty > 0)
                 {
                     routeCardProcess.IssuedQty += oldQty;
                     routeCardProcess.BalQty -= oldQty;
                 }
 
-                // ❌ Validation
                 if (newQty > routeCardProcess.IssuedQty)
                     throw new InvalidOperationException(
                         $"{context}: Qty cannot exceed available Issued Qty.");
 
-                // 🔄 Apply NEW qty
                 if (newQty > 0)
                 {
                     routeCardProcess.IssuedQty -= newQty;
@@ -1473,16 +1469,13 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
             }
             catch (InvalidOperationException ex)
             {
-                await _logs.LogDeveloperError(
-                    ex, $"[RevertRCSubItemBalanceAsync] Validation failed in {context}");
+                await _logs.LogDeveloperError(ex, $"[RevertRCSubItemBalanceAsync] Validation failed in {context}");
                 throw;
             }
             catch (Exception ex)
             {
-                await _logs.LogDeveloperError(
-                    ex, $"[RevertRCSubItemBalanceAsync] Unexpected error in {context}");
-                throw new InvalidOperationException(
-                    "Failed to revert Route Card sub balance. Please contact support.");
+                await _logs.LogDeveloperError(ex, $"[RevertRCSubItemBalanceAsync] Unexpected error in {context}");
+                throw new InvalidOperationException("Failed to revert Route Card sub balance. Please contact support.");
             }
         }
 
@@ -1829,7 +1822,8 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
                     x.IssueId.HasValue &&
                     issueIds.Contains(x.IssueId.Value) &&
                     x.ItemId == RcSubData.ItemIdOut &&
-                    (x.BalQty ?? 0) > 0)
+                    (x.BalQty ?? 0) > 0
+                    && x.TransType == "Out")
                 .OrderBy(x => x.IssueSubId)
                 .ToListAsync();
 

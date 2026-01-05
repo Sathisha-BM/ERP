@@ -8,11 +8,11 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IInvento
 {
     public interface IStockManagerService
     {
-        Task AddOrUpdateStockAsync(int itemId,int storeId,decimal qty,decimal unitPrice,string? batchNo,int screenCode,int subItemRefId,
-                                    string refNo,DateTime refDate,string? remarks,bool allowMultipleAdd = false);
+        Task AddOrUpdateStockAsync(int itemId, int storeId, decimal qty, decimal unitPrice, string? batchNo, int screenCode, int subItemRefId,
+                            string refNo, DateTime refDate, string? remarks, int? RcSubId = null, bool allowMultipleAdd = false);
 
         Task IssueOrUpdateStockAsync(int itemId, int storeId, decimal issueQty, decimal unitPrice, string? batchNo, int screenCode,
-                                            int? subItemRefId, string? refNo, DateTime? refDate, long? logId = null, bool allowMultipleIssue = false);
+                                            int? subItemRefId, string? refNo, DateTime? refDate, int? rcSubId = null, bool allowMultipleIssue = false);
         Task DeleteStockAddAsync(int addId);
 
         Task DeleteStockIssueAsync(int issueId);
@@ -23,8 +23,8 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IInvento
 
         Task<decimal> GetStockForItemAsync(int itemId, int? storeId);
 
-        Task IssueOrUpdateStockForRouteCardAsync(int itemId, int storeId, decimal issueQty, decimal unitPrice, string? batchNo, int screenCode,
-                                            int? subItemRefId, string? refNo, DateTime? refDate, long? logId = null, bool allowMultipleIssue = false);
+        //Task IssueOrUpdateStockForRouteCardAsync(int itemId, int storeId, decimal issueQty, decimal unitPrice, string? batchNo, int screenCode,
+        //                                    int? subItemRefId, string? refNo, DateTime? refDate, long? logId = null, bool allowMultipleIssue = false);
 
         Task<Dictionary<int, decimal>> GetStockRateForItemsAsync(IEnumerable<int> itemIds, int? storeId);
 

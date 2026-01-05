@@ -159,18 +159,18 @@ else
                                         {
                                             <div class="col-12 col-sm-9">
                                                 <MudAutocomplete T="CustomerVM"
-                                                                    Value="SelectedCustomer"
-                                                                    ValueChanged="@(async c => await OnCustomerChanged(c))"
-                                                                    ToStringFunc="@(c => c?.CustName ?? string.Empty)"
-                                                                    SearchFunc="SearchCustomers"
-                                                                    Dense="true"
-                                                                    Variant="Variant.Outlined"
-                                                                    Placeholder="Search Customer"
-                                                                    Title="Search at least 3 letters in Customer"
-                                                                    Class="w-100 autocomplete-sm"
-                                                                    MaxItems="50"
-                                                                    Clearable="true"
-                                                                    ResetValueOnEmptyText="true" />
+                                                            Value="SelectedCustomer"
+                                                            ValueChanged="@(async c => await OnCustomerChanged(c))"
+                                                            ToStringFunc="@(c => c?.CustName ?? string.Empty)"
+                                                            SearchFunc="SearchCustomers"
+                                                            Dense="true"
+                                                            Variant="Variant.Outlined"
+                                                            Placeholder="Search Customer"
+                                                            Title="Search at least 3 letters in Customer"
+                                                            Class="w-100 autocomplete-sm"
+                                                            MaxItems="50"
+                                                            Clearable="true"
+                                                            ResetValueOnEmptyText="true" />
                                             </div>
                                         }
                                         else
@@ -2029,11 +2029,19 @@ else
                     ? Convert.ToInt32(item["ItemIdOut"])
                     : 0;
 
-                if (itemIdOut > 0 && !ProductionIssueCompVMs.ProductionIssueCompSubVMs.Any(x =>
-                        x.ItemId == itemIdOut &&
-                        x.RcSubId == rcSubId &&
-                        x.TransType == "Out"))
+                if (itemIdOut > 0 && !ProductionIssueCompVMs.ProductionIssueCompSubVMs.Any(x => x.ItemId == itemIdOut && x.RcSubId == rcSubId && x.TransType == "Out"))
                 {
+                    decimal qtyOut = item.GetValueOrDefault("QtyOut") != null
+                        ? Convert.ToDecimal(item["QtyOut"])
+                        : 0;
+
+                    decimal stockQty = item.GetValueOrDefault("StockQty") != null
+                        ? Convert.ToDecimal(item["StockQty"])
+                        : 0;
+
+                    // 🔥 TAKE MIN(QTY, STOCK)
+                    decimal issueQty = Math.Min(qtyOut, stockQty);
+
                     ProductionIssueCompVMs.ProductionIssueCompSubVMs.Add(
                         new ProductionIssueCompSubVM
                         {
@@ -2050,13 +2058,9 @@ else
                             ItemName = item.GetValueOrDefault("ItemNameOut")?.ToString() ?? "",
                             MeasureUnit = item.GetValueOrDefault("MeasureUnitOut")?.ToString() ?? "",
 
-                            Qty = item.GetValueOrDefault("QtyOut") != null
-                                ? Convert.ToDecimal(item["QtyOut"])
-                                : 0,
-
-                            BalQty = item.GetValueOrDefault("QtyOut") != null
-                                ? Convert.ToDecimal(item["QtyOut"])
-                                : 0,
+                            // ✅ FIXED HERE
+                            Qty = issueQty,
+                            BalQty = issueQty,
 
                             ProcessId = item.GetValueOrDefault("ProcessId") != null
                                 ? Convert.ToInt32(item["ProcessId"])
@@ -2074,9 +2078,7 @@ else
                                 ? Convert.ToDecimal(item["ProcessCost"])
                                 : 0,
 
-                            StockQty = item.GetValueOrDefault("StockQty") != null
-                                ? Convert.ToDecimal(item["StockQty"])
-                                : 0,
+                            StockQty = stockQty,
 
                             CostId = item.GetValueOrDefault("CostCenterId") != null &&
                                      Convert.ToInt32(item["CostCenterId"]) != 0
@@ -2087,6 +2089,7 @@ else
                             IsEditable = true
                         });
                 }
+
             }
 
             await ResetSlno();
