@@ -865,7 +865,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
             }
         }
 
-        // Get the MIN NextProcessQty of all non-skipped processes in previous SeqNo
+
         private async Task<decimal> GetPrevSeqMinNextQtyAsync(int rcId, int prevSeqNo)
         {
             try
@@ -960,7 +960,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
                             (int)entity.LogId,
                              entity.LogNo,
                             entity.LogDate,
-                            allowMultipleIssue: false);
+                            allowMultipleIssue: true);
                     }
                     else
                     {
@@ -993,7 +993,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
                                    entity.LogNo,
                                    entity.LogDate,
                                    subId,
-                                   allowMultipleIssue: false);
+                                   allowMultipleIssue: true);
 
                             remainingQty -= issueQty;
                         }

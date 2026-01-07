@@ -226,9 +226,6 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.InventoryService
                     await _unitOfWork.StockIssueTracks.CreateAsync(newTrack);
                 }
 
-                if (remainingQty > 0)
-                    throw new Exception("Not enough stock to issue the requested quantity.");
-
                 await _unitOfWork.SaveAsync();
             }
             catch(Exception ex)

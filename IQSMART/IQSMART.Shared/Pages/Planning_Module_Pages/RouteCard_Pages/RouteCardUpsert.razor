@@ -16,14 +16,14 @@
 @inject NavigationManager _navigationManager
 @inject IJSRuntime _js
 
-@* <BsModal OnModalConfirmation="HandleModalConfirmation"
+<BsModal OnModalConfirmation="HandleModalConfirmation"
          Title="@ModalTitle"
          ButtonBootstrapStyle="@btnColor"
          ButtonText="@btnText"
          ShowReasonBox="@showCancelReasonBox"
          Reason="@cancelReason"
          OnReasonChanged="(value) => cancelReason = value">
-</BsModal> *@
+</BsModal>
 
 <!-- Shared Modal -->
 <MasterModal IsVisible="isModalVisible" Title="@MasterModalTitle" MaxWidth="1200px" OnClose="CloseModal">
@@ -32,6 +32,12 @@
         <CorrespondenceListByReference refType="Item" refId="@AttachItemSelected.ItemId"
                                        refName="@AttachItemSelected.ItemCode" docType="Drawing" isModelVisible="true" />
     }
+
+    @if (ActiveModal == "ProcessLog")
+    {
+        <ProcessLogDetails RcSubId=@rowToViewLogs.RCSubId isModelVisible="true" />
+    }
+
 </MasterModal>
 
 
@@ -716,27 +722,49 @@ else
 
                                                     <td>@sub.SeqNo</td>
 
-
                                                     <!-- Process -->
                                                     <td>
-                                                        @if (isManualEditable)
-                                                        {
-                                                            <select class="form-select form-select-sm rounded-3"
-                                                                    value="@sub.ProcessId"
-                                                                    @onchange="e => OnProcessChanged(e, sub)">
-                                                                <option value="">-- Select Process --</option>
-                                                                @foreach (var process in ProcessList)
+                                                        <div class="d-flex align-items-center justify-content-between gap-2">
+
+                                                            <!-- DIV 1 : Process -->
+                                                            <div class="flex-grow-1">
+                                                                @if (isManualEditable)
                                                                 {
-                                                                    <option value="@process.ProcessId">@process.ProcessName</option>
+                                                                    <select class="form-select form-select-sm rounded-3"
+                                                                            value="@sub.ProcessId"
+                                                                            @onchange="e => OnProcessChanged(e, sub)">
+                                                                        <option value="">-- Select Process --</option>
+                                                                        @foreach (var process in ProcessList)
+                                                                        {
+                                                                            <option value="@process.ProcessId">@process.ProcessName</option>
+                                                                        }
+                                                                    </select>
                                                                 }
-                                                            </select>
-                                                        }
-                                                        else
-                                                        {
-                                                            <span class="fw-semibold">@sub.ProcessName</span>
-                                                        }
-                                                        <ValidationMessage For="@(() => sub.ProcessId)" class="text-danger small" />
+                                                                else
+                                                                {
+                                                                    <span class="fw-semibold">@sub.ProcessName</span>
+                                                                }
+
+                                                                <ValidationMessage For="@(() => sub.ProcessId)"
+                                                                                   class="text-danger small" />
+                                                            </div>
+
+                                                            <div class="text-center">
+                                                                <span class="d-inline-flex align-items-center justify-content-center
+                                                                             bg-primary bg-opacity-10 text-primary rounded-3"
+                                                                      style="width:32px;height:32px; cursor:pointer;"
+                                                                      title="View Process Log"
+                                                                      @onclick="() => OpenProcessLog(sub)">
+                                                                    <i class="bi bi-eye-fill"></i>
+                                                                </span>
+                                                            </div>
+
+
+
+
+                                                        </div>
                                                     </td>
+
 
                                                     <td>@sub.TotalQty</td>
                                                     <td>@sub.AccQty</td>
@@ -1003,6 +1031,8 @@ else
 
     private RouteCardVM RouteCardVMs { get; set; } = new();
     private RouteCardSubVM? rowToDelete;
+
+    private RouteCardSubVM? rowToViewLogs;
 
     private bool IsRcTypeLocked => RouteCardVMs?.RouteCardSubVMs?.Any(x => x.ProcessId.HasValue && x.ProcessId > 0) == true;
 
@@ -1820,28 +1850,11 @@ else
         }
     }
 
-    private async Task CloseModal()
-    {
-        try
-        {
-            if (ActiveModal == "Attachments")
-            {
-                AttachItemSelected = null;
-            }
-
-            isModalVisible = false;
-            ActiveModal = "";
-        }
-        catch (Exception ex)
-        {
-            await LoggingService.LogDeveloperError(ex, $"CloseModal failed for type: {ActiveModal}");
-            await _js.ToastrError("Failed to close modal. Please try again.");
-        }
-    }
 
     #endregion
 
     #region PO Change
+
     private async Task OnPoChanged(ChangeEventArgs e)
     {
         isProcessing = true;
@@ -2486,5 +2499,111 @@ else
             await _js.ToastrError("An error occurred while selecting the vendor.");
         }
     }
+
+    #region Log Details
+
+
+    private async Task OpenProcessLog(RouteCardSubVM sub)
+    {
+        try
+        {
+            if (sub == null)
+                return;
+
+            rowToViewLogs = sub;
+
+            ModalTitle = $"View Process Logs for: {sub.ProcessName}";
+            btnColor = "btn-info";
+            btnText = "View Logs";
+            confirmation = "showLogs";
+
+            await _js.InvokeVoidAsync("ShowConfirmationModal");
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex,$"OpenProcessLog failed for RcSubId: {sub.RCSubId}");
+            await _js.ToastrError("Error while opening process logs.");
+        }
+    }
+
+    #endregion
+
+    #region BS-Model Conformation
+
+    private async Task OpenModal(string type)
+    {
+        try
+        {
+            ActiveModal = type;
+            MasterModalTitle = type switch
+            {
+                "ProcessLog" => "View Log Details",
+
+                _ => "Modal"
+            };
+            isModalVisible = true;
+
+            await Task.CompletedTask;
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, $"OpenModal failed for type: {type}");
+            await _js.ToastrError("Failed to open modal. Please try again.");
+        }
+    }
+
+    private async Task CloseModal()
+    {
+        try
+        {
+            if (ActiveModal == "ProcessLog")
+            {
+                AttachItemSelected = null;
+            }
+
+            isModalVisible = false;
+            ActiveModal = "";
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, $"CloseModal failed for type in DcSubConOutgoingUpsert: {ActiveModal}");
+            await _js.ToastrError("Failed to close modal in DcSubConOutgoingUpsert. Please try again.");
+        }
+    }
+
+    private async Task HandleModalConfirmation(bool isConfirmed)
+    {
+
+        try
+        {
+            await _js.InvokeVoidAsync("HideConfirmationModal");
+
+            if (!isConfirmed)
+                return;
+
+            switch (confirmation)
+            {
+                case "showLogs":
+                    if(rowToViewLogs != null)
+                        await OpenModal("ProcessLog");
+                    break;
+
+                default:
+                    await _js.ToastrWarning("Unknown confirmation action.");
+                    break;
+            }
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, $"HandleModalConfirmation failed for action in DcSubConOutgoingUpsert: {confirmation}");
+            await _js.ToastrError("An error occurred while processing your action in DcSubConOutgoingUpsert. Please try again.");
+        }
+
+
+    }
+
+
+    #endregion
+
 
 }

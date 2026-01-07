@@ -216,8 +216,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.PlanningService
             }
             catch (Exception ex)
             {
-                await _logs.LogDeveloperError(ex,
-                    $"Failed to load Raw Materials for Component ItemId {compItemId}");
+                await _logs.LogDeveloperError(ex,$"Failed to load Raw Materials for Component ItemId {compItemId}");
                 throw;
             }
         }

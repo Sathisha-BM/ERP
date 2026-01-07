@@ -349,7 +349,8 @@ namespace IQSMART
             builder.Services.AddScoped<IJobOrderService, JobOrderService>();
 
             builder.Services.AddScoped<IRouteCardService, RouteCardService>();
-
+            builder.Services.AddScoped<IProcessLogService, ProcessLogService>();
+            
 
             //production Service
             builder.Services.AddScoped<IProductionIssueAssyService, ProductionIssueAssyService>();
