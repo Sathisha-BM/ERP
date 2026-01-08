@@ -181,6 +181,7 @@ namespace IQSMART.Shared.Data.SalesAndLabour.SalesPo
 
 
         public virtual ICollection<MfgPoSub> MfgPoSubs { get; set; } = new List<MfgPoSub>();
+        public virtual ICollection<AssemblyPoComponentTracker> AssemblyPoComponentTrackers { get; set; } = new List<AssemblyPoComponentTracker>();
     }
 
 }

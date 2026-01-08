@@ -7706,9 +7706,6 @@ namespace IQSMART.Shared.Migrations
                         .HasPrecision(18, 3)
                         .HasColumnType("decimal(18,3)");
 
-                    b.Property<decimal>("RcBalQty")
-                        .HasColumnType("decimal(18,2)");
-
                     b.Property<decimal>("RcQty")
                         .HasColumnType("decimal(18,2)");
 
@@ -7721,12 +7718,7 @@ namespace IQSMART.Shared.Migrations
                     b.Property<int?>("RefPoId")
                         .HasColumnType("int");
 
-                    b.Property<decimal>("RefPoQty")
-                        .HasPrecision(18, 3)
-                        .HasColumnType("decimal(18,3)");
-
                     b.Property<string>("SelectedItemType")
-                        .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
                     b.Property<int?>("SubAssyId")

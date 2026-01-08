@@ -48,22 +48,14 @@ namespace IQSMART.Shared.ViewModels.PlanningViewModel.RouteCardViewModel
         public string? RefPoNo { get; set; }
         public DateTime? RefPoDate { get; set; }
 
-        [Precision(18, 3)]
-        public decimal RefPoQty { get; set; }
 
-        [Precision(18, 3)]
-        public decimal RCBalQty { get; set; }
-
-        // New fields
-
-        [Required(ErrorMessage = "Selected Item Type is required.")]
-        public string SelectedItemType { get; set; }
+        public string? SelectedItemType { get; set; }
 
         [Required(ErrorMessage = "Select Component Item is required")]
         public int? CompItemId { get; set; }
         public string? CompItemCode { get; set; }
         public List<ItemVM> CompItemVMs { get; set; } = new();
-
+        public ItemVM? SelectedComponent { get; set; }
 
 
         public int? AssyId { get; set; }
@@ -128,6 +120,7 @@ namespace IQSMART.Shared.ViewModels.PlanningViewModel.RouteCardViewModel
         [MinLength(1, ErrorMessage = "At least one RC Process is required.")]
         [ValidateComplexType]
         public List<RouteCardSubVM> RouteCardSubVMs { get; set; } = new();
+
     }
 
 }

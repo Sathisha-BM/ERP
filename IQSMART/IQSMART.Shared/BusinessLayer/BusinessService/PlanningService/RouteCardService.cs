@@ -13,6 +13,7 @@ using IQSMART.Shared.Repository.IRepository;
 using IQSMART.Shared.Services;
 using IQSMART.Shared.ViewModels;
 using IQSMART.Shared.ViewModels.MfgAndlabourViewModel.ManufacturingPoVM;
+using IQSMART.Shared.ViewModels.MfgAndlabourViewModel.SalesDCVM;
 using IQSMART.Shared.ViewModels.PlanningViewModel.JobOrderViewModel;
 using IQSMART.Shared.ViewModels.PlanningViewModel.RouteCardViewModel;
 using IQSMART.Shared.ViewModels.ProductionViewModel.ProductionSCNAssyViewModel;
@@ -62,10 +63,8 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.PlanningService
 
         // 🔹 Items
         public async Task<IEnumerable<ItemVM>> SearchItemsAsync(string searchText)
-            => await _commonService.SearchItemsAsync(searchText);
+            => await _commonService.SearchComponentItemsAsync(searchText);
 
-        public async Task<IEnumerable<ItemVM>> SaerchAssyOrSubAssy(string searchText)
-            => await _commonService.SearchAssyAndSubAssyItemsAsync(searchText);
 
         public async Task<ItemVM?> GetItemByItemIdAsync(int? itemId)
             => await _commonService.GetItemByItemIdAsync(itemId);
@@ -177,7 +176,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.PlanningService
                 .ToListAsync();
         }
 
-        public async Task<MfgPoSub?> GetPOQtyAndRCBalQtyByPoIdAndCompId(int poId, int compId)
+        public async Task<MfgPoSub?> GetPOQtyAndRCBalQtyByPoIdAndItemId(int poId, int compId)
         {
             try
             {
@@ -406,7 +405,6 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.PlanningService
                     //case "Status":
                     //    return ApplyStatusFilter(query, val);
                 }
-
                 return query;
             }
 
@@ -443,13 +441,20 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.PlanningService
                 if (entity == null)
                     return null;
 
-                // ✅ ORDER CHILD COLLECTION EXPLICITLY
                 entity.RouteCardSubs = entity.RouteCardSubs
-                    .OrderBy(x => x.RCSubId)       // or RCSubId
+                    .OrderBy(x => x.SeqNo)
                     .ThenBy(x => x.RCSubId)
                     .ToList();
 
-                return _mapper.Map<RouteCardVM>(entity);
+                var rcVM = _mapper.Map<RouteCardVM>(entity);
+
+                if (rcVM.RMId > 0)
+                {
+                    var stock = await _stockManagerService.GetStockForItemAsync(rcVM.RMId.Value, null);
+                    rcVM.RMStockQty = stock;
+                }
+
+                return rcVM;
             }
             catch (Exception ex)
             {
@@ -457,6 +462,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.PlanningService
                 return null;
             }
         }
+
 
 
         public async Task UpdateItemCancelAsync(JobOrderSubVM subItem)
@@ -491,6 +497,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.PlanningService
             }
         }
 
+
         public async Task<List<JobOrderSubVM>> GetJobOrderSubByJobIdAsync(int jobId)
         {
             try
@@ -511,6 +518,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.PlanningService
                 throw new InvalidOperationException("Failed to retrieve Job Order sub-items. Please try again.");
             }
         }
+
 
         public async Task<bool> UpdatedCancelStatusAsync(JobOrderVM jobVM, string cancelReason)
         {
@@ -547,59 +555,77 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.PlanningService
         }
 
 
-        public async Task AdjustPoWorkOrderBalanceAsync(int? refPoSubId, decimal oldQty, decimal newQty, string context)
+        public async Task AdjustPoRouteCardBalanceAsync(int? poId,int? compItemId, decimal oldQty, decimal newQty, string context)
         {
             try
             {
-                if (!refPoSubId.HasValue || refPoSubId == 0) return;
+                if ((!poId.HasValue || poId == 0) && (!compItemId.HasValue || compItemId == 0)) return;
 
-                var poSub = await _unitOfWork.MfgPoSubs.GetAsync(refPoSubId.Value);
+                var poSub = await _unitOfWork.MfgPoSubs.GetQueryable().Where(X => X.PoId == poId && X.ItemId == compItemId && X.RouteCardBalQty > 0).FirstOrDefaultAsync();
                 if (poSub == null) return;
 
                 if (oldQty > 0)
-                    poSub.WOBalQty += oldQty;
+                    poSub.RouteCardBalQty += oldQty;
 
-                if (newQty > poSub.WOBalQty)
-                    throw new InvalidOperationException($"{context}: Qty cannot exceed Quote WOBalQty.");
+                if (newQty > poSub.RouteCardBalQty)
+                    throw new InvalidOperationException($"{context}: Qty cannot exceed PO RouteCard balance Qty.");
 
                 if (newQty > 0)
-                    poSub.WOBalQty -= newQty;
+                    poSub.RouteCardBalQty -= newQty;
 
                 await _unitOfWork.MfgPoSubs.UpdateAsync(poSub);
                 await _unitOfWork.SaveAsync();
             }
             catch (InvalidOperationException ex)
             {
-                await _logs.LogDeveloperError(ex, $"[AdjustQuoteBalance] Validation failed in {context}");
+                await _logs.LogDeveloperError(ex, $"[AdjustPoRouteCardBalanceAsync] Validation failed in {context}");
                 throw;
             }
             catch (Exception ex)
             {
-                await _logs.LogDeveloperError(ex, $"[AdjustQuoteBalance] Unexpected error in {context}");
-                throw new InvalidOperationException("Failed to adjust Quote balance. Please contact support.");
+                await _logs.LogDeveloperError(ex, $"[AdjustPoRouteCardBalanceAsync] Unexpected error in {context}");
+                throw new InvalidOperationException("Failed to adjust Po RouteCard Balance Qty. Please contact support.");
             }
         }
 
-        public async Task<JobOrderVM?> GetJobQtyAndJobBalQtyByJobId(int jobId)
+
+        public async Task<decimal?> GetMfgPoRCBalQtyByRefPoIdAndItemId(int poId, int itemId)
         {
-            return await _unitOfWork.JobOrders.GetQueryable()
-                .Where(x => x.JobId == jobId)
-                .Select(x => new JobOrderVM
-                {
-                    JobOrderQty = x.JobOrderQty,
-                    JobBalQty = x.JobBalQty
-                })
-                .FirstOrDefaultAsync();
+            try
+            {
+                var query = _unitOfWork.MfgPoSubs.GetQueryable()
+                    .Where(x => x.PoId == poId && x.ItemId == itemId);
+
+                var result = await query
+                    .Select(x => x.RouteCardBalQty)
+                    .FirstOrDefaultAsync();
+
+                return result;
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex,$"Error in GetMfgPoWOBalQtyByRefPoSubId → PoId: {poId}, ItemId: {itemId}");
+                return null;
+            }
         }
 
-        public async Task<decimal?> GetMfgPoWOBalQtyByRefPoSubId(int poSubId)
+        public async Task<decimal?> GetRcSubProcessBalQtyByRcId(int rcId)
         {
-            return await _unitOfWork.MfgPoSubs.GetQueryable()
-                .Where(x => x.PoSubId == poSubId)
-                .Select(x => x.WOBalQty)
-                .FirstOrDefaultAsync();
-        }
+            try
+            {
+                var balQty = await _unitOfWork.RouteCardSubs.GetQueryable()
+                                .Where(x => x.RCId == rcId && x.SeqNo == 1)
+                                .Select(x => x.BalQty)
+                                .FirstOrDefaultAsync();
 
+                return balQty;
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex,$"Error in GetRcSubProcessBalQtyByRcId for RCId: {rcId}");
+                return null; 
+            }
+        }
 
         public async Task<RouteCardVM> UpsertRouteCardAsync(RouteCardVM routeCardVM)
         {
@@ -620,7 +646,6 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.PlanningService
                 {
                     entity = _mapper.Map<RouteCard>(routeCardVM);
 
-                    // 🔹 Get last number with locking from repository
                     var NextNumber = await _unitOfWork.RouteCards.GetLastRcNoAsync(entity.Suffix);
                     entity.RCNo = NextNumber;
 
@@ -632,6 +657,11 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.PlanningService
                     await _unitOfWork.SaveAsync();
 
                     changes.AppendLine("Route Card Created.");
+
+                    if (entity.RefPoId> 0 && entity.CompItemId> 0 && entity.SelectedItemType == "COMP")
+                    {
+                        await AdjustPoRouteCardBalanceAsync(entity.RefPoId,entity.CompItemId,0,entity.RcQty,"Route Card Created");
+                    }
                 }
                 else
                 {
@@ -650,12 +680,12 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.PlanningService
 
                     await HandleChildUpdatesAsync(entity, routeCardVM.RouteCardSubVMs, changes);
 
-                    changes.AppendLine("Job Order Updated.");
+                    changes.AppendLine("Route card Updated.");
                 }
 
                 await _unitOfWork.SaveAsync();
 
-                //await UpdateJobTallyStatusAsync(jobOrderVM.JobId);
+                await UpdateRcProcessTallyStatusAsync(entity.RouteCardSubs);
 
                 await transaction.CommitAsync();
 
@@ -678,30 +708,67 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.PlanningService
             }
         }
 
-        //public async Task UpdateRouteCardTallyStatusAsync(int rcId)
-        //{
-        //    try
-        //    {
-        //        decimal totalBalQty = await _unitOfWork.RouteCardSubs
-        //            .GetQueryable()
-        //            .Where(x => x.JobId == jobId && !x.ItemCancel)
-        //            .SumAsync(x => (decimal?)x.BalQty) ?? 0;
+        private async Task UpdateRcProcessTallyStatusAsync(IEnumerable<RouteCardSub> subs)
+        {
+            try
+            {
+                if (subs == null || !subs.Any())
+                    return;
 
-        //        var jobOrder = await _unitOfWork.JobOrders.GetAsync(jobId);
-        //        if (jobOrder == null)
-        //            return;
+                foreach (var process in subs)
+                {
+                    byte status = await GetProcessStatusAsync(process);
+                    process.ProcessStatus = status;
+                }
 
-        //        jobOrder.JobTally = (totalBalQty == 0);
+                await _unitOfWork.SaveAsync();
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, "Failed in UpdateRcProcessTallyStatusAsync()");
+                throw;
+            }
+        }
 
-        //        await _unitOfWork.JobOrders.UpdateAsync(jobOrder);
-        //        await _unitOfWork.SaveAsync();
-        //    }
-        //    catch (Exception ex)
-        //    {
-        //        await _logs.LogDeveloperError(ex, $"[UpdateJobTallyStatusAsync] Error updating JobId {jobId}");
-        //        throw new InvalidOperationException("Failed to update Job Order Tally status. Please contact support.");
-        //    }
-        //}
+        private async Task<byte> GetProcessStatusAsync(RouteCardSub routeCardProcess)
+        {
+            try
+            {
+                if (routeCardProcess == null)
+                    throw new ArgumentNullException(nameof(routeCardProcess));
+
+                decimal balQty = routeCardProcess.BalQty;
+                decimal accQty = routeCardProcess.AccQty;
+                decimal rejQty = routeCardProcess.RejQty;
+                decimal rewQty = routeCardProcess.RewQty;
+                decimal issuedQty = routeCardProcess.IssuedQty;
+
+                decimal usedQty = accQty + rejQty + rewQty;
+
+                if (issuedQty == 0 && usedQty == 0 && balQty > 0)
+                    return 0;
+
+                if (balQty == 0 && usedQty > 0)
+                    return 3;
+
+                if ((rejQty > 0 || rewQty > 0) && balQty > 0)
+                    return 2;
+
+                if ((usedQty > 0 || issuedQty > 0) && balQty > 0)
+                    return 1;
+
+                return 0;
+            }
+            catch (Exception ex)
+            {
+
+                await _logs.LogDeveloperError(ex,$"Error in GetProcessStatusAsync | RCId: {routeCardProcess?.RCId}, SeqNo: {routeCardProcess?.SeqNo}");
+                throw new InvalidOperationException("Error calculating process status", ex);
+
+            }
+        }
+
+
 
         private async Task HandleChildUpdatesAsync(RouteCard existingRC, List<RouteCardSubVM> incomingSubVMs, StringBuilder changes)
         {
@@ -1053,10 +1120,10 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.PlanningService
 
                     var isPOAssyItem = await _unitOfWork.MfgPoSubs.GetQueryable()
                                         .AnyAsync(p => p.PoId == ParentJobOrderVM.RefPoId && p.ItemId == ParentJobOrderVM.AssyId);
-                    if (isPOAssyItem)
-                    {
-                        await AdjustPoWorkOrderBalanceAsync(ParentJobOrderVM.RefPoSubId, ParentJobOrderVM.JobOrderQty, 0, "Job order Cancel");
-                    }
+                    //if (isPOAssyItem)
+                    //{
+                    //    await AdjustPoWorkOrderBalanceAsync(ParentJobOrderVM.RefPoSubId, ParentJobOrderVM.JobOrderQty, 0, "Job order Cancel");
+                    //}
 
                 }
                 else
@@ -1089,10 +1156,10 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.PlanningService
 
                     var isPOAssyItem = await _unitOfWork.MfgPoSubs.GetQueryable()
                                         .AnyAsync(p => p.PoId == ParentJobOrderVM.RefPoId && p.ItemId == ParentJobOrderVM.AssyId);
-                    if (isPOAssyItem)
-                    {
-                        await AdjustPoWorkOrderBalanceAsync(ParentJobOrderVM.RefPoSubId, 0, ParentJobOrderVM.JobOrderQty, "Job order Revert");
-                    }
+                    //if (isPOAssyItem)
+                    //{
+                    //    await AdjustPoWorkOrderBalanceAsync(ParentJobOrderVM.RefPoSubId, 0, ParentJobOrderVM.JobOrderQty, "Job order Revert");
+                    //}
 
                 }
 
@@ -1135,10 +1202,10 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.PlanningService
                 {
                     var isPOAssyItem = await _unitOfWork.MfgPoSubs.GetQueryable()
                                         .AnyAsync(p => p.PoId == parentJobVM.RefPoId && p.ItemId == parentJobVM.AssyId);
-                    if (isPOAssyItem)
-                    {
-                        await AdjustPoWorkOrderBalanceAsync(parentJobVM.RefPoSubId, parentJobVM.JobOrderQty, 0, "Job order Delete");
-                    }
+                    //if (isPOAssyItem)
+                    //{
+                    //    await AdjustPoWorkOrderBalanceAsync(parentJobVM.RefPoSubId, parentJobVM.JobOrderQty, 0, "Job order Delete");
+                    //}
                 }
 
 
@@ -1172,10 +1239,10 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.PlanningService
                 var isPOAssyItem = await _unitOfWork.MfgPoSubs.GetQueryable()
                                     .AnyAsync(p => p.PoId == jobOrder.RefPoId && p.ItemId == jobOrder.AssyId);
 
-                if (isPOAssyItem)
-                {
-                    await AdjustPoWorkOrderBalanceAsync(jobOrder.RefPoSubId, jobOrder.JobOrderQty, 0, "Job order Delete");
-                }
+                //if (isPOAssyItem)
+                //{
+                //    await AdjustPoWorkOrderBalanceAsync(jobOrder.RefPoSubId, jobOrder.JobOrderQty, 0, "Job order Delete");
+                //}
 
                 await _unitOfWork.JobOrders.DeleteAsync(jobOrder);
 

@@ -928,9 +928,6 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
             {
                 ProductionLog entity;
 
-                // =====================================================
-                // CREATE
-                // =====================================================
                 if (prodLogVM.LogId == 0)
                 {
                     entity = _mapper.Map<ProductionLog>(prodLogVM);
@@ -943,9 +940,6 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
                     await _unitOfWork.ProductionLogs.CreateAsync(entity);
                     await _unitOfWork.SaveAsync();
 
-                    // =========================
-                    // ISSUE RAW MATERIAL
-                    // =========================
                     decimal remainingQty = entity.QtyOut;
 
                     if (entity.RouteCardProcess.SeqNo == 1)
@@ -1002,9 +996,6 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
                             throw new InvalidOperationException($"Insufficient RC stock. Remaining Qty: {remainingQty}");
                     }
 
-                    // =========================
-                    // UPDATE ROUTE CARD PROCESS
-                    // =========================
                     var routeCardProcess = await _unitOfWork.RouteCardSubs
                         .GetQueryable()
                         .Include(x => x.RouteCard)
@@ -1021,10 +1012,6 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
 
                     changes.AppendLine("Production Log Created.");
                 }
-
-                // =====================================================
-                // UPDATE
-                // =====================================================
                 else
                 {
                     entity = await _unitOfWork.ProductionLogs.GetQueryable()
@@ -1044,9 +1031,6 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
                         .FirstOrDefaultAsync(x => x.RCSubId == entity.RCProcessId!.Value)
                         ?? throw new Exception("Route Card Process not found");
 
-                    // =========================
-                    // PROCESS QTY EFFECT
-                    // =========================
                     routeCardProcess.AccQty += entity.AccQty;
                     routeCardProcess.RejQty += entity.RejQty;
                     routeCardProcess.RewQty += entity.RewQty;
@@ -1066,9 +1050,6 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
                     await _unitOfWork.RouteCardSubs.UpdateAsync(routeCardProcess);
                     await _unitOfWork.SaveAsync();
 
-                    // =========================
-                    // ADD RESULT STOCK
-                    // =========================
                     if (entity.AccQty > 0)
                         await _stockManagerService.AddOrUpdateStockAsync(
                             entity.ItemIdIn.Value,
@@ -1114,9 +1095,6 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
                             entity.RCProcessId,
                             allowMultipleAdd: true);
 
-                    // =========================
-                    // RETURN & RE-ISSUE LOGIC
-                    // =========================
                     if (entity.ReturnQty > 0)
                     {
                         var returnIssueQty = entity.ReturnQty * entity.QtyOutPerUnit;
@@ -1184,8 +1162,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
                             }
 
                             if (remainingIssueQty > 0)
-                                throw new InvalidOperationException(
-                                    $"Insufficient RC stock after return adjustment. Remaining Qty: {remainingIssueQty}");
+                                throw new InvalidOperationException($"Insufficient RC stock after return adjustment. Remaining Qty: {remainingIssueQty}");
                         }
 
                             
@@ -1215,11 +1192,8 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
             catch (Exception ex)
             {
                 await transaction.RollbackAsync();
-                await _logs.LogDeveloperError(ex,
-                    $"Failed to upsert Production Log: {prodLogVM.LogNo}");
-
-                throw new InvalidOperationException(
-                    "Failed to save Production Log. Please try again.");
+                await _logs.LogDeveloperError(ex,$"Failed to upsert Production Log: {prodLogVM.LogNo}");
+                throw new InvalidOperationException("Failed to save Production Log. Please try again.");
             }
         }
 

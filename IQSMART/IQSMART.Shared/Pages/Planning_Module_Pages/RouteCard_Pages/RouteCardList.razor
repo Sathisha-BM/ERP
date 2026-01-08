@@ -79,7 +79,6 @@ else
                         </button>
                     </div>
 
-
                     <div class="col-6 col-md-2 text-end">
                         <select class="form-select form-select-sm shadow-sm w-100"
                                 value="@pageSize"
@@ -175,9 +174,6 @@ else
                                         <PropertyColumn Title="Ref PO No" Property="@(c => c.RefPoNo)" />
                                         break; 
 
-                                    case "RefPoQty":
-                                        <PropertyColumn Title="Ref PO Qty" Property="@(c => c.RefPoQty)" />
-                                        break;
 
                                     @* case "IsAssyOrComp":
                                         <TemplateColumn Title="Assy / Comp" Context="c">

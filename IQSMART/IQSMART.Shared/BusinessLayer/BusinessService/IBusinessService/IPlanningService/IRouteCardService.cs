@@ -2,6 +2,7 @@
 using IQSMART.Shared.Data.Master.Inventory;
 using IQSMART.Shared.Data.Master.Inventory_module;
 using IQSMART.Shared.Data.Planning.AssyJobOrder;
+using IQSMART.Shared.Data.Planning.ComponentRouteCard;
 using IQSMART.Shared.Data.SalesAndLabour.SalesPo;
 using IQSMART.Shared.ViewModels;
 using IQSMART.Shared.ViewModels.MfgAndlabourViewModel.ManufacturingPoVM;
@@ -21,25 +22,24 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IPlannin
         Task<IEnumerable<CustomerVM>> SearchCustomersAsync(string searchText);
         Task<IEnumerable<ItemVM>> SearchItemsAsync(string searchText);
         Task<ItemVM?> GetItemByItemIdAsync(int? itemId);
-        Task<IEnumerable<ItemVM>> SaerchAssyOrSubAssy(string searchText);
         Task<int> GetCorrespondenceAttachmentsCountAsync(int refId, string refType);
         Task<Companydetails?> GetCompanyDetailsAsync();
         Task<decimal> GetAvailableStockByItemIdAsync(int itemId, int? storeId);
         Task<bool> GetScreenPermissionsAsync();
-
         Task<List<VendorVM>> GetAllVendorsAsync();
-
         Task<List<Machine>> GetAllMachinesAsync();
         Task<IEnumerable<Process>> GetAllProcessesAsync();
 
-        // Job Order-specific logic
 
+        // Route card specific logic
+        Task<decimal?> GetRcSubProcessBalQtyByRcId(int rcId);
+        Task<decimal?> GetMfgPoRCBalQtyByRefPoIdAndItemId(int poId, int itemId);
         Task<List<ProcessFlowChart>> GetProcessFlowAsync(int compItemId, int rmId);
         Task<List<ItemVM>> GetRawMaterialByCompItemId(int compItemId);
 
         Task<RouteCardVM> UpsertRouteCardAsync(RouteCardVM routeCardVM);
 
-        Task<MfgPoSub?> GetPOQtyAndRCBalQtyByPoIdAndCompId(int poId, int compId);
+        Task<MfgPoSub?> GetPOQtyAndRCBalQtyByPoIdAndItemId(int poId, int compId);
 
         Task<RMDetailsVM?> GetRMDetails(int rmId, int compItemId, decimal rcQty);
 
@@ -52,12 +52,14 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IPlannin
 
         Task<int> GetPreviewRcNoAsync(string suffix);
         Task<List<Dictionary<string, object>>> GetLatestBOMFromAssemblyDefAsync(int AssyId);
-        Task<decimal?> GetMfgPoWOBalQtyByRefPoSubId(int poSubId);
         Task<bool> UpdatedCancelStatusAsync(JobOrderVM jobVM, string cancelReason);
         Task<bool> DeleteJobOrdersRecursiveAsync(List<int> jobIds, JobOrderVM? parentJobVM);
         Task<List<JobOrder>> GetReferenceJobListByParentJobId(int parentJobId, int refPoSubId);
         Task<bool> CancelJobOrdersRecursiveAsync(List<int> jobIds, JobOrderVM ParentJobOrderVM, string cancelReason);
-        Task AdjustPoWorkOrderBalanceAsync(int? refPoSubId, decimal oldQty, decimal newQty, string context);
+
+        Task AdjustPoRouteCardBalanceAsync(int? poId,int? compItemId, decimal oldQty, decimal newQty, string context);
+
+
         Task<(List<RouteCardVM> routeCardVMs, int TotalCount)> SearchWithDynamicFilterAsync(int pageNumber, int pageSize, Dictionary<string, object>? filters);
         
         //Task<List<int>> GetBomItemIdsWithCategory7Async(List<int> itemIds);

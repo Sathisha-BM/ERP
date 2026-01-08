@@ -1594,10 +1594,12 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
                         {
                             issueComp.IssueTally = totalBalQty == 0;
                             await _unitOfWork.ProductionIssueComps.UpdateAsync(issueComp);
+                            await _unitOfWork.SaveAsync ();
                         }
                     }
 
                     await _unitOfWork.ProductionReturnCompTracks.DeleteAsync(track);
+                    await _unitOfWork.SaveAsync ();
                 }
 
                 await _unitOfWork.SaveAsync();
@@ -2065,52 +2067,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
             }
         }
 
-        private async Task HandleTrackUpdatesAsync(
-            ProductionReturnComp entity,
-            List<int>? selectedJobOrderIds,
-            StringBuilder changes, string currentUser)
-        {
-            //selectedJobOrderIds ??= new List<int>();
-
-            //// Load existing DB tracks for this Issue
-            //var existingTracks = entity.ProductionReturnAssyTracks?.ToList() ?? new List<ProductionReturnAssyTrack>();
-
-            //// 1️⃣ Identify tracks to delete (those no longer selected)
-            //var toDelete = existingTracks
-            //    .Where(t => !selectedJobOrderIds.Contains(t.RefJobOrderId ?? 0))
-            //    .ToList();
-
-            //foreach (var del in toDelete)
-            //{
-            //    await _unitOfWork.ProductionIssueAssyTracks.DeleteAsync(del);
-            //    changes.AppendLine($"Removed Track for JobOrderId {del.RefJobOrderId}");
-            //}
-
-            //// 2️⃣ Identify new tracks to add
-            //var toAdd = selectedJobOrderIds
-            //    .Where(jobId => !existingTracks.Any(t => t.RefJobOrderId == jobId))
-            //    .Select(jobId => new ProductionIssueAssyTrack
-            //    {
-            //        RefIssueId = entity.IssueId,
-            //        RefJobOrderId = jobId,
-            //        CreatedBy = currentUser,
-            //        CreatedDate = DateTime.Now
-            //    })
-            //    .ToList();
-
-            //foreach (var add in toAdd)
-            //{
-            //    await _unitOfWork.ProductionIssueAssyTracks.CreateAsync(add);
-            //    changes.AppendLine($"Added Track for JobOrderId {add.RefJobOrderId}");
-            //}
-
-            //// Update entity’s collection (keep it in sync)
-            //entity.ProductionIssueAssyTracks = existingTracks
-            //    .Where(t => !toDelete.Contains(t))
-            //    .Concat(toAdd)
-            //    .ToList();
-        }
-
+        
         public async Task<decimal?> GetIssueBalQtyByIssueSubId(int issueSubId)
         {
             try
@@ -2133,7 +2090,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
             try
             {
                 return await _unitOfWork.RouteCards.GetQueryable()
-                    .Where(rc => rc.RcBalQty > 0)
+                    //.Where(rc => rc.RcBalQty > 0)
                     .OrderBy(rc => rc.RCId)
                     .Select(rc => new ProductionReturnCompTrackVM
                     {
@@ -2144,10 +2101,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
             }
             catch (Exception ex)
             {
-                await _logs.LogDeveloperError(
-                    ex,
-                    "Error fetching existing Route Cards with balance quantity"
-                );
+                await _logs.LogDeveloperError(ex,"Error fetching existing Route Cards with balance quantity");
                 throw;
             }
         }

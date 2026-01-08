@@ -24,10 +24,10 @@ namespace IQSMART.Shared.Data.Planning.ComponentRouteCard
         [Required]
         public DateTime RCDate { get; set; } = DateTime.Now;
         public DateTime? RCDateNow { get; set; } = DateTime.Now;
+
         [Required]
         // Qty
         public decimal RcQty { get; set; }
-        public decimal RcBalQty { get; set; }
 
         [Required]
         public byte RcType { get; set; } = 1;  // 1=Auto, 2=Manual
@@ -41,23 +41,16 @@ namespace IQSMART.Shared.Data.Planning.ComponentRouteCard
         [ForeignKey(nameof(RefPoId))]
         public virtual MfgPo? MfgPo { get; set; }
 
-        [Precision(18, 3)]
-        public decimal RefPoQty { get; set; }
-
-        // New fields
-        [Required]
-        public string SelectedItemType { get; set; }
+        public string? SelectedItemType { get; set; } = string.Empty;
 
         [Required]
         public int? CompItemId { get; set; }
         [ForeignKey(nameof(CompItemId))]
         public virtual Item? ComponentItem { get; set; }
 
-
         public int? AssyId { get; set; }
         [ForeignKey(nameof(AssyId))]
         public virtual Item? AssemblyItem { get; set; }
-
 
         public int? SubAssyId { get; set; }
         [ForeignKey(nameof(SubAssyId))]
@@ -70,7 +63,6 @@ namespace IQSMART.Shared.Data.Planning.ComponentRouteCard
         public int? SubAssyId3 { get; set; }
         [ForeignKey(nameof(SubAssyId3))]
         public virtual Item? SubAssemblyItem3 { get; set; }
-
 
         public int? RMId { get; set; }
         [ForeignKey(nameof(RMId))]
