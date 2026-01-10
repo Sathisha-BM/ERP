@@ -147,6 +147,7 @@ namespace IQSMART.Shared.Data
 
         public DbSet<MfgDc> MfgDc { get; set; }
         public DbSet<MfgDcSub> MfgDcSub{ get; set; }
+        public DbSet<AssemblyPoComponentTracker> AssemblyPoComponentTracker { get; set; }
 
 
         //Inventory(Stock)
@@ -370,6 +371,33 @@ namespace IQSMART.Shared.Data
                 .HasForeignKey(s => s.StoreIssueId)
                 .OnDelete(DeleteBehavior.Restrict); // or NoAction
 
+
+
+            //MfgPOSub TracKaer
+
+            builder.Entity<AssemblyPoComponentTracker>()
+                .HasOne(x => x.Assembly)
+                .WithMany()
+                .HasForeignKey(x => x.AssyId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            builder.Entity<AssemblyPoComponentTracker>()
+                .HasOne(x => x.Component)
+                .WithMany()
+                .HasForeignKey(x => x.ComponentId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            builder.Entity<AssemblyPoComponentTracker>()
+                .HasOne(x => x.MfgPo)
+                .WithMany()
+                .HasForeignKey(x => x.PoId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            builder.Entity<AssemblyPoComponentTracker>()
+                .HasOne(x => x.MfgPoSub)
+                .WithMany()
+                .HasForeignKey(x => x.PoSubId)
+                .OnDelete(DeleteBehavior.Restrict);
 
 
 

@@ -94,6 +94,11 @@ namespace IQSMART.Shared.Data.Planning.ComponentRouteCard
         public bool IsBOM { get; set; }
         public bool IsInspection { get; set; }
         public bool IsProcessSkip { get; set; }
+
+        [StringLength(250, ErrorMessage = "The reason provided is too long. Maximum allowed length is 250 characters.")]
+        public string? ProcessSkipReason { get; set; }
+
+
         public bool IsFinalProcess { get; set; }
 
         // Process Status

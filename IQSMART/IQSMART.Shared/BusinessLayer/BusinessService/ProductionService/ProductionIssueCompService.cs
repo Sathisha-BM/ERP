@@ -1,5 +1,6 @@
 ﻿using AutoMapper;
 using AutoMapper.QueryableExtensions;
+using FastReport;
 using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService;
 using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IInventoryService;
 using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IProductionService;
@@ -562,15 +563,29 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
                     await _unitOfWork.ProductionIssueComps.CreateAsync(entity);
                     await _unitOfWork.SaveAsync();
 
+
                     foreach (var sub in entity.ProductionIssueCompSubs)
                     {
                         if (sub.TransType != "Out" || sub.Qty <= 0)
                             continue;
 
-                        await IssueStockBySeqLogicAsync(sub, entity, screenCode);
+
+                        await _stockManagerService.IssueOrUpdateStockAsync(
+                                    sub.ItemId.Value,
+                                    entity.StoreIssId,
+                                    sub.Qty.GetValueOrDefault(),
+                                    sub.UnitPrice,
+                                    null,
+                                    screenCode,
+                                    sub.IssueSubId,
+                                    entity.IssueNo,
+                                    entity.IssueDate,
+                                    allowMultipleIssue: false);
+                        
 
                         if (sub.RcSubId > 0)
                         {
+                            await IssueStockBySeqLogicAsync(sub, entity, screenCode);
                             await AdjustRcBalanceAsync(sub.RcSubId,0,sub.Qty ?? 0,"Production Issue Component Creation");
                         }
                     }
@@ -816,26 +831,6 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
                     $"Insufficient RC stock after adjustment. Remaining Qty: {remainingQty}");
         }
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
         private async Task<byte> GetProcessStatusAsync(RouteCardSub routeCardProcess)
         {
             try
@@ -870,10 +865,6 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
 
                     compareQty = await GetPrevSeqMinNextQtyAsync(routeCardProcess.RCId, prevSeqNo.Value);
                 }
-
-                // =========================
-                // STATUS DECISION
-                // =========================
 
                 // Completed
                 if (usedQty == compareQty && compareQty > 0 && balQty == 0)

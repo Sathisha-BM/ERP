@@ -516,6 +516,8 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.SalesService
                             await UpdateCostCenterAsync(subVM.CostId, true, changes);
                     }
 
+                    await UpdateAssemblyComponentTracker(entity);
+
                     changes.AppendLine("Sales Order Created.");
                 }
                 else
@@ -562,6 +564,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.SalesService
                 throw new InvalidOperationException("Failed to save Manufacturing PO. Please try again.");
             }
         }
+
         private async Task HandleChildUpdatesAsync(MfgPo existingPo, List<MfgPoSubVM> incomingSubVMs, StringBuilder changes)
         {
             var existingSubIds = existingPo.MfgPoSubs.Select(s => s.PoSubId).ToHashSet();
@@ -620,6 +623,109 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.SalesService
                 }
             }
         }
+
+        private async Task UpdateAssemblyComponentTracker(MfgPo entity)
+        {
+            foreach (var sub in entity.MfgPoSubs)
+            {
+                bool isAssembly = await _unitOfWork.ItemRepositories
+                    .GetQueryable()
+                    .AnyAsync(x => x.ItemId == sub.ItemId &&
+                                   (x.CategoryCode == 3 || x.CategoryCode == 7));
+
+                if (!isAssembly)
+                    continue;
+
+                var bomHierarchy = await LoadBomHierarchyAsync(sub.ItemId);
+
+                foreach (var comp in bomHierarchy)
+                {
+
+                    bool iasAsyOrSubAssy = await _unitOfWork.ItemRepositories.GetQueryable()
+                                            .AnyAsync(x => x.ItemId == comp.ItemID && (x.CategoryCode == 3 || x.CategoryCode == 7));
+
+                    if (iasAsyOrSubAssy)
+                    {
+                        continue;
+                    }
+
+                    var maxAllowedQty = sub.Qty * comp.CumulativeUtilQty;
+
+                    var tracker = await _unitOfWork.AssyPOCompTrackers
+                        .GetQueryable()
+                        .FirstOrDefaultAsync(x =>
+                            x.PoId == entity.PoId &&
+                            x.PoSubId == sub.PoSubId &&
+                            x.AssyId == sub.ItemId &&
+                            x.ComponentId == comp.ItemID);
+
+                    if (tracker == null)
+                    {
+                        tracker = new AssemblyPoComponentTracker
+                        {
+                            PoId = entity.PoId,
+                            PoSubId = sub.PoSubId,
+                            AssyId = sub.ItemId,
+                            ComponentId = comp.ItemID,
+                            MaxAllowedQty = maxAllowedQty,
+                            IssuedQty = 0,
+                            RemainingQty = maxAllowedQty,
+                            IsCompleted = false,
+                            LastUpdated = DateTime.Now
+                        };
+
+                        await _unitOfWork.AssyPOCompTrackers.CreateAsync(tracker);
+                    }
+                    else
+                    {
+                        tracker.MaxAllowedQty = maxAllowedQty;
+                        tracker.RemainingQty = tracker.MaxAllowedQty - tracker.IssuedQty;
+                        tracker.IsCompleted = tracker.RemainingQty <= 0;
+                        tracker.LastUpdated = DateTime.Now;
+
+                        await _unitOfWork.AssyPOCompTrackers.UpdateAsync(tracker);
+                    }
+                }
+            }
+        }
+
+        private async Task<List<BOMItem>> LoadBomHierarchyAsync(int assemblyId)
+        {
+            var result = new List<BOMItem>();
+            await LoadRecursive(assemblyId, result);
+            return result;
+        }
+
+        private async Task LoadRecursive(int assemblyId, List<BOMItem> result, decimal parentUtil = 1)
+        {
+            var children = await _unitOfWork.AssmblyDefs
+                .GetQueryable()
+                .Where(x => x.AssmblyID == assemblyId)
+                .ToListAsync();
+
+            foreach (var child in children)
+            {
+                var bomItem = new BOMItem
+                {
+                    ItemID = child.ItemId,
+                    UtilQty = child.UtilQty,
+                    CumulativeUtilQty = parentUtil * child.UtilQty
+                };
+
+                result.Add(bomItem);
+
+                bool isSubAssembly = await _unitOfWork.ItemRepositories
+                    .GetQueryable()
+                    .AnyAsync(i => i.ItemId == child.ItemId && (i.CategoryCode == 3 || i.CategoryCode == 7));
+
+                if (isSubAssembly)
+                {
+                    await LoadRecursive(child.ItemId, result, bomItem.CumulativeUtilQty);
+                }
+            }
+        }
+
+
         private async Task UpdateCostCenterAsync(int? costCenterId, bool assign, StringBuilder changes)
         {
             if (!costCenterId.HasValue || costCenterId == 0) return;

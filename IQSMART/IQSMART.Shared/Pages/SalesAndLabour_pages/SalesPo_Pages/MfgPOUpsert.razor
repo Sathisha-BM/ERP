@@ -2949,7 +2949,7 @@ else
     #endregion
 
 
-    #region Quotation Operations
+    #region MFG-PO Operations
 
     private async Task UpsertPo()
     {
@@ -2957,7 +2957,6 @@ else
         {
             isProcessing = true;
 
-            // Remove empty/invalid rows
             MfgPoVMs.MfgPOSubVMs.RemoveAll(x =>
                 !x.ItemId.HasValue &&
                 (!x.Qty.HasValue || x.Qty == 0) &&
@@ -2975,14 +2974,12 @@ else
                 return;
             }
 
-            // Validate each line
             foreach (var line in  MfgPoVMs.MfgPOSubVMs)
             {
                 bool isValid = await ValidatePOLineAsync(line);
                 if (!isValid) return;
             }
 
-            // Save
             var isNewPo = MfgPoVMs.PoId == 0;
 
             @if(isNewPo)

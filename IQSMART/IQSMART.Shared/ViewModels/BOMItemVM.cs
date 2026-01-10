@@ -13,6 +13,7 @@ namespace IQSMART.Shared.ViewModels
         public int AssmblyID { get; set; }
         public int ItemID { get; set; }
         public decimal UtilQty { get; set; }
+        public decimal CumulativeUtilQty { get; set; }
         public string ItemCode { get; set; } = string.Empty;
         public string ItemName { get; set; } = string.Empty;
         public int? categoryCode { get; set; }

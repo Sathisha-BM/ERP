@@ -98,6 +98,7 @@ else
                             <option value="">All</option>
                             <option value="Completed">Completed</option>
                             <option value="Pending">Pending</option>
+                            <option value="Work-In-Progress">Work-In-Progress</option>
                             <option value="Cancelled">Cancelled</option>
                         </select>
                     </div>
@@ -154,7 +155,7 @@ else
                                         break;
 
                                     case "IsManual":
-                                        <TemplateColumn Title="Manual" Context="c">
+                                        <TemplateColumn Title="Entry Mode" Context="c">
                                             @if (c.IsManual)
                                             {
                                                 <span class="badge text-bg-warning px-3 py-1 rounded-pill">Manual</span>
@@ -166,54 +167,64 @@ else
                                         </TemplateColumn>
                                         break;
 
-                                    case "CustomerName":
+                                    case "CustName":
                                         <PropertyColumn Title="Customer" Property="@(c => c.CustName)" />
                                         break;
 
                                     case "RefPoNo":
                                         <PropertyColumn Title="Ref PO No" Property="@(c => c.RefPoNo)" />
-                                        break; 
-
-
-                                    @* case "IsAssyOrComp":
-                                        <TemplateColumn Title="Assy / Comp" Context="c">
-                                            @if (c.IsAssyOrComp)
-                                            {
-                                                <span class="badge text-bg-primary px-3 py-1">Assembly</span>
-                                            }
-                                            else
-                                            {
-                                                <span class="badge text-bg-secondary px-3 py-1">Component</span>
-                                            }
-                                        </TemplateColumn>
-                                        break; *@
-
-                                    case "AssemblyItemCode":
-                                        <PropertyColumn Title="Assembly" Property="@(c => c.AssyCode)" />
                                         break;
 
-                                    case "ComponentItemCode":
+                                    case "RefPoDate":
+                                        <PropertyColumn Title="Ref PO Date" Property="@(c => c.RefPoDate)" Format="dd/MM/yyyy" />
+                                        break;
+
+                                    case "SelectedItemType":
+                                        <PropertyColumn Title="Item Type" Property="@(c => c.SelectedItemType)" />
+                                        break;
+
+                                    case "CompItemId":
+                                        <PropertyColumn Title="Component ID" Property="@(c => c.CompItemId)" />
+                                        break;
+
+                                    case "CompItemCode":
                                         <PropertyColumn Title="Component" Property="@(c => c.CompItemCode)" />
                                         break;
 
-                                    case "SubAssyItem1":
+                                    case "AssyId":
+                                        <PropertyColumn Title="Assembly ID" Property="@(c => c.AssyId)" />
+                                        break;
+
+                                    case "AssyCode":
+                                        <PropertyColumn Title="Assembly" Property="@(c => c.AssyCode)" />
+                                        break;
+
+                                    case "SubAssyCode":
                                         <PropertyColumn Title="Sub Assembly 1" Property="@(c => c.SubAssyCode)" />
                                         break;
 
-                                    case "SubAssyItem2":
+                                    case "SubAssyCode2":
                                         <PropertyColumn Title="Sub Assembly 2" Property="@(c => c.SubAssyCode2)" />
                                         break;
 
-                                    case "SubAssyItem3":
+                                    case "SubAssyCode3":
                                         <PropertyColumn Title="Sub Assembly 3" Property="@(c => c.SubAssyCode3)" />
                                         break;
 
-                                    case "RMItemCode":
+                                    case "RMId":
+                                        <PropertyColumn Title="RM ID" Property="@(c => c.RMId)" />
+                                        break;
+
+                                    case "RMCode":
                                         <PropertyColumn Title="RM Item" Property="@(c => c.RMCode)" />
                                         break;
- 
+
                                     case "RMReqQty":
                                         <PropertyColumn Title="RM Req Qty" Property="@(c => c.RMReqQty)" />
+                                        break;
+
+                                    case "RMStockQty":
+                                        <PropertyColumn Title="RM Stock Qty" Property="@(c => c.RMStockQty)" />
                                         break;
 
                                     case "RMWeight":
@@ -224,36 +235,54 @@ else
                                         <PropertyColumn Title="Batch No" Property="@(c => c.RMBatchNo)" />
                                         break;
 
+                                    case "MainRemarks":
+                                        <PropertyColumn Title="Remarks" Property="@(c => c.MainRemarks)" />
+                                        break;
 
-                                   @*  case "IsFinalized":
-                                        <TemplateColumn Title="Finalized" Context="c">
-                                            @if (c.IsFinalized)
+                                    case "RcType":
+                                        <TemplateColumn Title="RC Type" Context="c">
+                                            @if (c.RcType == 1)
                                             {
-                                                <span class="badge text-bg-success px-3 py-1">Yes</span>
+                                                <span class="badge text-bg-primary px-3 py-1">Auto</span>
+                                            }
+                                            else if (c.RcType == 2)
+                                            {
+                                                <span class="badge text-bg-warning px-3 py-1">Manual</span>
                                             }
                                             else
                                             {
-                                                <span class="badge text-bg-warning px-3 py-1">No</span>
+                                                <span class="badge text-bg-secondary px-3 py-1">Unknown</span>
                                             }
                                         </TemplateColumn>
                                         break;
 
-                                    case "IsCancelled":
-                                        <TemplateColumn Title="Cancelled" Context="c">
-                                            @if (c.IsCancelled)
+                                    case "RcStatus":
+                                        <TemplateColumn Title="Status" Context="c">
+                                            @switch (c.RcStatus)
                                             {
-                                                <span class="badge text-bg-danger px-3 py-1">Cancelled</span>
-                                            }
-                                            else
-                                            {
-                                                <span class="badge text-bg-success px-3 py-1">Active</span>
+                                                case 0:
+                                                    <span class="badge text-bg-info px-3 py-1">Pending</span>
+                                                    break;
+                                                case 1:
+                                                    <span class="badge text-bg-primary px-3 py-1">In Progress</span>
+                                                    break;
+                                                case 2:
+                                                    <span class="badge text-bg-success px-3 py-1">Completed</span>
+                                                    break;
+                                                case 3:
+                                                    <span class="badge text-bg-danger px-3 py-1">Cancelled</span>
+                                                    break;
                                             }
                                         </TemplateColumn>
                                         break;
 
-                                    case "CancelReason":
-                                        <PropertyColumn Title="Cancel Reason" Property="@(c => c.CancelReason)" />
-                                        break; *@
+                                    case "CostId":
+                                        <PropertyColumn Title="Cost Id" Property="@(c => c.CostId)" />
+                                        break;
+
+                                    case "ProjectNo":
+                                        <PropertyColumn Title="Project No" Property="@(c => c.ProjectNo)" />
+                                        break;
 
                                     case "CreatedBy":
                                         <PropertyColumn Title="Created By" Property="@(c => c.CreatedBy)" />
@@ -273,6 +302,7 @@ else
                                 }
                             </div>
                         }
+
 
                         <TemplateColumn Title="Actions" Context="c">
                             <div class="d-flex gap-2">
@@ -459,78 +489,78 @@ else
     {
         try
         {
-        Columns = new List<GridColumn>
-        {
-            new() { Title = "RC ID", Field = "RCId", IsVisible = false },
-            new() { Title = "RC No", Field = "RCNo", IsVisible = true },
-            new() { Title = "Suffix", Field = "Suffix", IsVisible = false },
+            Columns = new List<GridColumn>
+            {
+                new() { Title = "RC ID", Field = "RCId", IsVisible = false },
 
-            new() { Title = "RC Date", Field = "RCDate", IsVisible = true },
-            new() { Title = "Current Date", Field = "RCDateNow", IsVisible = false },
+                new() { Title = "RC No", Field = "RCNo", IsVisible = true },
+                new() { Title = "Suffix", Field = "Suffix", IsVisible = false },
 
-            // Qty
-            new() { Title = "RC Qty", Field = "RcQty", IsVisible = true },
+                new() { Title = "RC Date", Field = "RCDate", IsVisible = true },
+                new() { Title = "Current Date", Field = "RCDateNow", IsVisible = false },
 
-            // Customer
-            new() { Title = "Customer ID", Field = "CustId", IsVisible = false },
-            new() { Title = "Customer Name", Field = "Customer.CustomerName", IsVisible = true },
+                // Qty
+                new() { Title = "RC Qty", Field = "RcQty", IsVisible = true },
 
-            // PO Reference
-            new() { Title = "Ref PO ID", Field = "RefPoId", IsVisible = false },
-            new() { Title = "Ref PO No", Field = "MfgPo.PONo", IsVisible = true },
-            new() { Title = "Ref PO Qty", Field = "RefPoQty", IsVisible = true },
+                // Customer
+                new() { Title = "Customer ID", Field = "CustId", IsVisible = false },
+                new() { Title = "Customer Name", Field = "CustName", IsVisible = true },
 
-            // Item Types
-            new() { Title = "Assembly or Component", Field = "IsAssyOrComp", IsVisible = true },
+                // PO Reference
+                new() { Title = "Ref PO ID", Field = "RefPoId", IsVisible = false },
+                new() { Title = "Ref PO No", Field = "RefPoNo", IsVisible = true },
+                new() { Title = "Ref PO Date", Field = "RefPoDate", IsVisible = true },
 
-            new() { Title = "Component ID", Field = "CompId", IsVisible = false },
-            new() { Title = "Component Item", Field = "ComponentItem.ItemCode", IsVisible = true },
+                // Item Types
+                new() { Title = "Item Type", Field = "SelectedItemType", IsVisible = true },
 
-            new() { Title = "Assembly ID", Field = "AssyId", IsVisible = false },
-            new() { Title = "Assembly Item", Field = "AssemblyItem.ItemCode", IsVisible = true },
+                // Component
+                new() { Title = "Component ID", Field = "CompItemId", IsVisible = false },
+                new() { Title = "Component Code", Field = "CompItemCode", IsVisible = true },
 
-            new() { Title = "Sub Assembly 1", Field = "SubAssemblyItem.ItemCode", IsVisible = false },
-            new() { Title = "Sub Assembly 2", Field = "SubAssemblyItem2.ItemCode", IsVisible = false },
-            new() { Title = "Sub Assembly 3", Field = "SubAssemblyItem3.ItemCode", IsVisible = false },
+                // Assembly
+                new() { Title = "Assembly ID", Field = "AssyId", IsVisible = false },
+                new() { Title = "Assembly Code", Field = "AssyCode", IsVisible = true },
 
-            // Raw Material Details
-            new() { Title = "RM ID", Field = "RMId", IsVisible = false },
-            new() { Title = "RM Item", Field = "RawMaterialItem.ItemCode", IsVisible = true },
-            new() { Title = "RM Req Qty", Field = "RMReqQty", IsVisible = true },
-            new() { Title = "RM Weight", Field = "RMWeight", IsVisible = false },
-            new() { Title = "RM Batch No", Field = "RMBatchNo", IsVisible = false },
+                // Sub-Assemblies
+                new() { Title = "Sub Assembly 1", Field = "SubAssyCode", IsVisible = false },
+                new() { Title = "Sub Assembly 2", Field = "SubAssyCode2", IsVisible = false },
+                new() { Title = "Sub Assembly 3", Field = "SubAssyCode3", IsVisible = false },
 
-            // Remarks
-            new() { Title = "Main Remarks", Field = "MainRemarks", IsVisible = true },
+                // Raw Material
+                new() { Title = "Raw Material ID", Field = "RMId", IsVisible = false },
+                new() { Title = "Raw Material Code", Field = "RMCode", IsVisible = true },
 
-            // Process Type
-            new() { Title = "Manual Process RC", Field = "IsManualProcessRC", IsVisible = false },
-            new() { Title = "Auto Process RC", Field = "IsAutoProcessRC", IsVisible = false },
-            new() { Title = "Sub Process RC", Field = "IsSubProcessRC", IsVisible = false },
+                new() { Title = "RM Req Qty", Field = "RMReqQty", IsVisible = true },
+                new() { Title = "RM Stock Qty", Field = "RMStockQty", IsVisible = false },
+                new() { Title = "RM Weight", Field = "RMWeight", IsVisible = false },
+                new() { Title = "RM Batch No", Field = "RMBatchNo", IsVisible = false },
 
-            // Stores
-            new() { Title = "Issue Store", Field = "IssueStore.StoreName", IsVisible = true },
-            new() { Title = "Add Store", Field = "AddStore.StoreName", IsVisible = true },
+                // Remarks
+                new() { Title = "Remarks", Field = "MainRemarks", IsVisible = true },
 
-            // Status
-            new() { Title = "Finalized", Field = "IsFinalized", IsVisible = true },
-            new() { Title = "Cancelled", Field = "IsCancelled", IsVisible = true },
-            new() { Title = "Cancel Reason", Field = "CancelReason", IsVisible = false },
+                // Status
+                new() { Title = "RC Type", Field = "RcType", IsVisible = true },
+                new() { Title = "RC Status", Field = "RcStatus", IsVisible = true },
 
-            // Audit
-            new() { Title = "Created By", Field = "CreatedBy", IsVisible = false },
-            new() { Title = "Created Date", Field = "CreatedDate", IsVisible = false },
-            new() { Title = "Modified By", Field = "ModifiedBy", IsVisible = false },
-            new() { Title = "Modified Date", Field = "ModifiedDate", IsVisible = false }
-        };
+                // Cost / Project
+                new() { Title = "Cost ID", Field = "CostId", IsVisible = false },
+                new() { Title = "Project No", Field = "ProjectNo", IsVisible = false },
+
+                // Media
+                new() { Title = "Barcode", Field = "BarCodeBase64", IsVisible = false },
+                new() { Title = "QR Code", Field = "QrCodeBase64", IsVisible = false },
+
+                // Audit
+                new() { Title = "Created By", Field = "CreatedBy", IsVisible = false },
+                new() { Title = "Created Date", Field = "CreatedDate", IsVisible = false },
+                new() { Title = "Modified By", Field = "ModifiedBy", IsVisible = false },
+                new() { Title = "Modified Date", Field = "ModifiedDate", IsVisible = false }
+            };
 
             if (!Hidden)
             {
-                // Columns.AddRange(new[]
-                // {
-                //     new GridColumn { Title = "Extra Column 1", Field = "Extra1", IsVisible = false },
-                //     new GridColumn { Title = "Extra Column 2", Field = "Extra2", IsVisible = false },
-                // });
+                // Add any additional dynamic columns here later
             }
         }
         catch (Exception ex)
@@ -538,6 +568,7 @@ else
             await LoggingService.LogDeveloperError(ex, "Error in InitializeColumns()");
         }
     }
+
 
     private async Task LoadColumnPreferences(string UserName)
     {
@@ -718,60 +749,31 @@ else
     {
         try
         {
-            // var jobOrder = await rcService.GetJobOrderByJobIdAsync(jobOrderId);
-            // var isPoExists = await jobOrderService.IsPoExists(jobOrder.RefPoId.GetValueOrDefault(), jobOrder.AssyId);
+            bool hasRcTrans = await rcService.HasAnyRcTransactionMadeAsync(rcId);
 
-            // if (isPoExists)
-            // {
-            //     var SubJobReferences = await jobOrderService
-            //         .GetReferenceJobListByParentJobId(jobOrder.JobId, jobOrder.RefPoSubId.Value);
+            if (hasRcTrans)
+            {
+                await _JS.ToastrWarning("Cannot delete this Route Card because transactions already exist.");
+                return;
+            }
 
-            //     if (SubJobReferences != null && SubJobReferences.Any())
-            //     {
-            //         foreach (var subJob in SubJobReferences)
-            //         {
-            //             foreach (var sub in subJob.JobOrderSubs)
-            //             {
-            //                 bool hasProductionIssueExists = await jobOrderService.HasProductionIssueForJobAsync(sub.ItemId.Value, subJob.JobId);
+            bool hasAnyRCCancel = await rcService.HasAnyRCCancelAsync(rcId);
+            if (hasAnyRCCancel)
+            {
+                await _JS.ToastrWarning("This Route Card cannot be deleted because it has already been cancelled.");
+                return;
+            }
 
-            //                 if (hasProductionIssueExists)
-            //                 {
-            //                     await _JS.ToastrWarning(
-            //                         "You cannot delete this Assembly Item.\n" +
-            //                         "Some of the Sub-Assembly Job Orders have already been issued to Production."
-            //                     );
-            //                     return;
-            //                 }
-            //             }
-            //         }
-            //     }
 
-            //     ModalTitle = "Are you sure you want to delete this Assembly Job Order?\nDeleting it will also remove all related or generated Job Orders linked to this assembly.";
-            //     btnColor = "btn-danger";
-            //     btnText = "Yes! Delete";
-            //     confirmation = "Delete";
-            //     showCancelReasonBox = false;
-            // }
-            // else
-            // {
-            //     ModalTitle = "Are you sure you want to delete this Job Order?";
-            //     btnColor = "btn-danger";
-            //     btnText = "Yes, Delete";
-            //     confirmation = "Delete";
-            //     showCancelReasonBox = false;
-            //     bomItems = new();
-            // }
+            DeleteRCId = rcId;
 
-            // var (canDelete, message) = await jobOrderService.CanDeleteJobOrderAsync(jobOrderId);
+            ModalTitle = "Are you sure you want to delete this Route Card.";
+            btnColor = "btn-danger";
+            btnText = "Yes! Delete";
+            confirmation = "Delete";
+            showCancelReasonBox = false;
 
-            // if (!canDelete)
-            // {
-            //     await _JS.ToastrWarning(message);
-            //     return;
-            // }
-
-            // DeleteJobId = jobOrderId;
-            // await _JS.InvokeVoidAsync("ShowConfirmationModal");
+            await _JS.InvokeVoidAsync("ShowConfirmationModal");
         }
         catch (Exception ex)
         {
@@ -784,68 +786,24 @@ else
     {
         try
         {
-            // if (!isConfirmed) return;
+            if (!isConfirmed) return;
 
-            // var parentJob = await jobOrderService.GetJobOrderByJobIdAsync(DeleteJobId);
-
-            // var isPoExists = await jobOrderService.IsPoExists(parentJob.RefPoId.GetValueOrDefault(), parentJob.AssyId);
-
-            // if (isPoExists)
-            // {
-            //     List<int> jobIdsToDelete = new() { parentJob.JobId };
-
-            //     var SubJobReferences = await jobOrderService
-            //         .GetReferenceJobListByParentJobId(parentJob.JobId, parentJob.RefPoSubId.Value);
-
-            //     if (SubJobReferences != null && SubJobReferences.Any())
-            //     {
-            //         foreach (var subJob in SubJobReferences)
-            //         {
-            //             if (subJob.JobId > 0)
-            //                 jobIdsToDelete.Add(subJob.JobId);
-
-            //             foreach (var sub in subJob.JobOrderSubs)
-            //             {
-            //                 bool hasProductionIssueExists = await jobOrderService.HasProductionIssueForJobAsync(sub.ItemId.Value, subJob.JobId);
-
-            //                 if (hasProductionIssueExists)
-            //                 {
-            //                     await _JS.ToastrWarning(
-            //                         "You cannot delete this Assembly Item.\n" +
-            //                         "Some of the Sub-Assembly Job Orders have already been issued to Production."
-            //                     );
-            //                     return;
-            //                 }
-            //             }
-            //         }
-            //     }
-
-            //     bool deleted = await jobOrderService.DeleteJobOrdersRecursiveAsync(jobIdsToDelete, parentJob);
-
-            //     if (deleted)
-            //     {
-            //         await _JS.ToastrSuccess("Assembly & Sub-Assembly Job Orders deleted successfully.");
-            //     }
-            //     else
-            //         await _JS.ToastrError("Failed to delete Assembly Job Orders.");
-
-            //     await LoadAllJobOrders();
-            //     return;
-            // }
-
-            // bool singleDeleted = await jobOrderService.DeleteJobOrderByJobIdAsync(DeleteJobId);
-
-            // if (singleDeleted)
-            //     await _JS.ToastrSuccess("Job Order deleted successfully.");
-            // else
-            //     await _JS.ToastrWarning("Job Order could not be deleted.");
-
-            // await LoadAllJobOrders();
+            bool deleted = await rcService.DeleteRouteCardByRCIdAsync(DeleteRCId);
+            if (deleted)
+            {
+                await _JS.ToastrSuccess("Route Card deleted successfully.");
+                await LoadAllRouteCards();
+                await InvokeAsync(StateHasChanged);
+            }
+            else
+            {
+                await _JS.ToastrWarning("Route Card could not be deleted. It may not exist or have dependencies.");
+            }
         }
         catch (Exception ex)
         {
             await LoggingService.LogDeveloperError(ex, $"Error deleting RCId: {DeleteRCId}");
-            await _JS.ToastrError("Failed to delete Job Order.");
+            await _JS.ToastrError("Failed to delete Route Card.");
         }
         finally
         {

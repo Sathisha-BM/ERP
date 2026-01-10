@@ -79,6 +79,7 @@ namespace IQSMART.Shared.ViewModels.PlanningViewModel.RouteCardViewModel
         public TimeSpan? CycleTime { get; set; }
         public TimeSpan? SettingTime { get; set; }
 
+
         public string CycleTimeText
         {
             get => CycleTime.HasValue ? CycleTime.Value.ToString(@"hh\:mm") : "";
@@ -137,10 +138,14 @@ namespace IQSMART.Shared.ViewModels.PlanningViewModel.RouteCardViewModel
         public bool IsInspection { get; set; }
         public bool IsProcessSkip { get; set; }
         public bool IsFinalProcess { get; set; }
+
+        [StringLength(250, ErrorMessage = "The reason provided is too long. Maximum allowed length is 250 characters.")]
+        public string? ProcessSkipReason { get; set; }
+
+
         public byte ProcessStatus { get; set; }
-
-
         public bool IsEditable { get; set; } = false;
+
 
         public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
         {

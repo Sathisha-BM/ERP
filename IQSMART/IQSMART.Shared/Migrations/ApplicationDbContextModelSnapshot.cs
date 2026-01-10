@@ -7818,6 +7818,10 @@ namespace IQSMART.Shared.Migrations
                     b.Property<int>("ProcessId")
                         .HasColumnType("int");
 
+                    b.Property<string>("ProcessSkipReason")
+                        .HasMaxLength(250)
+                        .HasColumnType("nvarchar(250)");
+
                     b.Property<byte>("ProcessStatus")
                         .HasColumnType("tinyint");
 
@@ -9936,6 +9940,59 @@ namespace IQSMART.Shared.Migrations
                     b.HasIndex("ItemId");
 
                     b.ToTable("EnquirySalesSub");
+                });
+
+            modelBuilder.Entity("IQSMART.Shared.Data.SalesAndLabour.SalesPo.AssemblyPoComponentTracker", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("AssyId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("ComponentId")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("IsCompleted")
+                        .HasColumnType("bit");
+
+                    b.Property<decimal>("IssuedQty")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<DateTime>("LastUpdated")
+                        .HasColumnType("datetime2");
+
+                    b.Property<decimal>("MaxAllowedQty")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<int?>("MfgPoPoId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("PoId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("PoSubId")
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("RemainingQty")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AssyId");
+
+                    b.HasIndex("ComponentId");
+
+                    b.HasIndex("MfgPoPoId");
+
+                    b.HasIndex("PoId");
+
+                    b.HasIndex("PoSubId");
+
+                    b.ToTable("AssemblyPoComponentTracker");
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.SalesAndLabour.SalesPo.MfgPo", b =>
@@ -12630,6 +12687,46 @@ namespace IQSMART.Shared.Migrations
                     b.Navigation("Item");
                 });
 
+            modelBuilder.Entity("IQSMART.Shared.Data.SalesAndLabour.SalesPo.AssemblyPoComponentTracker", b =>
+                {
+                    b.HasOne("IQSMART.Shared.Data.Master.Inventory.Item", "Assembly")
+                        .WithMany()
+                        .HasForeignKey("AssyId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("IQSMART.Shared.Data.Master.Inventory.Item", "Component")
+                        .WithMany()
+                        .HasForeignKey("ComponentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("IQSMART.Shared.Data.SalesAndLabour.SalesPo.MfgPo", null)
+                        .WithMany("AssemblyPoComponentTrackers")
+                        .HasForeignKey("MfgPoPoId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("IQSMART.Shared.Data.SalesAndLabour.SalesPo.MfgPo", "MfgPo")
+                        .WithMany()
+                        .HasForeignKey("PoId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("IQSMART.Shared.Data.SalesAndLabour.SalesPo.MfgPoSub", "MfgPoSub")
+                        .WithMany()
+                        .HasForeignKey("PoSubId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Assembly");
+
+                    b.Navigation("Component");
+
+                    b.Navigation("MfgPo");
+
+                    b.Navigation("MfgPoSub");
+                });
+
             modelBuilder.Entity("IQSMART.Shared.Data.SalesAndLabour.SalesPo.MfgPo", b =>
                 {
                     b.HasOne("IQSMART.Shared.Data.Master.Accounts.Currency", "Currency")
@@ -12924,6 +13021,8 @@ namespace IQSMART.Shared.Migrations
 
             modelBuilder.Entity("IQSMART.Shared.Data.SalesAndLabour.SalesPo.MfgPo", b =>
                 {
+                    b.Navigation("AssemblyPoComponentTrackers");
+
                     b.Navigation("MfgPoSubs");
                 });
 

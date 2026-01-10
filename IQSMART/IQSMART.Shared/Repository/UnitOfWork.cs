@@ -190,6 +190,8 @@ namespace IQSMART.Shared.Repository
         public IMfgPoTypeRepository PoTypes { get; private set; }
         public IMfgPoRepository MfgPos { get; private set; }
         public IMfgPoSubRepository MfgPoSubs { get; private set; }
+        public IAssyPOCompTrackerRepository AssyPOCompTrackers { get; private set; }
+
 
         public IPerformaInvRepository PerformaInvs { get; private set; }
         public IPerformaInvSubRepository PerformaInvSubs { get; private set; }
@@ -358,6 +360,7 @@ namespace IQSMART.Shared.Repository
             PoTypes = new MfgPoTypeRepository(_db, loggingService, currentUserService);
             MfgPos = new MfgPoRepository(_db, loggingService, currentUserService);
             MfgPoSubs = new MfgPoSubRepository(_db, loggingService, currentUserService);
+            AssyPOCompTrackers = new AssyPOCompTrackerRepository(_db, loggingService, currentUserService);
 
             PerformaInvs = new PerformaInvRepository(_db, loggingService, currentUserService);
             PerformaInvSubs = new PerformaInvSubRepository(_db, loggingService, currentUserService);

@@ -192,6 +192,7 @@ namespace IQSMART.Shared.ViewModels.MfgAndlabourViewModel.ManufacturingPoVM
         [MinLength(1, ErrorMessage = "At least one PO item is required.")]
         [ValidateComplexType]
         public List<MfgPoSubVM> MfgPOSubVMs { get; set; } = new();
+        public List<AssemblyPoComponentTracker> AssemblyPoComponentTrackerVMs { get; set; } = new();
 
 
 

@@ -32,6 +32,15 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IPlannin
 
 
         // Route card specific logic
+
+        Task<bool> DeleteRouteCardByRCIdAsync(int rcId);
+        Task<bool> HasAnyRCCancelAsync(int rcId);
+        Task<bool> HasAnyRcTransactionMadeAsync(int rcId);
+        Task<bool> IsPoExists(int poId);
+        Task<List<RouteCardSubVM>> GetRouteCardSubsByRCIdAsync(int rcId);
+        Task UpsertRouteCardSubAsync(RouteCardSubVM subVM);
+        Task<decimal?> GetExistingRCQtyByRoutecard(int rcId);
+        Task<decimal> GetRemainingQtyByAssyPoCompTrack(int poId, int assyId, int compItemId);
         Task<decimal?> GetRcSubProcessBalQtyByRcId(int rcId);
         Task<decimal?> GetMfgPoRCBalQtyByRefPoIdAndItemId(int poId, int itemId);
         Task<List<ProcessFlowChart>> GetProcessFlowAsync(int compItemId, int rmId);
@@ -44,11 +53,12 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IPlannin
         Task<RMDetailsVM?> GetRMDetails(int rmId, int compItemId, decimal rcQty);
 
         Task<List<ItemVM>> GetAssemblyItemsByPO(int? poId);
+
         Task<List<ItemVM>> GetComponentItemsByPO(int? poId);
         Task<RouteCardVM?> GetRouteCardByRCIdAsync(int rcId);
 
         Task<List<ItemVM>> GetSubAssyByParentAsync(int parentItemId);
-        Task<List<ItemVM>> GetComponentsByParentAsync(int parentItemId);
+        Task<List<ItemVM>> GetComponentsByParentAsync(int parentItemId, int poId);
 
         Task<int> GetPreviewRcNoAsync(string suffix);
         Task<List<Dictionary<string, object>>> GetLatestBOMFromAssemblyDefAsync(int AssyId);
@@ -74,7 +84,6 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IPlannin
         Task<List<BOMItem>> GetBOMItemsByAssyIdAsync(int assyId);
         Task<List<JobOrderSubVM>> GetItemDetailsByAssySubAssyIdAsync(int assyId, decimal joQty);
         Task<bool> DeleteJobOrderByJobIdAsync(int jobId);
-        Task<bool> IsPoExists(int jobId, int? assyId);
         Task<(bool CanDelete, string Message)> CanDeleteJobOrderAsync(int jobId);
         //Task<List<BOMItem>> GetBOMSubAssyByAssyIdAsync(int assyId);
         Task<List<Dictionary<string, object>>> GetExistingBOMDetailsAsync(int jobId);

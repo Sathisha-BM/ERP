@@ -139,6 +139,8 @@ namespace IQSMART.Shared.Repository.IRepository
         IMfgPoTypeRepository PoTypes { get; }
         IMfgPoRepository MfgPos { get; }
         IMfgPoSubRepository MfgPoSubs { get; }
+        IAssyPOCompTrackerRepository AssyPOCompTrackers { get; }
+
         IPerformaInvRepository PerformaInvs { get; }
         IPerformaInvSubRepository PerformaInvSubs { get; }
         IMfgDcRepository MfgDcs { get; }
