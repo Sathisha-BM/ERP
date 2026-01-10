@@ -302,6 +302,8 @@ builder.Services.AddScoped<IEnqiryFeasibilityService, EnqiryFeasibilityService>(
 
 builder.Services.AddScoped<IMfgQuotationService, MfgQuotationService>();
 builder.Services.AddScoped<IMfgPoService, MfgPoService>();
+builder.Services.AddScoped<IContractReviewService, ContractReviewService>();
+
 builder.Services.AddScoped<IPerformaInvService, PerformaInvService>();
 builder.Services.AddScoped<IMfgDcService, MfgDcService>();
 

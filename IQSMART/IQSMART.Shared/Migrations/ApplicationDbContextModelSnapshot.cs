@@ -3057,6 +3057,28 @@ namespace IQSMART.Shared.Migrations
                             IsHide = false,
                             ScreenCode = 71,
                             UserId = 1
+                        },
+                        new
+                        {
+                            Id = 72,
+                            CanCreate = true,
+                            CanDelete = true,
+                            CanEdit = true,
+                            CanView = true,
+                            IsHide = false,
+                            ScreenCode = 72,
+                            UserId = 1
+                        },
+                        new
+                        {
+                            Id = 73,
+                            CanCreate = true,
+                            CanDelete = true,
+                            CanEdit = true,
+                            CanView = true,
+                            IsHide = false,
+                            ScreenCode = 73,
+                            UserId = 1
                         });
                 });
 
@@ -7026,6 +7048,20 @@ namespace IQSMART.Shared.Migrations
                             IsPrintRequired = false,
                             ScreenCode = 71,
                             ScreenName = "Production SCN Component"
+                        },
+                        new
+                        {
+                            Id = 72,
+                            IsPrintRequired = false,
+                            ScreenCode = 72,
+                            ScreenName = "Contract Review"
+                        },
+                        new
+                        {
+                            Id = 73,
+                            IsPrintRequired = false,
+                            ScreenCode = 73,
+                            ScreenName = "Contract Review CheckList"
                         });
                 });
 
@@ -9058,6 +9094,196 @@ namespace IQSMART.Shared.Migrations
                     b.HasIndex("SCNId");
 
                     b.ToTable("ProductionSCNAssySub");
+                });
+
+            modelBuilder.Entity("IQSMART.Shared.Data.SalesAndLabour.ContractReview.ContractReview", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("ApprovedBy")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<DateTime>("ContractDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("ContractDateNow")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("ContractNo")
+                        .IsRequired()
+                        .HasMaxLength(25)
+                        .HasColumnType("nvarchar(25)");
+
+                    b.Property<string>("CreatedBy")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<DateTime?>("CreatedDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("ModifiedBy")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<DateTime?>("ModifiedDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("OADate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("OANo")
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<int>("PoId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Prefix")
+                        .HasMaxLength(10)
+                        .HasColumnType("nvarchar(10)");
+
+                    b.Property<string>("ReviewJson")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<bool?>("ReviewResult")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("RevisedBy")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("Suffix")
+                        .IsRequired()
+                        .HasMaxLength(12)
+                        .HasColumnType("nvarchar(12)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PoId");
+
+                    b.ToTable("ContractReview");
+                });
+
+            modelBuilder.Entity("IQSMART.Shared.Data.SalesAndLabour.ContractReview.ContractReviewMaster", b =>
+                {
+                    b.Property<int>("SlNo")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("SlNo"));
+
+                    b.Property<string>("CreatedBy")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<DateTime?>("CreatedDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("ModifiedBy")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<DateTime?>("ModifiedDate")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("SlNo");
+
+                    b.ToTable("ContractReviewMaster");
+                });
+
+            modelBuilder.Entity("IQSMART.Shared.Data.SalesAndLabour.ContractReview.ContractReviewSub", b =>
+                {
+                    b.Property<int>("SubId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("SubId"));
+
+                    b.Property<string>("CustomerSplReq")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("DeliveryTerms")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("FurtherRevision")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<int>("Id")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Issue")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<int>("ItemId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("LeadTime")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<decimal?>("LineCGSTRate")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
+
+                    b.Property<decimal?>("LineIGSTRate")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
+
+                    b.Property<decimal?>("LineSGSTRate")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
+
+                    b.Property<string>("ModeOfTransport")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<decimal>("Qty")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("Remarks")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("RiskOrderAccept")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<int>("SlNo")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Type")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<decimal>("UnitPrice")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
+
+                    b.HasKey("SubId");
+
+                    b.HasIndex("Id");
+
+                    b.HasIndex("ItemId");
+
+                    b.ToTable("ContractReviewSub");
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.SalesAndLabour.Fesibility.EnquiryFeasibility", b =>
@@ -12472,6 +12698,36 @@ namespace IQSMART.Shared.Migrations
                     b.Navigation("ProductionSCNAssy");
                 });
 
+            modelBuilder.Entity("IQSMART.Shared.Data.SalesAndLabour.ContractReview.ContractReview", b =>
+                {
+                    b.HasOne("IQSMART.Shared.Data.SalesAndLabour.SalesPo.MfgPo", "MfgPo")
+                        .WithMany()
+                        .HasForeignKey("PoId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("MfgPo");
+                });
+
+            modelBuilder.Entity("IQSMART.Shared.Data.SalesAndLabour.ContractReview.ContractReviewSub", b =>
+                {
+                    b.HasOne("IQSMART.Shared.Data.SalesAndLabour.ContractReview.ContractReview", "ContractReview")
+                        .WithMany("ContractReviewSubs")
+                        .HasForeignKey("Id")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("IQSMART.Shared.Data.Master.Inventory.Item", "Item")
+                        .WithMany()
+                        .HasForeignKey("ItemId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("ContractReview");
+
+                    b.Navigation("Item");
+                });
+
             modelBuilder.Entity("IQSMART.Shared.Data.SalesAndLabour.Fesibility.EnquiryFeasibility", b =>
                 {
                     b.HasOne("IQSMART.Shared.Data.Master.General.Customer", "Customer")
@@ -12997,6 +13253,11 @@ namespace IQSMART.Shared.Migrations
             modelBuilder.Entity("IQSMART.Shared.Data.Production.ProductionSCNAssembly.ProductionSCNAssy", b =>
                 {
                     b.Navigation("ProductionSCNAssySubs");
+                });
+
+            modelBuilder.Entity("IQSMART.Shared.Data.SalesAndLabour.ContractReview.ContractReview", b =>
+                {
+                    b.Navigation("ContractReviewSubs");
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.SalesAndLabour.Fesibility.EnquiryFeasibility", b =>

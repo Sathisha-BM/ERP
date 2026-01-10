@@ -45,6 +45,7 @@ using IQSMART.Shared.Repository.IRepository.IProductionRepository.IProductionIss
 using IQSMART.Shared.Repository.IRepository.IProductionRepository.IProductionLogRepo;
 using IQSMART.Shared.Repository.IRepository.IProductionRepository.IProductionReturnAssyRepo;
 using IQSMART.Shared.Repository.IRepository.IProductionRepository.IProductionSCNAssyRepo;
+using IQSMART.Shared.Repository.IRepository.ISalesAndLabourRepository.IContractReviewRepository;
 using IQSMART.Shared.Repository.IRepository.ISalesAndLabourRepository.IMfgLeads;
 using IQSMART.Shared.Repository.IRepository.ISalesAndLabourRepository.IMfgQuotation;
 using IQSMART.Shared.Repository.IRepository.ISalesAndLabourRepository.IPerformaInvoiceRepository;
@@ -76,6 +77,7 @@ using IQSMART.Shared.Repository.ProductionRepository.ProductionLogRepo;
 using IQSMART.Shared.Repository.ProductionRepository.ProductionReturnAssyRepo;
 using IQSMART.Shared.Repository.ProductionRepository.ProductionSCNAssyRepo;
 using IQSMART.Shared.Repository.ProductionRepository.ProuctionCompRepo;
+using IQSMART.Shared.Repository.SalesAndLabourRepository.ContractReviewRepository;
 using IQSMART.Shared.Repository.SalesAndLabourRepository.MfgLeads;
 using IQSMART.Shared.Repository.SalesAndLabourRepository.MfgQuotation;
 using IQSMART.Shared.Repository.SalesAndLabourRepository.PerformaInvoiceRepository;
@@ -191,6 +193,11 @@ namespace IQSMART.Shared.Repository
         public IMfgPoRepository MfgPos { get; private set; }
         public IMfgPoSubRepository MfgPoSubs { get; private set; }
         public IAssyPOCompTrackerRepository AssyPOCompTrackers { get; private set; }
+
+
+        public IContractReviewRepository ContractReviews { get; private set; }
+        public IContractReviewSubRepository ContractReviewSubs { get; private set; }
+        public IContractReviewMasterRepository ContractReviewMasters { get; private set; }
 
 
         public IPerformaInvRepository PerformaInvs { get; private set; }
@@ -361,6 +368,10 @@ namespace IQSMART.Shared.Repository
             MfgPos = new MfgPoRepository(_db, loggingService, currentUserService);
             MfgPoSubs = new MfgPoSubRepository(_db, loggingService, currentUserService);
             AssyPOCompTrackers = new AssyPOCompTrackerRepository(_db, loggingService, currentUserService);
+
+            ContractReviews = new ContractReviewRepository(_db, loggingService, currentUserService);
+            ContractReviewSubs = new ContractReviewSubRepository(_db, loggingService, currentUserService);
+            ContractReviewMasters = new ContractReviewMasterRepository(_db, loggingService, currentUserService);
 
             PerformaInvs = new PerformaInvRepository(_db, loggingService, currentUserService);
             PerformaInvSubs = new PerformaInvSubRepository(_db, loggingService, currentUserService);

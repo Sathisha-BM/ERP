@@ -256,12 +256,13 @@ namespace IQSMART
             builder.Services.AddScoped<IMfgPoRepository, MfgPoRepository>();
             builder.Services.AddScoped<IMfgPoSubRepository, MfgPoSubRepository>();
 
+            builder.Services.AddScoped<IContractReviewService, ContractReviewService>();
+
             builder.Services.AddScoped<IPerformaInvRepository, PerformaInvRepository>();
             builder.Services.AddScoped<IPerformaInvSubRepository, PerformaInvSubRepository>();
 
             builder.Services.AddScoped<IMfgDcRepository, MfgDcRepository>();
             builder.Services.AddScoped<IMfgDcSubRepository, MfgDcSubRepository>();
-
 
             //Inventory - Stock
             builder.Services.AddScoped<ISCNGenRepository, SCNGenRepository>();
@@ -271,12 +272,10 @@ namespace IQSMART
 
             builder.Services.AddScoped<IStoreInterTransService, StoreInterTransService>();
 
-
             // Approval
             builder.Services.AddScoped<IApprovalHistoryRepository, ApprovalHistoryRepository>();
 
             //Planning
-
             builder.Services.AddScoped<IRouteCardRepository, RouteCardRepository>();
             builder.Services.AddScoped<IRouteCardSubRepository, RouteCardSubRepository>();
 
@@ -327,6 +326,8 @@ namespace IQSMART
 
             builder.Services.AddScoped<IMfgQuotationService, MfgQuotationService>();
             builder.Services.AddScoped<IMfgPoService, MfgPoService>();
+            builder.Services.AddScoped<IContractReviewService, ContractReviewService>();
+
             builder.Services.AddScoped<IPerformaInvService, PerformaInvService>();
             builder.Services.AddScoped<IMfgDcService, MfgDcService>();
 

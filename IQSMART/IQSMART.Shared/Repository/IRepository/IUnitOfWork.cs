@@ -32,6 +32,7 @@ using IQSMART.Shared.Repository.IRepository.IProductionRepository.IProductionIss
 using IQSMART.Shared.Repository.IRepository.IProductionRepository.IProductionLogRepo;
 using IQSMART.Shared.Repository.IRepository.IProductionRepository.IProductionReturnAssyRepo;
 using IQSMART.Shared.Repository.IRepository.IProductionRepository.IProductionSCNAssyRepo;
+using IQSMART.Shared.Repository.IRepository.ISalesAndLabourRepository.IContractReviewRepository;
 using IQSMART.Shared.Repository.IRepository.ISalesAndLabourRepository.IMfgLeads;
 using IQSMART.Shared.Repository.IRepository.ISalesAndLabourRepository.IMfgQuotation;
 using IQSMART.Shared.Repository.IRepository.ISalesAndLabourRepository.IPerformaInvoiceRepository;
@@ -140,6 +141,11 @@ namespace IQSMART.Shared.Repository.IRepository
         IMfgPoRepository MfgPos { get; }
         IMfgPoSubRepository MfgPoSubs { get; }
         IAssyPOCompTrackerRepository AssyPOCompTrackers { get; }
+
+        //ContractReview
+        IContractReviewRepository ContractReviews { get; }
+        IContractReviewSubRepository ContractReviewSubs { get; }
+        IContractReviewMasterRepository ContractReviewMasters { get; }
 
         IPerformaInvRepository PerformaInvs { get; }
         IPerformaInvSubRepository PerformaInvSubs { get; }

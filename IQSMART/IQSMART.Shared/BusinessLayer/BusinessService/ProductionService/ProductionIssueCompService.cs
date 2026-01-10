@@ -570,23 +570,26 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
                             continue;
 
 
-                        await _stockManagerService.IssueOrUpdateStockAsync(
-                                    sub.ItemId.Value,
-                                    entity.StoreIssId,
-                                    sub.Qty.GetValueOrDefault(),
-                                    sub.UnitPrice,
-                                    null,
-                                    screenCode,
-                                    sub.IssueSubId,
-                                    entity.IssueNo,
-                                    entity.IssueDate,
-                                    allowMultipleIssue: false);
                         
 
                         if (sub.RcSubId > 0)
                         {
                             await IssueStockBySeqLogicAsync(sub, entity, screenCode);
                             await AdjustRcBalanceAsync(sub.RcSubId,0,sub.Qty ?? 0,"Production Issue Component Creation");
+                        }
+                        else
+                        {
+                            await _stockManagerService.IssueOrUpdateStockAsync(
+                                        sub.ItemId.Value,
+                                        entity.StoreIssId,
+                                        sub.Qty.GetValueOrDefault(),
+                                        sub.UnitPrice,
+                                        null,
+                                        screenCode,
+                                        sub.IssueSubId,
+                                        entity.IssueNo,
+                                        entity.IssueDate,
+                                        allowMultipleIssue: false);
                         }
                     }
 

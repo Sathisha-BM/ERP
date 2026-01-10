@@ -2115,7 +2115,6 @@ else
         {
             isProcessing = true;
 
-            // Remove empty rows
             ProductionIssueCompVMs.ProductionIssueCompSubVMs.RemoveAll(x =>
                 !x.ItemId.HasValue &&
                 x.Qty.GetValueOrDefault() == 0);

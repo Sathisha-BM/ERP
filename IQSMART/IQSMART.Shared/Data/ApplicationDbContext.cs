@@ -30,6 +30,7 @@ using IQSMART.Shared.Data.Production.ProductionComponent;
 using IQSMART.Shared.Data.Production.ProductionIssueWOAssy;
 using IQSMART.Shared.Data.Production.ProductionReturnGrnAssy;
 using IQSMART.Shared.Data.Production.ProductionSCNAssembly;
+using IQSMART.Shared.Data.SalesAndLabour.ContractReview;
 using IQSMART.Shared.Data.SalesAndLabour.Fesibility;
 using IQSMART.Shared.Data.SalesAndLabour.Leads;
 using IQSMART.Shared.Data.SalesAndLabour.PerformaInvoice;
@@ -141,6 +142,13 @@ namespace IQSMART.Shared.Data
         public DbSet<PoType> PoType { get; set; }
         public DbSet<MfgPo> MfgPo { get; set; }
         public DbSet<MfgPoSub> MfgPoSub { get; set; }
+
+
+        //ContractReview
+        public DbSet<ContractReview> ContractReview { get; set; }
+        public DbSet<ContractReviewSub> ContractReviewSub { get; set; }
+        public DbSet<ContractReviewMaster> ContractReviewMaster { get; set; }
+
 
         public DbSet<PerformaInv> PerformaInv { get; set; }
         public DbSet<PerformaInvSub> PerformaInvSub { get; set; }
@@ -502,7 +510,10 @@ namespace IQSMART.Shared.Data
                 new Screens { Id = 68, ScreenCode = 68, ScreenName = "Production Issue WO Component", IsPrintRequired = false },
                 new Screens { Id = 69, ScreenCode = 69, ScreenName = "Inter Store Transfer", IsPrintRequired = false },
                 new Screens { Id = 70, ScreenCode = 70, ScreenName = "Production Return Component", IsPrintRequired = false },
-                new Screens { Id = 71, ScreenCode = 71, ScreenName = "Production SCN Component", IsPrintRequired = false }
+                
+                new Screens { Id = 71, ScreenCode = 71, ScreenName = "Production SCN Component", IsPrintRequired = false },
+                new Screens { Id = 72, ScreenCode = 72, ScreenName = "Contract Review", IsPrintRequired = false },
+                new Screens { Id = 73, ScreenCode = 73, ScreenName = "Contract Review CheckList", IsPrintRequired = false }
 
 
 
@@ -588,7 +599,10 @@ namespace IQSMART.Shared.Data
                  new UserRight { Id = 68, UserId = 1, ScreenCode = 68, CanView = true, CanCreate = true, CanEdit = true, CanDelete = true },
                  new UserRight { Id = 69, UserId = 1, ScreenCode = 69, CanView = true, CanCreate = true, CanEdit = true, CanDelete = true },
                  new UserRight { Id = 70, UserId = 1, ScreenCode = 70, CanView = true, CanCreate = true, CanEdit = true, CanDelete = true },
-                 new UserRight { Id = 71, UserId = 1, ScreenCode = 71, CanView = true, CanCreate = true, CanEdit = true, CanDelete = true }
+
+                 new UserRight { Id = 71, UserId = 1, ScreenCode = 71, CanView = true, CanCreate = true, CanEdit = true, CanDelete = true },
+                 new UserRight { Id = 72, UserId = 1, ScreenCode = 72, CanView = true, CanCreate = true, CanEdit = true, CanDelete = true },
+                 new UserRight { Id = 73, UserId = 1, ScreenCode = 73, CanView = true, CanCreate = true, CanEdit = true, CanDelete = true }
             );
 
 
