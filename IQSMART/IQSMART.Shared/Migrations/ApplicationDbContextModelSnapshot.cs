@@ -3079,6 +3079,17 @@ namespace IQSMART.Shared.Migrations
                             IsHide = false,
                             ScreenCode = 73,
                             UserId = 1
+                        },
+                        new
+                        {
+                            Id = 74,
+                            CanCreate = true,
+                            CanDelete = true,
+                            CanEdit = true,
+                            CanView = true,
+                            IsHide = false,
+                            ScreenCode = 74,
+                            UserId = 1
                         });
                 });
 
@@ -7062,6 +7073,13 @@ namespace IQSMART.Shared.Migrations
                             IsPrintRequired = false,
                             ScreenCode = 73,
                             ScreenName = "Contract Review CheckList"
+                        },
+                        new
+                        {
+                            Id = 74,
+                            IsPrintRequired = false,
+                            ScreenCode = 74,
+                            ScreenName = "Stock Position"
                         });
                 });
 

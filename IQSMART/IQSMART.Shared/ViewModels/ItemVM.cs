@@ -7,6 +7,7 @@ namespace IQSMART.Shared.ViewModels
 {
     public class ItemVM
     {
+        public bool IsChecked { get; set; }
         public int ItemId { get; set; }
 
         // Basic Details

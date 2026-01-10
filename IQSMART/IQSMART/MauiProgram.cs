@@ -17,7 +17,9 @@ using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IProductionS
 using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.ISalesService;
 using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.ISalesService.IEnquiryFesibility;
 using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.ISettingsService;
+using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IStockAddIss_Position;
 using IQSMART.Shared.BusinessLayer.BusinessService.InventoryService;
+using IQSMART.Shared.BusinessLayer.BusinessService.InventoryService.StockAddIss_Position;
 using IQSMART.Shared.BusinessLayer.BusinessService.LeadService;
 using IQSMART.Shared.BusinessLayer.BusinessService.MasterService;
 using IQSMART.Shared.BusinessLayer.BusinessService.MasterService.AccountsService;
@@ -265,6 +267,8 @@ namespace IQSMART
             builder.Services.AddScoped<IMfgDcSubRepository, MfgDcSubRepository>();
 
             //Inventory - Stock
+            builder.Services.AddScoped<IStockAddIssPosition, StockAddIssPosition>();
+
             builder.Services.AddScoped<ISCNGenRepository, SCNGenRepository>();
             builder.Services.AddScoped<ISCNGenSubRepository, SCNGenSubRepository>();
             builder.Services.AddScoped<IStockAddRepository, StockAddRepository>();

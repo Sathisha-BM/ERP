@@ -137,10 +137,8 @@ else
                                                            @bind-Value="@ContractReviewVMS.OADate"  Format="dd/MM/yyyy" readonly/>
                                             </div>
                                         </div>
-                                       
-                                   
                                     }
-                                     </div>
+                                    </div>
 
                                 </div>
                             </div>
@@ -196,7 +194,7 @@ else
 
                                                    <select class="form-select form-select-sm rounded-3 w-100"
                                                             @bind="ContractReviewVMS.RevisedBy">
-                                                        <option value="" disabled selected>Select a reviewed By</option>
+                                                        <option value="" disabled selected>Select a reviewed by</option>
                                                         @foreach (var uname in Reviewed)
                                                         {
                                                             <option value="@uname.UserName">@uname.UserName</option>
@@ -351,7 +349,7 @@ else
                                                                 <td>
                                                                     <InputNumber @bind-Value="enq.LineCGSTRate"
                                                                                  class="form-control form-control-sm"
-                                                                                 placeholder="Enter CGST %"
+                                                                                 placeholder="Enter CGST"
                                                                                  title="Enter CGST Percentage"/>
                                                                     <ValidationMessage For="@(() => enq.LineCGSTRate)" />
                                                                 </td>
@@ -359,7 +357,7 @@ else
                                                                 <td>
                                                                     <InputNumber @bind-Value="enq.LineSGSTRate"
                                                                                  class="form-control form-control-sm"
-                                                                                 placeholder="Enter SGST %"
+                                                                                 placeholder="Enter SGST"
                                                                                  title="Enter SGST Percentage" />
                                                                     <ValidationMessage For="@(() => enq.LineSGSTRate)" />
                                                                 </td>
@@ -367,7 +365,7 @@ else
                                                                 <td>
                                                                     <InputNumber @bind-Value="enq.LineIGSTRate"
                                                                                  class="form-control form-control-sm"
-                                                                                 placeholder="Enter IGST %"
+                                                                                 placeholder="Enter IGST"
                                                                                  title="Enter IGST Percentage" />
                                                                     <ValidationMessage For="@(() => enq.LineIGSTRate)" />
                                                                 </td>

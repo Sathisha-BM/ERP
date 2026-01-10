@@ -513,7 +513,8 @@ namespace IQSMART.Shared.Data
                 
                 new Screens { Id = 71, ScreenCode = 71, ScreenName = "Production SCN Component", IsPrintRequired = false },
                 new Screens { Id = 72, ScreenCode = 72, ScreenName = "Contract Review", IsPrintRequired = false },
-                new Screens { Id = 73, ScreenCode = 73, ScreenName = "Contract Review CheckList", IsPrintRequired = false }
+                new Screens { Id = 73, ScreenCode = 73, ScreenName = "Contract Review CheckList", IsPrintRequired = false },
+                new Screens { Id = 74, ScreenCode = 74, ScreenName = "Stock Position", IsPrintRequired = false }
 
 
 
@@ -602,7 +603,9 @@ namespace IQSMART.Shared.Data
 
                  new UserRight { Id = 71, UserId = 1, ScreenCode = 71, CanView = true, CanCreate = true, CanEdit = true, CanDelete = true },
                  new UserRight { Id = 72, UserId = 1, ScreenCode = 72, CanView = true, CanCreate = true, CanEdit = true, CanDelete = true },
-                 new UserRight { Id = 73, UserId = 1, ScreenCode = 73, CanView = true, CanCreate = true, CanEdit = true, CanDelete = true }
+                 new UserRight { Id = 73, UserId = 1, ScreenCode = 73, CanView = true, CanCreate = true, CanEdit = true, CanDelete = true },
+                 new UserRight { Id = 74, UserId = 1, ScreenCode = 74, CanView = true, CanCreate = true, CanEdit = true, CanDelete = true }
+
             );
 
 
