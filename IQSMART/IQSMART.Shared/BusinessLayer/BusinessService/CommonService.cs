@@ -273,11 +273,14 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService
                         ItemName = i.ItemName,
                         Rate = i.Rate,
                         MeasureUnit = i.MeasureUnit,
+                        CategoryCode = i.CategoryCode,
+                        CategoryName = i.Category.CategoryName,
                         HSNCode = i.HSNCode,
                         SACCode = i.SACCode,
                         CGST = i.CGST,
                         SGST = i.SGST,
-                        IGST = i.IGST
+                        IGST = i.IGST,
+
                     })
                     .ToListAsync();
                 return items;

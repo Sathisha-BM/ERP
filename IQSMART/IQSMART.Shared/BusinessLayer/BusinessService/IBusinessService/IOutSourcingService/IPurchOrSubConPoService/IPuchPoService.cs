@@ -1,0 +1,86 @@
+﻿using IQSMART.Shared.Data.Master.Accounts;
+using IQSMART.Shared.Data.Master.Company_Module;
+using IQSMART.Shared.Data.Master.General_Module;
+using IQSMART.Shared.Data.Master.MasterScreeenManagement_Module;
+using IQSMART.Shared.Data.OutSourcing.PurchaseEnquiry;
+using IQSMART.Shared.Data.OutSourcing.PurchasePo;
+using IQSMART.Shared.Data.SalesAndLabour.SalesPo;
+using IQSMART.Shared.ViewModels;
+using IQSMART.Shared.ViewModels.MfgAndlabourViewModel.ManufacturingPoVM;
+using IQSMART.Shared.ViewModels.OutSourcingViewModel.PurchOrSubConEnquiryVM;
+using IQSMART.Shared.ViewModels.OutSourcingViewModel.PurchPoVM;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text;
+using System.Threading.Tasks;
+
+namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSourcingService.IPurchOrSubConPoService
+{
+    public interface IPuchPoService
+    {
+        #region Company & Master Data
+        Task<Companydetails> GetCompanyDetailsAsync();
+        Task<int> GetDecimalPlacesAsync();
+        Task<IEnumerable<VendorVM>> SearchVendorsAsync(string searchText);
+        Task<IEnumerable<ItemVM>> SearchItemsAsync(string searchText);
+        Task<VendorVM?> GetVendorByIdAsync(int VendorCode);
+        Task<List<Currency>> GetCurrenciesAsync();
+        Task<Currency?> GetCurrencyByIdAsync(int currId);
+        Task<decimal?> GetLatestCurrencyValueAsync(int currId);
+        Task<List<TermsAndConditions>> GetTermsAsync();
+        Task<List<VendorContact>> GetContactPersonsVendorAsync(int VendorCode);
+        Task<List<VendorInDirect>> GetConsigneeAddressesVendorAsync(int VendorCode);
+        Task<List<CostCenterVM>> GetCostCenterDetailsByCustId(int VendorCode, HashSet<int> usedCostCenterIds);
+        Task<ItemVM?> GetItemByItemIdAsync(int? itemId);
+        Task<int> GetCorrespondenceAttachmentsCountAsync(int refId, string refType);
+
+      
+
+        #endregion
+
+        #region purchpo Operations
+        Task<string> GetPrefixFromDbAsync();
+        Task<IEnumerable<PurchPoVM>> GetAllPurchPoAsync();
+        Task<PurchPoVM?> GetPurchPoByIdAsync(int poId);
+        Task<bool> DeletePOByPOIdAsync(int enquiryId);
+        Task<string> GeneratePoNumberAsync();
+        Task<PurchPo?> GetLastPoAsync(int VendorCode);
+        Task<PurchPoVM> UpsertPoAsync(PurchPoVM purchPoVM,string Topic);
+
+       
+
+        #endregion
+
+        #region purchposub Subitem Operations
+
+        Task<PurchPoSubVM?> GetPoSubItemDetailByPoSubIdAsync(int PoSubId);
+        Task<(bool CanDelete, string Message)> CanDeletePurchaseOrderAsync(int poId);
+        Task<(bool CanDelete, string Message)> CanRemovePurchPoAsync(int poid, int posubid);
+        Task UpdateItemCancelAsync(PurchPoSubVM subItem);
+        Task<List<PurchPoSubVM>> GetPOSubByPoIdAsync(int poId);
+        Task<bool> IsDuplicatePoAsync(string poNo, string suffix, int? currentPoId = null, int? VendorCode = null,int? RevisionNo=null);
+        Task<Dictionary<int, decimal>> GetBulkLastUnitPricesAsync(List<int> itemIds, int VendorCode);
+        Task<bool> DeletePOIdAsync(int Posubid, int poid, int MatReqSubId);
+        Task<bool> DeletePOIdQuoteAsync(int Posubid, int poid, int RefQuoteSubid);
+        Task<PurchPoVM> RevisePODraftAsync(int poid,string poNo, string suffix);
+        Task<PurchPoVM> UpsertPurchaseOrderShortCloseAsync(PurchPoVM Purchpo);
+        Task<List<RateComparisonVM>> GetRateComparisonAsync();
+
+        #endregion
+
+        #region Material Requisition and Quatation Operation
+
+        Task<int> GetPendingQuoteCountAsync(int VendorCode);
+        Task<List<Dictionary<string, object>>> GetQuoteDetailsByVendorCode(int VendorCode);
+        Task<decimal> GetmatReqItemBalQtyFromPurchPoId(int MatreqSubId);
+        Task<List<Dictionary<string, object>>> GetMaterialReqsByVendorCode(int VendorCode);
+        Task<decimal> GetQuoteItemBalQtyFromPurchPoId(int MatreqSubId);
+      
+        Task UpdateOldMaterialReqSubBalQtyByID(int matReqSubId, decimal qtyToAdd);
+        Task UpdateOldQuotationSubBalQtyByID(int Quotesubid, decimal qtyToAdd);
+       Task<(List<PurchPoVM> purchPos, int TotalCount)> SearchWithDynamicFilterAsync(int pageNumber, int pageSize, Dictionary<string, object>? filters);
+
+        #endregion
+    }
+}

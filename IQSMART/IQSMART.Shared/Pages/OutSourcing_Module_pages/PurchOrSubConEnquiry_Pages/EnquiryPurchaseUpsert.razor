@@ -2,6 +2,7 @@
 @page "/enquiryPurchase/update/{EnquiryId:int}"
 
 @using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSourcingService.IPurchOrSubConEnquiryService
+@using IQSMART.Shared.Data.OutSourcing.PurchaseEnquiry
 @using IQSMART.Shared.Pages.Master_Module_pages.VendorSupplier_Pages
 @using IQSMART.Shared.ViewModels.OutSourcingViewModel.MaterialRequisitionViewModel
 @using IQSMART.Shared.ViewModels.OutSourcingViewModel.PurchOrSubConEnquiryVM
@@ -15,11 +16,17 @@
 @inject IUnitOfWork _unitOfWork
 @inject ICommonService _commonService
 
-<BsModal OnModalConfirmation="confirmDelete_Click"
-         Title="@ModalTitle"
-         ButtonText="@ModalButtonText"
-         ButtonBootstrapStyle="@ModalButtonStyle">
+
+<BsModal OnModalConfirmation="@confirmDelete_Click"
+         ButtonBootstrapStyle="@btnColor"
+         ButtonText="@btnText"
+         Title=@ModalTitle
+         ShowReasonBox="@showCancelReasonBox"
+         Reason="@cancelReason"
+         OnReasonChanged="(value) => cancelReason = value">
+
 </BsModal>
+
 
 <DetailsModal Title="Material Requisition Detail"
               Columns="@EnquiryColumns"
@@ -108,13 +115,7 @@ else
                                                         </label>
                                                     </div>
                                                 </div>
-                                                <div class="col-md-4 d-flex justify-content-start">
-                                                    <div class="form-check">
-                                                        <input type="checkbox" class="form-check-input"  @bind:get="IsAssignVendor"
-                                                       @bind:set="OnAssignVendorChanged" disabled="@(EnquiryPurchaseVM.EnquiryId > 0)" />
-                                                        <label class="form-check-label ms-2">Assign Vendor</label>
-                                                    </div>
-                                                </div>
+                                                
                                             </div>
 
                                    </div>
@@ -148,102 +149,97 @@ else
                                      
                                         <div class="card-body">
                                           
-                                            <!-- Vendor Selection -->
-                                            @if (!IsAssignVendor)
-                                            {
-                                                <!-- Vendor Dropdown -->
-                                                <div class="row g-2 align-items-center mb-3">
-                                                    <label class="col-md-3 col-form-label text-dark"><small>Select Vendor</small></label>
-                                                    <div class="col-md-9">
-                                                        <MudAutocomplete T="VendorVM"
-                                                                            ToStringFunc="@(c => c?.VendorName ?? string.Empty)"
-                                                                            Value="SelectedVendor"
-                                                                            ValueChanged="OnVendorChanged"
-                                                                            SearchFunc="@( (text, token) => SearchVendors(text, token, SelectedVendor))"
-                                                                            Clearable="true"
-                                                                            Dense="true"
-                                                                            Variant="Variant.Outlined"
-                                                                            Required=true
-                                                                            AvoidSubmit="true"
-                                                                            Class="w-100" />
-                                                        <ValidationMessage For="@(() => EnquiryPurchaseVM.VendorCode)" />
-                                                    </div>
-                                                   
-                                                </div>
+                                           <div class="row mb-3">
+                                                <div class="col-12">
 
-                                                <!-- Address -->
-                                                <div class="row g-2 align-items-center mb-3">
-                                                    <label class="col-md-3 col-form-label text-dark"><small>Address</small></label>
-                                                    <div class="col-md-9">
-                                                        <textarea class="form-control form-control-sm" readonly>@EnquiryPurchaseVM.VendorAddress</textarea>
-                                                    </div>
-                                                </div>
+                                                    <!-- Vendor Selection Section -->
+                                                    <MudPaper Class="p-3 shadow-sm border rounded-3" Elevation="1"
+                                                              Style="max-height: 350px; overflow-y:auto;">
 
-                                                <!-- Contact No -->
-                                                <div class="row g-2 align-items-center mb-3">
-                                                    <label class="col-md-3 col-form-label text-dark"><small>Contact No.</small></label>
-                                                    <div class="col-md-9">
-                                                        <input class="form-control form-control-sm" value="@EnquiryPurchaseVM.VendorPhoneNo" readonly />
-                                                    </div>
-                                                </div>
+                                                        <MudTextField @bind-Value="SearchText"
+                                                                      Placeholder="Search vendors..."
+                                                                      Adornment="Adornment.Start"
+                                                                      AdornmentIcon="@Icons.Material.Filled.Search"
+                                                                      Class="mb-3 w-100"
+                                                                      Immediate="true"
+                                                                      OnInput="OnSearchChanged" 
+                                                                      Disabled="HasTransactions"/>
 
-                                                <!-- GST No -->
-                                                <div class="row g-2 align-items-center mb-3">
-                                                    <label class="col-md-3 col-form-label text-dark"><small>GST No.</small></label>
-                                                    <div class="col-md-9">
-                                                        <input class="form-control form-control-sm" value="@EnquiryPurchaseVM.VendorGSTNO" readonly />
-                                                    </div>
-                                                </div>
-
-                                                <!-- Contact Person -->
-                                                <div class="row g-2 align-items-center mb-3">
-                                                    <label class="col-md-3 col-form-label text-dark"><small>Contact Person</small></label>
-                                                    <div class="col-md-9">
-                                                        <select class="form-select form-select-sm"  id="contactField" @bind="@EnquiryPurchaseVM.KindOfAttention">
-                                                            <option disabled value="">Select a Contact Person</option>
-                                                            @foreach (var cp in VendorContacts)
-                                                            {
-                                                                <option value="@cp.ContactPerson">@cp.ContactPerson</option>
-                                                            }
-                                                        </select>
-                                                        <ValidationMessage For="@(() => EnquiryPurchaseVM.KindOfAttention)" />
-                                                    </div>
-                                                </div>
-                                            }
-                                            else
-                                            {
-                                                <!-- Multi Vendor List -->
-                                                <MudPaper Class="p-2" Elevation="2" Style="max-height: 250px; overflow-y: auto; border-radius: 8px; border:1px solid #e0e0e0;">
-                                                    <MudTextField @bind-Value="SearchText"
-                                                                    Placeholder="Search vendors..."
-                                                                    Adornment="Adornment.Start"
-                                                                    AdornmentIcon="@Icons.Material.Filled.Search"
-                                                                    Class="mb-2 w-100"
-                                                                    Immediate="true"
-                                                                    OnInput="OnSearchChanged" />
-
-                                                    <div style="max-height: 200px; overflow-y: auto;">
-                                                        @if (FilteredVendors != null && FilteredVendors.Any())
+                                                        @if (FilteredVendor != null && FilteredVendor.Any())
                                                         {
-                                                            @foreach (var vendor in FilteredVendors)
+                                                            @foreach (var vendor in FilteredVendor)
                                                             {
-                                                                <MudCheckBox @bind-Checked="SelectedVendors"
-                                                                                Label="@vendor.VendorName"
-                                                                                ValueChanged="@(EventCallback.Factory.Create<bool>(this, val => OnVendorSelectionChangedAssignVendors(vendor, val)))" />
+                                                                var isSelected = SelectedVendors.Any(v => v.VendorCode == vendor.VendorCode);
+
+                                                                 <MudPaper 
+                                                                    @onclick="@(() => { if (!HasTransactions) ToggleVendor(vendor); })"
+                                                                    Class=@($"d-flex justify-content-between align-items-center p-2 rounded-3 mb-2 {(isSelected ? "bg-success-subtle border-success border-start border-4" : "bg-white border-start border-4 border-light")}")
+                                                                    Elevation="0"
+                                                                    Style="cursor:pointer;">
+                                                                    <div class="d-flex flex-column">
+                                                                        <MudText Typo="Typo.subtitle2" Class="fw-bold">@vendor.VendorName</MudText>
+                                                                        <MudText Typo="Typo.caption" Class="text-muted">@vendor.ContactNo</MudText>
+                                                                    </div>
+
+                                                                    @if (isSelected)
+                                                                    {
+                                                                        <MudIcon Icon="@Icons.Material.Filled.CheckCircle" Color="Color.Success" />
+                                                                    }
+                                                                    else
+                                                                    {
+                                                                        <MudIcon Icon="@Icons.Material.Filled.RadioButtonUnchecked" Color="Color.Primary" />
+                                                                    }
+                                                                </MudPaper>
                                                             }
                                                         }
                                                         else
                                                         {
-                                                            <MudText Color="Color.Secondary" Typo="Typo.body2">No vendors found</MudText>
+                                                            <MudText Typo="Typo.body2" Color="Color.Secondary">No vendors found</MudText>
                                                         }
-                                                    </div>
-                                                </MudPaper>
+                                                    </MudPaper>
 
-                                                <!-- Selected Vendors -->
-                                                <MudText Typo="Typo.subtitle2" Class="mt-2">
-                                                    Selected Vendors: @string.Join(", ", SelectedVendors.Select(v => v.VendorName))
-                                                </MudText>
-                                            }
+                                                    <!-- Vendor Details (only if one vendor is selected) -->
+                                                    @if (SelectedVendors.Count == 1)
+                                                    {
+                                                        var singleVendor = SelectedVendors.First();
+
+                                                        <div class="mt-4 p-3 border rounded-3 bg-light">
+                                                            <div class="row mb-2">
+                                                                <div class="col-md-4 fw-bold">Vendor Name:</div>
+                                                                <div class="col-md-8">@singleVendor.VendorName</div>
+                                                            </div>
+                                                            <div class="row mb-2">
+                                                                <div class="col-md-4 fw-bold">Address:</div>
+                                                                <div class="col-md-8">@EnquiryPurchaseVM.VendorAddress</div>
+                                                            </div>
+                                                            <div class="row mb-2">
+                                                                <div class="col-md-4 fw-bold">Contact No.:</div>
+                                                                <div class="col-md-8">@EnquiryPurchaseVM.VendorPhoneNo</div>
+                                                            </div>
+                                                            <div class="row mb-2">
+                                                                <div class="col-md-4 fw-bold">GST No.:</div>
+                                                                <div class="col-md-8">@EnquiryPurchaseVM.VendorGSTNO</div>
+                                                            </div>
+                                                            <div class="row mb-2">
+                                                                <div class="col-md-4 fw-bold">Contact Person:</div>
+                                                                <div class="col-md-8">
+                                                                    <select class="form-select form-select-sm" id="contactField" @bind="@EnquiryPurchaseVM.KindOfAttention">
+                                                                        <option disabled value="">Select a Contact Person</option>
+                                                                        @foreach (var cp in VendorContacts)
+                                                                        {
+                                                                            <option value="@cp.ContactPerson">@cp.ContactPerson</option>
+                                                                        }
+                                                                    </select>
+                                                                    <ValidationMessage For="@(() => EnquiryPurchaseVM.KindOfAttention)" />
+                                                                </div>
+                                                            </div>
+                                                        </div>
+                                                    }
+                                                </div>
+                                            </div>
+
+
+
                                         </div>
                                     </div>
                                </div>
@@ -258,20 +254,38 @@ else
                                             <div @onkeydown="HandleKeyDown" tabindex="0">
                                                 @if (EnquiryId > 0)
                                                 {
-                                                       <button type="button"
-                                                        class="btn btn-sm rounded-3 @(EnquiryPurchaseVM.Cancel ? "btn-success" : "btn-danger")"
+                                                       <button type="button" class="btn btn-sm rounded-3 @(EnquiryPurchaseVM.Cancel ? "btn-success" : "btn-danger")"
                                                         @onclick="() => AskToCancelAsync(EnquiryPurchaseVM)">
-                                                    @if (!EnquiryPurchaseVM.Cancel)
-                                                    {
-                                                        <i class="bi bi-x-circle me-1"></i>
-                                                        <span>Cancel</span>
-                                                    }
-                                                    else
-                                                    {
-                                                        <i class="bi bi-arrow-counterclockwise me-1"></i>
-                                                        <span>Revert</span>
-                                                    }
+                                                            @if (!EnquiryPurchaseVM.Cancel)
+                                                            {
+                                                                <i class="bi bi-x-circle me-1"></i>
+                                                                <span>Cancel</span>
+                                                            }
+                                                            else
+                                                            {
+                                                                <i class="bi bi-arrow-counterclockwise me-1"></i>
+                                                                <span>Revert</span>
+                                                            }
                                                       </button>
+                                                           <!-- 🔸 Short Close / Reopen Button -->
+                                                    @if (EnquiryPurchaseVM?.EnquiryVendors != null)
+                                                    {
+                                                        isAlreadyShortClosed = EnquiryPurchaseVM.EnquiryVendors.All(v => v.EnquiryShortClose);
+
+                                                        <button type="button" class="btn btn-sm rounded-3 @(isAlreadyShortClosed ? "btn-success" : "btn-warning")"
+                                                                @onclick="() => AskToShortCloseAsync(EnquiryPurchaseVM)">
+                                                            @if (!isAlreadyShortClosed)
+                                                            {
+                                                                <i class="bi bi-box-seam me-1"></i>
+                                                                <span>Short Close</span>
+                                                            }
+                                                            else
+                                                            {
+                                                                <i class="bi bi-arrow-counterclockwise me-1"></i>
+                                                                <span>Reopen</span>
+                                                            }
+                                                        </button>
+                                                    }
                                                 }
                                             </div>
                                         </div>
@@ -389,7 +403,20 @@ else
                                                      </button>
                                                  </div>
                                              </div>
-
+                                             @if (!string.IsNullOrEmpty(EnquiryPurchaseVM.CancellationRemarks))
+                                        {
+                                            <div class="mb-2 row">
+                                                <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
+                                                    <small>Cancel Remarks</small>
+                                                </label>
+                                                <div class="col-12 col-sm-9">
+                                                    <textarea class="form-control form-control-sm rounded-3 w-100"
+                                                    rows="1"
+                                                    @bind="EnquiryPurchaseVM.CancellationRemarks"></textarea>
+                                                    <ValidationMessage For="@(() => EnquiryPurchaseVM.CancellationRemarks)" />
+                                                </div>
+                                            </div>
+                                        }
                                         </div>
                                     </div>
                                 </div>
@@ -442,18 +469,22 @@ else
                                                         <th style="min-width:90px;" class="text-start">PRNNo.</th>
                                                         <th style="min-width:90px;" class="text-start">PR Date</th>
                                                         <th style="min-width:90px;" class="text-start">MatReqSubId</th>
+                                                        <th style="width:160px;">Item Cancel</th>
+                                                        <th style="width:180px;">Cancellation Remarks</th>
                                                         <th style="width:6%; position: sticky; right: 0; z-index:10;" class="freeze-last-col">Action</th>
+
                                                     </tr>
                                                 </thead>
 
                                                 <!-- Table Body -->
-                                                <tbody class="custom-size">
+                                                <tbody>
                                                    
                                                         @if (EnquiryPurchaseVM.EnquiryPurchaseSubVMs != null && EnquiryPurchaseVM.EnquiryPurchaseSubVMs.Any())
                                                             {
                                                                 @foreach (var enq in EnquiryPurchaseVM.EnquiryPurchaseSubVMs)
                                                                 {
-                                                                    <tr @key="enq">
+                                                                     <tr class="@GetRowClass(enq)" @key="enq">
+                                                                  
                                                                         <td>@enq.SlNo</td>
 
                                                                         <td class="text-start">
@@ -537,28 +568,64 @@ else
                                                                         <td>@enq.RefMReqNo</td>
                                                                         <td>@(enq.RefMReqDate?.ToString("dd/MM/yyyy"))</td>
                                                                         <td>@enq.RefMReqSubId</td>
+                                                                          
+                                                                <td>
+                                                                     @if (!EnquiryPurchaseVM.Cancel)
+                                                                    {
+                                                                        <div class="text-center align-middle">
+
+                                                                            <div class="form-check form-switch d-flex justify-content-center mb-2">
+                                                                                <InputCheckbox 
+                                                                                @bind-Value="enq.ItemCancel"
+                                                                                @bind-Value:event="onchange"
+                                                                                ValueChanged="@(async (value) => await OnItemCancelChanged(enq))"
+                                                                                class="form-check-input border border-2 shadow-lg focus-ring focus-ring-primary p-2 fs-4 rounded-pill" />
+                                                                            </div>
+
+
+                                                                        </div>
+                                                                    }
+                                                                  
+                                                                </td>
+
+                                                                 <td>
+
+                                                                    @if (enq.IsEditable)
+                                                                    {
+                                                                        <InputTextArea @bind-Value="enq.CancellationRemarksItem"
+                                                                                    class="form-control form-control-sm" 
+                                                                                    placeholder="Enter item Cancel Remarks" />
+                                                                        <ValidationMessage For="@(() => enq.CancellationRemarksItem)" />
+                                                                    }
+                                                                    else
+                                                                    {
+                                                                        @enq.CancellationRemarksItem
+                                                                    }
+                                                                  </td>
 
                                                                         <td style="position: sticky; right: 0; z-index: 10; white-space: nowrap;">
                                                                             <div class="d-inline-flex">
-                                                                                <!-- Edit/Save Button -->
-                                                                                <button type="button"
-                                                                                        class="btn btn-sm @(enq.IsEditable ? "btn-success" : "btn-primary")"
-                                                                                        @onclick="() => ToggleEdit(enq)"
-                                                                                        title="@(enq.IsEditable ? "Save" : "Edit")">
-                                                                                    <i class="bi @(enq.IsEditable ? "bi-check2" : "bi-pencil")"></i>
-                                                                                </button>
+                                                                           @if (!EnquiryPurchaseVM.Cancel)
+                                                                          {
+                                                                            <!-- Edit/Save Button -->
+                                                                            <button type="button"
+                                                                            class="btn btn-sm @(enq.IsEditable ? "btn-success" : "btn-primary")"
+                                                                            @onclick="() => ToggleEdit(enq)"
+                                                                            title="@(enq.IsEditable ? "Save" : "Edit")" disabled="@enq.ItemCancel">
+                                                                                <i class="bi @(enq.IsEditable ? "bi-check2" : "bi-pencil")"></i>
+                                                                            </button>
 
-                                                                                <!-- Delete Button -->
-                                                                                <button type="button"
-                                                                                        class="btn btn-danger btn-sm ms-1"
-                                                                                        @onclick="() => AskToRemoveAsync(enq)"
-                                                                                        title="Remove"
-                                                                                      >
-                                                                                    <i class="bi bi-trash"></i>
-                                                                                </button>
-                                                                            </div>
+                                                                            <!-- Delete Button -->
+                                                                            <button type="button"
+                                                                            class="btn btn-danger btn-sm ms-1"
+                                                                            @onclick="() => AskToRemoveAsync(enq)"
+                                                                            title="Remove" disabled="@enq.ItemCancel"  >
+                                                                                <i class="bi bi-trash"></i>
+                                                                            </button>
+                                                                        }
+                                                                    </div>
                                                                         </td>
-                                                                    </tr>
+                                                                 </tr>
                                                                 }
                                                             }
                                                             else
@@ -618,15 +685,18 @@ else
                         <hr style="border: 0; height: 1px; background-color: #007bff; margin: 10px 0;" />
 
                         <div class="row mt-3">
+                                @if (!EnquiryPurchaseVM.Cancel)
+                                {
+                                    @if ((CanCreate || CanEdit) && (!isAlreadyShortClosed))
+                                    {
+                                        <div class="col-md-3">
+                                            <button type="submit" class="btn btn-primary w-100" disabled="@isProcessing">
+                                                <i class="bi bi-floppy2-fill me-1"></i> @(EnquiryId == 0 || EnquiryId == null ? "Create" : "Update")
+                                            </button>
+                                        </div>
+                                    }
+                                }
 
-                            @if (CanCreate || CanEdit)
-                            {
-                                <div class="col-md-3">
-                                    <button type="submit" class="btn btn-primary w-100" disabled="@isProcessing">
-                                        <i class="bi bi-floppy2-fill me-1"></i> @(EnquiryId == 0 || EnquiryId == null ? "Create" : "Update")
-                                    </button>
-                                </div>
-                            }
                             <div class="col-md-3">
                                 <a href="/enquiryPurchase" class="btn btn-secondary w-100" disabled="@isProcessing">
                                     <i class="bi bi-arrow-bar-left me-1"></i> Back To List
@@ -662,16 +732,24 @@ else
     private string SearchText { get; set; } = string.Empty;
     private List<Vendor> vendors = new();
     private bool IsAssignVendor { get; set; }
-    private IEnumerable<VendorVM> FilteredVendors =>
-    Vendors.Where(v => string.IsNullOrWhiteSpace(SearchText) || v.VendorName.Contains(SearchText, StringComparison.OrdinalIgnoreCase));
+    private IEnumerable<VendorVM> FilteredVendor =>
+        string.IsNullOrWhiteSpace(SearchText)
+       ? Vendors.Where(v => v.IsAssigned)
+       : Vendors.Where(v => v.VendorName.Contains(SearchText, StringComparison.OrdinalIgnoreCase));
+ 
     private List<VendorVM> SelectedVendors { get; set; } = new();
     private object? PendingDeleteItem;
     private string? DeleteType;
-    private string ModalTitle = "Are You Want To Sure";
-    private string ModalButtonText = "Confirm";
-    private string ModalButtonStyle = "btn-primary";
+
     private bool isPRNModalVisible = false;
-    //Model Open
+    private bool isAlreadyShortClosed = false;
+    private string ModalTitle = "Are You Want To Sure";
+    private string ModalButtonStyle = "btn-primary";
+    private string btnText = "Confirm";
+    private string confirmation = string.Empty;
+    private string btnColor = string.Empty;
+    private bool showCancelReasonBox = false;
+    public string? cancelReason { get; set; }
     private bool isModalVisible = false;
     private string ActiveModal = "";
     private string MasterModalTitle = "";
@@ -685,11 +763,11 @@ else
     private DateTime? CommonDueDate { get; set; } = DateTime.Today;
     private IEnumerable<MaterialReqSubVM> materialReqItems = new List<MaterialReqSubVM>();
     private bool CanApplyDueDate => CommonDueDate.HasValue;
-
+    private EnquiryPurchaseSubVM? rowToCancel;
+    private bool HasTransactions { get; set; } = false;
     private List<string> EnquiryColumns = new() { "Ref MatReqSub Id","MreqNo No", "MreqNo Date","Item Id", "Item Code", "Item Name","UOM","HSNCODE", "Qty","Bal Qty.","DueDate","Cost-Center Id","CostCenterName"};
     private List<string> EnquiryFields = new() { "MatReqSubId","MreqNo","MreqDate","ItemId" ,"ItemCode", "ItemName","UOM","HSNCODE", "Qty", "BalQty","DueDate","CostCenterId","CostCenterName"};
     private List<string> EnquiryHiddenColumns = new() { "Ref MatReqSub Id", "Item Id", "Cost-Center Id" };
-
 
     private List<PageHeader.BreadcrumbItem> EnquirySalesBreadcrumbs = new()
     {
@@ -697,23 +775,86 @@ else
         new PageHeader.BreadcrumbItem { Text = "Enquiry Purchase", IsLast = true }
     };
 
-    private async Task OnAssignVendorChanged(bool value)
+    private void SetPurchORSuCon(bool isMfg) => EnquiryPurchaseVM.PurchORSubCon = isMfg;
+
+    #region Load Enquiry purchase
+
+     protected override async Task OnInitializedAsync()
     {
         try
         {
-            IsAssignVendor = value;
+            await LoadRightsAsync();
+            if (!CanView)
+            {
+                _navigationManager.NavigateTo("/access-denied");
+                return;
+            }
+
+            DecimalPlaces = await enquiryService.GetDecimalPlacesAsync();
             Vendors=await _commonService.GetAllActiveVendorsAsync();
+            if (EnquiryId.HasValue)
+            {
+                await LoadExistingEnquiry(EnquiryId.Value);
+            }
+            else if (VendorCode > 0)
+            {
+                await LoadNewEnquiry(VendorCode.Value);
+            }
+
         }
         catch (Exception ex)
         {
-            await LoggingService.LogDeveloperError(ex, "OnAssignVendorChanged failed.");
-            await _JS.ToastrError("Error processing selected enquiry items.");
+            await LoggingService.LogDeveloperError(ex, "An error occurred in OnInitializedAsync()");
         }
-
+        finally
+        {
+            isProcessing = false;
+        }
     }
 
-    private async Task OnEnquirySelectedAsync(List<Dictionary<string, object>> selectedItems)
+     private async Task LoadExistingEnquiry(int enquiryId)
+    {
+        try
+        {
+            EnquiryPurchaseVM = await enquiryService.GetEnquiryDetailsByEnqIdAsync(enquiryId);
 
+            if (EnquiryPurchaseVM != null)
+            {
+                var assignedVendors = (await enquiryService.GetAssignedVendorsByEnquiryIdAsync(EnquiryPurchaseVM.EnquiryId)).ToList();
+
+                foreach (var vendor in Vendors)
+                {
+                    var assigned = assignedVendors.FirstOrDefault(av => av.VendorCode == vendor.VendorCode);
+                    vendor.IsAssigned = assigned != null;
+                    vendor.IsSelected = vendor.IsAssigned; // ✅ for UI auto-selection highlight
+                }
+
+                SelectedVendors = Vendors.Where(v => v.IsAssigned).ToList();
+                EnquiryPurchaseVM.SelectedVendors = SelectedVendors;
+                foreach (var enq in EnquiryPurchaseVM.EnquiryPurchaseSubVMs)
+                {
+                    if (enq.ItemId.HasValue && enq.ItemId > 0)
+                        attachmentCounts[enq.ItemId.Value] = await enquiryService.GetCorrespondenceAttachmentsCountAsync(enq.ItemId.Value, "Item");
+                }
+                var enquirySubIds = EnquiryPurchaseVM.EnquiryPurchaseSubVMs
+                 .Where(x => x.EnquirySubId > 0)
+                 .Select(x => x.EnquirySubId)
+                 .ToList();
+
+                HasTransactions = await _unitOfWork.PurchaseQuotesSubs
+                      .GetQueryable()
+                      .AnyAsync(qs => enquirySubIds.Contains(qs.RefEnqSubId));
+
+            }
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "LoadExistingEnquiry");
+            await _JS.ToastrError("Failed to load existing Enquiry details.");
+        }
+    }
+
+     private async Task OnEnquirySelectedAsync(List<Dictionary<string, object>> selectedItems)
     {
         if (EnquiryPurchaseVM.EnquiryPurchaseSubVMs == null)
             EnquiryPurchaseVM.EnquiryPurchaseSubVMs = new List<EnquiryPurchaseSubVM>();
@@ -812,7 +953,402 @@ else
         }
     }
 
+     private async Task OnVendorSelectionChangedAssignVendors(VendorVM vendor, bool isSelected)
+    {
+        try
+        {
+            vendor.IsSelected = isSelected;
+
+            if (isSelected)
+            {
+
+                if (!SelectedVendors.Any(v => v.VendorCode == vendor.VendorCode))
+                    SelectedVendors.Add(vendor);
+            }
+            else
+            {
+                SelectedVendors.RemoveAll(v => v.VendorCode == vendor.VendorCode);
+            }
+            StateHasChanged();
+
+        }
+        catch (Exception ex)
+        {
+            await _JS.ToastrError("An error occurred while ResetSlno enquiry.");
+            await LoggingService.LogDeveloperError(ex, "Error in ResetSlno()");
+        }
+    }
+
+     private  async Task OnVendorSelectionChanged(VendorVM vendor, bool isSelected)
+    {
+        try
+        {
+            SelectedVendor = vendor;
+            EnquiryPurchaseVM.VendorCode = vendor?.VendorCode ?? 0;
+            EnquiryPurchaseVM.VendorName = vendor?.VendorName;
+            EnquiryPurchaseVM.VendorAddress = vendor?.VendorAddress;
+            EnquiryPurchaseVM.VendorGSTNO = vendor?.GSTNo;
+            EnquiryPurchaseVM.VendorPhoneNo = vendor?.ContactNo;
+
+            if (vendor == null)
+            {
+                VendorContacts.Clear();
+                CostCenterVMs.Clear();
+                return;
+            }
+
+            VendorContacts = await enquiryService.GetContactPersonsVendorAsync(vendor.VendorCode);
+
+            var usedCostCenters = EnquiryPurchaseVM.EnquiryPurchaseSubVMs
+                .Where(x => x.CostCenterId.HasValue)
+                .Select(x => x.CostCenterId.Value)
+                .ToHashSet();
+
+            CostCenterVMs = await enquiryService.GetCostCenterDetailsByCustId(vendor.VendorCode, usedCostCenters);
+
+            if (VendorContacts.Count == 1)
+                EnquiryPurchaseVM.KindOfAttention = VendorContacts.First().ContactPerson;
+            else
+                EnquiryPurchaseVM.KindOfAttention = string.Empty;
+
+            await GenerateNumber();
+
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "ApplyCustomerSelectionAsync");
+            await _JS.ToastrError("Failed to apply customer selection.");
+        }
+    }
+
+     private async Task GenerateNumber()
+    {
+        try
+        {
+            EnquiryPurchaseVM.EnquiryNo = await enquiryService.GenerateEnquiryNumberAsync();
+
+        }
+        catch (Exception ex)
+        {
+            await _JS.ToastrError("Error GenerateNumber Enquiry Purchase");
+            await LoggingService.LogDeveloperError(ex, "Error in GenerateNumber()");
+        }
+
+    }
+
+     private async Task LoadNewEnquiry(int VendorCode)
+    {
+        try
+        {
+             var vendor = Vendors?.FirstOrDefault(v => v.VendorCode == VendorCode)
+                     ?? await enquiryService.GetVendorByIdAsync(VendorCode);
+
+                        if (vendor == null)
+                        {
+                            await _JS.ToastrError("Vendor not found.");
+                            return;
+                        }
+
+                      
+                        Vendors ??= new List<VendorVM>();
+                        Vendors.ForEach(v =>
+                        {
+                            v.IsSelected = false;
+                            v.IsAssigned = false;
+                        });
+
+                        vendor.IsSelected = vendor.IsAssigned = true;
+                        if (!Vendors.Any(v => v.VendorCode == vendor.VendorCode))
+                            Vendors.Add(vendor);
+
+                        SelectedVendors = new() { vendor };
+
+                       
+                        await ApplyVendorSelectionAsync(vendor);
+
+                       
+                        EnquiryPurchaseVM.Prefix = await enquiryService.GetPrefixFromDbAsync();
+                        EnquiryPurchaseVM.Suffix = FinancialYearHelper.GetFinancialYearSuffix(DateTime.Now);
+                        await GenerateNumber();
+
+                        StateHasChanged();
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "LoadNewEnquiry");
+            await _JS.ToastrError("Failed to initialize new Enquiry.");
+        }
+    }
+
+     private async Task OnVendorChanged(VendorVM? vendor)
+    {
+        try
+        {
+            await ApplyVendorSelectionAsync(vendor);
+        }
+        catch (Exception ex)
+        {
+            await _JS.ToastrError("An error occurred while   EnquirySales.OnCustomerChanged event");
+            await LoggingService.LogDeveloperError(ex, "An error occurred in EnquirySales OnCustomerChanged() event");
+        }
+    }
+
+     private async Task ApplyVendorSelectionAsync(VendorVM? vendor)
+    {
+        try
+        {
+            SelectedVendor = vendor;
+           
+            EnquiryPurchaseVM.VendorCode = vendor?.VendorCode ?? 0;
+            EnquiryPurchaseVM.VendorName = vendor?.VendorName;
+            EnquiryPurchaseVM.VendorAddress = vendor?.VendorAddress;
+            EnquiryPurchaseVM.VendorGSTNO = vendor?.GSTNo;
+            EnquiryPurchaseVM.VendorPhoneNo = vendor?.ContactNo;
+
+            if (vendor == null)
+            {
+                VendorContacts.Clear();
+                CostCenterVMs.Clear();
+                return;
+            }
+
+            VendorContacts = await enquiryService.GetContactPersonsVendorAsync(vendor.VendorCode);
+
+            var usedCostCenters = EnquiryPurchaseVM.EnquiryPurchaseSubVMs
+                .Where(x => x.CostCenterId.HasValue)
+                .Select(x => x.CostCenterId.Value)
+                .ToHashSet();
+
+            CostCenterVMs = await enquiryService.GetCostCenterDetailsByCustId(vendor.VendorCode, usedCostCenters);
+
+            if (VendorContacts.Count == 1)
+                EnquiryPurchaseVM.KindOfAttention = VendorContacts.First().ContactPerson;
+            else
+                EnquiryPurchaseVM.KindOfAttention = string.Empty;
+
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "ApplyCustomerSelectionAsync");
+            await _JS.ToastrError("Failed to apply customer selection.");
+        }
+
+    }
+     
+     private async Task ToggleEdit(EnquiryPurchaseSubVM enq)
+    {
+        try
+        {
+            if(enq.Qty >0)
+                enq.IsEditable = !enq.IsEditable;
+
+            enq.SelectedItem = await enquiryService.GetItemByItemIdAsync(enq.ItemId);
+
+            if (!enq.IsEditable)
+                await AddRow();
+        }
+        catch (Exception ex)
+        {
+            await _JS.ToastrError("An error occurred while ToggleEdit enquiry.");
+            await LoggingService.LogDeveloperError(ex, "Error in ToggleEdit()");
+        }   
+        finally
+        {
+            isProcessing = false;
+        }
+
+    }
+
+     private async Task OnDueDateChanged(EnquiryPurchaseSubVM enq, ChangeEventArgs e)
+    {
+        try
+        {
+            if (DateTime.TryParse(e.Value?.ToString(), out var selectedDate))
+            {
+                enq.DueDate = selectedDate;
+            }
+        }
+        catch (Exception ex)
+        {
+            await _JS.ToastrError("An error occurred while OnDueDateChanged enquiry.");
+            await LoggingService.LogDeveloperError(ex, "Error in OnDueDateChanged()");
+        }
+        finally
+        {
+            isProcessing = false;
+        }
+
+    }
+   
+    #endregion
+   
+
+    private string GetRowClass(EnquiryPurchaseSubVM subitem)
+    {
+        if (subitem.ItemCancel)
+            return "table-danger"; // Bootstrap red background
+        else
+            return ""; // Optional: green background for active
+    }
+
+    
+    private async Task OnItemCancelChanged(EnquiryPurchaseSubVM subitem)
+    {
+        try
+        {
+            if ((subitem.Qty ?? 0) != (subitem.BalQty ?? 0))
+            {
+                await _JS.ToastrError("Item cannot be cancelled — some transactions have been made on it.");
+                return;
+            }
+
+            var entity = await _unitOfWork.EnquiryPurchaseSubs
+                    .FirstOrDefaultAsync(x => x.EnquiryId == subitem.EnquiryId);
+
+            if (entity == null)
+                throw new KeyNotFoundException($"Subitem with PoSubId {subitem.EnquiryId} not found.");
+            if(entity.ItemCancel)
+            {
+                var original = await enquiryService.GetEnquirySubItemDetailByenquirySubIdAsync(entity.EnquirySubId,EnquiryPurchaseVM.VendorCode);
+                if (original == null) return;
+
+                var alreadyTransacted = original.Qty - original.BalQty;
+
+                if (entity.Qty < alreadyTransacted)
+                {
+                    UpdateQuantities(subitem, alreadyTransacted.GetValueOrDefault(), alreadyTransacted);
+                    await _JS.ToastrWarning($"Quantity cannot be less than {alreadyTransacted} (already transacted).");
+                    return;
+                }
+
+                if(entity.RefMReqSubId > 0)
+                {
+                    var MatReqBalQty = await enquiryService.GetmatReqItemBalQtyFromPurchPoId(entity.RefMReqSubId.Value);
+
+                    if (entity.Qty > MatReqBalQty)
+                    {
+                        await _JS.ToastrWarning($"Cannot revert the cancelled item — Material Requisition balance quantity is not available ({MatReqBalQty}).");
+                        return;
+                    }
+                    else if(MatReqBalQty==0 && (entity.Qty==entity.BalQty))
+                    {
+
+                        var (canDelete, message) = await enquiryService.CanDeleteEnquiryAsync(subitem.EnquiryId);
+                        if (!canDelete)
+                        {
+                            await _JS.ToastrWarning("Item cannot be cancelled — some transactions have been made on it.");
+                            return;
+                        }
+
+                    }
+
+                }
+            }
+            else
+            {
+
+                var (canDelete, message) = await enquiryService.CanDeleteEnquiryAsync(subitem.EnquiryId);
+                if (!canDelete)
+                {
+                    await _JS.ToastrWarning("Item cannot be cancelled — some transactions have been made on it.");
+                    return;
+                }
+
+            }
+
+            if (subitem.ItemId.HasValue)
+            {
+                if (!subitem.ItemCancel)
+                {
+                    // cancelModal?.Open();
+                    rowToCancel = subitem;
+
+                    ModalTitle = "Are you sure you want to Cancel this Item?";
+                    btnColor = "btn-danger";
+                    btnText = "Yes! Cancel";
+                    confirmation = "ItemCancel";
+                    DeleteType = "ItemCancel";
+                    showCancelReasonBox = true;
+                }
+                else
+                {
+                    ModalTitle = "Are you sure you want to Revert the Cancel this Item?";
+                    btnColor = "btn-success";
+                    btnText = "Yes! Revert";
+                    confirmation = "ItemCancel";
+                    rowToCancel = subitem;
+                    DeleteType="ItemCancel";
+                    showCancelReasonBox = false;
+
+                }
+                await _JS.InvokeVoidAsync("ShowConfirmationModal");
+
+            }
+            else
+            {
+                await _JS.ToastrError("ItemCode is missing or invalid.");
+                return;
+            }
+        }
+        catch (Exception ex)
+        {
+            await _JS.ToastrError("An error occurred while processing the Item.Cancel method");
+            await LoggingService.LogDeveloperError(ex, "Error in Item Cancel in PO Sales");
+        }
+        finally
+        {
+            isProcessing = false;
+        }
+    }
+
+    private void UpdateQuantities(EnquiryPurchaseSubVM subVM, decimal newQty, decimal? alreadyTransacted = null)
+    {
+        subVM.Qty = newQty;
+
+        subVM.BalQty = alreadyTransacted.HasValue
+            ? Math.Max(newQty - alreadyTransacted.Value, 0)
+            : newQty;
+    }
+
+    private void OnSearchChanged(ChangeEventArgs e)
+    {
+        SearchText = e.Value?.ToString() ?? "";
+
+        if (string.IsNullOrWhiteSpace(SearchText))
+            Vendors = Vendors.Where(v => v.IsAssigned || v.IsSelected).ToList();
+        else
+            Vendors = Vendors
+                .Where(v => v.VendorName.Contains(SearchText, StringComparison.OrdinalIgnoreCase))
+                .ToList();
+    }
+
+    private void ToggleVendor(VendorVM vendor)
+    {
+        var existing = SelectedVendors.FirstOrDefault(v => v.VendorCode == vendor.VendorCode);
+        if (existing != null)
+        {
+            SelectedVendors.Remove(existing);
+            vendor.IsAssigned = false;
+        }
+
+        else 
+        {
+            SelectedVendors.Add(vendor);
+            vendor.IsAssigned = true;
+
+        }
+    }
+
+    private void RemoveVendor(VendorVM vendor)
+    {
+        SelectedVendors.Remove(vendor);
+    }
+
+   
+   
+
     #region Attachments / Modal
+
     private async Task OpenAttachmentButton(int ItemId, int count)
     {
         try
@@ -832,8 +1368,8 @@ else
             AttachItemSelected = await enquiryService.GetItemByItemIdAsync(ItemId);
 
             ModalTitle = "Are you sure you want to Open this Attachments";
-            ModalButtonStyle = "btn-success";
-            ModalButtonText = "Yes! Open";
+            btnColor = "btn-success";
+            btnText = "Yes! Open";
             DeleteType = "Open Files";
 
             await _JS.InvokeVoidAsync("ShowConfirmationModal");
@@ -847,6 +1383,29 @@ else
         {
             isProcessing = false;
         }
+    }
+   
+    private async Task  ShowPRNModal()
+    {
+        if (EnquiryPurchaseVM?.VendorCode != 0)
+        {
+            try
+            {
+                isProcessing = true;
+                EnquiryData = await enquiryService.GetEnquiryDetailsByVendorCode(EnquiryPurchaseVM.VendorCode);
+                IsEnquiryModalVisible = true;
+            }
+            catch (Exception ex)
+            {
+                await LoggingService.LogDeveloperError(ex, "ShowEnquiryDetails failed.");
+                await _JS.ToastrError("Error fetching enquiry details.");
+            }
+            finally
+            {
+                isProcessing = false;
+            }
+        }
+
     }
 
     private async Task OpenModal(string type) 
@@ -908,73 +1467,213 @@ else
         }
 
     }
+
     #endregion
 
+    #region save and Update
+     private async Task UpsertEnquiryPurchase()
+{
+    isProcessing = true;
+    EnquiryPurchaseVM.EnquiryPurchaseSubVMs.RemoveAll(x =>
+        (x.ItemId.GetValueOrDefault() == 0) &&
+        (x.Qty.GetValueOrDefault() <= 0));
 
-    private async Task ToggleEdit(EnquiryPurchaseSubVM enq)
+    try
+    {
+        if (await toValidateEnuiry())
+        {
+            var isNewEnquiry = EnquiryPurchaseVM.EnquiryId == 0;
+
+            if (isNewEnquiry)
+                await GenerateNumber();
+
+
+            EnquiryPurchaseVM.SelectedVendors = SelectedVendors;
+
+            var parent = await enquiryService.UpsertEnquiryPurchaseAsync(EnquiryPurchaseVM,"Save");
+
+            var oldVendors = await _unitOfWork.EnquiryPurchaseVendors
+            .GetQueryable()
+            .Where(x => x.EnquiryId == parent.EnquiryId)
+            .ToListAsync();
+
+            await _JS.ToastrSuccess(isNewEnquiry
+                ? "Enquiry saved successfully."
+                : "Enquiry updated successfully.");
+
+            _navigationManager.NavigateTo("/enquiryPurchase");
+        }
+    }
+    catch (Exception ex)
+    {
+        await _JS.ToastrError("An error occurred while saving the Enquiry.");
+        await LoggingService.LogDeveloperError(ex, "Error in UpsertEnquiryPurchase()");
+    }
+    finally
+    {
+        isProcessing = false;
+    }
+}
+
+     private async Task OnQtyChanged(EnquiryPurchaseSubVM enq, ChangeEventArgs e)
     {
         try
         {
-            if(enq.Qty >0)
-                enq.IsEditable = !enq.IsEditable;
 
-            enq.SelectedItem = await enquiryService.GetItemByItemIdAsync(enq.ItemId);
+            if (e.Value == null || string.IsNullOrWhiteSpace(e.Value.ToString()) || !decimal.TryParse(e.Value.ToString(), out decimal newQty))
+            {
+                enq.Qty = 0;
+                enq.BalQty = 0;
+                if (e.Value != null) await _JS.ToastrError("Please enter a valid number.");
+                StateHasChanged();
+                return;
+            }
 
-            if (!enq.IsEditable)
-                await AddRow();
+            if (newQty <= 0)
+            {
+                await _JS.ToastrError("Quantity cannot be zero or negative.");
+                enq.Qty = 1;
+                enq.BalQty = 1;
+                StateHasChanged();
+                return;
+            }
+
+           
+                EnquiryPurchaseVM existingEnquiry = EnquiryId.HasValue && EnquiryId.Value > 0
+               ? await enquiryService.GetEnquiryDetailsByEnqIdAsync(EnquiryId.Value)
+               : null;
+
+                decimal availableQty = 0;
+                decimal availableBal = 0;
+
+                if (enq.RefMReqSubId.HasValue && enq.RefMReqSubId.Value > 0)
+                {
+                    var matSub = await _unitOfWork.MaterialReqSubs.GetAsync(enq.RefMReqSubId.Value);
+                    if (matSub != null) availableQty = matSub.BalQty;
+
+                    if (existingEnquiry != null)
+                    {
+                        var existingSub = existingEnquiry.EnquiryPurchaseSubVMs
+                            .FirstOrDefault(s => s.ItemId == enq.ItemId && s.RefMReqSubId == enq.RefMReqSubId);
+                        
+                        if (existingSub != null)
+                        {
+                            availableQty += existingSub.Qty ?? 0;
+                            availableBal = existingSub.BalQty == 0 ? (availableQty - existingSub.Qty ?? 0) : existingSub.BalQty ?? 0;
+                        }
+                    }
+
+                    if (newQty > availableQty)
+                    {
+                        enq.Qty = availableQty;
+                        enq.BalQty = existingEnquiry != null ? availableBal : availableQty;
+                        StateHasChanged();
+                        await _JS.ToastrError($"Entered Qty ({newQty}) exceeds available balance ({availableQty}).");
+                        return;
+                    }
+                }
+
+                if (existingEnquiry != null)
+                {
+                     var existingSub = await _unitOfWork.EnquiryPurchaseVendorSubs
+                                    .GetQueryable()
+                                    .FirstOrDefaultAsync(vs =>
+                                     vs.EnquirySubId == enq.EnquirySubId &&
+                                     vs.VendorCode == existingEnquiry.VendorCode);
+
+                    if (existingSub != null)
+                    {
+                        decimal consumedQty = (existingSub.Qty ?? 0) - (existingSub.BalQty ?? 0);
+
+                        if (newQty < consumedQty)
+                        {
+                            await _JS.ToastrError($"You cannot reduce quantity below consumed ({consumedQty}).");
+                            enq.Qty = existingSub.Qty ?? 0;
+                            enq.BalQty = existingSub.BalQty ?? 0;
+                            StateHasChanged();
+                            return;
+                        }
+
+                        enq.Qty = newQty;
+
+                        if (newQty == consumedQty)
+                            enq.BalQty = 0;
+                        else if (newQty > (existingSub.Qty ?? 0))
+                            enq.BalQty = (existingSub.BalQty ?? 0) + (newQty - (existingSub.Qty ?? 0));
+                        else
+                            enq.BalQty = newQty - consumedQty;
+
+                        return;
+                    }
+                }
+
+                enq.Qty = newQty;
+                enq.BalQty = newQty;
+
+
+            StateHasChanged();
         }
         catch (Exception ex)
         {
-            await _JS.ToastrError("An error occurred while ToggleEdit enquiry.");
-            await LoggingService.LogDeveloperError(ex, "Error in ToggleEdit()");
-        }   
-        finally
-        {
-            isProcessing = false;
+            await _JS.ToastrError("Error validating quantity.");
+            await LoggingService.LogDeveloperError(ex, "Error in OnQtyChanged()");
         }
-
     }
-    private async Task OnDueDateChanged(EnquiryPurchaseSubVM enq, ChangeEventArgs e)
 
+     private void UpdateBalQty(EnquiryPurchaseSubVM enq)
+    {
+        if (enq.SelectedItem != null)
+            enq.BalQty = enq.Qty;
+    }
+    #endregion
+
+    
+    #region show model views
+   
+    private async Task AskToShortCloseAsync(EnquiryPurchaseVM enquiry)
     {
         try
         {
-            if (DateTime.TryParse(e.Value?.ToString(), out var selectedDate))
+            if (enquiry == null)
             {
-                enq.DueDate = selectedDate;
+                await _JS.ToastrError("Invalid enquiry selected.");
+                return;
             }
+
+            PendingDeleteItem = enquiry;
+            DeleteType = "ShortClose";
+            // Check vendor short-close status
+            isAlreadyShortClosed = enquiry.EnquiryVendors != null &&
+                                            enquiry.EnquiryVendors.All(v => v.EnquiryShortClose);
+            if (!isAlreadyShortClosed)
+            {
+                ModalTitle = "Are you sure you want to Short-Close this enquiry?";
+                btnText = "ShortClose";
+                btnColor = "btn-danger";
+                confirmation = "Short-Close";
+                showCancelReasonBox = false;
+
+            }
+            else 
+            {
+                showCancelReasonBox = false;
+                ModalTitle = "Do you want to ReOpen this enquiry?";
+                btnText = "Open";
+                btnColor = "btn-success";
+                confirmation = "ReOpen";
+
+            }
+
+            await _JS.InvokeVoidAsync("ShowConfirmationModal");
         }
         catch (Exception ex)
         {
-            await _JS.ToastrError("An error occurred while OnDueDateChanged enquiry.");
-            await LoggingService.LogDeveloperError(ex, "Error in OnDueDateChanged()");
+            await _JS.ToastrError("An error occurred while AskToShortCloseAsync enquiry.");
+            await LoggingService.LogDeveloperError(ex, "Error in AskToShortCloseAsync()");
         }
         finally
         {
             isProcessing = false;
-        }
-
-    }
-
-    private async Task  ShowPRNModal()
-    {
-        if (EnquiryPurchaseVM?.VendorCode != 0)
-        {
-            try
-            {
-                isProcessing = true;
-                EnquiryData = await enquiryService.GetEnquiryDetailsByVendorCode(EnquiryPurchaseVM.VendorCode);
-                IsEnquiryModalVisible = true;
-            }
-            catch (Exception ex)
-            {
-                await LoggingService.LogDeveloperError(ex, "ShowEnquiryDetails failed.");
-                await _JS.ToastrError("Error fetching enquiry details.");
-            }
-            finally
-            {
-                isProcessing = false;
-            }
         }
 
     }
@@ -989,34 +1688,124 @@ else
                 return;
             }
 
-            PendingDeleteItem = enquiry;
-            DeleteType = "Cancel";
+            var subItems = enquiry.EnquiryPurchaseSubVMs;
+            if (subItems == null || subItems.Count == 0)
+            {
+                await _JS.ToastrWarning("No enquiry items found to cancel.");
+                return;
+            }
+            if (subItems.Sum(x => x.Qty ?? 0) != subItems.Sum(x => x.BalQty ?? 0))
+            {
+                await _JS.ToastrWarning("Some items are already processed. You cannot cancel this enquiry.");
+                return;
+            }
 
             if (!enquiry.Cancel)
             {
-                ModalTitle = "Are you sure you want to CANCEL this enquiry?";
-                ModalButtonText = "Cancel";
-                ModalButtonStyle = "btn-danger";
+                var (canDelete, message) = await enquiryService.CanDeleteEnquiryAsync(enquiry.EnquiryId);
+
+                if (!canDelete)
+                {
+                    await _JS.ToastrWarning($"{message}");
+                    return;
+                }
+
             }
-            else 
+            else
             {
-                ModalTitle = "Do you want to REVOKE this enquiry?";
-                ModalButtonText = "Revoke";
-                ModalButtonStyle = "btn-success";
+                var allSubItems = await _unitOfWork.EnquiryPurchaseSubs
+                    .GetQueryable()
+                    .Where(x => x.EnquiryId == enquiry.EnquiryId)
+                    .ToListAsync();
+
+                foreach (var item in allSubItems.Where(x => !x.ItemCancel))
+                {
+                    var original = await enquiryService.GetEnquirySubItemDetailByenquirySubIdAsync(item.EnquirySubId,EnquiryPurchaseVM.VendorCode);
+                    if (original != null) 
+                    {
+                        var transactedQty = original.Qty - original.BalQty;
+                        if (item.Qty < transactedQty)
+                        {
+                            await _JS.ToastrWarning($"{itemName}: Quantity cannot be less than {transactedQty} (already transacted).");
+                            return;
+                        }
+                    }
+
+
+                    if (item.RefMReqSubId <= 0 || item.RefMReqSubId == null ) continue;
+
+                    var matReqBalQty = await enquiryService.GetmatReqItemBalQtyFromPurchPoId(item.RefMReqSubId.Value);
+                    if (item.Qty > matReqBalQty)
+                    {
+                        await _JS.ToastrWarning($"{itemName}: Cannot revert — Material Requisition balance is {matReqBalQty}.");
+                        return;
+                    }
+
+                }
             }
+
+            PendingDeleteItem = enquiry;
+            DeleteType = "Cancel";
+
+            bool isCancel = !enquiry.Cancel;
+            ModalTitle = isCancel ? "Are you sure you want to CANCEL this enquiry?" : "Do you want to REVOKE this enquiry?";
+            btnColor = isCancel ? "btn-danger" : "btn-success";
+            btnText = "Yes! Confirm";
+            confirmation = "confirmDeleteRow_Click";
+            showCancelReasonBox = isCancel;
 
             await _JS.InvokeVoidAsync("ShowConfirmationModal");
         }
         catch (Exception ex)
         {
-            await _JS.ToastrError("An error occurred while AskToCancelAsync enquiry.");
+            await _JS.ToastrError("An error occurred while cancelling the enquiry.");
             await LoggingService.LogDeveloperError(ex, "Error in AskToCancelAsync()");
         }
         finally
         {
             isProcessing = false;
         }
+    }
 
+    private async Task ShortClose()
+    {
+        if (EnquiryPurchaseVM == null)
+        {
+            await _JS.ToastrError("No enquiry selected.");
+            return;
+        }
+        try
+        {
+            isProcessing = true;
+
+
+            if (EnquiryPurchaseVM.EnquiryVendors != null && EnquiryPurchaseVM.EnquiryVendors.Any())
+            {
+                foreach (var vendor in EnquiryPurchaseVM.EnquiryVendors)
+                {
+                    vendor.EnquiryShortClose = !vendor.EnquiryShortClose;
+                }
+            }
+            //await enquiryService.UpsertEnquiryPurchaseShortCloseAsync(EnquiryPurchaseVM);
+            await enquiryService.UpsertEnquiryPurchaseAsync(EnquiryPurchaseVM,"Shortclose");
+            StateHasChanged();
+
+            string msg = EnquiryPurchaseVM.EnquiryShortClose
+                 ? "Purchase Enquiry ShortClose Successfully!"
+                 : "Purchase Enquiry ReOpen Successfully!";
+            await _JS.ToastrSuccess(msg);
+            _navigationManager.NavigateTo("/enquiryPurchase");
+
+        }
+        catch (Exception ex)
+        {
+            await _JS.ToastrError("An error occurred while updating enquiry.");
+            await LoggingService.LogDeveloperError(ex, "Error in CancelEnquiry()");
+        }
+        finally
+        {
+            isProcessing = false;
+        }
     }
 
     private async Task CancelEnquiry()
@@ -1029,11 +1818,34 @@ else
         try
         {
             isProcessing = true;
-            EnquiryPurchaseVM.Cancel = !EnquiryPurchaseVM.Cancel;
-            EnquiryPurchaseVM.CancelDate = DateTime.Now;
-            await enquiryService.UpsertEnquiryPurchaseAsync(EnquiryPurchaseVM);
-            StateHasChanged();
-
+            var username = await _userService.GetUsernameAsync();
+            var machine = _userService.MachineName;
+            var ip = _userService.IpAddress;
+          
+            if(!EnquiryPurchaseVM.Cancel)
+            {
+                EnquiryPurchaseVM.Cancel = true;
+                EnquiryPurchaseVM.CancellationRemarks = cancelReason;
+                EnquiryPurchaseVM.CancelDate = DateTime.Now;
+                await enquiryService.UpsertEnquiryPurchaseAsync(EnquiryPurchaseVM,"cancel");
+                await LoggingService.LogUserAction(
+                UserName: username,
+                Machine: machine,
+                IP_Address: ip,
+                screen: "Purchase Enquiry",
+                action: $"Cancelled Purchase Enquiry No:{EnquiryPurchaseVM.EnquiryNo} ",
+                additionalInfo: $"Enquiry No: {EnquiryPurchaseVM.EnquiryNo}");
+                StateHasChanged();
+            }
+            else
+            {
+                EnquiryPurchaseVM.Cancel = false;
+                EnquiryPurchaseVM.CancelDate = DateTime.Now;
+                EnquiryPurchaseVM.CancellationRemarks = null;
+                await enquiryService.UpsertEnquiryPurchaseAsync(EnquiryPurchaseVM,"Revert");
+                 StateHasChanged();
+                
+            }
             string msg = EnquiryPurchaseVM.Cancel
                  ? "Purchase Enquiry Cancelled Successfully!"
                  : "Purchase Enquiry Revert Successfully!";
@@ -1051,6 +1863,7 @@ else
             isProcessing = false;
         }
     }
+
     private async Task ResetSlno()
     {
         try
@@ -1068,34 +1881,186 @@ else
         {
             isProcessing = false;
         }
+
     }
 
     private async Task AskToRemoveAsync(EnquiryPurchaseSubVM item)
     {
         try
         {
-            if ((item.Qty != item.BalQty) || EnquiryPurchaseVM.EnquiryTally)
-            {
-                await _JS.ToastrError("Please don't remove this item. A transaction has already been made.");
-                return;
-            }
 
-            if (item.ItemId == 0)
+            if (item.ItemId == 0 || item.ItemId == null)
             {
                 EnquiryPurchaseVM.EnquiryPurchaseSubVMs.Remove(item);
                 await ResetSlno();
                 return;
             }
+            else
+            {
+                if ((item.Qty != item.BalQty) || EnquiryPurchaseVM.EnquiryTally)
+                {
+                    await _JS.ToastrError("Please don't remove this item. A transaction has already been made.");
+                    return;
+                }
+
+            }
+
+            var (canDelete, message) = await enquiryService.CanRemoveEnquiryAsync(item.EnquiryId,item.EnquirySubId);
+
+            if (!canDelete)
+            {
+                await _JS.ToastrWarning($"{message}");
+                return;
+            }
+
             PendingDeleteItem = item;
             DeleteType = "Remove";
-            ModalTitle = "Are you sure you want to Remove?";
-            ModalButtonText = "Remove";
-            ModalButtonStyle = "btn-danger";
+            ModalTitle = "Are you sure you want to delete this row?";
+            btnColor = "btn-danger";
+            btnText = "Yes! Delete";
+            confirmation = "confirmDeleteRow_Click";
+            showCancelReasonBox = false;
             await _JS.InvokeVoidAsync("ShowConfirmationModal");
         }
         catch (Exception ex)
         {
             await LoggingService.LogDeveloperError(ex, "An error occurred while handling the Leads OnBusinessTypeChanged event");
+        }
+    }
+    
+    private async Task CancelItem(EnquiryPurchaseSubVM rowToCancel)
+    {
+        if (rowToCancel == null) return;
+        try
+        {
+            isProcessing = true;
+
+            var username = await _userService.GetUsernameAsync();
+            var machine = _userService.MachineName;
+            var ip = _userService.IpAddress;
+
+
+            if(!rowToCancel.ItemCancel)
+            {
+
+                rowToCancel.ItemCancel = true;
+                rowToCancel.CancellationRemarksItem = cancelReason;
+
+                await enquiryService.UpdateItemCancelAsync(rowToCancel);
+                await LoggingService.LogUserAction(
+                UserName: username,
+                Machine: machine,
+                IP_Address: ip,
+                screen: "Purchase Enquiry",
+                action: $"Cancelled Purchase Enquiry No:{EnquiryPurchaseVM.EnquiryNo} And ItemCode: {rowToCancel.ItemCode}",
+                additionalInfo: $"Enquiry No: {EnquiryPurchaseVM.EnquiryNo}");
+
+
+            }
+
+            else
+            {
+                
+                rowToCancel.ItemCancel = false;
+                rowToCancel.CancellationRemarksItem = string.Empty;
+
+                await enquiryService.UpdateItemCancelAsync(rowToCancel);
+                await LoggingService.LogUserAction(
+                UserName: username,
+                Machine: machine,
+                IP_Address: ip,
+                screen: "Purchase Enquiry",
+                action: $"Cancelled Purchase Enquiry No:{EnquiryPurchaseVM.EnquiryNo} And ItemCode: {rowToCancel.ItemCode}",
+                additionalInfo: $"Enquiry No: {EnquiryPurchaseVM.EnquiryNo}");
+            }
+
+
+            var action = rowToCancel.ItemCancel
+                ? $"Item Cancelled Purchase Order No: {rowToCancel.ItemCode}"
+                : $"Item Reverted Purchase Order No: {rowToCancel.ItemCode}";
+
+          
+            EnquiryPurchaseVM.EnquiryPurchaseSubVMs= await enquiryService.GetEnqSubByEnquiryIdAsync(EnquiryPurchaseVM.EnquiryId);
+            await ResetSlno();
+
+
+            var toastMessage = rowToCancel.ItemCancel
+                 ? "Item cancelled successfully."
+                 : "Item has been reverted successfully.";
+
+            await _JS.ToastrSuccess(toastMessage);
+            rowToCancel = null;
+
+            StateHasChanged();
+        }
+        catch (Exception ex)
+        {
+            rowToCancel = null;
+            await _JS.ToastrError("An error occurred while cancelling/reverting the Item.");
+            await LoggingService.LogDeveloperError(ex, $"Item Cancel/Reverse failed for EnquiryId: {EnquiryPurchaseVM.EnquiryId}");
+        }
+        finally
+        {
+            rowToCancel = null;
+            isProcessing = false;
+        }
+    }
+
+    private async Task CancelPO()
+    {
+        try
+        {
+            isProcessing = true;
+
+            var username = await _userService.GetUsernameAsync();
+            var machine = _userService.MachineName;
+            var ip = _userService.IpAddress;
+
+            if (!EnquiryPurchaseVM.Cancel)
+            {
+                EnquiryPurchaseVM.Cancel = true;
+                EnquiryPurchaseVM.CancellationRemarks = cancelReason;
+                await enquiryService.UpsertEnquiryPurchaseAsync(EnquiryPurchaseVM,"Cancel");
+
+                await LoggingService.LogUserAction(
+                    UserName: username,
+                    Machine: machine,
+                    IP_Address: ip,
+                    screen: "Enquiry Purchase",
+                    action: $"Cancelled Enquiry Purchase: {EnquiryPurchaseVM.EnquiryNo}",
+                    additionalInfo: $"PO Id: {EnquiryPurchaseVM.EnquiryId}"
+                );
+
+                await _JS.ToastrSuccess("Purchase Enquiry Cancelled successfully.");
+            }
+            else
+            {
+                EnquiryPurchaseVM.Cancel = false;
+                  EnquiryPurchaseVM.CancellationRemarks = string.Empty;
+                await enquiryService.UpsertEnquiryPurchaseAsync(EnquiryPurchaseVM,"Reverted");
+
+                await LoggingService.LogUserAction(
+                    UserName: username,
+                    Machine: machine,
+                    IP_Address: ip,
+                    screen: "Enquiry Purchase",
+                    action: $"Cancelled Enquiry Purchase: {EnquiryPurchaseVM.EnquiryNo}",
+                    additionalInfo: $"PO Id: {EnquiryPurchaseVM.EnquiryId}"
+                );
+
+                await _JS.ToastrSuccess("Purchase Enquiry has been reverted successfully.");
+            }
+
+            StateHasChanged();
+        }
+        catch (Exception ex)
+        {
+            await _JS.ToastrError("An error occurred while cancelling/reverting the Purchase Enquiry.");
+            await LoggingService.LogDeveloperError(ex, $"Cancel Purhase Enquiry failed for POId: {EnquiryPurchaseVM.EnquiryId}");
+        }
+        finally
+        {
+            isProcessing = false;
         }
     }
 
@@ -1124,10 +2089,13 @@ else
                         }
                         break;
                     case "Cancel":
+
                         await CancelEnquiry();
+
                         break;
 
                     case  "Open Files":
+
                         if (tmpSelected != null)
                         {
                             if ( AttachItemSelected != null)
@@ -1138,6 +2106,16 @@ else
                             Description = tmpSelected.ItemName;
 
                         }
+                        break;
+
+                    case "ShortClose":
+                        await ShortClose();
+                        break;
+
+                    case "ItemCancel":
+
+                        await CancelItem(rowToCancel);
+
                         break;
 
                 }
@@ -1157,397 +2135,6 @@ else
             isProcessing = false;
         }
     }
-
-
-    private async Task OnVendorSelectionChangedAssignVendors(VendorVM vendor, bool isSelected)
-    {
-        try
-        {
-            vendor.IsSelected = isSelected;
-
-            if (isSelected)
-            {
-
-                if (!SelectedVendors.Any(v => v.VendorCode == vendor.VendorCode))
-                    SelectedVendors.Add(vendor);
-            }
-            else
-            {
-                SelectedVendors.RemoveAll(v => v.VendorCode == vendor.VendorCode);
-            }
-            StateHasChanged();
-
-        }
-        catch (Exception ex)
-        {
-            await _JS.ToastrError("An error occurred while ResetSlno enquiry.");
-            await LoggingService.LogDeveloperError(ex, "Error in ResetSlno()");
-        }
-
-    }
-
-    private  async Task OnVendorSelectionChanged(VendorVM vendor, bool isSelected)
-    {
-        try
-        {
-            SelectedVendor = vendor;
-            EnquiryPurchaseVM.VendorCode = vendor?.VendorCode ?? 0;
-            EnquiryPurchaseVM.VendorName = vendor?.VendorName;
-            EnquiryPurchaseVM.VendorAddress = vendor?.VendorAddress;
-            EnquiryPurchaseVM.VendorGSTNO = vendor?.GSTNo;
-            EnquiryPurchaseVM.VendorPhoneNo = vendor?.ContactNo;
-
-            if (vendor == null)
-            {
-                VendorContacts.Clear();
-                CostCenterVMs.Clear();
-                return;
-            }
-
-            VendorContacts = await enquiryService.GetContactPersonsVendorAsync(vendor.VendorCode);
-
-            var usedCostCenters = EnquiryPurchaseVM.EnquiryPurchaseSubVMs
-                .Where(x => x.CostCenterId.HasValue)
-                .Select(x => x.CostCenterId.Value)
-                .ToHashSet();
-
-            CostCenterVMs = await enquiryService.GetCostCenterDetailsByCustId(vendor.VendorCode, usedCostCenters);
-
-            if (VendorContacts.Count == 1)
-                EnquiryPurchaseVM.KindOfAttention = VendorContacts.First().ContactPerson;
-            else
-                EnquiryPurchaseVM.KindOfAttention = string.Empty;
-
-            await GenerateNumber();
-
-        }
-        catch (Exception ex)
-        {
-            await LoggingService.LogDeveloperError(ex, "ApplyCustomerSelectionAsync");
-            await _JS.ToastrError("Failed to apply customer selection.");
-        }
-    }
-
-
-    private async Task GenerateNumber()
-    {
-        try
-        {
-            EnquiryPurchaseVM.EnquiryNo = await enquiryService.GenerateEnquiryNumberAsync();
-
-        }
-        catch (Exception ex)
-        {
-            await _JS.ToastrError("Error GenerateNumber Enquiry Purchase");
-            await LoggingService.LogDeveloperError(ex, "Error in GenerateNumber()");
-        }
-
-    }
-    private async Task OnQtyChanged(EnquiryPurchaseSubVM enq, ChangeEventArgs e)
-    {
-        try
-        {
-
-            if (e.Value == null || string.IsNullOrWhiteSpace(e.Value.ToString()) || !decimal.TryParse(e.Value.ToString(), out decimal newQty))
-            {
-                enq.Qty = 0;
-                enq.BalQty = 0;
-                if (e.Value != null) await _JS.ToastrError("Please enter a valid number.");
-                StateHasChanged();
-                return;
-            }
-
-            if (newQty <= 0)
-            {
-                await _JS.ToastrError("Quantity cannot be zero or negative.");
-                enq.Qty = 1;
-                enq.BalQty = 1;
-                StateHasChanged();
-                return;
-            }
-
-
-            EnquiryPurchaseVM existingEnquiry = EnquiryId.HasValue && EnquiryId.Value > 0
-                ? await enquiryService.GetEnquiryDetailsByEnqIdAsync(EnquiryId.Value)
-                : null;
-
-            decimal availableQty = 0;
-            decimal availableBal = 0;
-
-            if (enq.RefMReqSubId.HasValue && enq.RefMReqSubId.Value > 0)
-            {
-                var matSub = await _unitOfWork.MaterialReqSubs.GetAsync(enq.RefMReqSubId.Value);
-                if (matSub != null) availableQty = matSub.BalQty;
-
-                if (existingEnquiry != null)
-                {
-                    var existingSub = existingEnquiry.EnquiryPurchaseSubVMs
-                        .FirstOrDefault(s => s.ItemId == enq.ItemId && s.RefMReqSubId == enq.RefMReqSubId);
-
-                    if (existingSub != null)
-                    {
-                        availableQty += existingSub.Qty ?? 0;
-                        availableBal = existingSub.BalQty == 0 ? (availableQty - existingSub.Qty ?? 0) : existingSub.BalQty ?? 0;
-                    }
-                }
-
-                if (newQty > availableQty)
-                {
-                    enq.Qty = availableQty;
-                    enq.BalQty = existingEnquiry != null ? availableBal : availableQty;
-                    StateHasChanged();
-                    await _JS.ToastrError($"Entered Qty ({newQty}) exceeds available balance ({availableQty}).");
-                    return;
-                }
-            }
-
-
-            if (existingEnquiry != null)
-            {
-                var existingSub = existingEnquiry.EnquiryPurchaseSubVMs.FirstOrDefault(s => s.ItemId == enq.ItemId);
-
-                if (existingSub != null)
-                {
-                    decimal consumedQty = (existingSub.Qty ?? 0) - (existingSub.BalQty ?? 0);
-
-                    if (newQty < consumedQty)
-                    {
-                        await _JS.ToastrError($"You cannot reduce quantity below consumed ({consumedQty}).");
-                        enq.Qty = existingSub.Qty ?? 0;
-                        enq.BalQty = existingSub.BalQty ?? 0;
-                        StateHasChanged();
-                        return;
-                    }
-
-                    enq.Qty = newQty;
-
-                    if (newQty == consumedQty)
-                        enq.BalQty = 0;
-                    else if (newQty > (existingSub.Qty ?? 0))
-                        enq.BalQty = (existingSub.BalQty ?? 0) + (newQty - (existingSub.Qty ?? 0));
-                    else
-                        enq.BalQty = newQty - consumedQty;
-
-                    return;
-                }
-            }
-
-            enq.Qty = newQty;
-            enq.BalQty = newQty;
-
-            StateHasChanged();
-        }
-        catch (Exception ex)
-        {
-            await _JS.ToastrError("Error validating quantity.");
-            await LoggingService.LogDeveloperError(ex, "Error in OnQtyChanged()");
-        }
-    }
-  
-    private void UpdateBalQty(EnquiryPurchaseSubVM enq)
-    {
-        if (enq.SelectedItem != null)
-            enq.BalQty = enq.Qty;
-    }
-
-    private void SetPurchORSuCon(bool isMfg) => EnquiryPurchaseVM.PurchORSubCon = isMfg;
-
-
-    protected override async Task OnInitializedAsync()
-    {
-        try
-        {
-            await LoadRightsAsync();
-            if (!CanView)
-            {
-                _navigationManager.NavigateTo("/access-denied");
-                return;
-            }
-
-            DecimalPlaces = await enquiryService.GetDecimalPlacesAsync();
-
-            if (EnquiryId.HasValue)
-            {
-                await LoadExistingEnquiry(EnquiryId.Value);
-            }
-            else if (VendorCode > 0)
-            {
-                await LoadNewEnquiry(VendorCode.Value);
-            }
-
-        }
-        catch (Exception ex)
-        {
-            await LoggingService.LogDeveloperError(ex, "An error occurred in OnInitializedAsync()");
-        }
-        finally
-        {
-            isProcessing = false;
-        }
-    }
-
-    private async Task LoadExistingEnquiry(int enquiryId)
-    {
-        try
-        {
-            EnquiryPurchaseVM = await enquiryService.GetEnquiryDetailsByEnqIdAsync(enquiryId);
-
-            if (EnquiryPurchaseVM != null)
-            {
-                SelectedVendor = await enquiryService.GetVendorByIdAsync(EnquiryPurchaseVM.VendorCode);
-                if (SelectedVendor != null)
-                    await ApplyVendorSelectionAsync(SelectedVendor);
-
-                foreach (var enq in EnquiryPurchaseVM.EnquiryPurchaseSubVMs)
-                {
-                    if (enq.ItemId.HasValue && enq.ItemId > 0)
-                        attachmentCounts[enq.ItemId.Value] = await enquiryService.GetCorrespondenceAttachmentsCountAsync(enq.ItemId.Value, "Item");
-                }
-            }
-        }
-        catch (Exception ex)
-        {
-            await LoggingService.LogDeveloperError(ex, "LoadExistingEnquiry");
-            await _JS.ToastrError("Failed to load existing Enquiry details.");
-        }
-    }
-
-    private async Task LoadNewEnquiry(int VendorCode)
-    {
-        try
-        {
-            var vendor = await enquiryService.GetVendorByIdAsync(VendorCode);
-            if (vendor != null)
-                await ApplyVendorSelectionAsync(vendor);
-
-            EnquiryPurchaseVM.Prefix = await enquiryService.GetPrefixFromDbAsync();
-            EnquiryPurchaseVM.Suffix = FinancialYearHelper.GetFinancialYearSuffix(DateTime.Now);
-            await GenerateNumber();
-        }
-        catch (Exception ex)
-        {
-            await LoggingService.LogDeveloperError(ex, "LoadNewEnquiry");
-            await _JS.ToastrError("Failed to initialize new Enquiry.");
-        }
-    }
-
-    private async Task UpsertEnquiryPurchase()
-    {
-        isProcessing = true;
-        EnquiryPurchaseVM.EnquiryPurchaseSubVMs.RemoveAll(x =>
-                (x.ItemId.GetValueOrDefault() == 0) &&
-                (x.Qty.GetValueOrDefault() <= 0));
-
-        try
-        {
-            var lab = EnquiryPurchaseVM.PurchORSubCon ? "Purchase" : "SubContract";
-
-
-            if (await toValidateEnuiry())
-            {
-                if(!IsAssignVendor)
-                {
-                    var isNewEnquiry = EnquiryPurchaseVM.EnquiryId == 0;
-                    if(isNewEnquiry)
-                    {
-                        await GenerateNumber();
-                    }
-                    await enquiryService.UpsertEnquiryPurchaseAsync(EnquiryPurchaseVM);
-                    if (isNewEnquiry)
-                        await _JS.ToastrSuccess("Enquiry saved successfully.");
-                    else
-                        await _JS.ToastrSuccess("Enquiry updated successfully.");
-                    _navigationManager.NavigateTo("/enquiryPurchase");  
-
-                }
-                else
-                {
-                    if (SelectedVendors == null || !SelectedVendors.Any())
-                    {
-                        await _JS.ToastrError("Please select at least one vendor.");
-                        return;
-                    }
-
-                    foreach (var vendor in SelectedVendors)
-                    {
-                        await GenerateNumber();
-                        var isNewEnquiry = EnquiryPurchaseVM.EnquiryId == 0;
-                        EnquiryPurchaseVM.VendorCode=vendor.VendorCode;
-                        EnquiryPurchaseVM.IsVendorAssign = true;
-                        await enquiryService.UpsertEnquiryPurchaseAsync(EnquiryPurchaseVM);
-
-                    }
-                    await _JS.ToastrSuccess("Enquiry saved successfully.");
-                    _navigationManager.NavigateTo("/enquiryPurchase");  
-                }
-
-            }
-        }
-        catch (Exception ex)
-        {
-            await _JS.ToastrError("An error occurred while saving the EnquirySales.UpsertEnquirySales method");
-            await LoggingService.LogDeveloperError(ex, "An error occurred in EnquirySales UpsertEnquirySales()");
-        }
-        finally
-        {
-            isProcessing = false;
-        }
-    }
-
-
-    private async Task OnVendorChanged(VendorVM? vendor)
-    {
-        try
-        {
-            await ApplyVendorSelectionAsync(vendor);
-        }
-        catch (Exception ex)
-        {
-            await _JS.ToastrError("An error occurred while   EnquirySales.OnCustomerChanged event");
-            await LoggingService.LogDeveloperError(ex, "An error occurred in EnquirySales OnCustomerChanged() event");
-        }
-    }
-    private async Task ApplyVendorSelectionAsync(VendorVM? vendor)
-    {
-        try
-        {
-            SelectedVendor = vendor;
-            EnquiryPurchaseVM.VendorCode = vendor?.VendorCode ?? 0;
-            EnquiryPurchaseVM.VendorName = vendor?.VendorName;
-            EnquiryPurchaseVM.VendorAddress = vendor?.VendorAddress;
-            EnquiryPurchaseVM.VendorGSTNO = vendor?.GSTNo;
-            EnquiryPurchaseVM.VendorPhoneNo = vendor?.ContactNo;
-
-            if (vendor == null)
-            {
-                VendorContacts.Clear();
-                CostCenterVMs.Clear();
-                return;
-            }
-
-            VendorContacts = await enquiryService.GetContactPersonsVendorAsync(vendor.VendorCode);
-
-            var usedCostCenters = EnquiryPurchaseVM.EnquiryPurchaseSubVMs
-                .Where(x => x.CostCenterId.HasValue)
-                .Select(x => x.CostCenterId.Value)
-                .ToHashSet();
-
-            CostCenterVMs = await enquiryService.GetCostCenterDetailsByCustId(vendor.VendorCode, usedCostCenters);
-
-            if (VendorContacts.Count == 1)
-                EnquiryPurchaseVM.KindOfAttention = VendorContacts.First().ContactPerson;
-            else
-                EnquiryPurchaseVM.KindOfAttention = string.Empty;
-
-        }
-        catch (Exception ex)
-        {
-            await LoggingService.LogDeveloperError(ex, "ApplyCustomerSelectionAsync");
-            await _JS.ToastrError("Failed to apply customer selection.");
-        }
-
-    }
-
 
     private async Task AddRow()
     {
@@ -1605,6 +2192,7 @@ else
         }
 
     }
+
     private async Task OnItemChanged(EnquiryPurchaseSubVM enq, ItemVM? selectedValue)
     {
         try
@@ -1636,7 +2224,6 @@ else
                 enq.UOM = selectedValue.MeasureUnit;
                 enq.UnitPrice = selectedValue.Rate;
                 enq.Qty = 0;
-
                 if (enq.BalQty <= 0)
                     enq.BalQty = enq.Qty;
 
@@ -1650,29 +2237,22 @@ else
         }
     }
 
-    private Task<IEnumerable<VendorVM>> SearchVendors(string value, CancellationToken token, VendorVM VendSelected)
+    private async Task<IEnumerable<VendorVM>> SearchVendors(string value, CancellationToken token, VendorVM VendSelected)
     {
         try
         {
-            IEnumerable<VendorVM> result;
+            if (string.IsNullOrWhiteSpace(value) || value.Length < 3)
+            return Enumerable.Empty<VendorVM>();
 
-            if (string.IsNullOrWhiteSpace(value))
-                result = Vendors;
-            else
-                result = Vendors.Where(c => c.VendorName.Contains(value, StringComparison.OrdinalIgnoreCase));
+           var results =await enquiryService.SearchVendorsAsync(value);
 
-            if (VendSelected != null && !result.Any(i => i.VendorCode == VendSelected.VendorCode))
-                result = result.Append(VendSelected);
-
-            return Task.FromResult(result.DistinctBy(i => i.VendorCode));
+           return results.Take(50);
 
         }
         catch (Exception)
         {
             throw;
-
         }
-
     }
 
     private async Task<IEnumerable<ItemVM>> SearchItems(string value, CancellationToken token)
@@ -1694,13 +2274,11 @@ else
             await _JS.ToastrWarning($"Please eneter enquiry No. first?");
             valid = false;
         }
-        else if ((string.IsNullOrEmpty(EnquiryPurchaseVM.VendorCode.ToString()) || EnquiryPurchaseVM.VendorCode == 0 ) && (!IsAssignVendor))
-        {
-
-            await _JS.ToastrWarning($"Please select Vendor.");
-            valid = false;
-
-        }
+        else if (SelectedVendors.Count == 0)
+            {
+                await _JS.ToastrWarning($"Please select at least one vendor.");
+                valid = false;
+            }
         else if (string.IsNullOrEmpty(EnquiryPurchaseVM.EnquiryDate.ToString()))
         {
             await _JS.ToastrWarning($"Please select EnquiryDate.");
@@ -1733,7 +2311,7 @@ else
        
         return valid;
     }
-    
+
     private async Task HandleKeyDown(KeyboardEventArgs e)
     {
         try
@@ -1755,6 +2333,7 @@ else
 
         }
     }
+
     private async Task ApplyDueDateToAll()
     {
         try
@@ -1777,6 +2356,6 @@ else
 
        
     }
-
-
+   
+    #endregion
 }

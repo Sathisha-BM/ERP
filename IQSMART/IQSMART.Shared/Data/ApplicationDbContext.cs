@@ -22,6 +22,7 @@ using IQSMART.Shared.Data.Master.MasterScreeenManagement;
 using IQSMART.Shared.Data.Master.MasterScreeenManagement_Module;
 using IQSMART.Shared.Data.OutSourcing;
 using IQSMART.Shared.Data.OutSourcing.PurchaseEnquiry;
+using IQSMART.Shared.Data.OutSourcing.PurchasePo;
 using IQSMART.Shared.Data.Planning;
 using IQSMART.Shared.Data.Planning.AssyJobOrder;
 using IQSMART.Shared.Data.Planning.ComponentRouteCard;
@@ -30,6 +31,7 @@ using IQSMART.Shared.Data.Production.ProductionComponent;
 using IQSMART.Shared.Data.Production.ProductionIssueWOAssy;
 using IQSMART.Shared.Data.Production.ProductionReturnGrnAssy;
 using IQSMART.Shared.Data.Production.ProductionSCNAssembly;
+using IQSMART.Shared.Data.PurchaseAndSubcontract.Purchase_Quote;
 using IQSMART.Shared.Data.SalesAndLabour.ContractReview;
 using IQSMART.Shared.Data.SalesAndLabour.Fesibility;
 using IQSMART.Shared.Data.SalesAndLabour.Leads;
@@ -185,8 +187,14 @@ namespace IQSMART.Shared.Data
         public DbSet<MaterialReq> MaterialReq { get; set; }
         public DbSet<MaterialReqSub> MaterialReqSub { get; set; }
         public DbSet<EnquiryPurchase> EnquiryPurchase { get; set; }
-        public DbSet<EnquiryPurchaseSub> EnquiryPurchaseSub { get; set; }
+        public DbSet<EnquiryPurchaseSub> EnquiryPurchasesub { get; set; }
 
+        public DbSet<EnquiryPurchaseVendor> EnquiryPurchaseVendor { get; set; }
+        public DbSet<EnquiryPurchaseVendorSub> EnquiryPurchaseVendorSub { get; set; }
+        public DbSet<PurchaseQuote> PurchaseQuote { get; set; }
+        public DbSet<PurchaseQuoteSub> PurchaseQuoteSub { get; set; }
+        public DbSet<PurchPo> PurchPo { get; set; }
+        public DbSet<PurchPoSub> PurchPoSub { get; set; }
 
         //Planning
         public DbSet<ApprovalHistory> ApprovalHistory { get; set; }
@@ -241,6 +249,13 @@ namespace IQSMART.Shared.Data
         {
             base.OnModelCreating(builder);
 
+
+            //------Vendor-----
+            builder.Entity<Vendor>()
+                 .HasOne(v => v.Currency)
+                 .WithMany()
+                 .HasForeignKey(v => v.CurrId)
+                 .OnDelete(DeleteBehavior.Restrict);
 
             // --- StockIssueTrack configuration ---
             builder.Entity<StockIssueTrack>()
@@ -409,6 +424,7 @@ namespace IQSMART.Shared.Data
 
 
 
+
             // --- Global Restrict for all FKs unless explicitly set ---
             foreach (var relationship in builder.Model.GetEntityTypes()
                          .SelectMany(e => e.GetForeignKeys()))
@@ -514,8 +530,9 @@ namespace IQSMART.Shared.Data
                 new Screens { Id = 71, ScreenCode = 71, ScreenName = "Production SCN Component", IsPrintRequired = false },
                 new Screens { Id = 72, ScreenCode = 72, ScreenName = "Contract Review", IsPrintRequired = false },
                 new Screens { Id = 73, ScreenCode = 73, ScreenName = "Contract Review CheckList", IsPrintRequired = false },
-                new Screens { Id = 74, ScreenCode = 74, ScreenName = "Stock Position", IsPrintRequired = false }
-
+                new Screens { Id = 74, ScreenCode = 74, ScreenName = "Stock Position", IsPrintRequired = false },
+                new Screens { Id = 75, ScreenCode = 75, ScreenName = "Purchase-Quotation", IsPrintRequired = false },
+                new Screens { Id = 76, ScreenCode = 76, ScreenName = "Purchase Order", IsPrintRequired = false }
 
 
             );
@@ -604,7 +621,9 @@ namespace IQSMART.Shared.Data
                  new UserRight { Id = 71, UserId = 1, ScreenCode = 71, CanView = true, CanCreate = true, CanEdit = true, CanDelete = true },
                  new UserRight { Id = 72, UserId = 1, ScreenCode = 72, CanView = true, CanCreate = true, CanEdit = true, CanDelete = true },
                  new UserRight { Id = 73, UserId = 1, ScreenCode = 73, CanView = true, CanCreate = true, CanEdit = true, CanDelete = true },
-                 new UserRight { Id = 74, UserId = 1, ScreenCode = 74, CanView = true, CanCreate = true, CanEdit = true, CanDelete = true }
+                 new UserRight { Id = 74, UserId = 1, ScreenCode = 74, CanView = true, CanCreate = true, CanEdit = true, CanDelete = true },
+                 new UserRight { Id = 75, UserId = 1, ScreenCode = 75, CanView = true, CanCreate = true, CanEdit = true, CanDelete = true },
+                 new UserRight { Id = 76, UserId = 1, ScreenCode = 76, CanView = true, CanCreate = true, CanEdit = true, CanDelete = true }
 
             );
 

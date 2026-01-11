@@ -23,6 +23,7 @@ using IQSMART.Shared.Repository.IRepository.IMasterRepository.IItems;
 using IQSMART.Shared.Repository.IRepository.IMasterRepository.IMasterSettings;
 using IQSMART.Shared.Repository.IRepository.IMasterRepository.ITermsAndConditions;
 using IQSMART.Shared.Repository.IRepository.IOutSourcingRepository.IMaterialRequisitionRepo;
+using IQSMART.Shared.Repository.IRepository.IOutSourcingRepository.IPurchOrSubConPoRepository;
 using IQSMART.Shared.Repository.IRepository.IOutSourcingRepository.IPurchOrSubConRepository;
 using IQSMART.Shared.Repository.IRepository.IPlanningRepository;
 using IQSMART.Shared.Repository.IRepository.IPlanningRepository.IJobOrderRepo;
@@ -32,6 +33,7 @@ using IQSMART.Shared.Repository.IRepository.IProductionRepository.IProductionIss
 using IQSMART.Shared.Repository.IRepository.IProductionRepository.IProductionLogRepo;
 using IQSMART.Shared.Repository.IRepository.IProductionRepository.IProductionReturnAssyRepo;
 using IQSMART.Shared.Repository.IRepository.IProductionRepository.IProductionSCNAssyRepo;
+using IQSMART.Shared.Repository.IRepository.IPurchaseAndSubConRepository.IPurchQuote;
 using IQSMART.Shared.Repository.IRepository.ISalesAndLabourRepository.IContractReviewRepository;
 using IQSMART.Shared.Repository.IRepository.ISalesAndLabourRepository.IMfgLeads;
 using IQSMART.Shared.Repository.IRepository.ISalesAndLabourRepository.IMfgQuotation;
@@ -156,8 +158,16 @@ namespace IQSMART.Shared.Repository.IRepository
         //Out-Sourcing
         IMaterialReqRepository MaterialReqs { get; }
         IMaterialReqSubRepository MaterialReqSubs { get; }
+
         IEnquiryPurchaseRepository EnquiryPurchases { get; }
         IEnquiryPurchaseSubRepository EnquiryPurchaseSubs { get; }
+        IPurchaseQuoteRepository PurchaseQuotes { get; }
+        IPurchaseQuoteSubRepository PurchaseQuotesSubs { get; }
+
+        IEnquiryPurchaseVendorRepository EnquiryPurchaseVendors { get; }
+        IEnquiryPurchaseVendorSubRepository EnquiryPurchaseVendorSubs { get; }
+        IPurchPoRepository PurchPos { get; }
+        IPurchPoSubRepository PurchPoSubs { get; }
 
 
         //Inventory-Stock

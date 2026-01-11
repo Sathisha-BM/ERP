@@ -12,8 +12,10 @@ using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IMasterServi
 using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IMasterServices.IInventoryService;
 using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSourcingService.IMaterialRequisitionService;
 using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSourcingService.IPurchOrSubConEnquiryService;
+using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSourcingService.IPurchOrSubConPoService;
 using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IPlanningService;
 using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IProductionService;
+using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IPurchaseService;
 using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.ISalesService;
 using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.ISalesService.IEnquiryFesibility;
 using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.ISettingsService;
@@ -28,8 +30,10 @@ using IQSMART.Shared.BusinessLayer.BusinessService.MasterService.HRMasterService
 using IQSMART.Shared.BusinessLayer.BusinessService.MasterService.InventoryService;
 using IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.MaterialRequisitionService;
 using IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.PurchOrSubConEnquiryService;
+using IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.PurchOrSubConPoService;
 using IQSMART.Shared.BusinessLayer.BusinessService.PlanningService;
 using IQSMART.Shared.BusinessLayer.BusinessService.ProductionService;
+using IQSMART.Shared.BusinessLayer.BusinessService.PurchaseService;
 using IQSMART.Shared.BusinessLayer.BusinessService.SalesService;
 using IQSMART.Shared.BusinessLayer.BusinessService.SalesService.EnqiryFeasibility;
 using IQSMART.Shared.BusinessLayer.BusinessService.SettingsService;
@@ -96,6 +100,7 @@ using IQSMART.Shared.Repository.UtilitiesRepository;
 using IQSMART.Shared.Services;
 using IQSMART.Shared.Services.MultiCompanyService;
 using IQSMART.Shared.Services.ReportViewer;
+using IQSMART.Shared.ViewModels.OutSourcingViewModel.PurchPoVM;
 using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -338,6 +343,11 @@ namespace IQSMART
             //OutSourcing Service
             builder.Services.AddScoped<IMaterialReqService, MaterialReqService>();
             builder.Services.AddScoped<IEnquiryPurchaseService, EnquiryPurchaseService>();
+            builder.Services.AddScoped<IEnquiryPurchaseService, EnquiryPurchaseService>();
+            builder.Services.AddScoped<IEnquiryPurchaseService, EnquiryPurchaseService>();
+            builder.Services.AddScoped<IPurchaseQuoteService, PurchaseQuoteService>();
+            builder.Services.AddScoped<IPuchPoService, PuchPoService>();
+            builder.Services.AddScoped<PoSelectionService>();
 
 
             //Inventory -Stock Service

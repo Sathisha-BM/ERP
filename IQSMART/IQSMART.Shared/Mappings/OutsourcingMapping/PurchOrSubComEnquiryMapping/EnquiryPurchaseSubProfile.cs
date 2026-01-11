@@ -19,6 +19,7 @@ namespace IQSMART.Shared.Mappings.OutsourcingMapping.PurchOrSubComEnquiryMapping
                 .ForMember(dest => dest.ItemCode, opt => opt.MapFrom(src => src.Item != null ? src.Item.ItemCode : null))
                 .ForMember(dest => dest.ItemName, opt => opt.MapFrom(src => src.Item != null ? src.Item.ItemName : null))
                 .ForMember(dest => dest.HsnCode, opt => opt.MapFrom(src => src.Item != null ? src.Item.HSNCode : null))
+                .ForMember(dest => dest.UOM, opt => opt.MapFrom(src => src.Item != null ? src.Item.MeasureUnit : null))
                 .ForMember(dest => dest.SelectedItem, opt => opt.Ignore()) // optional, set via UI if needed
                 .ForMember(dest => dest.ProjectNo, opt => opt.MapFrom(src => src.CostCenter != null ? src.CostCenter.CostCenterName : null))
                 .ForMember(dest => dest.IsEditable, opt => opt.Ignore());   // UI flag

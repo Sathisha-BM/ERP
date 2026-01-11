@@ -7,6 +7,7 @@ using System.Threading.Tasks;
 
 namespace IQSMART.Shared.ViewModels.OutSourcingViewModel.PurchOrSubConEnquiryVM
 {
+    using IQSMART.Shared.Data.OutSourcing.PurchasePo;
     using System;
     using System.Collections.Generic;
     using System.ComponentModel.DataAnnotations;
@@ -58,9 +59,14 @@ namespace IQSMART.Shared.ViewModels.OutSourcingViewModel.PurchOrSubConEnquiryVM
         [Range(0, double.MaxValue, ErrorMessage = "Total value cannot be negative.")]
         public decimal TotalValue { get; set; }
 
+        public bool EnquiryShortClose { get; set; } = false;
         public bool EnquiryTally { get; set; }
         public bool Cancel { get; set; }
         public DateTime? CancelDate { get; set; }
+
+        
+        [StringLength(500, ErrorMessage = "Kind of attention cannot exceed 500 characters.")]
+        public string? CancellationRemarks { get; set; }
 
         public string? POCName { get; set; }
 
@@ -80,25 +86,30 @@ namespace IQSMART.Shared.ViewModels.OutSourcingViewModel.PurchOrSubConEnquiryVM
         // 🔹 Conditional Vendor assignment flag
         public bool IsVendorAssign { get; set; } = false;
 
+      
+
+
 
         // 🔹 Sub-items validation
         [MinLength(1, ErrorMessage = "At least one enquiry item is required.")]
         [ValidateComplexType]
         public List<EnquiryPurchaseSubVM?> EnquiryPurchaseSubVMs { get; set; } = new();
+        public List<EnquiryPurchaseVendorVM?> EnquiryVendors { get; set; } = new();
+        public List<EnquiryPurchaseVendorSubVM?> EnquiryVendorSubs { get; set; } = new();
 
+        public List<VendorVM> SelectedVendors { get; set; } = new();
+        public String ItemStatus { get; set; }
 
         // 🔹 Custom Conditional Validation Logic
         public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
         {
-            // ✅ Vendor selection check
+            
             if (!IsVendorAssign && VendorCode <= 0)
             {
                 yield return new ValidationResult(
                     "Vendor selection is required when 'Is Vendor Assign' is not checked.",
                     new[] { nameof(VendorCode) });
             }
-
-            // ✅ Optional: if EnquiryDate > today (invalid)
             if (EnquiryDate > DateTime.Now)
             {
                 yield return new ValidationResult(
@@ -106,7 +117,7 @@ namespace IQSMART.Shared.ViewModels.OutSourcingViewModel.PurchOrSubConEnquiryVM
                     new[] { nameof(EnquiryDate) });
             }
 
-            // ✅ Optional: expected reply date check
+           
             if (ExpactedReplayDate.HasValue && ExpactedReplayDate < EnquiryDate)
             {
                 yield return new ValidationResult(

@@ -27,7 +27,7 @@ namespace IQSMART.Shared.ViewModels.OutSourcingViewModel.PurchOrSubConEnquiryVM
         public string? ItemName { get; set; }
 
         [StringLength(20)]
-        public string UOM { get; set; } = string.Empty;
+        public string? UOM { get; set; } 
         public string? HsnCode { get; set; }
 
 
@@ -59,6 +59,10 @@ namespace IQSMART.Shared.ViewModels.OutSourcingViewModel.PurchOrSubConEnquiryVM
         public string? ProjectNo { get; set; }
 
         public bool IsEditable { get; set; } = false; // UI flag for enabling/disabling editing
+        public bool ItemCancel { get; set; } = false;
+
+        [StringLength(500)]
+        public string? CancellationRemarksItem { get; set; }
     }
 
 }

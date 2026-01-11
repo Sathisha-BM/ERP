@@ -42,7 +42,7 @@ namespace IQSMART.Shared.Repository.IRepository
         /// Update an existing entity in the database.
         /// </summary>
         Task<T> UpdateAsync(T entity);
-
+        Task UpdateRangeAsync(IEnumerable<T> entities);
         /// <summary>
         /// Delete an entity by its primary key (Id).
         /// </summary>

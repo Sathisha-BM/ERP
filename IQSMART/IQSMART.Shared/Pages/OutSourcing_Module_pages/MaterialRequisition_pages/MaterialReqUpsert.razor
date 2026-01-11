@@ -337,7 +337,8 @@ else
 
                         <!-- =================== Item Details =================== -->
                         <div class="col-12">
-                            <div class="card shadow-sm border-1" style="background: linear-gradient(135deg, #f9f9f9, #ffffff); border: 1px solid #e0e6ed;">
+                            <div class="card shadow-sm border-1" 
+                                    style="background: linear-gradient(135deg, #f9f9f9, #ffffff); border: 1px solid #e0e6ed;">
                                
                                 <div class="card-header bg-primary-subtle text-dark">
                                     <div class="d-flex justify-content-between align-items-center flex-wrap">
@@ -369,7 +370,8 @@ else
 
                                 <div class="card-body p-2">
                                     <div class="table-responsive" style="overflow-x:auto;">
-                                        <table class="table table-bordered table-sm align-middle text-center mb-0" style="table-layout: fixed; min-width: 1700px;">
+                                        <table class="table table-bordered table-sm align-middle text-center mb-0" 
+                                               style="table-layout: fixed; min-width: 1700px;">
                                             <thead class="custom-blue">
                                                 <tr>
                                                     <th style="width:50px;">Sl.No</th>
@@ -408,16 +410,16 @@ else
                                                                     @if (subitem.IsEditable  && !IsSomeItemsTransMade && !IsIndentGeneratedFromMRA && !IsIndentGeneratedFromBOM)
                                                                     {
                                                                         <MudAutocomplete T="ItemVM"
-                                                                                            Value="subitem.SelectedItemVM"
-                                                                                            ValueChanged="@(async item => await OnItemChanged(subitem, item))"
-                                                                                            ToStringFunc="@(item => item?.ItemCode ?? string.Empty)"
-                                                                                            SearchFunc="SearchItems"
-                                                                                            Dense="true"
-                                                                                            Variant="Variant.Outlined"
-                                                                                            Placeholder="Search Item Code"
-                                                                                            Title="Search Atleast 3 Letters in Item-Code"
-                                                                                            Class="w-100 autocomplete-sm"
-                                                                                            MaxItems="50" />
+                                                                            Value="subitem.SelectedItemVM"
+                                                                            ValueChanged="@(async item => await OnItemChanged(subitem, item))"
+                                                                            ToStringFunc="@(item => item?.ItemCode ?? string.Empty)"
+                                                                            SearchFunc="SearchItems"
+                                                                            Dense="true"
+                                                                            Variant="Variant.Outlined"
+                                                                            Placeholder="Search Item Code"
+                                                                            Title="Search Atleast 3 Letters in Item-Code"
+                                                                            Class="w-100 autocomplete-sm"
+                                                                            MaxItems="50" />
                                                                         <ValidationMessage For="@(() => subitem.ItemId)" />
                                                                     }
                                                                     else
@@ -430,11 +432,11 @@ else
                                                                             && attachmentCounts.TryGetValue(subitem.ItemId.Value, out var count) && count > 0)
                                                                     {
                                                                         <MudIconButton Icon="@Icons.Material.Filled.AttachFile"
-                                                                                        Size="Size.Small"
-                                                                                        Color="Color.Primary"
-                                                                                        OnClick="@(async () => await OpenAttachmentButton(subitem.ItemId.Value, count))"
-                                                                                        Edge="Edge.End"
-                                                                                        Title=@($"This Item has {count} attachment(s). Click to view.") />
+                                                                            Size="Size.Small"
+                                                                            Color="Color.Primary"
+                                                                            OnClick="@(async () => await OpenAttachmentButton(subitem.ItemId.Value, count))"
+                                                                            Edge="Edge.End"
+                                                                            Title=@($"This Item has {count} attachment(s). Click to view.") />
                                                                     }
                                                                 </div>
                                                             </div>
@@ -516,7 +518,9 @@ else
                                                         </td>
 
                                                         <!-- Line Gross -->
-                                                        <td>@FormatDecimal(subitem.TotalGross)</td>
+                                                        <td>
+                                                            @FormatDecimal(subitem.TotalGross)
+                                                        </td>
 
                                                         <td>
                                                             @if (subitem.IsEditable)
@@ -538,6 +542,7 @@ else
                                                             {
                                                                 <InputTextArea @bind-Value="subitem.Remark"
                                                                             class="form-control form-control-sm" 
+                                                                            rows="1"
                                                                             placeholder="Enter Remarks" />
                                                                 <ValidationMessage For="@(() => subitem.Remark)" />
                                                             }

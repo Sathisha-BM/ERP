@@ -33,14 +33,21 @@ namespace IQSMART.Shared.ViewModels
         public bool IsitPurch { get; set; }
         public bool IsitSubCon { get; set; }
 
+        public bool IsSelected { get; set; } = false;
+        public bool isRejAndRetrack { get; set; }
+        public bool IsAssigned { get; set; } // used for checkbox and highlighting
+        public decimal OpeningBalance { get; set; }
+        public decimal OpeningBalancePending { get; set; }
+        public decimal Advance { get; set; }
+        public bool RejectRetrackSCN { get; set; }
+
+
         public string? CreatedBy { get; set; }
         public string? ModifiedBy { get; set; }
 
         public DateTime? CreatedDate { get; set; }
         public DateTime? FromDate { get; set; }
         public DateTime? ToDate { get; set; }
-
-        public bool IsSelected { get; set; } = false;
        
     }
 }

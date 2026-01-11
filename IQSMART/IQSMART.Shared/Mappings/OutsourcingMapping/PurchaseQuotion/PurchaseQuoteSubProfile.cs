@@ -1,0 +1,37 @@
+﻿using AutoMapper;
+using IQSMART.Shared.Data.PurchaseAndSubcontract.Purchase_Quote;
+using IQSMART.Shared.Data.SalesAndLabour_Module.SalesQuotation;
+using IQSMART.Shared.ViewModels.MfgAndlabourViewModel.QuotationVM;
+using IQSMART.Shared.ViewModels.PurchAndSubConViewModel.Purch_QuotationVM;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text;
+using System.Threading.Tasks;
+
+namespace IQSMART.Shared.Mappings.PurchaseQuotion
+{
+    public class PurchaseQuoteSubProfile: Profile
+    {
+        public PurchaseQuoteSubProfile()
+        {
+
+            // ===================== Entity -> VM =====================
+
+            CreateMap<PurchaseQuoteSub, PurchaseQuoteSubVM>()
+                .ForMember(dest => dest.ItemCode, opt => opt.MapFrom(src => src.Item != null ? src.Item.ItemCode : string.Empty))
+                .ForMember(dest => dest.ItemName, opt => opt.MapFrom(src => src.Item != null ? src.Item.ItemName : string.Empty))
+                .ForMember(dest => dest.HsnCode, opt => opt.MapFrom(src => src.Item != null ? src.Item.HSNCode : string.Empty))
+                .ForMember(dest => dest.MeasureUnit, opt => opt.MapFrom(src => src.Item != null ? src.Item.MeasureUnit : string.Empty))
+                .ForMember(dest => dest.ProjectNo, opt => opt.MapFrom(src => src.CostCenter != null ? src.CostCenter.ProjectNo : string.Empty));
+
+
+            // ===================== VM -> Entity =====================
+
+            CreateMap<PurchaseQuoteSubVM, PurchaseQuoteSub>()
+                            .ForMember(dest => dest.Item, opt => opt.Ignore())
+                            .ForMember(dest => dest.CostCenter, opt => opt.Ignore());
+                           // .ForMember(dest => dest.EnquirySalesSub, opt => opt.Ignore());
+        }
+    }
+}

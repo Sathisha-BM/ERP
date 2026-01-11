@@ -59,6 +59,12 @@ namespace IQSMART.Shared.Data.OutSourcing.PurchaseEnquiry
         public int? RefMReqSubId { get; set; }
 
         public DateTime? DueDate { get; set; }
+
+        public bool ItemCancel { get; set; } = false;
+
+        [StringLength(500)]
+        public string? CancellationRemarksItem { get; set; }
+
     }
 
 }

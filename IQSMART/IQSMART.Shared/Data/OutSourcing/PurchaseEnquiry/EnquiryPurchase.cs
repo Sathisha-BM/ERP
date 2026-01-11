@@ -1,5 +1,6 @@
 ﻿using IQSMART.Shared.Data.Master.General;
 using System;
+using System;
 using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
@@ -9,11 +10,6 @@ using System.Threading.Tasks;
 
 namespace IQSMART.Shared.Data.OutSourcing.PurchaseEnquiry
 {
-    using System;
-    using System.Collections.Generic;
-    using System.ComponentModel.DataAnnotations;
-    using System.ComponentModel.DataAnnotations.Schema;
-
     public class EnquiryPurchase
     {
         [Key]
@@ -57,10 +53,15 @@ namespace IQSMART.Shared.Data.OutSourcing.PurchaseEnquiry
         [StringLength(80)]
         public string? KindOfAttention { get; set; }
 
+        public bool EnquiryShortClose { get; set; } = false;
+        
         public bool Cancel { get; set; } = false;
 
         public DateTime? CancelDate { get; set; }
 
+        [StringLength(500)]
+        public string? CancellationRemarks { get; set; }
+        
         public bool IsVendorAssign { get; set; } = false;
 
         [StringLength(100)]
@@ -85,6 +86,12 @@ namespace IQSMART.Shared.Data.OutSourcing.PurchaseEnquiry
         public DateTime? ModifiedDate { get; set; }
 
         // 🔹 Navigation Property for Sub Items
-        public ICollection<EnquiryPurchaseSub> EnquiryPurchaseSub { get; set; } = new List<EnquiryPurchaseSub>();
+        //public ICollection<EnquiryPurchaseSub> EnquiryPurchaseSub { get; set; } = new List<EnquiryPurchaseSub>();
+        //public virtual ICollection<EnquiryPurchaseVendor> EnquiryVendor { get; set; } = new List<EnquiryPurchaseVendor>();
+        public virtual ICollection<EnquiryPurchaseVendorSub> EnquiryPurchaseVendorSubs { get; set; } = new List<EnquiryPurchaseVendorSub>();
+
+        public virtual ICollection<EnquiryPurchaseSub> EnquiryPurchaseSub { get; set; } = new List<EnquiryPurchaseSub>();
+        public virtual ICollection<EnquiryPurchaseVendor> EnquiryPurchaseVendor { get; set; } = new List<EnquiryPurchaseVendor>();
+
     }
 }

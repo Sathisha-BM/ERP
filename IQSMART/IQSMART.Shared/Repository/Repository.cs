@@ -99,6 +99,21 @@ namespace IQSMART.Shared.Repository
             }
         }
 
+        public async Task UpdateRangeAsync(IEnumerable<T> entities)
+        {
+            try
+            {
+                _dbSet.UpdateRange(entities);
+                await Task.CompletedTask;
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error updating entity in repository: {ex.Message}");
+                throw;
+            }
+
+        }
+
         /// <summary>
         /// Marks a tracked entity for deletion. This is the preferred method for deletion.
         /// </summary>
