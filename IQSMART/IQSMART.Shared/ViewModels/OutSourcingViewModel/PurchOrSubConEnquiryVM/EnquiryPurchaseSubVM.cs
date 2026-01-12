@@ -52,13 +52,13 @@ namespace IQSMART.Shared.ViewModels.OutSourcingViewModel.PurchOrSubConEnquiryVM
         public int? RefMReqSubId { get; set; }
 
         [DataType(DataType.Date)]
-        public DateTime? DueDate { get; set; }
+        public DateTime DueDate { get; set; } = DateTime.Now;
 
         public int? CostCenterId { get; set; }
 
         public string? ProjectNo { get; set; }
 
-        public bool IsEditable { get; set; } = false; // UI flag for enabling/disabling editing
+        public bool IsEditable { get; set; } = false;
         public bool ItemCancel { get; set; } = false;
 
         [StringLength(500)]

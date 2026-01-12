@@ -1,7 +1,6 @@
 ﻿@page "/MfgPO/create/{CustId:int}"
 @page "/MfgPO/update/{PoId:int}"
 
-
 @using MudBlazor
 
 @inherits BaseUserRightsComponent
@@ -442,9 +441,12 @@ else
                                             <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
                                                 <small>Ref. Quotation</small>
                                             </label>
-                                            <div class="col-12 col-sm-9 d-flex flex-wrap gap-2">
-                                                <button type="button" class="btn btn-sm btn-primary" @onclick="ShowQuotationDetails">
-                                                    Quotation Details
+
+                                            <div class="col-12 col-sm-9 position-relative">
+                                                <button type="button"
+                                                        class="btn btn-sm btn-primary w-100 d-flex align-items-center justify-content-center"
+                                                        @onclick="ShowQuotationDetails">
+                                                    <i class="bi bi-list-ul me-1"></i> Quotation Details
                                                 </button>
                                             </div>
                                         </div>
@@ -626,12 +628,14 @@ else
                                                     <th style="width:110px;">Ref Quote No.</th>
                                                     <th style="width:110px;">Ref Quote Dt.</th>
                                                     <th style="width:150px;">Cost-Center</th>
-                                                    @if(!MfgPoVMs.PoCancl)
+                                                    @if(MfgPoVMs.PoId > 0)
                                                     {
-                                                        <th style="width:130px;">Item Cancel</th>
+                                                        @if(!MfgPoVMs.PoCancl)
+                                                        {
+                                                            <th style="width:130px;">Item Cancel</th>
+                                                        }
+                                                        <th style="width:130px;">IsAnnexure</th>
                                                     }
-                                                    <th style="width:130px;">IsAnnexure</th>
-
                                                     <th style="width:90px;" class="freeze-last-col text-end">Action</th>
                                                 </tr>
                                             </thead>
@@ -639,7 +643,8 @@ else
                                             <tbody class="custom-size">
                                                 @foreach (var subitem in MfgPoVMs.MfgPOSubVMs)
                                                 {
-                                                    <tr @key="subitem">
+                                                    <tr @key="subitem" class="@(subitem.ItemCancel ? "table-danger text-danger fw-bold" : "")">
+
                                                         <td>@subitem.SlNo</td>
 
                                                         <!-- Line No -->
@@ -921,33 +926,36 @@ else
                                                             }
                                                         </td>
 
-                                                        @if(!MfgPoVMs.PoCancl)
+                                                        @if(MfgPoVMs.PoId > 0)
                                                         {
-                                                            <td class="text-center align-middle">
+                                                            @if(!MfgPoVMs.PoCancl)
+                                                            {
+                                                                <td class="text-center align-middle">
 
+                                                                    <div class="form-check form-switch d-flex justify-content-center">
+                                                                        <InputCheckbox 
+                                                                        @bind-Value="subitem.ItemCancel"
+                                                                        @bind-Value:event="onchange"
+                                                                        ValueChanged="@(async (value) => await OnItemCancelChanged(subitem))"
+                                                                        class="form-check-input border border-2 shadow-lg focus-ring focus-ring-primary p-2 fs-4 rounded-pill" />
+                                                                    </div>
+                                                                    <ValidationMessage For="@(() => subitem.ItemCancel)" 
+                                                                        class="text-danger fw-semibold small mt-2 d-block" />
+                                                                </td>
+                                                            }
+
+                                                            <td class="text-center align-middle">
                                                                 <div class="form-check form-switch d-flex justify-content-center">
                                                                     <InputCheckbox 
-                                                                    @bind-Value="subitem.ItemCancel"
-                                                                    @bind-Value:event="onchange"
-                                                                    ValueChanged="@(async (value) => await OnItemCancelChanged(subitem))"
-                                                                    class="form-check-input border border-2 shadow-lg focus-ring focus-ring-primary p-2 fs-4 rounded-pill" />
+                                                                        @bind-Value="subitem.IsAnnexure"
+                                                                        @bind-Value:event="onchange"
+                                                                        ValueChanged="@(async (value) => await OnItemAnnexureChanged(subitem))"
+                                                                        class="form-check-input border border-2 shadow-lg focus-ring focus-ring-success p-2 fs-4 rounded-pill" />
                                                                 </div>
-                                                                <ValidationMessage For="@(() => subitem.ItemCancel)" 
+                                                                <ValidationMessage For="@(() => subitem.IsAnnexure)" 
                                                                     class="text-danger fw-semibold small mt-2 d-block" />
                                                             </td>
                                                         }
-
-                                                        <td class="text-center align-middle">
-                                                            <div class="form-check form-switch d-flex justify-content-center">
-                                                                <InputCheckbox 
-                                                                    @bind-Value="subitem.IsAnnexure"
-                                                                    @bind-Value:event="onchange"
-                                                                    ValueChanged="@(async (value) => await OnItemAnnexureChanged(subitem))"
-                                                                    class="form-check-input border border-2 shadow-lg focus-ring focus-ring-success p-2 fs-4 rounded-pill" />
-                                                            </div>
-                                                            <ValidationMessage For="@(() => subitem.IsAnnexure)" 
-                                                                class="text-danger fw-semibold small mt-2 d-block" />
-                                                        </td>
 
                                                         <!-- Action Buttons -->
                                                         <td class="freeze-last-col text-end">

@@ -56,6 +56,15 @@
     }
 </MasterModal>
  
+<style>
+    .freeze-last-col {
+        position: sticky;
+        right: 0;
+        background-color: #f8f9fa;
+        z-index: 10;
+    }
+</style>
+
 @if (isProcessing)
 {
     <div class="position-fixed top-0 start-0 w-100 h-100 d-flex align-items-center justify-content-center bg-white z-3">
@@ -70,367 +79,381 @@ else
     }
     else
     {
-      <div tabindex="0" @onkeydown="HandleKeyDown">
+        <div tabindex="0" @onkeydown="HandleKeyDown">
                                       
-        <div class="container-fluid px-2 px-md-5 mt-4">
-            <div class="card shadow-sm border-1">
+            <div class="container-fluid px-2 px-md-5 mt-4">
+                <div class="card shadow-sm border-1">
 
                 
-                <!-- Cancelled Watermark -->
-                @if (EnquiryPurchaseVM.Cancel)
-                {
-                    <div class="cancelWatermark">CANCELLED</div>
-                }
+                    <!-- Cancelled Watermark -->
+                    @if (EnquiryPurchaseVM.Cancel)
+                    {
+                        <div class="cancelWatermark">CANCELLED</div>
+                    }
 
-                <PageHeader TitleText="@(EnquiryId == 0 || EnquiryId == null ? "Create EnquiryPurchase" : "Update EnquiryPurchase")"
-                            TitleIcon="bi bi-person"
-                            Breadcrumbs="@EnquirySalesBreadcrumbs" />
+                    <PageHeader TitleText="@(EnquiryId == 0 || EnquiryId == null ? "Create EnquiryPurchase" : "Update EnquiryPurchase")"
+                                TitleIcon="bi bi-person"
+                                Breadcrumbs="@EnquirySalesBreadcrumbs" />
 
-                <div class="card-body">
-                    <EditForm Model="EnquiryPurchaseVM" OnValidSubmit="UpsertEnquiryPurchase">
-                        <DataAnnotationsValidator />
-                        <ValidationSummary />
-                        <div class="row g-3 mb-3  me-2">
-                              <!-- Purchase / SubContract Switch -->
-                                   <div class="col-12 col-md-6">
-                                            <div class="row g-2 align-items-center mb-3">
-                                                <div class="col-md-4 d-flex justify-content-start">
-                                                    <div class="form-check">
-                                                        <input type="radio" class="form-check-input me-2" id="MfgSwitch" name="PurchORSubCon"
-                                                                checked="@EnquiryPurchaseVM.PurchORSubCon"
-                                                                @onchange="() => SetPurchORSuCon(true)" 
-                                                                disabled="@EnquiryPurchaseVM.EnquiryTally"/>
-                                                        <label for="MfgSwitch" class="form-check-label fw-semibold @(EnquiryPurchaseVM.PurchORSubCon ? "text-success" : "")">
-                                                            <i class="bi bi-gear me-1"></i> Purchase
-                                                        </label>
-                                                    </div>
+                    <div class="card-body">
+                        <EditForm Model="EnquiryPurchaseVM" OnValidSubmit="UpsertEnquiryPurchase">
+                            <DataAnnotationsValidator />
+                            <ValidationSummary />
+                            <div class="row g-3 mb-3  me-2">
+                                <!-- Purchase / SubContract Switch -->
+                                <div class="col-12 col-md-6">
+                                        <div class="row g-2 align-items-center mb-3">
+                                            <div class="col-md-4 d-flex justify-content-start">
+                                                <div class="form-check">
+                                                    <input type="radio" class="form-check-input me-2" id="MfgSwitch" name="PurchORSubCon"
+                                                            checked="@EnquiryPurchaseVM.PurchORSubCon"
+                                                            @onchange="() => SetPurchORSuCon(true)" 
+                                                            disabled="@EnquiryPurchaseVM.EnquiryTally"/>
+                                                    <label for="MfgSwitch" class="form-check-label fw-semibold @(EnquiryPurchaseVM.PurchORSubCon ? "text-success" : "")">
+                                                        <i class="bi bi-gear me-1"></i> Purchase
+                                                    </label>
                                                 </div>
-                                                <div class="col-md-4 d-flex justify-content-start">
-                                                    <div class="form-check">
-                                                        <input type="radio" class="form-check-input me-2" id="LabSwitch" name="MfgOrLab"
-                                                                checked="@(!EnquiryPurchaseVM.PurchORSubCon)"
-                                                                @onchange="() => SetPurchORSuCon(false)" disabled="@EnquiryPurchaseVM.EnquiryTally"/>
-                                                        <label for="LabSwitch" class="form-check-label fw-semibold @(!EnquiryPurchaseVM.PurchORSubCon ? "text-danger" : "")">
-                                                            <i class="bi bi-people-fill me-1"></i> SubContract
-                                                        </label>
-                                                    </div>
+                                            </div>
+                                            <div class="col-md-4 d-flex justify-content-start">
+                                                <div class="form-check">
+                                                    <input type="radio" class="form-check-input me-2" id="LabSwitch" name="MfgOrLab"
+                                                            checked="@(!EnquiryPurchaseVM.PurchORSubCon)"
+                                                            @onchange="() => SetPurchORSuCon(false)" disabled="@EnquiryPurchaseVM.EnquiryTally"/>
+                                                    <label for="LabSwitch" class="form-check-label fw-semibold @(!EnquiryPurchaseVM.PurchORSubCon ? "text-danger" : "")">
+                                                        <i class="bi bi-people-fill me-1"></i> SubContract
+                                                    </label>
                                                 </div>
+                                            </div>
                                                 
-                                            </div>
+                                        </div>
 
-                                   </div>
-                                  <div class="col-12 col-md-6 d-flex justify-content-end align-items-center">
-                                        @if (EnquiryPurchaseVM is not null
-                                                                && EnquiryPurchaseVM.EnquiryId > 0
-                                                                && !string.IsNullOrWhiteSpace(EnquiryPurchaseVM.EnquiryNo))
-                                        {
-                                            <CorrespondenceStatus ReferenceType="EnquiryPurchase"
-                                                                  ReferenceId="@EnquiryPurchaseVM.EnquiryId"
-                                                                  ReferenceTypeName="@EnquiryPurchaseVM.EnquiryNo" />
-                                        }
-                                    </div>
-
-
-                        </div>
+                                </div>
+                                <div class="col-12 col-md-6 d-flex justify-content-end align-items-center">
+                                    @if (EnquiryPurchaseVM is not null
+                                                            && EnquiryPurchaseVM.EnquiryId > 0
+                                                            && !string.IsNullOrWhiteSpace(EnquiryPurchaseVM.EnquiryNo))
+                                    {
+                                        <CorrespondenceStatus ReferenceType="EnquiryPurchase"
+                                                                ReferenceId="@EnquiryPurchaseVM.EnquiryId"
+                                                                ReferenceTypeName="@EnquiryPurchaseVM.EnquiryNo" />
+                                    }
+                                </div>
+                            </div>
             
-                        <div class="container-fluid px-0">
+                            <div class="container-fluid px-0">
+                                <div class="row g-3" >
 
-                            <div class="row g-3" >
+                                    <div class="col-xxl-6 col-12">
+                                        <div class="card h-100 shadow-sm">
 
-                              <div class="col-xxl-6 col-12">
-                                    <div class="card h-100 shadow-sm">
+                                            <!-- Header -->
+                                            <div class="card-header d-flex justify-content-between align-items-center bg-primary-subtle text-dark">
+                                                <span class="fw-bold fs-6">
+                                                    <i class="bi bi-person-lines-fill me-2"></i> Vendor Details
+                                                </span>
 
-                                        <div class="card-header d-flex justify-content-between align-items-center bg-primary-subtle text-dark">
-                                            <span class="bi bi-person-lines-fill fw-bold fs-6">Vendor Details</span>
-                                             <button type="button" class="btn btn-sm btn-success rounded-3" @onclick='() => OpenModal("Vendor")'>
-                                               <i class="bi bi-person-plus me-1"></i> Add Vendor
-                                            </button>
-                                        </div>
-                                     
-                                        <div class="card-body">
-                                          
-                                           <div class="row mb-3">
-                                                <div class="col-12">
-
-                                                    <!-- Vendor Selection Section -->
-                                                    <MudPaper Class="p-3 shadow-sm border rounded-3" Elevation="1"
-                                                              Style="max-height: 350px; overflow-y:auto;">
-
-                                                        <MudTextField @bind-Value="SearchText"
-                                                                      Placeholder="Search vendors..."
-                                                                      Adornment="Adornment.Start"
-                                                                      AdornmentIcon="@Icons.Material.Filled.Search"
-                                                                      Class="mb-3 w-100"
-                                                                      Immediate="true"
-                                                                      OnInput="OnSearchChanged" 
-                                                                      Disabled="HasTransactions"/>
-
-                                                        @if (FilteredVendor != null && FilteredVendor.Any())
-                                                        {
-                                                            @foreach (var vendor in FilteredVendor)
-                                                            {
-                                                                var isSelected = SelectedVendors.Any(v => v.VendorCode == vendor.VendorCode);
-
-                                                                 <MudPaper 
-                                                                    @onclick="@(() => { if (!HasTransactions) ToggleVendor(vendor); })"
-                                                                    Class=@($"d-flex justify-content-between align-items-center p-2 rounded-3 mb-2 {(isSelected ? "bg-success-subtle border-success border-start border-4" : "bg-white border-start border-4 border-light")}")
-                                                                    Elevation="0"
-                                                                    Style="cursor:pointer;">
-                                                                    <div class="d-flex flex-column">
-                                                                        <MudText Typo="Typo.subtitle2" Class="fw-bold">@vendor.VendorName</MudText>
-                                                                        <MudText Typo="Typo.caption" Class="text-muted">@vendor.ContactNo</MudText>
-                                                                    </div>
-
-                                                                    @if (isSelected)
-                                                                    {
-                                                                        <MudIcon Icon="@Icons.Material.Filled.CheckCircle" Color="Color.Success" />
-                                                                    }
-                                                                    else
-                                                                    {
-                                                                        <MudIcon Icon="@Icons.Material.Filled.RadioButtonUnchecked" Color="Color.Primary" />
-                                                                    }
-                                                                </MudPaper>
-                                                            }
-                                                        }
-                                                        else
-                                                        {
-                                                            <MudText Typo="Typo.body2" Color="Color.Secondary">No vendors found</MudText>
-                                                        }
-                                                    </MudPaper>
-
-                                                    <!-- Vendor Details (only if one vendor is selected) -->
-                                                    @if (SelectedVendors.Count == 1)
-                                                    {
-                                                        var singleVendor = SelectedVendors.First();
-
-                                                        <div class="mt-4 p-3 border rounded-3 bg-light">
-                                                            <div class="row mb-2">
-                                                                <div class="col-md-4 fw-bold">Vendor Name:</div>
-                                                                <div class="col-md-8">@singleVendor.VendorName</div>
-                                                            </div>
-                                                            <div class="row mb-2">
-                                                                <div class="col-md-4 fw-bold">Address:</div>
-                                                                <div class="col-md-8">@EnquiryPurchaseVM.VendorAddress</div>
-                                                            </div>
-                                                            <div class="row mb-2">
-                                                                <div class="col-md-4 fw-bold">Contact No.:</div>
-                                                                <div class="col-md-8">@EnquiryPurchaseVM.VendorPhoneNo</div>
-                                                            </div>
-                                                            <div class="row mb-2">
-                                                                <div class="col-md-4 fw-bold">GST No.:</div>
-                                                                <div class="col-md-8">@EnquiryPurchaseVM.VendorGSTNO</div>
-                                                            </div>
-                                                            <div class="row mb-2">
-                                                                <div class="col-md-4 fw-bold">Contact Person:</div>
-                                                                <div class="col-md-8">
-                                                                    <select class="form-select form-select-sm" id="contactField" @bind="@EnquiryPurchaseVM.KindOfAttention">
-                                                                        <option disabled value="">Select a Contact Person</option>
-                                                                        @foreach (var cp in VendorContacts)
-                                                                        {
-                                                                            <option value="@cp.ContactPerson">@cp.ContactPerson</option>
-                                                                        }
-                                                                    </select>
-                                                                    <ValidationMessage For="@(() => EnquiryPurchaseVM.KindOfAttention)" />
-                                                                </div>
-                                                            </div>
-                                                        </div>
-                                                    }
-                                                </div>
+                                                <button type="button"
+                                                        class="btn btn-sm btn-success rounded-3"
+                                                        @onclick='() => OpenModal("Vendor")'>
+                                                    <i class="bi bi-person-plus me-1"></i> Add Vendor
+                                                </button>
                                             </div>
 
+                                            <div class="card-body">
 
+                                                <!-- Search Box -->
+                                                <MudTextField @bind-Value="SearchText"
+                                                                Placeholder="Search vendors..."
+                                                                Adornment="Adornment.Start"
+                                                                AdornmentIcon="@Icons.Material.Filled.Search"
+                                                                Immediate="true"
+                                                                OnInput="OnSearchChanged"
+                                                                Disabled="HasTransactions"
+                                                                Class="w-100 mb-3" />
 
-                                        </div>
-                                    </div>
-                               </div>
-                                <!-- Document Details -->
-                                <div class="col-12 col-xxl-6">
-                                    <div class="card h-100 shadow-sm">
-
-                                        <!-- Card Header -->
-                                       <div class="card-header d-flex justify-content-between align-items-center bg-dark-subtle text-dark">
-                                            <span class="bi bi-file-earmark-text fw-bold fs-6">Document Details</span>
-
-                                            <div @onkeydown="HandleKeyDown" tabindex="0">
-                                                @if (EnquiryId > 0)
+                                                <!-- Vendor List -->
+                                                @if (FilteredVendor?.Any() == true)
                                                 {
-                                                       <button type="button" class="btn btn-sm rounded-3 @(EnquiryPurchaseVM.Cancel ? "btn-success" : "btn-danger")"
-                                                        @onclick="() => AskToCancelAsync(EnquiryPurchaseVM)">
-                                                            @if (!EnquiryPurchaseVM.Cancel)
-                                                            {
-                                                                <i class="bi bi-x-circle me-1"></i>
-                                                                <span>Cancel</span>
-                                                            }
-                                                            else
-                                                            {
-                                                                <i class="bi bi-arrow-counterclockwise me-1"></i>
-                                                                <span>Revert</span>
-                                                            }
-                                                      </button>
-                                                           <!-- 🔸 Short Close / Reopen Button -->
-                                                    @if (EnquiryPurchaseVM?.EnquiryVendors != null)
+                                                    @foreach (var vendor in FilteredVendor)
                                                     {
-                                                        isAlreadyShortClosed = EnquiryPurchaseVM.EnquiryVendors.All(v => v.EnquiryShortClose);
+                                                        var isSelected = SelectedVendors.Any(v => v.VendorCode == vendor.VendorCode);
 
-                                                        <button type="button" class="btn btn-sm rounded-3 @(isAlreadyShortClosed ? "btn-success" : "btn-warning")"
-                                                                @onclick="() => AskToShortCloseAsync(EnquiryPurchaseVM)">
-                                                            @if (!isAlreadyShortClosed)
-                                                            {
-                                                                <i class="bi bi-box-seam me-1"></i>
-                                                                <span>Short Close</span>
-                                                            }
-                                                            else
-                                                            {
-                                                                <i class="bi bi-arrow-counterclockwise me-1"></i>
-                                                                <span>Reopen</span>
-                                                            }
-                                                        </button>
+                                                        <MudPaper Elevation="0"
+                                                                    Class="p-2 mb-2 rounded d-flex justify-content-between align-items-center border"
+                                                                    @onclick="@(() => { if (!HasTransactions) ToggleVendor(vendor); })"
+                                                                    Style="cursor:pointer;">
+
+                                                            <div>
+                                                                <MudText Typo="Typo.body1" Class="fw-bold">@vendor.VendorName</MudText>
+                                                                <MudText Typo="Typo.caption" Class="text-muted">@vendor.ContactNo</MudText>
+                                                            </div>
+
+                                                            <MudIcon Icon="@(isSelected 
+                                                                ? Icons.Material.Filled.CheckCircle 
+                                                                : Icons.Material.Filled.RadioButtonUnchecked)"
+                                                                        Color="@(isSelected ? Color.Success : Color.Primary)" />
+                                                        </MudPaper>
                                                     }
                                                 }
+                                                else
+                                                {
+                                                    <MudText Typo="Typo.body2" Color="Color.Secondary">No vendors found</MudText>
+                                                }
+
+                                                <!-- Selected Vendor Details -->
+                                                @if (SelectedVendors.Count == 1)
+                                                {
+                                                    var selected = SelectedVendors.First();
+
+                                                    <div class="mt-4 p-3 border rounded bg-light">
+
+                                                        <div class="row mb-2">
+                                                            <div class="col-md-3 text-start">
+                                                                <label class="form-label text-dark mb-0"><small>Address</small></label>
+                                                            </div>
+                                                            <div class="col-md-9">@EnquiryPurchaseVM.VendorAddress</div>
+                                                        </div>
+
+                                                        <div class="row mb-2">
+                                                            <div class="col-md-3 text-start">
+                                                                <label class="form-label text-dark mb-0"><small>Contact No.</small></label>
+                                                            </div>
+                                                            <div class="col-md-9">@EnquiryPurchaseVM.VendorPhoneNo</div>
+                                                        </div>
+
+                                                        <div class="row mb-2">
+                                                            <div class="col-md-3 text-start">
+                                                                <label class="form-label text-dark mb-0"><small>GST No.</small></label>
+                                                            </div>
+                                                            <div class="col-md-9">@EnquiryPurchaseVM.VendorGSTNO</div>
+                                                        </div>
+
+                                                        <div class="row mb-2">
+                                                            <div class="col-md-3 text-start">
+                                                                <label class="form-label text-dark mb-0"><small>Contact Person</small></label>
+                                                            </div>
+                                                            <div class="col-md-9">
+                                                                <select class="form-select form-select-sm"
+                                                                        @bind="@EnquiryPurchaseVM.KindOfAttention">
+                                                                    <option disabled value="">Select a Contact Person</option>
+
+                                                                    @foreach (var cp in VendorContacts)
+                                                                    {
+                                                                        <option value="@cp.ContactPerson">@cp.ContactPerson</option>
+                                                                    }
+                                                                </select>
+
+                                                                <ValidationMessage For="@(() => EnquiryPurchaseVM.KindOfAttention)" />
+                                                            </div>
+                                                        </div>
+
+                                                    </div>
+                                                }
+
                                             </div>
                                         </div>
+                                    </div>
 
-                                        <!-- Card Body -->
-                                        <div class="card-body pt-2">
 
-                                            <!-- Row 1: Enquiry No + Enquiry Date -->
-                                            <div class="row g-2 align-items-center mb-3">
-                                                <div class="col-md-3 text-start">
-                                                    <label class="form-label text-dark mb-0"><small>Enquiry No.</small></label>
+                                    <!-- Document Details -->
+                                    <div class="col-12 col-xxl-6">
+                                        <div class="card h-100 shadow-sm">
+
+                                            <!-- Card Header -->
+                                            <div class="card-header d-flex justify-content-between align-items-center bg-dark-subtle text-dark">
+                                                <span class="bi bi-file-earmark-text fw-bold fs-6">Document Details</span>
+
+                                                <div @onkeydown="HandleKeyDown" tabindex="0">
+                                                    @if (EnquiryId > 0)
+                                                    {
+                                                           <button type="button" class="btn btn-sm rounded-3 @(EnquiryPurchaseVM.Cancel ? "btn-success" : "btn-danger")"
+                                                            @onclick="() => AskToCancelAsync(EnquiryPurchaseVM)">
+                                                                @if (!EnquiryPurchaseVM.Cancel)
+                                                                {
+                                                                    <i class="bi bi-x-circle me-1"></i>
+                                                                    <span>Cancel</span>
+                                                                }
+                                                                else
+                                                                {
+                                                                    <i class="bi bi-arrow-counterclockwise me-1"></i>
+                                                                    <span>Revert</span>
+                                                                }
+                                                          </button>
+                                                               <!-- 🔸 Short Close / Reopen Button -->
+                                                        @if (EnquiryPurchaseVM?.EnquiryVendors != null)
+                                                        {
+                                                            isAlreadyShortClosed = EnquiryPurchaseVM.EnquiryVendors.All(v => v.EnquiryShortClose);
+
+                                                            <button type="button" class="btn btn-sm rounded-3 @(isAlreadyShortClosed ? "btn-success" : "btn-warning")"
+                                                                    @onclick="() => AskToShortCloseAsync(EnquiryPurchaseVM)">
+                                                                @if (!isAlreadyShortClosed)
+                                                                {
+                                                                    <i class="bi bi-box-seam me-1"></i>
+                                                                    <span>Short Close</span>
+                                                                }
+                                                                else
+                                                                {
+                                                                    <i class="bi bi-arrow-counterclockwise me-1"></i>
+                                                                    <span>Reopen</span>
+                                                                }
+                                                            </button>
+                                                        }
+                                                    }
                                                 </div>
-                                               <div class="col-md-9">
-                                                    <div class="input-group input-group-sm w-100">
-                                                        <!-- Prefix -->
-                                                        <input type="text"
-                                                               class="form-control rounded-start"
-                                                               placeholder="Prefix"
+                                            </div>
+
+                                            <!-- Card Body -->
+                                            <div class="card-body pt-2">
+
+                                                <!-- Row 1: Enquiry No + Enquiry Date -->
+                                                <div class="row g-2 align-items-center mb-2">
+                                                    <div class="col-md-3 text-start">
+                                                        <label class="form-label text-dark mb-0"><small>Enquiry No.</small></label>
+                                                    </div>
+                                                   <div class="col-md-9">
+                                                        <div class="input-group input-group-sm w-100">
+                                                            <!-- Prefix -->
+                                                            <input type="text"
+                                                                   class="form-control rounded-start"
+                                                                   placeholder="Prefix"
+                                                                   maxlength="10"
+                                                                   @bind="@EnquiryPurchaseVM.Prefix"
+                                                                   style="max-width: 120px;" />
+
+                                                            <!-- Enquiry Number -->
+                                                            <input type="text"
+                                                                   class="form-control"
+                                                                   placeholder="Enquiry No."
+                                                                   @bind="@EnquiryPurchaseVM.EnquiryNo"
+                                                                   style="flex: 1;" readonly/>
+
+                                                            <!-- Suffix -->
+                                                            <span class="input-group-text rounded-end text-dark" style="min-width: 80px; text-align: center;">
+                                                                <small>@EnquiryPurchaseVM.Suffix</small>
+                                                            </span>
+                                                        </div>
+
+                                                        <!-- Validation Messages -->
+                                                        <div class="mt-1">
+                                                            <ValidationMessage For="@(() => EnquiryPurchaseVM.Prefix)" />
+                                                            <ValidationMessage For="@(() => EnquiryPurchaseVM.EnquiryNo)" />
+                                                        </div>
+                                                    </div>
+
+                                                </div>
+                                            
+                                                <!-- Row 2: Enquiry Date -->
+                                                <div class="row g-2 align-items-center mb-2">
+                                                    <div class="col-md-3 text-start">
+                                                        <label class="form-label text-dark mb-0"><small>Enquiry Date</small></label>
+                                                    </div>
+                                                    <div class="col-md-9">
+                                                        <InputDate class="form-control form-control-sm rounded-2"
+                                                                   @bind-Value="@EnquiryPurchaseVM.EnquiryDate" />
+                                                        <ValidationMessage For="@(() => EnquiryPurchaseVM.EnquiryDate)" />
+                                                    </div>
+                                                </div>
+
+                                                <!-- PRN Details -->
+                                                <div class="mb-2 row">
+                                                    <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
+                                                        <small>Ref. PRN No.</small>
+                                                    </label>
+                                                    <div class="col-12 col-sm-9 position-relative">
+                                                        <button type="button"
+                                                                class="btn btn-sm btn-primary w-100 d-flex align-items-center justify-content-center"
+                                                                @onclick="ShowPRNModal">
+                                                            <i class="bi bi-list-ul me-1"></i> PRN Details
+                                                        </button>
+                                                    </div>
+                                                </div>
+
+                                                <!-- Row 3: POC Name -->
+                                                <div class="row g-2 align-items-center mb-2">
+                                                    <div class="col-md-3 text-start">
+                                                        <label class="form-label text-dark mb-0"><small>POC Name</small></label>
+                                                    </div>
+                                                    <div class="col-md-9">
+                                                        <input type="text" class="form-control form-control-sm"
+                                                               placeholder="POC Name"
+                                                               @bind="@EnquiryPurchaseVM.POCName" />
+                                                        <ValidationMessage For="@(() => EnquiryPurchaseVM.POCName)" />
+                                                    </div>
+                                                </div>
+
+                                                <!-- Row 4: POC Contact -->
+                                                <div class="row g-2 align-items-center mb-2">
+                                                    <div class="col-md-3 text-start">
+                                                        <label class="form-label text-dark mb-0"><small>POC Contact No.</small></label>
+                                                    </div>
+                                                    <div class="col-md-9">
+                                                        <input type="text" class="form-control form-control-sm"
+                                                               placeholder="POC Contact No."
+                                                               @bind="@EnquiryPurchaseVM.POCContactNo"
                                                                maxlength="10"
-                                                               @bind="@EnquiryPurchaseVM.Prefix"
-                                                               style="max-width: 120px;" />
-
-                                                        <!-- Enquiry Number -->
-                                                        <input type="text"
-                                                               class="form-control"
-                                                               placeholder="Enquiry No."
-                                                               @bind="@EnquiryPurchaseVM.EnquiryNo"
-                                                               style="flex: 1;" readonly/>
-
-                                                        <!-- Suffix -->
-                                                        <span class="input-group-text rounded-end text-dark" style="min-width: 80px; text-align: center;">
-                                                            <small>@EnquiryPurchaseVM.Suffix</small>
-                                                        </span>
-                                                    </div>
-
-                                                    <!-- Validation Messages -->
-                                                    <div class="mt-1">
-                                                        <ValidationMessage For="@(() => EnquiryPurchaseVM.Prefix)" />
-                                                        <ValidationMessage For="@(() => EnquiryPurchaseVM.EnquiryNo)" />
+                                                               onkeypress="return event.charCode >= 48 && event.charCode <= 57" />
+                                                        <ValidationMessage For="@(() => EnquiryPurchaseVM.POCContactNo)" />
                                                     </div>
                                                 </div>
 
+                                                <!-- Row 5: Expected Date -->
+                                                <div class="row g-2 align-items-center mb-2">
+                                                    <div class="col-md-3 text-start">
+                                                        <label class="form-label text-dark mb-0"><small>Expected Date</small></label>
+                                                    </div>
+                                                    <div class="col-md-9">
+                                                        <InputDate class="form-control form-control-sm rounded-2"
+                                                                   @bind-Value="@EnquiryPurchaseVM.ExpactedReplayDate" />
+                                                        <ValidationMessage For="@(() => EnquiryPurchaseVM.ExpactedReplayDate)" />
+                                                    </div>
+                                                </div>
+
+                                                <!-- Row 6: Remarks -->
+                                                <div class="row g-2 align-items-start mb-2">
+                                                    <div class="col-md-3 text-start">
+                                                        <label class="form-label text-dark mb-0"><small>Remarks</small></label>
+                                                    </div>
+                                                    <div class="col-md-9">
+                                                        <InputTextArea class="form-control form-control-sm rounded-2 w-100"
+                                                                       @bind-Value="@EnquiryPurchaseVM.MainRemarks"
+                                                                       maxlength="250"
+                                                                       rows="1" />
+                                                        <ValidationMessage For="@(() => EnquiryPurchaseVM.MainRemarks)" />
+                                                    </div>
+                                                </div>
+
+                                                @if (!string.IsNullOrEmpty(EnquiryPurchaseVM.CancellationRemarks))
+                                                {
+                                                    <div class="mb-2 row">
+                                                        <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
+                                                            <small>Cancel Remarks</small>
+                                                        </label>
+                                                        <div class="col-12 col-sm-9">
+                                                            <textarea class="form-control form-control-sm rounded-3 w-100"
+                                                            rows="1"
+                                                            @bind="EnquiryPurchaseVM.CancellationRemarks"></textarea>
+                                                            <ValidationMessage For="@(() => EnquiryPurchaseVM.CancellationRemarks)" />
+                                                        </div>
+                                                    </div>
+                                                }
                                             </div>
 
-                                            <!-- Row 2: Enquiry Date -->
-                                            <div class="row g-2 align-items-center mb-3">
-                                                <div class="col-md-3 text-start">
-                                                    <label class="form-label text-dark mb-0"><small>Enquiry Date</small></label>
-                                                </div>
-                                                <div class="col-md-9">
-                                                    <InputDate class="form-control form-control-sm rounded-2"
-                                                               @bind-Value="@EnquiryPurchaseVM.EnquiryDate" />
-                                                    <ValidationMessage For="@(() => EnquiryPurchaseVM.EnquiryDate)" />
-                                                </div>
-                                            </div>
-
-                                            <!-- Row 3: POC Name -->
-                                            <div class="row g-2 align-items-center mb-3">
-                                                <div class="col-md-3 text-start">
-                                                    <label class="form-label text-dark mb-0"><small>POC Name</small></label>
-                                                </div>
-                                                <div class="col-md-9">
-                                                    <input type="text" class="form-control form-control-sm"
-                                                           placeholder="POC Name"
-                                                           @bind="@EnquiryPurchaseVM.POCName" />
-                                                    <ValidationMessage For="@(() => EnquiryPurchaseVM.POCName)" />
-                                                </div>
-                                            </div>
-
-                                            <!-- Row 4: POC Contact -->
-                                            <div class="row g-2 align-items-center mb-3">
-                                                <div class="col-md-3 text-start">
-                                                    <label class="form-label text-dark mb-0"><small>POC Contact No.</small></label>
-                                                </div>
-                                                <div class="col-md-9">
-                                                    <input type="text" class="form-control form-control-sm"
-                                                           placeholder="POC Contact No."
-                                                           @bind="@EnquiryPurchaseVM.POCContactNo"
-                                                           maxlength="10"
-                                                           onkeypress="return event.charCode >= 48 && event.charCode <= 57" />
-                                                    <ValidationMessage For="@(() => EnquiryPurchaseVM.POCContactNo)" />
-                                                </div>
-                                            </div>
-
-                                            <!-- Row 5: Expected Date -->
-                                            <div class="row g-2 align-items-center mb-3">
-                                                <div class="col-md-3 text-start">
-                                                    <label class="form-label text-dark mb-0"><small>Expected Date</small></label>
-                                                </div>
-                                                <div class="col-md-9">
-                                                    <InputDate class="form-control form-control-sm rounded-2"
-                                                               @bind-Value="@EnquiryPurchaseVM.ExpactedReplayDate" />
-                                                    <ValidationMessage For="@(() => EnquiryPurchaseVM.ExpactedReplayDate)" />
-                                                </div>
-                                            </div>
-
-                                            <!-- Row 6: Remarks -->
-                                            <div class="row g-2 align-items-start">
-                                                <div class="col-md-3 text-start">
-                                                    <label class="form-label text-dark mb-0"><small>Remarks</small></label>
-                                                </div>
-                                                <div class="col-md-9">
-                                                    <InputTextArea class="form-control form-control-sm rounded-2 w-100"
-                                                                   @bind-Value="@EnquiryPurchaseVM.MainRemarks"
-                                                                   maxlength="250"
-                                                                   rows="2" />
-                                                    <ValidationMessage For="@(() => EnquiryPurchaseVM.MainRemarks)" />
-                                                </div>
-                                            </div>
-
-                                             <div class="row g-2 align-items-start mt-1">
-                                                 <div class="col-md-9">
-                                                     <button type="button" class="btn btn-primary btn-sm" @onclick="ShowPRNModal">
-                                                        <i class="bi bi-file-text"></i> PRN Details
-                                                     </button>
-                                                 </div>
-                                             </div>
-                                             @if (!string.IsNullOrEmpty(EnquiryPurchaseVM.CancellationRemarks))
-                                        {
-                                            <div class="mb-2 row">
-                                                <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
-                                                    <small>Cancel Remarks</small>
-                                                </label>
-                                                <div class="col-12 col-sm-9">
-                                                    <textarea class="form-control form-control-sm rounded-3 w-100"
-                                                    rows="1"
-                                                    @bind="EnquiryPurchaseVM.CancellationRemarks"></textarea>
-                                                    <ValidationMessage For="@(() => EnquiryPurchaseVM.CancellationRemarks)" />
-                                                </div>
-                                            </div>
-                                        }
                                         </div>
                                     </div>
                                 </div>
-                           </div>
-                        </div>
+                            </div>
 
-                        <!-- Item Details Table -->
-                        <div class="col-12 mt-3">
+                            <!-- Item Details Table -->
+                            <div class="col-12 mt-3">
                                 <div class="card h-100 shadow-sm border-0">
+
+                                    <!-- Card Header -->
                                     <div class="card-header bg-primary-subtle text-dark d-flex justify-content-between align-items-center py-2">
                                         <span class="fw-bold fs-6">Item Details</span>
-                                       
+
                                         <div class="d-flex align-items-center gap-2">
-                                                <!-- Due Date Input -->
+
+                                            <!-- Due Date Input -->
                                             <input type="date"
                                                    class="form-control form-control-sm"
                                                    style="width: 120px;"
@@ -445,270 +468,321 @@ else
                                             </button>
 
                                             <!-- Create New Item Button -->
-                                            <button type="button" class="btn btn-sm btn-success rounded-3" @onclick='() => OpenModal("Item")'>
+                                            <button type="button"
+                                                    class="btn btn-sm btn-success rounded-3"
+                                                    @onclick='() => OpenModal("Item")'>
                                                 <i class="bi bi-plus-circle me-1"></i> Create New Item
                                             </button>
+
                                         </div>
                                     </div>
+
                                     <!-- Card Body -->
                                     <div class="card-body pt-1 px-0">
-                                        <div class="table-responsive">
-                                            <table class="table table-bordered table-hover align-middle text-center mb-0">
+                                        <div class="table-responsive" style="overflow-x:auto;">
+                                            <table class="table table-bordered table-sm align-middle text-center mb-0"
+                                               style="table-layout: fixed; min-width: 1700px;">
                                                 <thead class="custom-blue">
+
                                                     <tr>
-                                                        <th style="width:5%;">Sl.No</th>
-                                                        <th style="min-width:230px;" class="text-start">Item Code</th>
-                                                        <th style="min-width:220px;" class="text-start">Item Name</th>
-                                                        <th style="width:6%;">UOM</th>
-                                                        <th style="width:8%;">HSNCODE</th>
-                                                        <th style="min-width:130px;" class="text-center">Qty</th>
-                                                        <th style="min-width:130px;">Bal.Qty</th>
-                                                        <th style="min-width:60px;" class="text-start">DueDate</th>
-                                                        <th style="min-width:130px;" class="text-start">Remarks</th>
-                                                        <th style="min-width:180px;" class="text-start">Cost-Center</th>
-                                                        <th style="min-width:90px;" class="text-start">PRNNo.</th>
-                                                        <th style="min-width:90px;" class="text-start">PR Date</th>
-                                                        <th style="min-width:90px;" class="text-start">MatReqSubId</th>
-                                                        <th style="width:160px;">Item Cancel</th>
-                                                        <th style="width:180px;">Cancellation Remarks</th>
-                                                        <th style="width:6%; position: sticky; right: 0; z-index:10;" class="freeze-last-col">Action</th>
+                                                        <th style="width: 60px;">Sl.No</th>
+                                                        <th style="width: 230px;" class="text-start">Item Code</th>
+                                                        <th style="width: 220px;" class="text-start">Item Name</th>
+                                                        <th style="width: 70px;">UOM</th>
+                                                        <th style="width: 90px;">HSN Code</th>
+                                                        <th style="width: 130px;">Qty</th>
+                                                        <th style="width: 130px;">Bal. Qty</th>
+                                                        <th style="width: 140px;" class="text-start">Due Date</th>
+                                                        <th style="width: 170px;" class="text-start">Remarks</th>
+                                                        <th style="width: 180px;">Cost-Center</th>
+                                                        <th style="width: 100px;">PRN No.</th>
+                                                        <th style="width: 110px;">PR Date</th>
+                                                        <th class="d-none">MatReqSubId</th>
+                                                        <th style="width: 160px;">Item Cancel</th>
+                                                        <th style="width: 250px;">Cancellation Remarks</th>
+                                                        <th style="width:90px;" class="freeze-last-col text-end">Action</th>
 
                                                     </tr>
                                                 </thead>
 
                                                 <!-- Table Body -->
-                                                <tbody>
-                                                   
-                                                        @if (EnquiryPurchaseVM.EnquiryPurchaseSubVMs != null && EnquiryPurchaseVM.EnquiryPurchaseSubVMs.Any())
-                                                            {
-                                                                @foreach (var enq in EnquiryPurchaseVM.EnquiryPurchaseSubVMs)
-                                                                {
-                                                                     <tr class="@GetRowClass(enq)" @key="enq">
-                                                                  
-                                                                        <td>@enq.SlNo</td>
+                                                <tbody class="custom-size">
+                                                    @if (EnquiryPurchaseVM.EnquiryPurchaseSubVMs != null && EnquiryPurchaseVM.EnquiryPurchaseSubVMs.Any())
+                                                    {
+                                                        @foreach (var enq in EnquiryPurchaseVM.EnquiryPurchaseSubVMs)
+                                                        {
+                                                            <tr class="@GetRowClass(enq)" @key="enq">
 
-                                                                        <td class="text-start">
-                                                                            <div class="d-flex align-items-center gap-2">
-                                                                                <div class="col-10">
-                                                                                    @if (enq.IsEditable && (enq.RefMReqSubId == 0 || enq.RefMReqSubId == null) && enq.Qty == enq.BalQty)
-                                                                                    {
+                                                                <td>@enq.SlNo</td>
 
-                                                                                        <MudAutocomplete T="ItemVM"
-                                                                                                            @ref="itemAutoCompleteRef"
-                                                                                                            Value="enq.SelectedItem"
-                                                                                                            ValueChanged="@(item => OnItemChanged(enq, item))"
-                                                                                                            SearchFunc="SearchItems"
-                                                                                                            ToStringFunc="@(c => c == null ? string.Empty : $"{c.ItemCode}")"
-                                                                                                            Clearable="true"
-                                                                                                            ResetValueOnEmptyText="true"
-                                                                                                            Dense="true"
-                                                                                                            Variant="Variant.Outlined"
-                                                                                                            Placeholder="Select Item"
-                                                                                                            Class="w-100"
-                                                                                                            Required="true"
-                                                                                                            AvoidSubmit="true"
-                                                                                                            @onkeydown="HandleKeyDown"
-                                                                                                            readonly="@(!(enq.IsEditable && enq.Qty == enq.BalQty))" />
+                                                                <!-- Item Code -->
+                                                                <td class="text-start">
+                                                                    <div class="d-flex align-items-center gap-2">
 
-                                                                                        <ValidationMessage For="@(() => enq.ItemId)" />
-                                                                                    }
-                                                                                    else
-                                                                                    {
-                                                                                        @enq.ItemCode
-                                                                                    }
-                                                                                </div>
+                                                                        <div class="col-10">
+                                                                            @if (enq.IsEditable && (enq.RefMReqSubId == 0 || enq.RefMReqSubId == null) && enq.Qty == enq.BalQty)
+                                                                            {
+                                                                                <MudAutocomplete T="ItemVM"
+                                                                                                 @ref="itemAutoCompleteRef"
+                                                                                                 Value="enq.SelectedItem"
+                                                                                                 ValueChanged="@(item => OnItemChanged(enq, item))"
+                                                                                                 SearchFunc="SearchItems"
+                                                                                                 ToStringFunc="@(c => c == null ? string.Empty : c.ItemCode)"
+                                                                                                 Clearable="true"
+                                                                                                 ResetValueOnEmptyText="true"
+                                                                                                 Dense="true"
+                                                                                                 Variant="Variant.Outlined"
+                                                                                                 Placeholder="Select Item"
+                                                                                                 Class="w-100"
+                                                                                                 Required="true"
+                                                                                                 AvoidSubmit="true"
+                                                                                                 @onkeydown="HandleKeyDown" />
 
-                                                                                <div class="col-2 text-center">
-                                                                                    @if (enq.ItemId is not null && enq.ItemId > 0
-                                                                                            && attachmentCounts.TryGetValue(enq.ItemId.Value, out var count) && count > 0)
-                                                                                    {
-                                                                                        <MudIconButton Icon="@Icons.Material.Filled.AttachFile"
-                                                                                                        Size="Size.Small"
-                                                                                                        Color="Color.Primary"
-                                                                                                        OnClick="@(async () => await OpenAttachmentButton(enq.ItemId.Value, count))"
-                                                                                                        Edge="Edge.End"
-                                                                                                        Title=@($"This Item has {count} attachment(s). Click to view.") />
-                                                                                    }
-                                                                                </div>
-                                                                            </div>
-                                                                        </td>
-
-                                                                        <td class="text-start text-truncate" title="@enq.ItemName">@enq.ItemName</td>
-                                                                        <td>@enq.UOM</td>
-                                                                        <td>@enq.HsnCode</td>
-
-                                                                        <td>
-                                                                            <input type="number"
-                                                                                    class="form-control form-control-sm text-center w-100"
-                                                                                    value="@enq.Qty"
-                                                                                    @oninput="@(e => OnQtyChanged(enq, e))"
-                                                                                    min="1"
-                                                                                    readonly="@(!enq.IsEditable)" />
-                                                                            <ValidationMessage For="@(() => enq.Qty)" />
-                                                                        </td>
-
-                                                                        <td> @enq.BalQty</td>
-
-                                                                        <td>
-                                                                            <InputDate @bind-Value="enq.DueDate"
-                                                                                        @onchange="(e) => OnDueDateChanged(enq, e)"
-                                                                                        class="form-control form-control-sm w-100"
-                                                                                        readonly="@(!enq.IsEditable)" />
-                                                                        </td>
-
-                                                                        <td>
-                                                                            <InputTextArea class="form-control form-control-sm w-100"
-                                                                                            @bind-Value="enq.Remark"
-                                                                                            rows="1"
-                                                                                            maxlength="250"
-                                                                                            readonly="@(!enq.IsEditable)" />
-                                                                        </td>
-
-                                                                        <td>@enq.ProjectNo</td> 
-                                                                        <td>@enq.RefMReqNo</td>
-                                                                        <td>@(enq.RefMReqDate?.ToString("dd/MM/yyyy"))</td>
-                                                                        <td>@enq.RefMReqSubId</td>
-                                                                          
-                                                                <td>
-                                                                     @if (!EnquiryPurchaseVM.Cancel)
-                                                                    {
-                                                                        <div class="text-center align-middle">
-
-                                                                            <div class="form-check form-switch d-flex justify-content-center mb-2">
-                                                                                <InputCheckbox 
-                                                                                @bind-Value="enq.ItemCancel"
-                                                                                @bind-Value:event="onchange"
-                                                                                ValueChanged="@(async (value) => await OnItemCancelChanged(enq))"
-                                                                                class="form-check-input border border-2 shadow-lg focus-ring focus-ring-primary p-2 fs-4 rounded-pill" />
-                                                                            </div>
-
-
+                                                                                <!-- Validation for Item Code -->
+                                                                                <ValidationMessage For="@(() => enq.ItemId)" />
+                                                                            }
+                                                                            else
+                                                                            {
+                                                                                @enq.ItemCode
+                                                                            }
                                                                         </div>
-                                                                    }
-                                                                  
+
+                                                                        <!-- Attachment -->
+                                                                        <div class="col-2 text-center">
+                                                                            @if (enq.ItemId is not null && enq.ItemId > 0
+                                                                                && attachmentCounts.TryGetValue(enq.ItemId.Value, out var count)
+                                                                                && count > 0)
+                                                                            {
+                                                                                <MudIconButton Icon="@Icons.Material.Filled.AttachFile"
+                                                                                               Size="Size.Small"
+                                                                                               Color="Color.Primary"
+                                                                                               OnClick="@(async () => await OpenAttachmentButton(enq.ItemId.Value, count))"
+                                                                                               Title="@($"This Item has {count} attachment(s)")" />
+                                                                            }
+                                                                        </div>
+
+                                                                    </div>
                                                                 </td>
 
-                                                                 <td>
+                                                                <!-- Item Name -->
+                                                                <td class="text-start text-truncate" title="@enq.ItemName">@enq.ItemName</td>
 
+                                                                <td>@enq.UOM</td>
+                                                                <td>@enq.HsnCode</td>
+
+                                                                <!-- Qty -->
+                                                                <td>
+                                                                    @if (enq.IsEditable)
+                                                                    {
+                                                                        <input type="number"
+                                                                            class="form-control form-control-sm"
+                                                                            placeholder="Qty"
+                                                                            title="Enter Quantity"
+                                                                            step="any"
+                                                                            @bind="enq.Qty"
+                                                                            @bind:event="oninput"
+                                                                            @onchange="@(e => OnQtyChanged(enq, e))" />
+
+                                                                        <ValidationMessage For="@(() => enq.Qty)" />
+                                                                    }
+                                                                    else
+                                                                    {
+                                                                        @enq.Qty
+                                                                    }
+                                                                </td>
+
+                                                                <td>@enq.BalQty</td>
+
+                                                                <!-- Due Date -->
+                                                                <td>
+                                                                    @if (enq.IsEditable)
+                                                                    {
+                                                                        <InputDate @bind-Value="enq.DueDate"
+                                                                                   class="form-control form-control-sm w-100"
+                                                                                   @onchange="(e) => OnDueDateChanged(enq, e)" />
+                                                                        <ValidationMessage For="@(() => enq.DueDate)" />
+                                                                    }
+                                                                    else
+                                                                    {
+                                                                        <span>@enq.DueDate.ToString("dd/MM/yyyy")</span>
+                                                                    }
+                                                                </td>
+
+                                                                <!-- Remarks -->
+                                                                <td>
+                                                                    @if (enq.IsEditable)
+                                                                    {
+                                                                        <InputTextArea class="form-control form-control-sm w-100"
+                                                                                       @bind-Value="enq.Remark"
+                                                                                       rows="1"
+                                                                                       maxlength="250"
+                                                                                       placeholder="Remarks" />
+
+                                                                        <!-- Remarks Validation -->
+                                                                        <ValidationMessage For="@(() => enq.Remark)" />
+                                                                    }
+                                                                    else
+                                                                    {
+                                                                        @enq.Remark
+                                                                    }
+                                                                </td>
+
+                                                                <!-- Cost Center + PR -->
+                                                                <td>@enq.ProjectNo</td>
+                                                                <td>@enq.RefMReqNo</td>
+                                                                <td>@(enq.RefMReqDate?.ToString("dd/MM/yyyy"))</td>
+                                                                <td class="d-none">@enq.RefMReqSubId</td>
+
+                                                                <!-- Item Cancel -->
+                                                                <td>
+                                                                    @if (!EnquiryPurchaseVM.Cancel)
+                                                                    {
+                                                                        <div class="text-center">
+                                                                            <InputCheckbox @bind-Value="enq.ItemCancel"
+                                                                                           @bind-Value:event="onchange"
+                                                                                           ValueChanged="@(async (value) => await OnItemCancelChanged(enq))"
+                                                                                           class="form-check-input border border-2 shadow-lg p-2 fs-4 rounded-pill" />
+                                                                        </div>
+
+                                                                        <!-- Validation for ItemCancel -->
+                                                                        <ValidationMessage For="@(() => enq.ItemCancel)" />
+                                                                    }
+                                                                </td>
+
+                                                                <!-- Cancellation Remarks -->
+                                                                <td>
                                                                     @if (enq.IsEditable)
                                                                     {
                                                                         <InputTextArea @bind-Value="enq.CancellationRemarksItem"
-                                                                                    class="form-control form-control-sm" 
-                                                                                    placeholder="Enter item Cancel Remarks" />
+                                                                                       class="form-control form-control-sm"
+                                                                                       rows="1"
+                                                                                       placeholder="Enter item cancel remarks" />
+
+                                                                        <!-- Validation for Cancel Remarks -->
                                                                         <ValidationMessage For="@(() => enq.CancellationRemarksItem)" />
                                                                     }
                                                                     else
                                                                     {
                                                                         @enq.CancellationRemarksItem
                                                                     }
-                                                                  </td>
+                                                                </td>
 
-                                                                        <td style="position: sticky; right: 0; z-index: 10; white-space: nowrap;">
-                                                                            <div class="d-inline-flex">
-                                                                           @if (!EnquiryPurchaseVM.Cancel)
-                                                                          {
-                                                                            <!-- Edit/Save Button -->
-                                                                            <button type="button"
-                                                                            class="btn btn-sm @(enq.IsEditable ? "btn-success" : "btn-primary")"
-                                                                            @onclick="() => ToggleEdit(enq)"
-                                                                            title="@(enq.IsEditable ? "Save" : "Edit")" disabled="@enq.ItemCancel">
-                                                                                <i class="bi @(enq.IsEditable ? "bi-check2" : "bi-pencil")"></i>
-                                                                            </button>
+                                                                <!-- Action -->
+                                                                <td style="position: sticky; right: 0; z-index: 10; white-space: nowrap;"
+                                                                    class="text-end">
 
-                                                                            <!-- Delete Button -->
-                                                                            <button type="button"
-                                                                            class="btn btn-danger btn-sm ms-1"
-                                                                            @onclick="() => AskToRemoveAsync(enq)"
-                                                                            title="Remove" disabled="@enq.ItemCancel"  >
-                                                                                <i class="bi bi-trash"></i>
-                                                                            </button>
-                                                                        }
-                                                                    </div>
-                                                                        </td>
-                                                                 </tr>
-                                                                }
-                                                            }
-                                                            else
-                                                            {
-                                                                <tr>
-                                                                    <td colspan="14" class="text-center text-muted py-3">
-                                                                        No items added yet.
-                                                                    </td>
-                                                                </tr>
-                                                            }
+                                                                    @if (!EnquiryPurchaseVM.Cancel)
+                                                                    {
+                                                                        <button type="button"
+                                                                                class="btn btn-sm @(enq.IsEditable ? "btn-success" : "btn-primary")"
+                                                                                @onclick="() => ToggleEdit(enq)"
+                                                                                title="@(enq.IsEditable ? "Save" : "Edit")"
+                                                                                disabled="@enq.ItemCancel">
+                                                                            <i class="bi @(enq.IsEditable ? "bi-check2" : "bi-pencil")"></i>
+                                                                        </button>
 
+                                                                        <button type="button"
+                                                                                class="btn btn-danger btn-sm ms-1"
+                                                                                @onclick="() => AskToRemoveAsync(enq)"
+                                                                                title="Remove"
+                                                                                disabled="@enq.ItemCancel">
+                                                                            <i class="bi bi-trash"></i>
+                                                                        </button>
+                                                                    }
+
+                                                                </td>
+
+                                                            </tr>
+                                                        }
+                                                    }
+                                                    else
+                                                    {
+                                                        <tr>
+                                                            <td colspan="15" style="height:150px;" class="text-center align-middle text-muted fs-6 fw-semibold">
+                                                                <div class="d-flex justify-content-center align-items-center" style="min-height:100px;">
+                                                                    <i class="bi bi-info-circle me-2 text-secondary"></i>
+                                                                    No items to display
+                                                                </div>
+                                                            </td>
+                                                        </tr>
+                                                    }
                                                 </tbody>
+
                                             </table>
+
+                                        </div>
+                                    </div>
+
+                                </div>
+                            </div>
+
+
+
+                            <button type="button" class="btn btn-sm rounded-3 mt-3 text-white"
+                                    style="background-color: #6f42c1;"
+                                    @onclick="AddRow">
+                                <i class="bi bi-plus-circle me-1"></i> Add row
+                            </button>
+                            <hr style="border: 0; height: 1px; background-color: #007bff; margin: 10px 0;" />
+                            @if (EnquiryPurchaseVM.EnquiryId > 0)
+                            {
+                                <div class="row g-3">
+                                    <div class="col-6 col-md-3">
+                                        <div class="form-floating">
+                                            <InputText @bind-Value="EnquiryPurchaseVM.CreatedBy" class="form-control" id="CreatedBy" placeholder="Created By" CssClass="form-control" disabled />
+                                            <label for="CreatedBy">Created By</label>
+                                        </div>
+                                    </div>
+
+                                    <div class="col-6 col-md-3">
+                                        <div class="form-floating">
+                                            <input class="form-control" id="CreatedDate" value="@EnquiryPurchaseVM.CreatedDate.ToString("dd/MM/yyyy hh:mm:ss")" disabled />
+                                            <label for="CreatedDate">Created Date</label>
+                                        </div>
+                                    </div>
+
+                                    <div class="col-6 col-md-3">
+                                        <div class="form-floating">
+                                            <InputText @bind-Value="EnquiryPurchaseVM.ModifiedBy" class="form-control" id="ModifiedBy" placeholder="Modified By" CssClass="form-control" disabled />
+                                            <label for="ModifiedBy">Modified By</label>
+                                        </div>
+                                    </div>
+
+                                    <div class="col-6 col-md-3">
+                                        <div class="form-floating">
+                                            <input class="form-control" id="ModifiedDate" value="@EnquiryPurchaseVM.ModifiedDate?.ToString("dd/MM/yyyy  hh:mm:ss")" disabled />
+                                            <label for="ModifiedDate">Modified Date</label>
                                         </div>
                                     </div>
                                 </div>
-                         </div>
+                            }
+                            <hr style="border: 0; height: 1px; background-color: #007bff; margin: 10px 0;" />
 
-                        <button type="button" class="btn btn-sm rounded-3 mt-3 text-white"
-                                style="background-color: #6f42c1;"
-                                @onclick="AddRow">
-                            <i class="bi bi-plus-circle me-1"></i> Add row
-                        </button>
-                        <hr style="border: 0; height: 1px; background-color: #007bff; margin: 10px 0;" />
-                        @if (EnquiryPurchaseVM.EnquiryId > 0)
-                        {
-                            <div class="row g-3">
-                                <div class="col-6 col-md-3">
-                                    <div class="form-floating">
-                                        <InputText @bind-Value="EnquiryPurchaseVM.CreatedBy" class="form-control" id="CreatedBy" placeholder="Created By" CssClass="form-control" disabled />
-                                        <label for="CreatedBy">Created By</label>
-                                    </div>
-                                </div>
-
-                                <div class="col-6 col-md-3">
-                                    <div class="form-floating">
-                                        <input class="form-control" id="CreatedDate" value="@EnquiryPurchaseVM.CreatedDate.ToString("dd/MM/yyyy hh:mm:ss")" disabled />
-                                        <label for="CreatedDate">Created Date</label>
-                                    </div>
-                                </div>
-
-                                <div class="col-6 col-md-3">
-                                    <div class="form-floating">
-                                        <InputText @bind-Value="EnquiryPurchaseVM.ModifiedBy" class="form-control" id="ModifiedBy" placeholder="Modified By" CssClass="form-control" disabled />
-                                        <label for="ModifiedBy">Modified By</label>
-                                    </div>
-                                </div>
-
-                                <div class="col-6 col-md-3">
-                                    <div class="form-floating">
-                                        <input class="form-control" id="ModifiedDate" value="@EnquiryPurchaseVM.ModifiedDate?.ToString("dd/MM/yyyy  hh:mm:ss")" disabled />
-                                        <label for="ModifiedDate">Modified Date</label>
-                                    </div>
-                                </div>
-                            </div>
-                        }
-                        <hr style="border: 0; height: 1px; background-color: #007bff; margin: 10px 0;" />
-
-                        <div class="row mt-3">
-                                @if (!EnquiryPurchaseVM.Cancel)
-                                {
-                                    @if ((CanCreate || CanEdit) && (!isAlreadyShortClosed))
+                            <div class="row mt-3">
+                                    @if (!EnquiryPurchaseVM.Cancel)
                                     {
-                                        <div class="col-md-3">
-                                            <button type="submit" class="btn btn-primary w-100" disabled="@isProcessing">
-                                                <i class="bi bi-floppy2-fill me-1"></i> @(EnquiryId == 0 || EnquiryId == null ? "Create" : "Update")
-                                            </button>
-                                        </div>
+                                        @if ((CanCreate || CanEdit) && (!isAlreadyShortClosed))
+                                        {
+                                            <div class="col-md-3">
+                                                <button type="submit" class="btn btn-primary w-100" disabled="@isProcessing">
+                                                    <i class="bi bi-floppy2-fill me-1"></i> @(EnquiryId == 0 || EnquiryId == null ? "Create" : "Update")
+                                                </button>
+                                            </div>
+                                        }
                                     }
-                                }
 
-                            <div class="col-md-3">
-                                <a href="/enquiryPurchase" class="btn btn-secondary w-100" disabled="@isProcessing">
-                                    <i class="bi bi-arrow-bar-left me-1"></i> Back To List
-                                </a>
+                                <div class="col-md-3">
+                                    <a href="/enquiryPurchase" class="btn btn-secondary w-100" disabled="@isProcessing">
+                                        <i class="bi bi-arrow-bar-left me-1"></i> Back To List
+                                    </a>
+                                </div>
                             </div>
-                        </div>
 
-                    </EditForm>
+                        </EditForm>
+                    </div>
                 </div>
             </div>
         </div>
-      </div>
     }
 }
 
@@ -765,9 +839,9 @@ else
     private bool CanApplyDueDate => CommonDueDate.HasValue;
     private EnquiryPurchaseSubVM? rowToCancel;
     private bool HasTransactions { get; set; } = false;
-    private List<string> EnquiryColumns = new() { "Ref MatReqSub Id","MreqNo No", "MreqNo Date","Item Id", "Item Code", "Item Name","UOM","HSNCODE", "Qty","Bal Qty.","DueDate","Cost-Center Id","CostCenterName"};
+    private List<string> EnquiryColumns = new() { "RefMatReqSubId","Mreq No", "Mreq Date","ItemId", "Item Code", "Item Name","UOM","HSN Code", "Qty","Bal Qty.","Due Date","Cost-CenterId","Cost-Center Name"};
     private List<string> EnquiryFields = new() { "MatReqSubId","MreqNo","MreqDate","ItemId" ,"ItemCode", "ItemName","UOM","HSNCODE", "Qty", "BalQty","DueDate","CostCenterId","CostCenterName"};
-    private List<string> EnquiryHiddenColumns = new() { "Ref MatReqSub Id", "Item Id", "Cost-Center Id" };
+    private List<string> EnquiryHiddenColumns = new() { "RefMatReqSubId", "ItemId", "Cost-CenterId" };
 
     private List<PageHeader.BreadcrumbItem> EnquirySalesBreadcrumbs = new()
     {
@@ -902,9 +976,11 @@ else
                             ? (Convert.ToInt32(item["CostCenterId"]) == 0 ? (int?)null : Convert.ToInt32(item["CostCenterId"]))
                             : (int?)null,
                     ProjectNo = item.ContainsKey("CostCenterName") ? item["CostCenterName"]?.ToString() : "",
-                    DueDate=item.ContainsKey("DueDate") && item["DueDate"] != null
-                        ? Convert.ToDateTime(item["DueDate"])
-                        : (DateTime?)null,
+
+                    DueDate = item.ContainsKey("DueDate") && item["DueDate"] != null
+                                ? Convert.ToDateTime(item["DueDate"])
+                                : DateTime.Today,
+
                     IsEditable = true
                 };
 
@@ -929,8 +1005,6 @@ else
                     existing.DueDate = subVm.DueDate;
                     existing.IsEditable = subVm.IsEditable;
                     existing.ItemId= subVm.ItemId;
-
-
                 }
                 else
                 {

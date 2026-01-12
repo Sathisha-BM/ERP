@@ -36,6 +36,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.ISalesSe
         Task<EnquirySalesVM> UpsertEnquirySalesAsync(EnquirySalesVM enquirySalesVM);
         Task<IEnumerable<EnquirySalesVM>> GetAllEnquirySalesAsync();
         Task<bool> HasAnyQuotationTransactionMadeAsync(int enquiryId);
+        Task<bool> HasAnyEnqFesibilityTransactionMadeAsync(int enquiryId);
         Task<bool> DeleteEnquiryAsync(int enquiryId);
         #endregion
 

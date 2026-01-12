@@ -378,6 +378,8 @@ else
                                         </div>
                                     </div>
 
+                                     
+
                                      <!-- Reference Enquiry -->
                                     @if(enqPendingCount >0)
                                     {
@@ -385,9 +387,12 @@ else
                                             <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
                                                 <small>Ref. Enquiry</small>
                                             </label>
-                                            <div class="col-12 col-sm-9 d-flex flex-wrap gap-2">
-                                                <button type="button" class="btn btn-sm btn-primary" @onclick="ShowEnquiryDetails">
-                                                    Enquiry Details
+
+                                            <div class="col-12 col-sm-9 position-relative">
+                                                <button type="button"
+                                                        class="btn btn-sm btn-primary w-100 d-flex align-items-center justify-content-center"
+                                                        @onclick="ShowEnquiryDetails">
+                                                    <i class="bi bi-list-ul me-1"></i> Enquiry Details
                                                 </button>
                                             </div>
                                         </div>
@@ -556,7 +561,7 @@ else
                                             <tbody class="custom-size">
                                                 @foreach (var subitem in MfgQuoteVM.MfgQuoteSubVM)
                                                 {
-                                                    <tr @key="subitem">
+                                                    <tr @key="subitem" class="@(subitem.ItemCancel ? "table-danger text-danger fw-bold" : "")">
                                                         <td>@subitem.SlNo</td>
 
                                                         <!-- Ref No -->

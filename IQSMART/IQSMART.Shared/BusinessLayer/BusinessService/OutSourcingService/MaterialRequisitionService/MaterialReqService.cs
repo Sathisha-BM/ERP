@@ -188,6 +188,142 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Materi
             return result;
         }
 
+        public async Task<(List<MaterialReqVM> mreqVMs, int TotalCount)>SearchWithDynamicFilterAsync(int pageNumber, int pageSize, Dictionary<string, object>? filters)
+        {
+            var query = _unitOfWork.MaterialReqs.GetQueryable()
+                .Include(j => j.Customer)
+                .Include(j => j.MaterialReqSubs)
+                    .ThenInclude(s => s.Item)
+                .Include(j => j.MaterialReqSubs)
+                    .ThenInclude(s => s.Vendor)
+                .Include(j => j.MaterialReqSubs)
+                    .ThenInclude(s => s.MfgPo)
+                .AsQueryable();
+
+            // Apply dynamic filters
+            if (filters != null)
+            {
+                foreach (var f in filters)
+                    query = MreqFilterBuilder.ApplyFilter(query, f.Key, f.Value);
+            }
+
+            var total = await query.CountAsync();
+
+            var list = await query
+                .OrderByDescending(x => x.MreqId)
+                .Skip((pageNumber - 1) * pageSize)
+                .Take(pageSize)
+                .ToListAsync();
+
+            return (_mapper.Map<List<MaterialReqVM>>(list), total);
+        }
+
+
+        public static class MreqFilterBuilder
+        {
+            public static IQueryable<MaterialReq> ApplyFilter(
+                IQueryable<MaterialReq> query, string field, object value)
+            {
+                if (value == null || string.IsNullOrWhiteSpace(value.ToString()))
+                    return query;
+
+                var val = value.ToString().Trim();
+
+                switch (field)
+                {
+                    case "MreqNo":
+                        {
+                            string input = val;
+                            string part1 = input;
+                            string part2 = "";
+
+                            int slashIndex = input.IndexOf('/');
+
+                            if (slashIndex > -1)
+                            {
+                                part1 = input.Substring(0, slashIndex).Trim();
+                                part2 = input.Substring(slashIndex + 1).Trim();
+                            }
+
+                            return query.Where(x =>
+                                (string.IsNullOrEmpty(part1) || x.MReqNo.StartsWith(part1)) &&
+                                (string.IsNullOrEmpty(part2) || x.Suffix.Contains(part2))
+                            );
+                        }
+
+                    case "Customer":
+                        return query.Where(x => x.Customer.CustName.Contains(val));
+
+                    case "ItemCode":
+                        return query.Where(x =>
+                            x.MaterialReqSubs.Any(s => s.Item.ItemCode.Contains(val)));
+
+                    case "ItemName":
+                        return query.Where(x =>
+                            x.MaterialReqSubs.Any(s => s.Item.ItemName.Contains(val)));
+
+                    case "VendorName":
+                        return query.Where(x =>
+                            x.MaterialReqSubs.Any(s => s.Vendor.VendorName.Contains(val)));
+
+
+
+                    case "SalesOrderNo":
+                        {
+                            var input = val;
+                            string part1 = input;
+                            string part2 = "";
+
+                            int slashIndex = input.IndexOf('/');
+
+                            if (slashIndex > -1)
+                            {
+                                part1 = input.Substring(0, slashIndex).Trim();
+                                part2 = input.Substring(slashIndex + 1).Trim();
+                            }
+
+                            return query.Where(x =>
+                                x.MaterialReqSubs.Any(s =>
+                                    (string.IsNullOrEmpty(part1) || s.MfgPo.PONo.StartsWith(part1)) &&
+                                    (string.IsNullOrEmpty(part2) || s.MfgPo.Suffix.Contains(part2))
+                                ));
+                        }
+
+                    case "CreatedBy":
+                        return query.Where(x => x.CreatedBy.Contains(val));
+
+                    case "FromDate":
+                        if (DateTime.TryParse(val, out var fromDate))
+                            return query.Where(x => x.MreqDate >= fromDate);
+                        break;
+
+                    case "ToDate":
+                        if (DateTime.TryParse(val, out var toDate))
+                            return query.Where(x => x.MreqDate <= toDate);
+                        break;
+
+                    case "Status":
+                        return ApplyStatusFilter(query, val);
+                }
+
+                return query;
+            }
+
+            private static IQueryable<MaterialReq> ApplyStatusFilter(
+                IQueryable<MaterialReq> query, string status)
+            {
+                return status switch
+                {
+                    "Completed" => query.Where(x => x.PRTally == true),
+                    "Pending" => query.Where(x => x.PRTally == false && x.MreqCancel == false),
+                    "Cancelled" => query.Where(x => x.MreqCancel == true),
+                    _ => query
+                };
+            }
+        }
+
+
+
         public async Task<IEnumerable<MaterialReqVM>> GetAllMreqDetailsAsync()
         {
             try
@@ -224,14 +360,11 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Materi
                 if (hasPurchEnq)
                     return (false, "Cannot delete this Material Requisition/ Indent as a Purchase Enquiry transaction exists.");
 
-
-                //// Check Sales DC
-                //bool hasDcTrans = await _unitOfWork.MfgDcSubs
-                //    .GetQueryable()
-                //    .AnyAsync(qs => qs.RefPoSubId.HasValue && poSubIds.Contains(qs.RefPoSubId.Value));
-                //if (hasDcTrans)
-                //    return (false, "Cannot delete this Purchase Order as a Sales DC transaction exists.");
-
+                bool hasPurchPo = await _unitOfWork.PurchPoSubs
+                    .GetQueryable()
+                    .AnyAsync(qs => qs.RefMReqSubId.HasValue && mreqSubIds.Contains(qs.RefMReqSubId.Value));
+                if (hasPurchEnq)
+                    return (false, "Cannot delete this Material Requisition/ Indent as a Purchase Order transaction exists.");
 
                 return (true, "Material Requisition  can be safely deleted.");
             }
@@ -282,7 +415,6 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Materi
                     additionalInfo: $"Mreq Id: {mreq.MreqId}\n{changes}"
                 );
 
-
                 return true;
             }
             catch (Exception ex)
@@ -305,6 +437,8 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Materi
                                  .ThenInclude(s => s.Vendor)
                              .Include(q => q.MaterialReqSubs)
                                  .ThenInclude(s => s.CostCenter)
+                             .Include(q => q.MaterialReqSubs)
+                                 .ThenInclude(s => s.MfgPo)
                              .FirstOrDefaultAsync(q => q.MreqId == mreqId);
 
                 if (entity == null)

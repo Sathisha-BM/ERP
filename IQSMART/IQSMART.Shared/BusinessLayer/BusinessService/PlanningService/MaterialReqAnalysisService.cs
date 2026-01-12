@@ -90,7 +90,6 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.PlanningService
                         PONo = p.PONo +""+ p.Suffix,
                     })
                     .ToListAsync();
-
             }
             catch (Exception ex)
             {
@@ -119,10 +118,13 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.PlanningService
                                     RefPoSubId = sub.PoSubId,
                                     RefPoId = sub.PoId,
                                     RefPoNo = sub.MfgPo.PONo + "" + sub.MfgPo.Suffix,
+
+                                    CostId = sub.CostId,
+                                    ProjectNo = sub.CostCenter.ProjectNo,
+
                                     RefPoDate = sub.MfgPo.PODate.GetValueOrDefault()
                                 })
                                 .ToListAsync();
-
 
                 if (!poItems.Any())
                     return new List<MRAPoItems>();
@@ -311,7 +313,10 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.PlanningService
                         RefPoSubId = subItem.RefPoSubId,
                         RefPoId = subItem.RefPoId,
                         MainAssyId = parentPo.ItemId,
-                        MfgPoIndentQty = parentPo?.RequiredQty ?? 0
+                        MfgPoIndentQty = parentPo?.RequiredQty ?? 0,
+
+                        CostId = subItem.CostId,
+
                     });
 
                 }

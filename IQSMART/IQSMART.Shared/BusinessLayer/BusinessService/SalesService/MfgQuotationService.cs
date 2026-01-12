@@ -392,7 +392,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.SalesService
 
                 var totalBalQty = await _unitOfWork.EnquirySalesSubs
                     .GetQueryable()
-                    .Where(e => e.EnquiryId == enqSub.EnquiryId && enqSub.ItemCancel)
+                    .Where(e => e.EnquiryId == enqSub.EnquiryId && !enqSub.ItemCancel)
                     .SumAsync(e => e.BalQty);
 
                 var Enquiry = await _unitOfWork.EnquirySaless.GetAsync(enqSub.EnquiryId);

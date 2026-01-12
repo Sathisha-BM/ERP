@@ -275,7 +275,6 @@ else
                                         </div>
                                     </div>
 
-
                                    <!-- Department -->
                                     <div class="mb-2 row">
                                         <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
@@ -389,6 +388,8 @@ else
                                                     <th style="width:130px;"> Due Date</th>
                                                     <th style="width:200px;">Remarks</th>
                                                     <th style="width:150px;">Cost-Center</th>
+                                                    <th style="width:170px;">Sales Order No.</th>
+                                                    <th style="width:150px;">Sales Order Dt. </th>
                                                     @if (!MaterialReqVMs.MreqCancel)
                                                     {
                                                         <th style="width:130px;">Item Cancel</th>
@@ -427,6 +428,7 @@ else
                                                                         @subitem.ItemCode
                                                                     }
                                                                 </div>
+
                                                                 <div class="col-2 text-center">
                                                                     @if (subitem.ItemId is not null && subitem.ItemId > 0
                                                                             && attachmentCounts.TryGetValue(subitem.ItemId.Value, out var count) && count > 0)
@@ -447,7 +449,7 @@ else
 
                                                         <!-- Qty required -->
                                                         <td>
-                                                            <span>@subitem.QtyReq</span>
+                                                            <span>@subitem.QtyReq?.ToString("F3")</span>
                                                         </td>
 
                                                         <!-- Purchase Qty -->
@@ -465,32 +467,32 @@ else
                                                             }
                                                             else
                                                             {
-                                                                <span>@subitem.PurchQty</span>
+                                                                <span>@subitem.PurchQty?.ToString("F3")</span>
                                                             }
                                                         </td>
 
                                                         <td>
-                                                            <span>@subitem.BalQty</span>
+                                                            <span>@subitem.BalQty?.ToString("F3")</span>
                                                         </td>
 
                                                         <td>
-                                                            <span class="text-danger">@subitem.StockQty</span>
+                                                            <span class="text-danger">@subitem.StockQty?.ToString("F3")</span>
                                                         </td>
 
                                                         <td>
                                                              @if (subitem.IsEditable  && !IsSomeItemsTransMade)
                                                             {
                                                                 <MudAutocomplete T="VendorVM"
-                                                                                    Value="subitem.SelectedVendorVM"
-                                                                                    ValueChanged="@(async item => await OnVendorChanged(subitem, item))"
-                                                                                    ToStringFunc="@(item => item?.VendorName ?? string.Empty)"
-                                                                                    SearchFunc="SearchVendors"
-                                                                                    Dense="true"
-                                                                                    Variant="Variant.Outlined"
-                                                                                    Placeholder="Search Vendor Name"
-                                                                                    Title="Search Atleast 3 Letters in Vendor Name"
-                                                                                    Class="w-100 autocomplete-sm"
-                                                                                    MaxItems="50" />
+                                                                    Value="subitem.SelectedVendorVM"
+                                                                    ValueChanged="@(async item => await OnVendorChanged(subitem, item))"
+                                                                    ToStringFunc="@(item => item?.VendorName ?? string.Empty)"
+                                                                    SearchFunc="SearchVendors"
+                                                                    Dense="true"
+                                                                    Variant="Variant.Outlined"
+                                                                    Placeholder="Search Vendor Name"
+                                                                    Title="Search Atleast 3 Letters in Vendor Name"
+                                                                    Class="w-100 autocomplete-sm"
+                                                                    MaxItems="50" />
                                                                 <ValidationMessage For="@(() => subitem.VendorCode)" />
                                                             }
                                                             else
@@ -526,8 +528,8 @@ else
                                                             @if (subitem.IsEditable)
                                                             {
                                                                 <InputDate @bind-Value="subitem.DueDate"
-                                                                            class="form-control form-control-sm" 
-                                                                            placeholder="Enter Due Date" />
+                                                                    class="form-control form-control-sm" 
+                                                                    placeholder="Enter Due Date" />
                                                                 <ValidationMessage For="@(() => subitem.DueDate)" />
                                                             }
                                                             else
@@ -541,9 +543,9 @@ else
                                                             @if (subitem.IsEditable)
                                                             {
                                                                 <InputTextArea @bind-Value="subitem.Remark"
-                                                                            class="form-control form-control-sm" 
-                                                                            rows="1"
-                                                                            placeholder="Enter Remarks" />
+                                                                    class="form-control form-control-sm" 
+                                                                    rows="1"
+                                                                    placeholder="Enter Remarks" />
                                                                 <ValidationMessage For="@(() => subitem.Remark)" />
                                                             }
                                                             else
@@ -557,15 +559,21 @@ else
                                                             @subitem.CostName
                                                         </td>
 
+                                                        <td>
+                                                            @subitem.RefPoNo
+                                                        </td>
+
+                                                        <td>@(subitem.RefPoDate?.ToString("dd/MM/yyyy") ?? "")</td>
+
                                                         @if (!MaterialReqVMs.MreqCancel)
                                                         {
                                                             <td class="text-center align-middle">
                                                                 <div class="form-check form-switch d-flex justify-content-center">
                                                                     <InputCheckbox 
-                                                                    @bind-Value="subitem.ItemCancel"
-                                                                    @bind-Value:event="onchange"
-                                                                    ValueChanged="@(async (value) => await OnItemCancelChanged(subitem))"
-                                                                    class="form-check-input border border-2 shadow-lg focus-ring focus-ring-primary p-2 fs-4 rounded-pill" />
+                                                                        @bind-Value="subitem.ItemCancel"
+                                                                        @bind-Value:event="onchange"
+                                                                        ValueChanged="@(async (value) => await OnItemCancelChanged(subitem))"
+                                                                        class="form-check-input border border-2 shadow-lg focus-ring focus-ring-primary p-2 fs-4 rounded-pill" />
                                                                 </div>
                                                                 <ValidationMessage For="@(() => subitem.ItemCancel)" 
                                                                     class="text-danger fw-semibold small mt-2 d-block" />
@@ -617,9 +625,9 @@ else
                                                         <td colspan="4" class="text-end fw-bold">
                                                             Totals:
                                                         </td>
-                                                        <td>@MaterialReqVMs.MaterialReqSubVMs.Sum(x => x.QtyReq)</td>
-                                                        <td>@MaterialReqVMs.MaterialReqSubVMs.Sum(x => x.PurchQty)</td>
-                                                        <td>@MaterialReqVMs.MaterialReqSubVMs.Sum(x => x.BalQty)</td>
+                                                        <td>@MaterialReqVMs.MaterialReqSubVMs.Sum(x => x.QtyReq)?.ToString("F3")</td>
+                                                        <td>@MaterialReqVMs.MaterialReqSubVMs.Sum(x => x.PurchQty)?.ToString("F3")</td>
+                                                        <td>@MaterialReqVMs.MaterialReqSubVMs.Sum(x => x.BalQty)?.ToString("F3")</td>
                                                         <td colspan="3"> </td>
                                                         <td><span>Avg:</span> @FormatDecimal(MaterialReqVMs.MaterialReqSubVMs.Average(x => x.UnitPrice))</td>
                                                         <td>@FormatDecimal(MaterialReqVMs.MaterialReqSubVMs.Sum(x => x.TotalGross))</td>
@@ -679,6 +687,7 @@ else
                                     </span>
                                 </div>
                             }
+
                         </div>
                     </div>
                    

@@ -86,7 +86,6 @@ namespace IQSMART.Shared.Data.Planning.ComponentRouteCard
         [ForeignKey(nameof(AddStoreId))]
         public virtual Store? AddStore { get; set; }
 
-
         //Cost-Center
         public int? CostId { get; set; }
         [ForeignKey(nameof(CostId))]
@@ -100,5 +99,4 @@ namespace IQSMART.Shared.Data.Planning.ComponentRouteCard
 
         public virtual ICollection<RouteCardSub> RouteCardSubs { get; set; } = new List<RouteCardSub>();
     }
-
 }

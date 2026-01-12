@@ -2323,14 +2323,14 @@ else
 
             if (existing == null)
             {
-                latest["IsNewItem"] = true;      // highlight ItemCode
+                latest["IsNewItem"] = true;
                 latest["IsQtyChanged"] = false;
             }
             else
             {
                 bool qtyChanged = existing.UtilQty != latestQty;
                 latest["IsNewItem"] = false;
-                latest["IsQtyChanged"] = qtyChanged;   // highlight UtilQty
+                latest["IsQtyChanged"] = qtyChanged;
             }
         }
 

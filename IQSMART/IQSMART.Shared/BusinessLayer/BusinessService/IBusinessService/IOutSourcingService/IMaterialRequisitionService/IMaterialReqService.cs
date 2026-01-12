@@ -44,6 +44,8 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSour
 
 
         // 🔹 Material-Requisition specific logic
+
+        Task<(List<MaterialReqVM> mreqVMs, int TotalCount)> SearchWithDynamicFilterAsync(int pageNumber, int pageSize, Dictionary<string, object>? filters);
         Task<string> GetMReqNumberAsync(string suffix);
         Task<List<string>> GetAllDepartment();
         Task<IEnumerable<MaterialReqVM>> GetAllMreqDetailsAsync();

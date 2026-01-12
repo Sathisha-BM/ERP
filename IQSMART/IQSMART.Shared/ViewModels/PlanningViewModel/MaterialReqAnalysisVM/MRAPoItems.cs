@@ -25,6 +25,11 @@ namespace IQSMART.Shared.ViewModels.PlanningViewModel.MaterialReqAnalysisVM
         public decimal? RequiredQty { get; set; }
         public decimal? StockQty { get; set; }
 
+
+        public int? CostId { get; set; }
+        public string? ProjectNo { get; set; }
+
+
         public string? Type { get; set; }
     }
 }

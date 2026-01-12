@@ -44,8 +44,12 @@ namespace IQSMART.Shared.ViewModels.PlanningViewModel.MaterialReqAnalysisVM
 
         [Precision(18, 3)]
         public decimal? RMDiffQty { get; set; }
-
         public string? Type { get; set; }
+
+
+        public int? CostId { get; set; }
+        public string? ProjectNo { get; set; }
+
     }
 
 }

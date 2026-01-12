@@ -17,11 +17,16 @@ namespace IQSMART.Shared.Mappings.OutsourcingMapping.MaterialRequisitionPlanning
         {
             // ===================== Entity -> VM =====================
             CreateMap<MaterialReqSub, MaterialReqSubVM>()
+
                 // Item Mapping
                 .ForMember(dest => dest.ItemCode, opt => opt.MapFrom(src => src.Item != null ? src.Item.ItemCode : string.Empty))
                 .ForMember(dest => dest.ItemName, opt => opt.MapFrom(src => src.Item != null ? src.Item.ItemName : string.Empty))
                 .ForMember(dest => dest.UOM, opt => opt.MapFrom(src => src.Item != null ? src.Item.MeasureUnit ?? string.Empty : string.Empty))
                 .ForMember(dest => dest.CategoryName, opt => opt.MapFrom(src => src.Item != null ? src.Item.Category.CategoryName ?? string.Empty : string.Empty))
+
+                .ForMember(dest => dest.RefPoNo,opt => opt.MapFrom(src => src.MfgPo != null ? $"{src.MfgPo.PONo}{src.MfgPo.Suffix}" : string.Empty))
+                .ForMember(dest => dest.RefPoDate,
+                            opt => opt.MapFrom(src => src.MfgPo != null ? src.MfgPo.PODate : (DateTime?)null))
 
                 // Vendor
                 .ForMember(dest => dest.VendorName, opt => opt.MapFrom(src => src.Vendor != null ? src.Vendor.VendorName ?? string.Empty : string.Empty))
@@ -31,7 +36,7 @@ namespace IQSMART.Shared.Mappings.OutsourcingMapping.MaterialRequisitionPlanning
 
                 // Computed fields (ignored for mapping)
                 .ForMember(dest => dest.StockQty, opt => opt.Ignore()) // manually filled later
-                .ForMember(dest => dest.SelectedItemVM, opt => opt.Ignore()) // UI binding
+                .ForMember(dest => dest.SelectedItemVM, opt => opt.Ignore())
                 .ForMember(dest => dest.TotalGross, opt => opt.MapFrom(src => (src.PurchQty * src.UnitPrice)));
 
             // ===================== VM -> Entity =====================

@@ -35,6 +35,7 @@ else
                 <div class="row g-3 mb-2">
 
                     <!-- =================== Customer Information Card =================== -->
+
                     <div class="col-12 col-lg-4 mb-2">
                         <div class="card h-100 shadow-sm">
                             <div class="card-header d-flex justify-content-between align-items-center bg-primary-subtle text-dark">
@@ -80,7 +81,7 @@ else
                                                 <span @onclick="() => OnPOCheckedChanged(po.PoId)"
                                                         style="cursor: pointer;"
                                                         class="badge rounded-pill px-3 py-2 @(isSelected ? "bg-success text-white" : "bg-secondary-subtle text-dark border")">
-                                                    @po.PONo
+                                                        @po.PONo
                                                     @if (isSelected)
                                                     {
                                                         <i class="bi bi-check ms-1"></i>
@@ -112,7 +113,7 @@ else
                                     <table class="table table-bordered table-sm align-middle text-center mb-0" style="table-layout: fixed; min-width: 1200px;">
                                         <thead class="custom-blue">
                                             <tr>
-                                                <th style="width: 50px;">Select</th>
+                                                <th style="width: 70px;">Select</th>
                                                 <th style="width: 120px;">Category</th>
                                                 <th class="d-none">ItemId</th>
                                                 <th style="width: 150px;">Item Code</th>
@@ -125,6 +126,7 @@ else
                                                 <th style="width: 80px;">Bal. Qty</th>
                                                 <th style="width: 100px;">Required Qty</th>
                                                 <th style="width: 80px;">Stock Qty</th>
+                                                <th style="width: 100px;">Cost-Center</th>
                                                 <th style="width: 140px;">Item Type</th>
                                             </tr>
                                         </thead>
@@ -137,8 +139,8 @@ else
                                                     <td style="vertical-align: middle;">
                                                         <div class="d-flex justify-content-center align-items-center h-100">
                                                             <input type="checkbox"
-                                                                    checked="@item.IsSelected"
-                                                                    @onchange="(e) => OnItemSelectionChanged(e, item)" />
+                                                                   checked="@item.IsSelected"
+                                                                   @onchange="(e) => OnItemSelectionChanged(e, item)" />
                                                         </div>
                                                     </td>
                                                     <td>@item.CategoryName</td>
@@ -165,6 +167,7 @@ else
                                                     </td>
 
                                                     <td>@item.StockQty</td>
+                                                    <td>@item.ProjectNo</td>
 
                                                     <!-- Type Dropdown -->
                                                     <td>
@@ -223,6 +226,7 @@ else
                                                 <th>RM Stock Qty</th>
                                                 <th>RM Diff Qty</th>
                                                 <th>Type</th>
+                                                <th>Cost-Center</th>
                                             </tr>
                                         </thead>
 
@@ -252,9 +256,11 @@ else
                                                     <td>@FormatQty(item.RMStockQty)</td>
                                                     <td>@FormatQty(item.RMDiffQty)</td>
                                                     <td>@item.Type</td>
+                                                    <td>@item.ProjectNo</td>
                                                 </tr>
 
                                             }
+                                        
                                         </tbody>
                                     </table>
                                 </div>
@@ -554,7 +560,9 @@ else
             AssyCompReqQty = item.RequiredQty,
             AssyCompStokQty = 0,
             AssyCompDiffQty = item.RequiredQty,
-            Type = item.Type
+            Type = item.Type,
+            CostId = item.CostId,
+            ProjectNo = item.ProjectNo 
         });
     }
 
@@ -623,7 +631,10 @@ else
                     AssyCompStokQty = compCurStock,
                     AssyCompDiffQty = compDiff,
 
-                    Type = parentItem.Type
+                    Type = parentItem.Type,
+                    CostId = parentItem.CostId,
+                    ProjectNo = parentItem.ProjectNo 
+                    
                 });
             }
         }
@@ -673,7 +684,9 @@ else
                 RMStockQty = rmCurStock,
                 RMDiffQty = rmDiff,
 
-                Type = parentItem.Type
+                Type = parentItem.Type,
+                CostId = parentItem.CostId,
+                ProjectNo = parentItem.ProjectNo 
             });
         }
     }
@@ -719,7 +732,9 @@ else
                 RMStockQty = rmCur,
                 RMDiffQty = rmDiff,
 
-                Type = item.Type
+                Type = item.Type,
+                CostId = item.CostId,
+                ProjectNo = item.ProjectNo
             });
         }
     }

@@ -80,6 +80,10 @@ namespace IQSMART.Shared.ViewModels.OutSourcingViewModel.MaterialRequisitionView
         public int? RefPoSubId { get; set; }
         public int? RefPoId { get; set; }
 
+        public string? RefPoNo { get; set; }
+        public DateTime? RefPoDate { get; set; }
+
+
         [Display(Name = "Total Gross")]
         [Range(0, double.MaxValue, ErrorMessage = "Total gross value cannot be negative.")]
         public decimal TotalGross => PurchQty ?? 0 * UnitPrice ?? 0;

@@ -18,6 +18,8 @@ namespace IQSMART.Shared.Mappings.OutsourcingMapping.MaterialRequisitionPlanning
             // ===================== Entity -> VM =====================
             CreateMap<MaterialReq, MaterialReqVM>()
                 // Customer
+
+
                 .ForMember(dest => dest.CustomerName, opt => opt.MapFrom(src => src.Customer != null ? src.Customer.CustName : string.Empty))
 
                 // Sub Items (Child Collection)

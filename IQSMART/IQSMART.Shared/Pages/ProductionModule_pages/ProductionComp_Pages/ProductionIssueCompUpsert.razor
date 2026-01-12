@@ -177,9 +177,9 @@ else
                                         {
                                             <div class="col-12 col-sm-9">
                                                 <input type="text"
-                                                        class="form-control form-control-sm rounded-3"
-                                                        @bind="ProductionIssueCompVMs.CustName"
-                                                        readonly />
+                                                    class="form-control form-control-sm rounded-3"
+                                                    @bind="ProductionIssueCompVMs.CustName"
+                                                    readonly />
                                             </div>
                                         }
                                     </div>
@@ -569,32 +569,51 @@ else
 
                                                             <td>@subitem.ProjectNo</td>
 
-                                                            <td class="freeze-last-col text-end">
-                                                                <div class="d-flex justify-content-end gap-1">
+                                                            <td class="freeze-last-col text-end" 
+                                                                style="position: sticky; right: 0; z-index: 10; background: #fff;">
+                                                                <div class="d-flex justify-content-end align-items-center gap-1">
+
                                                                     @if (subitem.IsEditable)
                                                                     {
-                                                                        <button type="button" class="btn btn-success btn-icon btn-sm" title="Save"
+                                                                        <!-- Save Button -->
+                                                                        <button type="button"
+                                                                                class="btn btn-success btn-icon btn-sm"
+                                                                                title="Save"
                                                                                 @onclick="async () => await SaveRow(subitem)">
                                                                             <i class="bi bi-check-lg"></i>
                                                                         </button>
-                                                                        <button type="button" class="btn btn-secondary btn-icon btn-sm" title="Cancel"
+
+                                                                        <!-- Cancel Button -->
+                                                                        <button type="button"
+                                                                                class="btn btn-secondary btn-icon btn-sm"
+                                                                                title="Cancel"
                                                                                 @onclick="async () => await CancelEdit(subitem, ProductionIssueCompVMs)">
                                                                             <i class="bi bi-x-lg"></i>
                                                                         </button>
                                                                     }
                                                                     else
                                                                     {
-                                                                        <button type="button" class="btn btn-primary btn-icon btn-sm" title="Edit"
+                                                                        <!-- Edit Button -->
+                                                                        <button type="button"
+                                                                                class="btn btn-primary btn-icon btn-sm"
+                                                                                title="Edit"
                                                                                 @onclick="async () => await EditRowAsync(subitem)">
                                                                             <i class="bi bi-pencil"></i>
                                                                         </button>
-                                                                        <button type="button" class="btn btn-danger btn-icon btn-sm" title="Delete"
+
+                                                                        <!-- Delete Button -->
+                                                                        <button type="button"
+                                                                                class="btn btn-danger btn-icon btn-sm"
+                                                                                title="Delete"
                                                                                 @onclick="async () => await RemoveRow(subitem)">
                                                                             <i class="bi bi-trash"></i>
                                                                         </button>
                                                                     }
+
                                                                 </div>
                                                             </td>
+
+
 
                                                         </tr>
                                                     }

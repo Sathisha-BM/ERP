@@ -562,6 +562,25 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.SalesService
             }
         }
 
+        public async Task<bool> HasAnyEnqFesibilityTransactionMadeAsync(int enquiryId)
+        {
+            try
+            {
+                return await _unitOfWork.EnquiryFeasibilities
+                    .GetQueryable()
+                    .AnyAsync(qs => qs.RefEnqId == enquiryId);
+            }
+            catch (Exception ex)
+            {
+                await _loggingService.LogDeveloperError(
+                    ex,
+                    $"Error in HasAnyEnqFesibilityTransactionMadeAsync for EnquiryId: {enquiryId}"
+                );
+                throw;
+            }
+        }
+
+
         public async Task<EnquirySalesSub?> GetEnqSubItemDetailByEnqSubIdAsync(int subEnqId)
         {
             if (subEnqId <= 0)

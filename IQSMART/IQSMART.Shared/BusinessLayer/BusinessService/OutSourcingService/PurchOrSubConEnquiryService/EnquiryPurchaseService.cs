@@ -606,7 +606,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.PurchO
             foreach (var sub in toRemove)
             {
                 changes.AppendLine($"Child Deleted - EnquirySubId: {sub.EnquirySubId}, Item: {sub.Item?.ItemCode}");
-                _unitOfWork.EnquiryPurchaseSubs.DeleteAsync(sub); // ✅ mark for deletion, do not SaveAsync() here
+                await _unitOfWork.EnquiryPurchaseSubs.DeleteAsync(sub);
                 existingEnquiry.EnquiryPurchaseSub.Remove(sub);
             }
 
@@ -886,6 +886,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.PurchO
                                     {
                                         es.MreqSubId,
                                         e.MReqNo,
+                                        e.Suffix,
                                         e.MreqDate,
                                         es.ItemId,
                                         es.Item.ItemCode,
@@ -896,7 +897,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.PurchO
                                         es.BalQty,
                                         es.DueDate,
                                         es.CostId,
-                                        es.CostCenter.CostCenterName
+                                        es.CostCenter.ProjectNo
 
 
                                     }).ToListAsync();
@@ -905,8 +906,12 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.PurchO
                 {
                     ["Selected"] = false,
                     ["MatReqSubId"] = r.MreqSubId,
-                    ["MreqNo"] = r.MReqNo,
-                    ["MreqDate"] = r.MreqDate,
+                    ["MreqNo"] = $"{r.MReqNo}{r.Suffix}",
+
+                    ["MreqDate"] = r.MreqDate == DateTime.MinValue
+                    ? string.Empty
+                    : r.MreqDate.ToString("dd/MM/yyyy"),
+
                     ["ItemId"] = r.ItemId,
                     ["ItemCode"] = r.ItemCode ?? string.Empty,
                     ["ItemName"] = r.ItemName ?? string.Empty,
@@ -916,9 +921,15 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.PurchO
                     ["BalQty"] = r.BalQty,
                     ["Rate"] = null,
                     ["CostCenterId"] = r.CostId,
-                    ["DueDate"] = r.DueDate,
-                    ["CostCenterName"] = r.CostCenterName ?? string.Empty
+
+                    ["DueDate"] = r.DueDate == DateTime.MinValue
+                         ? string.Empty
+                         : r.DueDate.ToString("dd/MM/yyyy"),
+
+                    ["CostCenterName"] = r.ProjectNo ?? string.Empty
                 }).ToList();
+
+
             }
             catch (Exception ex)
             {

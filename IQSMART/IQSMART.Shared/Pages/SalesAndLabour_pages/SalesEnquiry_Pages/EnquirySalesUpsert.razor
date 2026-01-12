@@ -117,8 +117,8 @@ else
                             <!-- Correspondence Status -->
                             <div class="col-12 col-md-6 d-flex justify-content-end align-items-center">
                                 @if (EnquirySalesVM is not null
-                                                        && EnquirySalesVM.EnquiryId > 0
-                                                        && !string.IsNullOrWhiteSpace(EnquirySalesVM.EnquiryNo))
+                                    && EnquirySalesVM.EnquiryId > 0
+                                    && !string.IsNullOrWhiteSpace(EnquirySalesVM.EnquiryNo))
                                 {
                                     <CorrespondenceStatus ReferenceType="EnquirySales"
                                                           ReferenceId="@EnquirySalesVM.EnquiryId"
@@ -256,6 +256,7 @@ else
                                     </div>
 
                                     <div class="card-body p-3">
+
                                         <!-- Enquiry No -->
                                         <div class="row mb-2 align-items-center">
                                             <label class="col-12 col-sm-3 col-form-label text-dark">
@@ -382,11 +383,11 @@ else
                                 </div>
 
                                 <div class="card-body p-2">
+
                                     <div class="table-responsive" style="max-height: 700px; overflow-y: auto; overflow-x: auto;">
                                         <table class="table table-bordered table-sm align-middle text-center mb-0" style="table-layout: fixed; min-width: 1700px;">
                                             <thead class="custom-blue">
                                                 <tr>
-
                                                     <th style="width:80px; font-size:12px; ">Sl.No</th>
                                                     <th style="width:140px; font-size:12px;">Item Code/Part No.</th>
                                                     <th style="width:140px; font-size:12px;">Item Name/Description</th>
@@ -408,7 +409,8 @@ else
                                                 {
                                                     @foreach (var enq in EnquirySalesVM.EnquirySalesSubVM)
                                                     {
-                                                        <tr @key="enq">
+                                                        <tr @key="enq" class="@(enq.ItemCancel ? "table-danger text-danger fw-bold" : "")">
+
                                                             <td>@enq.SlNo</td>
 
                                                             <!-- Item Selector -->
@@ -565,6 +567,7 @@ else
                                             </tbody>
                                         </table>
                                     </div>
+
                                 </div>
                             </div>
                         </div>

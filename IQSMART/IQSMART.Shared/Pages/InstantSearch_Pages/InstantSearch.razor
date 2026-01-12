@@ -319,7 +319,7 @@ else
                 new("SubAssyCode", "Sub Assembly Name", "text"),
                 new("SubAssyCode2", "Sub Assembly 2", "text"),
                 new("SubAssyCode3", "Sub Assembly 3", "text"),
-                
+
                 new("CompItemCode", "Item Code", "text"),
                 new("ItemName", "Item Name", "text"),
 
@@ -333,7 +333,7 @@ else
                 new("ToDate", "To Date", "date")
             },
 
-            
+
             string s when s.Equals("Item", StringComparison.OrdinalIgnoreCase) => new()
             {
                 new("ItemCode", "Item Code", "text"),
@@ -343,16 +343,6 @@ else
                 new("CreatedBy", "Created By", "text"),
                 new("FromDate", "From Date", "date"),
                 new("ToDate", "To Date", "date"),
-            },
-
-
-            string s when s.Equals("Purchase Order", StringComparison.OrdinalIgnoreCase) => new()
-            {
-                new("PONumber", "PO Number", "text"),
-                new("SupplierName", "Supplier Name", "text"),
-                new("Status", "Status", "dropdown", new() { "Open", "Closed", "Cancelled" }),
-                new("FromDate", "From Date", "date"),
-                new("ToDate", "To Date", "date")
             },
 
             string s when s.Equals("Production Log Setting", StringComparison.OrdinalIgnoreCase) => new()
@@ -368,6 +358,89 @@ else
                 new("FromDate", "From Date", "date"),
                 new("ToDate", "To Date", "date")
             },
+
+            string s when s.Equals("Material Requisition", StringComparison.OrdinalIgnoreCase) => new()
+            {
+                 new("MreqNo", "PR/MR Number", "text"),
+                 new("Customer", "Customer Name", "text"),
+                 new("SalesOrderNo", "Sales Order Number", "text"),
+                 new("ItemCode", "Item Code", "text"),
+                 new("ItemName", "Item Name", "text"),
+                 new("VendorName", "Vendor Name", "text"),
+                 new("Status", "Status", "dropdown", new() { "Completed", "Pending", "Cancelled" }),
+                 new("CreatedBy", "Created By", "text"),
+                 new("FromDate", "From Date", "date"),
+                 new("ToDate", "To Date", "date")
+            },
+
+            string s when s.Equals("Enquiry Purchase", StringComparison.OrdinalIgnoreCase) => new()
+            {
+                new("EnquiryNo", "Enquiry Number", "text"),
+                 new("VendorName", "Vendor Name", "text"),
+                 new("ItemCode", "Item Code", "text"),
+                 new("ItemName", "Item Name", "text"),
+                 new("Status", "Status", "dropdown", new() { "Open", "Closed", "Cancelled" }),
+                 new("FromDate", "From Date", "date"),
+                 new("ToDate", "To Date", "date")
+            },
+
+            string s when s.Equals("purchase-quotation", StringComparison.OrdinalIgnoreCase) => new()
+            {
+                 new("QuoteNo", "Quotation Number", "text"),
+                 new("VendorName", "Vendor Name", "text"),
+                 new("ItemCode", "Item Code", "text"),
+                 new("ItemName", "Item Name", "text"),
+                 new("Status", "Status", "dropdown", new() { "Open", "Closed", "Cancelled" }),
+                 new("FromDate", "From Date", "date"),
+                 new("ToDate", "To Date", "date")
+            },
+
+
+            string s when s.Equals("Purchase Order", StringComparison.OrdinalIgnoreCase) => new()
+            {
+                new("PONumber", "PO Number", "text"),
+                new("SupplierName", "Supplier Name", "text"),
+                new("Status", "Status", "dropdown", new() { "Open", "Closed", "Cancelled" }),
+                new("FromDate", "From Date", "date"),
+                new("ToDate", "To Date", "date")
+            },
+
+
+
+            string s when s.Equals("purchase grn", StringComparison.OrdinalIgnoreCase) => new()
+            {
+                 new("GRNNo", "GRN No", "text"),
+                 new("Vendor", "Vendor", "text"),
+                 new("ItemCode", "Item Code", "text"),
+                 new("ItemName", "Item Name", "text"),
+                 new("CreatedBy", "Created By", "text"),
+                 new("FromDate", "From Date", "date"),
+                 new("ToDate", "To Date", "date")
+            },
+
+            string s when s.Equals("purchase scn", StringComparison.OrdinalIgnoreCase) => new()
+            {
+                 new("SCNNo", "SCN No", "text"),
+                 new("Vendor", "Vendor", "text"),
+                 new("ItemCode", "Item Code", "text"),
+                 new("ItemName", "Item Name", "text"),
+                 new("CreatedBy", "Created By", "text"),
+                 new("FromDate", "From Date", "date"),
+                 new("ToDate", "To Date", "date")
+            },
+
+
+            string s when s.Equals("purchase invoice", StringComparison.OrdinalIgnoreCase) => new()
+            {
+                 new("InvNo", "Invoice No", "text"),
+                 new("Vendor", "Vendor", "text"),
+                 new("ItemCode", "Item Code", "text"),
+                 new("ItemName", "Item Name", "text"),
+                 new("CreatedBy", "Created By", "text"),
+                 new("FromDate", "From Date", "date"),
+                 new("ToDate", "To Date", "date")
+            },
+
 
             _ => new()
         };
@@ -398,6 +471,14 @@ else
                 var s when s.Contains("Job Order", StringComparison.OrdinalIgnoreCase) => "jobOrderList",
                 var s when s.Contains("Production Issue WO Assembly", StringComparison.OrdinalIgnoreCase) => "productionIssueList",
                 var s when s.Contains("Production Return GRN Assembly", StringComparison.OrdinalIgnoreCase) => "productionReturnAssyList",
+
+                var s when s.Contains("Enquiry Purchase", StringComparison.OrdinalIgnoreCase) => "EnquiryPurchase",
+                var s when s.Contains("Purchase-Quotation", StringComparison.OrdinalIgnoreCase) => "purchaseQuoteList",
+                var s when s.Contains("Purchase Order", StringComparison.OrdinalIgnoreCase) => "PurchPOList",
+                var s when s.Contains("Purchase Invoice", StringComparison.OrdinalIgnoreCase) => "purchaseInvoiceList",
+                var s when s.Contains("Purchase SCN", StringComparison.OrdinalIgnoreCase) => "purchaseSCNList",
+                var s when s.Contains("Purchase GRN", StringComparison.OrdinalIgnoreCase) => "purchaseGRNList",
+
 
                 var s when s.Contains("Route Card", StringComparison.OrdinalIgnoreCase) => "routeCardList",
                 var s when s.Contains("Invoice", StringComparison.OrdinalIgnoreCase) => "Invoice",
