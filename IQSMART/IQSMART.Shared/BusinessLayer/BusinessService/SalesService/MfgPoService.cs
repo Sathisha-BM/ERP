@@ -567,127 +567,154 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.SalesService
 
         private async Task HandleChildUpdatesAsync(MfgPo existingPo, List<MfgPoSubVM> incomingSubVMs, StringBuilder changes)
         {
-            var existingSubIds = existingPo.MfgPoSubs.Select(s => s.PoSubId).ToHashSet();
-            var incomingSubIds = incomingSubVMs.Select(s => s.PoSubId).ToHashSet();
-
-            // DELETE removed children
-            foreach (var sub in existingPo.MfgPoSubs.Where(s => !incomingSubIds.Contains(s.PoSubId)).ToList())
+            try
             {
-                changes.AppendLine($"Child Deleted - PoSubId: {sub.PoSubId}, Item: {sub.Item?.ItemCode}");
-                await _unitOfWork.MfgPoSubs.DeleteAsync(sub.PoSubId);
-                await _unitOfWork.SaveAsync();
+                var existingSubIds = existingPo.MfgPoSubs.Select(s => s.PoSubId).ToHashSet();
+                var incomingSubIds = incomingSubVMs.Select(s => s.PoSubId).ToHashSet();
 
-                if (sub.RefQuoteSubId > 0)
-                    await AdjustQuoteBalanceAsync(sub.RefQuoteSubId, sub.Qty, 0, "PO Deletion");
-                else
-                    await UpdateCostCenterAsync(sub.CostId, false, changes);
-            }
-
-            // ADD or UPDATE children
-            foreach (var subVM in incomingSubVMs)
-            {
-                if (subVM.PoSubId == 0)
+                // DELETE removed children
+                foreach (var sub in existingPo.MfgPoSubs.Where(s => !incomingSubIds.Contains(s.PoSubId)).ToList())
                 {
-                    var newSub = _mapper.Map<MfgPoSub>(subVM);
-                    newSub.PoId = existingPo.PoId;
-                    await _unitOfWork.MfgPoSubs.CreateAsync(newSub);
+                    changes.AppendLine($"Child Deleted - PoSubId: {sub.PoSubId}, Item: {sub.Item?.ItemCode}");
+
+                    await _unitOfWork.MfgPoSubs.DeleteAsync(sub.PoSubId);
                     await _unitOfWork.SaveAsync();
 
-                    changes.AppendLine($"Child Added - ItemCode: {subVM.ItemCode}, Qty: {subVM.Qty}");
-
-                    if (subVM.RefQuoteSubId > 0)
-                        await AdjustQuoteBalanceAsync(subVM.RefQuoteSubId, 0, subVM.Qty ?? 0, "PO Creation");
+                    if (sub.RefQuoteSubId > 0)
+                        await AdjustQuoteBalanceAsync(sub.RefQuoteSubId, sub.Qty, 0, "PO Deletion");
                     else
-                        await UpdateCostCenterAsync(subVM.CostId, true, changes);
+                        await UpdateCostCenterAsync(sub.CostId, false, changes);
                 }
-                else
+
+                // ADD / UPDATE children
+                foreach (var subVM in incomingSubVMs)
                 {
-                    var existingSub = existingPo.MfgPoSubs.FirstOrDefault(s => s.PoSubId == subVM.PoSubId);
-                    if (existingSub != null)
+                    if (subVM.PoSubId == 0)
                     {
-                        if ((existingSub.CostId != subVM.CostId) && (existingSub.RefQuoteSubId == null || existingSub.RefQuoteSubId == 0))
-                            await UpdateCostCenterAsync(existingSub.CostId, false, changes);
+                        var newSub = _mapper.Map<MfgPoSub>(subVM);
+                        newSub.PoId = existingPo.PoId;
+
+                        await _unitOfWork.MfgPoSubs.CreateAsync(newSub);
+                        await _unitOfWork.SaveAsync();
+
+                        changes.AppendLine($"Child Added - ItemCode: {subVM.ItemCode}, Qty: {subVM.Qty}");
 
                         if (subVM.RefQuoteSubId > 0)
-                            await AdjustQuoteBalanceAsync(subVM.RefQuoteSubId, existingSub.Qty, subVM.Qty ?? 0, "PO Update");
-
-                        if ((subVM.CostId > 0) && (subVM.RefQuoteSubId == null || subVM.RefQuoteSubId == 0))
+                            await AdjustQuoteBalanceAsync(subVM.RefQuoteSubId, 0, subVM.Qty ?? 0, "PO Creation");
+                        else
                             await UpdateCostCenterAsync(subVM.CostId, true, changes);
+                    }
+                    else
+                    {
+                        var existingSub = existingPo.MfgPoSubs.FirstOrDefault(s => s.PoSubId == subVM.PoSubId);
+                        if (existingSub != null)
+                        {
+                            if ((existingSub.CostId != subVM.CostId) &&
+                                (existingSub.RefQuoteSubId == null || existingSub.RefQuoteSubId == 0))
+                            {
+                                await UpdateCostCenterAsync(existingSub.CostId, false, changes);
+                            }
 
-                        var subChanges = GetPropertyChanges(existingSub, subVM);
-                        if (!string.IsNullOrEmpty(subChanges))
-                            changes.AppendLine($"Child Updated - ItemCode {subVM.ItemCode}:\n{subChanges}");
+                            if (subVM.RefQuoteSubId > 0)
+                                await AdjustQuoteBalanceAsync(subVM.RefQuoteSubId, existingSub.Qty, subVM.Qty ?? 0, "PO Update");
 
-                        _mapper.Map(subVM, existingSub);
+                            if ((subVM.CostId > 0) &&
+                                (subVM.RefQuoteSubId == null || subVM.RefQuoteSubId == 0))
+                            {
+                                await UpdateCostCenterAsync(subVM.CostId, true, changes);
+                            }
+
+                            var subChanges = GetPropertyChanges(existingSub, subVM);
+                            if (!string.IsNullOrEmpty(subChanges))
+                            {
+                                changes.AppendLine($"Child Updated - ItemCode {subVM.ItemCode}:\n{subChanges}");
+                            }
+
+                            _mapper.Map(subVM, existingSub);
+                            await _unitOfWork.MfgPoSubs.UpdateAsync(existingSub);
+                        }
                     }
                 }
             }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, "Error occurred while handling PO Sub items update.");
+                throw new InvalidOperationException("Failed to update PO Sub items. Check logs for details.");
+            }
         }
+
 
         private async Task UpdateAssemblyComponentTracker(MfgPo entity)
         {
-            foreach (var sub in entity.MfgPoSubs)
+            try
             {
-                bool isAssembly = await _unitOfWork.ItemRepositories
-                    .GetQueryable()
-                    .AnyAsync(x => x.ItemId == sub.ItemId &&
-                                   (x.CategoryCode == 3 || x.CategoryCode == 7));
-
-                if (!isAssembly)
-                    continue;
-
-                var bomHierarchy = await LoadBomHierarchyAsync(sub.ItemId);
-
-                foreach (var comp in bomHierarchy)
+                foreach (var sub in entity.MfgPoSubs)
                 {
-
-                    bool iasAsyOrSubAssy = await _unitOfWork.ItemRepositories.GetQueryable()
-                                            .AnyAsync(x => x.ItemId == comp.ItemID && (x.CategoryCode == 3 || x.CategoryCode == 7));
-
-                    if (iasAsyOrSubAssy)
-                    {
-                        continue;
-                    }
-
-                    var maxAllowedQty = sub.Qty * comp.CumulativeUtilQty;
-
-                    var tracker = await _unitOfWork.AssyPOCompTrackers
+                    bool isAssembly = await _unitOfWork.ItemRepositories
                         .GetQueryable()
-                        .FirstOrDefaultAsync(x =>
-                            x.PoId == entity.PoId &&
-                            x.PoSubId == sub.PoSubId &&
-                            x.AssyId == sub.ItemId &&
-                            x.ComponentId == comp.ItemID);
+                        .AnyAsync(x => x.ItemId == sub.ItemId &&
+                                       (x.CategoryCode == 3 || x.CategoryCode == 7));
 
-                    if (tracker == null)
+                    if (!isAssembly)
+                        continue;
+
+                    var bomHierarchy = await LoadBomHierarchyAsync(sub.ItemId);
+
+                    foreach (var comp in bomHierarchy)
                     {
-                        tracker = new AssemblyPoComponentTracker
+                        bool isSubOrAssembly = await _unitOfWork.ItemRepositories.GetQueryable()
+                                                .AnyAsync(x => x.ItemId == comp.ItemID &&
+                                                    (x.CategoryCode == 3 || x.CategoryCode == 7));
+
+                        if (isSubOrAssembly)
+                            continue;
+
+                        var maxAllowedQty = sub.Qty * comp.CumulativeUtilQty;
+
+                        var tracker = await _unitOfWork.AssyPOCompTrackers
+                            .GetQueryable()
+                            .FirstOrDefaultAsync(x =>
+                                x.PoId == entity.PoId &&
+                                x.PoSubId == sub.PoSubId &&
+                                x.AssyId == sub.ItemId &&
+                                x.ComponentId == comp.ItemID);
+
+                        if (tracker == null)
                         {
-                            PoId = entity.PoId,
-                            PoSubId = sub.PoSubId,
-                            AssyId = sub.ItemId,
-                            ComponentId = comp.ItemID,
-                            MaxAllowedQty = maxAllowedQty,
-                            IssuedQty = 0,
-                            RemainingQty = maxAllowedQty,
-                            IsCompleted = false,
-                            LastUpdated = DateTime.Now
-                        };
+                            tracker = new AssemblyPoComponentTracker
+                            {
+                                PoId = entity.PoId,
+                                PoSubId = sub.PoSubId,
+                                AssyId = sub.ItemId,
+                                ComponentId = comp.ItemID,
+                                MaxAllowedQty = maxAllowedQty,
+                                IssuedQty = 0,
+                                RemainingQty = maxAllowedQty,
+                                IsCompleted = false,
+                                LastUpdated = DateTime.Now
+                            };
 
-                        await _unitOfWork.AssyPOCompTrackers.CreateAsync(tracker);
-                    }
-                    else
-                    {
-                        tracker.MaxAllowedQty = maxAllowedQty;
-                        tracker.RemainingQty = tracker.MaxAllowedQty - tracker.IssuedQty;
-                        tracker.IsCompleted = tracker.RemainingQty <= 0;
-                        tracker.LastUpdated = DateTime.Now;
+                            await _unitOfWork.AssyPOCompTrackers.CreateAsync(tracker);
+                        }
+                        else
+                        {
+                            tracker.MaxAllowedQty = maxAllowedQty;
+                            tracker.RemainingQty = tracker.MaxAllowedQty - tracker.IssuedQty;
+                            tracker.IsCompleted = tracker.RemainingQty <= 0;
+                            tracker.LastUpdated = DateTime.Now;
 
-                        await _unitOfWork.AssyPOCompTrackers.UpdateAsync(tracker);
+                            await _unitOfWork.AssyPOCompTrackers.UpdateAsync(tracker);
+                        }
                     }
                 }
             }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, $"Failed to update Assembly Component Tracker for PO {entity.PoId}");
+                throw new InvalidOperationException("Failed to update Assembly Component Tracker. Please check logs.");
+            }
         }
+
 
         private async Task<List<BOMItem>> LoadBomHierarchyAsync(int assemblyId)
         {
@@ -705,25 +732,30 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.SalesService
 
             foreach (var child in children)
             {
+                decimal util = Math.Round(child.UtilQty, 3);
+                decimal cumUtil = Math.Round(parentUtil * util, 3);
+
                 var bomItem = new BOMItem
                 {
                     ItemID = child.ItemId,
-                    UtilQty = child.UtilQty,
-                    CumulativeUtilQty = parentUtil * child.UtilQty
+                    UtilQty = util,
+                    CumulativeUtilQty = cumUtil
                 };
 
                 result.Add(bomItem);
 
                 bool isSubAssembly = await _unitOfWork.ItemRepositories
                     .GetQueryable()
-                    .AnyAsync(i => i.ItemId == child.ItemId && (i.CategoryCode == 3 || i.CategoryCode == 7));
+                    .AnyAsync(i => i.ItemId == child.ItemId &&
+                                   (i.CategoryCode == 3 || i.CategoryCode == 7));
 
                 if (isSubAssembly)
                 {
-                    await LoadRecursive(child.ItemId, result, bomItem.CumulativeUtilQty);
+                    await LoadRecursive(child.ItemId, result, cumUtil);
                 }
             }
         }
+
 
 
         private async Task UpdateCostCenterAsync(int? costCenterId, bool assign, StringBuilder changes)

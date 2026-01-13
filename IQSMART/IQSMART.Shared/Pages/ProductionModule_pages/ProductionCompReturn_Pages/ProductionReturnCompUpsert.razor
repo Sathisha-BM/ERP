@@ -1782,8 +1782,55 @@ else
                 }
                 else if (categoryName == "COMPONENT")
                 {
-                    issuedLookup.TryGetValue(itemId, out decimal? issuedQty);
-                    possibleQty = Math.Min(issuedQty.GetValueOrDefault(), balQty);
+                    var compMasterQuery = _unitOfWork.CompMasters
+                        .GetQueryable()
+                        .Where(x => x.CompItemId == itemId);
+
+                    var compMasterData = await compMasterQuery
+                        .Where(x => x.IsDefaultRM)
+                        .Select(x => new
+                        {
+                            x.RMId,
+                            x.Weight
+                        })
+                        .ToListAsync();
+
+                    if (!compMasterData.Any())
+                    {
+                        compMasterData = await compMasterQuery
+                            .OrderByDescending(x => x.Id)
+                            .Take(1)
+                            .Select(x => new
+                            {
+                                x.RMId,
+                                x.Weight
+                            })
+                            .ToListAsync();
+                    }
+
+                    if (!compMasterData.Any())
+                    {
+                        possibleQty = 0;
+                    }
+                    else
+                    {
+                        decimal? minPossible = null;
+
+                        foreach (var comp in compMasterData)
+                        {
+                            issuedLookup.TryGetValue(comp.RMId, out decimal? issuedQty);
+
+                            if (comp.Weight > 0)
+                            {
+                                var possible = (issuedQty ?? 0) / comp.Weight;
+
+                                if (minPossible == null || possible < minPossible)
+                                    minPossible = possible;
+                            }
+                        }
+
+                        possibleQty = Math.Min(minPossible ?? 0, balQty);
+                    }
                 }
 
                 var subVm = new ProductionReturnCompSubVM
