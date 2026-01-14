@@ -62,7 +62,7 @@ namespace IQSMART.Shared.ViewModels.OutSourcingViewModel.PurchOrSubConEnquiryVM
         public bool ItemCancel { get; set; } = false;
 
         [StringLength(500)]
-        public string? CancellationRemarksItem { get; set; }
+        public string? ItemCancelReason { get; set; }
     }
 
 }

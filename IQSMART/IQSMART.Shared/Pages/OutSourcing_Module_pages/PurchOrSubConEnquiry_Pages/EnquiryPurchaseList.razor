@@ -169,12 +169,12 @@ else
                                             case "Prefix":
                                                 <PropertyColumn Title="Prefix" Property="@(c => c.Prefix)" />
                                                 break;
-                                            case "VendorCode":
+                                           @*  case "VendorCode":
                                                 <PropertyColumn Title="Vendor ID" Property="@(c => c.VendorCode)" Sortable="true" />
                                                 break;
                                           case "VendorName":
                                                <PropertyColumn Title="Vendor Name" Property="@(c => c.VendorName ?? string.Empty)" />
-                                                break;
+                                                break; *@
                                             case "NoOfItems":
                                                 <PropertyColumn Title="No. of Items" Property="@(c => c.NoOfItems)" />
                                                 break;
@@ -183,10 +183,6 @@ else
                                                 break;
                                             case "KindOfAttention":
                                                 <PropertyColumn Title="Kind of Attention" Property="@(c => c.KindOfAttention)" />
-                                                break;
-                                          case "ItemStatus":
-                                                <PropertyColumn Title="Enquiry Stages" Property="@(c => c.ItemStatus)" />
-                                                 
                                                 break;
                                           
                                            case "POCName":
@@ -225,7 +221,7 @@ else
                                                     {
                                                         <span class="badge bg-danger">Cancelled</span>
                                                     }
-                                                    else if ( (c.EnquiryTally || c.ItemStatus== "Completed") && (!c.EnquiryShortClose) )
+                                                    else if ( (c.EnquiryTally) && (!c.EnquiryShortClose) )
                                                     {
                                                         <span class="badge bg-success">Completed</span>
                                                     }
@@ -270,8 +266,6 @@ else
                                 </TemplateColumn>
                                 <PropertyColumn Title="Enquiry No" Property="@(c => c.EnquiryNo)" Sortable="true" />
                                 <PropertyColumn Title="Enquiry Date" Property="@(c => c.EnquiryDate)" Sortable="true" />
-                                <PropertyColumn Title="Vendor Name" Property="@(c => c.VendorName)" Sortable="true" />
-                                <PropertyColumn Title="Vendor GST No." Property="@(c => c.VendorGSTNO)" Sortable="true" />
                                 <PropertyColumn Title="Kind of Attention" Property="@(c => c.KindOfAttention)" Sortable="true" />
                                  <TemplateColumn Title="Expected Reply Date" Context="c">
                                     @if (c.ExpactedReplayDate != null)
@@ -299,7 +293,7 @@ else
                                                     {
                                                         <span class="badge bg-danger">Cancelled</span>
                                                     }
-                                                    else if ( (c.EnquiryTally || c.ItemStatus== "Completed") && (!c.EnquiryShortClose) )
+                                                    else if ( (c.EnquiryTally ) && (!c.EnquiryShortClose) )
                                                     {
                                                         <span class="badge bg-success">Completed</span>
                                                     }
@@ -516,7 +510,6 @@ else
 
                 isProcessing = true;
 
-                await EnquiryPurchaseService.RestoreOldMaterialReqSubBalQty(DeleteEnqID);
                 bool success = await EnquiryPurchaseService.DeleteEnquiryAsync(DeleteEnqID);
                 if (success)
                 {
@@ -542,23 +535,24 @@ else
 
     private async Task HandleDelete(EnquiryPurchaseVM enquiry)
     { 
-        var totalQty = enquiry.EnquiryVendorSubs.Sum(s => s.Qty);
-        var totalBalQty = enquiry.EnquiryVendorSubs.Sum(s => s.BalQty);
-          if ((totalQty != totalBalQty) || enquiry.EnquiryTally)
-            {
-                 await _JS.ToastrError("Oops! You can't delete this enquiry because some items have already been processed.");
-                  return;
+        var totalQty = enquiry.EnquiryPurchaseVendorAssignVMs.Sum(s => s.Qty);
+        var totalBalQty = enquiry.EnquiryPurchaseVendorAssignVMs.Sum(s => s.BalQty);
+        if ((totalQty != totalBalQty) || enquiry.EnquiryTally)
+        {
+            await _JS.ToastrError("Oops! You can't delete this enquiry because some items have already been processed.");
+            return;
                
-            }
-             var (canDelete, message) = await EnquiryPurchaseService.CanDeleteEnquiryAsync(enquiry.EnquiryId);
-            if (!canDelete)
-            {
-                await _JS.ToastrWarning(message);
-                return;
-            }
+        }
+
+        var (canDelete, message) = await EnquiryPurchaseService.CanDeleteEnquiryAsync(enquiry.EnquiryId);
+        if (!canDelete)
+        {
+            await _JS.ToastrWarning(message);
+            return;
+        }
              
-             DeleteEnqID =enquiry.EnquiryId;
-            _JS.InvokeVoidAsync("ShowConfirmationModal");
+        DeleteEnqID =enquiry.EnquiryId;
+        await _JS.InvokeVoidAsync("ShowConfirmationModal");
     }
 
     private async Task HandleColumnChange(List<GridColumn> updated)

@@ -12,7 +12,7 @@ using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 namespace IQSMART.Shared.Migrations
 {
     [DbContext(typeof(ApplicationDbContext))]
-    [Migration("20260113082849_InitialCreate")]
+    [Migration("20260114064334_InitialCreate")]
     partial class InitialCreate
     {
         /// <inheritdoc />
@@ -7425,9 +7425,6 @@ namespace IQSMART.Shared.Migrations
                     b.Property<DateTime?>("ExpactedReplayDate")
                         .HasColumnType("datetime2");
 
-                    b.Property<bool>("IsVendorAssign")
-                        .HasColumnType("bit");
-
                     b.Property<string>("KindOfAttention")
                         .HasMaxLength(80)
                         .HasColumnType("nvarchar(80)");
@@ -7466,12 +7463,7 @@ namespace IQSMART.Shared.Migrations
                         .HasMaxLength(10)
                         .HasColumnType("nvarchar(10)");
 
-                    b.Property<int?>("VendorCode")
-                        .HasColumnType("int");
-
                     b.HasKey("EnquiryId");
-
-                    b.HasIndex("VendorCode");
 
                     b.ToTable("EnquiryPurchase");
                 });
@@ -7488,10 +7480,6 @@ namespace IQSMART.Shared.Migrations
                         .HasPrecision(18, 3)
                         .HasColumnType("decimal(18,3)");
 
-                    b.Property<string>("CancellationRemarksItem")
-                        .HasMaxLength(500)
-                        .HasColumnType("nvarchar(500)");
-
                     b.Property<int?>("CostCenterId")
                         .HasColumnType("int");
 
@@ -7503,6 +7491,10 @@ namespace IQSMART.Shared.Migrations
 
                     b.Property<bool>("ItemCancel")
                         .HasColumnType("bit");
+
+                    b.Property<string>("ItemCancelReason")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
 
                     b.Property<int>("ItemId")
                         .HasColumnType("int");
@@ -7543,57 +7535,27 @@ namespace IQSMART.Shared.Migrations
                     b.ToTable("EnquiryPurchasesub");
                 });
 
-            modelBuilder.Entity("IQSMART.Shared.Data.OutSourcing.PurchaseEnquiry.EnquiryPurchaseVendor", b =>
+            modelBuilder.Entity("IQSMART.Shared.Data.OutSourcing.PurchaseEnquiry.EnquiryPurchaseVendorAssign", b =>
                 {
-                    b.Property<int>("Id")
+                    b.Property<int>("SubId")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("int");
 
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("SubId"));
 
-                    b.Property<int>("EnquiryId")
-                        .HasColumnType("int");
-
-                    b.Property<bool>("EnquiryShortClose")
-                        .HasColumnType("bit");
-
-                    b.Property<string>("Status")
-                        .IsRequired()
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<int>("VendorCode")
-                        .HasColumnType("int");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("EnquiryId");
-
-                    b.HasIndex("VendorCode");
-
-                    b.ToTable("EnquiryPurchaseVendor");
-                });
-
-            modelBuilder.Entity("IQSMART.Shared.Data.OutSourcing.PurchaseEnquiry.EnquiryPurchaseVendorSub", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
-
-                    b.Property<decimal?>("BalQty")
+                    b.Property<decimal>("BalQty")
                         .HasColumnType("decimal(18,2)");
 
-                    b.Property<int>("EnquiryId")
+                    b.Property<int?>("EnquiryId")
                         .HasColumnType("int");
 
-                    b.Property<int>("EnquirySubId")
+                    b.Property<int?>("EnquirySubId")
                         .HasColumnType("int");
 
-                    b.Property<string>("ItemStatus")
-                        .HasColumnType("nvarchar(max)");
+                    b.Property<byte>("ItemStatus")
+                        .HasColumnType("tinyint");
 
-                    b.Property<decimal?>("Qty")
+                    b.Property<decimal>("Qty")
                         .HasColumnType("decimal(18,2)");
 
                     b.Property<decimal?>("Rate")
@@ -7602,14 +7564,18 @@ namespace IQSMART.Shared.Migrations
                     b.Property<string>("Remarks")
                         .HasColumnType("nvarchar(max)");
 
-                    b.Property<int>("VendorCode")
+                    b.Property<int?>("VendorCode")
                         .HasColumnType("int");
 
-                    b.HasKey("Id");
+                    b.HasKey("SubId");
 
                     b.HasIndex("EnquiryId");
 
-                    b.ToTable("EnquiryPurchaseVendorSub");
+                    b.HasIndex("EnquirySubId");
+
+                    b.HasIndex("VendorCode");
+
+                    b.ToTable("EnquiryPurchaseVendorAssign");
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.OutSourcing.PurchasePo.PurchPo", b =>
@@ -12726,16 +12692,6 @@ namespace IQSMART.Shared.Migrations
                     b.Navigation("Vendor");
                 });
 
-            modelBuilder.Entity("IQSMART.Shared.Data.OutSourcing.PurchaseEnquiry.EnquiryPurchase", b =>
-                {
-                    b.HasOne("IQSMART.Shared.Data.Master.General.Vendor", "Vendor")
-                        .WithMany()
-                        .HasForeignKey("VendorCode")
-                        .OnDelete(DeleteBehavior.Restrict);
-
-                    b.Navigation("Vendor");
-                });
-
             modelBuilder.Entity("IQSMART.Shared.Data.OutSourcing.PurchaseEnquiry.EnquiryPurchaseSub", b =>
                 {
                     b.HasOne("IQSMART.Shared.Data.Master.Accounts_Module.CostCenter", "CostCenter")
@@ -12762,34 +12718,28 @@ namespace IQSMART.Shared.Migrations
                     b.Navigation("Item");
                 });
 
-            modelBuilder.Entity("IQSMART.Shared.Data.OutSourcing.PurchaseEnquiry.EnquiryPurchaseVendor", b =>
+            modelBuilder.Entity("IQSMART.Shared.Data.OutSourcing.PurchaseEnquiry.EnquiryPurchaseVendorAssign", b =>
                 {
                     b.HasOne("IQSMART.Shared.Data.OutSourcing.PurchaseEnquiry.EnquiryPurchase", "Enquiry")
-                        .WithMany("EnquiryPurchaseVendor")
+                        .WithMany("EnquiryPurchaseVendorAssigns")
                         .HasForeignKey("EnquiryId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("IQSMART.Shared.Data.OutSourcing.PurchaseEnquiry.EnquiryPurchaseSub", "EnquiryPurchaseSub")
+                        .WithMany()
+                        .HasForeignKey("EnquirySubId")
+                        .OnDelete(DeleteBehavior.Cascade);
 
                     b.HasOne("IQSMART.Shared.Data.Master.General.Vendor", "Vendor")
                         .WithMany()
                         .HasForeignKey("VendorCode")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
+                        .OnDelete(DeleteBehavior.Restrict);
 
                     b.Navigation("Enquiry");
+
+                    b.Navigation("EnquiryPurchaseSub");
 
                     b.Navigation("Vendor");
-                });
-
-            modelBuilder.Entity("IQSMART.Shared.Data.OutSourcing.PurchaseEnquiry.EnquiryPurchaseVendorSub", b =>
-                {
-                    b.HasOne("IQSMART.Shared.Data.OutSourcing.PurchaseEnquiry.EnquiryPurchase", "Enquiry")
-                        .WithMany("EnquiryPurchaseVendorSubs")
-                        .HasForeignKey("EnquiryId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.Navigation("Enquiry");
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.OutSourcing.PurchasePo.PurchPo", b =>
@@ -14194,9 +14144,7 @@ namespace IQSMART.Shared.Migrations
                 {
                     b.Navigation("EnquiryPurchaseSub");
 
-                    b.Navigation("EnquiryPurchaseVendor");
-
-                    b.Navigation("EnquiryPurchaseVendorSubs");
+                    b.Navigation("EnquiryPurchaseVendorAssigns");
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.OutSourcing.PurchasePo.PurchPo", b =>

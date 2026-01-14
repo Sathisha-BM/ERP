@@ -189,8 +189,7 @@ namespace IQSMART.Shared.Data
         public DbSet<EnquiryPurchase> EnquiryPurchase { get; set; }
         public DbSet<EnquiryPurchaseSub> EnquiryPurchasesub { get; set; }
 
-        public DbSet<EnquiryPurchaseVendor> EnquiryPurchaseVendor { get; set; }
-        public DbSet<EnquiryPurchaseVendorSub> EnquiryPurchaseVendorSub { get; set; }
+        public DbSet<EnquiryPurchaseVendorAssign> EnquiryPurchaseVendorAssign { get; set; }
         public DbSet<PurchaseQuote> PurchaseQuote { get; set; }
         public DbSet<PurchaseQuoteSub> PurchaseQuoteSub { get; set; }
         public DbSet<PurchPo> PurchPo { get; set; }
@@ -248,6 +247,14 @@ namespace IQSMART.Shared.Data
         protected override void OnModelCreating(ModelBuilder builder)
         {
             base.OnModelCreating(builder);
+
+            //----Purchase Vendor Assign----
+
+            builder.Entity<EnquiryPurchaseVendorAssign>()
+            .HasOne(x => x.EnquiryPurchaseSub)
+            .WithMany()
+            .HasForeignKey(x => x.EnquirySubId)
+            .OnDelete(DeleteBehavior.Cascade);
 
 
             //------Vendor-----

@@ -762,7 +762,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.PurchO
                             select q.VendorCode
                         ).Distinct().ToListAsync();
 
-                        var allVendorSubs = await _unitOfWork.EnquiryPurchaseVendorSubs
+                        var allVendorSubs = await _unitOfWork.EnquiryPurchaseVendorAssigns
                             .GetQueryable()
                             .Where(v => v.EnquiryId == enquiryId)
                             .ToListAsync();
@@ -770,12 +770,12 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.PurchO
                         foreach (var vendorSub in allVendorSubs)
                         {
                             if (vendorCodes.Contains(vendorSub.VendorCode) && vendorSub.EnquirySubId == refEnqSubId)
-                                vendorSub.ItemStatus = "PO";
+                                vendorSub.ItemStatus = 1;
                             else if (vendorSub.EnquirySubId == refEnqSubId)
-                                vendorSub.ItemStatus = "ShortClose";
+                                vendorSub.ItemStatus = 4;
                         }
 
-                        await _unitOfWork.EnquiryPurchaseVendorSubs.UpdateRangeAsync(allVendorSubs);
+                        await _unitOfWork.EnquiryPurchaseVendorAssigns.UpdateRangeAsync(allVendorSubs);
                         await _unitOfWork.SaveAsync();
                     }
                 }
@@ -1764,7 +1764,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.PurchO
                     ).Distinct().ToListAsync();
 
                     // Get all vendor subs for this enquiry
-                    var allVendorSubs = await _unitOfWork.EnquiryPurchaseVendorSubs
+                    var allVendorSubs = await _unitOfWork.EnquiryPurchaseVendorAssigns
                         .GetQueryable()
                         .Where(v => v.EnquiryId == enquiryId)
                         .ToListAsync();
@@ -1779,17 +1779,17 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.PurchO
                     // Update only matching vendors and items
                     foreach (var vendorSub in allVendorSubs)
                     {
-                        if (vendorCodes.Contains(vendorSub.VendorCode) && restoredEnquirySubIds.Contains(vendorSub.EnquirySubId))
+                        if (vendorCodes.Contains(vendorSub.VendorCode) && restoredEnquirySubIds.Contains(vendorSub.EnquirySubId.Value))
                         {
-                            vendorSub.ItemStatus = "Quote"; 
+                            vendorSub.ItemStatus = 1; 
                         }
                         else
                         {
-                            vendorSub.ItemStatus = "PoDelete";
+                            vendorSub.ItemStatus = 1;
                         }
                     }
 
-                    await _unitOfWork.EnquiryPurchaseVendorSubs.UpdateRangeAsync(allVendorSubs);
+                    await _unitOfWork.EnquiryPurchaseVendorAssigns.UpdateRangeAsync(allVendorSubs);
                     await _unitOfWork.SaveAsync();
                 }
                

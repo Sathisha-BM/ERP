@@ -9,6 +9,6 @@ namespace IQSMART.Shared.Repository.IRepository.IOutSourcingRepository.IPurchOrS
 {
     public interface IEnquiryPurchaseRepository : IRepository<EnquiryPurchase>
     {
-
+        Task<string> GetLastEnqNoAsync(string suffix);
     }
 }

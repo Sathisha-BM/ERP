@@ -1,28 +1,18 @@
 ﻿
 using AutoMapper;
-using AutoMapper.QueryableExtensions;
-using DocumentFormat.OpenXml.Drawing.Diagrams;
-using DocumentFormat.OpenXml.InkML;
 using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService;
 using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSourcingService.IPurchOrSubConEnquiryService;
 using IQSMART.Shared.Data.Master.Company_Module;
-using IQSMART.Shared.Data.Master.General;
 using IQSMART.Shared.Data.Master.General_Module;
 using IQSMART.Shared.Data.OutSourcing;
 using IQSMART.Shared.Data.OutSourcing.PurchaseEnquiry;
-using IQSMART.Shared.Data.Planning.AssyJobOrder;
 using IQSMART.Shared.Repository.IRepository;
 using IQSMART.Shared.Services;
 using IQSMART.Shared.ViewModels;
 using IQSMART.Shared.ViewModels.OutSourcingViewModel.PurchOrSubConEnquiryVM;
-using IQSMART.Shared.ViewModels.OutSourcingViewModel.PurchPoVM;
-using IQSMART.Shared.ViewModels.PlanningViewModel.JobOrderViewModel;
 using Microsoft.EntityFrameworkCore;
-using System;
-using System.Collections.Generic;
-using System.Linq;
+using MudBlazor;
 using System.Text;
-using System.Threading.Tasks;
 
 namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.PurchOrSubConEnquiryService
 {
@@ -34,8 +24,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.PurchO
         private readonly ICommonService _commonService;
         private readonly IMapper _mapper;
 
-        public EnquiryPurchaseService(
-            IUnitOfWork unitOfWork,
+        public EnquiryPurchaseService(IUnitOfWork unitOfWork,
             ILoggingService loggingService,
             CurrentUserService currentUserService,
             ICommonService commonService,
@@ -78,13 +67,14 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.PurchO
         #endregion
 
         #region Enquiry Operations
+
         public async Task<List<VendorVM>> GetAssignedVendorsByEnquiryIdAsync(int enquiryId)
         {
-         var assignedVendors = await _unitOfWork.EnquiryPurchaseVendors
-        .GetQueryable()
-        .Where(ev => ev.EnquiryId == enquiryId)
-        .Select(ev => ev.VendorCode)
-        .ToListAsync();
+            var assignedVendors = await _unitOfWork.EnquiryPurchaseVendorAssigns
+           .GetQueryable()
+           .Where(ev => ev.EnquiryId == enquiryId)
+           .Select(ev => ev.VendorCode)
+           .ToListAsync();
 
             if (!assignedVendors.Any())
                 return new List<VendorVM>();
@@ -98,8 +88,8 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.PurchO
                     VendorCode = v.VendorCode,
                     VendorName = v.VendorName,
                     ContactNo = v.ContactNo,
-                     GSTNo = v.GSTNo,
-                      IsAssigned = true
+                    GSTNo = v.GSTNo,
+                    IsAssigned = true
                 })
                 .ToListAsync();
 
@@ -118,15 +108,12 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.PurchO
                                 .ThenInclude(s => s.Item)
                             .Include(q => q.EnquiryPurchaseSub)
                                 .ThenInclude(s => s.CostCenter)
-                            .Include(q => q.EnquiryPurchaseVendor)
+                            .Include(q => q.EnquiryPurchaseVendorAssigns)
                                 .ThenInclude(ev => ev.Vendor)
                                     .ThenInclude(v => v.VendorContacts)
-                            .Include(q => q.EnquiryPurchaseVendor)
-                            .Include(ev => ev.EnquiryPurchaseVendorSubs)
-                             .Include(q => q.Vendor)
-                                .ThenInclude(v => v.VendorContacts)
+                            .Include(q => q.EnquiryPurchaseVendorAssigns)
                             .FirstOrDefaultAsync(q => q.EnquiryId == enquiryId);
-             
+
                 return _mapper.Map<EnquiryPurchaseVM?>(entity);
 
 
@@ -158,119 +145,33 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.PurchO
             }
         }
 
-        public async Task<string> GenerateEnquiryNumberAsync()
+        public async Task<string> GenerateEnquiryNumberAsync(string suffix)
         {
             try
             {
+                var lastEnquiry = await _unitOfWork.EnquiryPurchases
+                    .GetQueryable()
+                    .Where(q => q.Suffix == suffix)
+                    .OrderByDescending(q => q.EnquiryNo)
+                    .FirstOrDefaultAsync();
 
-                var today = DateTime.Today;
-                int fyStartYear = (today.Month >= 4) ? today.Year : today.Year - 1;
-                var highest = await _unitOfWork.EnquiryPurchases
-                           .GetQueryable()
-                           .Where(e => e.EnquiryDate >= new DateTime(fyStartYear, 4, 1)
-                                    && e.EnquiryDate <= new DateTime(fyStartYear + 1, 3, 31))
-                           .OrderByDescending(e => e.EnquiryNo)
-                           .Select(e => e.EnquiryNo)
-                           .FirstOrDefaultAsync();
+                int nextNumber = 1;
+                if (lastEnquiry != null)
+                {
+                    var parts = lastEnquiry.EnquiryNo.Split('/');
+                    if (int.TryParse(parts[0], out int lastNumber))
+                        nextNumber = lastNumber + 1;
+                }
 
-
-
-                //// Get the highest existing EnquiryNo
-                //var highest = await _unitOfWork.EnquiryPurchases
-                //    .GetQueryable()
-                //    .OrderByDescending(e => e.EnquiryNo)
-                //    .Select(e => e.EnquiryNo)
-                //    .FirstOrDefaultAsync();
-
-                if (string.IsNullOrEmpty(highest))
-                    return "0001"; // first enquiry number
-
-
-                if (!int.TryParse(highest, out int numericPart))
-                    numericPart = 0;
-
-
-                return (numericPart + 1).ToString("D4");
+                return $"{nextNumber}";
             }
             catch (Exception ex)
             {
-                await _loggingService.LogDeveloperError(ex, "Error in GenerateEnquiryNumberAsync()");
-                return string.Empty;
+                await _loggingService.LogDeveloperError(ex, $"Error generating Enquity number for suffix: {suffix}");
+                throw new InvalidOperationException("Failed to generate Enquiry number.");
             }
         }
 
-        public async Task UpdateMaterialReqSubBalQty(List<EnquiryPurchaseSubVM> enquirySubItems)
-        {
-            try
-            {
-
-                var matReqSubIds = enquirySubItems
-                    .Where(x => x.RefMReqSubId > 0)
-                    .Select(x => x.RefMReqSubId)
-                    .Distinct()
-                    .ToList();
-
-                if (!matReqSubIds.Any())
-                    return;
-
-                var materialReqSubs = await _unitOfWork.MaterialReqSubs
-                     .GetQueryable()
-                     .Where(m => matReqSubIds.Contains(m.MreqSubId))
-                     .ToListAsync();
-                var affectedMreqIds = new HashSet<int>();
-
-
-                foreach (var sub in enquirySubItems)
-                {
-                    var existing = materialReqSubs.FirstOrDefault(m => m.MreqSubId == sub.RefMReqSubId);
-
-                    if (existing != null)
-                    {
-                        existing.BalQty -= sub.Qty ?? 0;
-
-                        affectedMreqIds.Add(existing.MreqId);
-
-                        if (existing.BalQty < 0)
-                            existing.BalQty = 0;
-
-
-                        await _unitOfWork.MaterialReqSubs.UpdateAsync(existing);
-
-                        await _loggingService.LogUserAction(
-                        UserName: await _currentUserService.GetUsernameAsync(),
-                        Machine: _currentUserService.MachineName,
-                        IP_Address: _currentUserService.IpAddress,
-                        screen: "EnquiryPurchases List",
-                        action: $"Update MaterialReqSubBalQty EnquiryPurchases: {existing.ItemId}",
-                        additionalInfo: $"Enquiry Id: {existing.MreqSubId}"
-                      );
-                    }
-                }
-                await _unitOfWork.SaveAsync();
-
-                foreach (var mreqId in affectedMreqIds)
-                {
-                    var totalBalQty = await _unitOfWork.MaterialReqSubs
-                        .GetQueryable()
-                        .Where(e => e.MreqId == mreqId)
-                        .SumAsync(e => e.BalQty);
-
-                    var materialReq = await _unitOfWork.MaterialReqs.GetAsync(mreqId);
-                    if (materialReq != null)
-                    {
-                        materialReq.PRTally = (totalBalQty == 0);
-                        await _unitOfWork.MaterialReqs.UpdateAsync(materialReq);
-                    }
-                }
-
-                await _unitOfWork.SaveAsync();
-            }
-            catch (Exception ex)
-            {
-                await _loggingService.LogDeveloperError(ex, $"Error in UpdateMaterialReqSubBalQty for EnquiryId: {enquirySubItems}");
-                throw;
-            }
-        }
         public async Task<EnquiryPurchaseVM> UpsertEnquiryPurchaseShortCloseAsync(EnquiryPurchaseVM enquiryPurchaseVM)
         {
             var now = DateTime.Now;
@@ -294,37 +195,121 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.PurchO
                 if (!string.IsNullOrEmpty(parentChanges))
                     changes.AppendLine("Parent Changes:\n" + parentChanges);
 
-                    _mapper.Map(enquiryPurchaseVM, entity);
-                    entity.ModifiedBy = currentUser;
-                    entity.ModifiedDate = now;
+                _mapper.Map(enquiryPurchaseVM, entity);
+                entity.ModifiedBy = currentUser;
+                entity.ModifiedDate = now;
 
-                    await _unitOfWork.EnquiryPurchases.UpdateAsync(entity);
+                await _unitOfWork.EnquiryPurchases.UpdateAsync(entity);
+                await _unitOfWork.SaveAsync();
 
-                    await _unitOfWork.SaveAsync();
-                    await transaction.CommitAsync();
-                    await LogChangesAsync(changes, enquiryPurchaseVM.EnquiryId == 0 ? "Enquiry purchase Created" : "Enquiry purchase Updated");
-                 
+                foreach (var sub in entity.EnquiryPurchaseSub)
+                {
+                    if (entity.EnquiryShortClose)
+                    {
+                        await UpdateEnquiryPurchaseVendorAssignItemStatus(sub.EnquirySubId, 4);
+                    }
+                    else
+                    {
+                        await UpdateEnquiryPurchaseVendorAssignItemStatus(sub.EnquirySubId, 1);
+                    }
+                }
+
+                await transaction.CommitAsync();
+                await LogChangesAsync(changes, enquiryPurchaseVM.EnquiryId == 0 ? "Enquiry purchase Created" : "Enquiry purchase Updated");
 
 
-                    // Return updated entity
-                    var savedEntity = await _unitOfWork.EnquiryPurchases
-                        .GetQueryable()
-                        .Include(e => e.EnquiryPurchaseSub).ThenInclude(s => s.Item)
-                        .Include(e => e.EnquiryPurchaseSub).ThenInclude(s => s.CostCenter)
-                        .Include(e => e.Vendor)
-                        .FirstOrDefaultAsync(e => e.EnquiryId == entity.EnquiryId);
+                // Return updated entity
+                var savedEntity = await _unitOfWork.EnquiryPurchases
+                    .GetQueryable()
+                    .Include(e => e.EnquiryPurchaseSub).ThenInclude(s => s.Item)
+                    .Include(e => e.EnquiryPurchaseSub).ThenInclude(s => s.CostCenter)
+                    .FirstOrDefaultAsync(e => e.EnquiryId == entity.EnquiryId);
 
-                    return _mapper.Map<EnquiryPurchaseVM>(savedEntity!);
+                return _mapper.Map<EnquiryPurchaseVM>(savedEntity!);
             }
             catch (Exception ex)
             {
                 await transaction.RollbackAsync();
-                  await _loggingService.LogDeveloperError(ex, $"Error in UpsertEnquiryPurchaseAsync for EnquiryId: {enquiryPurchaseVM.EnquiryId}");
+                await _loggingService.LogDeveloperError(ex, $"Error in UpsertEnquiryPurchaseAsync for EnquiryId: {enquiryPurchaseVM.EnquiryId}");
                 throw;
             }
+        }
 
-    }
+        public async Task UpdatedCancelStatusAndAddOrRevertQty(EnquiryPurchaseVM enquiryPurchaseVM)
+        {
+            using var transaction = await _unitOfWork.BeginTransactionAsync();
+            try
+            {
+                var existingEnq = await _unitOfWork.EnquiryPurchases.GetAsync(enquiryPurchaseVM.EnquiryId);
+                if (existingEnq == null)
+                    throw new InvalidOperationException("Puchase Enquiry not found.");
 
+                var subs = await _unitOfWork.EnquiryPurchaseSubs
+                    .GetQueryable()
+                    .Where(s => s.EnquiryId == enquiryPurchaseVM.EnquiryId)
+                    .ToListAsync();
+
+                if (!enquiryPurchaseVM.Cancel)
+                {
+                    foreach (var sub in subs)
+                    {
+                        await ValidateMreqBalanceBeforeRevertAsync(sub);
+                    }
+                }
+
+                existingEnq.Cancel = enquiryPurchaseVM.Cancel;
+                existingEnq.CancellationRemarks = enquiryPurchaseVM.CancellationRemarks;
+                await _unitOfWork.EnquiryPurchases.UpdateAsync(existingEnq);
+                await _unitOfWork.SaveAsync();
+
+                foreach (var sub in subs)
+                {
+                    if (existingEnq.Cancel)
+                    {
+                        if (sub.RefMReqSubId.Value > 0)
+                        {
+                            await AdjustMaterialReqBalanceAsync(
+                                sub.RefMReqSubId.Value,
+                                sub.Qty.GetValueOrDefault(),
+                                0,
+                                $"Purchase Enquiry Cancelled - {existingEnq.EnquiryNo}"
+                            );
+                        }
+
+                        await UpdateEnquiryPurchaseVendorAssignItemStatus(sub.EnquirySubId, 3);
+                    }
+                    else
+                    {
+                        if (sub.RefMReqSubId.Value > 0)
+                        {
+                            await AdjustMaterialReqBalanceAsync(
+                                sub.RefMReqSubId.Value,
+                                0,
+                                sub.Qty.GetValueOrDefault(),
+                                $"Purchase Enquiry Reverted - {existingEnq.EnquiryNo}"
+                            );
+                        }
+
+                        await UpdateEnquiryPurchaseVendorAssignItemStatus(sub.EnquirySubId, 1);
+
+                    }
+                }
+
+                await transaction.CommitAsync();
+            }
+            catch (InvalidOperationException ex)
+            {
+                await transaction.RollbackAsync();
+                await _loggingService.LogDeveloperError(ex, "[UpdatedCancelStatusAndAddOrRevertQty] Validation issue");
+                throw;
+            }
+            catch (Exception ex)
+            {
+                await transaction.RollbackAsync();
+                await _loggingService.LogDeveloperError(ex, "[UpdatedCancelStatusAndAddOrRevertQty] Unexpected error");
+                throw new InvalidOperationException("Failed to update cancel/revert status. Please contact support.");
+            }
+        }
 
         public async Task<EnquiryPurchaseVM> UpsertEnquiryPurchaseAsync(EnquiryPurchaseVM enquiryPurchaseVM, string Topic)
         {
@@ -332,18 +317,17 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.PurchO
             var currentUser = await _currentUserService.GetUsernameAsync();
             var changes = new StringBuilder();
 
-
             using var transaction = await _unitOfWork.BeginTransactionAsync();
             try
             {
                 EnquiryPurchase entity;
-                // 1️⃣ INSERT or UPDATE header + sub
+
                 if (enquiryPurchaseVM.EnquiryId == 0)
                 {
                     entity = _mapper.Map<EnquiryPurchase>(enquiryPurchaseVM);
 
-                    if (await IsDuplicateEnquiryNoAsync(entity.EnquiryNo, entity.EnquiryId, entity.VendorCode))
-                        throw new InvalidOperationException("Enquiry No already exists.");
+                    var NextNumber = await _unitOfWork.EnquiryPurchases.GetLastEnqNoAsync(entity.Suffix);
+                    entity.EnquiryNo = NextNumber;
 
                     entity.CreatedBy = currentUser;
                     entity.CreatedDate = now;
@@ -352,8 +336,18 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.PurchO
                         .ToList();
 
                     await _unitOfWork.EnquiryPurchases.CreateAsync(entity);
-                    await UpdateMaterialReqSubBalQty(enquiryPurchaseVM.EnquiryPurchaseSubVMs);
                     await _unitOfWork.SaveAsync();
+
+                    foreach (var subVM in enquiryPurchaseVM.EnquiryPurchaseSubVMs)
+                    {
+                        if (subVM.RefMReqSubId > 0)
+                            await AdjustMaterialReqBalanceAsync(subVM.RefMReqSubId, 0, subVM.Qty ?? 0, "Purchase Enquiry Creation");
+                    }
+
+                    if (enquiryPurchaseVM.SelectedVendors != null && enquiryPurchaseVM.SelectedVendors.Any())
+                    {
+                        await AutoManageVendorAssignmentsAsync(entity.EnquiryId, enquiryPurchaseVM.SelectedVendors);
+                    }
 
                     changes.AppendLine($"Enquiry Created by {currentUser}. Enquiry Number: {entity.EnquiryNo}");
                 }
@@ -373,147 +367,38 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.PurchO
                     entity.ModifiedBy = currentUser;
                     entity.ModifiedDate = now;
 
-                    await HandleChildUpdatesAsync(entity, enquiryPurchaseVM.EnquiryPurchaseSubVMs, changes, Topic);
+                    await HandleChildUpdatesAsync(entity, enquiryPurchaseVM.EnquiryPurchaseSubVMs, changes);
+
+                    await AutoManageVendorAssignmentsAsync(entity.EnquiryId, enquiryPurchaseVM.SelectedVendors);
+
                     await _unitOfWork.EnquiryPurchases.UpdateAsync(entity);
-                    if (Topic != "cancel")
-                    {
-                        await UpdateMaterialReqSubBalQty(enquiryPurchaseVM.EnquiryPurchaseSubVMs);
-                    }
                 }
+
                 await _unitOfWork.SaveAsync();
-
-                if (enquiryPurchaseVM.SelectedVendors == null || !enquiryPurchaseVM.SelectedVendors.Any())
-                {
-                    await transaction.CommitAsync();
-                    return null;
-                }
-                // ✅ skip vendor logic safely
-
-                var incomingVendors = enquiryPurchaseVM.SelectedVendors ?? new List<VendorVM>();
-                var existingVendors = await _unitOfWork.EnquiryPurchaseVendors
-
-                    .GetQueryable()
-                    .Where(x => x.EnquiryId == entity.EnquiryId)
-                    .ToListAsync();
-
-                var existingVendorSubs=
-                    await _unitOfWork.EnquiryPurchaseVendorSubs
-                      .GetQueryable()
-                      .AsNoTracking()
-                      .Where(q => q.EnquiryId == entity.EnquiryId)
-                      .ToListAsync();
-
-                var removedVendors = existingVendors.Where(ev => !incomingVendors.Any(iv => iv.VendorCode == ev.VendorCode)).ToList();
-                    foreach (var vendor in removedVendors)
-                        await _unitOfWork.EnquiryPurchaseVendors.DeleteAsync(vendor);
-
-                    var newVendors = incomingVendors.Where(iv => !existingVendors.Any(ev => ev.VendorCode == iv.VendorCode)).ToList();
-                    foreach (var vendor in newVendors)
-                    {
-                        var newVendorLink = new EnquiryPurchaseVendor
-                        {
-                            EnquiryId = entity.EnquiryId,
-                            VendorCode = vendor.VendorCode
-                        };
-                        await _unitOfWork.EnquiryPurchaseVendors.CreateAsync(newVendorLink);
-                    }
-
-                    await _unitOfWork.SaveAsync();
-
-
-                    var latestSubs = await _unitOfWork.EnquiryPurchaseSubs
-                        .GetQueryable()
-                        .Where(x => x.EnquiryId == entity.EnquiryId)
-                        .ToListAsync();
-
-                    var validPairs = incomingVendors
-                        .SelectMany(v => latestSubs.Select(s => new { v.VendorCode, s.EnquirySubId }))
-                        .ToHashSet();
-
-                    var toRemoveVendorSubs = existingVendorSubs
-                        .Where(vs => !validPairs.Contains(new { vs.VendorCode, vs.EnquirySubId }))
-                        .ToList();
-
-                    foreach (var removeVs in toRemoveVendorSubs)
-                        await _unitOfWork.EnquiryPurchaseVendorSubs.DeleteAsync(removeVs);
-
-                    foreach (var vs in existingVendorSubs)
-                    {
-                        var matchingSub = latestSubs.FirstOrDefault(s => s.EnquirySubId == vs.EnquirySubId);
-                        if (matchingSub != null)
-                        {
-                            bool changed = false;
-
-                            var allocatedQty = vs.Qty - vs.BalQty;
-
-                            if (vs.Qty != matchingSub.Qty)
-                            {
-                                vs.Qty = matchingSub.Qty;
-                                changed = true;
-                            }
-
-                            if (vs.Rate != matchingSub.UnitPrice)
-                            {
-                                vs.Rate = matchingSub.UnitPrice;
-                                changed = true;
-                            }
-
-                            vs.BalQty = matchingSub.Qty - allocatedQty;
-                        }
-                    }
-                    // 🔄 Get latest Vendor links after Save
-                    var vendorLinks = await _unitOfWork.EnquiryPurchaseVendors
-                        .GetQueryable()
-                        .Where(v => v.EnquiryId == entity.EnquiryId)
-                        .ToListAsync();
-
-                    foreach (var vendor in incomingVendors)
-                    {
-                        foreach (var sub in latestSubs)
-                        {
-                            bool exists = existingVendorSubs.Any(vs =>
-                                vs.VendorCode == vendor.VendorCode &&
-                                vs.EnquirySubId == sub.EnquirySubId);
-
-                            if (!exists)
-                            {
-                                var newVs = new EnquiryPurchaseVendorSub
-                                {
-                                    EnquiryId = entity.EnquiryId,
-                                    EnquirySubId = sub.EnquirySubId,
-                                    VendorCode = vendor.VendorCode,
-                                    Qty = sub.Qty,
-                                    Rate = sub.UnitPrice,
-                                    BalQty = sub.BalQty,
-                                    Remarks = string.Empty
-                                };
-                                await _unitOfWork.EnquiryPurchaseVendorSubs.CreateAsync(newVs);
-                            }
-                        }
-                    }
 
                 await _unitOfWork.SaveAsync();
                 await transaction.CommitAsync();
-                var totalBalQty = await _unitOfWork.EnquiryPurchaseVendorSubs
-                    .GetQueryable()
-                    .Where(e => e.EnquiryId == enquiryPurchaseVM.EnquiryId)
-                    .SumAsync(e => e.BalQty);
 
-                var Enquiry = await _unitOfWork.EnquiryPurchases.GetAsync(enquiryPurchaseVM.EnquiryId);
-                if (Enquiry != null)
-                {
-                    Enquiry.EnquiryTally = (totalBalQty == 0);
-                    await _unitOfWork.EnquiryPurchases.UpdateAsync(Enquiry);
-                    await _unitOfWork.SaveAsync();
-                    await LogChangesAsync(changes, enquiryPurchaseVM.EnquiryId == 0 ? "Enquiry Created" : "Enquiry Updated");
-                }
+                //var totalBalQty = await _unitOfWork.EnquiryPurchaseVendorSubs
+                //    .GetQueryable()
+                //    .Where(e => e.EnquiryId == enquiryPurchaseVM.EnquiryId)
+                //    .SumAsync(e => e.BalQty);
+
+                //var Enquiry = await _unitOfWork.EnquiryPurchases.GetAsync(enquiryPurchaseVM.EnquiryId);
+                //if (Enquiry != null)
+                //{
+                //    Enquiry.EnquiryTally = (totalBalQty == 0);
+                //    await _unitOfWork.EnquiryPurchases.UpdateAsync(Enquiry);
+                //    await _unitOfWork.SaveAsync();
+                //    await LogChangesAsync(changes, enquiryPurchaseVM.EnquiryId == 0 ? "Enquiry Created" : "Enquiry Updated");
+                //}
+
                 var savedEntity = await _unitOfWork.EnquiryPurchases
                     .GetQueryable()
                     .Include(e => e.EnquiryPurchaseSub)
                     .ThenInclude(s => s.Item)
-                    .Include(e => e.Vendor)
                     .FirstOrDefaultAsync(e => e.EnquiryId == entity.EnquiryId);
-               return _mapper.Map<EnquiryPurchaseVM>(savedEntity!);
+                return _mapper.Map<EnquiryPurchaseVM>(savedEntity!);
 
             }
             catch (Exception ex)
@@ -523,130 +408,180 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.PurchO
                 throw;
             }
         }
-        public async Task<decimal> GetmatReqItemBalQtyFromPurchPoId(int MatreqSubId)
+
+        public async Task AutoManageVendorAssignmentsAsync(int enquiryId, List<VendorVM> selectedVendors)
         {
             try
             {
-                return await _unitOfWork.MaterialReqSubs.GetQueryable()
-                    .Where(e => e.MreqSubId == MatreqSubId)
-                    .Select(e => e.BalQty)
-                    .FirstOrDefaultAsync();
-            }
-            catch (Exception ex)
-            {
-                await _loggingService.LogDeveloperError(ex, $"Error fetching BalQty for Purchposubid: {MatreqSubId}");
-                throw new InvalidOperationException("Failed to retrieve Enquiry balance quantity.");
-            }
-        }
-        public async Task<(decimal Qty, decimal BalQty)> GetEnquirySubItemDetailByRemoveenquirySubIdAsync(int EnqSubId, int vendorcode)
-        {
-            try
-            {
-                var result = await _unitOfWork.EnquiryPurchaseVendorSubs
-                    .GetQueryable()
-                    .Where(q => q.EnquirySubId == EnqSubId && q.VendorCode == vendorcode)
-                    .GroupBy(x => 1)
-                    .Select(g => new
+                var subItems = await _unitOfWork.EnquiryPurchaseSubs.GetQueryable()
+                    .Where(x => x.EnquiryId == enquiryId)
+                    .ToListAsync();
+
+                if (subItems == null || !subItems.Any())
+                    return;
+
+                var existingAssignments = await _unitOfWork.EnquiryPurchaseVendorAssigns.GetQueryable()
+                    .Where(x => x.EnquiryId == enquiryId)
+                    .ToListAsync();
+
+                var selectedVendorCodes = selectedVendors.Select(s => s.VendorCode).ToList();
+
+                var deleteList = existingAssignments
+                    .Where(a => !selectedVendorCodes.Contains(a.VendorCode.Value))
+                    .ToList();
+
+                if (deleteList.Any())
+                {
+                    await _unitOfWork.EnquiryPurchaseVendorAssigns.DeleteRangeAsync(deleteList);
+                    await _unitOfWork.SaveAsync();
+                }
+
+                foreach (var vendor in selectedVendors)
+                {
+                    foreach (var sub in subItems)
                     {
-                        Qty = g.Sum(x => (decimal?)x.Qty) ?? 0,
-                        BalQty = g.Sum(x => (decimal?)x.BalQty) ?? 0
-                    })
-                    .FirstOrDefaultAsync();
+                        var existing = existingAssignments
+                            .FirstOrDefault(a =>
+                                a.EnquirySubId == sub.EnquirySubId &&
+                                a.VendorCode == vendor.VendorCode
+                            );
 
-                if (result == null)
-                    return (0, 0);
+                        if (existing == null)
+                        {
+                            var newAssign = new EnquiryPurchaseVendorAssign
+                            {
+                                EnquiryId = enquiryId,
+                                EnquirySubId = sub.EnquirySubId,
+                                VendorCode = vendor.VendorCode,
 
-                return (result.Qty, result.BalQty);
+                                Qty = sub.Qty.GetValueOrDefault(),
+                                BalQty = sub.Qty.GetValueOrDefault(),
+
+                                ItemStatus = 1,
+                                Rate = null,
+                                Remarks = null
+                            };
+
+                            await _unitOfWork.EnquiryPurchaseVendorAssigns.CreateAsync(newAssign);
+                        }
+                        else
+                        {
+                            existing.Qty = sub.Qty.GetValueOrDefault();
+                            existing.BalQty = sub.Qty.GetValueOrDefault();
+
+                            if(existing.ItemStatus <= 2)
+                            {
+                                existing.ItemStatus = 1;
+                            }
+
+                            await _unitOfWork.EnquiryPurchaseVendorAssigns.UpdateAsync(existing);
+                        }
+
+                        await _unitOfWork.SaveAsync();
+                    }
+                }
             }
             catch (Exception ex)
             {
-                await _loggingService.LogDeveloperError(ex,
-                    $"Error fetching Enquiry sub item detail for EnqSubId: {EnqSubId}, Vendor: {vendorcode}");
-                throw new InvalidOperationException("Failed to retrieve Enquiry sub-item details.");
+                await _loggingService.LogDeveloperError(ex,$"[AutoManageVendorAssignmentsAsync] Failed to auto manage vendor assignments for EnquiryId: {enquiryId}");
+                throw new InvalidOperationException("Error auto-managing vendor assignments. Please contact system administrator.");
             }
         }
 
-        public async Task<EnquiryPurchaseSubVM?> GetEnquirySubItemDetailByenquirySubIdAsync(int EnqSubId,int vendorcode)
+        private async Task AdjustMaterialReqBalanceAsync(int? refreqSubId, decimal oldQty, decimal newQty, string context)
         {
             try
             {
+                if (!refreqSubId.HasValue || refreqSubId == 0) return;
 
-                return await _unitOfWork.EnquiryPurchaseVendorSubs
+                var mreqSub = await _unitOfWork.MaterialReqSubs.GetAsync(refreqSubId.Value);
+                if (mreqSub == null) return;
+
+                if (oldQty > 0)
+                    mreqSub.BalQty += oldQty;
+
+                if (newQty > mreqSub.BalQty)
+                    throw new InvalidOperationException($"{context}: Qty cannot exceed Material Req. BalQty.");
+
+                if (newQty > 0)
+                    mreqSub.BalQty -= newQty;
+
+                await _unitOfWork.MaterialReqSubs.UpdateAsync(mreqSub);
+                await _unitOfWork.SaveAsync();
+
+                var totalBalQty = await _unitOfWork.MaterialReqSubs
                     .GetQueryable()
-                    .Where(q => q.EnquirySubId == EnqSubId && q.VendorCode == vendorcode)
-                    .Select(q => new EnquiryPurchaseSubVM
-                    {
-                        Qty = q.Qty,
-                        BalQty = q.BalQty
-                    })
-                    .FirstOrDefaultAsync();
+                    .Where(e => e.MreqId == mreqSub.MreqId && !mreqSub.ItemCancel)
+                    .SumAsync(e => e.BalQty);
+
+                var MaterialReq = await _unitOfWork.MaterialReqs.GetAsync(mreqSub.MreqId);
+                if (MaterialReq != null)
+                {
+                    MaterialReq.PRTally = (totalBalQty == 0);
+                    await _unitOfWork.MaterialReqs.UpdateAsync(MaterialReq);
+                    await _unitOfWork.SaveAsync();
+                }
+            }
+            catch (InvalidOperationException ex)
+            {
+                await _loggingService.LogDeveloperError(ex, $"[AdjustMaterialReqBalanceAsync] Validation failed in {context}");
+                throw;
             }
             catch (Exception ex)
             {
-                await _loggingService.LogDeveloperError(ex, $"Error fetching Enquiry sub item detail for EnqSubId: {EnqSubId}");
-                throw new InvalidOperationException("Failed to retrieve Enquiry sub-item details.");
+                await _loggingService.LogDeveloperError(ex, $"[AdjustMaterialReqBalanceAsync] Unexpected error in {context}");
+                throw new InvalidOperationException("Failed to Adjust Material Req Balance. Please contact support.");
             }
         }
-        private async Task HandleChildUpdatesAsync(EnquiryPurchase existingEnquiry, List<EnquiryPurchaseSubVM> incomingSubVMs, StringBuilder changes, string topic)
+
+        private async Task HandleChildUpdatesAsync(EnquiryPurchase existingEnq, List<EnquiryPurchaseSubVM> incomingSubVMs, StringBuilder changes)
         {
-            try
-            {
-           
-            if (topic != "Revert")
-            {
-                await RestoreOldMaterialReqSubBalQty(existingEnquiry.EnquiryId);
-            }
-            var existingSubs = existingEnquiry.EnquiryPurchaseSub.ToList();
-            var incomingIds = incomingSubVMs.Select(x => x.EnquirySubId).ToHashSet();
+            var existingSubIds = existingEnq.EnquiryPurchaseSub.Select(s => s.EnquirySubId).ToHashSet();
+            var incomingSubIds = incomingSubVMs.Select(s => s.EnquirySubId).ToHashSet();
 
-            var toRemove = existingSubs
-                .Where(s => !incomingIds.Contains(s.EnquirySubId))
-                .ToList();
-
-            foreach (var sub in toRemove)
+            // DELETE removed children
+            foreach (var sub in existingEnq.EnquiryPurchaseSub.Where(s => !incomingSubIds.Contains(s.EnquirySubId)).ToList())
             {
-                changes.AppendLine($"Child Deleted - EnquirySubId: {sub.EnquirySubId}, Item: {sub.Item?.ItemCode}");
-                await _unitOfWork.EnquiryPurchaseSubs.DeleteAsync(sub);
-                existingEnquiry.EnquiryPurchaseSub.Remove(sub);
+                changes.AppendLine($"Child Deleted - EnqSubId: {sub.EnquirySubId}, Item: {sub.Item?.ItemCode}");
+                await _unitOfWork.EnquiryPurchaseSubs.DeleteAsync(sub.EnquirySubId);
+                await _unitOfWork.SaveAsync();
+
+                if (sub.RefMReqSubId > 0)
+                    await AdjustMaterialReqBalanceAsync(sub.RefMReqSubId, sub.Qty.GetValueOrDefault(), 0, "Purchase Enquiry Deletion");
             }
 
+            // ADD or UPDATE children
             foreach (var subVM in incomingSubVMs)
             {
                 if (subVM.EnquirySubId == 0)
                 {
                     var newSub = _mapper.Map<EnquiryPurchaseSub>(subVM);
-                    newSub.EnquiryId = existingEnquiry.EnquiryId;
+                    newSub.EnquiryId = existingEnq.EnquiryId;
 
-                    existingEnquiry.EnquiryPurchaseSub.Add(newSub); // EF will track automatically
+                    await _unitOfWork.EnquiryPurchaseSubs.CreateAsync(newSub);
+                    await _unitOfWork.SaveAsync();
+
                     changes.AppendLine($"Child Added - ItemCode: {subVM.ItemCode}, Qty: {subVM.Qty}");
+
+                    if (subVM.RefMReqSubId > 0)
+                        await AdjustMaterialReqBalanceAsync(subVM.RefMReqSubId, 0, subVM.Qty ?? 0, "Enquiry Purchase Creation");
+
                 }
                 else
                 {
-
-                    var existingSub = existingSubs.FirstOrDefault(s => s.EnquirySubId == subVM.EnquirySubId);
+                    var existingSub = existingEnq.EnquiryPurchaseSub.FirstOrDefault(s => s.EnquirySubId == subVM.EnquirySubId);
                     if (existingSub != null)
                     {
+                        if (subVM.RefMReqSubId > 0)
+                            await AdjustMaterialReqBalanceAsync(subVM.RefMReqSubId, existingSub.Qty.GetValueOrDefault(), subVM.Qty ?? 0, "Enquiry Purchase Update");
+
                         var subChanges = GetPropertyChanges(existingSub, subVM);
                         if (!string.IsNullOrEmpty(subChanges))
                             changes.AppendLine($"Child Updated - ItemCode {subVM.ItemCode}:\n{subChanges}");
 
-                        _mapper.Map(subVM, existingSub); // updates tracked instance
-                    }
-                    else
-                    {
-                        var newSub = _mapper.Map<EnquiryPurchaseSub>(subVM);
-                        newSub.EnquiryId = existingEnquiry.EnquiryId;
-                        existingEnquiry.EnquiryPurchaseSub.Add(newSub);
+                        _mapper.Map(subVM, existingSub);
                     }
                 }
-            }
-            await _unitOfWork.SaveAsync();
-            }
-            catch (Exception ex)
-            {
-
-                await _loggingService.LogDeveloperError(ex, $"Failed to check duplicate EnquiryNo");
-                throw;
             }
         }
 
@@ -680,32 +615,15 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.PurchO
                 additionalInfo: changes.ToString()
             );
         }
-        public async Task<bool> IsDuplicateEnquiryNoAsync(string enquiryNo, int? enquiryId = null, int? VendorCode = null)
-        {
-            try
-            {
-                return await _unitOfWork.EnquiryPurchases
-                    .AnyAsync(e =>
-                        e.EnquiryNo == enquiryNo &&
-                        (!enquiryId.HasValue || e.EnquiryId != enquiryId) &&
-                        (!VendorCode.HasValue || e.VendorCode == VendorCode));
-            }
-            catch (Exception ex)
-            {
-                await _loggingService.LogDeveloperError(ex, $"Failed to check duplicate EnquiryNo '{enquiryNo}'");
-                throw;
-            }
-        }
+
         public async Task<IEnumerable<EnquiryPurchaseVM>> GetAllEnquirySalesAsync()
         {
             var entityList = await _unitOfWork.EnquiryPurchases
                          .GetQueryable()
                          .AsSplitQuery()
-                         .Include(e => e.Vendor)
-                         .Include(e => e.EnquiryPurchaseVendor)
+                         .Include(e => e.EnquiryPurchaseVendorAssigns)
                              .ThenInclude(v => v.Vendor)
-                         .Include(e => e.EnquiryPurchaseVendor)
-                         .Include(v => v.EnquiryPurchaseVendorSubs)
+                         .Include(e => e.EnquiryPurchaseVendorAssigns)
                          .Include(e => e.EnquiryPurchaseSub)
                              .ThenInclude(s => s.Item)
                          .Include(e => e.EnquiryPurchaseSub)
@@ -718,15 +636,13 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.PurchO
 
             foreach (var vm in vmList)
             {
-                var pendingExists = await _unitOfWork.EnquiryPurchaseVendorSubs
+                var pendingExists = await _unitOfWork.EnquiryPurchaseVendorAssigns
                 .GetQueryable()
-                .AnyAsync(s => s.EnquiryId == vm.EnquiryId && (s.ItemStatus == "ShortClose"|| s.ItemStatus == "PO"));
+                .AnyAsync(s => s.EnquiryId == vm.EnquiryId && s.ItemStatus == 0);
 
-                vm.ItemStatus = pendingExists ?  "Completed" : "Pending" ;
-
-              bool pendingExist = await _unitOfWork.EnquiryPurchaseVendors
-                                .GetQueryable()
-                                .AnyAsync(s => s.EnquiryId == vm.EnquiryId && (s.EnquiryShortClose == true));
+                bool pendingExist = await _unitOfWork.EnquiryPurchaseVendorAssigns
+                                  .GetQueryable()
+                                  .AnyAsync(s => s.EnquiryId == vm.EnquiryId);
 
                 vm.EnquiryShortClose = pendingExist;
             }
@@ -737,49 +653,31 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.PurchO
         public async Task<bool> DeleteEnquiryAsync(int enquiryId)
         {
             using var transaction = await _unitOfWork.BeginTransactionAsync();
+
             try
             {
                 var enquiry = await _unitOfWork.EnquiryPurchases
                     .GetQueryable()
-                    .AsNoTracking()
                     .Include(e => e.EnquiryPurchaseSub)
                     .FirstOrDefaultAsync(e => e.EnquiryId == enquiryId);
 
+                if (enquiry == null)
+                    return false;
 
-                if (enquiry == null) return false;
-
-                var changes = new StringBuilder();
-
-                if (enquiry.IsVendorAssign)
+                foreach (var sub in enquiry.EnquiryPurchaseSub)
                 {
-                    var relatedEnquiries = await _unitOfWork.EnquiryPurchases
-                                        .GetQueryable()
-                                        .AsNoTracking()
-                                        .Where(e => e.EnquiryNo == enquiry.EnquiryNo)
-                                        .ToListAsync();
-
-                    // Delete all related enquiries and their subs
-                    foreach (var related in relatedEnquiries)
+                    if (sub.RefMReqSubId > 0 && sub.Qty.HasValue)
                     {
-                        var subs = await _unitOfWork.EnquiryPurchaseSubs
-                            .GetQueryable()
-                            .AsNoTracking()
-                            .Where(s => s.EnquiryId == related.EnquiryId)
-                            .ToListAsync();
-
-                        if (subs.Any())
-                            _unitOfWork.EnquiryPurchaseSubs.DeleteRangeAsync(subs);
-
-                        _unitOfWork.EnquiryPurchases.DeleteAsync(related);
-
-                        changes.AppendLine($"Deleted Enquiry ID: {related.EnquiryId}, No: {related.EnquiryNo}");
+                        await AdjustMaterialReqBalanceAsync(
+                            sub.RefMReqSubId,
+                            sub.Qty.Value,
+                            0,
+                            "Purchase Enquiry Deletion"
+                        );
                     }
-
                 }
 
-                var deleted = await _unitOfWork.EnquiryPurchases.DeleteAsync(enquiryId);
-                if (!deleted) return false;
-
+                await _unitOfWork.EnquiryPurchases.DeleteAsync(enquiry);
                 await _unitOfWork.SaveAsync();
                 await transaction.CommitAsync();
 
@@ -787,9 +685,9 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.PurchO
                     UserName: await _currentUserService.GetUsernameAsync(),
                     Machine: _currentUserService.MachineName,
                     IP_Address: _currentUserService.IpAddress,
-                    screen: "EnquiryPurchase List",
-                    action: $"Deleted EnquiryPurchase: {enquiry.EnquiryNo}",
-                    additionalInfo: $"Enquiry Id: {enquiry.EnquiryId}\n{changes}"
+                    screen: "Purchase Enquiry List",
+                    action: $"Deleted Purchase Enquiry: {enquiry.EnquiryNo}",
+                    additionalInfo: $"Enquiry Id: {enquiry.EnquiryId}"
                 );
 
                 return true;
@@ -797,7 +695,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.PurchO
             catch (Exception ex)
             {
                 await transaction.RollbackAsync();
-                await _loggingService.LogDeveloperError(ex, $"Failed to delete EnquirySales: {enquiryId}");
+                await _loggingService.LogDeveloperError(ex, $"Failed to delete Purchase EnquiryId: {enquiryId}");
                 throw;
             }
         }
@@ -806,70 +704,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.PurchO
 
         #region Enquiry Subitem Operations
 
-        public async Task DeleteEnqSubItemAndResequenceAsync(EnquiryPurchaseSubVM subitem, EnquiryPurchaseVM enquiry)
-        {
-            using var transaction = await _unitOfWork.BeginTransactionAsync();
-
-            try
-            {
-                if (subitem.EnquirySubId > 0) // persisted subitem
-                {
-                    var entity = await _unitOfWork.EnquiryPurchaseSubs.GetAsync(subitem.EnquirySubId);
-                    if (entity == null)
-                        throw new InvalidOperationException("Subitem not found.");
-
-                    if (entity.CostCenterId.HasValue)
-                    {
-                        var costCenter = await _unitOfWork.CostCenters.GetAsync(entity.CostCenterId.Value);
-                        if (costCenter != null && costCenter.AssToEnq)
-                        {
-                            costCenter.AssToEnq = false;
-                            await _unitOfWork.CostCenters.UpdateAsync(costCenter);
-                            await _unitOfWork.SaveAsync();
-                        }
-                    }
-
-                    await _unitOfWork.EnquiryPurchaseSubs.DeleteAsync(entity.EnquirySubId);
-                    await _unitOfWork.SaveAsync();
-
-                    await _loggingService.LogUserAction(
-                        await _currentUserService.GetUsernameAsync(),
-                        _currentUserService.MachineName,
-                        _currentUserService.IpAddress,
-                        "Enquiry Sales",
-                        $"Deleted Subitem: {subitem.ItemCode}",
-                        $"Enquiry No: {enquiry?.EnquiryNo}"
-                    );
-                }
-                else
-                {
-                    enquiry.EnquiryPurchaseSubVMs.Remove(subitem);
-                    return;
-                }
-
-                var remaining = await _unitOfWork.EnquiryPurchaseSubs
-                    .GetQueryable()
-                    .Where(x => x.EnquiryId == enquiry.EnquiryId)
-                    .OrderBy(x => x.SlNo)
-                    .ToListAsync();
-
-                int slno = 1;
-                foreach (var item in remaining)
-                {
-                    item.SlNo = slno++;
-                }
-
-                await _unitOfWork.SaveAsync();
-                await transaction.CommitAsync();
-            }
-            catch (Exception ex)
-            {
-                await transaction.RollbackAsync();
-                await _loggingService.LogDeveloperError(ex, "Error in DeleteEnqSubItemAndResequenceAsync");
-                throw;
-            }
-        }
-        public async Task<List<Dictionary<string, object>>> GetEnquiryDetailsByVendorCode(int VendorCode)
+        public async Task<List<Dictionary<string, object>>> GetMreqDetails()
         {
             try
             {
@@ -881,7 +716,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.PurchO
                                     from c in costGroup.DefaultIfEmpty()
                                     where es.BalQty > 0 &&
                                            e.PRTally == false &&
-                                           (es.ItemCancel == false || es.ItemCancel == null) && ( es.VendorCode == VendorCode || es.VendorCode == null)
+                                           (es.ItemCancel == false || es.ItemCancel == null)
                                     select new
                                     {
                                         es.MreqSubId,
@@ -933,31 +768,223 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.PurchO
             }
             catch (Exception ex)
             {
-                await _loggingService.LogDeveloperError(ex, $"Error fetching enquiry details for VendorCode: {VendorCode}");
-                throw new InvalidOperationException("Failed to retrieve enquiry details. Please try again.");
+                await _loggingService.LogDeveloperError(ex, $"Error fetching PR details");
+                throw new InvalidOperationException("Failed to retrieve PR details. Please try again.");
             }
         }
-        public async Task<List<EnquiryPurchaseSubVM>> GetEnqSubByEnquiryIdAsync(int enqId)
+
+        public async Task<(bool CanDelete, string Message)> CheckAnyTransectionsExists(int enquirySubId)
         {
             try
             {
-                var subs = await _unitOfWork.EnquiryPurchaseSubs
+                var list = await _unitOfWork.EnquiryPurchaseVendorAssigns
                     .GetQueryable()
-                    .Include(s => s.Item)
-                    .Include(s => s.CostCenter)
-                    .Where(s => s.EnquiryId == enqId)
-                    .OrderBy(s => s.SlNo)
+                    .Where(x => x.EnquirySubId == enquirySubId)
                     .ToListAsync();
 
-                return _mapper.Map<List<EnquiryPurchaseSubVM>>(subs);
+                if (!list.Any())
+                {
+                    return (true, "No vendor assignments found. Safe to delete.");
+                }
+
+                var totalQty = list.Sum(x => x.Qty);
+                var totalBalQty = list.Sum(x => x.BalQty);
+
+                if (totalQty == totalBalQty)
+                {
+                    return (true, "All assigned quantities are unused. Safe to delete.");
+                }
+
+                return (false, "Cannot Cancel/delete. Item quantity has already been used.");
             }
             catch (Exception ex)
             {
-                await _loggingService.LogDeveloperError(ex, $"Error in GetEnqSubByEnquiryIdAsync for EnquiryId: {enqId}");
+                await _loggingService.LogDeveloperError(ex, "Error in CheckAnyTransectionsExists");
                 throw;
             }
         }
-        public async Task<bool> HasAnyQuotationTransactionMadeAsync(int enquiryId)
+
+        public async Task<(bool CanDelete, string Message)> CanRemoveEnquiryAsync(int EnquiryId, int enqsubid)
+        {
+            try
+            {
+                var enquirySubIds = await _unitOfWork.EnquiryPurchases
+                                     .GetQueryable()
+                                     .Where(s => s.EnquiryId == EnquiryId)
+                                     .SelectMany(s => s.EnquiryPurchaseSub.Select(sub => sub.EnquirySubId))
+                                     .ToListAsync();
+
+                if (!enquirySubIds.Any())
+                    return (true, "Purchase Enquiry can be safely deleted.");
+
+                bool Quotation = await _unitOfWork.PurchaseQuotesSubs
+                    .GetQueryable()
+                    .AnyAsync(qs => enquirySubIds.Contains(qs.RefEnqSubId));
+
+                if (Quotation)
+                    return (false, "Cannot delete this Enquiry  as a some transaction Made.");
+
+                return (true, "Enquiry can be safely deleted.");
+            }
+            catch (Exception ex)
+            {
+                await _loggingService.LogDeveloperError(ex, $"Error in CanDeleteEnquiryAsync for EnquiryId: {EnquiryId}");
+                throw new Exception("Error checking Purchase Enquiry  delete eligibility", ex);
+            }
+        }
+
+        public async Task UpdateItemCancelAndAddorRevertAsync(EnquiryPurchaseSubVM subItem, int enqId)
+        {
+            await using var transaction = await _unitOfWork.BeginTransactionAsync();
+            try
+            {
+                var subEntity = await _unitOfWork.EnquiryPurchaseSubs.GetQueryable().Where
+                                (x => x.EnquirySubId == subItem.EnquirySubId).FirstOrDefaultAsync();
+
+                if (subEntity == null)
+                    throw new KeyNotFoundException($"Subitem with EnquirySubId {subItem.EnquirySubId} not found.");
+
+                if (!subItem.ItemCancel)
+                {
+                    await ValidateMreqBalanceBeforeRevertAsync(subEntity);
+                }
+
+                subEntity.ItemCancel = subItem.ItemCancel;
+                subEntity.ItemCancelReason = subItem.ItemCancelReason;
+
+                await _unitOfWork.EnquiryPurchaseSubs.UpdateAsync(subEntity);
+                await _unitOfWork.SaveAsync();
+
+                if (subItem.ItemCancel)
+                {
+                    await AdjustMaterialReqBalanceAsync(
+                        subEntity.RefMReqSubId,
+                        subEntity.Qty.GetValueOrDefault(),
+                        0,
+                        $"Purchase Enquiry Item Cancel - {subItem.ItemCode}"
+                    );
+
+                    await UpdateEnquiryPurchaseVendorAssignItemStatus(subItem.EnquirySubId, 3);
+                }
+                else
+                {
+                    await AdjustMaterialReqBalanceAsync(
+                        subEntity.RefMReqSubId,
+                        0,
+                        subEntity.Qty.GetValueOrDefault(),
+                        $"Purchase Enquiry Item Revert Cancel - {subItem.ItemCode}"
+                    );
+
+                    await UpdateEnquiryPurchaseVendorAssignItemStatus(subItem.EnquirySubId, 1);
+
+                }
+
+                await UpdateEnquiryTallyStatusAsync(enqId);
+
+                await transaction.CommitAsync();
+            }
+            catch (InvalidOperationException ex)
+            {
+                await transaction.RollbackAsync();
+                await _loggingService.LogDeveloperError(ex, "[UpdateItemCancelAndAddorRevertAsync] Validation issue");
+                throw;
+            }
+            catch (Exception ex)
+            {
+                await transaction.RollbackAsync();
+                await _loggingService.LogDeveloperError(ex, $"Error in UpdateItemCancelAndAddorRevertAsync for ItemCode {subItem.ItemCode}");
+                throw new InvalidOperationException("Failed to update Item cancel/revert status. Please contact support.");
+            }
+        }
+
+        private async Task UpdateEnquiryPurchaseVendorAssignItemStatus(int enquirySubId, byte newStatus)
+        {
+            try
+            {
+                var assignRows = await _unitOfWork.EnquiryPurchaseVendorAssigns
+                    .GetQueryable()
+                    .Where(x => x.EnquirySubId == enquirySubId)
+                    .ToListAsync();
+
+                if (assignRows == null || assignRows.Count == 0)
+                    return;
+
+                foreach (var row in assignRows)
+                {
+                    row.ItemStatus = newStatus;
+                }
+
+                await _unitOfWork.EnquiryPurchaseVendorAssigns.UpdateRangeAsync(assignRows);
+                await _unitOfWork.SaveAsync();
+            }
+            catch (InvalidOperationException ex)
+            {
+                await _loggingService.LogDeveloperError(ex,
+                    $"[UpdateEnquiryPurchaseVendorAssignItemStatus] Validation error for EnquirySubId {enquirySubId}");
+                throw;
+            }
+            catch (Exception ex)
+            {
+                await _loggingService.LogDeveloperError(ex,
+                    $"[UpdateEnquiryPurchaseVendorAssignItemStatus] Unexpected error for EnquirySubId {enquirySubId}");
+                throw new InvalidOperationException("Failed to update vendor item status. Please contact support.");
+            }
+        }
+
+        public async Task UpdateEnquiryTallyStatusAsync(int enqId)
+        {
+            try
+            {
+                decimal totalBalQty = await _unitOfWork.EnquiryPurchaseVendorAssigns
+                    .GetQueryable()
+                    .Where(x => x.EnquiryId == enqId && x.ItemStatus == 0)
+                    .SumAsync(x => (decimal?)x.BalQty) ?? 0;
+
+                var enquiry = await _unitOfWork.EnquiryPurchases.GetAsync(enqId);
+                if (enquiry == null)
+                    return;
+
+                enquiry.EnquiryTally = (totalBalQty == 0);
+
+                await _unitOfWork.EnquiryPurchases.UpdateAsync(enquiry);
+                await _unitOfWork.SaveAsync();
+            }
+            catch (Exception ex)
+            {
+                await _loggingService.LogDeveloperError(ex, $"[UpdateQuotationTallyStatusAsync] Error updating EnquiryId {enqId}");
+                throw new InvalidOperationException("Failed to update Enquiry Tally status. Please contact support.");
+            }
+        }
+
+        public async Task ValidateMreqBalanceBeforeRevertAsync(EnquiryPurchaseSub sub)
+        {
+            try
+            {
+                if (sub.RefMReqSubId.GetValueOrDefault() <= 0)
+                    return;
+
+                var entity = await _unitOfWork.MaterialReqSubs.GetAsync(sub.RefMReqSubId.Value);
+
+                if (entity == null)
+                    throw new InvalidOperationException($"Material Requisition not found for RefMReqSubId: {sub.RefMReqSubId}");
+
+                if (entity.BalQty < sub.Qty)
+                {
+                    throw new InvalidOperationException($"Cannot revert because Material Requisition balance ({entity.BalQty}) is less than required quantity ({sub.Qty}).");
+                }
+            }
+            catch (InvalidOperationException)
+            {
+                throw;
+            }
+            catch (Exception ex)
+            {
+                await _loggingService.LogDeveloperError(ex, $"[ValidateMreqBalanceBeforeRevertAsync] Error for RefMReqSubId {sub.RefMReqSubId}");
+                throw new InvalidOperationException("An error occurred while validating Material Requisition balance. Please contact support.");
+            }
+        }
+
+        public async Task<(bool CanDelete, string Message)> CanDeleteEnquiryAsync(int enquiryId)
         {
             try
             {
@@ -968,573 +995,253 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.PurchO
                     .ToListAsync();
 
                 if (!enquirySubIds.Any())
-                    return false;
-
-                return await _unitOfWork.MfgQuoteSubs
-                    .GetQueryable()
-                    .AnyAsync(qs => qs.RefEnqSubId.HasValue && enquirySubIds.Contains(qs.RefEnqSubId.Value));
-            }
-            catch (Exception ex)
-            {
-                await _loggingService.LogDeveloperError(ex, $"Error in HasAnyQuotationTransactionMadeAsync for EnquiryId: {enquiryId}");
-                throw;
-            }
-        }
-        public async Task<(decimal Qty, decimal BalQty)> GetEnqSubItemDetailByEnqSubIdAsync(int subEnqId)
-        {
-            try
-            {
-                var result = await _unitOfWork.EnquiryPurchaseVendorSubs
-                   .GetQueryable()
-                   .Where(q => q.EnquirySubId == subEnqId)
-                   .GroupBy(x => 1)
-                   .Select(g => new
-                   {
-                       Qty = g.Sum(x => (decimal?)x.Qty) ?? 0,
-                       BalQty = g.Sum(x => (decimal?)x.BalQty) ?? 0
-                   })
-                   .FirstOrDefaultAsync();
-
-                if (result == null)
-                    return (0, 0);
-
-                return (result.Qty, result.BalQty);
-            }
-            catch (Exception ex)
-            {
-                await _loggingService.LogDeveloperError(ex, $"Error in GetEnqSubItemDetailByEnqSubIdAsync for SubEnqId: {subEnqId}");
-                throw;
-            }
-        }
-
-        #endregion
-        public async Task<bool> DeleteEnquiryIdAsync(int EnquirySubId, int enquiryId, int matReqSubId)
-        {
-            try
-            {
-                var oldItem = await _unitOfWork.EnquiryPurchaseSubs.GetQueryable()
-                    .Include(x => x.EnquiryPurchase)
-                    .FirstOrDefaultAsync(x => x.EnquirySubId == EnquirySubId && x.EnquiryId == enquiryId);
-
-                if (oldItem != null)
-                {
-                   
-                    if (oldItem.RefMReqSubId == matReqSubId)
-                    {
-                        var qtyToRestore = oldItem.Qty ?? 0;
-                       
-                        await RestoreOldMaterialReqSubBalQtyByID(matReqSubId, qtyToRestore);
-                    }
-                    await _unitOfWork.EnquiryPurchaseSubs.DeleteAsync(oldItem.EnquirySubId);
-                    await _unitOfWork.SaveAsync();
-
-                    await _loggingService.LogUserAction(
-
-                        UserName: await _currentUserService.GetUsernameAsync(),
-                        Machine: _currentUserService.MachineName,
-                        IP_Address: _currentUserService.IpAddress,
-                        screen: "EnquiryPurchases List",
-                        action: $"Deleted EnquiryPurchases: {oldItem.Item}",
-                        additionalInfo: $"Enquiry Id: {oldItem.EnquiryId}");
-                }
-
-
-
-                return true;
-            }
-            catch (Exception ex)
-            {
-                await _loggingService.LogDeveloperError(ex, $"Error deleting Row Item In enquiry purchasesub with Id: {enquiryId}");
-                return false;
-            }
-        }
-  
-        public async Task<EnquiryPurchase?> GetEnquiryAsync(int enquiryId)
-        {
-            try
-            {
-                var enquiry = await _unitOfWork.EnquiryPurchases.GetAsync(enquiryId);
-                if (enquiry == null)
-                    return null;
-
-                var subItems = await _unitOfWork.EnquiryPurchaseSubs
-                    .FindAsync(s => s.EnquiryId == enquiryId);
-
-                enquiry.EnquiryPurchaseSub = subItems.ToList();
-
-                return enquiry;
-            }
-            catch (Exception ex)
-            {
-                await _loggingService.LogDeveloperError(ex, $"Failed to get GetEnquiryAsync in EnquirySales from EnquirySalesService with EnquiryId: {enquiryId}");
-                return null;
-            }
-        }
-        public async Task RestoreOldMaterialReqSubBalQtyByID(int matReqSubId, decimal qtyToAdd)
-        {
-            var existing = await _unitOfWork.MaterialReqSubs
-                .FirstOrDefaultAsync(m => m.MreqSubId == matReqSubId);
-
-            if (existing != null)
-            {
-                existing.BalQty += qtyToAdd;
-
-                await _unitOfWork.MaterialReqSubs.UpdateAsync(existing);
-                await _unitOfWork.SaveAsync();
-            }
-
-            var totalBalQty = await _unitOfWork.MaterialReqSubs
-                            .GetQueryable()
-                            .Where(e => e.MreqId == existing.MreqId)
-                            .SumAsync(e => e.BalQty);
-
-            var MaterilaReq = await _unitOfWork.MaterialReqs.GetAsync(existing.MreqId);
-            if (MaterilaReq != null)
-            {
-                MaterilaReq.PRTally = (totalBalQty == 0);
-                await _unitOfWork.MaterialReqs.UpdateAsync(MaterilaReq);
-                await _unitOfWork.SaveAsync();
-
-            }
-        }
-
-        public async Task UpdateOldMaterialReqSubBalQtyByID(int matReqSubId, decimal qtyToAdd)
-        {
-            var existing = await _unitOfWork.MaterialReqSubs
-                .FirstOrDefaultAsync(m => m.MreqSubId == matReqSubId);
-
-            if (existing != null)
-            {
-                existing.BalQty -= qtyToAdd;
-
-                await _unitOfWork.MaterialReqSubs.UpdateAsync(existing);
-                await _unitOfWork.SaveAsync();
-            }
-
-            var totalBalQty = await _unitOfWork.MaterialReqSubs
-                          .GetQueryable()
-                          .Where(e => e.MreqId == existing.MreqId)
-                          .SumAsync(e => e.BalQty);
-
-            var MaterilaReq = await _unitOfWork.MaterialReqs.GetAsync(existing.MreqId);
-            if (MaterilaReq != null)
-            {
-                MaterilaReq.PRTally = (totalBalQty == 0);
-                await _unitOfWork.MaterialReqs.UpdateAsync(MaterilaReq);
-                await _unitOfWork.SaveAsync();
-
-            }
-        }
-        public async Task RestoreOldMaterialReqSubBalQty(int enquiryId)
-        {
-            try
-            {
-                var oldEnquiry = await GetEnquiryAsync(enquiryId);
-                if (oldEnquiry == null || oldEnquiry.EnquiryPurchaseSub == null) return;
-
-            
-                    var oldMatReqSubIds = oldEnquiry.EnquiryPurchaseSub
-                    .Where(x => x.RefMReqSubId.HasValue && x.RefMReqSubId.Value > 0)
-                    .Select(x => x.RefMReqSubId.Value)
-                    .Distinct()
-                    .ToList();
-
-                    if (!oldMatReqSubIds.Any())
-                        return;
-
-                    var materialReqSubs = await _unitOfWork.MaterialReqSubs.GetQueryable()
-                        .Where(m => oldMatReqSubIds.Contains(m.MreqSubId)).ToListAsync();
-
-                    var affectedMreqIds = new HashSet<int>();
-
-                    foreach (var sub in oldEnquiry.EnquiryPurchaseSub)
-                    {
-                        var existing = materialReqSubs.FirstOrDefault(m => m.MreqSubId == sub.RefMReqSubId);
-                        if (existing != null)
-                        {
-
-                            var qtyToAdd = sub.Qty ?? 0;
-
-                            existing.BalQty += qtyToAdd;
-
-                            affectedMreqIds.Add(existing.MreqId);
-
-                            await _unitOfWork.MaterialReqSubs.UpdateAsync(existing);
-                        }
-                    }
-
-                    await _unitOfWork.SaveAsync();
-
-                    foreach (var mreqId in affectedMreqIds)
-                    {
-                        var totalBalQty = await _unitOfWork.MaterialReqSubs
-                            .GetQueryable()
-                            .Where(e => e.MreqId == mreqId)
-                            .SumAsync(e => e.BalQty);
-
-                        var materialReq = await _unitOfWork.MaterialReqs.GetAsync(mreqId);
-                        if (materialReq != null)
-                        {
-                            materialReq.PRTally = (totalBalQty == 0);
-                            await _unitOfWork.MaterialReqs.UpdateAsync(materialReq);
-                        }
-                    }
-                await _unitOfWork.SaveAsync();
-            }
-            catch (Exception ex)
-            {
-                await _loggingService.LogDeveloperError(ex, $"Error RestoreOldMaterialReqSubBalQty: {enquiryId}");
-                throw new InvalidOperationException("Failed to RestoreOldMaterialReqSubBalQty");
-            }
-
-        }
-
-        public async Task<Dictionary<int, decimal>> GetBulkLastUnitPricesAsync(List<int> itemIds, int VendorCode)
-        {
-            var result = new Dictionary<int, decimal>();
-
-            try
-            {
-                foreach (var itemId in itemIds.Distinct())
-                {
-                    decimal rate = 0;
-
-                    rate = await (from qs in _unitOfWork.EnquiryPurchaseSubs.GetQueryable()
-                                  join q in _unitOfWork.EnquiryPurchases.GetQueryable() on qs.EnquiryId equals q.EnquiryId
-                                  where qs.ItemId == itemId && q.VendorCode == VendorCode
-                                  orderby q.EnquiryId descending
-                                  select qs.UnitPrice)
-                                 .FirstOrDefaultAsync();
-
-                    if (rate == 0)
-                    {
-                        rate = await (from qs in _unitOfWork.EnquiryPurchaseSubs.GetQueryable()
-                                      where qs.ItemId == itemId
-                                      orderby qs.EnquirySubId descending
-                                      select qs.UnitPrice)
-                                     .FirstOrDefaultAsync();
-                    }
-
-                    if (rate == 0)
-                    {
-                        rate = await (from isub in _unitOfWork.ItemSubs.GetQueryable()
-                                      where isub.ItemId == itemId && isub.VendorId == VendorCode
-                                      select isub.Rate)
-                                     .FirstOrDefaultAsync();
-                    }
-
-                    if (rate == 0)
-                    {
-                        rate = await (from i in _unitOfWork.ItemRepositories.GetQueryable()
-                                      where i.ItemId == itemId
-                                      select i.Rate)
-                                     .FirstOrDefaultAsync();
-                    }
-
-                    result[itemId] = rate;
-                }
-
-                return result;
-            }
-            catch (Exception ex)
-            {
-                await _loggingService.LogDeveloperError(ex, $"Error fetching bulk last unit prices for VendorCode: {VendorCode}");
-                throw new InvalidOperationException("Failed to fetch last unit prices. Please try again.");
-            }
-        }
-        public async Task<(bool CanDelete, string Message)> CanRemoveEnquiryAsync(int EnquiryId ,int enqsubid)
-        {
-            try
-            {
-                var enquirySubIds = await _unitOfWork.EnquiryPurchases
-                                     .GetQueryable()
-                                     .Where(s => s.EnquiryId == EnquiryId)
-                                     .SelectMany(s => s.EnquiryPurchaseSub.Select(sub => sub.EnquirySubId))
-                                     .ToListAsync();
-
-                if (!enquirySubIds.Any())
-                    return (true, "Purchase Enquiry can be safely deleted.");
-
-
-                bool Quotation = await _unitOfWork.PurchaseQuotesSubs
-                    .GetQueryable()
-                    .AnyAsync(qs => enquirySubIds.Contains(qs.RefEnqSubId));
-
-                if (Quotation)
-                    return (false, "Cannot delete this Enquiry  as a some transaction Made.");
-
-                            var sums = await (
-                                             from sub in _unitOfWork.EnquiryPurchaseVendorSubs.GetQueryable()
-                                             where sub.EnquirySubId == enqsubid
-                                             group sub by 1 into g
-                                             select new
-                                             {
-                                                 TotalQty = g.Sum(s => (decimal?)s.Qty) ?? 0,
-                                                 TotalBalQty = g.Sum(s => (decimal?)s.BalQty) ?? 0
-                                             }
-                                         ).FirstOrDefaultAsync();
-
-                bool hasPurchPo = sums != null && sums.TotalQty == sums.TotalBalQty;
-
-                if (!hasPurchPo)
-                    return (false, "Cannot delete this Enquiry as some transactions have been made.");
-
-                var enquiry = await _unitOfWork.EnquiryPurchases
-                               .GetQueryable()
-                               .Where(e => e.EnquiryId == EnquiryId)
-                               .Select(e => new
-                               {
-                                   e.EnquiryId,
-                                   e.Cancel,
-                                   e.EnquiryShortClose,
-                                   SubItems = e.EnquiryPurchaseSub.Select(s => new
-                                   {
-                                       s.EnquirySubId,
-                                       s.ItemCancel
-                                   }).ToList()
-                               })
-                               .FirstOrDefaultAsync();
-
-
-                if (enquiry == null)
-                    return (false, "Enquiry not found.");
-
-
-                if (enquiry.Cancel || enquiry.EnquiryShortClose)
-                    return (false, "Main Enquiry is already cancelled or short Close and cannot be deleted.");
-
-                if (enquiry.SubItems.Any(s => s.ItemCancel))
-                    return (false, "Some Enquiry items are cancelled and cannot be deleted.");
-
-
-                if (enquiry.SubItems.Any())
                     return (true, "Purchase Enquiry can be safely deleted (no sub-items).");
 
-
-                return (true, "Enquiry can be safely deleted.");
-
-            }
-            catch (Exception ex)
-            {
-                await _loggingService.LogDeveloperError(ex, $"Error in CanDeleteEnquiryAsync for EnquiryId: {EnquiryId}");
-                throw new Exception("Error checking Purchase Enquiry  delete eligibility", ex);
-            }
-        }
-
-        public async Task<(bool CanDelete, string Message)> CanDeleteEnquiryAsync(int EnquiryId)
-        {
-            try
-            {
-                var enquirySubIds = await _unitOfWork.EnquiryPurchases
-                                     .GetQueryable()
-                                     .Where(s => s.EnquiryId == EnquiryId)
-                                     .SelectMany(s => s.EnquiryPurchaseSub.Select(sub => sub.EnquirySubId))
-                                     .ToListAsync();
-
-                if (!enquirySubIds.Any())
-                    return (true, "Purchase Enquiry can be safely deleted.");
-
-            
-                bool Quotation = await _unitOfWork.PurchaseQuotesSubs
+                bool hasQuote = await _unitOfWork.PurchaseQuotesSubs
                     .GetQueryable()
-                    .AnyAsync(qs => enquirySubIds.Contains(qs.RefEnqSubId));
+                    .AnyAsync(q => enquirySubIds.Contains(q.RefEnqSubId));
 
-                if (Quotation)
-                    return (false, "Cannot  Cancel/delete this Enquiry  as a some transaction Made.");
+                if (hasQuote)
+                    return (false, "Cannot cancel/delete this Enquiry because quotations exist.");
 
-                var sums = await (from sub in _unitOfWork.EnquiryPurchaseVendorSubs.GetQueryable()
-                                  join enq in _unitOfWork.EnquiryPurchases.GetQueryable()
-                                      on sub.EnquiryId equals enq.EnquiryId
-                                  where enq.EnquiryId == EnquiryId
-                                  group sub by 1 into g
-                                  select new
-                                  {
-                                      TotalQty = g.Sum(s => s.Qty),
-                                      TotalBalQty = g.Sum(s => s.BalQty)
-                                  })
-                   .FirstOrDefaultAsync();
+                var vendorSummary = await _unitOfWork.EnquiryPurchaseVendorAssigns
+                    .GetQueryable()
+                    .Where(v => enquirySubIds.Contains(v.EnquirySubId.Value))
+                    .GroupBy(g => 1)
+                    .Select(g => new
+                    {
+                        TotalQty = g.Sum(x => x.Qty),
+                        TotalBalQty = g.Sum(x => x.BalQty)
+                    })
+                    .FirstOrDefaultAsync();
 
-                bool hasPurchPo = sums != null && sums.TotalQty == sums.TotalBalQty;
+                if (vendorSummary != null && vendorSummary.TotalQty != vendorSummary.TotalBalQty)
+                {
+                    return (false, "Cannot delete/Cancel this Enquiry because vendor assignments have transactions.");
+                }
 
-                if (!hasPurchPo)
-                    return (false, "Cannot cancel/delete this Enquiry  as a some transaction Made.");
+                var enquiryMeta = await _unitOfWork.EnquiryPurchases
+                    .GetQueryable()
+                    .Where(e => e.EnquiryId == enquiryId)
+                    .Select(e => new
+                    {
+                        e.Cancel,
+                        SubItems = e.EnquiryPurchaseSub.Select(s => new
+                        {
+                            s.EnquirySubId,
+                            s.ItemCancel
+                        }).ToList()
+                    })
+                    .FirstOrDefaultAsync();
 
-                var enquiry = await _unitOfWork.EnquiryPurchases
-                               .GetQueryable()
-                               .Where(e => e.EnquiryId == EnquiryId)
-                               .Select(e => new
-                               {
-                                   e.EnquiryId,
-                                   e.Cancel, 
-                                   SubItems = e.EnquiryPurchaseSub.Select(s => new
-                                   {
-                                       s.EnquirySubId,
-                                       s.ItemCancel 
-                                   }).ToList()
-                               })
-                               .FirstOrDefaultAsync();
-
-               
-                if (enquiry == null)
+                if (enquiryMeta == null)
                     return (false, "Enquiry not found.");
 
-               
-                if (enquiry.Cancel)
-                    return (false, "Main Enquiry is already cancelled and cannot be deleted.");
+                if (enquiryMeta.Cancel)
+                    return (false, "Enquiry is already cancelled and cannot be deleted.");
 
-                if (enquiry.SubItems.Any(s => s.ItemCancel))
-                    return (false, "Some Enquiry items are cancelled and cannot be deleted.");
+                if (enquiryMeta.SubItems.Any(s => s.ItemCancel))
+                    return (false, "One or more sub-items are cancelled. Cannot delete enquiry.");
 
-               
-                if (enquiry.SubItems.Any())
-                    return (true, "Purchase Enquiry can be safely deleted (no sub-items).");
-
-
-                return (true, "Enquiry can be safely deleted.");
+                return (true, "Purchase Enquiry can be safely deleted.");
 
             }
             catch (Exception ex)
             {
-                await _loggingService.LogDeveloperError(ex, $"Error in CanDeleteEnquiryAsync for EnquiryId: {EnquiryId}");
-                throw new Exception("Error checking Purchase Enquiry  delete eligibility", ex);
+                await _loggingService.LogDeveloperError(ex, $"Error in CanDeleteEnquiryAsync, EnquiryId={enquiryId}");
+                throw new Exception("Error checking Purchase Enquiry delete eligibility", ex);
             }
         }
-        
-        public async Task UpdateItemCancelAsync(EnquiryPurchaseSubVM subItem)
+
+        public async Task DeleteAndResequenceAsync(EnquiryPurchaseSubVM subitem, EnquiryPurchaseVM enquiryPurchaseVM)
         {
-            if (subItem == null)
-                throw new ArgumentNullException(nameof(subItem), "Subitem cannot be null.");
-
-            if (subItem.EnquirySubId == 0)
-                throw new ArgumentException("Cannot update unsaved subitem.");
-
+            using var transaction = await _unitOfWork.BeginTransactionAsync();
             try
             {
-                var entity = await _unitOfWork.EnquiryPurchaseSubs
-                    .FirstOrDefaultAsync(x => x.EnquirySubId == subItem.EnquirySubId);
+                if (subitem.EnquirySubId == 0)
+                {
+                    enquiryPurchaseVM.EnquiryPurchaseSubVMs.Remove(subitem);
+                    await ResetSlno(enquiryPurchaseVM);
+                    return;
+                }
 
+                var entity = await _unitOfWork.EnquiryPurchaseSubs.GetAsync(subitem.EnquirySubId);
                 if (entity == null)
-                    throw new KeyNotFoundException($"Subitem with PoSubId {subItem.EnquirySubId} not found.");
+                    throw new InvalidOperationException("Sub item not found.");
 
-                if (entity.ItemCancel == false)
+                if (entity.RefMReqSubId > 0 && entity.Qty > 0)
                 {
-
-                    if (entity.RefMReqSubId > 0)
-                    {
-
-                        await RestoreOldMaterialReqSubBalQtyByID(entity.RefMReqSubId ?? 0, entity.Qty??0);
-                    }
-                }
-                else
-                {
-                    if (entity.RefMReqSubId > 0)
-                    {
-                        await UpdateOldMaterialReqSubBalQtyByID(entity.RefMReqSubId ?? 0, entity.Qty ?? 0);
-                    }
+                    await AdjustMaterialReqBalanceAsync(
+                        entity.RefMReqSubId,
+                        entity.Qty.Value,
+                        0,
+                        "Purchase Enquiry Deletion"
+                    );
                 }
 
-                entity.ItemCancel = subItem.ItemCancel;
-                entity.CancellationRemarksItem = subItem.CancellationRemarksItem;
-                await _unitOfWork.EnquiryPurchaseSubs.UpdateAsync(entity);
-
+                await _unitOfWork.EnquiryPurchaseSubs.DeleteAsync(entity);
                 await _unitOfWork.SaveAsync();
-            }
-            catch (Exception ex)
-            {
-                await _loggingService.LogDeveloperError(ex, $"Error in UpdateItemCancelAsync for ItemCode {subItem.ItemCode}");
-                throw;
-            }
-        }
-        public async Task<(List<EnquiryPurchaseVM> EnquiryPurchase, int TotalCount)> SearchWithDynamicFilterAsync(int pageNumber, int pageSize, Dictionary<string, object>? filters)
-        {
-            var query = _unitOfWork.EnquiryPurchases
-                         .GetQueryable()
-                         .AsSplitQuery()
-                         .Include(e => e.Vendor)
-                         .Include(e => e.EnquiryPurchaseVendor)
-                             .ThenInclude(v => v.Vendor)
-                         .Include(e => e.EnquiryPurchaseVendor)
-                         .Include(v => v.EnquiryPurchaseVendorSubs)
-                         .Include(e => e.EnquiryPurchaseSub)
-                             .ThenInclude(s => s.Item)
-                         .Include(e => e.EnquiryPurchaseSub)
-                             .ThenInclude(s => s.CostCenter)
-                         .AsQueryable();
 
-            string? status = null;
-            // Apply Dynamic Filters
-            if (filters != null)
-            {
-                foreach (var f in filters)
-                {
-                    if (f.Key == "Status")
-                    {
-                        status = f.Value?.ToString();
-                    }
-                    else
-                    {
-                        query = EnquiryPurchaseFilterBuilder.ApplyFilter(query, f.Key, f.Value);
-                    }
-                }
-            }
+                await _loggingService.LogUserAction(
+                    await _currentUserService.GetUsernameAsync(),
+                    _currentUserService.MachineName,
+                    _currentUserService.IpAddress,
+                    "Purchase Enquiry",
+                    $"Deleted Item: {subitem.ItemCode}",
+                    $"Enquiry No: {enquiryPurchaseVM?.EnquiryNo}"
+                );
 
-
-            if (!string.IsNullOrEmpty(status))
-            {
-
-                var completedIds = await _unitOfWork.EnquiryPurchaseVendorSubs
+                var remaining = await _unitOfWork.EnquiryPurchaseSubs
                     .GetQueryable()
-                    .Where(s => s.ItemStatus.Contains("PO"))
-                    .Select(s => s.EnquiryId)
-                    .Distinct()
+                    .Where(x => x.EnquiryId == enquiryPurchaseVM.EnquiryId)
+                    .OrderBy(x => x.SlNo)
                     .ToListAsync();
 
-                if (status == "Completed")
-                {
-                    query = query.Where(x => completedIds.Contains(x.EnquiryId));
-                }
-                else if (status == "Pending")
-                {
-                    query = query.Where(x =>
-                        !completedIds.Contains(x.EnquiryId) &&
-                        x.Cancel == false);
-                }
-                else if (status == "Cancelled")
-                {
-                    query = query.Where(x => x.Cancel == true);
-                }
-                else if (status == "Short Close")
-                {
-                    query = query.Where(x => x.EnquiryShortClose == true);
-                }
+                int slno = 1;
+                foreach (var item in remaining)
+                    item.SlNo = slno++;
+
+                await _unitOfWork.SaveAsync();
+                await transaction.CommitAsync();
             }
-
-            var total = await query.CountAsync();
-
-            var list = await query
-                .OrderByDescending(x => x.EnquiryId)
-                .Skip((pageNumber - 1) * pageSize)
-                .Take(pageSize)
-                .ToListAsync();
-
-           
-            var vmList = _mapper.Map<List<EnquiryPurchaseVM>>(list);
-
-            foreach (var vm in vmList)
+            catch
             {
-                var pendingExists = await _unitOfWork.EnquiryPurchaseVendorSubs
-                .GetQueryable()
-                .AnyAsync(s => s.EnquiryId == vm.EnquiryId && (s.ItemStatus == "ShortClose" || s.ItemStatus == "PO"));
-
-                vm.ItemStatus = pendingExists ? "Completed" : "Pending";
-
-                bool pendingExist = await _unitOfWork.EnquiryPurchaseVendors
-                                  .GetQueryable()
-                                  .AnyAsync(s => s.EnquiryId == vm.EnquiryId && (s.EnquiryShortClose == true));
-
-                vm.EnquiryShortClose = pendingExist;
+                await transaction.RollbackAsync();
+                throw;
             }
-            return (vmList, total);
+        }
+
+        public async Task<List<EnquiryPurchaseSubVM>> GetEnqPurchSubByEnqIdAsync(int enqId)
+        {
+            try
+            {
+                var subs = await _unitOfWork.EnquiryPurchaseSubs
+                    .GetQueryable()
+                    .Include(s => s.Item)
+                    .Where(s => s.EnquiryId == enqId)
+                    .OrderBy(s => s.SlNo)
+                    .ToListAsync();
+
+                return _mapper.Map<List<EnquiryPurchaseSubVM>>(subs);
+            }
+            catch (Exception ex)
+            {
+                await _loggingService.LogDeveloperError(ex, $"Error fetching Enquiry Purchase Sub items for EnquiryId: {enqId}");
+                throw new InvalidOperationException("Failed to retrieve Enquiry sub-items. Please try again.");
+            }
+        }
+
+        private async Task ResetSlno(EnquiryPurchaseVM enquiry)
+        {
+            int slno = 1;
+            foreach (var item in enquiry.EnquiryPurchaseSubVMs.OrderBy(x => x.SlNo))
+                item.SlNo = slno++;
+        }
+
+
+        public async Task<(List<EnquiryPurchaseVM> EnquiryPurchase, int TotalCount)> SearchWithDynamicFilterAsync(
+            int pageNumber,
+            int pageSize,
+            Dictionary<string, object>? filters)
+        {
+            try
+            {
+                var query = _unitOfWork.EnquiryPurchases
+                             .GetQueryable()
+                             .AsSplitQuery()
+                             .Include(e => e.EnquiryPurchaseVendorAssigns)
+                                 .ThenInclude(v => v.Vendor)
+                             .Include(e => e.EnquiryPurchaseVendorAssigns)
+                             .Include(e => e.EnquiryPurchaseSub)
+                                 .ThenInclude(s => s.Item)
+                             .Include(e => e.EnquiryPurchaseSub)
+                                 .ThenInclude(s => s.CostCenter)
+                             .AsQueryable();
+
+                string? status = null;
+
+                // Dynamic Filters
+                if (filters != null)
+                {
+                    foreach (var f in filters)
+                    {
+                        if (f.Key == "Status")
+                        {
+                            status = f.Value?.ToString();
+                        }
+                        else
+                        {
+                            query = EnquiryPurchaseFilterBuilder.ApplyFilter(query, f.Key, f.Value);
+                        }
+                    }
+                }
+
+                //// Status Handling
+                //if (!string.IsNullOrEmpty(status))
+                //{
+                //    var completedIds = await _unitOfWork.EnquiryPurchaseVendorAssigns
+                //        .GetQueryable()
+                //        .Where(s => s.ItemStatus.Contains("PO"))
+                //        .Select(s => s.EnquiryId)
+                //        .Distinct()
+                //        .ToListAsync();
+
+                //    if (status == "Completed")
+                //    {
+                //        query = query.Where(x => completedIds.Contains(x.EnquiryId));
+                //    }
+                //    else if (status == "Pending")
+                //    {
+                //        query = query.Where(x =>
+                //            !completedIds.Contains(x.EnquiryId) &&
+                //            x.Cancel == false);
+                //    }
+                //    else if (status == "Cancelled")
+                //    {
+                //        query = query.Where(x => x.Cancel == true);
+                //    }
+                //    else if (status == "Short Close")
+                //    {
+                //        query = query.Where(x => x.EnquiryShortClose == true);
+                //    }
+                //}
+
+                // Total Count
+                var total = await query.CountAsync();
+
+                // Paged Data
+                var list = await query
+                    .OrderByDescending(x => x.EnquiryId)
+                    .Skip((pageNumber - 1) * pageSize)
+                    .Take(pageSize)
+                    .ToListAsync();
+
+                var vmList = _mapper.Map<List<EnquiryPurchaseVM>>(list);
+
+                // Calculate Status per Enquiry
+                foreach (var vm in vmList)
+                {
+                    var isCompleted = await _unitOfWork.EnquiryPurchaseVendorAssigns
+                        .GetQueryable()
+                        .AnyAsync(s => s.EnquiryId == vm.EnquiryId &&
+                                       (s.ItemStatus == 1 || s.ItemStatus == 1));
+
+                    bool shortCloseExist = await _unitOfWork.EnquiryPurchaseVendorAssigns
+                        .GetQueryable()
+                        .AnyAsync(s => s.EnquiryId == vm.EnquiryId);
+
+                    vm.EnquiryShortClose = shortCloseExist;
+                }
+
+                return (vmList, total);
+            }
+            catch (Exception ex)
+            {
+                await _loggingService.LogDeveloperError(ex,
+                    $"Error in SearchWithDynamicFilterAsync (page: {pageNumber}, size: {pageSize})");
+
+                throw; // rethrow to preserve stack trace
+            }
         }
 
         public static class EnquiryPurchaseFilterBuilder
@@ -1573,8 +1280,8 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.PurchO
                         }
 
 
-                    case "VendorName":
-                        return query.Where(x => x.Vendor.VendorName.Contains(val));
+                    //case "VendorName":
+                    //    return query.Where(x => x.Vendor.VendorName.Contains(val));
 
 
                     case "ItemName":
@@ -1612,6 +1319,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.PurchO
             }
         }
 
+        #endregion 
     }
 
 }

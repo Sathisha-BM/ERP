@@ -124,12 +124,11 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.PurchaseService
         public async Task<int> GetPendingEnquiryCountAsync(int vendorCode)
         {
             return await (
-                            from ev in _unitOfWork.EnquiryPurchaseVendors.GetQueryable()
+                            from ev in _unitOfWork.EnquiryPurchaseVendorAssigns.GetQueryable()
                             join e in _unitOfWork.EnquiryPurchases.GetQueryable()
                                 on ev.EnquiryId equals e.EnquiryId
                             where ev.VendorCode == vendorCode
                                   && e.EnquiryTally == false
-                                  && (ev.EnquiryShortClose == false || ev.EnquiryShortClose == null)
                             select ev
                         ).CountAsync();
         }
@@ -409,17 +408,17 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.PurchaseService
                 var enqSub = await _unitOfWork.EnquiryPurchaseSubs.GetAsync(refEnqSubId.Value);
                 if (enqSub == null) return;
 
-                int vendorCount = await _unitOfWork.EnquiryPurchaseVendors
+                int vendorCount = await _unitOfWork.EnquiryPurchaseVendorAssigns
                                   .GetQueryable()
                                   .CountAsync(x => x.EnquiryId == enqSub.EnquiryId);
                 
-                    var enquiryVendor = await _unitOfWork.EnquiryPurchaseVendors
+                    var enquiryVendor = await _unitOfWork.EnquiryPurchaseVendorAssigns
                             .GetQueryable()
                             .FirstOrDefaultAsync(x => x.EnquiryId == enqSub.EnquiryId && x.VendorCode == VendorCode);
                     if (enquiryVendor != null)
                     { 
                    
-                        var enqSubvendList = await _unitOfWork.EnquiryPurchaseVendorSubs
+                        var enqSubvendList = await _unitOfWork.EnquiryPurchaseVendorAssigns
                             .GetQueryable()
                             .Where(x => x.EnquirySubId == refEnqSubId.Value && x.VendorCode == VendorCode)
                             .ToListAsync();
@@ -442,20 +441,20 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.PurchaseService
 
                             if (enqSubvend.BalQty <= 0)
                             {
-                                enqSubvend.ItemStatus = "Quote";
+                                enqSubvend.ItemStatus = 1;
                             }
                             else
                             {
-                                enqSubvend.ItemStatus = "Partial";
+                                enqSubvend.ItemStatus = 1;
                             }
-                            await _unitOfWork.EnquiryPurchaseVendorSubs.UpdateAsync(enqSubvend);
+                            await _unitOfWork.EnquiryPurchaseVendorAssigns.UpdateAsync(enqSubvend);
                            await _unitOfWork.SaveAsync();
                          }
 
                         await _unitOfWork.SaveAsync();
                     }
 
-                var totalBalQty = await _unitOfWork.EnquiryPurchaseVendorSubs
+                var totalBalQty = await _unitOfWork.EnquiryPurchaseVendorAssigns
                     .GetQueryable()
                     .Where(e => e.EnquiryId == enqSub.EnquiryId)
                     .SumAsync(e => e.BalQty);
@@ -469,14 +468,12 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.PurchaseService
 
                     if (enquiryVendor != null && totalBalQty == 0)
                     {
-                        enquiryVendor.Status = "Sent";
-                        _unitOfWork.EnquiryPurchaseVendors.UpdateAsync(enquiryVendor);
+                        await _unitOfWork.EnquiryPurchaseVendorAssigns.UpdateAsync(enquiryVendor);
                         await _unitOfWork.SaveAsync();
                     }
                     else
                     {
-                        enquiryVendor.Status = "Assigned";
-                        _unitOfWork.EnquiryPurchaseVendors.UpdateAsync(enquiryVendor);
+                        await _unitOfWork.EnquiryPurchaseVendorAssigns.UpdateAsync(enquiryVendor);
                         await _unitOfWork.SaveAsync();
                     }
 
@@ -675,7 +672,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.PurchaseService
             try
             {
                                         var result = await (
-                            from evs in _unitOfWork.EnquiryPurchaseVendorSubs.GetQueryable()
+                            from evs in _unitOfWork.EnquiryPurchaseVendorAssigns.GetQueryable()
                             join es in _unitOfWork.EnquiryPurchaseSubs.GetQueryable()
                                 on evs.EnquirySubId equals es.EnquirySubId
                             join e in _unitOfWork.EnquiryPurchases.GetQueryable()
@@ -683,7 +680,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.PurchaseService
                             where evs.VendorCode == VendorCode
                                   && !e.EnquiryTally
                                   && !e.Cancel
-                                  && (evs.ItemStatus != "PO" && evs.ItemStatus != "ShortClose" && evs.ItemStatus != "Quote")
+                                  && (evs.ItemStatus == 0)
                                   && evs.BalQty > 0
                             select new
                             {
@@ -812,10 +809,10 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.PurchaseService
             try
             {
 
-                return await _unitOfWork.EnquiryPurchaseVendorSubs.GetQueryable()
+                return await _unitOfWork.EnquiryPurchaseVendorAssigns.GetQueryable()
                .Where(e => e.EnquirySubId == enqSubId && e.VendorCode == vendorCode)
                .Select(e => e.BalQty)
-               .FirstOrDefaultAsync() ?? 0;
+               .FirstOrDefaultAsync();
 
             }
             catch (Exception ex)

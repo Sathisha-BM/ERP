@@ -6,15 +6,24 @@ using System.Threading.Tasks;
 
 namespace IQSMART.Shared.ViewModels.OutSourcingViewModel.PurchOrSubConEnquiryVM
 {
-    public class EnquiryPurchaseVendorSubVM
+    public class EnquiryPurchaseVendorAssignVM
     {
+        public int SubId { get; set; }  // PK
         public int EnquiryId { get; set; }
-        public int EnquirySubId { get; set; }
         public int VendorCode { get; set; }
+
+
+        public string? VendorName { get; set; }
+        public string? VendorAddress { get; set; }
+        public string? VendorPhoneNo { get; set; }
+        public string? VendorGSTNo { get; set; }
+
+
+        public int EnquirySubId { get; set; } 
         public decimal? Qty { get; set; }
         public decimal? BalQty { get; set; }
         public decimal? Rate { get; set; }
         public string? Remarks { get; set; }
-        public string? ItemStatus { get; set; }
+        public byte ItemStatus { get; set; } = 1; //1-pending,2-Completed,3-canceled,4-short-Closed
     }
 }

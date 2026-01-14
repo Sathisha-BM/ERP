@@ -164,8 +164,7 @@ namespace IQSMART.Shared.Repository.IRepository
         IPurchaseQuoteRepository PurchaseQuotes { get; }
         IPurchaseQuoteSubRepository PurchaseQuotesSubs { get; }
 
-        IEnquiryPurchaseVendorRepository EnquiryPurchaseVendors { get; }
-        IEnquiryPurchaseVendorSubRepository EnquiryPurchaseVendorSubs { get; }
+        IEnquiryPurchaseVendorAssignRepository EnquiryPurchaseVendorAssigns { get; }
         IPurchPoRepository PurchPos { get; }
         IPurchPoSubRepository PurchPoSubs { get; }
 

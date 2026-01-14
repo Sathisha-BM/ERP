@@ -7,7 +7,7 @@ using System.Threading.Tasks;
 
 namespace IQSMART.Shared.Repository.IRepository.IOutSourcingRepository.IPurchOrSubConRepository
 {
-    public interface IEnquiryPurchaseVendorRepository : IRepository<EnquiryPurchaseVendor>
+    public interface IEnquiryPurchaseVendorAssignRepository : IRepository<EnquiryPurchaseVendorAssign>
     {
     }
 }

@@ -218,8 +218,7 @@ namespace IQSMART.Shared.Repository
         public IEnquiryPurchaseSubRepository EnquiryPurchaseSubs { get; private set; }
         public IPurchaseQuoteRepository PurchaseQuotes { get; private set; }
         public IPurchaseQuoteSubRepository PurchaseQuotesSubs { get; private set; }
-        public IEnquiryPurchaseVendorRepository EnquiryPurchaseVendors { get; private set; }
-        public IEnquiryPurchaseVendorSubRepository EnquiryPurchaseVendorSubs { get; private set; }
+        public IEnquiryPurchaseVendorAssignRepository EnquiryPurchaseVendorAssigns { get; private set; }
 
         public IPurchPoRepository PurchPos { get; private set; }
         public IPurchPoSubRepository PurchPoSubs { get; private set; }
@@ -398,8 +397,7 @@ namespace IQSMART.Shared.Repository
             EnquiryPurchases = new EnquiryPurchaseRepository(_db, loggingService, currentUserService);
             EnquiryPurchaseSubs = new EnquiryPurchaseSubRepository(_db, loggingService, currentUserService);
 
-            EnquiryPurchaseVendors = new EnquiryPurchaseVendorRepository(_db, loggingService, currentUserService);
-            EnquiryPurchaseVendorSubs = new EnquiryPurchaseVendorSubRepository(_db, loggingService, currentUserService);
+            EnquiryPurchaseVendorAssigns = new EnquiryPurchaseVendorAssignRepository(_db, loggingService, currentUserService);
 
             PurchaseQuotes = new PurchaseQuoteRepository(_db, loggingService, currentUserService);
             PurchaseQuotesSubs = new PurchaseQuoteSubRepository(_db, loggingService, currentUserService);

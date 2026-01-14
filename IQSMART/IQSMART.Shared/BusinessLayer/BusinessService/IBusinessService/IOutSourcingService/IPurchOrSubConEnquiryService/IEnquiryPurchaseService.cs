@@ -31,37 +31,24 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSour
 
 
         #region Enquiry Operations
+        Task<List<EnquiryPurchaseSubVM>> GetEnqPurchSubByEnqIdAsync(int enqId);
+        Task<List<Dictionary<string, object>>> GetMreqDetails();
+        Task<string> GenerateEnquiryNumberAsync(string suffix);
         Task<EnquiryPurchaseVM?> GetEnquiryDetailsByEnqIdAsync(int enquiryId);
         Task<List<VendorVM>> GetAssignedVendorsByEnquiryIdAsync(int enquiryId);
         Task<string> GetPrefixFromDbAsync();
         Task<EnquiryPurchaseVM> UpsertEnquiryPurchaseAsync(EnquiryPurchaseVM enquiryPurchaseVM,string Topic);
         Task<EnquiryPurchaseVM> UpsertEnquiryPurchaseShortCloseAsync(EnquiryPurchaseVM enquiryPurchaseVM);
-        Task<bool> IsDuplicateEnquiryNoAsync(string enquiryNo, int? enquiryId = null, int? VendorCode = null);
         Task<IEnumerable<EnquiryPurchaseVM>> GetAllEnquirySalesAsync();
-        Task<bool> HasAnyQuotationTransactionMadeAsync(int enquiryId);
         Task<bool> DeleteEnquiryAsync(int enquiryId);
-        Task<string> GenerateEnquiryNumberAsync();
-        Task<(decimal Qty, decimal BalQty)> GetEnquirySubItemDetailByRemoveenquirySubIdAsync(int EnqSubId, int vendorcode);
-        Task<EnquiryPurchaseSubVM?> GetEnquirySubItemDetailByenquirySubIdAsync(int EnqSubId,int VendorCode);
-        Task<decimal> GetmatReqItemBalQtyFromPurchPoId(int MatreqSubId);
-
+        Task DeleteAndResequenceAsync(EnquiryPurchaseSubVM subitem, EnquiryPurchaseVM enquiryPurchaseVM);
+        Task UpdatedCancelStatusAndAddOrRevertQty(EnquiryPurchaseVM enquiryPurchaseVM);
+        Task ValidateMreqBalanceBeforeRevertAsync(EnquiryPurchaseSub sub);
         Task<(List<EnquiryPurchaseVM> EnquiryPurchase, int TotalCount)> SearchWithDynamicFilterAsync(int pageNumber, int pageSize, Dictionary<string, object>? filters);
-
-        #endregion
-
-
-        #region Enquiry Subitem Operations
-        Task DeleteEnqSubItemAndResequenceAsync(EnquiryPurchaseSubVM subitem, EnquiryPurchaseVM enquiry);
-        Task<List<EnquiryPurchaseSubVM>> GetEnqSubByEnquiryIdAsync(int enqId);
-        Task<(decimal Qty, decimal BalQty)> GetEnqSubItemDetailByEnqSubIdAsync(int subEnqId);
-        Task RestoreOldMaterialReqSubBalQty(int enquiryId);
-      
-        Task<List<Dictionary<string, object>>> GetEnquiryDetailsByVendorCode(int VendorCode);
-        Task<Dictionary<int, decimal>> GetBulkLastUnitPricesAsync(List<int> itemIds, int VendorCode);
-        Task<bool> DeleteEnquiryIdAsync(int EnquirySubId, int EnquiryId, int MatReqId);
+        Task UpdateItemCancelAndAddorRevertAsync(EnquiryPurchaseSubVM subItem, int enqId);
+        Task<(bool CanDelete, string Message)> CheckAnyTransectionsExists(int enquirySubId);
         Task<(bool CanDelete, string Message)> CanDeleteEnquiryAsync(int EnquiryId);
         Task<(bool CanDelete, string Message)> CanRemoveEnquiryAsync(int EnquiryId,int enqsubid);
-        Task UpdateItemCancelAsync(EnquiryPurchaseSubVM subItem);
 
         #endregion
     }

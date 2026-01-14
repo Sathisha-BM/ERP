@@ -2,6 +2,7 @@
 using IQSMART.Shared.Data.OutSourcing.PurchaseEnquiry;
 using IQSMART.Shared.Repository.IRepository.IOutSourcingRepository.IPurchOrSubConRepository;
 using IQSMART.Shared.Services;
+using Microsoft.EntityFrameworkCore;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -23,6 +24,28 @@ namespace IQSMART.Shared.Repository.OutSourcingRepository.PurchOrSubConEnquiryRe
             _currentUserService = currentUserService;
         }
 
+        public async Task<string> GetLastEnqNoAsync(string suffix)
+        {
+            var lastNumberStr = await _db.EnquiryPurchase
+                .FromSqlRaw(@"
+                SELECT TOP 1 * 
+                FROM EnquiryPurchase WITH (UPDLOCK, ROWLOCK)
+                WHERE Suffix = {0}
+                ORDER BY TRY_CAST(EnquiryNo AS INT) DESC", suffix)
+                .Select(q => q.EnquiryNo)
+                .FirstOrDefaultAsync();
+
+            int nextNumber = 1;
+
+            // Ensure null safety before parsing
+            if (!string.IsNullOrWhiteSpace(lastNumberStr) &&
+                int.TryParse(lastNumberStr, out int lastNumber))
+            {
+                nextNumber = lastNumber + 1;
+            }
+
+            return nextNumber.ToString();
+        }
 
     }
 }
