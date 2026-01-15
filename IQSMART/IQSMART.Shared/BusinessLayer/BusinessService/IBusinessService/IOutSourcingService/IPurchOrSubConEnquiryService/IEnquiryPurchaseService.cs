@@ -37,14 +37,16 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSour
         Task<EnquiryPurchaseVM?> GetEnquiryDetailsByEnqIdAsync(int enquiryId);
         Task<List<VendorVM>> GetAssignedVendorsByEnquiryIdAsync(int enquiryId);
         Task<string> GetPrefixFromDbAsync();
-        Task<EnquiryPurchaseVM> UpsertEnquiryPurchaseAsync(EnquiryPurchaseVM enquiryPurchaseVM,string Topic);
+        Task<EnquiryPurchaseVM> UpsertEnquiryPurchaseAsync(EnquiryPurchaseVM enquiryPurchaseVM);
         Task<EnquiryPurchaseVM> UpsertEnquiryPurchaseShortCloseAsync(EnquiryPurchaseVM enquiryPurchaseVM);
         Task<IEnumerable<EnquiryPurchaseVM>> GetAllEnquirySalesAsync();
         Task<bool> DeleteEnquiryAsync(int enquiryId);
         Task DeleteAndResequenceAsync(EnquiryPurchaseSubVM subitem, EnquiryPurchaseVM enquiryPurchaseVM);
         Task UpdatedCancelStatusAndAddOrRevertQty(EnquiryPurchaseVM enquiryPurchaseVM);
         Task ValidateMreqBalanceBeforeRevertAsync(EnquiryPurchaseSub sub);
-        Task<(List<EnquiryPurchaseVM> EnquiryPurchase, int TotalCount)> SearchWithDynamicFilterAsync(int pageNumber, int pageSize, Dictionary<string, object>? filters);
+
+        Task<(List<EnquiryPurchaseVM> enquiryPurchaseVMs, int TotalCount)> SearchWithDynamicFilterAsync(int pageNumber, int pageSize,
+                    Dictionary<string, object>? filters);
         Task UpdateItemCancelAndAddorRevertAsync(EnquiryPurchaseSubVM subItem, int enqId);
         Task<(bool CanDelete, string Message)> CheckAnyTransectionsExists(int enquirySubId);
         Task<(bool CanDelete, string Message)> CanDeleteEnquiryAsync(int EnquiryId);

@@ -677,8 +677,8 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.PurchO
                 await _unitOfWork.SaveAsync();
 
                 var enquiryNos = purchaseQuoteSubs
-                    .Where(s => s.RefEnqSubId>0)
-                    .Select(s => s.RefEnqSubId)
+                    .Where(s => s.RefEnqVendorAssignId>0)
+                    .Select(s => s.RefEnqVendorAssignId)
                     .Distinct()
                     .ToList();
 
@@ -688,20 +688,20 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.PurchO
                     var allQuotesForEnquiries = await _unitOfWork.PurchaseQuotes
                         .GetQueryable()
                         .Where(q => _unitOfWork.PurchaseQuotesSubs.GetQueryable()
-                            .Any(s => s.QuoteId == q.QuoteId && enquiryNos.Contains(s.RefEnqSubId)))
+                            .Any(s => s.QuoteId == q.QuoteId && enquiryNos.Contains(s.RefEnqVendorAssignId)))
                         .Include(q => q.PurchaseQuoteSub)
                         .ToListAsync();
 
                     foreach (var enquiryNo in enquiryNos)
                     {
                         var currentItems = purchaseQuoteSubs
-                            .Where(s => s.RefEnqSubId == enquiryNo)
+                            .Where(s => s.RefEnqVendorAssignId == enquiryNo)
                             .Select(s => s.ItemId)
                             .Distinct()
                             .ToList();
 
                         var currentQuoteIds = purchaseQuoteSubs
-                            .Where(s => s.RefEnqSubId == enquiryNo)
+                            .Where(s => s.RefEnqVendorAssignId == enquiryNo)
                             .Select(s => s.QuoteId)
                             .Distinct()
                             .ToList();
@@ -712,7 +712,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.PurchO
                                      .FirstOrDefaultAsync();
 
                         var otherQuotes = allQuotesForEnquiries
-                         .Where(q => q.PurchaseQuoteSub.Any(s => s.RefEnqSubId == enquiryNo)
+                         .Where(q => q.PurchaseQuoteSub.Any(s => s.RefEnqVendorAssignId == enquiryNo)
                                      && !currentQuoteIds.Contains(q.QuoteId)
                                      && q.VendorCode != currentVendorCode) // filter vendor
                          .ToList();
@@ -721,7 +721,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.PurchO
                         foreach (var otherQuote in otherQuotes)
                         {
                             var otherSubs = otherQuote.PurchaseQuoteSub
-                                .Where(s => s.RefEnqSubId == enquiryNo && currentItems.Contains(s.ItemId))
+                                .Where(s => s.RefEnqVendorAssignId == enquiryNo && currentItems.Contains(s.ItemId))
                                 .ToList();
 
                             foreach (var sub in otherSubs)
@@ -740,8 +740,8 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.PurchO
                     }
 
                     var refEnqSubIds = purchaseQuoteSubs
-                        .Where(s => s.RefEnqSubId > 0)
-                        .Select(s => s.RefEnqSubId)
+                        .Where(s => s.RefEnqVendorAssignId > 0)
+                        .Select(s => s.RefEnqVendorAssignId)
                         .Distinct()
                         .ToList();
 
@@ -758,7 +758,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.PurchO
                         var vendorCodes = await (
                             from q in _unitOfWork.PurchaseQuotes.GetQueryable()
                             join s in _unitOfWork.PurchaseQuotesSubs.GetQueryable() on q.QuoteId equals s.QuoteId
-                            where s.RefEnqSubId == refEnqSubId && quoteSubIds.Contains(s.QuoteSubId)
+                            where s.RefEnqVendorAssignId == refEnqSubId && quoteSubIds.Contains(s.QuoteSubId)
                             select q.VendorCode
                         ).Distinct().ToListAsync();
 
@@ -1477,9 +1477,9 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.PurchO
                     await _unitOfWork.SaveAsync();
                 }
 
-                if (existing.RefEnqSubId > 0)
+                if (existing.RefEnqVendorAssignId > 0)
                 {
-                    int enquirySubId = existing.RefEnqSubId;
+                    int enquirySubId = existing.RefEnqVendorAssignId;
 
                     var currentVendor = await _unitOfWork.PurchaseQuotes.GetQueryable()
                         .Where(q => q.QuoteId == existing.QuoteId)
@@ -1490,7 +1490,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.PurchO
                         (from sub in _unitOfWork.PurchaseQuotesSubs.GetQueryable()
                          join q in _unitOfWork.PurchaseQuotes.GetQueryable()
                             on sub.QuoteId equals q.QuoteId
-                         where sub.RefEnqSubId == enquirySubId  // same enquiry sub
+                         where sub.RefEnqVendorAssignId == enquirySubId  // same enquiry sub
                                && sub.ItemId == existing.ItemId   // same item
                                && q.VendorCode != currentVendor   // exclude current vendor
                          select sub).ToListAsync();
@@ -1659,12 +1659,12 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.PurchO
                     await _unitOfWork.PurchaseQuotesSubs.UpdateAsync(existing);
                     await _unitOfWork.SaveAsync();
                   
-                    if (existing.RefEnqSubId > 0)
+                    if (existing.RefEnqVendorAssignId > 0)
                     {
-                        var enquiryNo = existing.RefEnqSubId;
+                        var enquiryNo = existing.RefEnqVendorAssignId;
 
                         var relatedSubs = await _unitOfWork.PurchaseQuotesSubs.GetQueryable()
-                            .Where(s => s.RefEnqSubId == enquiryNo)
+                            .Where(s => s.RefEnqVendorAssignId == enquiryNo)
                             .ToListAsync();
 
 
@@ -1738,7 +1738,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.PurchO
                 var refEnqNos = await _unitOfWork.PurchaseQuotesSubs
                     .GetQueryable()
                     .Where(s => oldQuoteSubIds.Contains(s.QuoteSubId))
-                    .Select(s => s.RefEnqSubId)
+                    .Select(s => s.RefEnqVendorAssignId)
                     .Distinct()
                     .ToListAsync();
 
@@ -1759,7 +1759,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.PurchO
                         from q in _unitOfWork.PurchaseQuotes.GetQueryable()
                         join s in _unitOfWork.PurchaseQuotesSubs.GetQueryable()
                             on q.QuoteId equals s.QuoteId
-                        where s.RefEnqSubId == enquiryNo && oldQuoteSubIds.Contains(s.QuoteSubId)
+                        where s.RefEnqVendorAssignId == enquiryNo && oldQuoteSubIds.Contains(s.QuoteSubId)
                         select q.VendorCode
                     ).Distinct().ToListAsync();
 
@@ -1884,7 +1884,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.PurchO
                      select new
                      {
                          pqs.QuoteSubId,
-                         pqs.RefEnqSubId,
+                         pqs.RefEnqVendorAssignId,
                          pq.QuoteId,
                          pq.QuoteNo,
                          pq.QuoteDate,
@@ -1906,7 +1906,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.PurchO
 
                         // Group by Enquiry reference + Item to compare vendor rates
                         var groupedByEnquiry = list
-                            .GroupBy(x => x.RefEnqSubId)
+                            .GroupBy(x => x.RefEnqVendorAssignId)
                             .Where(g => g.Select(x => x.VendorCode).Distinct().Count() > 1); // only multiple vendors
 
                         var result = new List<RateComparisonVM>();
@@ -1917,7 +1917,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.PurchO
                             {
                                 result.Add(new RateComparisonVM
                                 {
-                                    EnquiryId = r.RefEnqSubId,
+                                    EnquiryId = r.RefEnqVendorAssignId,
                                     EnquiryNo = r.EnquiryNo,
                                     QuoteNo = r.QuoteNo,
                                     QuoteId = r.QuoteId,

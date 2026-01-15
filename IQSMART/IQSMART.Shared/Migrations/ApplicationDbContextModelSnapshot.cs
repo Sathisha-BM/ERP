@@ -7534,11 +7534,11 @@ namespace IQSMART.Shared.Migrations
 
             modelBuilder.Entity("IQSMART.Shared.Data.OutSourcing.PurchaseEnquiry.EnquiryPurchaseVendorAssign", b =>
                 {
-                    b.Property<int>("SubId")
+                    b.Property<int>("EnqPurchVendorId")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("int");
 
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("SubId"));
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("EnqPurchVendorId"));
 
                     b.Property<decimal>("BalQty")
                         .HasColumnType("decimal(18,2)");
@@ -7564,7 +7564,7 @@ namespace IQSMART.Shared.Migrations
                     b.Property<int?>("VendorCode")
                         .HasColumnType("int");
 
-                    b.HasKey("SubId");
+                    b.HasKey("EnqPurchVendorId");
 
                     b.HasIndex("EnquiryId");
 
@@ -9856,7 +9856,7 @@ namespace IQSMART.Shared.Migrations
                     b.Property<string>("RefEnqNo")
                         .HasColumnType("nvarchar(max)");
 
-                    b.Property<int>("RefEnqSubId")
+                    b.Property<int>("RefEnqVendorAssignId")
                         .HasColumnType("int");
 
                     b.Property<string>("Remarks")
@@ -9876,6 +9876,8 @@ namespace IQSMART.Shared.Migrations
                     b.HasIndex("ItemId");
 
                     b.HasIndex("QuoteId");
+
+                    b.HasIndex("RefEnqVendorAssignId");
 
                     b.ToTable("PurchaseQuoteSub");
                 });
@@ -13627,7 +13629,15 @@ namespace IQSMART.Shared.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
+                    b.HasOne("IQSMART.Shared.Data.OutSourcing.PurchaseEnquiry.EnquiryPurchaseVendorAssign", "EnquiryPurchaseVendorAssign")
+                        .WithMany()
+                        .HasForeignKey("RefEnqVendorAssignId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
                     b.Navigation("CostCenter");
+
+                    b.Navigation("EnquiryPurchaseVendorAssign");
 
                     b.Navigation("Item");
 

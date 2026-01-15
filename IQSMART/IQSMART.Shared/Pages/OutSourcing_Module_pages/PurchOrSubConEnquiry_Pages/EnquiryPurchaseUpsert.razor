@@ -928,7 +928,7 @@ else
 
                 HasTransactions = await _unitOfWork.PurchaseQuotesSubs
                       .GetQueryable()
-                      .AnyAsync(qs => enquirySubIds.Contains(qs.RefEnqSubId));
+                      .AnyAsync(qs => enquirySubIds.Contains(qs.RefEnqVendorAssignId));
 
             }
         }
@@ -1036,72 +1036,72 @@ else
         }
     }
 
-    private async Task OnVendorSelectionChangedAssignVendors(VendorVM vendor, bool isSelected)
-    {
-        try
-        {
-            vendor.IsSelected = isSelected;
+    // private async Task OnVendorSelectionChangedAssignVendors(VendorVM vendor, bool isSelected)
+    // {
+    //     try
+    //     {
+    //         vendor.IsSelected = isSelected;
 
-            if (isSelected)
-            {
+    //         if (isSelected)
+    //         {
 
-                if (!EnquiryPurchaseVM.SelectedVendors.Any(v => v.VendorCode == vendor.VendorCode))
-                    EnquiryPurchaseVM.SelectedVendors.Add(vendor);
-            }
-            else
-            {
-                EnquiryPurchaseVM.SelectedVendors.RemoveAll(v => v.VendorCode == vendor.VendorCode);
-            }
-            StateHasChanged();
+    //             if (!EnquiryPurchaseVM.SelectedVendors.Any(v => v.VendorCode == vendor.VendorCode))
+    //                 EnquiryPurchaseVM.SelectedVendors.Add(vendor);
+    //         }
+    //         else
+    //         {
+    //             EnquiryPurchaseVM.SelectedVendors.RemoveAll(v => v.VendorCode == vendor.VendorCode);
+    //         }
+    //         StateHasChanged();
 
-        }
-        catch (Exception ex)
-        {
-            await _JS.ToastrError("An error occurred while ResetSlno enquiry.");
-            await LoggingService.LogDeveloperError(ex, "Error in ResetSlno()");
-        }
-    }
+    //     }
+    //     catch (Exception ex)
+    //     {
+    //         await _JS.ToastrError("An error occurred while ResetSlno enquiry.");
+    //         await LoggingService.LogDeveloperError(ex, "Error in ResetSlno()");
+    //     }
+    // }
 
-    private  async Task OnVendorSelectionChanged(VendorVM vendor, bool isSelected)
-    {
-        try
-        {
-            SelectedVendor = vendor;
-            // EnquiryPurchaseVM.VendorCode = vendor?.VendorCode ?? 0;
-            // EnquiryPurchaseVM.VendorName = vendor?.VendorName;
-            // EnquiryPurchaseVM.VendorAddress = vendor?.VendorAddress;
-            // EnquiryPurchaseVM.VendorGSTNO = vendor?.GSTNo;
-            // EnquiryPurchaseVM.VendorPhoneNo = vendor?.ContactNo;
+    // private  async Task OnVendorSelectionChanged(VendorVM vendor, bool isSelected)
+    // {
+    //     try
+    //     {
+    //         SelectedVendor = vendor;
+    //         // EnquiryPurchaseVM.VendorCode = vendor?.VendorCode ?? 0;
+    //         // EnquiryPurchaseVM.VendorName = vendor?.VendorName;
+    //         // EnquiryPurchaseVM.VendorAddress = vendor?.VendorAddress;
+    //         // EnquiryPurchaseVM.VendorGSTNO = vendor?.GSTNo;
+    //         // EnquiryPurchaseVM.VendorPhoneNo = vendor?.ContactNo;
 
 
-            if (vendor == null)
-            {
-                VendorContacts.Clear();
-                CostCenterVMs.Clear();
-                return;
-            }
+    //         if (vendor == null)
+    //         {
+    //             VendorContacts.Clear();
+    //             CostCenterVMs.Clear();
+    //             return;
+    //         }
 
-            VendorContacts = await enquiryService.GetContactPersonsVendorAsync(vendor.VendorCode);
+    //         VendorContacts = await enquiryService.GetContactPersonsVendorAsync(vendor.VendorCode);
 
-            var usedCostCenters = EnquiryPurchaseVM.EnquiryPurchaseSubVMs
-                .Where(x => x.CostCenterId.HasValue)
-                .Select(x => x.CostCenterId.Value)
-                .ToHashSet();
+    //         var usedCostCenters = EnquiryPurchaseVM.EnquiryPurchaseSubVMs
+    //             .Where(x => x.CostCenterId.HasValue)
+    //             .Select(x => x.CostCenterId.Value)
+    //             .ToHashSet();
 
-            CostCenterVMs = await enquiryService.GetCostCenterDetailsByCustId(vendor.VendorCode, usedCostCenters);
+    //         CostCenterVMs = await enquiryService.GetCostCenterDetailsByCustId(vendor.VendorCode, usedCostCenters);
 
-            if (VendorContacts.Count == 1)
-                EnquiryPurchaseVM.KindOfAttention = VendorContacts.First().ContactPerson;
-            else
-                EnquiryPurchaseVM.KindOfAttention = string.Empty;
+    //         if (VendorContacts.Count == 1)
+    //             EnquiryPurchaseVM.KindOfAttention = VendorContacts.First().ContactPerson;
+    //         else
+    //             EnquiryPurchaseVM.KindOfAttention = string.Empty;
 
-        }
-        catch (Exception ex)
-        {
-            await LoggingService.LogDeveloperError(ex, "ApplyCustomerSelectionAsync");
-            await _JS.ToastrError("Failed to apply customer selection.");
-        }
-    }
+    //     }
+    //     catch (Exception ex)
+    //     {
+    //         await LoggingService.LogDeveloperError(ex, "ApplyCustomerSelectionAsync");
+    //         await _JS.ToastrError("Failed to apply customer selection.");
+    //     }
+    // }
 
     private async Task LoadNewEnquiry(int VendorCode)
     {
@@ -1147,18 +1147,18 @@ else
         }
     }
 
-    private async Task OnVendorChanged(VendorVM? vendor)
-    {
-        try
-        {
-            await ApplyVendorSelectionAsync(vendor);
-        }
-        catch (Exception ex)
-        {
-            await _JS.ToastrError("An error occurred while   EnquirySales.OnCustomerChanged event");
-            await LoggingService.LogDeveloperError(ex, "An error occurred in EnquirySales OnCustomerChanged() event");
-        }
-    }
+    // private async Task OnVendorChanged(VendorVM? vendor)
+    // {
+    //     try
+    //     {
+    //         await ApplyVendorSelectionAsync(vendor);
+    //     }
+    //     catch (Exception ex)
+    //     {
+    //         await _JS.ToastrError("An error occurred while   EnquirySales.OnCustomerChanged event");
+    //         await LoggingService.LogDeveloperError(ex, "An error occurred in EnquirySales OnCustomerChanged() event");
+    //     }
+    // }
 
     private async Task ApplyVendorSelectionAsync(VendorVM? vendor)
     {
@@ -1316,14 +1316,6 @@ else
         }
     }
 
-    private void UpdateQuantities(EnquiryPurchaseSubVM subVM, decimal newQty, decimal? alreadyTransacted = null)
-    {
-        subVM.Qty = newQty;
-
-        subVM.BalQty = alreadyTransacted.HasValue
-            ? Math.Max(newQty - alreadyTransacted.Value, 0)
-            : newQty;
-    }
 
     private void OnSearchChanged(ChangeEventArgs e)
     {
@@ -1353,13 +1345,6 @@ else
 
         }
     }
-
-    private void RemoveVendor(VendorVM vendor)
-    {
-        EnquiryPurchaseVM.SelectedVendors.Remove(vendor);
-    }
-
-
 
 
     #region Attachments / Modal
@@ -1486,7 +1471,10 @@ else
     #region save and Update
 
     private async Task UpsertEnquiryPurchase()
-    {
+    
+    
+
+{
         isProcessing = true;
         EnquiryPurchaseVM.EnquiryPurchaseSubVMs.RemoveAll(x =>
             (x.ItemId.GetValueOrDefault() == 0) &&
@@ -1498,7 +1486,7 @@ else
             {
                 var isNewEnquiry = EnquiryPurchaseVM.EnquiryId == 0;
 
-                var parent = await enquiryService.UpsertEnquiryPurchaseAsync(EnquiryPurchaseVM,"Save");
+                var parent = await enquiryService.UpsertEnquiryPurchaseAsync(EnquiryPurchaseVM);
 
                 var oldVendors = await _unitOfWork.EnquiryPurchaseVendorAssigns
                 .GetQueryable()
@@ -2082,65 +2070,6 @@ else
         }
     }
 
-    private async Task CancelPO()
-    {
-        try
-        {
-            isProcessing = true;
-
-            var username = await _userService.GetUsernameAsync();
-            var machine = _userService.MachineName;
-            var ip = _userService.IpAddress;
-
-            if (!EnquiryPurchaseVM.Cancel)
-            {
-                EnquiryPurchaseVM.Cancel = true;
-                EnquiryPurchaseVM.CancellationRemarks = cancelReason;
-                await enquiryService.UpsertEnquiryPurchaseAsync(EnquiryPurchaseVM,"Cancel");
-
-                await LoggingService.LogUserAction(
-                    UserName: username,
-                    Machine: machine,
-                    IP_Address: ip,
-                    screen: "Enquiry Purchase",
-                    action: $"Cancelled Enquiry Purchase: {EnquiryPurchaseVM.EnquiryNo}",
-                    additionalInfo: $"PO Id: {EnquiryPurchaseVM.EnquiryId}"
-                );
-
-                await _JS.ToastrSuccess("Purchase Enquiry Cancelled successfully.");
-            }
-            else
-            {
-                EnquiryPurchaseVM.Cancel = false;
-                  EnquiryPurchaseVM.CancellationRemarks = string.Empty;
-                await enquiryService.UpsertEnquiryPurchaseAsync(EnquiryPurchaseVM,"Reverted");
-
-                await LoggingService.LogUserAction(
-                    UserName: username,
-                    Machine: machine,
-                    IP_Address: ip,
-                    screen: "Enquiry Purchase",
-                    action: $"Cancelled Enquiry Purchase: {EnquiryPurchaseVM.EnquiryNo}",
-                    additionalInfo: $"PO Id: {EnquiryPurchaseVM.EnquiryId}"
-                );
-
-                await _JS.ToastrSuccess("Purchase Enquiry has been reverted successfully.");
-            }
-
-            StateHasChanged();
-        }
-        catch (Exception ex)
-        {
-            await _JS.ToastrError("An error occurred while cancelling/reverting the Purchase Enquiry.");
-            await LoggingService.LogDeveloperError(ex, $"Cancel Purhase Enquiry failed for POId: {EnquiryPurchaseVM.EnquiryId}");
-        }
-        finally
-        {
-            isProcessing = false;
-        }
-    }
-
-    
     private async Task AddRow()
     {
         try
@@ -2180,22 +2109,6 @@ else
         {
             isProcessing = false;
         }
-    }
-
-    private async Task RemoveRow(EnquiryPurchaseSubVM sub)
-    {
-        try
-        {
-            EnquiryPurchaseVM.EnquiryPurchaseSubVMs.Remove(sub);
-
-        }
-        catch (Exception ex)
-        {
-
-            await _JS.ToastrError("An error occurred while  the EnquiryPurchase.RemoveRow Method");
-            await LoggingService.LogDeveloperError(ex, "An error occurred in EnquiryPurchase AddRow() Method");
-        }
-
     }
 
     private async Task OnItemChanged(EnquiryPurchaseSubVM enq, ItemVM? selectedValue)

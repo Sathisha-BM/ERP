@@ -1,7 +1,9 @@
 ﻿using IQSMART.Shared.Data.Master.Accounts_Module;
 using IQSMART.Shared.Data.Master.Inventory;
+using IQSMART.Shared.Data.OutSourcing.PurchaseEnquiry;
 using IQSMART.Shared.Data.SalesAndLabour_Module.SalesQuotation;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata.Internal;
 using System;
 using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
@@ -60,8 +62,14 @@ namespace IQSMART.Shared.Data.PurchaseAndSubcontract.Purchase_Quote
 
         public string? Remarks { get; set; }
         public string? ItemStatus { get; set; }
-        // Reference to the Enquiry
-        public int RefEnqSubId { get; set; }
+
+
+        public int RefEnqVendorAssignId { get; set; }
+        [ForeignKey(nameof(RefEnqVendorAssignId))]
+        public EnquiryPurchaseVendorAssign? EnquiryPurchaseVendorAssign { get; set; }
+
+
+
         public string? RefEnqNo { get; set; }
         public DateTime? RefEnqDate { get; set; }
     }

@@ -60,19 +60,7 @@ else
                                     MaxVisible="int.MaxValue"
                                     OnChanged="HandleColumnChange" />
                     </div>
-@* 
-                    <div class="col-12 col-lg-3">
-                        <div class="input-group input-group-sm">
-                            <span class="input-group-text bg-white border-end-0">
-                                <i class="bi bi-search text-muted"></i>
-                            </span>
-                            <InputText @bind-Value="searchText"
-                                       @bind-Value:event="oninput"
-                                       class="form-control border-start-0"
-                                       placeholder="Search data here"
-                                       title="Filter data by Vendor, Quotation NO, CreatedBy, etc." />
-                        </div>
-                    </div> *@
+
                      <div class="col-6 col-md-2">
                         <button type="button" class="btn btn-outline-danger btn-sm w-100 shadow-sm"
                                  @onclick='() => OpenModal("InstantSearch")'>

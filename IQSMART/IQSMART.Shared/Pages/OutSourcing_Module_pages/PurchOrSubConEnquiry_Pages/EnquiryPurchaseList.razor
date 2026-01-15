@@ -99,20 +99,6 @@ else
                         </select>
                     </div>
 
-                    @*  <div class="col-4 col-md-2">
-                         <select class="form-select form-select-sm shadow-sm"
-                                @bind="selectedStatus"
-                                title="Select status of records">
-                            <option value="">-- Select Status --</option>
-                            <option value="Completed">Enquiry Completed</option>
-                            <option value="Pending">Pending</option>
-                            <option value="Cancelled">Cancelled</option>
-                            <option value="Short Close">Short Close</option>
-
-                        </select>
-                         
-                      </div> *@
-
                     @if (CanCreate)
                     {
                         <div class="col-12 col-lg-2 ms-md-auto text-end">
@@ -128,10 +114,6 @@ else
                 @if (EnquiryPurchase.Any())
                 {
                     <div class="table-responsive">
-                    @*     <QuickGrid Items="EnquiryPurchase.AsQueryable()"
-                                  @*  Pagination="@pagination" 
-                                   Class="quickgrid table table-bordered text-wrap"> *@
-
                           <QuickGrid Items="EnquiryPurchase.AsQueryable()"
                                    Class="quickgrid table table-bordered text-wrap">
 
@@ -142,108 +124,94 @@ else
                                     <div>
                                         @switch (col.Field)
                                         {
-                                          
-                                             case "PurchORSuCon":
-                                               <TemplateColumn Title="Purchase / SubCon" Context="c">
-                                                 @if (c.PurchORSubCon)
+                                            case "EnquiryId":
+                                                <PropertyColumn Title="Enquiry ID" Property="@(c => c.EnquiryId)" />
+                                                break;
+
+                                            case "PurchORSubCon":
+                                                <TemplateColumn Title="Enquiry Status" Context="c">
+                                                    @if (c.PurchORSubCon)
                                                     {
-                                                        <span class="fw-bold text-success">Purchase</span>
+                                                        <span class="badge bg-success px-3 py-1">Purchase</span>
                                                     }
                                                     else
                                                     {
-                                                        <span class="fw-bold text-primary">SubContract</span>
+                                                        <span class="badge bg-warning px-3 py-1">SubContract</span>
                                                     }
-
-                                              </TemplateColumn>
-                                            break;
-
-                                            case "EnquiryId":
-                                                <PropertyColumn Title="Enquiry ID" Property="@(c => c.EnquiryId)" Sortable="true" />
+                                                </TemplateColumn>
                                                 break;
+
                                             case "EnquiryNo":
-                                                <PropertyColumn Title="Enquiry No." Property="@(c => c.EnquiryNo)" Sortable="true" />
+                                                <PropertyColumn Title="Enquiry No" Property="@(c => c.EnquiryNo)" Sortable="true" />
                                                 break;
+
                                             case "EnquiryDate":
-                                                <PropertyColumn Title="Enquiry Date" Property="@(c => c.EnquiryDate)" Format="dd/MM/yyyy" />
+                                                <PropertyColumn Title="Enquiry Date" Property="@(c => c.EnquiryDate)" Format="dd/MM/yyyy" Sortable="true" />
                                                 break;
-                                            case "Prefix":
-                                                <PropertyColumn Title="Prefix" Property="@(c => c.Prefix)" />
+
+                                            @* case "VendorCode":
+                                                <PropertyColumn Title="Vendor Code" Property="@(c => c.VendorCode)" />
                                                 break;
-                                           @*  case "VendorCode":
-                                                <PropertyColumn Title="Vendor ID" Property="@(c => c.VendorCode)" Sortable="true" />
-                                                break;
-                                          case "VendorName":
-                                               <PropertyColumn Title="Vendor Name" Property="@(c => c.VendorName ?? string.Empty)" />
+
+                                            case "VendorName":
+                                                <PropertyColumn Title="Vendor Name" Property="@(c => c.VendorName)" />
                                                 break; *@
-                                            case "NoOfItems":
-                                                <PropertyColumn Title="No. of Items" Property="@(c => c.NoOfItems)" />
-                                                break;
-                                            case "Remarks":
-                                                <PropertyColumn Title="Remarks" Property="@(c => c.MainRemarks)" />
-                                                break;
-                                            case "KindOfAttention":
-                                                <PropertyColumn Title="Kind of Attention" Property="@(c => c.KindOfAttention)" />
-                                                break;
-                                          
-                                           case "POCName":
+
+
+                                            case "POCName":
                                                 <PropertyColumn Title="POC Name" Property="@(c => c.POCName)" />
                                                 break;
 
                                             case "POCContactNo":
-                                                <PropertyColumn Title="POC Contact No." Property="@(c => c.POCContactNo)" />
+                                                <PropertyColumn Title="POC Contact No" Property="@(c => c.POCContactNo)" />
                                                 break;
-                                           case "ExpactedReplayDate":
-                                                <TemplateColumn Title="Expected Reply Date" Context="c">
-                                                    @if (c.ExpactedReplayDate != null)
-                                                    {
-                                                        var today = DateTime.Today;
-                                                        if (c.ExpactedReplayDate < today  && c.EnquiryTally == false)
-                                                        {
-                                                            var daysOver = (today - c.ExpactedReplayDate.Value.Date).Days;
-                                                            <span class="badge bg-danger">Overdue @daysOver days</span>
-                                                        }
-                                                        else
-                                                        {
-                                                            @c.ExpactedReplayDate?.ToString("dd/MM/yyyy")
-                                                        }
-                                                    }
-                                                    else
-                                                    {
-                                                        <span>-</span>
-                                                    }
-                                                </TemplateColumn>
-                                                break;
-                                           
-                                            case "EnquiryTally":
-                                                  <TemplateColumn Title="Enquiry Status" Context="c">
 
-                                                    @if (c.Cancel)
+                                            case "ExpactedReplayDate":
+                                                <PropertyColumn Title="Expected Reply Date" Property="@(c => c.ExpactedReplayDate)" Format="dd/MM/yyyy" />
+                                                break;
+
+                                            case "Status":
+                                                <TemplateColumn Title="Enquiry Status" Context="c">
+                                                    @if (c.EnquiryTally)
                                                     {
-                                                        <span class="badge bg-danger">Cancelled</span>
+                                                        <span class="badge bg-success px-3 py-1">
+                                                            <i class="bi bi-check-circle me-1"></i> Completed
+                                                        </span>
                                                     }
-                                                    else if ( (c.EnquiryTally) && (!c.EnquiryShortClose) )
+                                                    else if (c.EnquiryShortClose)
                                                     {
-                                                        <span class="badge bg-success">Completed</span>
+                                                        <span class="badge bg-danger px-3 py-1">
+                                                            <i class="bi bi-box-seam me-1"></i> Short Closed
+                                                        </span>
                                                     }
-                                                    else if(c.EnquiryShortClose)
+                                                    else if (c.Cancel)
                                                     {
-                                                         <span class="badge bg-secondary">Short Close</span>
+                                                        <span class="badge bg-dark px-3 py-1">
+                                                            <i class="bi bi-x-circle me-1"></i> Cancelled
+                                                        </span>
                                                     }
                                                     else
                                                     {
-                                                        <span class="badge bg-warning">Pending</span>
+                                                        <span class="badge bg-warning px-3 py-1">
+                                                            <i class="bi bi-hourglass-split me-1"></i> Pending
+                                                        </span>
                                                     }
                                                 </TemplateColumn>
                                                 break;
+
+
                                             case "CreatedBy":
-                                                <PropertyColumn Title="Created By" Property="@(c => c.CreatedBy)" Sortable="true" />
+                                                <PropertyColumn Title="Created By" Property="@(c => c.CreatedBy)" />
                                                 break;
+
                                             case "CreatedDate":
                                                 <PropertyColumn Title="Created Date" Property="@(c => c.CreatedDate)" Format="dd/MM/yyyy" />
                                                 break;
+
                                             case "ModifiedBy":
-                                                <PropertyColumn Title="Modified By" Property="@(c => c.ModifiedBy)" Sortable="true" />
+                                                <PropertyColumn Title="Modified By" Property="@(c => c.ModifiedBy)" />
                                                 break;
+
                                             case "ModifiedDate":
                                                 <PropertyColumn Title="Modified Date" Property="@(c => c.ModifiedDate)" Format="dd/MM/yyyy" />
                                                 break;
@@ -252,64 +220,7 @@ else
                                 }
 
                             }
-                            else
-                            {
-                                 <TemplateColumn Title="Purchase / SubCon" Context="c">
-                                    @if (c.PurchORSubCon)
-                                    {
-                                        <span class="fw-bold text-success">Purchase</span>
-                                    }
-                                    else
-                                    {
-                                        <span class="fw-bold text-primary">SubContract</span>
-                                    }
-                                </TemplateColumn>
-                                <PropertyColumn Title="Enquiry No" Property="@(c => c.EnquiryNo)" Sortable="true" />
-                                <PropertyColumn Title="Enquiry Date" Property="@(c => c.EnquiryDate)" Sortable="true" />
-                                <PropertyColumn Title="Kind of Attention" Property="@(c => c.KindOfAttention)" Sortable="true" />
-                                 <TemplateColumn Title="Expected Reply Date" Context="c">
-                                    @if (c.ExpactedReplayDate != null)
-                                    {
-                                        var today = DateTime.Today;
-                                        if (c.ExpactedReplayDate < today  && c.EnquiryTally == false)
-                                        {
-                                            var daysOver = (today - c.ExpactedReplayDate.Value.Date).Days;
-                                            <span class="badge bg-danger">Overdue @daysOver days</span>
-                                        }
-                                        else
-                                        {
-                                            @c.ExpactedReplayDate?.ToString("dd/MM/yyyy")
-                                        }
-                                    }
-                                    else
-                                    {
-                                        <span>-</span>
-                                    }
 
-                                </TemplateColumn>
-
-                                <TemplateColumn Title="Enquiry Status" Context="c">
-                                                    @if (c.Cancel)
-                                                    {
-                                                        <span class="badge bg-danger">Cancelled</span>
-                                                    }
-                                                    else if ( (c.EnquiryTally ) && (!c.EnquiryShortClose) )
-                                                    {
-                                                        <span class="badge bg-success">Completed</span>
-                                                    }
-                                                    else if(c.EnquiryShortClose)
-                                                    {
-                                                         <span class="badge bg-secondary">Short Close</span>
-                                                    }
-                                                    else
-                                                    {
-                                                        <span class="badge bg-warning">Pending</span>
-                                                    }
-                                </TemplateColumn>
-                                <PropertyColumn Title="Cancel Date" Property="@(c => c.CancelDate)" Format="dd/MM/yyyy" />
-                                <PropertyColumn Title="Created By" Property="@(c => c.CreatedBy)" Sortable="true" />
-                                <PropertyColumn Title="Created Date" Property="@(c => c.CreatedDate)" Format="dd/MM/yyyy" />
-                            }
                             <TemplateColumn Title="Actions" Context="c" >
                                 <div class="d-flex gap-2">
                                     @if (CanEdit)
@@ -331,14 +242,14 @@ else
                                         
                                     }
                                    @if (CanDelete)
-                                    {
-                                         <button class="btn btn-sm btn-outline-danger"
+                                   {
+                                        <button class="btn btn-sm btn-outline-danger"
                                                 title="Delete Purchase Enquiry"
                                                 @onclick="() => HandleDelete(c)">
                                             <i class="bi bi-trash3"></i>
                                         </button>
 
-                                    }
+                                   }
                                 </div>
                             </TemplateColumn>
 
@@ -462,25 +373,25 @@ else
         {
             Columns = new List<GridColumn>
             {
-                new() { Title = "Purchase / SubCon", Field = "PurchORSuCon", IsVisible = false },
-                new() { Title = "Enquiry ID", Field = "EnquiryId", IsVisible = false },
-                new() { Title = "Enquiry No", Field = "EnquiryNo", IsVisible = true },
-                new() { Title = "Enquiry Date", Field = "EnquiryDate", IsVisible = true },
-                new() { Title = "Prefix", Field = "Prefix", IsVisible = false },
-                new() { Title = "Vendor Code", Field = "VendorCode", IsVisible = true },
-                new() { Title = "Vendor Name", Field = "VendorName", IsVisible = true },
-                new() { Title = "No of Items", Field = "NoOfItems", IsVisible = false },
-                new() { Title = "Remarks", Field = "Remarks", IsVisible = false },
-                new() { Title = "Kind of Attention", Field = "KindOfAttention", IsVisible = false },
-                new() { Title = "Total Value", Field = "TotalValue", IsVisible = true },
-                new() { Title = "POC Name", Field = "POCName", IsVisible = false },
-                new() { Title = "POC Contact No", Field = "POCContactNo", IsVisible = false },
-                new() { Title = "Expected Replay Date", Field = "ExpactedReplayDate", IsVisible = false },
-                new() { Title = "Enquiry Status", Field = "EnquiryTally", IsVisible = false },
-                new() { Title = "Created By", Field = "CreatedBy", IsVisible = false },
-                new() { Title = "Created Date", Field = "CreatedDate", IsVisible = false },
-                new() { Title = "Modified By", Field = "ModifiedBy", IsVisible = false },
-                new() { Title = "Modified Date", Field = "ModifiedDate", IsVisible = false },
+                new() { Title = "Purchase / SubCon",     Field = "PurchORSubCon",        IsVisible = false },
+                new() { Title = "Enquiry ID",            Field = "EnquiryId",            IsVisible = false },
+                new() { Title = "Enquiry No",            Field = "EnquiryNo",            IsVisible = true },
+                new() { Title = "Enquiry Date",          Field = "EnquiryDate",          IsVisible = true },
+                new() { Title = "Prefix",                Field = "Prefix",               IsVisible = false },
+                new() { Title = "No of Items",           Field = "NoOfItems",            IsVisible = true },
+                new() { Title = "Remarks",               Field = "MainRemarks",          IsVisible = false },
+                new() { Title = "Kind of Attention",     Field = "KindOfAttention",      IsVisible = false },
+                new() { Title = "Enquiry Status",        Field = "Status",         IsVisible = false },
+                new() { Title = "Cancellation Date",     Field = "CancelDate",           IsVisible = false },
+                new() { Title = "Cancellation Remarks",  Field = "CancellationRemarks",  IsVisible = false },
+                new() { Title = "POC Name",              Field = "POCName",              IsVisible = false },
+                new() { Title = "POC Contact No",        Field = "POCContactNo",         IsVisible = false },
+                new() { Title = "Expected Reply Date",   Field = "ExpactedReplayDate",   IsVisible = false },
+                new() { Title = "Created By",            Field = "CreatedBy",            IsVisible = false },
+                new() { Title = "Created Date",          Field = "CreatedDate",          IsVisible = false },
+                new() { Title = "Modified By",           Field = "ModifiedBy",           IsVisible = false },
+                new() { Title = "Modified Date",         Field = "ModifiedDate",         IsVisible = false }
+
             };
 
             if (!Hidden)
@@ -595,13 +506,13 @@ else
                 filters: SearchFilters
             );
 
-            EnquiryPurchase = result.EnquiryPurchase;
+            EnquiryPurchase = result.enquiryPurchaseVMs;
             totalItems = result.TotalCount;
         }
         catch (Exception ex)
         {
-            await LoggingService.LogDeveloperError(ex, "Error loading categories in JobOrderList");
-            await _JS.ToastrError("Failed to load categories.");
+            await LoggingService.LogDeveloperError(ex, "Error loading Enquired in Purchase EnquiryList");
+            await _JS.ToastrError("Failed to load Purchase Enquiry List.");
         }
     }
 

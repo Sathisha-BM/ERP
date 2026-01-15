@@ -12,7 +12,7 @@ namespace IQSMART.Shared.Data.OutSourcing.PurchaseEnquiry
     public class EnquiryPurchaseVendorAssign
     {
         [Key]
-        public int SubId { get; set; }
+        public int EnqPurchVendorId { get; set; }
 
         public int? EnquiryId { get; set; }
         [ForeignKey(nameof(EnquiryId))]

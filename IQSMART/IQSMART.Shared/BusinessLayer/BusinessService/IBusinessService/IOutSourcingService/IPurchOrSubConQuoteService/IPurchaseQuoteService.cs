@@ -44,7 +44,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IPurchas
         Task<IEnumerable<PurchaseQuoteVM>> GetAllQuoteAsync();
         Task<PurchaseQuote?> GetLastQuoteAsync(int VendorCode);
         Task<bool> IsDuplicateQuoteAsync(string quoteNo, string suffix, int VendorCode, int? quotId = null);
-        Task<PurchaseQuoteVM> UpsertQuoteAsync(PurchaseQuoteVM quoteVM, string topic);
+        Task<PurchaseQuoteVM> UpsertQuoteAsync(PurchaseQuoteVM quoteVM);
         Task DeleteAndResequenceAsync(PurchaseQuoteSubVM subitem, PurchaseQuoteVM quote);
         Task<List<PurchaseQuoteSubVM>> GetQuoteSubByQuoteIdAsync(int quoteId);
 
@@ -52,7 +52,6 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IPurchas
         Task<Dictionary<int, decimal>> GetBulkLastUnitPricesAsync(List<int> itemIds, int VendorCode);
         Task<string> GetQuotationNumberAsync(string suffix);
         Task<bool> DeleteQuotationByQuoteIdAsync(int QuoteId);
-        Task<decimal> GetEnquiryItemBalQtyFromEnqSubId(int enqSubId,int vendorCode);
         Task<PurchaseQuoteSubVM?> GetQuoteSubItemDetailByQuoteSubIdAsync(int quoteSubId);
         Task<List<PurchaseQuoteSubVM>> GetDistinctRefEnquiriesByQuoteIdAsync(int quoteId);
         Task UpdatedCancelStatusAndAddOrRevertQty(PurchaseQuoteVM quoteVM, string topic);
@@ -60,7 +59,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IPurchas
         Task<(bool CanDelete, string Message)> CanDeletePurchaseQuote(int QuoteId);
         Task<(bool CanDelete, string Message)> CanRemoveQuoteAsync(int QuoteId, int QuoteSubId);
         Task<PurchaseQuote> UpsertPurchaseQuoteShortCloseAsync(PurchaseQuoteVM PurchQuote);
-
+        Task<decimal> GetEnquiryItemBalQtyFromVendorAssignId(int enqAssignId);
         Task<(List<PurchaseQuoteVM> purchaseQuotes, int TotalCount)> SearchWithDynamicFilterAsync(int pageNumber, int pageSize, Dictionary<string, object>? filters);
     }
 }

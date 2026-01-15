@@ -256,6 +256,12 @@ namespace IQSMART.Shared.Data
             .HasForeignKey(x => x.EnquirySubId)
             .OnDelete(DeleteBehavior.Cascade);
 
+            //Purchase Quoatation Sub
+            builder.Entity<PurchaseQuoteSub>()
+                .HasOne(pqs => pqs.EnquiryPurchaseVendorAssign)
+                .WithMany()
+                .HasForeignKey(pqs => pqs.RefEnqVendorAssignId)
+                .OnDelete(DeleteBehavior.Restrict);
 
             //------Vendor-----
             builder.Entity<Vendor>()

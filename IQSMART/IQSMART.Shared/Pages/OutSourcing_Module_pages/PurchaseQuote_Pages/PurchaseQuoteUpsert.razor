@@ -1,5 +1,6 @@
 ﻿@page "/PurchaseQuote/create/{VendorCode:int}"
 @page "/PurchaseQuote/update/{QuoteId:int}"
+
 @using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IPurchaseService
 @using IQSMART.Shared.Data.Master.MasterScreeenManagement_Module
 @using IQSMART.Shared.Pages.Master_Module_pages.TermsAndConditions_Pages
@@ -56,6 +57,7 @@
                                        refName="@AttachItemSelected.ItemCode" docType="Drawing" isModelVisible="true" />
     }
 </MasterModal>
+
 <style>
     .freeze-last-col {
         position: sticky;
@@ -64,6 +66,7 @@
         z-index: 10;
     }
 </style>
+
 @if (isProcessing)
 {
     <div class="position-fixed top-50 start-50 translate-middle d-flex align-items-center justify-content-center"
@@ -307,59 +310,47 @@ else
 
                                 <!-- Header -->
                                 <div class="card-header d-flex justify-content-between align-items-center bg-primary-subtle text-dark">
-                                            <span class="fw-bold fs-6">Purchase Order Details</span>
-                                            @if (PurchaseQuoteVM.QuoteId > 0)
-                                            {
-                                                <button type="button"
-                                                        class="btn btn-sm rounded-3 @(PurchaseQuoteVM.IsCancel ? "btn-success" : "btn-danger")"
-                                                         @onclick="() =>Cancel(PurchaseQuoteVM)">
+                                    <span class="fw-bold fs-6">Purchase Order Details</span>
 
-                                                    @if (!PurchaseQuoteVM.IsCancel)
-                                                    {
-                                                        <i class="bi bi-x-circle me-1"></i> <span>Cancel</span>
-                                                    }
-                                                    else
-                                                    {
-                                                        <i class="bi bi-arrow-counterclockwise me-1"></i> <span>Revert</span>
-                                                    }
-                                                </button>
-
-                                       
-                                                <button type="button" class="btn btn-sm rounded-3 @(PurchaseQuoteVM.QuoteShortClose ? "btn-success" : "btn-warning")"
-                                                        @onclick="() => AskToShortCloseAsync(PurchaseQuoteVM)">
-                                                    @if (!PurchaseQuoteVM.QuoteShortClose)
-                                                    {
-                                                        <i class="bi bi-box-seam me-1"></i>
-                                                        <span>Short Close</span>
-                                                    }
-                                                    else
-                                                    {
-                                                        <i class="bi bi-arrow-counterclockwise me-1"></i>
-                                                        <span>Reopen</span>
-                                                    }
-                                                </button>
-                                            }
-                                        </div>
-                               @*  <div class="card-header d-flex justify-content-between align-items-center bg-primary-subtle text-dark">
-                                    <span class="fw-bold fs-6">Quotation Details</span>
                                     @if (PurchaseQuoteVM.QuoteId > 0)
                                     {
-                                        <button type="button"
-                                                class="btn btn-sm rounded-3 @(PurchaseQuoteVM.IsCancel ? "btn-success" : "btn-danger")"
-                                                 @onclick="() => Cancel(PurchaseQuoteVM)">>
+                                        <div class="d-flex gap-2"> <!-- Buttons wrapper with spacing -->
 
-                                            @if (!PurchaseQuoteVM.IsCancel)
-                                            {
-                                                <i class="bi bi-x-circle me-1"></i> <span>Cancel</span>
-                                            }
-                                            else
-                                            {
-                                                <i class="bi bi-arrow-counterclockwise me-1"></i> <span>Revert</span>
-                                            }
-                                        </button>
+                                            <!-- Cancel / Revert Button -->
+                                            <button type="button"
+                                                    class="btn btn-sm rounded-3 @(PurchaseQuoteVM.IsCancel ? "btn-success" : "btn-danger")"
+                                                    @onclick="() => Cancel(PurchaseQuoteVM)">
+                                                @if (!PurchaseQuoteVM.IsCancel)
+                                                {
+                                                    <i class="bi bi-x-circle me-1"></i> <span>Cancel</span>
+                                                }
+                                                else
+                                                {
+                                                    <i class="bi bi-arrow-counterclockwise me-1"></i> <span>Revert</span>
+                                                }
+                                            </button>
+
+                                            <!-- Short Close / Reopen Button -->
+                                            <button type="button"
+                                                    class="btn btn-sm rounded-3 @(PurchaseQuoteVM.QuoteShortClose ? "btn-success" : "btn-warning")"
+                                                    @onclick="() => AskToShortCloseAsync(PurchaseQuoteVM)">
+                                                @if (!PurchaseQuoteVM.QuoteShortClose)
+                                                {
+                                                    <i class="bi bi-box-seam me-1"></i>
+                                                    <span>Short Close</span>
+                                                }
+                                                else
+                                                {
+                                                    <i class="bi bi-arrow-counterclockwise me-1"></i>
+                                                    <span>Reopen</span>
+                                                }
+                                            </button>
+
+                                        </div>
                                     }
-                                </div> *@
+                                </div>
 
+                                
                                 <div class="card-body">
 
                                     <!-- Quotation No -->
@@ -376,7 +367,6 @@ else
                                                 <span class="input-group-text rounded-3">@PurchaseQuoteVM.Suffix</span>
                                             </div>
                                             <ValidationMessage For="@(() => PurchaseQuoteVM.QuoteNo)" />
-
                                         </div>
                                     </div>
 
@@ -399,15 +389,15 @@ else
                                             <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
                                                 <small>Ref. Enquiry</small>
                                             </label>
-                                            <div class="col-12 col-sm-9 d-flex flex-wrap gap-2">
-                                                <button type="button" class="btn btn-sm btn-primary" @onclick="ShowEnquiryDetails">
-                                                    Enquiry Details
+                                            <div class="col-12 col-sm-9 position-relative">
+                                                <button type="button"
+                                                        class="btn btn-sm btn-primary w-100 d-flex align-items-center justify-content-center"
+                                                        @onclick="ShowEnquiryDetails">
+                                                    <i class="bi bi-list-ul me-1"></i> Enquiry Details
                                                 </button>
                                             </div>
                                         </div>
                                     }
-                                    
-
 
                                     <!-- Currency -->
                                     <div class="mb-2 row">
@@ -529,7 +519,7 @@ else
                                                         <td>
                                                             <div class="row g-1 align-items-center">
                                                                 <div class="col-10">
-                                                                    @if (subitem.IsEditable  && (subitem.RefEnqSubId == 0 || subitem.RefEnqSubId == null) && subitem.Qty == subitem.BalQty)
+                                                                    @if (subitem.IsEditable  && (subitem.RefEnqVendorAssignId == 0 || subitem.RefEnqVendorAssignId == null) && subitem.Qty == subitem.BalQty)
                                                                     {
                                                                         <MudAutocomplete T="ItemVM"
                                                                                             Value="subitem.SelectedItem"
@@ -722,7 +712,7 @@ else
 
                                                         <!-- Cost Center -->
                                                         <td>
-                                                            @if (subitem.IsEditable && (subitem.RefEnqSubId == 0 || subitem.RefEnqSubId == null) && subitem.Qty == subitem.BalQty)
+                                                            @if (subitem.IsEditable && (subitem.RefEnqVendorAssignId == 0 || subitem.RefEnqVendorAssignId == null) && subitem.Qty == subitem.BalQty)
                                                             {
                                                                 <select class="form-select form-select-sm" 
                                                                     value="@subitem.CostId"
@@ -1280,6 +1270,7 @@ else
     </div>
 }
 
+
 @code
 {
     protected override string ScreenName => "Purchase-Quotation";
@@ -1319,9 +1310,9 @@ else
     private string MasterModalTitle = "";
 
     //Ref Purchase Enquiry
-    private List<string> EnquiryColumns = new() { "Ref EnqSub Id", "Enquiry No", "Enquiry Date", "Item Id", "Item Code", "Item Name", "UOM", "Qty", "Bal Qty.", "Cost-Center Id", "Project No" };
-    private List<string> EnquiryFields = new() { "RefEnqSubId", "EnquiryNo", "EnquiryDate", "ItemId", "ItemCode", "ItemName", "UOM", "Qty", "BalQty", "CostCenterId", "ProjectNo" };
-    private List<string> EnquiryHiddenColumns = new() { "Ref EnqSub Id", "Item Id", "Cost-Center Id" };
+    private List<string> EnquiryColumns = new() { "RefEnqPurchVendorId", "Enquiry No", "Enquiry Date", "ItemId", "Item Code", "Item Name", "UOM", "Qty", "Bal Qty.", "CostCenterId", "Project No" };
+    private List<string> EnquiryFields = new() { "RefEnqPurchVendorId", "EnquiryNo", "EnquiryDate", "ItemId", "ItemCode", "ItemName", "UOM", "Qty", "BalQty", "CostCenterId", "ProjectNo" };
+    private List<string> EnquiryHiddenColumns = new() { "RefEnqPurchVendorId", "ItemId", "CostCenterId" };
     private bool IsEnquiryModalVisible = false;
     private List<Dictionary<string, object>>? EnquiryData;
 
@@ -1332,6 +1323,7 @@ else
     };
 
     #region Initialization
+
     protected override async Task OnInitializedAsync()
     {
         try
@@ -1532,7 +1524,7 @@ else
             consineeAddress = await _purchQuotationService.GetConsigneeAddressesAsync(vendor.VendorCode);
 
             var usedCostCenters = PurchaseQuoteVM.PurchaseQuoteSubVM
-                .Where(x => x.CostId.HasValue && (x.RefEnqSubId == null || x.RefEnqSubId == 0))
+                .Where(x => x.CostId.HasValue && (x.RefEnqVendorAssignId == null || x.RefEnqVendorAssignId == 0))
                 .Select(x => x.CostId.Value)
                 .ToHashSet();
 
@@ -1783,9 +1775,9 @@ else
             // NEW quote line
             if (SubVM.QuoteSubId == 0)
             {
-                if (SubVM.RefEnqSubId > 0)
+                if (SubVM.RefEnqVendorAssignId > 0)
                 {
-                    var enqBalQty = await _purchQuotationService.GetEnquiryItemBalQtyFromEnqSubId(SubVM.RefEnqSubId.Value,PurchaseQuoteVM.VendorCode);
+                    var enqBalQty = await _purchQuotationService.GetEnquiryItemBalQtyFromVendorAssignId(SubVM.RefEnqVendorAssignId.Value);
 
                     if (newQty <= enqBalQty)
                     {
@@ -1822,9 +1814,9 @@ else
                     return;
                 }
 
-                if (SubVM.RefEnqSubId > 0)
+                if (SubVM.RefEnqVendorAssignId > 0)
                 {
-                    var enqBalQty = await _purchQuotationService.GetEnquiryItemBalQtyFromEnqSubId(SubVM.RefEnqSubId.Value,PurchaseQuoteVM.VendorCode);
+                    var enqBalQty = await _purchQuotationService.GetEnquiryItemBalQtyFromVendorAssignId(SubVM.RefEnqVendorAssignId.Value);
                     var maxAllowedQty = original.Qty + enqBalQty;
 
                     if (newQty > maxAllowedQty)
@@ -2016,17 +2008,22 @@ else
                 return;
             }
 
-            if (item.Qty != item.BalQty)
+            if (item.Qty.GetValueOrDefault() != item.BalQty.GetValueOrDefault())
             {
                 await _JS.ToastrWarning("This row cannot be deleted because some transactions are done.");
                 return;
             }
 
-            var (canDelete, message) = await _purchQuotationService.CanRemoveQuoteAsync(item.QuoteId,item.QuoteSubId);
-            if (!canDelete)
+            if(item.ItemCancel)
             {
-                await _JS.ToastrWarning(message);
+                await _JS.ToastrWarning("This item has already been cancelled and cannot be removed.");
                 return;
+            }
+
+            if(PurchaseQuoteVM.IsCancel)
+            {
+                await _JS.ToastrWarning("This quotation has been cancelled and cannot be modified.");
+                return;                
             }
 
             if (item.ItemId == 0)
@@ -2118,7 +2115,6 @@ else
                 btnColor = "btn-danger";
                 confirmation = "Short-Close";
                 showCancelReasonBox = false;
-
             }
             else 
             {
@@ -2127,7 +2123,6 @@ else
                 btnText = "Open";
                 btnColor = "btn-success";
                 confirmation = "Short-Close";
-
             }
 
             await _JS.InvokeVoidAsync("ShowConfirmationModal");
@@ -2141,7 +2136,6 @@ else
         {
             isProcessing = false;
         }
-
     }
 
     private async Task CloseModal()
@@ -2202,11 +2196,7 @@ else
                         await _JS.ToastrWarning($"{ItemName}: Quantity cannot be less than {transactedQty} (already transacted).");
                         return;
                     }
-
-
                 }
-
-
             }
 
             if (!PurchaseQuoteVM.IsCancel)
@@ -2272,9 +2262,9 @@ else
                     return;
                 }
 
-                if(entity.RefEnqSubId > 0)
+                if(entity.RefEnqVendorAssignId > 0)
                 {
-                    var EnqBalQty = await _purchQuotationService.GetEnquiryItemBalQtyFromEnqSubId(entity.RefEnqSubId, PurchaseQuoteVM.VendorCode);
+                    var EnqBalQty = await _purchQuotationService.GetEnquiryItemBalQtyFromVendorAssignId(entity.RefEnqVendorAssignId);
                      if (entity.Qty > EnqBalQty)
                         {
                             await _JS.ToastrWarning($"Cannot revert the cancelled item — Purchase enquiry balance quantity is not available ({EnqBalQty}).");
@@ -2781,6 +2771,7 @@ else
     #endregion
 
     #region Quotation Operations
+
     private async Task UpsertQuote()
     {
         try
@@ -2820,7 +2811,7 @@ else
             try
             {
                 
-                await _purchQuotationService.UpsertQuoteAsync(PurchaseQuoteVM,"Save");
+                await _purchQuotationService.UpsertQuoteAsync(PurchaseQuoteVM);
             }
             catch (Exception ex)
             {
@@ -2845,13 +2836,15 @@ else
             isProcessing = false;
         }
     }
+
+
     private async Task<bool> ValidateQuoteLineAsync(PurchaseQuoteSubVM line)
     {
         try
         {
             if (!line.ItemId.HasValue)
             {
-                await _JS.ToastrError("One or more items are missing Item selection.");
+                await _JS.ToastrError("Please select an Item before saving.");
                 return false;
             }
 
@@ -2867,37 +2860,52 @@ else
                 return false;
             }
 
-            // Qty vs Enquiry / Already Transacted validation
-            if (line.QuoteSubId == 0 && line.RefEnqSubId > 0)
+            // ----------------------------------------------------------
+            // CASE 1: New Quotation Line
+            // ----------------------------------------------------------
+            if (line.QuoteSubId == 0 && line.RefEnqVendorAssignId > 0)
             {
-                var enqBalQty = await _purchQuotationService.GetEnquiryItemBalQtyFromEnqSubId(line.RefEnqSubId.Value,PurchaseQuoteVM.VendorCode);
+                var enqBalQty = await _purchQuotationService.GetEnquiryItemBalQtyFromVendorAssignId(line.RefEnqVendorAssignId.Value);
+
                 if (line.Qty > enqBalQty)
                 {
-                    line.Qty = enqBalQty;
-                    line.BalQty = enqBalQty;
-                    await _JS.ToastrWarning($"Qty cannot exceed Enquiry Balance Qty ({enqBalQty}).");
+                    await _JS.ToastrError(
+                        $"Entered Qty ({line.Qty}) exceeds Enquiry Balance Qty ({enqBalQty})."
+                    );
+                    return false;   // ❌ STOP HERE
                 }
+
+                line.BalQty = line.Qty;
             }
+
+            // ----------------------------------------------------------
+            // CASE 2: Existing Quotation Line (Edit Mode)
+            // ----------------------------------------------------------
             else if (line.QuoteSubId > 0)
             {
-                var original = await _purchQuotationService.GetQuoteSubItemDetailByQuoteSubIdAsync(line.QuoteSubId);
+                var original = await _purchQuotationService
+                    .GetQuoteSubItemDetailByQuoteSubIdAsync(line.QuoteSubId);
+
                 if (original != null)
                 {
-                    decimal origBalQty = original.BalQty ?? 0m;
-                    decimal origQty = original.Qty ?? 0m;
-                    var alreadyTransacted = origQty - origBalQty;
+                    decimal origBalQty = original.BalQty ?? 0;
+                    decimal origQty = original.Qty ?? 0;
+                    decimal alreadyTransacted = origQty - origBalQty;
 
+                    // Qty cannot go below already transacted
                     if (line.Qty < alreadyTransacted)
                     {
-                        line.Qty = alreadyTransacted;
-                        line.BalQty = 0m;
-                        await _JS.ToastrWarning($"Qty cannot be less than {alreadyTransacted} (already transacted).");
+                        await _JS.ToastrError(
+                            $"Qty cannot be less than already transacted ({alreadyTransacted})."
+                        );
+                        return false;   // ❌ STOP HERE
                     }
-                    else
-                    {
-                        var difference = line.Qty.GetValueOrDefault() - origQty;
-                        line.BalQty = Math.Max(0m, origBalQty + difference);
-                    }
+
+                    // Recalculate balance
+                    line.BalQty = (origBalQty + (line.Qty.Value - origQty));
+
+                    if (line.BalQty < 0)
+                        line.BalQty = 0;
                 }
             }
 
@@ -2906,13 +2914,16 @@ else
         catch (Exception ex)
         {
             await LoggingService.LogDeveloperError(ex, "ValidateQuoteLineAsync failed.");
-            await _JS.ToastrError("Error while validating purchase quotation line.");
+            await _JS.ToastrError("An unexpected error occurred while validating the line.");
             return false;
         }
     }
+
+
     #endregion
 
     #region Enquiry Selection
+
     private async Task ShowEnquiryDetails()
     {
         if (PurchaseQuoteVM?.VendorCode != 0)
@@ -2956,16 +2967,16 @@ else
                     ? Convert.ToInt32(item["ItemId"])
                     : 0;
 
-                int? RefEnqSubId = item.ContainsKey("RefEnqSubId") && item["RefEnqSubId"] != null
-                    ? Convert.ToInt32(item["RefEnqSubId"])
+                int? RefEnqPurchVendorId = item.ContainsKey("RefEnqPurchVendorId") && item["RefEnqPurchVendorId"] != null
+                    ? Convert.ToInt32(item["RefEnqPurchVendorId"])
                     : (int?)null;
 
-                if (PurchaseQuoteVM.PurchaseQuoteSubVM.Any(x => x.ItemId == itemId && x.RefEnqSubId == RefEnqSubId))
+                if (PurchaseQuoteVM.PurchaseQuoteSubVM.Any(x => x.ItemId == itemId && x.RefEnqVendorAssignId == RefEnqPurchVendorId))
                     continue;
 
                 var subVm = new PurchaseQuoteSubVM
                 {
-                    RefEnqSubId = RefEnqSubId,
+                    RefEnqVendorAssignId = RefEnqPurchVendorId,
                     RefEnqNo = item.ContainsKey("EnquiryNo") ? item["EnquiryNo"]?.ToString() : "",
                     RefEnqDate = item.ContainsKey("EnquiryDate") && item["EnquiryDate"] != null
                         ? Convert.ToDateTime(item["EnquiryDate"])
@@ -3005,12 +3016,13 @@ else
     }
     #endregion
 
-     #region Formatting
-    // Common decimal formatter
+    #region Formatting
+
     private string FormatDecimal(decimal? value) 
     {
         return value?.ToString($"F{DecimalPlaces}") ?? (0m).ToString($"F{DecimalPlaces}");
     }
+
     #endregion
     
 }

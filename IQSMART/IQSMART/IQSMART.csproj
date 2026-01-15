@@ -20,13 +20,13 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <EnableDefaultCssItems>false</EnableDefaultCssItems>
     <Nullable>enable</Nullable>
-
+    
     <!-- Display name -->
     <ApplicationTitle>IQSMART</ApplicationTitle>
-
+    
     <!-- App Identifier -->
     <ApplicationId>com.companyname.iqsmart</ApplicationId>
-
+    
     <!-- Versions -->
     <ApplicationDisplayVersion>1.0</ApplicationDisplayVersion>
     <ApplicationVersion>1</ApplicationVersion>

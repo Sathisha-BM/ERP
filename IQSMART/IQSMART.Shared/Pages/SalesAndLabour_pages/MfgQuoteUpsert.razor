@@ -2078,6 +2078,12 @@ else
                 return;
             }
 
+            if(MfgQuoteVM.IsCancel)
+            {
+                await _js.ToastrWarning("This quotation has been cancelled and cannot be modified.");
+                return;                
+            }
+
             if(item.ItemCancel)
             {
                 await _js.ToastrWarning("This item has already been cancelled and cannot be removed.");

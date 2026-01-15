@@ -311,7 +311,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.PurchO
             }
         }
 
-        public async Task<EnquiryPurchaseVM> UpsertEnquiryPurchaseAsync(EnquiryPurchaseVM enquiryPurchaseVM, string Topic)
+        public async Task<EnquiryPurchaseVM> UpsertEnquiryPurchaseAsync(EnquiryPurchaseVM enquiryPurchaseVM)
         {
             var now = DateTime.Now;
             var currentUser = await _currentUserService.GetUsernameAsync();
@@ -819,7 +819,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.PurchO
 
                 bool Quotation = await _unitOfWork.PurchaseQuotesSubs
                     .GetQueryable()
-                    .AnyAsync(qs => enquirySubIds.Contains(qs.RefEnqSubId));
+                    .AnyAsync(qs => enquirySubIds.Contains(qs.RefEnqVendorAssignId));
 
                 if (Quotation)
                     return (false, "Cannot delete this Enquiry  as a some transaction Made.");
@@ -999,7 +999,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.PurchO
 
                 bool hasQuote = await _unitOfWork.PurchaseQuotesSubs
                     .GetQueryable()
-                    .AnyAsync(q => enquirySubIds.Contains(q.RefEnqSubId));
+                    .AnyAsync(q => enquirySubIds.Contains(q.RefEnqVendorAssignId));
 
                 if (hasQuote)
                     return (false, "Cannot cancel/delete this Enquiry because quotations exist.");
@@ -1139,14 +1139,10 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.PurchO
         }
 
 
-        public async Task<(List<EnquiryPurchaseVM> EnquiryPurchase, int TotalCount)> SearchWithDynamicFilterAsync(
-            int pageNumber,
-            int pageSize,
-            Dictionary<string, object>? filters)
+        public async Task<(List<EnquiryPurchaseVM> enquiryPurchaseVMs, int TotalCount)> SearchWithDynamicFilterAsync(int pageNumber, int pageSize,
+                    Dictionary<string, object>? filters)
         {
-            try
-            {
-                var query = _unitOfWork.EnquiryPurchases
+            var query = _unitOfWork.EnquiryPurchases
                              .GetQueryable()
                              .AsSplitQuery()
                              .Include(e => e.EnquiryPurchaseVendorAssigns)
@@ -1158,93 +1154,30 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.PurchO
                                  .ThenInclude(s => s.CostCenter)
                              .AsQueryable();
 
-                string? status = null;
-
-                // Dynamic Filters
-                if (filters != null)
-                {
-                    foreach (var f in filters)
-                    {
-                        if (f.Key == "Status")
-                        {
-                            status = f.Value?.ToString();
-                        }
-                        else
-                        {
-                            query = EnquiryPurchaseFilterBuilder.ApplyFilter(query, f.Key, f.Value);
-                        }
-                    }
-                }
-
-                //// Status Handling
-                //if (!string.IsNullOrEmpty(status))
-                //{
-                //    var completedIds = await _unitOfWork.EnquiryPurchaseVendorAssigns
-                //        .GetQueryable()
-                //        .Where(s => s.ItemStatus.Contains("PO"))
-                //        .Select(s => s.EnquiryId)
-                //        .Distinct()
-                //        .ToListAsync();
-
-                //    if (status == "Completed")
-                //    {
-                //        query = query.Where(x => completedIds.Contains(x.EnquiryId));
-                //    }
-                //    else if (status == "Pending")
-                //    {
-                //        query = query.Where(x =>
-                //            !completedIds.Contains(x.EnquiryId) &&
-                //            x.Cancel == false);
-                //    }
-                //    else if (status == "Cancelled")
-                //    {
-                //        query = query.Where(x => x.Cancel == true);
-                //    }
-                //    else if (status == "Short Close")
-                //    {
-                //        query = query.Where(x => x.EnquiryShortClose == true);
-                //    }
-                //}
-
-                // Total Count
-                var total = await query.CountAsync();
-
-                // Paged Data
-                var list = await query
-                    .OrderByDescending(x => x.EnquiryId)
-                    .Skip((pageNumber - 1) * pageSize)
-                    .Take(pageSize)
-                    .ToListAsync();
-
-                var vmList = _mapper.Map<List<EnquiryPurchaseVM>>(list);
-
-                // Calculate Status per Enquiry
-                foreach (var vm in vmList)
-                {
-                    var isCompleted = await _unitOfWork.EnquiryPurchaseVendorAssigns
-                        .GetQueryable()
-                        .AnyAsync(s => s.EnquiryId == vm.EnquiryId &&
-                                       (s.ItemStatus == 1 || s.ItemStatus == 1));
-
-                    bool shortCloseExist = await _unitOfWork.EnquiryPurchaseVendorAssigns
-                        .GetQueryable()
-                        .AnyAsync(s => s.EnquiryId == vm.EnquiryId);
-
-                    vm.EnquiryShortClose = shortCloseExist;
-                }
-
-                return (vmList, total);
-            }
-            catch (Exception ex)
+            // Apply Dynamic Filters
+            if (filters != null)
             {
-                await _loggingService.LogDeveloperError(ex,
-                    $"Error in SearchWithDynamicFilterAsync (page: {pageNumber}, size: {pageSize})");
-
-                throw; // rethrow to preserve stack trace
+                foreach (var f in filters)
+                {
+                    query = EnquiryFilterBuilder.ApplyFilter(query, f.Key, f.Value);
+                }
             }
+
+            var total = await query.CountAsync();
+
+            var list = await query
+                .OrderByDescending(x => x.EnquiryId)
+                .Skip((pageNumber - 1) * pageSize)
+                .Take(pageSize)
+                .ToListAsync();
+
+            // Use AutoMapper
+            var vmList = _mapper.Map<List<EnquiryPurchaseVM>>(list);
+
+            return (vmList, total);
         }
 
-        public static class EnquiryPurchaseFilterBuilder
+        public static class EnquiryFilterBuilder
         {
             public static IQueryable<EnquiryPurchase> ApplyFilter(
                 IQueryable<EnquiryPurchase> query, string field, object value)
@@ -1256,9 +1189,10 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.PurchO
 
                 switch (field)
                 {
+                    
                     case "EnquiryNo":
                         {
-                            var input = val.ToString()?.Trim();
+                            string input = val;
                             if (string.IsNullOrEmpty(input))
                                 return query;
 
@@ -1270,7 +1204,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.PurchO
                             if (slashIndex > -1)
                             {
                                 part1 = input.Substring(0, slashIndex).Trim();
-                                part2 = input.Substring(slashIndex).Trim();
+                                part2 = input.Substring(slashIndex + 1).Trim(); // FIXED
                             }
 
                             return query.Where(x =>
@@ -1280,27 +1214,33 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.PurchO
                         }
 
 
-                    //case "VendorName":
-                    //    return query.Where(x => x.Vendor.VendorName.Contains(val));
-
-
-                    case "ItemName":
-                        return query.Where(x => x.EnquiryPurchaseSub
-                            .Any(s => s.Item.ItemName.Contains(val)));
+                    case "VendorName":
+                        return query.Where(x => x.EnquiryPurchaseVendorAssigns
+                            .Any(s => s.Vendor.VendorName.Contains(val)));
 
                     case "ItemCode":
                         return query.Where(x => x.EnquiryPurchaseSub
                             .Any(s => s.Item.ItemCode.Contains(val)));
 
-                    case "FromDate":
-                        return query.Where(x => x.EnquiryDate >= DateTime.Parse(value.ToString()));
-
-                    case "ToDate":
-                        return query.Where(x => x.EnquiryDate <= DateTime.Parse(value.ToString()));
-
+                    case "ItemName":
+                        return query.Where(x => x.EnquiryPurchaseSub
+                            .Any(s => s.Item.ItemName.Contains(val)));
 
                     case "Status":
                         return ApplyStatusFilter(query, val);
+
+                    case "CreatedBy":
+                        return query.Where(x => x.CreatedBy.Contains(val));
+
+                    case "FromDate":
+                        if (DateTime.TryParse(val, out var fromDate))
+                            return query.Where(x => x.EnquiryDateNow >= fromDate);
+                        break;
+
+                    case "ToDate":
+                        if (DateTime.TryParse(val, out var toDate))
+                            return query.Where(x => x.EnquiryDateNow <= toDate);
+                        break;
                 }
 
                 return query;
@@ -1312,8 +1252,9 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.PurchO
                 return status switch
                 {
                     "Completed" => query.Where(x => x.EnquiryTally == true),
-                    "Pending" => query.Where(x => x.EnquiryTally == false && x.Cancel == false),
+                    "ShortClose" => query.Where(x => x.EnquiryShortClose == true),
                     "Cancelled" => query.Where(x => x.Cancel == true),
+                    "Pending" => query.Where(x => x.EnquiryTally == false),
                     _ => query
                 };
             }

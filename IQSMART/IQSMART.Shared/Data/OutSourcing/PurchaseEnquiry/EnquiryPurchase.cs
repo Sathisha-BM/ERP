@@ -1,12 +1,4 @@
-﻿using IQSMART.Shared.Data.Master.General;
-using System;
-using System;
-using System.Collections.Generic;
-using System.ComponentModel.DataAnnotations;
-using System.ComponentModel.DataAnnotations.Schema;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
+﻿using System.ComponentModel.DataAnnotations;
 
 namespace IQSMART.Shared.Data.OutSourcing.PurchaseEnquiry
 {
@@ -17,7 +9,6 @@ namespace IQSMART.Shared.Data.OutSourcing.PurchaseEnquiry
 
         [Required]
         public bool PurchORSubCon { get; set; } = true;
-
 
         [StringLength(10)]
         public string? Prefix { get; set; }
@@ -33,6 +24,7 @@ namespace IQSMART.Shared.Data.OutSourcing.PurchaseEnquiry
 
         [Required]
         public DateTime EnquiryDate { get; set; } = DateTime.Now;
+
         public DateTime EnquiryDateNow { get; set; } = DateTime.Now;
 
         public bool EnquiryTally { get; set; } = false;
@@ -47,8 +39,9 @@ namespace IQSMART.Shared.Data.OutSourcing.PurchaseEnquiry
         public string? KindOfAttention { get; set; }
 
         public bool EnquiryShortClose { get; set; } = false;
-        
+
         public bool Cancel { get; set; } = false;
+
         public DateTime? CancelDate { get; set; }
 
         [StringLength(500)]
@@ -61,10 +54,9 @@ namespace IQSMART.Shared.Data.OutSourcing.PurchaseEnquiry
         [StringLength(15)]
         public string? POCContactNo { get; set; }
 
-        [DataType(DataType.Date)]
         public DateTime? ExpactedReplayDate { get; set; }
 
-        // 🔹 Audit Fields
+        // Audit Fields
         [MaxLength(100)]
         public string? CreatedBy { get; set; }
 
@@ -72,9 +64,11 @@ namespace IQSMART.Shared.Data.OutSourcing.PurchaseEnquiry
 
         [MaxLength(100)]
         public string? ModifiedBy { get; set; }
+
         public DateTime? ModifiedDate { get; set; }
 
         public virtual ICollection<EnquiryPurchaseSub> EnquiryPurchaseSub { get; set; } = new List<EnquiryPurchaseSub>();
+
         public virtual ICollection<EnquiryPurchaseVendorAssign> EnquiryPurchaseVendorAssigns { get; set; } = new List<EnquiryPurchaseVendorAssign>();
 
     }
