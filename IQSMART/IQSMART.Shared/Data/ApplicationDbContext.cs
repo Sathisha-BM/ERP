@@ -21,8 +21,11 @@ using IQSMART.Shared.Data.Master.Inventory_module;
 using IQSMART.Shared.Data.Master.MasterScreeenManagement;
 using IQSMART.Shared.Data.Master.MasterScreeenManagement_Module;
 using IQSMART.Shared.Data.OutSourcing;
+using IQSMART.Shared.Data.OutSourcing.Purchase_Invoice;
 using IQSMART.Shared.Data.OutSourcing.PurchaseEnquiry;
+using IQSMART.Shared.Data.OutSourcing.PurchaseGRN;
 using IQSMART.Shared.Data.OutSourcing.PurchasePo;
+using IQSMART.Shared.Data.OutSourcing.PurchaseSCN;
 using IQSMART.Shared.Data.Planning;
 using IQSMART.Shared.Data.Planning.AssyJobOrder;
 using IQSMART.Shared.Data.Planning.ComponentRouteCard;
@@ -195,6 +198,15 @@ namespace IQSMART.Shared.Data
         public DbSet<PurchPo> PurchPo { get; set; }
         public DbSet<PurchPoSub> PurchPoSub { get; set; }
 
+        public DbSet<PurchaseGRN> PurchaseGRN { get; set; }
+        public DbSet<PurchaseGRNSub> PurchaseGRNSub { get; set; }
+
+        public DbSet<PurchaseSCN> PurchaseSCN { get; set; }
+        public DbSet<PurchaseSCNSub> PurchaseSCNSub { get; set; }
+
+        public DbSet<PurchaseInvoice> PurchaseInvoice { get; set; }
+        public DbSet<PurchaseInvoiceSub> PurchaseInvoiceSub { get; set; }
+
         //Planning
         public DbSet<ApprovalHistory> ApprovalHistory { get; set; }
 
@@ -262,6 +274,19 @@ namespace IQSMART.Shared.Data
                 .WithMany()
                 .HasForeignKey(pqs => pqs.RefEnqVendorAssignId)
                 .OnDelete(DeleteBehavior.Restrict);
+
+            //Purchase SCN
+            builder.Entity<PurchaseSCN>()
+            .HasOne(p => p.StoreAdd)
+            .WithMany()
+            .HasForeignKey(p => p.StoreIssId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+            builder.Entity<PurchaseSCN>()
+            .HasOne(p => p.StoreIssue)
+            .WithMany()
+            .HasForeignKey(p => p.StoreIssId)
+            .OnDelete(DeleteBehavior.Restrict);
 
             //------Vendor-----
             builder.Entity<Vendor>()
@@ -545,8 +570,11 @@ namespace IQSMART.Shared.Data
                 new Screens { Id = 73, ScreenCode = 73, ScreenName = "Contract Review CheckList", IsPrintRequired = false },
                 new Screens { Id = 74, ScreenCode = 74, ScreenName = "Stock Position", IsPrintRequired = false },
                 new Screens { Id = 75, ScreenCode = 75, ScreenName = "Purchase-Quotation", IsPrintRequired = false },
-                new Screens { Id = 76, ScreenCode = 76, ScreenName = "Purchase Order", IsPrintRequired = false }
+                new Screens { Id = 76, ScreenCode = 76, ScreenName = "Purchase Order", IsPrintRequired = false },
 
+                new Screens { Id = 77, ScreenCode = 77, ScreenName = "Purchase GRN", IsPrintRequired = false },
+                new Screens { Id = 78, ScreenCode = 78, ScreenName = "Purchase SCN", IsPrintRequired = false },
+                new Screens { Id = 79, ScreenCode = 79, ScreenName = "Purchase Invoice", IsPrintRequired = false }
 
             );
 
@@ -636,7 +664,10 @@ namespace IQSMART.Shared.Data
                  new UserRight { Id = 73, UserId = 1, ScreenCode = 73, CanView = true, CanCreate = true, CanEdit = true, CanDelete = true },
                  new UserRight { Id = 74, UserId = 1, ScreenCode = 74, CanView = true, CanCreate = true, CanEdit = true, CanDelete = true },
                  new UserRight { Id = 75, UserId = 1, ScreenCode = 75, CanView = true, CanCreate = true, CanEdit = true, CanDelete = true },
-                 new UserRight { Id = 76, UserId = 1, ScreenCode = 76, CanView = true, CanCreate = true, CanEdit = true, CanDelete = true }
+                 new UserRight { Id = 76, UserId = 1, ScreenCode = 76, CanView = true, CanCreate = true, CanEdit = true, CanDelete = true },
+                 new UserRight { Id = 77, UserId = 1, ScreenCode = 77, CanView = true, CanCreate = true, CanEdit = true, CanDelete = true },
+                 new UserRight { Id = 78, UserId = 1, ScreenCode = 78, CanView = true, CanCreate = true, CanEdit = true, CanDelete = true },
+                 new UserRight { Id = 79, UserId = 1, ScreenCode = 79, CanView = true, CanCreate = true, CanEdit = true, CanDelete = true }
 
             );
 

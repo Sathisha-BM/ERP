@@ -10,6 +10,9 @@ using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IMasterServi
 using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IMasterServices.IHRMasterservice;
 using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IMasterServices.IInventoryService;
 using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSourcingService.IMaterialRequisitionService;
+using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSourcingService.IPurchase_Invoice_Service;
+using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSourcingService.IPurchaseGRN_Service;
+using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSourcingService.IPurchaseSCNService;
 using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSourcingService.IPurchOrSubConEnquiryService;
 using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSourcingService.IPurchOrSubConPoService;
 using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IPlanningService;
@@ -28,6 +31,9 @@ using IQSMART.Shared.BusinessLayer.BusinessService.MasterService.GeneralService;
 using IQSMART.Shared.BusinessLayer.BusinessService.MasterService.HRMasterService;
 using IQSMART.Shared.BusinessLayer.BusinessService.MasterService.InventoryService;
 using IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.MaterialRequisitionService;
+using IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Purchase_Invoice_Service;
+using IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.PurchaseGRN_Service;
+using IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.PurchaseSCN_Service;
 using IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.PurchOrSubConEnquiryService;
 using IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.PurchOrSubConPoService;
 using IQSMART.Shared.BusinessLayer.BusinessService.PlanningService;
@@ -323,6 +329,9 @@ builder.Services.AddScoped<IPurchaseQuoteService, PurchaseQuoteService>();
 builder.Services.AddScoped<IPuchPoService, PuchPoService>();
 builder.Services.AddScoped<PoSelectionService>();
 
+builder.Services.AddScoped<IPurchaseGRNService, PurchaseGRNService>();
+builder.Services.AddScoped<IPurchaseSCNService, PurchaseSCNService>();
+builder.Services.AddScoped<IPurchaseInvoiceService, PurchaseInvoiceService>();
 
 
 //Inventory -Stock Service

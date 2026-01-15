@@ -23,6 +23,9 @@ using IQSMART.Shared.Repository.IRepository.IMasterRepository.IItems;
 using IQSMART.Shared.Repository.IRepository.IMasterRepository.IMasterSettings;
 using IQSMART.Shared.Repository.IRepository.IMasterRepository.ITermsAndConditions;
 using IQSMART.Shared.Repository.IRepository.IOutSourcingRepository.IMaterialRequisitionRepo;
+using IQSMART.Shared.Repository.IRepository.IOutSourcingRepository.IPurchaseGRN_Repository;
+using IQSMART.Shared.Repository.IRepository.IOutSourcingRepository.IPurchaseInvoice_Repository;
+using IQSMART.Shared.Repository.IRepository.IOutSourcingRepository.IPurchaseSCN_Repository;
 using IQSMART.Shared.Repository.IRepository.IOutSourcingRepository.IPurchOrSubConPoRepository;
 using IQSMART.Shared.Repository.IRepository.IOutSourcingRepository.IPurchOrSubConRepository;
 using IQSMART.Shared.Repository.IRepository.IPlanningRepository;
@@ -168,6 +171,14 @@ namespace IQSMART.Shared.Repository.IRepository
         IPurchPoRepository PurchPos { get; }
         IPurchPoSubRepository PurchPoSubs { get; }
 
+        IPurchaseGRNRepository PurchaseGRNs { get; }
+        IPurchaseGRNSubRepository PurchaseGRNSubs { get; }
+
+        IPurchaseSCNRepository PurchaseSCNs { get; }
+        IPurchaseSCNSubRepository PurchaseSCNSubs { get; }
+
+        IPurchaseInvoiceRepository PurchaseInvoices { get; }
+        IPurchaseInvoiceSubRepository PurchaseInvoiceSubs { get; }
 
         //Inventory-Stock
         ISCNGenRepository SCNGens { get; }

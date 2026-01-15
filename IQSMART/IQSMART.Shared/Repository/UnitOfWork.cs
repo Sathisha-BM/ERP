@@ -36,6 +36,9 @@ using IQSMART.Shared.Repository.IRepository.IMasterRepository.IItems;
 using IQSMART.Shared.Repository.IRepository.IMasterRepository.IMasterSettings;
 using IQSMART.Shared.Repository.IRepository.IMasterRepository.ITermsAndConditions;
 using IQSMART.Shared.Repository.IRepository.IOutSourcingRepository.IMaterialRequisitionRepo;
+using IQSMART.Shared.Repository.IRepository.IOutSourcingRepository.IPurchaseGRN_Repository;
+using IQSMART.Shared.Repository.IRepository.IOutSourcingRepository.IPurchaseInvoice_Repository;
+using IQSMART.Shared.Repository.IRepository.IOutSourcingRepository.IPurchaseSCN_Repository;
 using IQSMART.Shared.Repository.IRepository.IOutSourcingRepository.IPurchOrSubConPoRepository;
 using IQSMART.Shared.Repository.IRepository.IOutSourcingRepository.IPurchOrSubConRepository;
 using IQSMART.Shared.Repository.IRepository.IPlanningRepository;
@@ -70,6 +73,9 @@ using IQSMART.Shared.Repository.MasterRepository.ItemsRepository;
 using IQSMART.Shared.Repository.MasterRepository.MasterSettings;
 using IQSMART.Shared.Repository.MasterRepository.TermsAndCondition;
 using IQSMART.Shared.Repository.OutSourcingRepository.MaterialRequsiationRepo;
+using IQSMART.Shared.Repository.OutSourcingRepository.PurchaseGRN_Repository;
+using IQSMART.Shared.Repository.OutSourcingRepository.PurchaseInvoice_Repository;
+using IQSMART.Shared.Repository.OutSourcingRepository.PurchaseSCN_Repository;
 using IQSMART.Shared.Repository.OutSourcingRepository.PurchOrSubConEnquiryRepository;
 using IQSMART.Shared.Repository.OutSourcingRepository.PurchOrSubConPORepository;
 using IQSMART.Shared.Repository.PlanningRepository;
@@ -223,6 +229,14 @@ namespace IQSMART.Shared.Repository
         public IPurchPoRepository PurchPos { get; private set; }
         public IPurchPoSubRepository PurchPoSubs { get; private set; }
 
+        public IPurchaseGRNRepository PurchaseGRNs { get; private set; }
+        public IPurchaseGRNSubRepository PurchaseGRNSubs { get; private set; }
+
+        public IPurchaseSCNRepository PurchaseSCNs { get; private set; }
+        public IPurchaseSCNSubRepository PurchaseSCNSubs { get; private set; }
+
+        public IPurchaseInvoiceRepository PurchaseInvoices { get; private set; }
+        public IPurchaseInvoiceSubRepository PurchaseInvoiceSubs { get; private set; }
 
         //Inventory - Stock 
         public ISCNGenRepository SCNGens { get; private set; }
@@ -403,6 +417,15 @@ namespace IQSMART.Shared.Repository
             PurchaseQuotesSubs = new PurchaseQuoteSubRepository(_db, loggingService, currentUserService);
             PurchPos = new PurchPoRepository(_db, loggingService, currentUserService);
             PurchPoSubs = new PurchPoSubRepository(_db, loggingService, currentUserService);
+
+            PurchaseGRNs = new PurchaseGRNRepository(_db, loggingService, currentUserService);
+            PurchaseGRNSubs = new PurchaseGRNSubRepository(_db, loggingService, currentUserService);
+
+            PurchaseSCNs = new PurchaseSCNRepository(_db, loggingService, currentUserService);
+            PurchaseSCNSubs = new PurchaseSCNSubRepository(_db, loggingService, currentUserService);
+
+            PurchaseInvoices = new PurchaseInvoiceRepository(_db, loggingService, currentUserService);
+            PurchaseInvoiceSubs = new PurchaseInvoiceSubRepository(_db, loggingService, currentUserService);
 
             //Inventory - Stock
             SCNGens = new SCNGenRepository(_db, loggingService);

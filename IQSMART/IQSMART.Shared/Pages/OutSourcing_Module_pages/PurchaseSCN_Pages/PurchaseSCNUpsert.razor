@@ -1,0 +1,2503 @@
+﻿@page "/purchaseSCN/create/{VendorCode:int}"
+@page "/purchaseSCN/update/{SCNId:int}"
+@using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSourcingService.IPurchaseSCNService
+@using IQSMART.Shared.ViewModels.OutSourcingViewModel.PurchaseSCNVM
+@using MudBlazor
+
+@inherits BaseUserRightsComponent
+@inject ILoggingService LoggingService
+@inject CurrentUserService CurrentUserService
+@inject IJSRuntime _JS
+@inject IColumnPreferenceService PreferenceService
+@inject NavigationManager _navigation
+@inject IPurchaseSCNService _scnService
+
+<BsModal OnModalConfirmation="@HandleModalConfirmation"
+         ButtonBootstrapStyle="@btnColor"
+         ButtonText="@btnText"
+         Title=@ModalTitle
+         ShowReasonBox="@showCancelReasonBox"
+         Reason="@cancelReason"
+         OnReasonChanged="(value) => cancelReason = value">
+
+</BsModal>
+
+<DetailsModal Title="GRN Details"
+              Columns="@GRNColumns"
+              ColumnFields="@GRNFields"
+              HiddenColumns="@GRNHiddenColumns"
+              Data="@GRNData"
+              IsVisible="@IsGRNModalVisible"
+              IsVisibleChanged="@((val) => IsGRNModalVisible = val)"
+              OnSelectedItems="OnGRNSelectedAsync">
+</DetailsModal>
+
+<!-- Shared Modal -->
+<MasterModal IsVisible="isModalVisible" Title="@MasterModalTitle" MaxWidth="1200px" OnClose="CloseModal">
+    @if (ActiveModal == "Vendor")
+    {
+        <VendorUpsert isModelVisible=true OnClose="CloseModal" />
+    }
+    else if (ActiveModal == "Item")
+    {
+        <ItemUpsert isModelVisible=true OnClose="CloseModal" />
+    }
+    else if (ActiveModal == "Attachments")
+    {
+        <CorrespondenceListByReference refType="Item" refId="@AttachItemSelected.ItemId"
+                                       refName="@AttachItemSelected.ItemCode" docType="Drawing" isModelVisible="true" />
+    }
+
+</MasterModal>
+
+
+<style>
+    .freeze-last-col {
+        position: sticky;
+        right: 0;
+        background-color: #f8f9fa;
+        z-index: 10;
+    }
+
+</style>
+@if (isProcessing)
+{
+    <div class="position-fixed top-50 start-50 translate-middle d-flex align-items-center justify-content-center"
+         style="width: 100vw; height: 100vh; background-color: rgba(255,255,255,0.5); z-index: 1050;">
+        <img src="/_content/IQSMART.Shared/images/loading.gif" alt="Loading..." />
+    </div>
+}
+else if (!CanView)
+{
+    <RedirectToLogin />
+}
+else
+{
+    <div class="container-fluid px-2 px-md-5 mt-4">
+        <div class="card shadow-sm border-1">
+            <!-- Cancelled Watermark -->
+            @if (PurchaseSCNVMs.SCNCancel)
+            {
+                <div class="cancelWatermark">CANCELLED</div>
+            }
+
+            <PageHeader TitleText="@(PurchaseSCNVMs.SCNId > 0 ? "Update Purchase SCN" : "Create Purchase SCN")"
+                        TitleIcon="bi bi-tag"
+                        Breadcrumbs="@PurchaseSCNBreadcrumbs" />
+            <div class="card-body bg-light">
+                <EditForm Model="PurchaseSCNVMs" OnValidSubmit="UpsertSCN">
+                    <ObjectGraphDataAnnotationsValidator />
+                    <ValidationSummary />
+
+                    <div class="row g-3 mb-2 align-items-center">
+                        <!-- Correspondence Status -->
+                        @if (PurchaseSCNVMs.SCNId > 0 && !string.IsNullOrWhiteSpace(PurchaseSCNVMs.SCNNo))
+                        {
+                            <CorrespondenceStatus ReferenceType="Purchase-SCN"
+                                                  ReferenceId="@PurchaseSCNVMs.SCNId"
+                                                  ReferenceTypeName="@PurchaseSCNVMs.SCNNo" />
+                        }
+                    </div>
+
+                    <div class="row g-3 mb-2">
+                        <!-- =================== Vendor Information Card =================== -->
+                        <div class="col-12 col-lg-6 mb-2">
+                            <div class="card h-100 shadow-sm">
+
+                                <!-- Header -->
+                                <div class="card-header equal-card-header d-flex justify-content-between align-items-center bg-primary-subtle text-dark">
+                                    <span class="fw-bold fs-6">Vendor Information</span>
+                                    <button type="button" class="btn btn-sm btn-success rounded-3"
+                                            @onclick='() => OpenModal("Vendor")'>
+                                        <i class="bi bi-person-add me-1"></i> Add Vendor
+                                    </button>
+                                </div>
+                                <div class="card-body">
+
+                                    <!-- Vendor/Supplier Autocomplete -->
+                                    <div class="mb-2 row">
+                                        <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
+                                            <small>M/S.*</small>
+                                        </label>
+                                        <div class="col-12 col-sm-9">
+                                            <MudAutocomplete T="VendorVM"
+                                                             Value="SelectedVendor"
+                                                             ValueChanged="@(async c => await OnVendorChanged(c))"
+                                                             ToStringFunc="@(c => c?.VendorName ?? string.Empty)"
+                                                             SearchFunc="SearchVendors"
+                                                             Dense="true"
+                                                             Variant="Variant.Outlined"
+                                                             Placeholder="Search Customer"
+                                                             Title="Search atleast 3 letters in Vendor"
+                                                             Class="w-100 autocomplete-sm"
+                                                             MaxItems="50"
+                                                             Clearable="true"
+                                                             ResetValueOnEmptyText="true"
+                                                             Required="true"
+                                                             AvoidSubmit="true"
+                                                             Disabled="@IsSomeItemsTransMade" />
+                                        </div>
+                                    </div>
+                                    <!-- Address -->
+                                    <div class="mb-2 row">
+                                        <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
+                                            <small>Address</small>
+                                        </label>
+                                        <div class="col-12 col-sm-9">
+                                            <textarea class="form-control form-control-sm rounded-3 w-100"
+                                                  rows="2" readonly>@PurchaseSCNVMs?.VendorAddress</textarea>
+                                        </div>
+                                    </div>
+
+                                    <!-- GSTIN -->
+                                    <div class="mb-2 row">
+                                        <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
+                                            <small>GSTIN</small>
+                                        </label>
+                                        <div class="col-12 col-sm-9">
+                                            <input type="text" class="form-control form-control-sm rounded-3 w-100"
+                                                   value="@PurchaseSCNVMs?.VendorGstNo" readonly />
+                                        </div>
+                                    </div>
+                                    <!-- Contact Person -->
+                                    <div class="mb-2 row">
+                                        <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
+                                            <small>Contact Person</small>
+                                        </label>
+                                        <div class="col-12 col-sm-9">
+                                            <select class="form-select form-select-sm rounded-3 w-100"
+                                                    @bind="@PurchaseSCNVMs.KindofAttention">
+                                                <option disabled value="">Select Contact Person</option>
+                                                @foreach (var cp in contactPersons)
+                                                {
+                                                    <option value="@cp.ContactPerson">@cp.ContactPerson</option>
+                                                }
+                                            </select>
+                                            <ValidationMessage For="@(() => PurchaseSCNVMs.KindofAttention)" />
+                                        </div>
+                                    </div>
+                                    <!-- Phone -->
+                                    <div class="mb-2 row">
+                                        <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
+                                            <small>Phone No</small>
+                                        </label>
+                                        <div class="col-12 col-sm-9">
+                                            <input type="text" class="form-control form-control-sm rounded-3 w-100"
+                                                   value="@PurchaseSCNVMs?.VendorContactNo" readonly />
+                                        </div>
+                                    </div>
+
+
+                                </div>
+                            </div>
+                        </div>
+
+                         <!-- =================== SCN Detail =================== -->
+                        <div class="col-12 col-lg-6 mb-2">
+                            <div class="card h-100 shadow-sm">
+
+                                <!-- Header -->
+                                <div class="card-header equal-card-header d-flex justify-content-between align-items-center bg-primary-subtle text-dark">
+                                    <span class="fw-bold fs-6">Purchase SCN Details</span>
+                                    @if (PurchaseSCNVMs.SCNId > 0)
+                                    {
+                                        <button type="button"
+                                                class="btn btn-sm rounded-3 @(PurchaseSCNVMs.SCNCancel ? "btn-success" : "btn-danger")"
+                                                @onclick="Cancel">
+
+                                            @if (!PurchaseSCNVMs.SCNCancel)
+                                            {
+                                                <i class="bi bi-x-circle me-1"></i> <span>Cancel</span>
+                                            }
+                                            else
+                                            {
+                                                <i class="bi bi-arrow-counterclockwise me-1"></i> <span>Revert</span>
+                                            }
+                                        </button>
+                                    }
+                                </div>
+
+                                <div class="card-body">
+
+                                    <!-- SCN No -->
+                                    <div class="mb-2 row">
+                                        <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
+                                            <small>SCN No.</small>
+                                        </label>
+                                        <div class="col-12 col-sm-9">
+                                            <div class="input-group input-group-sm flex-wrap w-100">
+                                                <input type="text"
+                                                       class="form-control form-control-sm"
+                                                       placeholder="SCN No."
+                                                       @bind="PurchaseSCNVMs.SCNNo" />
+
+                                                <span class="input-group-text rounded-end">@PurchaseSCNVMs.Suffix</span>
+                                            </div>
+                                            <ValidationMessage For="@(() => PurchaseSCNVMs.SCNNo)" />
+                                            <ValidationMessage For="@(() => PurchaseSCNVMs.Suffix)" />
+                                        </div>
+                                    </div>
+
+                                    <!-- SCN Date -->
+                                    <div class="mb-2 row">
+                                        <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
+                                            <small>SCN Date</small>
+                                        </label>
+                                        <div class="col-12 col-sm-9">
+                                            <InputDate class="form-control form-control-sm rounded-3"
+                                                       @bind-Value="@PurchaseSCNVMs.SCNDate" />
+                                            <ValidationMessage For="@(() => PurchaseSCNVMs.SCNDate)" />
+                                        </div>
+                                    </div>
+
+                                    <!-- PO Details -->
+                                    @if (GRNPendingCount > 0)
+                                    {
+                                        <div class="mb-2 row">
+                                            <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
+                                                <small>Ref. GRN</small>
+                                            </label>
+                                            <div class="col-12 col-sm-9">
+                                                <button type="button"
+                                                        class="btn btn-sm rounded-3"
+                                                        style="background-color:#000080; color:white;"
+                                                        @onclick="ShowGRNDetails">
+                                                    GRN Details
+                                                </button>
+                                            </div>
+                                        </div>
+                                    }
+
+                                    <!-- Issue from Store --> 
+                                    <div class="mb-2 row"> 
+                                        <label class="col-12 col-sm-3 col-form-label pt-1 text-dark"> 
+                                        <small>Issue from Store</small> </label> 
+                                        <div class="col-12 col-sm-9"> 
+                                            @* <select @bind="PurchaseSCNVMs.StoreIssId" class="form-select form-select-sm rounded-3 w-100" id="Purchasescn" disabled="@(PurchaseSCNVMs.SCNId>0)"> 
+                                                <option value="0">--Select Issue Store--</option> 
+                                                @foreach (var storeid in IssStores) 
+                                                { 
+                                                    <option value="@storeid.StoreId">@storeid.StoreName</option> 
+                                                } 
+                                            </select>  *@
+                                            <select value="@PurchaseSCNVMs.StoreIssId"
+                                                    @onchange="OnStoreChanged"
+                                                    class="form-select form-select-sm rounded-3 w-100"
+                                                    id="Purchasescn"
+                                                    disabled="@(PurchaseSCNVMs.SCNId > 0)">
+                                                <option value="0">--Select Issue Store--</option>
+                                                @foreach (var storeid in IssStores)
+                                                {
+                                                    <option value="@storeid.StoreId">@storeid.StoreName</option>
+                                                }
+                                            </select>
+                                            <ValidationMessage For="@(() => PurchaseSCNVMs.StoreIssId)" /> 
+                                                
+                                         </div> 
+                                    </div> 
+                                    
+                                    <!-- Add To Store --> 
+                                    <div class="mb-2 row">
+                                        <label class="col-12 col-sm-3 col-form-label pt-1 text-dark"> 
+                                            <small>Add To Store</small> 
+                                         </label> 
+                                         <div class="col-12 col-sm-9"> 
+                                             <select @bind="PurchaseSCNVMs.AddStoreId" class="form-select form-select-sm rounded-3 w-100" id="Purchasescn" disabled="@(PurchaseSCNVMs.SCNId>0)"> 
+                                                 <option value="0">--Select Add Store--</option> 
+                                                 @foreach (var storeid in AddStores)
+                                                 { 
+                                                     <option value="@storeid.StoreId">@storeid.StoreName</option> 
+                                                 } 
+                                             </select> 
+                                             <ValidationMessage For="@(() => PurchaseSCNVMs.AddStoreId)" /> 
+                                         </div> 
+                                    </div>
+
+                                    <!-- Remarks -->
+                                    <div class="mb-2 row">
+                                        <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
+                                            <small>Remarks</small>
+                                        </label>
+                                        <div class="col-12 col-sm-9">
+                                            <textarea class="form-control form-control-sm rounded-3 w-100"
+                                                      rows="1"
+                                                      @bind="PurchaseSCNVMs.MainRemarks"></textarea>
+                                            <ValidationMessage For="@(() => PurchaseSCNVMs.MainRemarks)" />
+                                        </div>
+                                    </div>
+                                    @if(PurchaseSCNVMs.SCNCancel)
+                                    {
+                                        <div class="mb-2 row">
+                                            <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
+                                                <small>Cancel Reason</small>
+                                            </label>
+                                            <div class="col-12 col-sm-9">
+                                                <textarea class="form-control form-control-sm rounded-3 w-100"
+                                                            rows="1"
+                                                            @bind="PurchaseSCNVMs.CancelReason"
+                                                            disabled></textarea>
+                                                <ValidationMessage For="@(() => PurchaseSCNVMs.CancelReason)" />
+                                            </div>
+                                        </div>
+                                    }
+                                </div>
+                            </div>
+                        </div>
+                        <!--=====================Item Details=========================-->
+                        <div class="col-12">
+                            <div class="card shadow-sm border-1" style="background: linear-gradient(135deg, #f9f9f9, #ffffff); border: 1px solid #e0e6ed;">
+
+                                <div class="card-header bg-primary-subtle text-dark">
+                                    <div class="d-flex justify-content-between align-items-center flex-wrap">
+
+                                        <!-- Title -->
+                                        <span class="fw-bold fs-6">SCN Item Details</span>
+
+                                        <!-- Right Controls -->
+                                        <div class="d-flex flex-wrap align-items-center gap-2">
+
+                                            <!-- Add Item Button -->
+                                            <button type="button" class="btn btn-sm btn-success rounded-3" @onclick='() => OpenModal("Item")'>
+                                                <i class="bi bi-plus-circle me-1"></i> Create New Item
+                                            </button>
+
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="card-body p-2">
+                                    <div class="table-responsive" style="overflow-x:auto;">
+                                        <table class="table table-bordered table-sm align-middle text-center mb-0" style="table-layout: fixed; min-width: 1700px;">
+                                            <thead class="custom-blue">
+                                                <tr>
+                                                    <th style="width:50px;">Sl.No</th>
+                                                    <th style="width:200px;">Item Code</th>
+                                                    <th style="width:170px;">Item Name</th>
+                                                    <th style="width:60px;">UOM</th>
+                                                    <th style="width:70px;">HSN</th>
+                                                    @if (PurchaseSCNVMs.SCNId==0)
+                                                    {
+                                                         <th style="width:120px;">DNQty</th>
+                                                          <th style="width:120px;">Qty Received</th>
+                                                        
+                                                    }
+                                                    <th style="width:90px;">Extra Qty</th>
+                                                    <th style="width:120px;">Accept Qty</th>
+                                                    <th style="width:120px;">Reject Qty</th>
+                                                    <th style="width:120px;">Rework Qty</th>
+                                                    <th style="width:100px;">Bal Qty</th>
+                                                    <th style="width:100px;">Stock Qty</th>
+                                                    <th style="width:100px;">Qty To Stock</th>
+                                                    <th style="width:120px;">Unit Price</th>
+                                                    <th style="width:120px;">Ref GRN No.</th>
+                                                    <th style="width:120px;">Ref GRN Date</th>
+                                                    <th style="width:120px;">Ref Dc No.</th>
+                                                    <th style="width:110px;">Ref Dc Date</th>
+                                                    <th style="width:110px;">Ref Inv No.</th>
+                                                    <th style="width:110px;">Ref Inv Date</th>
+                                                    <th style="width:110px;">Inspectio No.</th>
+                                                    <th style="width:120px;">NCR No.</th>
+                                                    <th style="width:120px;">Batch No.</th>
+                                                    <th style="width:120px;">Heat No.</th>
+                                                    <th style="width:120px;">Weight</th>
+                                                    <th style="width:200px;">Remarks</th>
+                                                    <th style="width:150px;">Cost-Center</th>
+                                                    <th style="width:150px;">Item Cancel</th>
+                                                    <th style="width:170px;">Specification</th>
+                                                    <th style="width:170px;">Category</th>
+
+                                                    <th style="width:90px;" class="freeze-last-col text-end">Action</th>
+                                                </tr>
+                                            </thead>
+
+                                            <tbody class="custom-size">
+                                                @foreach (var subitem in PurchaseSCNVMs.PurchaseSCNSubVMs)
+                                                {
+                                                    <tr @key="subitem">
+                                                        <td>@subitem.SlNo</td>
+
+                                                        <!-- Item Code + Attachments -->
+                                                        <td>
+                                                            <div class="row g-1 align-items-center">
+                                                                <div class="col-10">
+                                                                    @if (subitem.IsEditable && (subitem.RefGRNSubId == 0 || subitem.RefGRNSubId == null)
+                                                                                                                                && subitem.AcceptQty.GetValueOrDefault() == subitem.BalQty)
+                                                                    {
+                                                                        <MudAutocomplete T="ItemVM"
+                                                                                         Value="subitem.SelectedItem"
+                                                                                         ValueChanged="@(async item => await OnItemChanged(subitem, item))"
+                                                                                         ToStringFunc="@(item => item?.ItemCode ?? string.Empty)"
+                                                                                         SearchFunc="SearchItems"
+                                                                                         Dense="true"
+                                                                                         Variant="Variant.Outlined"
+                                                                                         Placeholder="Search Item Code"
+                                                                                         Title="Search Atleast 3 Letters in Item-Code"
+                                                                                         Class="w-100 autocomplete-sm"
+                                                                                         MaxItems="50" />
+                                                                        <ValidationMessage For="@(() => subitem.ItemId)" />
+                                                                    }
+                                                                    else
+                                                                    {
+                                                                        @subitem.ItemCode
+                                                                    }
+                                                                </div>
+                                                                <div class="col-2 text-center">
+                                                                    @if (subitem.ItemId is not null && subitem.ItemId > 0  && attachmentCounts.TryGetValue(subitem.ItemId.Value, out var count) && count > 0)
+                                                                    {
+                                                                        <MudIconButton Icon="@Icons.Material.Filled.AttachFile"
+                                                                                       Size="Size.Small"
+                                                                                       Color="Color.Primary"
+                                                                                       OnClick="@(async () => await OpenAttachmentButton(subitem.ItemId.Value, count))"
+                                                                                       Edge="Edge.End"
+                                                                                       Title=@($"This Item has {count} attachment(s). Click to view.") />
+                                                                    }
+                                                                </div>
+                                                            </div>
+                                                        </td>
+
+                                                        <td>@subitem.ItemName</td>
+                                                        
+                                                        <td>@subitem.MeasureUnit</td>
+                                                        <td>@subitem.HSNCode</td>
+                                                    @if (PurchaseSCNVMs.SCNId==0)
+                                                    {
+                                                         <!-- DNQty-->
+                                                        <td>
+
+                                                            @if (subitem.IsEditable)
+                                                            {
+                                                                <input type="number"
+                                                                       class="form-control form-control-sm"
+                                                                       placeholder="DN Qty"
+                                                                       title="Enter DNQuantity"
+                                                                       @bind="subitem.DNQty"
+                                                                       @bind:event="oninput" readonly/>
+                                                                <ValidationMessage For="@(() => subitem.DNQty)"/>
+                                                            }
+                                                            else
+                                                            {
+                                                                <span>@subitem.DNQty</span>
+                                                            }
+                                                        </td>
+
+                                                        <!-- Qty -->
+                                                        <td>
+
+                                                            @if (subitem.IsEditable)
+                                                            {
+                                                                <input type="number"
+                                                                       class="form-control form-control-sm"
+                                                                       placeholder="Qty"
+                                                                       title="Enter Quantity"
+                                                                       @bind="subitem.QtyReceived"
+                                                                       @bind:event="oninput"
+                                                                       @onchange="@(e => OnQtyChange(e, subitem))" readonly />
+                                                                <ValidationMessage For="@(() => subitem.QtyReceived)" />
+                                                            }
+                                                            else
+                                                            {
+                                                                <span>@subitem.QtyReceived</span>
+                                                            }
+                                                        </td>
+                                                        
+                                                    }
+                                                        
+                                                       
+                                                        <td>
+                                                            <input type="number"
+                                                                       class="form-control form-control-sm"
+                                                                       placeholder="Extra Qty"
+                                                                       title="Enter Extra Qty"
+                                                                       @bind="subitem.ExtraQty" readonly/>
+                                                        </td>
+                                                        
+                                                        <td>
+
+                                                            @if (subitem.IsEditable)
+                                                            {
+                                                                <input type="number"
+                                                                       class="form-control form-control-sm"
+                                                                       placeholder="AcceptQty"
+                                                                       title="Enter AcceptQty"
+                                                                       @bind="subitem.AcceptQty"
+                                                                       @bind:event="oninput"
+                                                                       @onchange="@(e => OnAccpQtyChange(subitem.AcceptQty, subitem))"/>
+                                                                <ValidationMessage For="@(() => subitem.AcceptQty)" />
+                                                            }
+                                                            else
+                                                            {
+                                                                <span>@subitem.AcceptQty</span>
+                                                            }
+                                                        </td>
+                                                         <td>
+
+                                                            @if (subitem.IsEditable)
+                                                            {
+                                                                <input type="number"
+                                                                       class="form-control form-control-sm"
+                                                                       placeholder="Reject Qty"
+                                                                       title="Enter RejectQty"
+                                                                       @bind="subitem.RejectQty"
+                                                                       @bind:event="oninput"
+                                                                       @onchange="@(e => OnRejQtyChange(subitem.RejectQty, subitem))" />
+                                                                <ValidationMessage For="@(() => subitem.RejectQty)" />
+                                                            }
+                                                            else
+                                                            {
+                                                                <span>@subitem.RejectQty</span>
+                                                            }
+                                                        </td>
+                                                         <td>
+
+                                                            @if (subitem.IsEditable)
+                                                            {
+                                                                <input type="number"
+                                                                       class="form-control form-control-sm"
+                                                                       placeholder="Rework Qty"
+                                                                       title="Enter ReworkQty"
+                                                                       @bind="subitem.ReworkQty"
+                                                                       @bind:event="oninput"
+                                                                       @onchange="@(e => OnRewQtyChange(subitem.ReworkQty, subitem))" />
+                                                                <ValidationMessage For="@(() => subitem.ReworkQty)" />
+                                                            }
+                                                            else
+                                                            {
+                                                                <span>@subitem.ReworkQty</span>
+                                                            }
+                                                        </td>
+                                                         <td>
+                                                            
+                                                                <input type="number"
+                                                                       class="form-control form-control-sm"
+                                                                       placeholder="Bal Qty"
+                                                                       title="Enter Bal"
+                                                                       @bind="subitem.BalQty" readonly/>
+                                                        </td>
+                                                        <td>
+                                                            
+                                                                <input type="number"
+                                                                       class="form-control form-control-sm text-danger"
+                                                                       placeholder="Stock Qty"
+                                                                       title="Enter Stock Qty"
+                                                                       @bind="subitem.StockQty" readonly/>
+                                                        </td>
+                                                        <td>
+                                                            <span>@subitem.QtyConvert</span>
+                                                        </td>
+                                                        
+                                                        <!-- Unit Price -->
+                                                        <td>
+                                                            @if (subitem.IsEditable)
+                                                            {
+                                                                <input type="number" class="form-control form-control-sm" placeholder="Price" title="Enter Unit Price"
+                                                                       @bind="subitem.UnitPrice" />
+                                                                <ValidationMessage For="@(() => subitem.UnitPrice)" />
+                                                            }
+                                                            else
+                                                            {
+                                                                @FormatDecimal(subitem.UnitPrice)
+                                                            }
+                                                        </td>
+                                                         <!-- Ref GRN -->
+                                                        <td>@subitem.RefGRNNo</td>
+                                                        <td>@subitem.RefGRNDate?.ToString("dd/MM/yyyy")</td>
+                                                         <td>@subitem.RefDcNo</td>
+                                                        <td>@subitem.RefDcDate?.ToString("dd/MM/yyyy")</td>
+                                                        <td>@subitem.RefInvNo?.ToString()</td>
+                                                        <td>@subitem.RefInvDate?.ToString("dd/MM/yyyy")</td>
+                                                        
+                                                        
+                                                         <!-- Ins No -->
+                                                        <td>
+                                                            @if (subitem.IsEditable)
+                                                            {
+                                                                <input type="text"
+                                                                       class="form-control form-control-sm "
+                                                                       placeholder="Inspection No"
+                                                                       title="Enter Inspection No"
+                                                                       @bind="subitem.InspectionNo"/>
+                                                                <ValidationMessage For="@(() => subitem.InspectionNo)" />
+                                                            }
+                                                            else
+                                                            {
+                                                                @subitem.InspectionNo
+                                                            }
+                                                        </td>
+                                                        <!--NCR No-->
+                                                        <td>
+                                                            @if (subitem.IsEditable)
+                                                            {
+                                                                <input type="text"
+                                                                       class="form-control form-control-sm "
+                                                                       placeholder="NCR No"
+                                                                       title="Enter NCR No"
+                                                                       @bind="subitem.NCRNo"/>
+                                                                <ValidationMessage For="@(() => subitem.NCRNo)" />
+                                                            }
+                                                            else
+                                                            {
+                                                                @subitem.NCRNo
+                                                            }
+                                                        </td>
+                                                        <td>
+                                                            @if (subitem.IsEditable)
+                                                            {
+                                                                <input type="text"
+                                                                       class="form-control form-control-sm "
+                                                                       placeholder="Batch No"
+                                                                       title="Enter Batch No"
+                                                                       @bind="subitem.BatchNo"/>
+                                                                <ValidationMessage For="@(() => subitem.BatchNo)" />
+                                                            }
+                                                            else
+                                                            {
+                                                                @subitem.BatchNo
+                                                            }
+                                                        </td>
+                                                        <td>
+                                                            @if (subitem.IsEditable)
+                                                            {
+                                                                <input type="text"
+                                                                       class="form-control form-control-sm "
+                                                                       placeholder="Heat No"
+                                                                       title="Enter Heat No"
+                                                                       @bind="subitem.HeatNo"/>
+                                                                <ValidationMessage For="@(() => subitem.HeatNo)" />
+                                                            }
+                                                            else
+                                                            {
+                                                                @subitem.HeatNo
+                                                            }
+                                                        </td>
+
+                                                         <td>@subitem.Weight</td>
+
+                                                         <!-- Remarks -->
+                                                        <td>
+                                                            @if (subitem.IsEditable)
+                                                            {
+                                                                <InputTextArea @bind-Value="subitem.Remark"
+                                                                               class="form-control form-control-sm"
+                                                                               placeholder="Enter Remarks" />
+                                                                <ValidationMessage For="@(() => subitem.Remark)" />
+                                                            }
+                                                            else
+                                                            {
+                                                                @subitem.Remark
+                                                            }
+                                                        </td>
+                                                        <!-- Cost Center -->
+                                                        <td>
+                                                            @if (subitem.IsEditable && (subitem.RefGRNSubId == 0 || subitem.RefGRNSubId == null) && subitem.BalQty == subitem.AcceptQty)
+                                                            {
+                                                                <select class="form-select form-select-sm" 
+                                                                    value="@subitem.CostId"
+                                                                    @onchange="(e => OnCostCenterChanged(e, subitem))">
+                                                                    <option value="">select CostCentre</option>
+                                                                    @foreach (var cost in CostCenterVMs.Where(c =>
+                                                                        !PurchaseSCNVMs.PurchaseSCNSubVMs.Any(r => r != subitem && r.CostId == c.CostCentreId)))
+                                                                    {
+                                                                        <option value="@cost.CostCentreId">@cost.ProjectNo</option>
+                                                                    }
+                                                                </select>
+                                                                <ValidationMessage For="@(() => subitem.CostId)" />
+                                                            }
+                                                            else
+                                                            {
+                                                                @subitem.ProjectNo
+                                                            }
+                                                        </td>
+                                                        <td class="text-center align-middle">
+
+                                                            <div class="form-check form-switch d-flex justify-content-center">
+                                                                <InputCheckbox 
+                                                                @bind-Value="subitem.ItemCancel"
+                                                                @bind-Value:event="onchange"
+                                                                ValueChanged="@(async (value) => await OnItemCancelChanged(subitem))"
+                                                                class="form-check-input border border-2 shadow-lg focus-ring focus-ring-primary p-2 fs-4 rounded-pill" />
+                                                            </div>
+                                                            <ValidationMessage For="@(() => subitem.ItemCancel)" 
+                                                                class="text-danger fw-semibold small mt-2 d-block" />
+                                                        </td>
+                                                        <td>@subitem.Specification</td>
+                                                        <td>@subitem.Category</td>
+                                                        <!-- Action Buttons -->
+                                                        <td class="freeze-last-col text-end">
+                                                            
+                                                                @if (subitem.IsEditable)
+                                                                {
+                                                                    <button type="button" class="btn btn-success btn-icon btn-sm" title="Save"
+                                                                            @onclick="async () => await SaveRow(subitem)">
+                                                                        <i class="bi bi-check-lg"></i>
+                                                                    </button>
+                                                                    <button type="button" class="btn btn-secondary btn-icon btn-sm" title="Cancel"
+                                                                            @onclick="async () => await CancelEdit(subitem, PurchaseSCNVMs)">
+                                                                        <i class="bi bi-x-lg"></i>
+                                                                    </button>
+                                                                }
+                                                                else
+                                                                {
+                                                                    <button type="button" class="btn btn-primary btn-icon btn-sm" title="Edit"
+                                                                            @onclick="async () => await EditRowAsync(subitem)">
+                                                                        <i class="bi bi-pencil"></i>
+                                                                    </button>
+                                                                    <button type="button" class="btn btn-danger btn-icon btn-sm" title="Delete"
+                                                                            @onclick="async () => await RemoveRow(subitem)">
+                                                                        <i class="bi bi-trash"></i>
+                                                                    </button>
+                                                                }
+                                                            
+                                                        </td>
+                                                    </tr>
+                                                }
+                                            </tbody>
+
+
+                                        </table>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                       
+                        @if (PurchaseSCNVMs.SCNId > 0)
+                        {
+                             <hr style="border: 0; height: 1px; background-color: #007bff; margin: 10px 0;" />
+                            <div class="row g-3">
+                                <div class="col-6 col-md-3">
+                                    <div class="form-floating">
+                                        <InputText @bind-Value="PurchaseSCNVMs.CreatedBy" class="form-control" id="CreatedBy" placeholder="Created By" CssClass="form-control" disabled />
+                                        <label for="CreatedBy">Created By</label>
+                                    </div>
+                                </div>
+
+                                <div class="col-6 col-md-3">
+                                    <div class="form-floating">
+                                        <input class="form-control" id="CreatedDate" value="@PurchaseSCNVMs.CreatedDate?.ToString("dd/MM/yyyy hh:mm:ss")" disabled />
+                                        <label for="CreatedDate">Created Date</label>
+                                    </div>
+                                </div>
+
+                                <div class="col-6 col-md-3">
+                                    <div class="form-floating">
+                                        <InputText @bind-Value="PurchaseSCNVMs.ModifiedBy" class="form-control" id="ModifiedBy" placeholder="Modified By" CssClass="form-control" disabled />
+                                        <label for="ModifiedBy">Modified By</label>
+                                    </div>
+                                </div>
+
+                                <div class="col-6 col-md-3">
+                                    <div class="form-floating">
+                                        <input class="form-control" id="ModifiedDate" value="@PurchaseSCNVMs.ModifiedDate?.ToString("dd/MM/yyyy  hh:mm:ss")" disabled />
+                                        <label for="ModifiedDate">Modified Date</label>
+                                    </div>
+                                </div>
+                            </div>
+                             <hr style="border: 0; height: 1px; background-color: #007bff; margin: 10px 0;" />
+                        }
+
+                        <div class="row g-3">
+                            <!-- Action Buttons -->
+                            @if (CanCreate || CanEdit)
+                            {
+                                @if(!PurchaseSCNVMs.SCNCancel)
+                                {
+                                    <div class="col-6 col-md-3 mt-3">
+                                        <button type="submit" class="btn btn-primary w-100 rounded-3" disabled="@isProcessing">
+                                            <i class="bi bi-floppy2-fill me-1"></i> @(PurchaseSCNVMs.SCNId > 0 ? "Update" : "Create")
+                                        </button>
+                                    </div>
+                                  
+                                }
+                            }
+
+                            <div class="col-6 col-md-3 mt-3">
+                                <a href="/purchaseSCNList" class="btn btn-secondary w-100 rounded-3" disabled="@isProcessing">
+                                    <i class="bi bi-arrow-bar-left me-1"></i> Back To List
+                                </a>
+                            </div>
+                        </div>
+
+
+                    </div>
+
+                </EditForm>
+
+            </div>
+
+        </div>
+    </div>
+
+}
+
+
+
+@code
+{
+    #region Parameters & Properties
+    protected override string ScreenName => "Purchase SCN";
+
+    [Parameter] public int? SCNId { get; set; }
+    [Parameter] public int VendorCode { get; set; }
+    private bool isProcessing = false;
+    private int screenCode { get; set; }
+    private PurchaseSCNVM PurchaseSCNVMs { get; set; } = new();
+    private List<VendorContact> contactPersons = new();
+    private List<CostCenterVM> CostCenterVMs = new();
+    private VendorVM? SelectedVendor;
+    private PurchaseSCNSubVM? rowToDelete;
+    private PurchaseSCNSubVM? rowToCancel;
+
+    private List<Store> AddStores = new();
+    private List<Store> IssStores = new();
+
+    private int GRNPendingCount = 0;
+    private ItemVM? AttachItemSelected = null;
+    private Dictionary<int, int> attachmentCounts = new();
+    private bool IsSomeItemsTransMade { get; set; } = false;
+
+    // Modal properties
+    private string ModalTitle = string.Empty;
+    private string btnText = string.Empty;
+    private string confirmation = string.Empty;
+    private string btnColor = string.Empty;
+
+    private bool showCancelReasonBox = false;
+    public string? cancelReason { get; set; }
+
+    private int DecimalPlaces { get; set; } = 2;
+    // Modal state
+    private bool isModalVisible = false;
+    private string ActiveModal = "";
+    private string MasterModalTitle = "";
+
+    // 🔹 Visible Column Titles
+    private bool IsGRNModalVisible = false;
+    private List<Dictionary<string, object>>? GRNData;
+    private List<string> GRNColumns = new()
+    {
+        "GRNSubId","GRNId","GRN No.", "Suffix", "GRN Date","ItemId",
+        "Item Code", "Item Name","Specification","UOM", "HSN Code",
+        "Qty", "Bal Qty", "Unit Price","Stock Qty","Ref Dc No.","Ref DcDate","Ref Inv No.","Ref Inv Date","CostCenterId",
+        "Project No", "Remarks","Store Name"
+    };
+
+    // 🔹 Field Names (backend binding)
+    private List<string> GRNFields = new()
+    {
+        "GRNSubId","GRNId","GRNNo", "Suffix", "GRNDate","ItemId",
+        "ItemCode", "ItemName","Specification", "UOM", "HSNCode",
+        "Qty", "BalQty", "UnitPrice","Stock Qty","RefDcNo","RefDcDate","RefInvNo","RefInvDate" ,"CostId",
+        "ProjectNo", "MainRemarks","Store Name"
+    };
+
+    // 🔹 Hidden Columns (IDs and internal refs)
+    private List<string> GRNHiddenColumns = new()
+    {
+        "PoSubId","ItemId", "CostId","GRNId"
+    };
+    #endregion
+    private List<PageHeader.BreadcrumbItem> PurchaseSCNBreadcrumbs = new()
+    {
+        new PageHeader.BreadcrumbItem { Text = "Purchase" },
+        new PageHeader.BreadcrumbItem { Text = "PurchaseSCN", IsLast = true }
+    };
+
+    #region Initialization
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            isProcessing = true;
+            await LoadRightsAsync();
+            if (!CanView)
+            {
+                _navigation.NavigateTo("/access-denied");
+                return;
+            }
+
+            DecimalPlaces = await _scnService.GetDecimalPlacesAsync();
+            screenCode = await _scnService.GetScreenCodeByScreenNameAsync(ScreenName);
+
+            if (SCNId.HasValue)
+            {
+                await LoadExistingSCN(SCNId.Value);
+            }
+            else if (VendorCode > 0)
+            {
+                await InitializeNewGRN(VendorCode);
+            }
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "OnInitializedAsync failed.");
+        }
+        finally
+        {
+            isProcessing = false;
+            StateHasChanged();
+        }
+    }
+
+    private async Task LoadExistingSCN(int scnId)
+    {
+        try
+        {
+            PurchaseSCNVMs = await _scnService.GetPurchaseSCNByIdAsync(scnId);
+            if (PurchaseSCNVMs == null)
+            {
+                await _JS.ToastrWarning("SCN not found.");
+                return;
+            }
+
+            SelectedVendor = await _scnService.GetVendorByIdAsync(PurchaseSCNVMs.VendorCode.Value);
+            if (SelectedVendor != null)
+                await ApplyVendorSelectionAsync(SelectedVendor);
+
+            foreach (var dcSub in PurchaseSCNVMs.PurchaseSCNSubVMs.Where(q => q.ItemId > 0))
+            {
+                attachmentCounts[dcSub.ItemId.Value] =
+                    await _scnService.GetCorrespondenceAttachmentsCountAsync(dcSub.ItemId.Value, "Item");
+            }
+
+            //Check Transaction Completed flag
+            IsSomeItemsTransMade = await CheckIsTransMade();
+        }
+        catch (Exception ex)
+        {
+            await _JS.ToastrError("Failed to load Existing PurchaseSCN.");
+            await LoggingService.LogDeveloperError(ex, $"LoadExistingDc failed in PurchaseSCN for SCNId: {scnId}");
+        }
+    }
+
+    private async Task<bool> CheckIsTransMade()
+    {
+        try
+        {
+            var list = PurchaseSCNVMs?.PurchaseSCNSubVMs;
+            if (list == null || list.Count == 0)
+                return false;
+
+            decimal totalQty = 0, totalBalQty = 0;
+
+            for (int i = 0; i < list.Count; i++)
+            {
+                totalQty += list[i].AcceptQty.GetValueOrDefault();
+                totalBalQty += list[i].BalQty.Value;
+            }
+
+            return totalQty != totalBalQty;
+
+            // 2️⃣ Check main and sub cancel flags from DB
+            bool scnCancel = await _scnService.GetPurchaseSCNByIdIsCancelAsync(SCNId.Value);
+
+            if (!scnCancel)
+                return true; // Not found → invalid
+
+            if (scnCancel)
+                return true; // Main quotation cancelled
+
+            if (scnCancel)
+                return true; // Some sub items cancelled
+
+            // ✅ All good → can delete safely
+            return false;
+
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "CheckIsTransMade failed.");
+            return false;
+        }
+
+
+    }
+
+    private async Task InitializeNewGRN(int vendorCode)
+    {
+        try
+        {
+            var vendor = await _scnService.GetVendorByIdAsync(vendorCode);
+            if (vendor != null)
+            {
+                await setStores();
+                await ApplyVendorSelectionAsync(vendor);
+
+                PurchaseSCNVMs.Suffix = FinancialYearHelper.GetFinancialYearSuffix(DateTime.Now);
+                PurchaseSCNVMs.SCNNo = await _scnService.GetSCNNumberAsync(PurchaseSCNVMs.Suffix);
+            }
+
+
+        }
+        catch (Exception ex)
+        {
+            await _JS.ToastrError("Failed to initialize new po.");
+            await LoggingService.LogDeveloperError(ex, $"InitializeNewPo failed for VendorCode: {vendorCode}");
+        }
+    }
+
+    #endregion
+
+    #region Vendor data Handlers
+    private async Task<IEnumerable<VendorVM>> SearchVendors(string value, CancellationToken token)
+    {
+        if (string.IsNullOrWhiteSpace(value) || value.Length < 3)
+            return Enumerable.Empty<VendorVM>();
+
+        try
+        {
+            var MapStoreForGRN = await _scnService.GetMappedStoreForFormAsync("PurchaseGRNForm");
+            if (MapStoreForGRN.StoreId>0)
+            {
+                PurchaseSCNVMs.StoreIssId = MapStoreForGRN.StoreId;
+                PurchaseSCNVMs.IssueStoreName = MapStoreForGRN.StoreName;
+
+            }
+            var MapStoreForDc = await _scnService.GetMappedStoreForFormAsync("PurchaseSCNForm");
+
+            if (MapStoreForDc.StoreId > 0)
+            {
+                PurchaseSCNVMs.AddStoreId = MapStoreForDc.StoreId;
+                PurchaseSCNVMs.AddStoreName = MapStoreForDc.StoreName;
+            }
+
+            var results = await _scnService.SearchVendorsAsync(value);
+            return results?.Take(50) ?? Enumerable.Empty<VendorVM>();
+        }
+        catch (OperationCanceledException)
+        {
+            return Enumerable.Empty<VendorVM>();
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, $"In PurchaseGRNUpsert SearchVendors failed for value: {value}");
+            await _JS.ToastrError("Failed to search Vendors in PurchaseGRNUpsert. Please try again.");
+            return Enumerable.Empty<VendorVM>();
+        }
+    }
+
+    private async Task OnVendorChanged(VendorVM? vendor)
+    {
+        try
+        {
+            await ApplyVendorSelectionAsync(vendor);
+        }
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine($"Error in OnVendorChanged: {ex}");
+            await LoggingService.LogDeveloperError(ex, "Error in OnVendorChanged");
+            await _JS.ToastrError("Error while selecting");
+
+        }
+    }
+
+    private async Task ApplyVendorSelectionAsync(VendorVM? vendor)
+    {
+        try
+        {
+            SelectedVendor = vendor;
+            PurchaseSCNVMs.VendorCode = vendor?.VendorCode ?? 0;
+            PurchaseSCNVMs.VendorName = vendor?.VendorName;
+            PurchaseSCNVMs.VendorAddress = vendor?.VendorAddress;
+            PurchaseSCNVMs.VendorGstNo = vendor?.GSTNo;
+            PurchaseSCNVMs.VendorContactNo = vendor?.ContactNo;
+
+            if (vendor == null)
+            {
+                AddStores.Clear();
+                IssStores.Clear();
+                return;
+            }
+            contactPersons = await _scnService.GetContactPersonsVendorAsync(vendor.VendorCode);
+
+            AddStores = (await _scnService.GetAllAddStoresAsync()).ToList();
+            IssStores = (await _scnService.GetAllIssueStoresAsync()).ToList();
+
+            PurchaseSCNVMs.KindofAttention = contactPersons.Count == 1 ? contactPersons.First().ContactPerson : string.Empty;
+
+            //Pending PoDetails
+            GRNPendingCount = await _scnService.GetPendingGRNCountAsync(vendor.VendorCode);
+            StateHasChanged();
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, $"ApplyVendorSelectionAsync failed for VendorCode: {vendor?.VendorCode}");
+            await _JS.ToastrError("Failed to apply vendor selection. Please try again.");
+        }
+    }
+
+    private async Task setStores()
+    {
+            var MapStoreForGRN = await _scnService.GetMappedStoreForFormAsync("GRNForm");
+            if (MapStoreForGRN.StoreId>0)
+            {
+                PurchaseSCNVMs.StoreIssId = MapStoreForGRN.StoreId;
+                PurchaseSCNVMs.IssueStoreName = MapStoreForGRN.StoreName;
+
+            }
+            var MapStoreForDc = await _scnService.GetMappedStoreForFormAsync("SCNQualityForm");
+
+            if (MapStoreForDc.StoreId > 0)
+            {
+                PurchaseSCNVMs.AddStoreId = MapStoreForDc.StoreId;
+                PurchaseSCNVMs.AddStoreName = MapStoreForDc.StoreName;
+            }
+    }
+
+    #endregion
+
+    #region Item Handlers
+    private async Task<IEnumerable<ItemVM>> SearchItems(string value, CancellationToken token)
+    {
+        if (string.IsNullOrWhiteSpace(value) || value.Length < 3)
+            return Enumerable.Empty<ItemVM>();
+
+        try
+        {
+            var results = await _scnService.SearchItemsAsync(value);
+            return results?.Take(50) ?? Enumerable.Empty<ItemVM>();
+        }
+        catch (OperationCanceledException)
+        {
+            // Typing too fast, search canceled - silently ignore
+            return Enumerable.Empty<ItemVM>();
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, $"SearchItems failed for value: {value}");
+            await _JS.ToastrError("Failed to search items. Please try again.");
+            return Enumerable.Empty<ItemVM>();
+        }
+    }
+
+    private async Task OnItemChanged(PurchaseSCNSubVM subitem, ItemVM? item)
+    {
+        try
+        {
+            if (item != null)
+            {
+                subitem.SelectedItem = item;
+                subitem.ItemId = item.ItemId;
+                subitem.ItemCode = item.ItemCode;
+                subitem.ItemName = item.ItemName;
+                subitem.HSNCode = item.HSNCode;
+                subitem.MeasureUnit = item.MeasureUnit;
+                subitem.Specification = item.Specification;
+                subitem.Category = item.CategoryName;
+
+                if (PurchaseSCNVMs?.VendorCode != null && subitem.ItemId.HasValue)
+                {
+                    var rates = await _scnService.GetBulkLastUnitPricesAsync(
+                        new List<int> { subitem.ItemId.Value },
+                        PurchaseSCNVMs.VendorCode.Value
+                    );
+
+                    if (rates.TryGetValue(subitem.ItemId.Value, out decimal rate))
+                    {
+                        subitem.UnitPrice = rate;
+                    }
+                }
+
+                if (subitem.ItemId > 0)
+                {
+                    var count = await _scnService.GetCorrespondenceAttachmentsCountAsync(subitem.ItemId.Value, "Item");
+                    attachmentCounts[subitem.ItemId.Value] = count;
+                }
+            }
+            else
+            {
+                // Reset when deselected
+                subitem.SelectedItem = null;
+                subitem.ItemId = null;
+                subitem.ItemCode = null;
+                subitem.ItemName = null;
+                subitem.HSNCode = null;
+                subitem.MeasureUnit = null;
+                subitem.UnitPrice = 0m;
+                subitem.Specification = null;
+                subitem.Category = null;
+            }
+
+            StateHasChanged();
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, $"In purchaseGRNUpsert OnItemChanged failed for ItemId: {item?.ItemId}");
+            await _JS.ToastrError("Failed to apply item selection  in purchaseGRNUpsert. Please try again.");
+        }
+    }
+
+    private bool IsItemAlreadySelected(int itemId, int? currentItemId)
+    {
+        return PurchaseSCNVMs.PurchaseSCNSubVMs?.Any(q => q.ItemId == itemId && q.ItemId != currentItemId) == true;
+    }
+    #endregion
+
+    #region Quantity Handlers
+    private async Task OnQtyChange(ChangeEventArgs e, PurchaseSCNSubVM SubVM)
+    {
+        try
+        {
+
+            // Common validation: Qty must be positive
+            if (!decimal.TryParse(e.Value?.ToString(), out var newQty) || newQty <0)
+            {
+                await _JS.ToastrWarning("Issue Qty must be a positive number.");
+                return;
+            }
+            decimal acceptQty = SubVM.AcceptQty ?? 0m;
+            decimal rejectQty = SubVM.RejectQty ?? 0m;
+            decimal reworkQty = SubVM.ReworkQty ?? 0m;
+            decimal enteredTotal = acceptQty + rejectQty + reworkQty;
+
+            decimal stockQty = await _scnService.GetStockQtyFromStockManager(SubVM.ItemId.Value, PurchaseSCNVMs.StoreIssId.Value);
+            if (stockQty <= 0)
+            {
+                await _JS.ToastrWarning("No stock available for this item.");
+                return;
+            }
+
+            // NEW Po line
+            if (SubVM.SCNSubId == 0)
+            {
+                if (enteredTotal>stockQty)
+                {
+                    await _JS.ToastrWarning($"AcceptQty+RejectQty+ReworkQty.{enteredTotal} Quantity should not be greater than StockQty.");
+                    SubVM.AcceptQty = stockQty;
+                    SubVM.RejectQty = 0;
+                    SubVM.ReworkQty = 0;
+                    return;
+                }
+
+                if (SubVM.RefGRNSubId > 0)
+                {
+                    var grnBalQty = await _scnService.GetGRNItemBalQtyFromGRNSubId(SubVM.RefGRNSubId.Value);
+
+                    // Validation
+                    if (enteredTotal > grnBalQty)
+                    {
+
+                        // Optionally reset to available balance
+                        SubVM.AcceptQty = grnBalQty;
+                        SubVM.BalQty = grnBalQty;
+                    }
+                    else
+                    {
+                        SubVM.AcceptQty = enteredTotal;
+                        SubVM.BalQty = enteredTotal;
+                    }
+                }
+                else
+                {
+                    SubVM.AcceptQty = newQty;
+                    SubVM.BalQty = newQty;
+                }
+            }
+
+            // Modify SCN line
+            else
+            {
+                var original = await _scnService.GetSCNSubItemDetailBySCNSubIdAsync(SubVM.SCNSubId);
+                if (original == null) return;
+
+                var alreadyTransacted = original.AcceptQty - original.BalQty;
+
+
+                var effectiveStock = (stockQty + original.AcceptQty);
+
+                // Cannot decrease below transacted quantity
+                if (newQty < alreadyTransacted)
+                {
+                    SubVM.AcceptQty = alreadyTransacted;
+                    SubVM.BalQty = 0;
+                    await _JS.ToastrWarning($"Qty cannot be less than {alreadyTransacted} (already transacted).");
+                    return;
+                }
+
+                if (SubVM.RefGRNSubId > 0)
+                {
+                    var grnBalQty = await _scnService.GetGRNItemBalQtyFromGRNSubId(SubVM.RefGRNSubId.Value);
+                    var maxAllowedQty = original.AcceptQty + grnBalQty;
+
+                    var allowedQty = Math.Min(maxAllowedQty.GetValueOrDefault(), effectiveStock.GetValueOrDefault());
+
+                    if (newQty > maxAllowedQty)
+                    {
+                        SubVM.AcceptQty = maxAllowedQty;
+                        SubVM.BalQty = maxAllowedQty.GetValueOrDefault() - alreadyTransacted.GetValueOrDefault();
+                        await _JS.ToastrWarning($"Qty cannot be greater than {maxAllowedQty}.OR Available Stock ({effectiveStock}) ");
+                    }
+                    else
+                    {
+
+                        SubVM.AcceptQty = newQty;
+                        SubVM.BalQty = newQty - alreadyTransacted.GetValueOrDefault();
+                    }
+                }
+                else
+                {
+                    var allowedQty = effectiveStock;
+
+                    if (newQty > allowedQty)
+                    {
+                        SubVM.AcceptQty = allowedQty;
+                        SubVM.BalQty = allowedQty - alreadyTransacted;
+
+                        await _JS.ToastrWarning($"Issue Qty cannot exceed Stock Qty ({effectiveStock})."
+                        );
+                    }
+                    else
+                    {
+                        SubVM.AcceptQty = newQty;
+                        SubVM.BalQty = newQty - alreadyTransacted;
+                    }
+
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, $"OnQtyChange failed for SCNSubId: {SubVM?.SCNSubId}");
+            await _JS.ToastrError("Failed to update quantity. Please try again.");
+        }
+    }
+
+    private async Task OnAccpQtyChange(decimal? newValue, PurchaseSCNSubVM subVM)
+    {
+        try
+        {
+            var accp = newValue.GetValueOrDefault();
+            if (accp < 0)
+            {
+                subVM.AcceptQty = 0;
+                await _JS.ToastrWarning("Accepted Qty must be positive.");
+                return;
+            }
+
+            var rej = subVM.RejectQty.GetValueOrDefault();
+            var rew = subVM.ReworkQty.GetValueOrDefault();
+
+            if (await ValidateAndAdjustAsync(subVM, accp, rej, rew, "Accepted"))
+            {
+                subVM.AcceptQty = accp;
+                subVM.BalQty = accp;
+                subVM.QtyConvert = subVM.UnitConvert > 0 ? (subVM.AcceptQty * subVM.UnitConvert) : 0;
+            }
+
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "OnAccpQtyChange failed");
+            await _JS.ToastrError("Failed to update Accepted Qty.");
+        }
+    }
+
+    private async Task<bool> ValidateAndAdjustAsync(PurchaseSCNSubVM subVM,decimal newAccp,decimal newRej,decimal newRew,string fieldName)
+    {
+        var grnBalQty = await _scnService.GetGRNItemBalQtyFromGRNSubId(subVM.RefGRNSubId.Value);
+
+        var original = await _scnService.GetSCNSubItemDetailBySCNSubIdAsync(subVM.SCNSubId);
+
+        decimal originalAccp = original?.AcceptQty ?? 0;
+        decimal originalRej = original?.RejectQty ?? 0;
+        decimal originalRew = original?.ReworkQty ?? 0;
+
+        var originalTotal = originalAccp + originalRej + originalRew;
+
+        var maxAllowed = grnBalQty + originalTotal;
+        var total = newAccp + newRej + newRew;
+
+        if (total > maxAllowed)
+        {
+            await _JS.ToastrWarning(
+                $"{fieldName} change exceeded limit. Max allowed total is {maxAllowed}. Auto-adjusted.");
+
+            if (fieldName == "Accepted")
+            {
+                subVM.AcceptQty = maxAllowed - (newRej + newRew);
+
+            }
+
+            else if (fieldName == "Rejected")
+                subVM.RejectQty = maxAllowed - (newAccp + newRew);
+
+            else if (fieldName == "Rework")
+                subVM.ReworkQty = maxAllowed - (newAccp + newRej);
+
+            return false;
+        }
+
+        return true;
+    }
+
+    private async Task OnRejQtyChange(decimal? newValue, PurchaseSCNSubVM subVM)
+    {
+        try
+        {
+            var rej = newValue.GetValueOrDefault();
+            if (rej < 0)
+            {
+                subVM.RejectQty = 0;
+                await _JS.ToastrWarning("Rejected Qty must be positive.");
+                return;
+            }
+
+            var accp = subVM.AcceptQty.GetValueOrDefault();
+            var rew = subVM.ReworkQty.GetValueOrDefault();
+
+            if (await ValidateAndAdjustAsync(subVM, accp, rej, rew, "Rejected"))
+                subVM.RejectQty = rej;
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "OnRejQtyChange failed");
+            await _JS.ToastrError("Failed to update Rejection Qty.");
+        }
+    }
+
+    private async Task OnRewQtyChange(decimal? newValue, PurchaseSCNSubVM subVM)
+    {
+        try
+        {
+            var rew = newValue.GetValueOrDefault();
+            if (rew < 0)
+            {
+                subVM.ReworkQty = 0;
+                await _JS.ToastrWarning("Rework Qty must be positive.");
+                return;
+            }
+
+            var accp = subVM.AcceptQty.GetValueOrDefault();
+            var rej = subVM.RejectQty.GetValueOrDefault();
+
+            if (await ValidateAndAdjustAsync(subVM, accp, rej, rew, "Rework"))
+                subVM.ReworkQty = rew;
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "OnRewQtyChange failed");
+            await _JS.ToastrError("Failed to update Rework Qty.");
+        }
+    }
+
+    #endregion
+
+    #region Row Operations
+    private async Task<bool> ValidateRowAsync(PurchaseSCNSubVM row)
+    {
+        try
+        {
+            var errors = new List<string>();
+
+            if (row.ItemId == null)
+                errors.Add("Please select an Item.");
+
+            if (row.AcceptQty <= 0)
+                errors.Add("Quantity must be greater than 0.");
+
+            if (row.UnitPrice <= 0)
+                errors.Add("Unit Price must be greater than 0.");
+
+            if (errors.Any())
+            {
+                var message = string.Join("<br>", errors);
+                await _JS.ToastrInfo(message);
+                return false;
+            }
+
+            return true;
+        }
+        catch (Exception ex)
+        {
+            await _JS.ToastrError("Error validating row.");
+            await LoggingService.LogDeveloperError(ex, "ValidateRowAsync failed.");
+            return false;
+        }
+    }
+
+    private async Task<bool> ValidateLastRowAsync()
+    {
+        try
+        {
+            var lastRow = PurchaseSCNVMs.PurchaseSCNSubVMs.LastOrDefault();
+            if (lastRow == null) return true;
+
+            if (!await ValidateRowAsync(lastRow)) return false;
+
+            lastRow.IsEditable = false;
+            return true;
+        }
+        catch (Exception ex)
+        {
+            await _JS.ToastrError("Error validating last row.");
+            await LoggingService.LogDeveloperError(ex, "ValidateLastRowAsync failed.");
+            return false;
+        }
+    }
+
+    private async Task AddRow()
+    {
+        try
+        {
+            if (!await ValidateLastRowAsync()) return;
+
+            PurchaseSCNVMs.PurchaseSCNSubVMs.Add(new PurchaseSCNSubVM
+            {
+                SCNId = PurchaseSCNVMs.SCNId,
+                IsEditable = true
+            });
+
+            await ResetSlno();
+            StateHasChanged();
+        }
+        catch (Exception ex)
+        {
+            await _JS.ToastrError("Error adding new row.");
+            await LoggingService.LogDeveloperError(ex, "AddRow failed.");
+        }
+    }
+
+    private async Task SaveRow(PurchaseSCNSubVM item)
+    {
+        try
+        {
+            if (!await ValidateRowAsync(item))
+            {
+                item.IsEditable = true;
+                return;
+            }
+
+            item.IsEditable = false;
+
+            if (!PurchaseSCNVMs.PurchaseSCNSubVMs.Any(x => x.IsEditable))
+            {
+                // PurchaseSCNVMs.PurchaseSCNSubVMs.Add(new PurchaseSCNSubVM
+                // {
+                //     SCNId = PurchaseSCNVMs.SCNId,
+                //     IsEditable = true
+                // });
+            }
+
+            await ResetSlno();
+            StateHasChanged();
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, $"SaveRow failed for SCNSubId: {item?.SCNSubId}");
+            await _JS.ToastrError("Failed to save the row. Please try again.");
+        }
+    }
+
+    private async Task EditRowAsync(PurchaseSCNSubVM item)
+    {
+        try
+        {
+            item.IsEditable = true;
+
+            if (item.SelectedItem == null && item.ItemId > 0)
+            {
+                item.SelectedItem = await _scnService.GetItemByItemIdAsync(item.ItemId);
+            }
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, $"EditRowAsync failed for SCNSubId: {item?.SCNSubId}");
+            await _JS.ToastrError("Failed to edit the row. Please try again.");
+        }
+    }
+
+    private async Task CancelEdit(PurchaseSCNSubVM? item, PurchaseSCNVM? parentDc)
+    {
+        try
+        {
+            if (item == null || parentDc == null)
+                return;
+
+            bool isEmptyOrInvalid =
+                (item.ItemId <= 0) ||
+                (item.AcceptQty.GetValueOrDefault() <= 0) ||
+                (item.UnitPrice <= 0);
+
+            if (isEmptyOrInvalid)
+            {
+                parentDc.PurchaseSCNSubVMs.Remove(item);
+                await ResetSlno();
+            }
+            else
+            {
+                item.IsEditable = false;
+            }
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, $"CancelEdit failed for SCNSubId: {item?.SCNSubId}");
+            await _JS.ToastrError("Failed to cancel edit. Please try again.");
+        }
+    }
+
+    private async Task RemoveRow(PurchaseSCNSubVM item)
+    {
+        try
+        {
+            if (PurchaseSCNVMs.PurchaseSCNSubVMs.Count == 1 && item.SCNSubId > 0)
+            {
+                await _JS.ToastrWarning("At least 1 row item is required.");
+                return;
+            }
+
+            if (item.AcceptQty.GetValueOrDefault() != item.BalQty)
+            {
+                await _JS.ToastrWarning("This row cannot be deleted because some transactions are done.");
+                return;
+            }
+
+            if (IsSomeItemsTransMade)
+            {
+                await _JS.ToastrWarning("One or more items have associated transactions. Row deletion is not allowed to maintain transaction history.");
+                return;
+            }
+
+            if (item.ItemCancel)
+            {
+                await _JS.ToastrWarning("This item has already been cancelled and cannot be removed.");
+                return;
+            }
+            if (item.ItemId == 0)
+            {
+                PurchaseSCNVMs.PurchaseSCNSubVMs.Remove(item);
+                await _JS.ToastrSuccess("New item row removed successfully.");
+
+
+                if (!PurchaseSCNVMs.PurchaseSCNSubVMs.Any())
+                    PurchaseSCNVMs.PurchaseSCNSubVMs = new List<PurchaseSCNSubVM>();
+
+                await ResetSlno();
+                StateHasChanged();
+                return;
+            }
+
+            rowToDelete = item;
+            ModalTitle = "Are you sure you want to delete this row?";
+            btnColor = "btn-danger";
+            btnText = "Yes! Delete";
+            confirmation = "confirmDeleteRow_Click";
+
+            showCancelReasonBox = false;
+
+            await _JS.InvokeVoidAsync("ShowConfirmationModal");
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, $"RemoveRow failed for SCNSubId: {item?.SCNSubId}");
+            await _JS.ToastrError("Failed to remove the row. Please try again.");
+        }
+    }
+
+    private async Task ResetSlno()
+    {
+        try
+        {
+            int counter = 1;
+            foreach (var sub in PurchaseSCNVMs.PurchaseSCNSubVMs)
+            {
+                sub.SlNo = counter++;
+            }
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "ResetSlno failed.");
+            await _JS.ToastrError("Failed to reset row serial numbers.");
+        }
+    }
+
+    #endregion
+
+
+    #region Modal Handlers
+    private async Task OpenModal(string type)
+    {
+        try
+        {
+            ActiveModal = type;
+            MasterModalTitle = type switch
+            {
+                "Vendor" => "Add New Vendor",
+                "Item" => "Add New Item",
+                "Attachments" => "Attached Drawings",
+                _ => "Modal"
+            };
+            isModalVisible = true;
+
+            await Task.CompletedTask;
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, $"OpenModal failed for type: {type}");
+            await _JS.ToastrError("Failed to open modal. Please try again.");
+        }
+    }
+
+    private async Task CloseModal()
+    {
+        try
+        {
+            if (ActiveModal == "Attachments")
+            {
+                AttachItemSelected = null;
+            }
+
+            isModalVisible = false;
+            ActiveModal = "";
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, $"CloseModal failed for type in PurchasGRNUpsert: {ActiveModal}");
+            await _JS.ToastrError("Failed to close modal in PurchasGRNUpsert. Please try again.");
+        }
+    }
+
+
+    private async Task Cancel()
+    {
+        try
+        {
+            if (IsSomeItemsTransMade)
+            {
+                await _JS.ToastrError("Some Items Transaction Are Made!.. You Can't Cancel the Complete purchase SCN");
+                return;
+            }
+            // If ANY item is already cancelled → stop GRN cancel
+            if (PurchaseSCNVMs.PurchaseSCNSubVMs.Any(s => s.ItemCancel))
+            {
+                await _JS.ToastrWarning("SCN cannot be cancelled — one or more items are already cancelled.");
+                return;
+            }
+
+            if (!PurchaseSCNVMs.SCNCancel)
+            {
+                ModalTitle = "Are you sure you want to Cancel this SCN?";
+                btnColor = "btn-danger";
+                btnText = "Yes! Cancel";
+                confirmation = "Cancel";
+                showCancelReasonBox = true;
+            }
+            else
+            {
+                ModalTitle = "Are you sure you want to Revert this SCN?";
+                btnColor = "btn-success";
+                btnText = "Yes! Revert";
+                confirmation = "Revert";
+                showCancelReasonBox = false;
+            }
+
+            await _JS.InvokeVoidAsync("ShowConfirmationModal");
+        }
+        catch (Exception ex)
+        {
+            await _JS.ToastrError("An error occurred while processing the purchase SCN.Cancel method");
+            await LoggingService.LogDeveloperError(ex, "Error in Purchase SCN  Cancel() method");
+        }
+        finally
+        {
+            isProcessing = false;
+        }
+    }
+
+    private async Task OnItemCancelChanged(PurchaseSCNSubVM subitem)
+    {
+        try
+        {
+            if (subitem.AcceptQty != subitem.BalQty)
+            {
+                await _JS.ToastrError("Item cannot be cancelled/Revert — some transactions have been made on it.");
+                return;
+            }
+
+            if (PurchaseSCNVMs.SCNCancel)
+            {
+                await _JS.ToastrWarning("Item cannot be cancelled — SCN is already cancelled.");
+                return;
+            }
+
+            if (subitem.ItemId.HasValue)
+            {
+                if (!subitem.ItemCancel)
+                {
+                    ModalTitle = "Are you sure you want to Cancel this Item?";
+                    btnColor = "btn-danger";
+                    btnText = "Yes! Cancel";
+                    confirmation = "ItemCancel";
+                    showCancelReasonBox = true;
+                }
+                else
+                {
+                    ModalTitle = "Are you sure you want to Revert this Item?";
+                    btnColor = "btn-success";
+                    btnText = "Yes! Revert";
+                    confirmation = "ItemCancel";
+                    showCancelReasonBox = false;
+                }
+                rowToCancel = subitem;
+
+                await _JS.InvokeVoidAsync("ShowConfirmationModal");
+            }
+            else
+            {
+                await _JS.ToastrError("ItemCode is missing or invalid.");
+                return;
+            }
+        }
+        catch (Exception ex)
+        {
+            await _JS.ToastrError("An error occurred while processing the Item.Cancel method");
+            await LoggingService.LogDeveloperError(ex, "Error in Item Cancel in PO Purchase");
+        }
+        finally
+        {
+            isProcessing = false;
+        }
+    }
+
+    private async Task HandleModalConfirmation(bool isConfirmed)
+    {
+
+        try
+        {
+            await _JS.InvokeVoidAsync("HideConfirmationModal");
+
+            if (!isConfirmed)
+                return;
+
+            switch (confirmation)
+            {
+                case "confirmDeleteRow_Click":
+                    await confirmDeleteRow_Click(true);
+                    break;
+
+                case "OpenFiles":
+                    if (AttachItemSelected != null)
+                        await OpenModal("Attachments");
+                    break;
+                case "Cancel":
+                case "Revert":
+                    await CancelSCN();
+                    break;
+                case "ItemCancel":
+                    await CancelItem(rowToCancel);
+                    break;
+                default:
+                    await _JS.ToastrWarning("Unknown confirmation action.");
+                    break;
+            }
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, $"HandleModalConfirmation failed for action in PurchaseSCNUpsert: {confirmation}");
+            await _JS.ToastrError("An error occurred while processing your action in PurchaseSCNUpsert. Please try again.");
+        }
+
+
+    }
+
+    private async Task CancelItem(PurchaseSCNSubVM rowToCancel)
+    {
+        if (rowToCancel == null) return;
+
+        try
+        {
+            isProcessing = true;
+
+            var username = await _userService.GetUsernameAsync();
+            var machine = _userService.MachineName;
+            var ip = _userService.IpAddress;
+
+            if (!rowToCancel.ItemCancel)
+            {
+                rowToCancel.ItemCancel = true;
+                rowToCancel.CancelItemReason = cancelReason;
+
+                await _scnService.UpdateItemCancelAndAddorRevertAsync(rowToCancel, screenCode, PurchaseSCNVMs.SCNNo, PurchaseSCNVMs.AddStoreId.Value, PurchaseSCNVMs.SCNDate);
+                await LoggingService.LogUserAction(
+                UserName: username,
+                Machine: machine,
+                IP_Address: ip,
+                screen: "Purchase SCN",
+                action: $"Cancelled Purchase SCN No:{PurchaseSCNVMs.SCNNo} And ItemCode: {rowToCancel.ItemCode}",
+                additionalInfo: $"SCN No: {PurchaseSCNVMs.SCNNo}");
+
+            }
+            else
+            {
+                rowToCancel.ItemCancel = false;
+                rowToCancel.CancelItemReason = string.Empty; ;
+                await _scnService.UpdateItemCancelAndAddorRevertAsync(rowToCancel, screenCode, PurchaseSCNVMs.SCNNo, PurchaseSCNVMs.AddStoreId.Value, PurchaseSCNVMs.SCNDate);
+
+                await LoggingService.LogUserAction(
+                username, machine, ip,
+                screen: "Purchase SCN",
+                action: $"Reverted Purchase SCN No: {PurchaseSCNVMs.SCNNo} And ItemCode: {rowToCancel.ItemCode}",
+                additionalInfo: $"Reason: {cancelReason}");
+            }
+
+            PurchaseSCNVMs.PurchaseSCNSubVMs = await _scnService.GetSCNSubBySCNIdAsync(PurchaseSCNVMs.SCNId);
+
+            await ResetSlno();
+
+            var toastMessage = rowToCancel.ItemCancel
+                ? "Item cancelled successfully."
+                : "Item has been reverted successfully.";
+
+            await _JS.ToastrSuccess(toastMessage);
+            rowToCancel = null;
+
+            StateHasChanged();
+        }
+        catch (Exception ex)
+        {
+            rowToCancel = null;
+            await _JS.ToastrError("An error occurred while cancelling/reverting the Item.");
+            await LoggingService.LogDeveloperError(ex, $"Item Cancel/Reverse failed for SCNId: {PurchaseSCNVMs.SCNId}");
+        }
+        finally
+        {
+            rowToCancel = null;
+            isProcessing = false;
+        }
+    }
+
+    private async Task CancelSCN()
+    {
+        try
+        {
+            isProcessing = true;
+
+            var username = await _userService.GetUsernameAsync();
+            var machine = _userService.MachineName;
+            var ip = _userService.IpAddress;
+
+            if (!PurchaseSCNVMs.SCNCancel)
+            {
+                PurchaseSCNVMs.SCNCancel = true;
+                PurchaseSCNVMs.CancelReason = cancelReason;
+                await _scnService.UpdatedCancelStatusAndAddOrRevertQty(PurchaseSCNVMs, screenCode);
+
+                await LoggingService.LogUserAction(
+                    UserName: username,
+                    Machine: machine,
+                    IP_Address: ip,
+                    screen: "Purchase SCN",
+                    action: $"Cancelled Purchase SCN No: {PurchaseSCNVMs.SCNNo}",
+                    additionalInfo: $"SCN Id: {PurchaseSCNVMs.SCNId}"
+                );
+
+                await _JS.ToastrSuccess("SCN cancelled successfully.");
+            }
+            else
+            {
+                PurchaseSCNVMs.SCNCancel = false;
+                PurchaseSCNVMs.CancelReason = string.Empty;
+                await _scnService.UpdatedCancelStatusAndAddOrRevertQty(PurchaseSCNVMs, screenCode);
+
+                await LoggingService.LogUserAction(
+                    UserName: username,
+                    Machine: machine,
+                    IP_Address: ip,
+                    screen: "Purchase SCN",
+                    action: $"Reverted Purchase SCN No: {PurchaseSCNVMs.SCNNo}",
+                    additionalInfo: $"SCN Id: {PurchaseSCNVMs.SCNId}"
+                );
+
+                await _JS.ToastrSuccess("Purchase SCN has been reverted successfully.");
+            }
+
+            StateHasChanged();
+        }
+        catch (Exception ex)
+        {
+            await _JS.ToastrError("An error occurred while cancelling/reverting the Purchase SCN.");
+            await LoggingService.LogDeveloperError(ex, $"Cancel Purchase SCN failed for SCNId: {PurchaseSCNVMs.SCNId}");
+        }
+        finally
+        {
+            isProcessing = false;
+        }
+    }
+
+    private async Task confirmDeleteRow_Click(bool isConfirmed)
+    {
+        try
+        {
+            await _JS.InvokeVoidAsync("HideConfirmationModal");
+
+            if (!isConfirmed || rowToDelete == null)
+            {
+                await _JS.ToastrInfo("Action was not confirmed.");
+                return;
+            }
+
+            var deletedItemCode = rowToDelete.ItemCode;
+
+            if (rowToDelete.SCNSubId > 0)
+            {
+                await _scnService.DeleteAndResequenceAsync(rowToDelete, PurchaseSCNVMs,screenCode);
+
+                PurchaseSCNVMs.PurchaseSCNSubVMs = await _scnService.GetSCNSubBySCNIdAsync(PurchaseSCNVMs.SCNId);
+            }
+            else
+            {
+                PurchaseSCNVMs.PurchaseSCNSubVMs.Remove(rowToDelete);
+
+                if (!PurchaseSCNVMs.PurchaseSCNSubVMs.Any())
+                {
+                    PurchaseSCNVMs.PurchaseSCNSubVMs.Add(new PurchaseSCNSubVM
+                    {
+                        SCNId = PurchaseSCNVMs.SCNId,
+                        IsEditable = true,
+                        SlNo = 1
+                    });
+                }
+                else
+                {
+                    // Resequence remaining rows
+                    for (int i = 0; i < PurchaseSCNVMs.PurchaseSCNSubVMs.Count; i++)
+                        PurchaseSCNVMs.PurchaseSCNSubVMs[i].SlNo = i + 1;
+                }
+            }
+
+            await _JS.ToastrSuccess($"{deletedItemCode} deleted successfully.");
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, $"Error confirming deletion for SCNId:{PurchaseSCNVMs.SCNId} ");
+            await _JS.ToastrError("An error occurred during deletion. Please try again.");
+        }
+        finally
+        {
+            // rowToDelete = null;
+            StateHasChanged();
+        }
+    }
+
+    private async Task OpenAttachmentButton(int ItemId, int count)
+    {
+        try
+        {
+            if (ItemId == 0)
+            {
+                await _JS.ToastrWarning("Please select an ItemCode/Part No.!");
+                return;
+            }
+
+            if (count == 0)
+            {
+                await _JS.ToastrWarning("There are no attachments for this ItemCode/Part No.!");
+                return;
+            }
+
+            AttachItemSelected = await _scnService.GetItemByItemIdAsync(ItemId);
+
+            ModalTitle = "Are you sure you want to open these attachments?";
+            btnColor = "btn-success";
+            btnText = "Yes! Open";
+            confirmation = "OpenFiles";
+
+            await _JS.InvokeVoidAsync("ShowConfirmationModal");
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, $"OpenAttachmentButton failed for ItemId: {ItemId}");
+            await _JS.ToastrError("Error while opening attachments.");
+        }
+        finally
+        {
+            isProcessing = false;
+        }
+    }
+    #endregion
+
+    #region CostCenter And terms
+    private Task OnCostCenterChanged(ChangeEventArgs e, PurchaseSCNSubVM row)
+    {
+        if (e?.Value != null && int.TryParse(e.Value.ToString(), out int selectedId))
+        {
+            row.CostId = selectedId;
+
+            var selectedCostCenter = CostCenterVMs.FirstOrDefault(c => c.CostCentreId == selectedId);
+            row.ProjectNo = selectedCostCenter?.ProjectNo; // Will be null if not found
+        }
+        else
+        {
+            // No selection or invalid selection
+            row.CostId = null;
+            row.ProjectNo = null;
+        }
+        return Task.CompletedTask;
+
+    }
+
+    #endregion
+
+    #region Insert Operations
+    private async Task UpsertSCN()
+    {
+        try
+        {
+            isProcessing = true;
+
+            // Remove empty/invalid rows
+            PurchaseSCNVMs.PurchaseSCNSubVMs.RemoveAll(x =>
+                !x.ItemId.HasValue &&
+                (!x.AcceptQty.HasValue || x.AcceptQty == 0) &&
+                (!x.UnitPrice.HasValue || x.UnitPrice == 0));
+
+            if (!PurchaseSCNVMs.PurchaseSCNSubVMs.Any())
+            {
+                await _JS.ToastrWarning("Cannot save a Purchase SCN without valid items.");
+                return;
+            }
+
+
+            // Validate each line
+            foreach (var line in PurchaseSCNVMs.PurchaseSCNSubVMs)
+            {
+                bool isValid = await ValidateDcLineAsync(line);
+                if (!isValid) return;
+            }
+
+            // Save
+            var isNewDc = PurchaseSCNVMs.SCNId == 0;
+
+            try
+            {
+                await _scnService.UpsertSCNAsync(PurchaseSCNVMs, screenCode);
+            }
+            catch (Exception ex)
+            {
+                await _JS.ToastrError(ex.Message);
+                return;
+            }
+
+            if (isNewDc)
+                await _JS.ToastrSuccess("Purchase SCN saved successfully.");
+            else
+                await _JS.ToastrSuccess("Purchase SCN updated successfully.");
+
+            _navigation.NavigateTo("/purchaseSCNList");
+        }
+
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "UpsertSCN failed.");
+            await _JS.ToastrError("Error saving purchase SCN.");
+        }
+        finally
+        {
+            isProcessing = false;
+        }
+    }
+
+    private async Task<bool> ValidateDcLineAsync(PurchaseSCNSubVM line)
+    {
+        try
+        {
+            if (!line.ItemId.HasValue)
+            {
+                await _JS.ToastrWarning("One or more items are missing Item selection.");
+                return false;
+            }
+
+
+            decimal acceptQty = line.AcceptQty ?? 0m;
+            decimal rejectQty = line.RejectQty ?? 0m;
+            decimal reworkQty = line.ReworkQty ?? 0m;
+            decimal enteredTotal = acceptQty + rejectQty + reworkQty;
+
+            decimal stockQty = await _scnService.GetStockQtyFromStockManager(line.ItemId.Value, PurchaseSCNVMs.StoreIssId.Value);
+
+            if (PurchaseSCNVMs.SCNId == 0 && stockQty<=0)
+            {
+                await _JS.ToastrWarning($"AcceptQty+RejectQty+ReworkQty Quantity should not be greater than Stock Qty.");
+                return false;
+            }
+
+            decimal totalEnteredForSameItem =PurchaseSCNVMs.PurchaseSCNSubVMs.Where(x => x.ItemId == line.ItemId)
+            .Sum(x => (x.AcceptQty ?? 0) + (x.RejectQty ?? 0) + (x.ReworkQty ?? 0));
+
+            if (enteredTotal>(totalEnteredForSameItem+stockQty))
+            {
+                await _JS.ToastrWarning(
+                    $"Total issued quantity for Item {line.ItemCode} ({totalEnteredForSameItem}) " +
+                    $"cannot exceed Available Stock ({stockQty})."
+                );
+                return false;
+            }
+
+
+
+
+            if ((line.AcceptQty+line.RejectQty+line.ReworkQty)>line.QtyReceived)
+            {
+                await _JS.ToastrWarning($"AcceptQty+RejectQty+ReworkQty Quantity should not be greater than Qty Received.");
+                return false;
+            }
+
+            if (!line.UnitPrice.HasValue || line.UnitPrice <= 0)
+            {
+                await _JS.ToastrWarning($"Item {line.ItemCode}: Unit Price must be greater than 0.");
+                return false;
+            }
+
+            if (PurchaseSCNVMs.StoreIssId == PurchaseSCNVMs.AddStoreId)
+            {
+                await _JS.ToastrWarning($"Add Store and Issue Store should not be the same.");
+                return false;
+            }
+
+
+
+            // Qty vs PO / Already Transacted validation
+            if (line.SCNSubId == 0 && line.RefGRNSubId > 0)
+            {
+
+                var grnBalQty = await _scnService.GetGRNItemBalQtyFromGRNSubId(line.RefGRNSubId.Value);
+
+                if ((line.AcceptQty > grnBalQty))
+                {
+                    line.BalQty = grnBalQty;
+                    line.AcceptQty = grnBalQty;
+                    await _JS.ToastrWarning($"Qty cannot exceed SCN Balance Qty ({grnBalQty}).");
+                    return false;
+                }
+
+
+            }
+            else if (line.SCNSubId > 0)
+            {
+                var original = await _scnService.GetSCNSubItemDetailBySCNSubIdAsync(line.SCNSubId);
+                if (original != null)
+                {
+                    decimal origBalQty = original.BalQty.Value;
+                    decimal origQty = original.AcceptQty.GetValueOrDefault();
+                    var alreadyTransacted = origQty - origBalQty;
+
+                    if (line.AcceptQty < alreadyTransacted)
+                    {
+                        line.AcceptQty = alreadyTransacted;
+                        // line.AcceptQty = 0m;
+                        await _JS.ToastrWarning($"Qty cannot be less than {alreadyTransacted} (already transacted).");
+                        return false;
+                    }
+                    else
+                    {
+                        var difference = line.BalQty.GetValueOrDefault() - origQty;
+                        line.AcceptQty = Math.Max(0m, origBalQty + difference);
+                    }
+                }
+            }
+
+            return true;
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "ValidatePOLineAsync failed.");
+            await _JS.ToastrError("Error Validate Purchase-SCN line.");
+            return false;
+        }
+    }
+    #endregion
+
+    #region Show GRNDetails
+    private async Task ShowGRNDetails()
+    {
+        if (PurchaseSCNVMs?.VendorCode != 0)
+        {
+            try
+            {
+                isProcessing = true;
+                if (PurchaseSCNVMs.VendorCode > 0)
+                {
+                    int Code = await _scnService.GetScreenCodeByScreenNameAsync("Purchase GRN");
+                    GRNData = await _scnService.GetGRNDetailsByVendorCode(PurchaseSCNVMs.VendorCode.Value,Code,PurchaseSCNVMs.StoreIssId.Value);
+                }
+                else
+                {
+                    await _JS.ToastrWarning("Select the Vendor/Supplier First");
+                }
+                IsGRNModalVisible = true;
+            }
+            catch (Exception ex)
+            {
+                await LoggingService.LogDeveloperError(ex, "ShowPoDetails failed.");
+                await _JS.ToastrError("Error fetching Show PoDetails details.");
+            }
+            finally
+            {
+                isProcessing = false;
+            }
+        }
+    }
+
+    private async Task OnGRNSelectedAsync(List<Dictionary<string, object>> selectedItems)
+    {
+        if (PurchaseSCNVMs.PurchaseSCNSubVMs == null)
+            PurchaseSCNVMs.PurchaseSCNSubVMs = new List<PurchaseSCNSubVM>();
+
+        int vendorcode = PurchaseSCNVMs.VendorCode.Value;
+        int storeid = PurchaseSCNVMs.StoreIssId.Value;
+        var selectedStoreName = IssStores.FirstOrDefault(s => s.StoreId == storeid);
+
+        try
+        {
+            var itemIds = selectedItems
+                .Where(i => i.ContainsKey("ItemId") && i["ItemId"] != null)
+                .Select(i => Convert.ToInt32(i["ItemId"]))
+                .ToList();
+
+            //var priceDict = await MfgPoService.GetBulkLastUnitPricesAsync(itemIds, custId);
+            decimal qtyrecd = 0,extraqty=0,StockQty=0,unitConvert=0;
+            foreach (var item in selectedItems)
+            {
+                //-----------------------------
+                string grnStoreName = item.TryGetValue("Store Name", out var storeNameObj)
+                       ? storeNameObj?.ToString()?.Trim()
+                       : string.Empty;
+
+
+                if (!string.Equals(grnStoreName, selectedStoreName.StoreName, StringComparison.OrdinalIgnoreCase))
+                {
+                    //await _JS.ToastrError($"You can select GRN items only from '{selectedStoreName.StoreName}' store. '{grnStoreName}' is not allowed.");
+                    continue; // skip this record
+                }
+                //-----------------------------
+
+
+                int itemId = item.ContainsKey("ItemId") && item["ItemId"] != null
+                    ? Convert.ToInt32(item["ItemId"])
+                    : 0;
+
+                int? GRNSubId = item.ContainsKey("GRNSubId") && item["GRNSubId"] != null
+                    ? Convert.ToInt32(item["GRNSubId"])
+                    : (int?)null;
+
+                qtyrecd = 0;extraqty = 0;StockQty = 0;unitConvert=0;
+
+                if (item.TryGetValue("BalQty", out var balQtyObj))
+                    decimal.TryParse(balQtyObj?.ToString(), out qtyrecd);
+
+                if (item.TryGetValue("Extra Qty", out var rmQtyObj))
+                    decimal.TryParse(rmQtyObj?.ToString(), out extraqty);
+
+                if (item.TryGetValue("Stock Qty", out var stkQtyObj))
+                    decimal.TryParse(stkQtyObj?.ToString(), out StockQty);
+
+                if (item.TryGetValue("UnitConvert", out var UnitConObj))
+                    decimal.TryParse(UnitConObj?.ToString(), out  unitConvert);
+
+                if (PurchaseSCNVMs.PurchaseSCNSubVMs.Any(x => x.ItemId == itemId && x.RefGRNSubId == GRNSubId))
+                    continue;
+
+                var subVm = new PurchaseSCNSubVM
+                {
+                    RefGRNSubId = GRNSubId,
+                    RefGRNNo = item.TryGetValue("GRNNo", out var GRNNo) ? GRNNo?.ToString() : string.Empty,
+
+                    RefGRNDate = item.TryGetValue("GRNDate", out var GRNDate) && DateTime.TryParse(GRNDate?.ToString(), out var parsedPoDate)
+                        ? parsedPoDate
+                        : (DateTime?)null,
+
+                    ItemId = itemId,
+                    ItemCode = item.TryGetValue("ItemCode", out var itemCode) ? itemCode?.ToString() : string.Empty,
+                    ItemName = item.TryGetValue("ItemName", out var itemName) ? itemName?.ToString() : string.Empty,
+                    Specification = item.TryGetValue("Specification", out var Specification) ? Specification?.ToString() : string.Empty,
+                    MeasureUnit = item.TryGetValue("UOM", out var uom) ? uom?.ToString() : string.Empty,
+                    HSNCode = item.TryGetValue("HSNCode", out var hsn) ? hsn?.ToString() : string.Empty,
+                    Category = item.TryGetValue("Category", out var Category) ? Category?.ToString() : string.Empty,
+
+                    DNQty = item.TryGetValue("DNQty", out var qtyVal) && decimal.TryParse(qtyVal?.ToString(), out var parsedQty)
+                        ? parsedQty
+                        : 0m,
+
+                    QtyReceived = qtyrecd,
+                    AcceptQty = (qtyrecd+extraqty),
+                    BalQty=(qtyrecd+extraqty),
+
+                    UnitPrice = item.TryGetValue("UnitPrice", out var unitPrice) && decimal.TryParse(unitPrice?.ToString(), out var parsedPrice)
+                        ? parsedPrice
+                        : 0m,
+
+                    CostId = item.TryGetValue("CostCenterId", out var costId) && int.TryParse(costId?.ToString(), out var parsedCostId) && parsedCostId != 0
+                        ? parsedCostId
+                        : (int?)null,
+
+                    ProjectNo = item.TryGetValue("ProjectNo", out var projectNo) ? projectNo?.ToString() : string.Empty,
+
+                    RefDcNo=item.TryGetValue("RefDcNo", out var DcNo) ? DcNo?.ToString() : string.Empty,
+                    RefDcDate=item.TryGetValue("RefDcDate", out var RefDcDate) && DateTime.TryParse(RefDcDate?.ToString(), out var parsRefDcDate)
+                        ? parsRefDcDate
+                        : (DateTime?)null,
+
+                   RefInvNo = item.TryGetValue("RefInvNo", out var invNoObj)
+                                ? invNoObj?.ToString() ?? string.Empty
+                                : string.Empty,
+
+                   RefInvDate = (item.TryGetValue("RefInvNo", out var invNoObj2) && !string.IsNullOrWhiteSpace(invNoObj2?.ToString()) && 
+                                item.TryGetValue("RefInvDate", out var invDateObj) && DateTime.TryParse(invDateObj?.ToString(), out var parsedDate))
+                                ? parsedDate : (DateTime?)null,
+
+                   ExtraQty = extraqty,
+                   StockQty=StockQty,
+                   AltRate=item.TryGetValue("AltRate", out var altrate) && decimal.TryParse(altrate?.ToString(), out var parsedaltrate)
+                        ? parsedaltrate
+                        : 0m,
+                   UnitConvert=unitConvert,
+                   QtyConvert=((qtyrecd+extraqty)*unitConvert),
+                   BatchNo=item.TryGetValue("BatchNo", out var BatchNo) ? BatchNo?.ToString() : string.Empty,
+                   HeatNo=item.TryGetValue("HeatNo", out var HeatNo) ? HeatNo?.ToString() : string.Empty,
+                   IsEditable = true
+                };
+
+
+                PurchaseSCNVMs.PurchaseSCNSubVMs.Add(subVm);
+            }
+
+            int slNo = 1;
+            foreach (var row in PurchaseSCNVMs.PurchaseSCNSubVMs)
+            {
+                row.SlNo = slNo++;
+            }
+
+            StateHasChanged();
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "OnGRNSelectedAsync failed.");
+            await _JS.ToastrError("Error processing selected SCNSelected items.");
+        }
+    }
+    #endregion
+
+
+    #region Formatting
+    // Common decimal formatter
+    private string FormatDecimal(decimal? value)
+    {
+        return value?.ToString($"F{DecimalPlaces}") ?? (0m).ToString($"F{DecimalPlaces}");
+    }
+    #endregion
+
+
+    #region Store change
+    private async Task OnStoreChanged(ChangeEventArgs e)
+    {
+        PurchaseSCNVMs.StoreIssId = int.Parse(e.Value.ToString());
+        await LoadStockForAllItems(PurchaseSCNVMs.StoreIssId.Value);
+    }
+    private async Task LoadStockForAllItems(int storeId)
+    {
+        foreach (var item in PurchaseSCNVMs.PurchaseSCNSubVMs)
+        {
+            item.StockQty = await _scnService.GetStockQtyFromStockManager(item.ItemId.Value, storeId);
+        }
+    }
+
+    #endregion
+
+}

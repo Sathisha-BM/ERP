@@ -1,0 +1,1288 @@
+﻿using AutoMapper;
+using AutoMapper.QueryableExtensions;
+using DocumentFormat.OpenXml.InkML;
+using DocumentFormat.OpenXml.Spreadsheet;
+using DocumentFormat.OpenXml.Vml.Office;
+using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService;
+using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IInventoryService;
+using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSourcingService.IPurchaseGRN_Service;
+using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSourcingService.IPurchaseSCNService;
+using IQSMART.Shared.Data.Master.Company_Module;
+using IQSMART.Shared.Data.Master.General;
+using IQSMART.Shared.Data.Master.General_Module;
+using IQSMART.Shared.Data.Master.Inventory;
+using IQSMART.Shared.Data.OutSourcing.Purchase_Invoice;
+using IQSMART.Shared.Data.OutSourcing.PurchaseGRN;
+using IQSMART.Shared.Data.OutSourcing.PurchaseSCN;
+using IQSMART.Shared.Data.SalesAndLabour.SalesDC;
+using IQSMART.Shared.Data.SalesAndLabour_Module.SalesQuotation;
+using IQSMART.Shared.Repository.IRepository;
+using IQSMART.Shared.Services;
+using IQSMART.Shared.ViewModels;
+using IQSMART.Shared.ViewModels.MfgAndlabourViewModel.QuotationVM;
+using IQSMART.Shared.ViewModels.MfgAndlabourViewModel.SalesDCVM;
+using IQSMART.Shared.ViewModels.OutSourcingViewModel.PurchaseGRNVM;
+using IQSMART.Shared.ViewModels.OutSourcingViewModel.PurchaseInvoiceVM;
+using IQSMART.Shared.ViewModels.OutSourcingViewModel.PurchaseSCNVM;
+using Microsoft.EntityFrameworkCore;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text;
+using System.Threading.Channels;
+using System.Threading.Tasks;
+
+namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.PurchaseGRN_Service
+{
+    public class PurchaseGRNService : IPurchaseGRNService
+    {
+        private readonly IUnitOfWork _unitOfWork;
+        private readonly ICommonService _commonService;
+        private readonly CurrentUserService _currentUserService;
+        private readonly ILoggingService _logs;
+        private readonly IMapper _mapper;
+
+        private readonly IStockManagerService _stockManagerService;
+
+        IPurchaseSCNService _scnService;
+
+        public PurchaseGRNService(
+            IUnitOfWork unitOfWork,
+            ICommonService commonService,
+            CurrentUserService userService,
+            IStockManagerService stockManagerService,
+            ILoggingService logs,
+            IMapper mapper, IPurchaseSCNService scnService)
+        {
+            _unitOfWork = unitOfWork;
+            _commonService = commonService;
+            _currentUserService = userService;
+            _stockManagerService = stockManagerService;
+            _logs = logs;
+            _mapper = mapper;
+            _scnService = scnService;
+        }
+        //Companydetails
+        public async Task<Companydetails> GetCompanyDetailsAsync()
+           => await _commonService.GetCompanyDetailsAsync();
+        // 🔹 Vendors
+        public async Task<VendorVM?> GetVendorByIdAsync(int VendorCode)
+           => await _commonService.GetVendorByVenerCodeAsync(VendorCode);
+        public async Task<IEnumerable<VendorVM>> SearchVendorsAsync(string searchText)
+        {
+            return await _commonService.SearchVendorsAsync(searchText);
+        }
+        // 🔹 Contacts
+        public async Task<List<VendorContact>> GetContactPersonsVendorAsync(int Vendorcode)
+            => await _commonService.GetContactPersonsVendorAsync(Vendorcode);
+
+        // 🔹 Items
+        public async Task<IEnumerable<ItemVM>> SearchItemsAsync(string searchText)
+            => await _commonService.SearchItemsAsync(searchText);
+
+        public async Task<ItemVM?> GetItemByItemIdAsync(int? itemId)
+           => await _commonService.GetItemByItemIdAsync(itemId);
+
+        // 🔹 Decimal places
+        public async Task<int> GetDecimalPlacesAsync()
+            => await _commonService.GetDecimalPlacesAsync();
+
+        public Task<int> GetCorrespondenceAttachmentsCountAsync(int refId, string refType)
+           => _commonService.GetCorrespondenceAttachmentsCountAsync(refId, refType);
+
+        // 🔹 Sores
+        public async Task<List<Store>> GetAllAddStoresAsync()
+            => (await _commonService.GetAllAddStoresAsync()).ToList();
+
+        public async Task<IEnumerable<Store>> GetAllActiveStoresAsync()
+            => await _commonService.GetAllActiveStoresAsync();
+
+        public async Task<(int StoreId, string StoreName)> GetMappedStoreForFormAsync(string formName)
+           => await _commonService.GetMappedStoreForFormAsync(formName);
+
+        //Screen
+        public async Task<int> GetScreenCodeByScreenNameAsync(string screenName)
+            => await _commonService.GetScreenCodeByScreenNameAsync(screenName);
+
+        //GRN Operations
+        public async Task<string> GetGRNnNumberAsync(string suffix)
+        {
+            try
+            {
+                var lastGrn = await _unitOfWork.PurchaseGRNs
+                            .GetQueryable()
+                            .Where(q => q.Suffix == suffix)
+                            .OrderByDescending(q => q.GRNNo)
+                            .FirstOrDefaultAsync();
+
+                int nextNumber = 1;
+                if (lastGrn != null)
+                {
+                    var parts = lastGrn.GRNNo.Split('/');
+                    if (int.TryParse(parts[0], out int lastNumber))
+                        nextNumber = lastNumber + 1;
+                }
+
+                return $"{nextNumber}";
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, $"Error generating Purchase GRN number for suffix: {suffix}");
+                throw new InvalidOperationException("Failed to generate Purchase number.");
+            }
+        }
+
+        public async Task<(List<PurchaseGRNVM> grns, int totalCount)> GetPagedGRNAsync(int pageNumber, int pageSize, string search)
+        {
+
+            var query = _unitOfWork.PurchaseGRNs
+                        .GetQueryable()
+                        .AsNoTracking()
+                        .AsSplitQuery()
+                        .Include(q => q.Vendor)
+                        .Include(q => q.PurchaseGRNSubs).ThenInclude(p => p.PurchPoSub).ThenInclude(s=>s.PurchPo)
+                        .Include(q => q.Store);
+                        
+            // ✅ Get total count (fast, SQL COUNT(*))
+            int totalCount = await query.CountAsync();
+
+            // ✅ Fetch only required records with pagination
+            var entities = await query
+                .OrderByDescending(i => i.GRNId)
+                .Skip((pageNumber - 1) * pageSize)
+                .Take(pageSize)
+                .ToListAsync();
+
+            // ✅ Map in-memory (fast, avoids huge SQL)
+            var data = _mapper.Map<List<PurchaseGRNVM>>(entities);
+
+            return (data, totalCount);
+        }
+
+        public async Task<IEnumerable<PurchaseGRNVM>> GetAllPurchaseGRNDetailsAsync()
+        {
+            try
+            {
+                // Fetch PurchaseGRN with related entities(Vendor, Store, and Sub - table)
+                var entities = await _unitOfWork.PurchaseGRNs
+                    .GetQueryable()
+                    .AsNoTracking()
+                    .AsSplitQuery()
+                    .Include(q => q.Vendor)
+                    .Include(q => q.Store)
+                    .Include(q => q.PurchaseGRNSubs)
+                    .ToListAsync();
+
+                if (entities == null || entities.Count == 0)
+                    return Enumerable.Empty<PurchaseGRNVM>();
+
+                // Map to ViewModel
+                return _mapper.Map<IEnumerable<PurchaseGRNVM>>(entities);
+
+
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, "GetAllPurchaseGRNDetailsAsync in purchaseGRNList");
+                return Enumerable.Empty<PurchaseGRNVM>();
+            }
+        }
+
+        public async Task<PurchaseGRNVM> GetPurchaseGRNByIdAsync(int GRNId)
+        {
+            try
+            {
+                var entity = await _unitOfWork.PurchaseGRNs.GetQueryable()
+                    .AsNoTracking()
+                    .AsSplitQuery()
+                    .Include(q => q.PurchaseGRNSubs)
+                    .Include(q => q.PurchaseGRNSubs).ThenInclude(s => s.Item).ThenInclude(c => c.Category)
+                    .Include(q => q.Vendor)
+                    .Include(q => q.Store)
+                    .FirstOrDefaultAsync(q => q.GRNId == GRNId);
+
+                return _mapper.Map<PurchaseGRNVM?>(entity);
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, $"GetPurchaseGRNByIdAsync({GRNId})");
+                return null;
+            }
+        }
+
+        public async Task<int> GetPendingPoCountAsync(int VendorCode)
+        {
+            return await _unitOfWork.PurchPos
+                         .GetQueryable()
+                         .Where(p =>
+                             p.VendorCode == VendorCode &&
+                             p.PoTally == false &&
+                             (p.PoCancl == false || p.PoCancl == null) &&
+                             p.Authorized == true &&
+                             p.PurchORSubCon == true &&
+                             p.IsOpenPO == false && p.PurchPoShortClose==false &&
+                             p.PurchPoSubs.Any(ps =>
+                                 (ps.ItemCancel == false || ps.ItemCancel == null) &&
+                                 ps.BalQty > 0
+                             )
+                         )
+                         .CountAsync();
+
+        }
+
+        public async Task<decimal> GetPoItemBalQtyFromPoSubId(int poSubId)
+        {
+            try
+            {
+                return await _unitOfWork.PurchPoSubs.GetQueryable()
+                    .Where(e => e.PoSubId == poSubId)
+                    .Select(e => e.BalQty)
+                    .FirstOrDefaultAsync();
+                
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, $"Error fetching BalQty for MfgPoSubId: {poSubId}");
+                throw new InvalidOperationException("Failed to retrieve PO balance quantity.");
+            }
+        }
+
+        public async Task<PurchaseGRNSubVM?> GetGRNSubItemDetailByGRNSubIdAsync(int GRNSubId)
+        {
+            try
+            {
+                return await _unitOfWork.PurchaseGRNSubs
+                    .GetQueryable()
+                    .AsNoTracking()
+                    .AsSplitQuery()
+                    .Where(q => q.GRNSubId == GRNSubId)
+                    .Select(q => new PurchaseGRNSubVM
+                    {
+                        Qty = q.Qty,
+                        BalQty = q.BalQty
+                    })
+                    .FirstOrDefaultAsync();
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, $"Error fetching Dc sub item detail for DcSubId: {GRNSubId}");
+                throw new InvalidOperationException("Failed to retrieve DC sub-item details.");
+            }
+        }
+
+        public async Task<List<PurchaseGRNSubVM>> GetGRNSubByGRNIdAsync(int grnId)
+        {
+            try
+            {
+                var subs = await _unitOfWork.PurchaseGRNSubs
+                                .GetQueryable()
+                                .Where(s => s.GRNId == grnId)
+                                .OrderBy(s => s.SlNo)
+                                .ProjectTo<PurchaseGRNSubVM>(_mapper.ConfigurationProvider)
+                                .AsNoTracking()
+                                .ToListAsync();
+
+                return subs;
+
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, $"Error fetching Purchase GRN items for GRNId: {grnId}");
+                throw new InvalidOperationException("Failed to retrieve Purchase GRN sub-items. Please try again.");
+            }
+        }
+
+        public async Task UpdateItemCancelAsync(PurchaseGRNSubVM subItem)
+        {
+            if (subItem == null)
+                throw new ArgumentNullException(nameof(subItem), "Subitem cannot be null.");
+
+            if (subItem.GRNSubId == 0)
+                throw new ArgumentException("Cannot update unsaved subitem.");
+
+            try
+            {
+                var entity = await _unitOfWork.PurchaseGRNSubs
+                    .FirstOrDefaultAsync(x => x.GRNSubId == subItem.GRNSubId);
+
+                if (entity == null)
+                    throw new KeyNotFoundException($"Subitem with DcSubId {subItem.GRNSubId} not found.");
+
+                entity.ItemCancel = subItem.ItemCancel;
+                entity.CancelItemReason = subItem.CancelItemReason;
+                await _unitOfWork.PurchaseGRNSubs.UpdateAsync(entity);
+                await _unitOfWork.SaveAsync();
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, $"Error in UpdateItemCancelAsync for ItemCode {subItem.ItemCode}");
+                throw;
+            }
+        }
+
+        public async Task<Dictionary<int, decimal>> GetBulkLastUnitPricesAsync(List<int> itemIds, int VendorCode)
+        {
+            var result = new Dictionary<int, decimal>();
+
+            try
+            {
+                foreach (var itemId in itemIds.Distinct())
+                {
+                    decimal rate = 0;
+
+                    rate = await (from qs in _unitOfWork.PurchPoSubs.GetQueryable()
+                                  join q in _unitOfWork.PurchPos.GetQueryable() on qs.PoId equals q.PoId
+                                  where qs.ItemId == itemId && q.VendorCode == VendorCode
+                                  orderby q.PoId descending
+                                  select qs.UnitPrice)
+                                    .FirstOrDefaultAsync();
+
+                    if (rate == 0)
+                    {
+                        rate = await (from qs in _unitOfWork.PurchPoSubs.GetQueryable()
+                                      where qs.ItemId == itemId
+                                      orderby qs.PoSubId descending
+                                      select qs.UnitPrice)
+                                        .FirstOrDefaultAsync();
+                    }
+
+                    if (rate == 0)
+                    {
+                        rate = await (from isub in _unitOfWork.ItemSubs.GetQueryable()
+                                      where isub.ItemId == itemId && isub.VendorId == VendorCode
+                                      select isub.Rate)
+                                        .FirstOrDefaultAsync();
+                    }
+
+                    if (rate == 0)
+                    {
+                        rate = await (from i in _unitOfWork.ItemRepositories.GetQueryable()
+                                      where i.ItemId == itemId
+                                      select i.Rate)
+                                        .FirstOrDefaultAsync();
+                    }
+
+                    result[itemId] = rate;
+                }
+
+                return result;
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, $"Error fetching bulk last unit prices for CustId: {VendorCode}");
+                throw new InvalidOperationException("Failed to fetch last unit prices. Please try again.");
+            }
+        }
+
+        public async Task<List<Dictionary<string, object>>> GetPoDetailsByVendorCode(int VendorCode)
+        {
+            try
+            {
+                var result = await (from p in _unitOfWork.PurchPos.GetQueryable()
+                                    join ps in _unitOfWork.PurchPoSubs.GetQueryable()
+                                        on p.PoId equals ps.PoId
+                                    where p.VendorCode == VendorCode
+                                          && !p.PoTally
+                                          && !p.PoCancl && !ps.ItemCancel && !p.PurchPoShortClose
+                                    select new
+                                    {
+                                        ps.PoSubId,
+                                        p.PoId,
+                                        p.IsOpenPO,
+                                        p.PONo,
+                                        p.Suffix,
+                                        p.PODate,
+                                        ps.LineNo,
+                                        ps.ItemId,
+                                        ps.Item.ItemCode,
+                                        ps.Item.ItemName,
+                                        ps.Item.Specification,
+                                        ps.Item.MeasureUnit,
+                                        ps.Item.HSNCode,
+                                        ps.Item.Category.CategoryName,
+                                        ps.Qty,
+                                        ps.BalQty,
+                                        ps.UnitPrice,
+                                        ps.DueDate,
+                                        CostCenterId = ps.CostId == 0 ? (int?)null : ps.CostId,
+                                        ps.CostCenter.ProjectNo,
+                                        p.MainRemark,
+                                        p.DiscountAmount,
+                                        ps.LineDiscountAmount,
+                                        ps.LineBasicAmount,
+                                        p.TotalBasicAmount,
+
+                                        TotalQty = _unitOfWork.PurchPoSubs.GetQueryable().Where(x => x.PoId == p.PoId).Sum(x => x.Qty)
+
+
+                                    }).ToListAsync();
+
+                return result.Select(r => new Dictionary<string, object>
+                {
+                    ["Selected"] = false,
+                    ["PoSubId"] = r.PoSubId,
+                    ["PoId"] = r.PoId,
+                    ["IsOpenPo"] = r.IsOpenPO ? "Yes" : "No",
+                    ["PoNo"] = r.PONo,
+                    ["Suffix"] = r.Suffix,
+                    ["PoDate"] = r.PODate,
+                    ["LineId"] = r.LineNo,
+                    ["ItemId"] = r.ItemId,
+                    ["ItemCode"] = r.ItemCode ?? string.Empty,
+                    ["ItemName"] = r.ItemName ?? string.Empty,
+                    ["Specification"] = r.Specification ?? string.Empty,
+                    ["UOM"] = r.MeasureUnit ?? string.Empty,
+                    ["HSNCode"] = r.HSNCode ?? string.Empty,
+                    ["Category"] =r.CategoryName??string.Empty,
+                    ["Qty"] = r.BalQty,
+                    ["BalQty"] = r.BalQty,
+                    ["UnitPrice"] = r.UnitPrice,
+                    ["PoDuedate"] = r.DueDate,
+                    ["CostCenterId"] = r.CostCenterId,
+                    ["ProjectNo"] = r.ProjectNo ?? string.Empty,
+                    ["Remark"] = r.MainRemark ?? string.Empty,
+                    ["MainDiscAmt"] = r.DiscountAmount,
+                    ["SubDiscAmt"] = r.LineDiscountAmount,
+                    ["LineBasicAmt"] = r.LineBasicAmount,
+                    ["totalBasicAmt"] = r.TotalBasicAmount,
+                    ["TotalQty"] = r.TotalQty,
+                }).ToList();
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, $"Error fetching PO details for VendorCode: {VendorCode}");
+                throw new InvalidOperationException("Failed to retrieve PO details. Please try again.");
+            }
+        }
+
+        public async Task<bool> IsOpenPoAsync(int poSubId)
+        {
+            return await _unitOfWork.PurchPoSubs
+                .GetQueryable()
+                .Where(s => s.PoSubId == poSubId)
+                .Join(_unitOfWork.MfgPos.GetQueryable(),
+                      sub => sub.PoId,
+                      po => po.PoId,
+                      (sub, po) => po.IsOpenPO)
+                .FirstOrDefaultAsync();
+            return false;
+        }
+
+        public async Task<PurchaseGRNVM> UpsertGRNAsync(PurchaseGRNVM purchgrnVM, int screenCode)
+        {
+            if (purchgrnVM == null)
+                throw new ArgumentNullException(nameof(purchgrnVM));
+
+            var now = DateTime.Now;
+            var currentUser = await _currentUserService.GetUsernameAsync();
+            var changes = new StringBuilder();
+
+            using var transaction = await _unitOfWork.BeginTransactionAsync();
+
+            try
+            {
+                PurchaseGRN entity;
+
+                if (purchgrnVM.GRNId == 0)
+                {
+                    entity = _mapper.Map<PurchaseGRN>(purchgrnVM);
+
+                    // 🔹 Get last number with locking from repository
+                    var NextNumber = await _unitOfWork.PurchaseGRNs.GetLastGRNNoAsync(entity.Suffix);
+
+                    entity.GRNNo = NextNumber;
+
+                    entity.CreatedBy = currentUser;
+                    entity.CreatedDate = now;
+                    entity.NoOfItems = purchgrnVM.PurchaseGRNSubVMs.Count();
+                    entity.PurchaseGRNSubs = purchgrnVM.PurchaseGRNSubVMs.Select(s => _mapper.Map<PurchaseGRNSub>(s)).ToList();
+
+                    await _unitOfWork.PurchaseGRNs.CreateAsync(entity);
+                    await _unitOfWork.SaveAsync();
+
+                    foreach (var sub in entity.PurchaseGRNSubs)
+                    {
+                        if (sub.RefPoSubId > 0)
+                        {
+                            await AdjustPoSubBalanceAsync(sub.RefPoSubId, 0, sub.Qty, "Purchase GRN Creation");
+                        }
+                        await _stockManagerService.AddOrUpdateStockAsync(sub.ItemId, entity.AddStoreId.GetValueOrDefault(), (sub.Qty + sub.RMQty), sub.UnitPrice,
+                                                                         sub.BatchNo, screenCode, sub.GRNSubId, entity.GRNNo, entity.GRNDate, null);
+
+                    }
+                    if (entity.IsWithoutInspection)
+                    {
+                        await CreateSCNFromGRNAsync(entity, screenCode);
+                    }
+                    
+
+                    changes.AppendLine("Purchase GRN Created.");
+                }
+                else
+                {
+                    entity = await _unitOfWork.PurchaseGRNs.GetQueryable()
+                        .Include(q => q.PurchaseGRNSubs)
+                        .FirstOrDefaultAsync(q => q.GRNId == purchgrnVM.GRNId)
+                        ?? throw new InvalidOperationException("Purchase GRN found.");
+
+                    var parentChanges = GetPropertyChanges(entity, purchgrnVM);
+                    if (!string.IsNullOrEmpty(parentChanges))
+                        changes.AppendLine("Parent Changes:\n" + parentChanges);
+
+                    _mapper.Map(purchgrnVM, entity);
+                    entity.ModifiedBy = currentUser;
+                    entity.ModifiedDate = now;
+                    entity.NoOfItems = entity.PurchaseGRNSubs.Count();
+                    await HandleChildUpdatesAsync(entity, purchgrnVM.PurchaseGRNSubVMs, changes, screenCode);
+
+                    changes.AppendLine("Purchase GRN Updated.");
+                }
+
+
+                await _unitOfWork.SaveAsync();
+                await UpdateGRNTallyStatusAsync(purchgrnVM.GRNId);
+                await transaction.CommitAsync();
+
+                await LogChangesAsync(changes, purchgrnVM.GRNId == 0 ? "Purchase GRN Created" : "Purchase GRN  Updated");
+
+                var savedEntity = await _unitOfWork.PurchaseGRNs.GetQueryable()
+                    .AsNoTracking()
+                    .AsSplitQuery()
+                    .Include(q => q.PurchaseGRNSubs).ThenInclude(s => s.Item).ThenInclude(c => c.Category)
+                    .Include(q => q.Vendor)
+                    .Include(q => q.Store)
+                    .FirstOrDefaultAsync(q => q.GRNId == entity.GRNId);
+
+                return _mapper.Map<PurchaseGRNVM>(savedEntity!);
+            }
+            catch (Exception ex)
+            {
+                await transaction.RollbackAsync();
+                await _logs.LogDeveloperError(ex, $"Failed to upsert Purchase GRN: {purchgrnVM.GRNNo}");
+                throw new InvalidOperationException("Failed to save Purchase GRN. Please try again.");
+            }
+        }
+
+        private async Task HandleChildUpdatesAsync(PurchaseGRN existingGRN, List<PurchaseGRNSubVM> incomingSubVMs, StringBuilder changes, int screenCode)
+        {
+            var existingSubIds = existingGRN.PurchaseGRNSubs.Select(s => s.GRNSubId).ToHashSet();
+            var incomingSubIds = incomingSubVMs.Select(s => s.GRNSubId).ToHashSet();
+
+            // DELETE removed children
+            foreach (var sub in existingGRN.PurchaseGRNSubs.Where(s => !incomingSubIds.Contains(s.GRNSubId)).ToList())
+            {
+
+                await DeleteStockAddAsync(sub.GRNSubId, sub.ItemId, screenCode, existingGRN.GRNNo);
+
+                changes.AppendLine($"Child Deleted - GRNSubId: {sub.GRNSubId}, Item: {sub.Item?.ItemCode}");
+                await _unitOfWork.PurchaseGRNSubs.DeleteAsync(sub.GRNSubId);
+                await _unitOfWork.SaveAsync();
+
+                if (sub.RefPoSubId > 0)
+                {
+                    await AdjustPoSubBalanceAsync(sub.RefPoSubId, sub.Qty, 0, "GRN Deletion");
+                }
+
+            }
+
+            // ADD or UPDATE children
+            foreach (var subVM in incomingSubVMs)
+            {
+                decimal.TryParse((subVM.Qty.Value + subVM.RMQty).ToString(), out decimal qty);
+                if (subVM.GRNSubId == 0)
+                {
+                    var newSub = _mapper.Map<PurchaseGRNSub>(subVM);
+                    newSub.GRNId = existingGRN.GRNId;
+                    await _unitOfWork.PurchaseGRNSubs.CreateAsync(newSub);
+                    await _unitOfWork.SaveAsync();
+
+                    changes.AppendLine($"Child Added - ItemCode: {subVM.ItemCode}, Qty: {subVM.Qty}");
+                    if (subVM.RefPoSubId > 0)
+                    {
+                        await AdjustPoSubBalanceAsync(subVM.RefPoSubId, 0, subVM.Qty ?? 0, "GRN Creation");
+                    }
+
+                    await _stockManagerService.AddOrUpdateStockAsync(subVM.ItemId.Value, existingGRN.AddStoreId.Value, qty,
+                           subVM.UnitPrice.GetValueOrDefault(), subVM.BatchNo, screenCode, newSub.GRNSubId, existingGRN.GRNNo, existingGRN.GRNDate, null);
+                }
+                else
+                {
+                    var existingSub = existingGRN.PurchaseGRNSubs.FirstOrDefault(s => s.GRNSubId == subVM.GRNSubId);
+                    if (existingSub != null)
+                    {
+                        //if ((existingSub.CostId != subVM.CostId) && (existingSub.RefPoSubId == null || existingSub.RefPoSubId == 0))
+                        //    await UpdateCostCenterAsync(existingSub.CostId, false, changes);
+                        await _stockManagerService.AddOrUpdateStockAsync(subVM.ItemId.Value, existingGRN.AddStoreId.Value, qty,
+                           subVM.UnitPrice.GetValueOrDefault(),subVM.BatchNo, screenCode, subVM.GRNSubId, existingGRN.GRNNo, existingGRN.GRNDate, null);
+
+                        if (subVM.RefPoSubId > 0)
+                            await AdjustPoSubBalanceAsync(subVM.RefPoSubId, existingSub.Qty, subVM.Qty ?? 0, "GRN Update");
+
+                        //if ((subVM.CostId > 0) && (subVM.RefPoSubId == null || subVM.RefPoSubId == 0))
+                        //    await UpdateCostCenterAsync(subVM.CostId, true, changes);
+
+                        var subChanges = GetPropertyChanges(existingSub, subVM);
+                        if (!string.IsNullOrEmpty(subChanges))
+                            changes.AppendLine($"Child Updated - ItemCode {subVM.ItemCode}:\n{subChanges}");
+
+                        _mapper.Map(subVM, existingSub);
+                    }
+                }
+            }
+        }
+
+        public async Task UpdateGRNTallyStatusAsync(int grnId)
+        {
+            try
+            {
+                decimal totalBalQty = await _unitOfWork.PurchaseGRNSubs
+                    .GetQueryable()
+                    .Where(x => x.GRNId == grnId && !x.ItemCancel)
+                    .SumAsync(x => (decimal?)x.BalQty) ?? 0;
+
+                var quotation = await _unitOfWork.PurchaseGRNs.GetAsync(grnId);
+                if (quotation == null)
+                    return;
+
+                quotation.GRNTally = (totalBalQty == 0);
+
+                await _unitOfWork.PurchaseGRNs.UpdateAsync(quotation);
+                await _unitOfWork.SaveAsync();
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, $"[UpdateGRNTallyStatusAsync] Error updating GRN:- {grnId}");
+                throw new InvalidOperationException("Failed to update Purchase GRN Tally status. Please contact support.");
+            }
+        }
+
+        private async Task AdjustPoSubBalanceAsync(int? refPoSubId, decimal oldQty, decimal newQty, string context)
+        {
+            try
+            {
+                if (!refPoSubId.HasValue || refPoSubId == 0) return;
+
+                var isOpenPo = await _unitOfWork.PurchPoSubs
+                                .GetQueryable()
+                                .Where(s => s.PoSubId == refPoSubId)
+                                .Join(_unitOfWork.PurchPos.GetQueryable(),
+                                        sub => sub.PoId,
+                                        po => po.PoId,
+                                        (sub, po) => po.IsOpenPO)
+                                .FirstOrDefaultAsync();
+
+                if (!isOpenPo)
+                {
+                    var poSub = await _unitOfWork.PurchPoSubs.GetAsync(refPoSubId.Value);
+                    if (poSub == null) return;
+
+                    if (oldQty > 0)
+                        poSub.BalQty += oldQty;
+
+                    if (newQty > poSub.BalQty)
+                        throw new InvalidOperationException($"{context}: Qty cannot exceed Quote BalQty.");
+
+                    if (newQty > 0)
+                        poSub.BalQty -= newQty;
+
+                    await _unitOfWork.PurchPoSubs.UpdateAsync(poSub);
+                    await _unitOfWork.SaveAsync();
+
+                    // ✅ Calculate total BalQty for the parent PO
+                    var totalBalQty = await _unitOfWork.PurchPoSubs
+                        .GetQueryable()
+                        .Where(e => e.PoId == poSub.PoId)
+                        .SumAsync(e => e.BalQty);
+
+                    var po = await _unitOfWork.PurchPos.GetAsync(poSub.PoId);
+                    if (po != null)
+                    {
+                        po.PoTally = (totalBalQty == 0); // Tally only if all BalQty consumed
+                        await _unitOfWork.PurchPos.UpdateAsync(po);
+                        await _unitOfWork.SaveAsync();
+                    }
+                }
+
+            }
+            catch (InvalidOperationException ex)
+            {
+                await _logs.LogDeveloperError(ex, $"[AdjustPOBalance] Validation failed in {context}");
+                throw; // rethrow so UI/business logic can show proper error
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, $"[AdjustPoBalance] Unexpected error in {context}");
+                throw new InvalidOperationException("Failed to adjust Po balance. Please contact support.");
+            }
+        }
+        // Get property changes for logging
+        private string GetPropertyChanges<TSource, TTarget>(TSource entity, TTarget vm)
+        {
+            try
+            {
+                var sb = new StringBuilder();
+                foreach (var prop in typeof(TSource).GetProperties())
+                {
+                    var vmProp = typeof(TTarget).GetProperty(prop.Name);
+                    if (vmProp == null) continue;
+
+                    var oldVal = prop.GetValue(entity)?.ToString() ?? "null";
+                    var newVal = vmProp.GetValue(vm)?.ToString() ?? "null";
+
+                    if (oldVal != newVal)
+                        sb.AppendLine($"{prop.Name}: '{oldVal}' → '{newVal}'");
+                }
+                return sb.ToString();
+
+            }
+            catch (Exception ex)
+            {
+
+                _logs.LogDeveloperError(ex, $"Failed to GetPropertyChanges in Purchase GRN");
+                return null;
+            }
+        }
+        // Logging
+        private async Task LogChangesAsync(StringBuilder changes, string action)
+        {
+            try
+            {
+                if (changes.Length == 0) return;
+
+                await _logs.LogUserAction(
+                    UserName: await _currentUserService.GetUsernameAsync(),
+                    Machine: _currentUserService.MachineName,
+                    IP_Address: _currentUserService.IpAddress,
+                    screen: "Purchase GRN",
+                    action: action,
+                    additionalInfo: changes.ToString()
+                );
+
+            }
+            catch (Exception ex)
+            {
+
+                await _logs.LogDeveloperError(ex, $"Failed to LogChangesAsync in Purchase GRN");
+            }
+        }
+
+        public async Task<bool> IsDuplicateDcNoAsync(int vendorCode, string dcNo, string suffix)
+        {
+            try
+            {
+                return await _unitOfWork.PurchaseGRNs
+                .GetQueryable()
+                .AnyAsync(x => x.VendorCode == vendorCode && x.RefDcNo == dcNo && x.Suffix == suffix);
+            }
+            catch (Exception ex)
+            {
+
+                await _logs.LogDeveloperError(ex, $"Failed to check duplicate in PurchaseGRN Dc No '{dcNo}'");
+                return false;
+            }
+        }
+
+        public async Task<bool> IsDuplicateInvNoAsync(int vendorCode, string InvNo, string suffix)
+        {
+            try
+            {
+                // Return false early if user didn't provide invoice number
+                if (string.IsNullOrWhiteSpace(InvNo))
+                    return false;
+
+                return await _unitOfWork.PurchaseGRNs
+                    .GetQueryable()
+                    .AnyAsync(x =>
+                        x.VendorCode == vendorCode &&
+                        x.Suffix == suffix &&
+                        !string.IsNullOrWhiteSpace(x.RefInvNo) &&   // ensure it's not empty or null
+                        x.RefInvNo.Trim().ToLower() == InvNo.Trim().ToLower());
+
+            }
+            catch (Exception ex)
+            {
+
+                await _logs.LogDeveloperError(ex, $"Failed to check duplicate in PurchaseGRNInv No '{InvNo}'");
+                return false;
+            }
+        }
+
+        private async Task DeleteStockAddAsync(int GRNSubId, int itemId, int screenCode, string refNo)
+        {
+            var addIds = await _unitOfWork.StockAdds
+                .GetQueryable()
+                .Where(s => s.SubItemRefID == GRNSubId && s.ItemId == itemId && s.ScreenCode == screenCode && s.RefNo == refNo)
+                .Select(s => s.AddId)
+                .ToListAsync();
+
+            foreach (var addId in addIds)
+            {
+                if (addId > 0)
+                    await _stockManagerService.DeleteStockAddAsync(addId);
+            }
+            //await _unitOfWork.SaveAsync();
+        }
+
+        public async Task<bool> DeletePurchaseGRNByIdAsync(int GRNId, int screenCode)
+        {
+            using var transaction = await _unitOfWork.BeginTransactionAsync();
+            try
+            {
+                var grn = await _unitOfWork.PurchaseGRNs
+                    .GetQueryable()
+                    .Include(e => e.PurchaseGRNSubs)
+                    .FirstOrDefaultAsync(e => e.GRNId == GRNId);
+
+                if (grn == null)
+                    return false;
+
+                var changes = new StringBuilder();
+
+                foreach (var sub in grn.PurchaseGRNSubs)
+                {
+                    if (sub.RefPoSubId > 0)
+                    {
+                        await AdjustPoSubBalanceAsync(sub.RefPoSubId, sub.Qty, 0, "GRN Deletion");
+                    }
+                    await DeleteStockAddAsync(sub.GRNSubId, sub.ItemId, screenCode, grn.GRNNo);
+
+                }
+
+                var deleted = await _unitOfWork.PurchaseGRNs.DeleteAsync(GRNId);
+                if (!deleted) return false;
+
+                await _unitOfWork.SaveAsync();
+                await transaction.CommitAsync();
+
+                await _logs.LogUserAction(
+                    UserName: await _currentUserService.GetUsernameAsync(),
+                    Machine: _currentUserService.MachineName,
+                    IP_Address: _currentUserService.IpAddress,
+                    screen: "Purchase GRN",
+                    action: $"Deleted GRN: {grn.GRNNo}",
+                    additionalInfo: $"GRN Id: {grn.GRNId}\n{changes}"
+                );
+
+                return true;
+            }
+            catch (Exception ex)
+            {
+                await transaction.RollbackAsync();
+                await _logs.LogDeveloperError(ex, $"Failed to delete GRN: {GRNId}");
+                throw;
+            }
+        }
+
+        public async Task<(bool CanDelete, string Message)> ToCheckStockQtyIssued(int GRNId, int screenCode, string refNo)
+        {
+            try
+            {
+                var GRNSubIds = await _unitOfWork.PurchaseGRNSubs
+                    .GetQueryable()
+                    .Where(s => s.GRNId == GRNId)
+                    .Select(s => s.GRNSubId)
+                    .ToListAsync();
+
+                var usedStock = await _unitOfWork.StockAdds.GetQueryable()
+                    .Where(sa =>
+                        GRNSubIds.Contains(sa.SubItemRefID) &&
+                        sa.ScreenCode == screenCode && sa.RefNo == refNo &&
+                        sa.BalQty < sa.AddQty)
+                    .AnyAsync();
+
+                if (usedStock)
+                    return (false, "Cannot delete Purchase GRN. Some sub-items have already been transacted/issued.");
+
+                return (true, "Purchase GRN can be safely deleted.");
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, $"Error in ToCheck_Stock_Qty_Issued for GRNId: {GRNId}");
+                throw new Exception("Error checking PurchaseGRN delete eligibility", ex);
+            }
+        }
+
+        public async Task UpdateItemCancelAndAddorRevertAsync(PurchaseGRNSubVM subItem, int screenCode, string GRNNo, int AddStoreId, DateTime GRNDate)
+        {
+            await using var transaction = await _unitOfWork.BeginTransactionAsync();
+            try
+            {
+                var subEntity = await _unitOfWork.PurchaseGRNSubs.GetQueryable().Where
+                                (x => x.GRNSubId == subItem.GRNSubId).FirstOrDefaultAsync();
+
+                if (subEntity == null)
+                    throw new KeyNotFoundException($"Subitem with GRNSubId {subItem.GRNSubId} not found.");
+
+                if (!subItem.ItemCancel)
+                {
+                    await ValidatePurchasePoBalanceBeforeRevertAsync(subEntity);
+                }
+
+                subEntity.ItemCancel = subItem.ItemCancel;
+                subEntity.CancelItemReason = subItem.CancelItemReason;
+                await _unitOfWork.PurchaseGRNSubs.UpdateAsync(subEntity);
+                await _unitOfWork.SaveAsync();
+
+                if (subItem.ItemCancel)
+                {
+                    await AdjustPoSubBalanceAsync(subEntity.RefPoSubId, subEntity.Qty, 0, $"Purchase GRN Item Cancel - {subItem.ItemCode}");
+
+                    await DeleteStockAddAsync(subItem.GRNSubId, subItem.ItemId.Value, screenCode, GRNNo);
+                }
+                else
+                {
+                    await AdjustPoSubBalanceAsync(subEntity.RefPoSubId, 0, subEntity.Qty, $"Purchase GRN Revert Cancel - {subItem.ItemCode}");
+
+                    await _stockManagerService.AddOrUpdateStockAsync(subItem.ItemId.Value, AddStoreId, subItem.Qty.Value, subItem.UnitPrice.Value,
+                                                                        $"GRN-{subItem.GRNId}", screenCode, subItem.GRNSubId, GRNNo, GRNDate, subItem.Remark);
+                }
+
+                await UpdateGRNTallyStatusAsync(subItem.GRNId);
+
+                await transaction.CommitAsync();
+            }
+            catch (InvalidOperationException ex)
+            {
+                await transaction.RollbackAsync();
+                await _logs.LogDeveloperError(ex, "[UpdateItemCancelAndAddorRevertAsync] Validation issue");
+                throw;
+            }
+            catch (Exception ex)
+            {
+                await transaction.RollbackAsync();
+                await _logs.LogDeveloperError(ex, $"Error in UpdateItemCancelAndAddorRevertAsync for ItemCode {subItem.ItemCode}");
+                throw new InvalidOperationException("Failed to update Item cancel/revert status. Please contact support.");
+            }
+        }
+
+        public async Task UpdatedCancelStatusAndAddOrRevertQty(PurchaseGRNVM grnVM, int screenCode)
+        {
+            using var transaction = await _unitOfWork.BeginTransactionAsync();
+            try
+            {
+                var existingGRN = await _unitOfWork.PurchaseGRNs.GetAsync(grnVM.GRNId);
+                if (existingGRN == null)
+                    throw new InvalidOperationException("Purchase GRN not found.");
+
+                var subs = await _unitOfWork.PurchaseGRNSubs
+                    .GetQueryable()
+                    .Where(s => s.GRNId == grnVM.GRNId)
+                    .ToListAsync();
+
+                if (!grnVM.GRNCancel)
+                {
+                    foreach (var sub in subs)
+                    {
+                        await ValidatePurchasePoBalanceBeforeRevertAsync(sub);
+                    }
+                }
+
+                existingGRN.GRNCancel = grnVM.GRNCancel;
+                existingGRN.CancelReason = grnVM.CancelReason;
+                await _unitOfWork.PurchaseGRNs.UpdateAsync(existingGRN);
+                await _unitOfWork.SaveAsync();
+
+                foreach (var sub in subs)
+                {
+                    if (existingGRN.GRNCancel)
+                    {
+                        if (sub.RefPoSubId.GetValueOrDefault() > 0)
+                        {
+                            await AdjustPoSubBalanceAsync(sub.RefPoSubId.Value, sub.Qty, 0, $"Purchase GRN Cancelled - {existingGRN.GRNNo}");
+                        }
+                        await DeleteStockAddAsync(sub.GRNSubId, sub.ItemId, screenCode, existingGRN.GRNNo);
+
+                    }
+                    else
+                    {
+                        if (sub.RefPoSubId.GetValueOrDefault() > 0)
+                        {
+                            await AdjustPoSubBalanceAsync(sub.RefPoSubId.Value, 0, sub.Qty, $"Purchase GRN Reverted - {existingGRN.GRNNo}");
+                        }
+                        await _stockManagerService.AddOrUpdateStockAsync(sub.ItemId, existingGRN.AddStoreId.GetValueOrDefault(), sub.Qty, sub.UnitPrice,
+                                                                        $"GRN-{sub.GRNId}", screenCode, sub.GRNSubId, existingGRN.GRNNo, existingGRN.GRNDate,sub.Remark);
+
+                    }
+                }
+
+                await transaction.CommitAsync();
+            }
+            catch (InvalidOperationException ex)
+            {
+                await transaction.RollbackAsync();
+                await _logs.LogDeveloperError(ex, "[UpdatedCancelStatusAndAddOrRevertQty] Validation issue");
+                throw;
+            }
+            catch (Exception ex)
+            {
+                await transaction.RollbackAsync();
+                await _logs.LogDeveloperError(ex, "[UpdatedCancelStatusAndAddOrRevertQty] Unexpected error");
+                throw new InvalidOperationException("Failed to update cancel/revert status. Please contact support.");
+            }
+        }
+
+        private async Task ValidatePurchasePoBalanceBeforeRevertAsync(PurchaseGRNSub sub)
+        {
+            if (sub.RefPoSubId.GetValueOrDefault() <= 0)
+                return;
+
+            var entity = await _unitOfWork.PurchPoSubs.GetAsync(sub.RefPoSubId.Value);
+            if (entity == null)
+                throw new InvalidOperationException($"enquiry not found for RefEnqSubId: {sub.RefPoSubId}");
+
+            if (entity.BalQty < sub.Qty)
+            {
+                throw new InvalidOperationException(
+                    $"Cannot revert because PO balance ({entity.BalQty}) is less than required quantity ({sub.Qty})."
+                );
+            }
+        }
+
+        public async Task<bool> HasAnyItemOrPurchaseGRNCancelAsync(int GRNId)
+        {
+            try
+            {
+                var isGRNCancelled = await _unitOfWork.PurchaseGRNs
+                    .AnyAsync(q => q.GRNId == GRNId && q.GRNCancel == true);
+
+                var isItemCancelled = await _unitOfWork.PurchaseGRNSubs
+                    .AnyAsync(i => i.GRNId == GRNId && i.ItemCancel == true);
+
+                return isGRNCancelled || isItemCancelled;
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, $"Error in HasAnyItemOrQuoteCancelAsync for GRNId: {GRNId}");
+                throw;
+            }
+        }
+
+        public async Task DeleteAndResequenceAsync(PurchaseGRNSubVM subitem, PurchaseGRNVM dcVM)
+        {
+            using var transaction = await _unitOfWork.BeginTransactionAsync();
+            var changes = new StringBuilder();
+
+            try
+            {
+                if (subitem.GRNSubId > 0) // persisted subitem
+                {
+                    var entity = await _unitOfWork.PurchaseGRNSubs.GetAsync(subitem.GRNSubId);
+                    if (entity == null)
+                        throw new InvalidOperationException("Sub item not found.");
+
+                    // Restore balance qty
+                    if (entity.RefPoSubId > 0)
+                    {
+                        await AdjustPoSubBalanceAsync(subitem.RefPoSubId, entity.Qty, 0, "GRN Deletion");
+                    }
+                    //else
+                    //{
+                    //    await UpdateCostCenterAsync(subitem.CostId, false, changes);
+                    //}
+
+                    // Delete from DB
+                    await _unitOfWork.PurchaseGRNSubs.DeleteAsync(entity.GRNSubId);
+                    await _unitOfWork.SaveAsync();
+
+                    // Log action
+                    await _logs.LogUserAction(
+                        await _currentUserService.GetUsernameAsync(),
+                        _currentUserService.MachineName,
+                        _currentUserService.IpAddress,
+                        "Purchase GRN",
+                        $"Deleted Item: {subitem.ItemCode}",
+                        $"GRN No: {dcVM?.GRNNo}"
+                    );
+                }
+                else
+                {
+                    // Not yet persisted → just remove from VM
+                    dcVM.PurchaseGRNSubVMs.Remove(subitem);
+                    return;
+                }
+
+                // Resequence persisted subitems
+                var remaining = await _unitOfWork.PurchaseGRNSubs
+                    .GetQueryable()
+                    .Where(x => x.GRNId == dcVM.GRNId)
+                    .OrderBy(x => x.SlNo)
+                    .ToListAsync();
+
+                int slno = 1;
+                foreach (var item in remaining)
+                {
+                    item.SlNo = slno++;
+                }
+
+                await _unitOfWork.SaveAsync();
+                await transaction.CommitAsync();
+            }
+            catch
+            {
+                await transaction.RollbackAsync();
+                throw;
+            }
+        }
+
+        public async Task<bool> GetPurchaseGRNByIdIsCancelAsync(int GRNId)
+        {
+            return await _unitOfWork.PurchaseGRNs
+                .GetQueryable()
+                .Where(e => e.GRNId == GRNId)
+                .AnyAsync(e =>
+                    e.GRNCancel == true ||
+                    e.PurchaseGRNSubs.Any(s => s.ItemCancel == true)
+                );
+        }
+
+        //Auot Generated Purchase SCN
+
+        private async Task CreateSCNFromGRNAsync(PurchaseGRN grn, int screenCode)
+        {
+            var changes = new StringBuilder();
+
+            try
+            {
+                var suffix = FinancialYearHelper.GetFinancialYearSuffix(DateTime.Now);
+                screenCode = await _scnService.GetScreenCodeByScreenNameAsync("PurchaseSCN");
+
+                var scn = new PurchaseSCN
+                {
+                    Suffix = suffix,
+                    SCNNo = await _scnService.GetSCNNumberAsync(suffix),
+                    SCNDate = DateTime.Now,
+                    VendorCode = grn.VendorCode,
+                    StoreIssId = grn.AddStoreId,  // issue from GRN store
+                    AddStoreId = 1,               // receiving store
+                    CreatedBy = grn.CreatedBy,
+                    CreatedDate = DateTime.Now,
+                    MainRemarks = "Auto-generated due to No Inspection",
+                };
+
+                scn.PurchaseSCNSubs = grn.PurchaseGRNSubs.Select(s => new PurchaseSCNSub
+                {
+                    SlNo = s.SlNo,
+                    ItemId = s.ItemId,
+                    RefGRNSubId = s.GRNSubId,
+                    BalQty = (s.Qty + s.RMQty),
+                    AcceptQty = (s.Qty + s.RMQty),
+                    UnitPrice = s.UnitPrice,
+                    ExtraQty = s.RMQty,
+                    CostId = s.CostId,
+                }).ToList();
+
+     
+                // Save SCN
+                await _unitOfWork.PurchaseSCNs.CreateAsync(scn);
+                await _unitOfWork.SaveAsync();
+
+                foreach (var subVM in scn.PurchaseSCNSubs)
+                {
+                    if (subVM.RefGRNSubId > 0)
+                    {
+                        var grnSub = await _unitOfWork.PurchaseGRNSubs.GetAsync(subVM.RefGRNSubId.Value);
+
+                        if (grnSub == null)
+                            throw new InvalidOperationException("Invalid GRN Sub reference.");
+
+                        // Reduce GRN balance
+                        grnSub.BalQty -= (subVM.AcceptQty-subVM.ExtraQty);
+
+                        await _unitOfWork.PurchaseGRNSubs.UpdateAsync(grnSub);
+                        await _unitOfWork.SaveAsync();
+
+                        // Update GRN tally
+                        var totalBalQty = await _unitOfWork.PurchaseGRNSubs
+                            .GetQueryable()
+                            .Where(x => x.GRNId == grnSub.GRNId)
+                            .SumAsync(x => x.BalQty);
+
+                        grn.GRNTally = (totalBalQty == 0);
+                        await _unitOfWork.PurchaseGRNs.UpdateAsync(grn);
+                        await _unitOfWork.SaveAsync();
+                    }
+
+                    // Issue from GRN store
+                    await _stockManagerService.IssueOrUpdateStockAsync(
+                        subVM.ItemId, grn.AddStoreId!.Value, subVM.AcceptQty, subVM.UnitPrice,
+                        $"P-SCN-{scn.SCNId}", screenCode, subVM.SCNSubId, scn.SCNNo, scn.SCNDate);
+
+                    // Add to receiving store
+                    await _stockManagerService.AddOrUpdateStockAsync(
+                        subVM.ItemId, 1, subVM.AcceptQty, subVM.UnitPrice,
+                        $"P-SCN-{scn.SCNId}", screenCode, subVM.SCNSubId, scn.SCNNo, scn.SCNDate, null);
+                }
+
+                await LogChangesAsync(changes, "Purchase SCN Created");
+            }
+            catch (Exception)
+            {
+                throw;
+            }
+        }
+
+
+        public async Task<(List<PurchaseGRNVM> Grns, int TotalCount)> SearchWithDynamicFilterAsync(int pageNumber, int pageSize, Dictionary<string, object>? filters)
+        {
+            var query = _unitOfWork.PurchaseGRNs.GetQueryable()
+                .AsNoTracking()
+                .Include(j => j.PurchaseGRNSubs).ThenInclude(s => s.Item)
+                .Include(j => j.Vendor)
+                .Include(j => j.Store)
+                .AsQueryable();
+
+            if (filters != null)
+            {
+                foreach (var f in filters)
+                {
+                    query = DynamicWhereBuilder.ApplyFilter(query, f.Key, f.Value);
+                }
+            }
+
+            var total = await query.CountAsync();
+
+            var list = await query
+                .OrderByDescending(x => x.GRNId)
+                .Skip((pageNumber - 1) * pageSize)
+                .Take(pageSize)
+                .ToListAsync();
+
+            // Use AutoMapper
+            var vmList = _mapper.Map<List<PurchaseGRNVM>>(list);
+
+            return (vmList, total);
+        }
+
+
+        public static class DynamicWhereBuilder
+        {
+            public static IQueryable<PurchaseGRN> ApplyFilter(IQueryable<PurchaseGRN> query, string field, object value)
+            {
+                if (value == null) return query;
+
+                switch (field)
+                {
+                    case "GRNNo":
+                        return query.Where(x => x.GRNNo.Contains(value.ToString()));
+                    case "Vendor":
+                        return query.Where(x => x.Vendor.VendorName.Contains(value.ToString()));
+                    case "ItemCode":
+                        return query.Where(x => x.PurchaseGRNSubs.Any(s => s.Item.ItemCode.Contains(value.ToString())));
+                    case "ItemName":
+                        return query.Where(x => x.PurchaseGRNSubs.Any(s => s.Item.ItemName.Contains(value.ToString())));
+                    case "CreatedBy":
+                        return query.Where(x => x.CreatedBy.Contains(value.ToString()));
+
+                    case "FromDate":
+                        return query.Where(x => x.CreatedDate >= DateTime.Parse(value.ToString()));
+
+                    case "ToDate":
+                        return query.Where(x => x.CreatedDate <= DateTime.Parse(value.ToString()));
+                }
+
+                return query;
+            }
+        }
+
+    }
+}
