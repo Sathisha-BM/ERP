@@ -1,11 +1,6 @@
 ﻿using AutoMapper;
 using IQSMART.Shared.Data.SalesAndLabour_Module.SalesQuotation;
 using IQSMART.Shared.ViewModels.MfgAndlabourViewModel.QuotationVM;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 
 namespace IQSMART.Shared.Mappings.MfgQuotation
 {

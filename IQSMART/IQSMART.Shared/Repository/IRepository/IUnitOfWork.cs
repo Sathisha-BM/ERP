@@ -38,6 +38,7 @@ using IQSMART.Shared.Repository.IRepository.IProductionRepository.IProductionRet
 using IQSMART.Shared.Repository.IRepository.IProductionRepository.IProductionSCNAssyRepo;
 using IQSMART.Shared.Repository.IRepository.IPurchaseAndSubConRepository.IPurchQuote;
 using IQSMART.Shared.Repository.IRepository.ISalesAndLabourRepository.IContractReviewRepository;
+using IQSMART.Shared.Repository.IRepository.ISalesAndLabourRepository.IMfgInvoice;
 using IQSMART.Shared.Repository.IRepository.ISalesAndLabourRepository.IMfgLeads;
 using IQSMART.Shared.Repository.IRepository.ISalesAndLabourRepository.IMfgQuotation;
 using IQSMART.Shared.Repository.IRepository.ISalesAndLabourRepository.IPerformaInvoiceRepository;
@@ -146,6 +147,12 @@ namespace IQSMART.Shared.Repository.IRepository
         IMfgPoRepository MfgPos { get; }
         IMfgPoSubRepository MfgPoSubs { get; }
         IAssyPOCompTrackerRepository AssyPOCompTrackers { get; }
+
+        IMfgInvRepository MfgInvs { get; }
+        IMfgInvSubRepository MfgInvSubs { get; }
+
+
+
 
         //ContractReview
         IContractReviewRepository ContractReviews { get; }

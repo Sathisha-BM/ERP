@@ -70,6 +70,7 @@ using IQSMART.Shared.Repository.IRepository.IPlanningRepository.IRouteCardRepo;
 using IQSMART.Shared.Repository.IRepository.IProductionRepository.IProductionIssueWOAssyRepo;
 using IQSMART.Shared.Repository.IRepository.IProductionRepository.IProductionReturnAssyRepo;
 using IQSMART.Shared.Repository.IRepository.IProductionRepository.IProductionSCNAssyRepo;
+using IQSMART.Shared.Repository.IRepository.ISalesAndLabourRepository.IMfgInvoice;
 using IQSMART.Shared.Repository.IRepository.ISalesAndLabourRepository.IMfgLeads;
 using IQSMART.Shared.Repository.IRepository.ISalesAndLabourRepository.IMfgQuotation;
 using IQSMART.Shared.Repository.IRepository.ISalesAndLabourRepository.IPerformaInvoiceRepository;
@@ -95,6 +96,7 @@ using IQSMART.Shared.Repository.PlanningRepository.RouteCardRepo;
 using IQSMART.Shared.Repository.ProductionRepository.ProductionIssueWOAssyRepo;
 using IQSMART.Shared.Repository.ProductionRepository.ProductionReturnAssyRepo;
 using IQSMART.Shared.Repository.ProductionRepository.ProductionSCNAssyRepo;
+using IQSMART.Shared.Repository.SalesAndLabourRepository.MfgInvoice;
 using IQSMART.Shared.Repository.SalesAndLabourRepository.MfgLeads;
 using IQSMART.Shared.Repository.SalesAndLabourRepository.MfgQuotation;
 using IQSMART.Shared.Repository.SalesAndLabourRepository.PerformaInvoiceRepository;
@@ -277,6 +279,10 @@ namespace IQSMART
             builder.Services.AddScoped<IMfgDcRepository, MfgDcRepository>();
             builder.Services.AddScoped<IMfgDcSubRepository, MfgDcSubRepository>();
 
+            builder.Services.AddScoped<IMfgInvRepository, MfgInvRepository>();
+            builder.Services.AddScoped<IMfgInvSubRepository, MfgInvSubRepository>();
+
+
             //Inventory - Stock
             builder.Services.AddScoped<IStockAddIssPosition, StockAddIssPosition>();
 
@@ -345,6 +351,8 @@ namespace IQSMART
 
             builder.Services.AddScoped<IPerformaInvService, PerformaInvService>();
             builder.Services.AddScoped<IMfgDcService, MfgDcService>();
+
+            builder.Services.AddScoped<IMfgInvService, MfgInvService>();
 
             //OutSourcing Service
             builder.Services.AddScoped<IMaterialReqService, MaterialReqService>();

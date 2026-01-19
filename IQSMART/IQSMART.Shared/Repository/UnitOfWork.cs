@@ -51,6 +51,7 @@ using IQSMART.Shared.Repository.IRepository.IProductionRepository.IProductionRet
 using IQSMART.Shared.Repository.IRepository.IProductionRepository.IProductionSCNAssyRepo;
 using IQSMART.Shared.Repository.IRepository.IPurchaseAndSubConRepository.IPurchQuote;
 using IQSMART.Shared.Repository.IRepository.ISalesAndLabourRepository.IContractReviewRepository;
+using IQSMART.Shared.Repository.IRepository.ISalesAndLabourRepository.IMfgInvoice;
 using IQSMART.Shared.Repository.IRepository.ISalesAndLabourRepository.IMfgLeads;
 using IQSMART.Shared.Repository.IRepository.ISalesAndLabourRepository.IMfgQuotation;
 using IQSMART.Shared.Repository.IRepository.ISalesAndLabourRepository.IPerformaInvoiceRepository;
@@ -88,6 +89,7 @@ using IQSMART.Shared.Repository.ProductionRepository.ProductionSCNAssyRepo;
 using IQSMART.Shared.Repository.ProductionRepository.ProuctionCompRepo;
 using IQSMART.Shared.Repository.PurchaseAndSubConRepository.PurchaseQuotation;
 using IQSMART.Shared.Repository.SalesAndLabourRepository.ContractReviewRepository;
+using IQSMART.Shared.Repository.SalesAndLabourRepository.MfgInvoice;
 using IQSMART.Shared.Repository.SalesAndLabourRepository.MfgLeads;
 using IQSMART.Shared.Repository.SalesAndLabourRepository.MfgQuotation;
 using IQSMART.Shared.Repository.SalesAndLabourRepository.PerformaInvoiceRepository;
@@ -215,6 +217,11 @@ namespace IQSMART.Shared.Repository
 
         public IMfgDcRepository MfgDcs { get; private set; }
         public IMfgDcSubRepository MfgDcSubs { get; private set; }
+
+
+        public IMfgInvRepository MfgInvs { get; private set; }
+        public IMfgInvSubRepository MfgInvSubs  { get; private set; }
+
 
         //Out-Sourcing
         public IMaterialReqRepository MaterialReqs { get; private set; }
@@ -403,6 +410,10 @@ namespace IQSMART.Shared.Repository
 
             MfgDcs = new MfgDcRepository(_db, loggingService, currentUserService);
             MfgDcSubs = new MfgDcSubRepository(_db, loggingService, currentUserService);
+
+            MfgInvs = new MfgInvRepository(_db, loggingService, currentUserService);
+            MfgInvSubs = new MfgInvSubRepository(_db, loggingService, currentUserService);
+
 
             //OutSourcing
             MaterialReqs = new MaterialReqRepository(_db, loggingService);

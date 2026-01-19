@@ -41,6 +41,7 @@ using IQSMART.Shared.Data.SalesAndLabour.Leads;
 using IQSMART.Shared.Data.SalesAndLabour.PerformaInvoice;
 using IQSMART.Shared.Data.SalesAndLabour.SalesDC;
 using IQSMART.Shared.Data.SalesAndLabour.SalesEnquiry;
+using IQSMART.Shared.Data.SalesAndLabour.SalesInvoice;
 using IQSMART.Shared.Data.SalesAndLabour.SalesPo;
 using IQSMART.Shared.Data.SalesAndLabour_Module.SalesQuotation;
 using IQSMART.Shared.Data.Utilities;
@@ -148,12 +149,10 @@ namespace IQSMART.Shared.Data
         public DbSet<MfgPo> MfgPo { get; set; }
         public DbSet<MfgPoSub> MfgPoSub { get; set; }
 
-
         //ContractReview
         public DbSet<ContractReview> ContractReview { get; set; }
         public DbSet<ContractReviewSub> ContractReviewSub { get; set; }
         public DbSet<ContractReviewMaster> ContractReviewMaster { get; set; }
-
 
         public DbSet<PerformaInv> PerformaInv { get; set; }
         public DbSet<PerformaInvSub> PerformaInvSub { get; set; }
@@ -161,6 +160,12 @@ namespace IQSMART.Shared.Data
         public DbSet<MfgDc> MfgDc { get; set; }
         public DbSet<MfgDcSub> MfgDcSub{ get; set; }
         public DbSet<AssemblyPoComponentTracker> AssemblyPoComponentTracker { get; set; }
+
+        public DbSet<MfgInv> MfgInv { get; set; }
+        public DbSet<MfgInvSub> MfgInvSub { get; set; }
+
+
+
 
 
         //Inventory(Stock)
@@ -260,8 +265,16 @@ namespace IQSMART.Shared.Data
         {
             base.OnModelCreating(builder);
 
-            //----Purchase Vendor Assign----
+            //MfgInv
 
+            builder.Entity<MfgInv>()
+                .HasOne(m => m.Customer)
+                .WithMany()
+                .HasForeignKey(m => m.CustId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+
+            //----Purchase Vendor Assign----
             builder.Entity<EnquiryPurchaseVendorAssign>()
             .HasOne(x => x.EnquiryPurchaseSub)
             .WithMany()
@@ -574,7 +587,8 @@ namespace IQSMART.Shared.Data
 
                 new Screens { Id = 77, ScreenCode = 77, ScreenName = "Purchase GRN", IsPrintRequired = false },
                 new Screens { Id = 78, ScreenCode = 78, ScreenName = "Purchase SCN", IsPrintRequired = false },
-                new Screens { Id = 79, ScreenCode = 79, ScreenName = "Purchase Invoice", IsPrintRequired = false }
+                new Screens { Id = 79, ScreenCode = 79, ScreenName = "Purchase Invoice", IsPrintRequired = false },
+                new Screens { Id = 80, ScreenCode = 80, ScreenName = "Manufacturing Invoice", IsPrintRequired = false }
 
             );
 
@@ -667,7 +681,8 @@ namespace IQSMART.Shared.Data
                  new UserRight { Id = 76, UserId = 1, ScreenCode = 76, CanView = true, CanCreate = true, CanEdit = true, CanDelete = true },
                  new UserRight { Id = 77, UserId = 1, ScreenCode = 77, CanView = true, CanCreate = true, CanEdit = true, CanDelete = true },
                  new UserRight { Id = 78, UserId = 1, ScreenCode = 78, CanView = true, CanCreate = true, CanEdit = true, CanDelete = true },
-                 new UserRight { Id = 79, UserId = 1, ScreenCode = 79, CanView = true, CanCreate = true, CanEdit = true, CanDelete = true }
+                 new UserRight { Id = 79, UserId = 1, ScreenCode = 79, CanView = true, CanCreate = true, CanEdit = true, CanDelete = true },
+                 new UserRight { Id = 80, UserId = 1, ScreenCode = 80, CanView = true, CanCreate = true, CanEdit = true, CanDelete = true }
 
             );
 

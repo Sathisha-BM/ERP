@@ -67,6 +67,7 @@ using IQSMART.Shared.Repository.IRepository.IMasterRepository.ITermsAndCondition
 using IQSMART.Shared.Repository.IRepository.IPlanningRepository;
 using IQSMART.Shared.Repository.IRepository.IPlanningRepository.IJobOrderRepo;
 using IQSMART.Shared.Repository.IRepository.IProductionRepository.IProductionIssueWOAssyRepo;
+using IQSMART.Shared.Repository.IRepository.ISalesAndLabourRepository.IMfgInvoice;
 using IQSMART.Shared.Repository.IRepository.ISalesAndLabourRepository.IMfgLeads;
 using IQSMART.Shared.Repository.IRepository.ISalesAndLabourRepository.IMfgQuotation;
 using IQSMART.Shared.Repository.IRepository.ISalesAndLabourRepository.IPerformaInvoiceRepository;
@@ -90,6 +91,7 @@ using IQSMART.Shared.Repository.MasterRepository.TermsAndCondition;
 using IQSMART.Shared.Repository.PlanningRepository;
 using IQSMART.Shared.Repository.PlanningRepository.JobOrderRepo;
 using IQSMART.Shared.Repository.ProductionRepository.ProductionIssueWOAssyRepo;
+using IQSMART.Shared.Repository.SalesAndLabourRepository.MfgInvoice;
 using IQSMART.Shared.Repository.SalesAndLabourRepository.MfgLeads;
 using IQSMART.Shared.Repository.SalesAndLabourRepository.MfgQuotation;
 using IQSMART.Shared.Repository.SalesAndLabourRepository.PerformaInvoiceRepository;
@@ -237,7 +239,7 @@ builder.Services.AddScoped<IHolidayListRepository, HolidayListRepository>();
 builder.Services.AddScoped<ICompanyRepository, CompanyRepository>();
 builder.Services.AddScoped<IProjectTypeMasterRepository, ProjectTypeMasterRepository>();
 
-// Sales & Lead
+// Sales
 builder.Services.AddScoped<ILeadsRepository, LeadsRepository>();
 builder.Services.AddScoped<IEnquirySalesRepository, EnquirySalesRepository>();
 builder.Services.AddScoped<IEnquirySalesSubRepository, EnquirySalesSubRepository>();
@@ -252,6 +254,11 @@ builder.Services.AddScoped<IPerformaInvSubRepository, PerformaInvSubRepository>(
 
 builder.Services.AddScoped<IMfgDcRepository, MfgDcRepository>();
 builder.Services.AddScoped<IMfgDcSubRepository, MfgDcSubRepository>();
+
+builder.Services.AddScoped<IMfgInvRepository, MfgInvRepository>();
+builder.Services.AddScoped<IMfgInvSubRepository, MfgInvSubRepository>();
+
+
 
 // Approval
 builder.Services.AddScoped<IApprovalHistoryRepository, ApprovalHistoryRepository>();
@@ -319,6 +326,8 @@ builder.Services.AddScoped<IContractReviewService, ContractReviewService>();
 
 builder.Services.AddScoped<IPerformaInvService, PerformaInvService>();
 builder.Services.AddScoped<IMfgDcService, MfgDcService>();
+
+builder.Services.AddScoped<IMfgInvService, MfgInvService>();
 
 //OutSourcing Service
 builder.Services.AddScoped<IMaterialReqService, MaterialReqService>();
