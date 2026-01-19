@@ -219,7 +219,6 @@ else
                                 </div>
 
                                 <div class="card-body">
-
                                     <!-- SCN No -->
                                     <div class="mb-2 row">
                                         <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
@@ -415,7 +414,7 @@ else
                                                             <div class="row g-1 align-items-center">
                                                                 <div class="col-10">
                                                                     @if (subitem.IsEditable && (subitem.RefGRNSubId == 0 || subitem.RefGRNSubId == null)
-                                                                                                                                && subitem.AcceptQty.GetValueOrDefault() == subitem.BalQty)
+                                                                        && subitem.AcceptQty.GetValueOrDefault() == subitem.BalQty)
                                                                     {
                                                                         <MudAutocomplete T="ItemVM"
                                                                                          Value="subitem.SelectedItem"
@@ -2269,100 +2268,71 @@ else
         if (PurchaseSCNVMs.PurchaseSCNSubVMs == null)
             PurchaseSCNVMs.PurchaseSCNSubVMs = new List<PurchaseSCNSubVM>();
 
-        int vendorcode = PurchaseSCNVMs.VendorCode ?? 0;
-        int storeid = PurchaseSCNVMs.StoreIssId ?? 0;
-        var selectedStoreName = IssStores.FirstOrDefault(s => s.StoreId == storeid)?.StoreName ?? "";
-
         try
         {
             foreach (var item in selectedItems)
             {
-                int itemId = item.TryGetValue("ItemId", out var objItemId) &&
-                             int.TryParse(objItemId?.ToString(), out var parsedItemId)
-                             ? parsedItemId : 0;
+                int itemId = GetInt(item, "ItemId");
+                int? grnSubId = GetNullableInt(item, "GRNSubId");
 
-                int? GRNSubId = item.TryGetValue("GRNSubId", out var objGRNSubId) &&
-                                int.TryParse(objGRNSubId?.ToString(), out var parsedGrnSubId)
-                                ? parsedGrnSubId
-                                : (int?)null;
-                
-                if (PurchaseSCNVMs.PurchaseSCNSubVMs.Any(x => x.ItemId == itemId && x.RefGRNSubId == GRNSubId))
+                if (PurchaseSCNVMs.PurchaseSCNSubVMs.Any(x => x.ItemId == itemId && x.RefGRNSubId == grnSubId))
                     continue;
-                
-                decimal balQty = item.TryGetValue("BalQty", out var objBalQty) &&
-                                 decimal.TryParse(objBalQty?.ToString(), out var tempBal)
-                                 ? tempBal : 0;
-                
-                decimal stockQty = item.TryGetValue("StockQty", out var objStockQty) &&
-                                   decimal.TryParse(objStockQty?.ToString(), out var tempStock)
-                                   ? tempStock : 0;
-                
-                decimal unitConvert = item.TryGetValue("UnitConvert", out var objUnitConvert) &&
-                                      decimal.TryParse(objUnitConvert?.ToString(), out var tempUnitConv)
-                                      ? tempUnitConv : 0;
-                
-                decimal unitPrice = item.TryGetValue("UnitPrice", out var unitPObj) &&
-                                    decimal.TryParse(unitPObj?.ToString(), out var parsedPrice)
-                                    ? parsedPrice : 0;
-                
-                decimal AltRate = item.TryGetValue("AltRate", out var altRateObj) &&
-                                    decimal.TryParse(altRateObj?.ToString(), out var parsedAltRate)
-                                    ? parsedAltRate : 0;
 
-                DateTime? grnDate = item.TryGetValue("GRNDate", out var grnDateObj) &&
-                                    DateTime.TryParse(grnDateObj?.ToString(), out var parsedGrnDate)
-                                    ? parsedGrnDate : (DateTime?)null;
-
-                DateTime? refDcDate = item.TryGetValue("RefDcDate", out var dcDateObj) &&
-                                      DateTime.TryParse(dcDateObj?.ToString(), out var parsedDcDate)
-                                      ? parsedDcDate : (DateTime?)null;
-
-                DateTime? refInvDate = null;
-                if (item.TryGetValue("RefInvNo", out var invNoObj) && !string.IsNullOrWhiteSpace(invNoObj?.ToString()))
+                decimal balQty = GetDecimal(item, "BalQty");
+                decimal stockQty = GetDecimal(item, "StockQty");
+                decimal unitConvert = GetDecimal(item, "UnitConvert");
+                decimal unitPrice = GetDecimal(item, "UnitPrice");
+                decimal altRate = GetDecimal(item, "AltRate");
+                
+                //======== Important==============
+                // If alternate rate is available and conversion > 0, use alternate
+                if (altRate > 0 && unitConvert > 0)
                 {
-                    if (item.TryGetValue("RefInvDate", out var invDateObj) &&
-                        DateTime.TryParse(invDateObj?.ToString(), out var parsedInvDate))
-                    {
-                        refInvDate = parsedInvDate;
-                    }
+                    unitPrice = altRate;
                 }
+
+                //======== Important==============
+                // Qty conversion
+                decimal qtyConvert = (unitConvert > 0) ? balQty * unitConvert : balQty;
+
+                DateTime? grnDate = GetDate(item, "GRNDate");
+                DateTime? dcDate = GetDate(item, "RefDcDate");
+                string refInvNo = GetString(item, "RefInvNo");
+                DateTime? refInvDate = !string.IsNullOrWhiteSpace(refInvNo) ? GetDate(item, "RefInvDate") : null;
 
                 var subVm = new PurchaseSCNSubVM
                 {
-                    RefGRNSubId = GRNSubId,
-                    RefGRNNo = item.TryGetValue("GRNNo", out var objGrnNo) ? objGrnNo?.ToString() ?? "" : "",
+                    RefGRNSubId = grnSubId,
+                    RefGRNNo = GetString(item, "GRNNo"),
                     RefGRNDate = grnDate,
 
                     ItemId = itemId,
-                    ItemCode = item.TryGetValue("ItemCode", out var codeObj) ? codeObj?.ToString() ?? "" : "",
-                    ItemName = item.TryGetValue("ItemName", out var nameObj) ? nameObj?.ToString() ?? "" : "",
-                    Specification = item.TryGetValue("Specification", out var specObj) ? specObj?.ToString() ?? "" : "",
-                    MeasureUnit = item.TryGetValue("UOM", out var uomObj) ? uomObj?.ToString() ?? "" : "",
-                    HSNCode = item.TryGetValue("HSNCode", out var hsnObj) ? hsnObj?.ToString() ?? "" : "",
-                    Category = item.TryGetValue("Category", out var catObj) ? catObj?.ToString() ?? "" : "",
+                    ItemCode = GetString(item, "ItemCode"),
+                    ItemName = GetString(item, "ItemName"),
+                    Specification = GetString(item, "Specification"),
+                    MeasureUnit = GetString(item, "UOM"),
+                    HSNCode = GetString(item, "HSNCode"),
+                    Category = GetString(item, "Category"),
 
-                    AcceptQty = balQty ,
-                    BalQty = balQty ,
+                    AcceptQty = balQty,
+                    BalQty = balQty,
                     StockQty = stockQty,
 
-                    AltRate = AltRate,
                     UnitPrice = unitPrice,
                     UnitConvert = unitConvert,
-                    QtyConvert = balQty * unitConvert,
+                    QtyConvert = qtyConvert,
 
-                    BatchNo = item.TryGetValue("BatchNo", out var batchObj) ? batchObj?.ToString() ?? "" : "",
-                    HeatNo = item.TryGetValue("HeatNo", out var heatObj) ? heatObj?.ToString() ?? "" : "",
+                    BatchNo = GetString(item, "BatchNo"),
+                    HeatNo = GetString(item, "HeatNo"),
 
-                    RefDcNo = item.TryGetValue("RefDcNo", out var dcNoObj) ? dcNoObj?.ToString() ?? "" : "",
-                    RefDcDate = refDcDate,
-                    RefInvNo = invNoObj?.ToString() ?? "",
+                    RefDcNo = GetString(item, "RefDcNo"),
+                    RefDcDate = dcDate,
+
+                    RefInvNo = refInvNo,
                     RefInvDate = refInvDate,
 
-                    CostId = item.TryGetValue("CostCenterId", out var costObj) &&
-                             int.TryParse(costObj?.ToString(), out var parsedCostId) && parsedCostId != 0
-                             ? parsedCostId : (int?)null,
-
-                    ProjectNo = item.TryGetValue("ProjectNo", out var projObj) ? projObj?.ToString() ?? "" : "",
+                    CostId = GetNullableInt(item, "CostId"),
+                    ProjectNo = GetString(item, "ProjectNo"),
 
                     IsEditable = true
                 };
@@ -2371,7 +2341,6 @@ else
             }
 
             await ResetSlno();
-
             StateHasChanged();
         }
         catch (Exception ex)
@@ -2380,6 +2349,38 @@ else
             await _JS.ToastrError("Error processing selected GRN items.");
         }
     }
+
+
+    private string GetString(Dictionary<string, object> dic, string key)
+    {
+        return dic.TryGetValue(key, out var val) ? val?.ToString() ?? "" : "";
+    }
+
+    private int GetInt(Dictionary<string, object> dic, string key)
+    {
+        return dic.TryGetValue(key, out var val) && int.TryParse(val?.ToString(), out var result)
+            ? result : 0;
+    }
+
+    private int? GetNullableInt(Dictionary<string, object> dic, string key)
+    {
+        return dic.TryGetValue(key, out var val) && int.TryParse(val?.ToString(), out var result) && result != 0
+            ? result : (int?)null;
+    }
+
+    private decimal GetDecimal(Dictionary<string, object> dic, string key)
+    {
+        return dic.TryGetValue(key, out var val) && decimal.TryParse(val?.ToString(), out var result)
+            ? result : 0;
+    }
+
+    private DateTime? GetDate(Dictionary<string, object> dic, string key)
+    {
+        return dic.TryGetValue(key, out var val) && DateTime.TryParse(val?.ToString(), out var result)
+            ? result : (DateTime?)null;
+    }
+
+
 
     #endregion
 

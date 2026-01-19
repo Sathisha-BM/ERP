@@ -141,7 +141,6 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Purcha
 
                 throw;
             }
-           
         }
 
         public async Task<List<Dictionary<string, object>>> GetSCNDetailsByVendorCode(int VendorCode,bool AcptRejRewQtRequired)
@@ -182,17 +181,14 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Purcha
                     ["Selected"] = false,
                     ["SCNSubId"] = r.SCNSubId,
                     
-                    ["SCNNo"] = r.SCNNo,
-                    ["Suffix"] = r.Suffix,
+                    ["SCNNo"] = $"{r.SCNNo}{r.Suffix}",
                     ["SCNDate"] = r.SCNDate,
                    
                     ["ItemId"] = r.ItemId,
                     ["ItemCode"] = r.ItemCode ?? string.Empty,
                     ["ItemName"] = r.ItemName ?? string.Empty,
-                    ["Specification"] = r.Specification ?? string.Empty,
                     ["UOM"] = r.MeasureUnit ?? string.Empty,
                     ["HSNCode"] = r.HSNCode ?? string.Empty,
-                    ["Category"] = r.CategoryName ?? string.Empty,
                     ["Qty"] = AcptRejRewQtRequired?(r.BalQty+r.RejectQty+r.ReworkQty) :r.BalQty,
                     ["BalQty"] = AcptRejRewQtRequired ? (r.BalQty + r.RejectQty + r.ReworkQty) : r.BalQty,
                     ["UnitPrice"] = r.UnitPrice,

@@ -38,8 +38,6 @@ namespace IQSMART.Shared.Mappings.OutsourcingMapping.PurchaseSCNMapping
             .ForMember(dest => dest.HSNCode, opt => opt.MapFrom(src => src.Item != null ? src.Item.HSNCode : string.Empty))
             .ForMember(dest => dest.Weight, opt => opt.MapFrom(src => src.Item != null ? src.Item.Weight : (decimal?)null))
             .ForMember(dest => dest.UnitConvert, opt => opt.MapFrom(src => src.Item != null ? src.Item.UnitConvert : (decimal?)null))
-            .ForMember(dest => dest.AltRate, opt => opt.MapFrom(src => src.Item != null ? src.Item.AltRate : (decimal?)null))
-
 
             //Category
             .ForMember(dest => dest.Category, opt => opt.MapFrom(src => src.Item != null ? src.Item.Category.CategoryName : string.Empty));

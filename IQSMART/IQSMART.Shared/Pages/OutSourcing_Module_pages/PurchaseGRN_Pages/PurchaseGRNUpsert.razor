@@ -54,7 +54,6 @@
 
 </MasterModal>
 
-
 <style>
     .freeze-last-col {
         position: sticky;
@@ -64,6 +63,7 @@
     }
 
 </style>
+
 @if (isProcessing)
 {
     <div class="position-fixed top-50 start-50 translate-middle d-flex align-items-center justify-content-center"
@@ -2291,7 +2291,6 @@ else
 
             foreach (var item in selectedItems)
             {
-                // SAFE PARSING HELPERS
                 decimal GetDecimal(string key) =>
                     item.TryGetValue(key, out var val) && decimal.TryParse(val?.ToString(), out var parsed) ? parsed : 0;
 
@@ -2299,7 +2298,6 @@ else
                     item.TryGetValue(key, out var val) && int.TryParse(val?.ToString(), out var parsed) ? parsed : (int?)null;
 
 
-                // FETCHING VALUES
                 int itemId = GetInt("ItemId") ?? 0;
                 int? poSubId = GetInt("PoSubId");
 

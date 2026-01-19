@@ -56,15 +56,16 @@ namespace IQSMART.Shared.Data.OutSourcing.Purchase_Invoice
         [ForeignKey(nameof(CurrId))]
         public Currency Currency { get; set; }
 
-
-
         public bool InvTally { get; set; } = false;  
-
         public bool IsAcptRejRewQtyRequired { get; set; } = false;  
-     
         public decimal TodayVal { get; set; }                 
 
         public bool InvCancel { get; set; } = false;
+
+        [MaxLength(200)]
+        public string? CancelReason { get; set; }
+
+
         public DateTime? CancelDate { get; set; }
 
         public string? EWayNo { get; set; }
@@ -171,8 +172,7 @@ namespace IQSMART.Shared.Data.OutSourcing.Purchase_Invoice
 
         public DateTime? ModifiedDate { get; set; }
 
-        [MaxLength(200)]
-        public string? CancelReason { get; set; }
+
 
         public virtual ICollection<PurchaseInvoiceSub> PurchaseInvoiceSubs { get; set; } = new List<PurchaseInvoiceSub>();
     }

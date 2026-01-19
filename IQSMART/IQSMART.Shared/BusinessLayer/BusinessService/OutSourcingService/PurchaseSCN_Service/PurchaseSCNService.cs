@@ -240,21 +240,36 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Purcha
 
         public async Task<int> GetPendingGRNCountAsync(int VendorCode)
         {
-            return await _unitOfWork.PurchaseGRNs
-                        .GetQueryable()
-                        .AsNoTracking()
-                        .Where(h =>
-                            h.VendorCode == VendorCode &&
-                            !h.GRNTally &&
-                            !h.GRNCancel &&
-                            h.PurchaseGRNSubs.Any(s =>
-                                s.BalQty > 0 &&
-                                !s.ItemCancel
-                            )
-                        )
-                        .CountAsync();
+            try
+            {
+                var count = await _unitOfWork.PurchaseGRNs
+                             .GetQueryable()
+                             .AsNoTracking()
+                             .Where(h =>
+                                 h.VendorCode == VendorCode &&
+                                 !h.GRNTally &&
+                                 !h.GRNCancel &&
+                                 h.PurchaseGRNSubs.Any(s =>
+                                     (s.BalQty > 0 || s.ExtraBalQty > 0) &&
+                                     !s.ItemCancel
+                                 )
+                             )
+                             .CountAsync();
 
+                return count;
+            }
+            catch (InvalidOperationException ex)
+            {
+                await _logs.LogDeveloperError(ex, "[GetPendingGRNCountAsync] Business/validation error");
+                throw;
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, "[GetPendingGRNCountAsync] Unexpected system error");
+                return 0;
+            }
         }
+
 
         public async Task<decimal> GetGRNItemBalQtyFromGRNSubId(int GRNSubId)
         {
@@ -412,6 +427,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Purcha
                             Remarks = g.MainRemarks ?? "",
                             gs.DNQty,
                             ExtraQty = gs.ExtraQty,
+                            ExtraBalQty = gs.ExtraBalQty,
 
                             BatchNo = gs.BatchNo,
                             HeatNo = gs.HeatNo,
@@ -445,7 +461,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Purcha
                         ["Category"] = r.CategoryName ?? "",
 
                         ["Qty"] = r.Qty + r.ExtraQty,
-                        ["BalQty"] = r.BalQty + r.ExtraQty,
+                        ["BalQty"] = r.BalQty + r.ExtraBalQty,
                         ["UnitPrice"] = r.UnitPrice,
 
                         ["UnitConvert"] = r.UnitConvert,
@@ -503,7 +519,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Purcha
 
                     entity.CreatedBy = currentUser;
                     entity.CreatedDate = now;
-                    entity.NoOfItems = purchscnVM.PurchaseSCNSubVMs.Count();
+
                     entity.PurchaseSCNSubs = purchscnVM.PurchaseSCNSubVMs.Select(s => _mapper.Map<PurchaseSCNSub>(s)).ToList();
 
                     await SetSCNAuthorizationStatusAsync(entity, currentUser);
@@ -520,31 +536,32 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Purcha
                             await AdjustGRNSubBalanceAsync(sub.RefGRNSubId, 0, (sub.AcceptQty + sub.RejectQty + sub.ReworkQty), "Purchase SCN Creation");
                         }
 
+                        //======= Accecpt=============
                         await _stockManager.IssueOrUpdateStockAsync(sub.ItemId, entity.StoreIssId.Value, sub.AcceptQty,
                             sub.UnitPrice, sub.BatchNo, screenCode, sub.SCNSubId, entity.SCNNo, entity.SCNDate, allowMultipleIssue: true);
 
-
-                        await _stockManager.AddOrUpdateStockAsync(sub.ItemId, entity.AddStoreId.GetValueOrDefault(), (sub.QtyConvert > 0 ? qtyConvert: sub.AcceptQty), sub.QtyConvert>0?altrate: sub.UnitPrice,
+                        await _stockManager.AddOrUpdateStockAsync(sub.ItemId, entity.AddStoreId.GetValueOrDefault(), sub.QtyConvert.GetValueOrDefault(), sub.UnitPrice,
                               sub.BatchNo, screenCode, sub.SCNSubId, entity.SCNNo, entity.SCNDate, sub.Remark, allowMultipleAdd: true);
 
+                        //=======Reject=============
                         if (sub.RejectQty > 0)
                         {
                             await _stockManager.IssueOrUpdateStockAsync(sub.ItemId, entity.StoreIssId.Value, sub.RejectQty,
                                 sub.UnitPrice, sub.BatchNo, screenCode, sub.SCNSubId, entity.SCNNo, entity.SCNDate, allowMultipleIssue: true);
 
-                            await _stockManager.AddOrUpdateStockAsync(sub.ItemId, 6, (sub.RejectQty), sub.UnitPrice,
+                            await _stockManager.AddOrUpdateStockAsync(sub.ItemId, 6, sub.RejectQty, sub.UnitPrice,
                                 sub.BatchNo, screenCode, sub.SCNSubId, entity.SCNNo, entity.SCNDate, null, allowMultipleAdd: true);
 
-                            //Rejection retrack for vendor
                             await ValidateRejectionAsync(sub.RefGRNSubId.Value, sub.RejectQty, "Update");
                         }
 
+                        //==========Rework============
                         if (sub.ReworkQty > 0)
                         {
                             await _stockManager.IssueOrUpdateStockAsync(sub.ItemId, entity.StoreIssId.Value, sub.ReworkQty,
                             sub.UnitPrice, sub.BatchNo, screenCode, sub.SCNSubId, entity.SCNNo, entity.SCNDate, allowMultipleIssue: true);
 
-                            await _stockManager.AddOrUpdateStockAsync(sub.ItemId, 7, (sub.ReworkQty), sub.UnitPrice,
+                            await _stockManager.AddOrUpdateStockAsync(sub.ItemId, 7, sub.ReworkQty, sub.UnitPrice,
                                                                         sub.BatchNo, screenCode, sub.SCNSubId, entity.SCNNo, entity.SCNDate, null, allowMultipleAdd: true);
                         }
                     }
@@ -564,21 +581,6 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Purcha
 
                     _mapper.Map(purchscnVM, entity);
 
-                    if (!string.IsNullOrEmpty(parentChanges))
-                    {
-                        entity.Authorized = false;
-                        entity.IsLevel1 = false;
-                        entity.IsLevel2 = false;
-                        entity.IsLevel3 = false;
-                        entity.Level1Sign = null;
-                        entity.Level2Sign = null;
-                        entity.Level3Sign = null;
-                        entity.ApprovedBy = null;
-                        entity.IsRejected = false;
-                        entity.RejectReason = null;
-                        changes.AppendLine("Parent Changes:\n" + parentChanges);
-                    }
-
                     entity.ModifiedBy = currentUser;
                     entity.ModifiedDate = now;
                     entity.NoOfItems = entity.PurchaseSCNSubs.Count();
@@ -590,8 +592,8 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Purcha
                     changes.AppendLine("Purchase SCN Updated.");
                 }
 
-
                 await _unitOfWork.SaveAsync();
+
                 await UpdateSCNTallyStatusAsync(purchscnVM.SCNId);
                 await transaction.CommitAsync();
 
@@ -622,9 +624,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Purcha
             // DELETE removed children
             foreach (var sub in existingSCN.PurchaseSCNSubs.Where(s => !incomingSubIds.Contains(s.SCNSubId)).ToList())
             {
-
                 await DeleteStockIssueAndTrackAsync(sub.SCNSubId, sub.ItemId, screenCode);
-
                 await DeleteStockAddAsync(sub.SCNSubId, sub.ItemId, screenCode);
 
                 changes.AppendLine($"Child Deleted - SCNSubId: {sub.SCNSubId}, Item: {sub.Item?.ItemCode}");
@@ -635,13 +635,10 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Purcha
                 {
                     await AdjustGRNSubBalanceAsync(sub.RefGRNSubId, (sub.AcceptQty + sub.RejectQty + sub.ReworkQty), 0, "SCN Deletion");
                 }
-
             }
-            decimal altrate = 0, qtyConvert = 0;
-            // ADD or UPDATE children
+
             foreach (var subVM in incomingSubVMs)
             {
-                decimal.TryParse((subVM.AcceptQty.Value).ToString(), out decimal qty);
                 if (subVM.SCNSubId == 0)
                 {
                     var newSub = _mapper.Map<PurchaseSCNSub>(subVM);
@@ -652,23 +649,21 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Purcha
                     changes.AppendLine($"Child Added - ItemCode: {subVM.ItemCode}, Qty: {subVM.AcceptQty}");
                     if (subVM.RefGRNSubId > 0)
                     {
-                        await AdjustGRNSubBalanceAsync(subVM.RefGRNSubId, 0, (subVM.AcceptQty.Value + subVM.RejectQty.Value + subVM.ReworkQty.Value), "SCN Creation");
+                        await AdjustGRNSubBalanceAsync(subVM.RefGRNSubId, 0, 
+                            (subVM.AcceptQty.GetValueOrDefault() + subVM.RejectQty.GetValueOrDefault() + subVM.ReworkQty.GetValueOrDefault()), "SCN Creation");
                     }
-                    //---------------Stock Add and Issue---------------------------------------------
-                    await _stockManager.IssueOrUpdateStockAsync(subVM.ItemId.Value, existingSCN.StoreIssId.Value, subVM.AcceptQty.Value,
-                            subVM.UnitPrice.Value, subVM.BatchNo, screenCode, subVM.SCNSubId, existingSCN.SCNNo, existingSCN.SCNDate, allowMultipleIssue: true);
 
-                    subVM.AcceptQty = subVM.QtyConvert > 0 ? (subVM.AcceptQty * subVM.QtyConvert).Value : subVM.AcceptQty;
-                    subVM.UnitPrice = subVM.QtyConvert > 0 ? subVM.AltRate : subVM.UnitPrice;
-                    await _stockManager.AddOrUpdateStockAsync(subVM.ItemId.Value, existingSCN.AddStoreId.GetValueOrDefault(), (subVM.AcceptQty.Value), subVM.UnitPrice.Value,
+                    await _stockManager.IssueOrUpdateStockAsync(subVM.ItemId.Value, existingSCN.StoreIssId.Value, subVM.AcceptQty.GetValueOrDefault(),
+                            subVM.UnitPrice.GetValueOrDefault(), subVM.BatchNo, screenCode, subVM.SCNSubId, existingSCN.SCNNo, existingSCN.SCNDate, allowMultipleIssue: true);
+
+                    await _stockManager.AddOrUpdateStockAsync(subVM.ItemId.Value, existingSCN.AddStoreId.Value, subVM.QtyConvert.GetValueOrDefault(), subVM.UnitPrice.GetValueOrDefault(),
                                                                          subVM.BatchNo, screenCode, subVM.SCNSubId, existingSCN.SCNNo, existingSCN.SCNDate, null, allowMultipleAdd: true);
-
                     if (subVM.RejectQty > 0)
                     {
-                        await _stockManager.IssueOrUpdateStockAsync(subVM.ItemId.Value, existingSCN.StoreIssId.Value, subVM.RejectQty.Value,
-                            subVM.UnitPrice.Value, subVM.BatchNo, screenCode, subVM.SCNSubId, existingSCN.SCNNo, existingSCN.SCNDate, allowMultipleIssue: true);
+                        await _stockManager.IssueOrUpdateStockAsync(subVM.ItemId.Value, existingSCN.StoreIssId.Value, subVM.RejectQty.GetValueOrDefault(),
+                            subVM.UnitPrice.GetValueOrDefault(), subVM.BatchNo, screenCode, subVM.SCNSubId, existingSCN.SCNNo, existingSCN.SCNDate, allowMultipleIssue: true);
 
-                        await _stockManager.AddOrUpdateStockAsync(subVM.ItemId.Value, 6, (subVM.RejectQty.Value), subVM.UnitPrice.Value,
+                        await _stockManager.AddOrUpdateStockAsync(subVM.ItemId.Value, 6, subVM.RejectQty.Value, subVM.UnitPrice.GetValueOrDefault(),
                                                                     subVM.BatchNo, screenCode, subVM.SCNSubId, existingSCN.SCNNo, existingSCN.SCNDate, null, allowMultipleAdd: true);
 
                         //Rejection retrack for vendor
@@ -677,73 +672,53 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Purcha
 
                     if (subVM.ReworkQty > 0)
                     {
-                        await _stockManager.IssueOrUpdateStockAsync(subVM.ItemId.Value, existingSCN.StoreIssId.Value, subVM.ReworkQty.Value,
-                            subVM.UnitPrice.Value, subVM.BatchNo, screenCode, subVM.SCNSubId, existingSCN.SCNNo, existingSCN.SCNDate, allowMultipleIssue: true);
+                        await _stockManager.IssueOrUpdateStockAsync(subVM.ItemId.Value, existingSCN.StoreIssId.Value, subVM.ReworkQty.GetValueOrDefault(),
+                            subVM.UnitPrice.GetValueOrDefault(), subVM.BatchNo, screenCode, subVM.SCNSubId, existingSCN.SCNNo, existingSCN.SCNDate, allowMultipleIssue: true);
 
-                        await _stockManager.AddOrUpdateStockAsync(subVM.ItemId.Value, 7, (subVM.ReworkQty.Value), subVM.UnitPrice.Value,
+                        await _stockManager.AddOrUpdateStockAsync(subVM.ItemId.Value, 7, subVM.ReworkQty.GetValueOrDefault(), subVM.UnitPrice.GetValueOrDefault(),
                                                                     subVM.BatchNo, screenCode, subVM.SCNSubId, existingSCN.SCNNo, existingSCN.SCNDate, null, allowMultipleAdd: true);
                     }
-                    //-----------------------------------------------------------------------------------
                 }
                 else
                 {
                     var existingSub = existingSCN.PurchaseSCNSubs.FirstOrDefault(s => s.SCNSubId == subVM.SCNSubId);
                     if (existingSub != null)
                     {
-                        //if ((existingSub.CostId != subVM.CostId) && (existingSub.RefPoSubId == null || existingSub.RefPoSubId == 0))
-                        //    await UpdateCostCenterAsync(existingSub.CostId, false, changes);
-
                         if (subVM.RefGRNSubId > 0)
                             await AdjustGRNSubBalanceAsync(subVM.RefGRNSubId, (existingSub.AcceptQty + existingSub.RejectQty + existingSub.ReworkQty),
-                                                               (subVM.AcceptQty.Value + subVM.RejectQty.Value + subVM.ReworkQty.Value), "SCN Update");
-
-                        //---------------------------------------------Stock Add and Issue------------------
+                            (subVM.AcceptQty.GetValueOrDefault() + subVM.RejectQty.GetValueOrDefault() + subVM.ReworkQty.GetValueOrDefault()), "SCN Update");
 
                         await DeleteStockIssueAndTrackAsync(subVM.SCNSubId, subVM.ItemId.Value, screenCode);
-
                         await DeleteStockAddAsync(subVM.SCNSubId, subVM.ItemId.Value, screenCode);
 
-                        await _stockManager.IssueOrUpdateStockAsync(subVM.ItemId.Value, existingSCN.StoreIssId.Value, subVM.AcceptQty.Value,
-                            subVM.UnitPrice.Value, subVM.BatchNo, screenCode, subVM.SCNSubId, existingSCN.SCNNo, existingSCN.SCNDate, allowMultipleIssue: true);
 
-                        //-----------------Qty Convert.............
-                        
-                        if (subVM != null && subVM.QtyConvert > 0)
-                        {
-                            altrate = subVM.AltRate.Value;
-                            qtyConvert = subVM.QtyConvert.Value;
-                        }
-                        //-----------------------------------------------------------------------------
-                        await _stockManager.AddOrUpdateStockAsync(subVM.ItemId.Value, existingSCN.AddStoreId.GetValueOrDefault(), (subVM.QtyConvert > 0? qtyConvert:subVM.AcceptQty.Value), (subVM.QtyConvert > 0 ? altrate : subVM.UnitPrice.Value),
+                        await _stockManager.IssueOrUpdateStockAsync(subVM.ItemId.Value, existingSCN.StoreIssId.Value, subVM.AcceptQty.GetValueOrDefault(),
+                            subVM.UnitPrice.GetValueOrDefault(), subVM.BatchNo, screenCode, subVM.SCNSubId, existingSCN.SCNNo, existingSCN.SCNDate, allowMultipleIssue: true);
+
+                        await _stockManager.AddOrUpdateStockAsync(subVM.ItemId.Value, existingSCN.AddStoreId.GetValueOrDefault(), subVM.QtyConvert.GetValueOrDefault(), subVM.UnitPrice.GetValueOrDefault(),
                              subVM.BatchNo, screenCode, subVM.SCNSubId, existingSCN.SCNNo, existingSCN.SCNDate, null, allowMultipleAdd: true);
+
 
                         if (subVM.RejectQty > 0)
                         {
-                            await _stockManager.IssueOrUpdateStockAsync(subVM.ItemId.Value, existingSCN.StoreIssId.Value, subVM.RejectQty.Value,
-                            subVM.UnitPrice.Value, subVM.BatchNo, screenCode, subVM.SCNSubId, existingSCN.SCNNo, existingSCN.SCNDate, allowMultipleIssue: true);
+                            await _stockManager.IssueOrUpdateStockAsync(subVM.ItemId.Value, existingSCN.StoreIssId.Value, subVM.RejectQty.GetValueOrDefault(),
+                                subVM.UnitPrice.GetValueOrDefault(), subVM.BatchNo, screenCode, subVM.SCNSubId, existingSCN.SCNNo, existingSCN.SCNDate, allowMultipleIssue: true);
 
-                            await _stockManager.AddOrUpdateStockAsync(subVM.ItemId.Value, 6, (subVM.RejectQty.Value), subVM.UnitPrice.Value,
-                                                                        subVM.BatchNo, screenCode, subVM.SCNSubId, existingSCN.SCNNo, existingSCN.SCNDate, null, allowMultipleAdd: true);
+                            await _stockManager.AddOrUpdateStockAsync(subVM.ItemId.Value, 6, subVM.RejectQty.GetValueOrDefault(), subVM.UnitPrice.GetValueOrDefault(),
+                                subVM.BatchNo, screenCode, subVM.SCNSubId, existingSCN.SCNNo, existingSCN.SCNDate, null, allowMultipleAdd: true);
 
                             //Rejection retrack for vendor
-                            await ValidateRejectionAsync(subVM.RefGRNSubId.Value, subVM.RejectQty.Value, "Update");
+                            await ValidateRejectionAsync(subVM.RefGRNSubId.Value, subVM.RejectQty.GetValueOrDefault(), "Update");
                         }
 
                         if (subVM.ReworkQty > 0)
                         {
-                            await _stockManager.IssueOrUpdateStockAsync(subVM.ItemId.Value, existingSCN.StoreIssId.Value, subVM.ReworkQty.Value,
-                            subVM.UnitPrice.Value, subVM.BatchNo, screenCode, subVM.SCNSubId, existingSCN.SCNNo, existingSCN.SCNDate, allowMultipleIssue: true);
+                            await _stockManager.IssueOrUpdateStockAsync(subVM.ItemId.Value, existingSCN.StoreIssId.Value, subVM.ReworkQty.GetValueOrDefault(),
+                                subVM.UnitPrice.GetValueOrDefault(), subVM.BatchNo, screenCode, subVM.SCNSubId, existingSCN.SCNNo, existingSCN.SCNDate, allowMultipleIssue: true);
 
-                            await _stockManager.AddOrUpdateStockAsync(subVM.ItemId.Value, 7, (subVM.ReworkQty.Value), subVM.UnitPrice.Value,
-                                                                        subVM.BatchNo, screenCode, subVM.SCNSubId, existingSCN.SCNNo, existingSCN.SCNDate, null, allowMultipleAdd: true);
+                            await _stockManager.AddOrUpdateStockAsync(subVM.ItemId.Value, 7, subVM.ReworkQty.GetValueOrDefault(), subVM.UnitPrice.GetValueOrDefault(),
+                                subVM.BatchNo, screenCode, subVM.SCNSubId, existingSCN.SCNNo, existingSCN.SCNDate, null, allowMultipleAdd: true);
                         }
-                        //--------------------------------------------------------------------------------------------------------------------------------------------
-
-
-
-
-                        //if ((subVM.CostId > 0) && (subVM.RefPoSubId == null || subVM.RefPoSubId == 0))
-                        //    await UpdateCostCenterAsync(subVM.CostId, true, changes);
 
                         var subChanges = GetPropertyChanges(existingSub, subVM);
                         if (!string.IsNullOrEmpty(subChanges))
@@ -762,20 +737,20 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Purcha
                 decimal totalBalQty = await _unitOfWork.PurchaseSCNSubs
                     .GetQueryable()
                     .Where(x => x.SCNId == scnId && !x.ItemCancel)
-                    .SumAsync(x => (decimal?)x.AcceptQty) ?? 0;
+                    .SumAsync(x => (decimal?)x.BalQty) ?? 0;
 
-                var quotation = await _unitOfWork.PurchaseSCNs.GetAsync(scnId);
-                if (quotation == null)
+                var purchaseSCN = await _unitOfWork.PurchaseSCNs.GetAsync(scnId);
+                if (purchaseSCN == null)
                     return;
 
-                quotation.SCNTally = (totalBalQty == 0);
+                purchaseSCN.SCNTally = (totalBalQty == 0);
 
-                await _unitOfWork.PurchaseSCNs.UpdateAsync(quotation);
+                await _unitOfWork.PurchaseSCNs.UpdateAsync(purchaseSCN);
                 await _unitOfWork.SaveAsync();
             }
             catch (Exception ex)
             {
-                await _logs.LogDeveloperError(ex, $"[UpdateGRNTallyStatusAsync] Error updating SCN:- {scnId}");
+                await _logs.LogDeveloperError(ex, $"[UpdateSCNTallyStatusAsync] Error updating SCN:- {scnId}");
                 throw new InvalidOperationException("Failed to update Purchase SCN Tally status. Please contact support.");
             }
         }
@@ -815,74 +790,85 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Purcha
         {
             try
             {
-                if (!refGRNSubId.HasValue || refGRNSubId == 0) return;
+                if (!refGRNSubId.HasValue || refGRNSubId == 0)
+                    return;
 
+                var grnSub = await _unitOfWork.PurchaseGRNSubs.GetAsync(refGRNSubId.Value);
+                if (grnSub == null) return;
 
-                if (refGRNSubId > 0)
+                decimal BalQty = grnSub.BalQty;
+                decimal ExtraBalQty = grnSub.ExtraBalQty;
+
+                decimal Qty = grnSub.Qty;
+                decimal ExtraQty = grnSub.ExtraQty;
+
+                if (oldQty > 0)
                 {
-                    var grnSub = await _unitOfWork.PurchaseGRNSubs.GetAsync(refGRNSubId.Value);
-                    if (grnSub == null) return;
+                    decimal restoreQty = oldQty;
 
-                    if (oldQty > 0)
+                    decimal missingExtra = ExtraQty - ExtraBalQty;
+                    if (missingExtra > 0)
                     {
-                        if(grnSub.ExtraBalQty >= oldQty)
-                        {
-                            grnSub.ExtraBalQty += oldQty;
-                        }
-                        else
-                        {
-                            grnSub.ExtraBalQty = 0;
-
-                        }
+                        decimal restoreToExtra = Math.Min(restoreQty, missingExtra);
+                        ExtraBalQty += restoreToExtra;
+                        restoreQty -= restoreToExtra;
                     }
-                        grnSub.BalQty += oldQty;
 
-                    if (newQty > grnSub.BalQty)
-                        throw new InvalidOperationException($"{context}: Qty cannot exceed GRN BalQty.");
+                    if (restoreQty > 0)
+                        BalQty += restoreQty;
+                }
 
-                    if (newQty > 0)
+                if (newQty > 0)
+                {
+                    decimal consumeQty = newQty;
+
+                    if (BalQty >= consumeQty)
                     {
-                        if(grnSub.BalQty >=  newQty)
-                        {
-                            grnSub.BalQty = grnSub.BalQty;
-                            grnSub.ExtraBalQty = newQty - grnSub.BalQty;
-                        }
-                        else
-                        {
-                            grnSub.BalQty = newQty;
-                            grnSub.ExtraBalQty = 0;
-                        }
-                    }    
-
-                    await _unitOfWork.PurchaseGRNSubs.UpdateAsync(grnSub);
-                    await _unitOfWork.SaveAsync();
-
-                    var totalBalQty = await _unitOfWork.PurchaseGRNSubs
-                        .GetQueryable()
-                        .Where(e => e.GRNId == grnSub.GRNId)
-                        .SumAsync(e => e.BalQty);
-
-                    var grn = await _unitOfWork.PurchaseGRNs.GetAsync(grnSub.GRNId);
-                    if (grn != null)
+                        BalQty -= consumeQty;
+                        consumeQty = 0;
+                    }
+                    else
                     {
-                        grn.GRNTally = (totalBalQty == 0);
-                        await _unitOfWork.PurchaseGRNs.UpdateAsync(grn);
-                        await _unitOfWork.SaveAsync();
+                        consumeQty -= BalQty;
+                        BalQty = 0;
+                    }
+
+                    if (consumeQty > 0)
+                    {
+                        ExtraBalQty -= consumeQty;
+                        if (ExtraBalQty < 0)
+                            throw new InvalidOperationException($"{context}: Qty exceeds GRN total available quantity.");
                     }
                 }
 
-            }
-            catch (InvalidOperationException ex)
-            {
-                await _logs.LogDeveloperError(ex, $"[AdjustPOBalance] Validation failed in {context}");
-                throw; // rethrow so UI/business logic can show proper error
+                grnSub.BalQty = BalQty;
+                grnSub.ExtraBalQty = ExtraBalQty;
+
+                await _unitOfWork.PurchaseGRNSubs.UpdateAsync(grnSub);
+                await _unitOfWork.SaveAsync();
+
+                var totalBalQty = await _unitOfWork.PurchaseGRNSubs
+                    .GetQueryable()
+                    .Where(e => e.GRNId == grnSub.GRNId)
+                    .SumAsync(e => e.BalQty + e.ExtraBalQty);
+
+                var grn = await _unitOfWork.PurchaseGRNs.GetAsync(grnSub.GRNId);
+                if (grn != null)
+                {
+                    grn.GRNTally = (totalBalQty == (grnSub.BalQty + grnSub.ExtraBalQty));
+                    await _unitOfWork.PurchaseGRNs.UpdateAsync(grn);
+                    await _unitOfWork.SaveAsync();
+                }
             }
             catch (Exception ex)
             {
-                await _logs.LogDeveloperError(ex, $"[AdjustPoBalance] Unexpected error in {context}");
+                await _logs.LogDeveloperError(ex, $"[AdjustGRNSubBalanceAsync] Error in {context}");
                 throw new InvalidOperationException("Failed to adjust GRN balance. Please contact support.");
             }
         }
+
+
+
         // Get property changes for logging
         private string GetPropertyChanges<TSource, TTarget>(TSource entity, TTarget vm)
         {

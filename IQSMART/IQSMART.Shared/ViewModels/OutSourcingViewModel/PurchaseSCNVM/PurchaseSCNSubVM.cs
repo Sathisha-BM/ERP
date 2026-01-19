@@ -33,7 +33,6 @@ namespace IQSMART.Shared.ViewModels.OutSourcingViewModel.PurchaseSCNVM
         public string? HSNCode { get; set; }
         public decimal? Weight { get; set; }
         public decimal? UnitConvert { get; set; }
-        public decimal? AltRate { get; set; }
 
         public string? Category { get; set; }
         public string? CategoryName { get; set; }
@@ -41,12 +40,8 @@ namespace IQSMART.Shared.ViewModels.OutSourcingViewModel.PurchaseSCNVM
         [Required(ErrorMessage = "Accept Qty is Required")]
         [Range(0.001, double.MaxValue, ErrorMessage = "Accept Qty must be greater than 0.")]
         public decimal? AcceptQty { get; set; }
-
-        
         public decimal? RejectQty { get; set; }
         public decimal? StockQty { get; set; }
-
-       
         public decimal? ReworkQty { get; set; }
 
         [Required(ErrorMessage = "UnitPrice is Required")]
@@ -80,7 +75,6 @@ namespace IQSMART.Shared.ViewModels.OutSourcingViewModel.PurchaseSCNVM
         public string? CancelItemReason { get; set; }
         public decimal? BalQty { get; set; }
         public decimal? QtyConvert { get; set; }
-
         public bool IsEditable { get; set; } = false;
 
     }

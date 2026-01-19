@@ -17,25 +17,23 @@
 @inject ICalculationService _calculationService
 
 <BsModal OnModalConfirmation="@HandleModalConfirmation"
-         ButtonBootstrapStyle="@btnColor"
-         ButtonText="@btnText"
-         Title=@ModalTitle
-         ShowReasonBox="@showCancelReasonBox"
-         Reason="@cancelReason"
-         OnReasonChanged="(value) => cancelReason = value">
-
+    ButtonBootstrapStyle="@btnColor"
+    ButtonText="@btnText"
+    Title=@ModalTitle
+    ShowReasonBox="@showCancelReasonBox"
+    Reason="@cancelReason"
+    OnReasonChanged="(value) => cancelReason = value">
 </BsModal>
 
 <DetailsModal Title="Store Credit Note(SCN) Details"
-              Columns="@SCNColumns"
-              ColumnFields="@SCNFields"
-              HiddenColumns="@SCNHiddenColumns"
-              Data="@SCNData"
-              IsVisible="@IsSCNModalVisible"
-              IsVisibleChanged="@((val) => IsSCNModalVisible = val)"
-              OnSelectedItems="OnSCNSelectedAsync">
+    Columns="@SCNColumns"
+    ColumnFields="@SCNFields"
+    HiddenColumns="@SCNHiddenColumns"
+    Data="@SCNData"
+    IsVisible="@IsSCNModalVisible"
+    IsVisibleChanged="@((val) => IsSCNModalVisible = val)"
+    OnSelectedItems="OnSCNSelectedAsync">
 </DetailsModal>
-
 
 <!-- Shared Modal -->
 <MasterModal IsVisible="isModalVisible" Title="@MasterModalTitle" MaxWidth="1200px" OnClose="CloseModal">
@@ -50,11 +48,9 @@
     else if (ActiveModal == "Attachments")
     {
         <CorrespondenceListByReference refType="Item" refId="@AttachItemSelected.ItemId"
-                                       refName="@AttachItemSelected.ItemCode" docType="Drawing" isModelVisible="true" />
+            refName="@AttachItemSelected.ItemCode" docType="Drawing" isModelVisible="true" />
     }
-
 </MasterModal>
-
 
 <style>
     .freeze-last-col {
@@ -63,8 +59,8 @@
         background-color: #f8f9fa;
         z-index: 10;
     }
-
 </style>
+
 @if (isProcessing)
 {
     <div class="position-fixed top-50 start-50 translate-middle d-flex align-items-center justify-content-center"
@@ -247,25 +243,6 @@ else
                                         }
                                     }
 
-
-
-                                    <div class="mb-2 row">
-                                        <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
-                                            <small>Bank's</small>
-                                        </label>
-                                        <div class="col-12 col-sm-9">
-                                            <select value="@PurchaseInvoiceVMs.BankId"
-                                                    class="form-select form-select-sm rounded-3 w-100"
-                                                    @onchange="OnBankChangedAsync">
-                                                <option value="">Select Bank</option>
-                                                @foreach (var bank in banks)
-                                                {
-                                                    <option value="@bank.BankId">@bank.BankName</option>
-                                                }
-                                            </select>
-                                        </div>
-                                    </div>
-
                                      <!-- E-Way No -->
                                     <div class="mb-2 row">
                                         <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
@@ -364,9 +341,11 @@ else
                                             <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
                                                 <small>Ref. SCN</small>
                                             </label>
-                                            <div class="col-12 col-sm-9 d-flex flex-wrap gap-2">
-                                                <button type="button" class="btn btn-sm btn-primary" @onclick="ShowSCNDetails">
-                                                    SCN Details
+                                            <div class="col-12 col-sm-9 position-relative">
+                                                <button type="button"
+                                                        class="btn btn-sm btn-primary w-100 d-flex align-items-center justify-content-center rounded-3"
+                                                        @onclick="ShowSCNDetails">
+                                                    <i class="bi bi-list-ul me-1"></i> SCN Details
                                                 </button>
                                             </div>
                                         </div>
@@ -474,11 +453,9 @@ else
 
                                                 <span class="ms-2 text-muted">(Accept · Rework · Reject)</span>
                                             </div>
-
                                             <ValidationMessage For="@(() => PurchaseInvoiceVMs.IsAcptRejRewQtyRequired)" />
                                         </div>
                                     </div>
-
                                 </div>
                             </div>
                         </div>
@@ -755,7 +732,6 @@ else
                                                                     placeholder="Enter Remarks"
                                                                     rows="1" />
                                                                 <ValidationMessage For="@(() => subitem.Remarks)" />
-
                                                             }
                                                             else
                                                             {
@@ -1275,7 +1251,6 @@ else
     private List<CostCenterVM> CostCenterVMs = new();
 
     private List<Currency> Currencies = new();
-    private List<Banks> banks = new();
 
     private bool IsSomeItemsTransMade { get; set; } = false;
 
@@ -1300,18 +1275,18 @@ else
     // 🔹 Visible Column Titles
     private List<string> SCNColumns = new()
     {
-        "SCNSubId","SCN No", "Suffix", "SCN Date","ItemId",
+        "SCNSubId","SCN No", "SCN Date","ItemId",
         "Item Code", "Item Name", "UOM", "HSN Code",
-        "Qty", "Bal Qty", "Unit Price", "SCN Due Date","CostCenterId",
+        "Qty", "Reject Qty", "Rew Qty","Bal Qty", "Unit Price", "SCN Due Date","CostCenterId",
         "Project No", "Remark"
     };
 
     // 🔹 Field Names (backend binding)
     private List<string> SCNFields = new()
     {
-        "SCNSubId","SCNNo", "Suffix", "SCNDate","ItemId",
+        "SCNSubId","SCNNo", "SCNDate","ItemId",
         "ItemCode", "ItemName", "UOM", "HSNCode",
-        "Qty", "BalQty", "UnitPrice", "SCNDuedate","CostCenterId",
+        "Qty","RejectQty","RewQty", "BalQty", "UnitPrice", "SCNDuedate","CostCenterId",
         "ProjectNo", "Remark"
     };
 
@@ -1326,6 +1301,7 @@ else
         new PageHeader.BreadcrumbItem { Text = "Purchase" },
         new PageHeader.BreadcrumbItem { Text = "PurchaseInvoice", IsLast = true }
     };
+
     private int DecimalPlaces { get; set; } = 2;
     // Modal state
     private bool isModalVisible = false;
@@ -1335,6 +1311,7 @@ else
     #endregion
 
     #region Initialization
+
     protected override async Task OnInitializedAsync()
     {
         try
@@ -1675,35 +1652,6 @@ else
         }
     }
 
-    private async Task OnBankChangedAsync(ChangeEventArgs e)
-    {
-        try
-        {
-            if (!int.TryParse(e.Value?.ToString(), out var selectedId) || selectedId == 0)
-            {
-                PurchaseInvoiceVMs.BankId = null;
-                PurchaseInvoiceVMs.BankName = null;
-
-                StateHasChanged();
-                return;
-            }
-
-            var selectedBank = banks.FirstOrDefault(c => c.BankId == selectedId);
-            if (selectedBank == null)
-                return;
-
-            PurchaseInvoiceVMs.BankId = selectedBank.BankId;
-            PurchaseInvoiceVMs.BankName = selectedBank.BankName ?? string.Empty;
-
-            await _calculationService.UpdateTotalsAsync(PurchaseInvoiceVMs);
-
-            StateHasChanged();
-        }
-        catch (Exception ex)
-        {
-            await LoggingService.LogDeveloperError(ex, "Error in OnBankChangedAsync");
-        }
-    }
     #endregion
 
     #region Quantity Handlers
