@@ -1,4 +1,5 @@
-﻿using System;
+﻿using Microsoft.EntityFrameworkCore;
+using System;
 using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
 using System.Linq;
@@ -40,22 +41,25 @@ namespace IQSMART.Shared.ViewModels.OutSourcingViewModel.PurchaseGRNVM
         [Range(0.001, double.MaxValue, ErrorMessage = "DN Quantity must be greater than 0.")]
         public decimal? DNQty { get; set; }
 
+
         [Required(ErrorMessage = "UnitPrice is Required")]
         [Range(0.0001, double.MaxValue, ErrorMessage = "UnitPrice must be greater than 0.")]
         public decimal? UnitPrice { get; set; }
 
         [Range(0, double.MaxValue, ErrorMessage = "BalQty cannot be negative.")]
-        public decimal BalQty { get; set; }
+        public decimal? BalQty { get; set; }
 
         [Range(0, double.MaxValue, ErrorMessage = "Extra Qty cannot be negative.")]
-        public decimal RMQty { get; set; }
+        public decimal ExtraQty { get; set; }
+
+        [Precision(18, 3)]
+        public decimal ExtraBalQty { get; set; }
 
         public int? RefPoSubId { get; set; }
         public string? RefPoNo { get; set; }
         public decimal? POBalQty { get; set; }
         public DateTime? RefPoDate { get; set; }
         public DateTime? PoDueDate { get; set; }
-        public string? PRNo { get; set; }
 
         public string? Remark { get; set; }
         public bool ItemCancel { get; set; } = false;
@@ -66,8 +70,7 @@ namespace IQSMART.Shared.ViewModels.OutSourcingViewModel.PurchaseGRNVM
         public string? ProjectNo { get; set; }
 
         public bool IsEditable { get; set; } = false;
-
-        public string? CancelItemReason { get; set; }
+        public string? ItemCancelReason { get; set; }
 
 
         public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)

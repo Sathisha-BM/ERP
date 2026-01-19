@@ -386,7 +386,7 @@ else
 
             Decimalplaces = await _purchQuotationService.GetDecimalPlacesAsync();
             VendorVM = await _purchQuotationService.GetVendorByIdAsync(PurchaseQuoteVM.VendorCode);
-            refEnquiries = await _purchQuotationService.GetDistinctRefEnquiriesByQuoteIdAsync(PurchaseQuoteVM.QuoteId);
+            //refEnquiries = await _purchQuotationService.GetDistinctRefEnquiriesByQuoteIdAsync(PurchaseQuoteVM.QuoteId);
 
             if (refEnquiries.Any())
             {
@@ -398,6 +398,7 @@ else
             }
         }
     }
+
     private async Task GenerateAndOpenPdf()
     {
         try

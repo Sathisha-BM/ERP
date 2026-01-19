@@ -15,22 +15,22 @@
 @inject IJSRuntime _js
 
 <BsModal OnModalConfirmation="@HandleModalConfirmation"
-         ButtonBootstrapStyle="@btnColor"
-         ButtonText="@btnText"
-         Title=@ModalTitle
-         ShowReasonBox="@showCancelReasonBox"
-         Reason="@cancelReason"
-         OnReasonChanged="(value) => cancelReason = value">
+    ButtonBootstrapStyle="@btnColor"
+    ButtonText="@btnText"
+    Title=@ModalTitle
+    ShowReasonBox="@showCancelReasonBox"
+    Reason="@cancelReason"
+    OnReasonChanged="(value) => cancelReason = value">
 </BsModal>
 
 <DetailsModal Title="@ModalTitle"
-              Columns="@ModalColumns"
-              ColumnFields="@ModalFields"
-              HiddenColumns="@ModalHiddenColumns"
-              Data="@ModalData"
-              IsVisible="@IsModalVisible"
-              IsVisibleChanged="@((val) => IsModalVisible = val)"
-              OnSelectedItems="OnModalSelectedAsync">
+    Columns="@ModalColumns"
+    ColumnFields="@ModalFields"
+    HiddenColumns="@ModalHiddenColumns"
+    Data="@ModalData"
+    IsVisible="@IsModalVisible"
+    IsVisibleChanged="@((val) => IsModalVisible = val)"
+    OnSelectedItems="OnModalSelectedAsync">
 </DetailsModal>
 
 <!-- Shared Modal -->
@@ -50,16 +50,16 @@
     else if (ActiveModal == "Attachments")
     {
         <CorrespondenceListByReference refType="Item" refId="@AttachItemSelected.ItemId"
-                                       refName="@AttachItemSelected.ItemCode" docType="Drawing" isModelVisible="true" />
+            refName="@AttachItemSelected.ItemCode" docType="Drawing" isModelVisible="true" />
     }
 </MasterModal>
 
 <style>
     .freeze-last-col {
-  position: sticky;
-  right: 0;
-  background-color: #f8f9fa;
-  z-index: 10;
+    position: sticky;
+    right: 0;
+    background-color: #f8f9fa;
+    z-index: 10;
 }
 </style>
 
@@ -288,8 +288,6 @@ else
                                                                    value="@PurchPoVMs.ShippingContactNo" readonly />
                                                         </div>
                                                     </div>
-
-                                                    
                                                 }
                                             }
                                         </div>
@@ -303,37 +301,48 @@ else
                                         <!-- Header -->
                                         <div class="card-header d-flex justify-content-between align-items-center bg-primary-subtle text-dark">
                                             <span class="fw-bold fs-6">Purchase Order Details</span>
-                                            @if (PurchPoVMs.PoId > 0)
+
+                                            @if (PoId > 0 &&
+                                                (PurchPoVMs.PurchPoSubVMs == null ||
+                                                !PurchPoVMs.PurchPoSubVMs.Any(x => x.ItemCancel)))
                                             {
-                                                <button type="button"
-                                                        class="btn btn-sm rounded-3 @(PurchPoVMs.PoCancl ? "btn-success" : "btn-danger")"
-                                                         @onclick="() =>Cancel(PurchPoVMs)">
+                                                <div class="d-flex gap-2 ms-auto">
 
-                                                    @if (!PurchPoVMs.PoCancl)
-                                                    {
-                                                        <i class="bi bi-x-circle me-1"></i> <span>Cancel</span>
-                                                    }
-                                                    else
-                                                    {
-                                                        <i class="bi bi-arrow-counterclockwise me-1"></i> <span>Revert</span>
-                                                    }
-                                                </button>
+                                                    <!-- Cancel / Revert Button -->
+                                                    <button type="button"
+                                                            class="btn btn-sm rounded-3 @(PurchPoVMs.PoCancl ? "btn-success" : "btn-danger")"
+                                                            @onclick="() => Cancel(PurchPoVMs)"
+                                                            disabled="@PurchPoVMs.PoShortClose">
 
-                                       
-                                                <button type="button" class="btn btn-sm rounded-3 @(PurchPoVMs.PurchPoShortClose ? "btn-success" : "btn-warning")"
-                                                        @onclick="() => AskToShortCloseAsync(PurchPoVMs)">
-                                                    @if (!PurchPoVMs.PurchPoShortClose)
-                                                    {
-                                                        <i class="bi bi-box-seam me-1"></i>
-                                                        <span>Short Close</span>
-                                                    }
-                                                    else
-                                                    {
-                                                        <i class="bi bi-arrow-counterclockwise me-1"></i>
-                                                        <span>Reopen</span>
-                                                    }
-                                                </button>
+                                                        @if (!PurchPoVMs.PoCancl)
+                                                        {
+                                                            <i class="bi bi-x-circle me-1"></i> <span>Cancel</span>
+                                                        }
+                                                        else
+                                                        {
+                                                            <i class="bi bi-arrow-counterclockwise me-1"></i> <span>Revert</span>
+                                                        }
+                                                    </button>
+
+                                                    <!-- Short Close / Reopen Button -->
+                                                    <button type="button"
+                                                            class="btn btn-sm rounded-3 @(PurchPoVMs.PoShortClose ? "btn-success" : "btn-warning")"
+                                                            @onclick="() => AskToShortCloseAsync(PurchPoVMs)"
+                                                            disabled="@PurchPoVMs.PoCancl">
+
+                                                        @if (!PurchPoVMs.PoShortClose)
+                                                        {
+                                                            <i class="bi bi-box-seam me-1"></i> <span>Short Close</span>
+                                                        }
+                                                        else
+                                                        {
+                                                            <i class="bi bi-arrow-counterclockwise me-1"></i> <span>Re-Open</span>
+                                                        }
+                                                    </button>
+
+                                                </div>
                                             }
+
                                         </div>
 
                                         <div class="card-body">
@@ -397,27 +406,38 @@ else
                                                 </div>
                                             </div>
 
-                                            <!-- Reference Quotation -->
-                                             <div class="row g-2 align-items-center mb-2">
-                                                 @if(Mreqstatus)
-                                                 {
-                                                     <div class="col-md-6 col-sm-12">
-                                                    
-                                                            <button type="button" class="btn btn-sm btn-primary ms-2" @onclick="ShowPRNModal">
-                                                                <i class="bi bi-file-text"></i> PRN Details
-                                                            </button>
-                                                        </div>
-                                                 }
-                                                @if (quotePendingCount > 0 && !PurchPoVMs.IsOpenPO)
-                                                {
-                                                    <div class="col-md-6 col-sm-12">
-                                                        <button type="button" class="btn btn-sm btn-primary ms-2" @onclick="ShowQuotationDetails">
-                                                            <i class="bi bi-file-earmark-text"></i> Quotation Details
+                                            @if(Mreqstatus)
+                                            {
+                                                <div class="mb-2 row">
+                                                    <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
+                                                        <small>Ref. PR/MR</small>
+                                                    </label>
+                                                    <div class="col-12 col-sm-9 position-relative">
+                                                        <button type="button"
+                                                                class="btn btn-sm btn-primary w-100 d-flex align-items-center justify-content-center"
+                                                                @onclick="ShowPRNModal">
+                                                            <i class="bi bi-list-ul me-1"></i> PRN Details
                                                         </button>
                                                     </div>
-                                                }
-                                             </div>
-                                    
+                                                </div>
+                                            }
+
+                                            @if(quotePendingCount > 0 && !PurchPoVMs.IsOpenPO)
+                                            {
+                                                <div class="mb-2 row">
+                                                    <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
+                                                        <small>Ref.Quotation</small>
+                                                    </label>
+                                                    <div class="col-12 col-sm-9 position-relative">
+                                                        <button type="button"
+                                                                class="btn btn-sm btn-primary w-100 d-flex align-items-center justify-content-center"
+                                                                @onclick="ShowQuotationDetails">
+                                                            <i class="bi bi-list-ul me-1"></i> Quotation Details
+                                                        </button>
+                                                    </div>
+                                                </div>
+                                            }
+
                                             <!-- Currency -->
                                             <div class="mb-2 row">
                                                 <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
@@ -474,54 +494,42 @@ else
                                                     <ValidationMessage For="@(() => PurchPoVMs.MainRemark)" />
                                                 </div>
                                             </div>
+
                                             <!-------------------------------->
-                                        @if (!string.IsNullOrEmpty(PurchPoVMs.CancellationRemarks))
-                                        {
-                                            <div class="mb-2 row">
-                                                <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
-                                                    <small>Cancel Remarks</small>
-                                                </label>
-                                                <div class="col-12 col-sm-9">
-                                                    <textarea class="form-control form-control-sm rounded-3 w-100"
-                                                    rows="1"
-                                                    @bind="PurchPoVMs.CancellationRemarks"></textarea>
-                                                    <ValidationMessage For="@(() => PurchPoVMs.CancellationRemarks)" />
+                                            @if (!string.IsNullOrEmpty(PurchPoVMs.CancellationRemarks))
+                                            {
+                                                <div class="mb-2 row">
+                                                    <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
+                                                        <small>Cancel Remarks</small>
+                                                    </label>
+                                                    <div class="col-12 col-sm-9">
+                                                        <textarea class="form-control form-control-sm rounded-3 w-100"
+                                                        rows="1"
+                                                        @bind="PurchPoVMs.CancellationRemarks"></textarea>
+                                                        <ValidationMessage For="@(() => PurchPoVMs.CancellationRemarks)" />
+                                                    </div>
+                                                </div>
+                                            }
+                                           
+                                            <div class="row mt-2">
+                                                <!-- Rejection & Re-track Required -->
+                                                <div class="col-md-6 d-flex align-items-center">
+                                                    <div class="form-check">
+                                                        <InputCheckbox
+                                                            @bind-Value="PurchPoVMs.isRejTrackReq"
+                                                            id="isRejectionReq"
+                                                            class="form-check-input"
+                                                            disabled="@IsSomeItemsTransMade" />
+
+                                                        <label 
+                                                            class="form-check-label text-danger fw-semibold ms-2"
+                                                            for="isRejectionReq"
+                                                            title="Enable this if rejection or re-tracking is required for this Purchase Order">
+                                                            Rejection & Re-Track Required
+                                                        </label>
+                                                    </div>
                                                 </div>
                                             </div>
-                                        }
-                                      <!-- Rejection & Re-track Required -->
-                                            <div class="form-check mt-2">
-                                                <InputCheckbox
-                                                    @bind-Value="PurchPoVMs.isRejTrackReq"
-                                                    id="isRejectionReq"
-                                                    class="form-check-input"
-                                                    disabled="@IsSomeItemsTransMade" />
-
-                                                <label 
-                                                    class="form-check-label text-danger fw-semibold"
-                                                    for="isRejectionReq"
-                                                    title="Enable this if rejection or re-tracking is required for this Purchase Order">
-                                                    Rejection & Re-Track Required
-                                                </label>
-                                            </div>
-
-                                            <!-- Advance Without Tax -->
-                                            <div class="form-check mt-2">
-                                                <InputCheckbox
-                                                @bind-Value="PurchPoVMs.AdvacewithOutTax"
-                                                @bind-Value:after="AdvanceCalculate"
-                                                id="AdvanceWithoutTax"
-                                                class="form-check-input"
-                                                disabled="@IsSomeItemsTransMade" />
-
-                                                <label
-                                                    class="form-check-label text-danger fw-semibold"
-                                                    for="AdvanceWithoutTax"
-                                                    title="Enable this if the advance amount is without tax for this PO">
-                                                    Advance Without Tax
-                                                </label>
-                                            </div>
-
                                         </div>
                                     </div>
                                 </div>
@@ -624,7 +632,7 @@ else
                                                             <th style="width:150px;">Cost-Center</th>
                                                             <th style="width:130px;">Item Cancel</th>
                                                             <th style="width:130px;">IsAnnexure</th>
-                                                            <th style="width:150px;">Cancellation Remarks</th>
+                                                            <th style="width:190px;">Cancellation Remarks</th>
 
                                                             <th style="width:90px;" class="freeze-last-col text-end">Action</th>
                                                         </tr>
@@ -633,7 +641,9 @@ else
                                                     <tbody class="custom-size">
                                                         @foreach (var subitem in PurchPoVMs.PurchPoSubVMs)
                                                         {
-                                                            <tr class="@GetRowClass(subitem)" @key="subitem">
+
+                                                            <tr class="@(subitem.ItemCancel ? "table-danger" : "")" @key="subitem">
+
                                                                 <td>@subitem.SlNo</td>
 
                                                                 <!-- Item Code + Attachments -->
@@ -690,6 +700,8 @@ else
                                                                                    class="form-control form-control-sm"
                                                                                    placeholder="Qty"
                                                                                    title="Enter Quantity"
+                                                                                   step="0.001"
+                                                                                    min="0"
                                                                                    @bind="subitem.Qty"
                                                                                    @bind:event="oninput"
                                                                                    @onchange="@(e => OnQtyChange(e, subitem))" 
@@ -707,6 +719,8 @@ else
                                                                     @if (subitem.IsEditable)
                                                                     {
                                                                         <input type="number" class="form-control form-control-sm" placeholder="Price" title="Enter Unit Price"
+                                                                                step="0.001"
+                                                                                min="0"
                                                                                 @bind="subitem.UnitPrice" @bind:event="oninput"
                                                                                 @bind:after='() => _calculationService.UpdateTotalsAsync(PurchPoVMs)' />
                                                                         <ValidationMessage For="@(() => subitem.UnitPrice)" />
@@ -726,6 +740,7 @@ else
                                                                         @if (subitem.IsEditable)
                                                                         {
                                                                             <input type="number" class="form-control form-control-sm" placeholder="Disc %" title="Enter Discount %"
+                                                                                    step="any"
                                                                                     @bind="subitem.LineDiscountPercent" @bind:event="oninput"
                                                                                     @bind:after='() => OnLineDiscountPercentChanged(subitem)' />
                                                                             <ValidationMessage For="@(() => subitem.LineDiscountPercent)" />
@@ -743,6 +758,7 @@ else
                                                                         @if (subitem.IsEditable)
                                                                         {
                                                                             <input type="number" class="form-control form-control-sm" placeholder="Disc Amt" title="Enter Discount Amount"
+                                                                                    step="any"
                                                                                     @bind="subitem.LineDiscountAmount" @bind:event="oninput"
                                                                                     @bind:after='() => _calculationService.UpdateTotalsAsync(PurchPoVMs)' />
                                                                             <ValidationMessage For="@(() => subitem.LineDiscountAmount)" />
@@ -845,7 +861,8 @@ else
                                                                     {
                                                                         <InputTextArea @bind-Value="subitem.Remark"
                                                                                     class="form-control form-control-sm" 
-                                                                                    placeholder="Enter Remarks" />
+                                                                                    placeholder="Enter Remarks"
+                                                                                    rows="1"/>
                                                                         <ValidationMessage For="@(() => subitem.Remark)" />
                                                                     }
                                                                     else
@@ -924,19 +941,20 @@ else
 
                                                                     @if (subitem.IsEditable)
                                                                     {
-                                                                        <InputTextArea @bind-Value="subitem.CancellationRemarksItem"
+                                                                        <InputTextArea @bind-Value="subitem.ItemCancelReason"
                                                                                     class="form-control form-control-sm" 
-                                                                                    placeholder="Enter item Cancel Remarks" />
-                                                                        <ValidationMessage For="@(() => subitem.CancellationRemarksItem)" />
+                                                                                    placeholder="Enter item Cancel Remarks"
+                                                                                    rows="1"/>
+                                                                        <ValidationMessage For="@(() => subitem.ItemCancelReason)" />
                                                                     }
                                                                     else
                                                                     {
-                                                                        @subitem.CancellationRemarksItem
+                                                                        @subitem.ItemCancelReason
                                                                     }
                                                                 </td>
                                                                 <!-- Action Buttons -->
                                                                 <td class="freeze-last-col text-end">
-                                                               @if (!PurchPoVMs.PoCancl)
+                                                                    @if (!PurchPoVMs.PoCancl)
                                                                     { 
                                                                         @if (subitem.IsEditable)
                                                                         {
@@ -960,7 +978,7 @@ else
                                                                                 <i class="bi bi-trash"></i>
                                                                             </button>
                                                                         }
-                                                                  } 
+                                                                    } 
                                                                 </td>
                                                             </tr>
                                                         }
@@ -1020,55 +1038,154 @@ else
                                     </div>
                                 </div>
 
-                                <!-- ===================Other Details Terms and Conditions ===================-->
                                  <!-- ===================Other Details Terms and Conditions ===================-->
-                                    <div class="col-12 col-lg-6 mb-3">
-                                        <div class="card shadow-sm rounded-4 border-0">
-                                            <div class="card-body">
-                                                <div class="row g-3">
+                                <div class="col-12 col-lg-6 mb-3">
 
-                                                    <!-- ================= Terms & Conditions ================= -->
-                                                    <div class="col-12 col-md-7">
-                                                        <label class="form-label fw-semibold text-dark">
-                                                            <i class="bi bi-file-text me-1 text-primary"></i> Terms & Conditions
-                                                        </label>
-                                                        <select class="form-select form-select-sm rounded-3 shadow-sm"
-                                                                value="@PurchPoVMs.TermsId"
-                                                                @onchange="OnTermsChanged">
-                                                            <option value="">-- Select Terms --</option>
-                                                            @if (TermsList != null && TermsList.Any())
+                                    <!-- ================= Terms & Conditions Card ================= -->
+                                    <div class="card shadow-sm rounded-4 border-0 mb-4">
+                                        <div class="card-body">
+                                            <div class="row g-3">
+
+                                                <!-- Terms Dropdown -->
+                                                <div class="col-12 col-md-7">
+                                                    <label class="form-label fw-semibold text-dark">
+                                                        <i class="bi bi-file-text me-1 text-primary"></i> Terms & Conditions
+                                                    </label>
+
+                                                    <select class="form-select form-select-sm rounded-3 shadow-sm"
+                                                            value="@PurchPoVMs.TermsId"
+                                                            @onchange="OnTermsChanged">
+                                                        <option value="">-- Select Terms --</option>
+
+                                                        @if (TermsList != null && TermsList.Any())
+                                                        {
+                                                            @foreach (var term in TermsList)
                                                             {
-                                                                @foreach (var term in TermsList)
-                                                                {
-                                                                    <option value="@term.Id">@term.Title</option>
-                                                                }
+                                                                <option value="@term.Id">@term.Title</option>
                                                             }
-                                                        </select>
-                                                        <ValidationMessage For="@(() => PurchPoVMs.TermsId)" />
-                                                    </div>
+                                                        }
+                                                    </select>
+                                                    <ValidationMessage For="@(() => PurchPoVMs.TermsId)" />
+                                                </div>
 
-                                                    <!-- ================= Create New Terms Button ================= -->
-                                                    <div class="col-12 col-md-2 d-flex align-items-end">
-                                                        <button type="button" class="btn btn-sm btn-success rounded-3 w-100" 
-                                                                @onclick='() => OpenModal("Terms")'>
-                                                            <i class="bi bi-plus-circle me-1"></i> New Terms
-                                                        </button>
-                                                    </div>
+                                                <!-- Create New Terms Button -->
+                                                <div class="col-12 col-md-2 d-flex align-items-end">
+                                                    <button type="button"
+                                                            class="btn btn-sm btn-success rounded-3 w-100"
+                                                            @onclick='() => OpenModal("Terms")'>
+                                                        <i class="bi bi-plus-circle me-1"></i> New
+                                                    </button>
+                                                </div>
 
-                                                    <!-- ================= Selected Terms Display ================= -->
-                                                    @if (!string.IsNullOrEmpty(PurchPoVMs.Details))
-                                                    {
-                                                        <div class="col-12">
-                                                            <div class="p-3 border rounded-3 bg-light shadow-sm">
-                                                                <h6 class="fw-bold text-primary mb-1">Details</h6>
-                                                                <p class="mb-0 text-muted">@PurchPoVMs.Details</p>
-                                                            </div>
+                                                <!-- Selected Terms Text -->
+                                                @if (!string.IsNullOrEmpty(PurchPoVMs.Details))
+                                                {
+                                                    <div class="col-12">
+                                                        <div class="p-3 border rounded-3 bg-light shadow-sm">
+                                                            <h6 class="fw-bold text-primary mb-1">Details</h6>
+                                                            <p class="mb-0 text-muted">@PurchPoVMs.Details</p>
                                                         </div>
-                                                    }
+                                                    </div>
+                                                }
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <!-- ================= Advance Paid Details Card ================= -->
+                                    <div class="card shadow-sm rounded-4 border-0">
+
+                                        <!-- Card Header -->
+                                        <div class="card-header bg-primary-subtle rounded-top-4">
+                                            <div class="row align-items-center">
+
+                                                <!-- Title -->
+                                                <div class="col-12 col-md-6">
+                                                    <h6 class="fw-bold mb-0 text-dark">
+                                                        <i class="bi bi-cash-stack me-1 text-success"></i> Advance Paid Details
+                                                    </h6>
+                                                </div>
+
+                                                <!-- Advance Without Tax -->
+                                                <div class="col-12 col-md-6 d-flex justify-content-md-end mt-2 mt-md-0">
+                                                    <div class="form-check mb-0">
+                                                        <InputCheckbox
+                                                            @bind-Value="PurchPoVMs.AdvacewithOutTax"
+                                                            @bind-Value:after="AdvanceCalculate"
+                                                            id="AdvanceWithoutTax"
+                                                            class="form-check-input"
+                                                            disabled="@IsSomeItemsTransMade" />
+
+                                                        <label
+                                                            class="form-check-label text-danger fw-semibold ms-2"
+                                                            for="AdvanceWithoutTax"
+                                                            title="Enable this if the advance amount is without tax for this PO">
+                                                            Advance Without Tax
+                                                        </label>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        <!-- Card Body -->
+                                        <div class="card-body">
+                                            <div class="row g-3">
+                                                <!-- Advance Amount Section -->
+                                                <div class="row mb-2 gx-2 mt-3">
+                                                    <label class="col-5 col-md-4 col-form-label text-dark">
+                                                        <small>Advance Amount</small>
+                                                    </label>
+                                                    <!-- Toggle Buttons -->
+                                                    <div class="col-4 col-md-3">
+                                                        <div class="btn-group btn-group-sm w-100" role="group">
+                                                            <input type="radio"
+                                                                   class="btn-check"
+                                                                   name="AdvanceToggle"
+                                                                   id="AdvanceRs"
+                                                                   @onchange="() => SetAdvanceType(true)"
+                                                                   checked="@PurchPoVMs.AdvanceAmtOrPer" />
+                                                            <label class="btn btn-outline-primary" for="AdvanceRs">
+                                                                <small>@PurchPoVMs.Symbol</small>
+                                                            </label>
+                                                            <input type="radio"
+                                                                   class="btn-check"
+                                                                   name="AdvanceToggle"
+                                                                   id="AdvancePercent"
+                                                                   @onchange="() => SetAdvanceType(false)"
+                                                                   checked="@(!PurchPoVMs.AdvanceAmtOrPer)" />
+                                                            <label class="btn btn-outline-primary" for="AdvancePercent">
+                                                                <small>%</small>
+                                                            </label>
+                                                        </div>
+                                                    </div>
+
+                                                    <!-- Amount / Percent Input -->
+                                                    <div class="col-3 col-md-5">
+                                                        @if (PurchPoVMs.AdvanceAmtOrPer)
+                                                        {
+                                                            <input class="form-control form-control-sm rounded-3 text-end"
+                                                                   type="number"
+                                                                   value="@PurchPoVMs.AdvanceAmount"
+                                                                   @oninput="OnAdvanceAmountChanged" />
+                                                            <ValidationMessage For="@(() => PurchPoVMs.AdvanceAmount)" />
+                                                        }
+                                                        else
+                                                        {
+                                                            <input class="form-control form-control-sm rounded-3 text-end"
+                                                                   type="number"
+                                                                   value="@PurchPoVMs.AdvancePercent"
+                                                                   @oninput="OnAdvancePercentChanged" />
+                                                            <ValidationMessage For="@(() => PurchPoVMs.AdvancePercent)" />
+
+                                                            <small class="text-muted d-block text-end">
+                                                                Amt: @PurchPoVMs.AdvanceAmount
+                                                            </small>
+                                                        }
+                                                    </div>
                                                 </div>
                                             </div>
                                         </div>
                                     </div>
+                                </div>
 
                                 <!-- =================== Tax Details Section =================== -->
                                 <div class="col-12 col-lg-6">
@@ -1356,54 +1473,14 @@ else
                                             </div>
                                         </div>
                                          
-
-                                        <!-- Advance Purchase Order -->
+                                        <!-- Other Charges -->
                                         <div class="row mb-2 gx-2">
                                             <label class="col-5 col-md-4 col-form-label text-dark"><small>Other Charges</small></label>
                                             <div class="col-7 col-md-8">
                                                 <input class="form-control form-control-sm rounded-3 text-end"
                                                        type="number" @bind="PurchPoVMs.OtherCharges"
-                                                       @bind:after='() => AdvanceCalculate()' />
+                                                       @bind:after='() => _calculationService.UpdateTotalsAsync(PurchPoVMs)' />
                                                 <ValidationMessage For="@(() => PurchPoVMs.OtherCharges)" />
-                                            </div>
-                                        </div>
-                                        <div class="row mb-2 gx-2">
-                                            <label class="col-5 col-md-4 col-form-label text-dark"><small>Advace</small></label>
-                                            <div class="col-4 col-md-3">
-                                                <div class="btn-group btn-group-sm w-100" role="group">
-                                                    <input type="radio" class="btn-check" name="AdvaceToggle" id="AdvaceToggleRs"
-                                                           @onchange="() => SetAdvanceType(true)" checked="@PurchPoVMs.AdvanceAmtOrPer" />
-                                                    <label class="btn btn-outline-primary" for="AdvaceToggleRs"><small>@PurchPoVMs.Symbol</small></label>
-
-                                                    <input type="radio" class="btn-check" name="AdvaceToggle" id="AdvaceTogglePercent"
-                                                           @onchange="() => SetAdvanceType(false)" checked="@(!PurchPoVMs.AdvanceAmtOrPer)" />
-                                                    <label class="btn btn-outline-primary" for="AdvaceTogglePercent"><small>%</small></label>
-                                                </div>
-                                            </div>
-                                            <div class="col-3 col-md-5">
-                                               @if (PurchPoVMs.AdvanceAmtOrPer)
-                                                    {
-                                                        <input class="form-control form-control-sm rounded-3 text-end"
-                                                               type="number"
-                                                               value="@PurchPoVMs.AdvanceAmount"
-                                                               @oninput="OnAdvanceAmountChanged" />
-
-                                                        <ValidationMessage For="@(() => PurchPoVMs.AdvanceAmount)" />
-                                                    }
-                                                    else
-                                                    {
-                                                        <input class="form-control form-control-sm rounded-3 text-end"
-                                                               type="number"
-                                                               value="@PurchPoVMs.AdvancePercent"
-                                                               @oninput="OnAdvancePercentChanged" />
-
-                                                        <ValidationMessage For="@(() => PurchPoVMs.AdvancePercent)" />
-
-                                                        <small class="text-muted d-block text-end">
-                                                            Amt: @PurchPoVMs.AdvanceAmount
-                                                        </small>
-                                                    }
-
                                             </div>
                                         </div>
 
@@ -1528,7 +1605,6 @@ else
     private PurchPoSubVM? rowToDelete;
     private PurchPoSubVM? rowToCancel;
     private DateTime? DueDate { get; set; } = DateTime.Today;
-    private bool IsSomeItemsTransMade { get; set; } = false;
     private VendorVM? SelectedVendor;
     private List<VendorContact> contactPersons = new();
     private List<VendorInDirect> consineeAddress = new();
@@ -1536,6 +1612,8 @@ else
     private List<PoType> poTypes = new();
     private List<CostCenterVM> CostCenterVMs = new();
     private List<TermsAndConditions> TermsList = new();
+
+    private bool IsSomeItemsTransMade { get; set; } = false;
 
     // Modal properties
     private string ModalTitle = string.Empty;
@@ -1550,15 +1628,18 @@ else
     private ItemVM? AttachItemSelected = null;
     private Dictionary<int, int> attachmentCounts = new();
 
-    private List<string> QuoteColumns = new() { "QuoteSub Id","Quote No","Suffix", "Quote Date","Item Id", "Item Code", "Item Name","UOM", "HSNCODE" ,"Qty","Bal Qty.","UnitPrice", "Cost-Center Id","CostCenterName" };
-    private List<string> QuoteFields = new() { "QuoteSubId","QuoteNo","Suffix","QuoteDate","ItemId" ,"ItemCode", "ItemName","UOM", "HSNCODE","Qty", "BalQty","UnitPrice","CostCenterId" ,"CostCenterName"};
+    private List<string> QuoteColumns = new() { "QuoteSub Id","Quote No","Suffix", "Quote Date","Item Id", "Item Code", "Item Name","UOM", "HSNCODE" ,
+                                                "Qty","Bal Qty.","UnitPrice", "Cost-Center Id","CostCenterName" };
+    private List<string> QuoteFields = new() { "QuoteSubId","QuoteNo","Suffix","QuoteDate","ItemId" ,"ItemCode", "ItemName","UOM", "HSNCODE",
+                                                "Qty", "BalQty","UnitPrice","CostCenterId" ,"CostCenterName"};
     private List<string> QuoteHiddenColumns = new() { "QuoteSub Id", "Item Id", "Cost-Center Id" };
 
-    private List<string> MaterialReqsColumns = new() { "Ref MatReqSub Id","MreqNo No","Suffix", "MreqNo Date","Item Id", "Item Code", "Item Name","UOM","HSNCODE", "Qty","Bal Qty.","DueDate","Cost-Center Id","CostCenterName"};
-    private List<string> MaterialReqsFields = new() { "MatReqSubId","MreqNo","Suffix","MreqDate","ItemId" ,"ItemCode", "ItemName","UOM","HSNCODE", "Qty", "BalQty","DueDate","CostCenterId","CostCenterName"};
+    private List<string> MaterialReqsColumns = new() { "Ref MatReqSub Id","MreqNo No","Suffix", "MreqNo Date","Item Id", "Item Code", "Item Name","UOM","HSNCODE",
+                                                        "Qty","Bal Qty.","DueDate","Cost-Center Id","CostCenterName"};
+    private List<string> MaterialReqsFields = new() { "MatReqSubId","MreqNo","Suffix","MreqDate","ItemId" ,"ItemCode", "ItemName","UOM","HSNCODE", 
+                                                        "Qty", "BalQty","DueDate","CostCenterId","CostCenterName"};
     private List<string> MaterialReqsHiddenColumns = new() { "Ref MatReqSub Id", "Item Id", "Cost-Center Id" };
 
-    private object? PendingDeleteItem;
     private List<string> ModalColumns =new ();
     private List<string> ModalFields =new ();
     private List<string> ModalHiddenColumns =new ();
@@ -1659,7 +1740,7 @@ else
             StateHasChanged();
         }
     }
-    void OnAdvanceAmountChanged(ChangeEventArgs e)
+    public async Task OnAdvanceAmountChanged(ChangeEventArgs e)
     {
         if (decimal.TryParse(e.Value?.ToString(), out decimal val))
         {
@@ -1669,24 +1750,23 @@ else
             }
             decimal oldBalance = PurchPoVMs.AdvanceAmountBal;
             PurchPoVMs.AdvanceAmount = val;
-            AdvanceCalculate();
+            await AdvanceCalculate();
             PurchPoVMs.AdvanceAmountBal = Math.Max(0, val - (PurchPoVMs.AdvanceAmount - oldBalance));
         }
     }
 
-    void OnAdvancePercentChanged(ChangeEventArgs e)
+    public async Task OnAdvancePercentChanged(ChangeEventArgs e)
     {
         if (decimal.TryParse(e.Value?.ToString(), out decimal val))
         {
             PurchPoVMs.AdvancePercent = val;
-            AdvanceCalculate();
+            await AdvanceCalculate();
         }
     }
 
     public async Task AdvanceCalculate()
     {
         await _calculationService.UpdateTotalsAsync(PurchPoVMs);
-
 
         decimal baseAmount = PurchPoVMs.AdvacewithOutTax
             ? PurchPoVMs.TotalGrossAmount
@@ -1701,7 +1781,7 @@ else
             PurchPoVMs.AdvanceAmountBal = PurchPoVMs.AdvanceAmount;
         }
         decimal oldBalance = PurchPoVMs.AdvanceAmountBal;  
-        
+
 
 
         if (!PurchPoVMs.AdvanceAmtOrPer)
@@ -1728,15 +1808,6 @@ else
     }
 
 
-
-    private string GetRowClass(PurchPoSubVM subitem)
-    {
-        if (subitem.ItemCancel)
-            return "table-danger"; 
-        else
-            return ""; 
-    }
-
     private async Task Revise()
     {
         try
@@ -1748,7 +1819,7 @@ else
                 await _js.ToastrWarning($"{message}");
                 return;
             }
-            if(PurchPoVMs.PurchPoShortClose)
+            if(PurchPoVMs.PoShortClose)
             {
                 await _js.ToastrWarning("Cannot Revise this Purchase Order as a short-Close");
                 return;
@@ -1841,8 +1912,8 @@ else
 
             foreach (var poSub in PurchPoVMs.PurchPoSubVMs.Where(q => q.ItemId > 0))
             {
-                attachmentCounts[poSub.ItemId.Value] =
-                    await purchPoSevice.GetCorrespondenceAttachmentsCountAsync(poSub.ItemId.Value, "Item");
+                attachmentCounts[poSub.ItemId.Value] = await purchPoSevice.GetCorrespondenceAttachmentsCountAsync(poSub.ItemId.Value, "Item");
+
                 if ((poSub.RefQuoteSubId ?? 0) > 0)
                 {
                     Mreqstatus = false;
@@ -1850,7 +1921,7 @@ else
             }
 
             //Check Transaction Completed flag
-            IsSomeItemsTransMade = CheckIsTransMade();
+            IsSomeItemsTransMade = await CheckIsTransMadeAsync();
         }
         catch (Exception ex)
         {
@@ -1859,21 +1930,9 @@ else
         }
     }
 
-    private bool CheckIsTransMade()
+    private async Task<bool> CheckIsTransMadeAsync()
     {
-        var list = PurchPoVMs?.PurchPoSubVMs;
-        if (list == null || list.Count == 0)
-            return false;
-
-        decimal totalQty = 0, totalBalQty = 0;
-
-        for (int i = 0; i < list.Count; i++)
-        {
-            totalQty += list[i].Qty.GetValueOrDefault();
-            totalBalQty += list[i].BalQty.GetValueOrDefault();
-        }
-
-        return totalQty != totalBalQty;
+        return await purchPoSevice.IsPoTransactionsMatchedAsync(PoId.Value, PurchPoVMs);
     }
 
     private async Task InitializeNewPo(int VendorCode)
@@ -2712,16 +2771,9 @@ else
                 return;
             }
 
-            if ((item.Qty ?? 0) != (item.BalQty ?? 0) )
+            if(IsSomeItemsTransMade)
             {
-                await _js.ToastrWarning("This row cannot be deleted because some transactions are done.");
-                return;
-            }
-            var (canDelete, message) = await purchPoSevice.CanRemovePurchPoAsync(item.PoId,item.PoSubId);
-
-            if (!canDelete)
-            {
-                await _js.ToastrWarning(message);
+                await _js.ToastrError("Some Items Transaction Are Made!.. You Can't Delete the Row");
                 return;
             }
 
@@ -2738,13 +2790,14 @@ else
                 StateHasChanged();
                 return;
             }
-            PendingDeleteItem = item;
+
             rowToDelete = item;
             ModalTitle = "Are you sure you want to delete this row?";
             btnColor = "btn-danger";
             btnText = "Yes! Delete";
             confirmation = "confirmDeleteRow_Click";
             showCancelReasonBox = false;
+
             await _js.InvokeVoidAsync("ShowConfirmationModal");
         }
         catch (Exception ex)
@@ -2801,16 +2854,25 @@ else
                 return;
             }
 
-            PendingDeleteItem = purchPo;
+            if (purchPo.PoTally)
+            {
+                await _js.ToastrWarning("This Purchase Order has already been completed. No further actions are allowed.");
+                return;
+            }
 
-            if (!purchPo.PurchPoShortClose)
+            if (purchPo.PoCancl)
+            {
+                await _js.ToastrWarning("This Purchase Order has already been cancelled. No further actions are allowed.");
+                return;
+            }
+
+            if (!purchPo.PoShortClose)
             {
                 ModalTitle = "Are you sure you want to Short-Close this enquiry?";
                 btnText = "ShortClose";
                 btnColor = "btn-danger";
                 confirmation = "Short-Close";
                 showCancelReasonBox = false;
-
             }
             else 
             {
@@ -2819,7 +2881,6 @@ else
                 btnText = "Open";
                 btnColor = "btn-success";
                 confirmation = "Short-Close";
-
             }
 
             await _js.InvokeVoidAsync("ShowConfirmationModal");
@@ -2894,77 +2955,25 @@ else
     {
         try
         {
-            var subItems = purchPo.PurchPoSubVMs;
-            if (subItems == null || subItems.Count == 0)
+            if(purchPo.PoShortClose)
             {
-                await _js.ToastrWarning("No enquiry items found to cancel.");
+                await _js.ToastrError("This Purchase Order is already short-closed. You cannot cancel it again.");
                 return;
             }
-            if (subItems.Sum(x => x.Qty ?? 0) != subItems.Sum(x => x.BalQty ?? 0))
+
+            if (purchPo.PurchPoSubVMs.Any(s => s.ItemCancel))
             {
-                await _js.ToastrWarning("Some items are already processed. You cannot cancel this enquiry.");
+                await _js.ToastrWarning("Purchase PO cannot be cancelled — one or more items are already cancelled.");
+                return;
+            }
+
+            if(IsSomeItemsTransMade)
+            {
+                await _js.ToastrError("Some Items Transaction Are Made!.. You Can't Cancel the Complete Purchase Order");
                 return;
             }
 
             if (!purchPo.PoCancl)
-            {
-                var (canDelete, message) = await purchPoSevice.CanDeletePurchaseOrderAsync(purchPo.PoId);
-
-                if (!canDelete)
-                {
-                    await _js.ToastrWarning($"{itemName}: {message}");
-                    return;
-                }
-
-            }
-            else
-            {
-                var allSubItems = await _unitOfWork.PurchPoSubs
-                    .GetQueryable()
-                    .Where(x => x.PoId == purchPo.PoId)
-                    .ToListAsync();
-
-                foreach (var item in allSubItems.Where(x => !x.ItemCancel))
-                {
-                    var original = await purchPoSevice.GetPoSubItemDetailByPoSubIdAsync(item.PoSubId);
-                    if (original == null) continue;
-
-                    var transactedQty = original.Qty - original.BalQty;
-
-                    if (item.Qty < transactedQty)
-                    {
-                        await _js.ToastrWarning($"{itemName}: Quantity cannot be less than {transactedQty} (already transacted).");
-                        return;
-                    }
-
-                    if(item.RefMReqSubId> 0  && !string.IsNullOrEmpty(item.RefMReqNo))
-                    {
-                        if (item.RefMReqSubId <= 0) continue;
-
-                        var matReqBalQty = await purchPoSevice.GetmatReqItemBalQtyFromPurchPoId(item.RefMReqSubId.Value);
-                        if (item.Qty > matReqBalQty)
-                        {
-                            await _js.ToastrWarning($"{itemName}: Cannot revert — Material Requisition balance is {matReqBalQty}.");
-                            return;
-                        }
-
-                    }
-                    else if(!string.IsNullOrEmpty(item.RefQuoteNo)&& item.RefQuoteSubId>0)
-                    {
-                        if (item.RefQuoteSubId > 0)
-                        {
-                            var quoteBalQty = await purchPoSevice.GetQuoteItemBalQtyFromPurchPoId(item.RefQuoteSubId.Value);
-                            if (item.Qty > quoteBalQty)
-                            {
-                                await _js.ToastrWarning($"Cannot revert the cancelled item — Quote balance quantity is not available ({quoteBalQty}).");
-                                return;
-                            }
-                        }
-                    }
-                }
-            }
-
-            if (!PurchPoVMs.PoCancl)
             {
                 ModalTitle = "Are you sure you want to Cancel this PO?";
                 btnColor = "btn-danger";
@@ -2979,21 +2988,20 @@ else
                 btnText = "Yes! Revert";
                 confirmation = "Revert";
                 showCancelReasonBox = false;
-
             }
             await _js.InvokeVoidAsync("ShowConfirmationModal");
-
         }
         catch (Exception ex)
         {
             await _js.ToastrError("An error occurred while processing the PO.Cancel method");
-            await LoggingService.LogDeveloperError(ex, "Error in PO Sales Cancel() method");
+            await LoggingService.LogDeveloperError(ex, "Error in Purchase order Cancel() method");
         }
         finally
         {
             isProcessing = false;
         }
     }
+
     private async Task AdvanceChanged(ChangeEventArgs e)
     {
         PurchPoVMs.AdvacewithOutTax = (bool)e.Value;
@@ -3011,70 +3019,17 @@ else
                 return;
             }
 
-            var entity = await _unitOfWork.PurchPoSubs
-                    .FirstOrDefaultAsync(x => x.PoSubId == subitem.PoSubId);
-
-            if (entity == null)
-                throw new KeyNotFoundException($"Subitem with PoSubId {subitem.PoSubId} not found.");
-            if(entity.ItemCancel)
+            if(PurchPoVMs.PoCancl)
             {
-                var original = await purchPoSevice.GetPoSubItemDetailByPoSubIdAsync(entity.PoSubId);
-                if (original == null) return;
-
-                var alreadyTransacted = original.Qty - original.BalQty;
-
-                if (entity.Qty < alreadyTransacted)
-                {
-                    UpdateQuantities(subitem, alreadyTransacted.GetValueOrDefault(), alreadyTransacted);
-                    await _js.ToastrWarning($"Quantity cannot be less than {alreadyTransacted} (already transacted).");
-                    return;
-                }
-
-                if (entity.RefQuoteSubId > 0)
-                {
-                    var quoteBalQty = await purchPoSevice.GetQuoteItemBalQtyFromPurchPoId(entity.RefQuoteSubId.Value);
-                    if (entity.Qty > quoteBalQty)
-                    {
-                        await _js.ToastrWarning($"Cannot revert the cancelled item — Quote balance quantity is not available ({quoteBalQty}).");
-                        return;
-                    }
-                }
-
-                if(entity.RefMReqSubId > 0)
-                {
-                    var MatReqBalQty = await purchPoSevice.GetmatReqItemBalQtyFromPurchPoId(entity.RefMReqSubId.Value);
-
-                    if (entity.Qty > MatReqBalQty)
-                    {
-                        await _js.ToastrWarning($"Cannot revert the cancelled item — Material Requisition balance quantity is not available ({MatReqBalQty}).");
-                        return;
-                    }
-                    else if(MatReqBalQty==0 && entity.Qty==entity.BalQty)
-                    {
-                        var (canDelete, message) = await purchPoSevice.CanDeletePurchaseOrderAsync(subitem.PoId);
-
-                        if (!canDelete)
-                        {
-                            await _js.ToastrWarning($"{message}");
-                            return;
-                        }
-
-                    }
-
-                }
-            }
-            else
-            {
-                var (canDelete, message) = await purchPoSevice.CanRemovePurchPoAsync(subitem.PoId,subitem.PoSubId);
-
-                if (!canDelete)
-                {
-                    await _js.ToastrWarning(message);
-                    return;
-                }
-
+                await _js.ToastrWarning("This Purchase Order has already been cancelled. No further actions are allowed.");
+                return;
             }
 
+            if(PurchPoVMs.PoShortClose)
+            {
+                await _js.ToastrWarning("This Purchase Order has already been short-closed. No further actions are allowed.");
+                return;
+            }
 
             if (subitem.ItemId.HasValue)
             {
@@ -3209,16 +3164,14 @@ else
         try
         {
             isProcessing = true;
-            PurchPoVMs.PurchPoShortClose = !PurchPoVMs.PurchPoShortClose;
+            PurchPoVMs.PoShortClose = !PurchPoVMs.PoShortClose;
             await purchPoSevice.UpsertPurchaseOrderShortCloseAsync(PurchPoVMs);
             StateHasChanged();
 
-            string msg = PurchPoVMs.PurchPoShortClose
+            string msg = PurchPoVMs.PoShortClose
                  ? "Purchase Order ShortClose Successfully!"
                  : "Purchase Order ReOpen Successfully!";
             await _js.ToastrSuccess(msg);
-            _navigationManager.NavigateTo("/PurchPOList");
-
         }
         catch (Exception ex)
         {
@@ -3242,26 +3195,44 @@ else
             var machine = _userService.MachineName;
             var ip = _userService.IpAddress;
 
-            rowToCancel.ItemCancel = !rowToCancel.ItemCancel;
-            rowToCancel.CancellationRemarksItem = rowToCancel.ItemCancel? cancelReason: string.Empty;
+            if (!rowToCancel.ItemCancel)
+            {
+                rowToCancel.ItemCancel = true;
+                rowToCancel.ItemCancelReason = cancelReason;
 
-            await purchPoSevice.UpdateItemCancelAsync(rowToCancel);
+                await purchPoSevice.UpdateItemCancelAndAddorRevertAsync(rowToCancel,PoId.GetValueOrDefault());
+
+                await LoggingService.LogUserAction(
+                username, machine, ip,
+                screen: "Purchase Order",
+                action: $"Cancelled PO No: {PurchPoVMs.PONo} And ItemCode: {rowToCancel.ItemCode}",
+                additionalInfo: $"Reason: {cancelReason}");
+
+            }
+            else
+            {
+                rowToCancel.ItemCancel = false;
+                rowToCancel.ItemCancelReason = string.Empty;
+
+                await purchPoSevice.UpdateItemCancelAndAddorRevertAsync(rowToCancel, PoId.GetValueOrDefault());
+
+                await LoggingService.LogUserAction(
+                username, machine, ip,
+                screen: "Purchase Order",
+                action: $"Reverted PO No: {PurchPoVMs.PONo} And ItemCode: {rowToCancel.ItemCode}",
+                additionalInfo: $"Reason: {cancelReason}");
+
+            }
+
+            cancelReason = null;
+            PurchPoVMs.PurchPoSubVMs = await purchPoSevice.GetPOSubByPoIdAsync(PurchPoVMs.PoId);
+
+            await ResetSlno();
 
             var action = rowToCancel.ItemCancel
-                ? $"Item Cancelled Purchase Order No: {rowToCancel.ItemCode}"
-                : $"Item Reverted Purchase Order No: {rowToCancel.ItemCode}";
+                ? $"Item Cancelled PO No: {rowToCancel.ItemCode}"
+                : $"Item Reverted PO No: {rowToCancel.ItemCode}";
 
-            await LoggingService.LogUserAction(
-                UserName: username,
-                Machine: machine,
-                IP_Address: ip,
-                screen: "Purchase Order",
-                action: action,
-                additionalInfo: $"PO No: {PurchPoVMs.PONo}"
-            );
-
-            PurchPoVMs.PurchPoSubVMs = await purchPoSevice.GetPOSubByPoIdAsync(PurchPoVMs.PoId);
-            await ResetSlno();
 
             // Update totals
             await _calculationService.UpdateTotalsAsync(PurchPoVMs);
@@ -3275,15 +3246,23 @@ else
 
             StateHasChanged();
         }
+        catch (InvalidOperationException ex)
+        {
+            await _calculationService.UpdateTotalsAsync(PurchPoVMs);
+            PurchPoVMs.PurchPoSubVMs = await purchPoSevice.GetPOSubByPoIdAsync(PurchPoVMs.PoId);
+            await _js.ToastrError(ex.Message);
+        }
         catch (Exception ex)
         {
             rowToCancel = null;
+            cancelReason = null;
             await _js.ToastrError("An error occurred while cancelling/reverting the Item.");
             await LoggingService.LogDeveloperError(ex, $"Item Cancel/Reverse failed for POId: {PurchPoVMs.PoId}");
         }
         finally
         {
             rowToCancel = null;
+            cancelReason = null;
             isProcessing = false;
         }
     }
@@ -3300,17 +3279,18 @@ else
 
             if (!PurchPoVMs.PoCancl)
             {
-                PurchPoVMs.PoCancl = true;
-                PurchPoVMs.CancellationRemarks = cancelReason;
 
-                await purchPoSevice.UpsertPoAsync(PurchPoVMs,"Cancelled");
+                PurchPoVMs.PoCancl = true;
+                PurchPoVMs.CancelReason = cancelReason;
+
+                await purchPoSevice.UpdatedCancelStatusAndAddOrRevertQty(PurchPoVMs);
 
                 await LoggingService.LogUserAction(
                     UserName: username,
                     Machine: machine,
                     IP_Address: ip,
                     screen: "Purchase PO",
-                    action: $"Cancelled PurchasePO No: {PurchPoVMs.PONo}",
+                    action: $"Cancelled PO No: {PurchPoVMs.PONo}",
                     additionalInfo: $"PO Id: {PurchPoVMs.PoId}"
                 );
 
@@ -3318,16 +3298,18 @@ else
             }
             else
             {
+
                 PurchPoVMs.PoCancl = false;
-                PurchPoVMs.CancellationRemarks = string.Empty;
-                await purchPoSevice.UpsertPoAsync(PurchPoVMs,"Reverted");
+                PurchPoVMs.CancelReason = string.Empty;
+
+                await purchPoSevice.UpdatedCancelStatusAndAddOrRevertQty(PurchPoVMs);
 
                 await LoggingService.LogUserAction(
                     UserName: username,
                     Machine: machine,
                     IP_Address: ip,
                     screen: "Purchase PO",
-                    action: $"Reverted PurchasePO No: {PurchPoVMs.PONo}",
+                    action: $"Reverted PO No: {PurchPoVMs.PONo}",
                     additionalInfo: $"PO Id: {PurchPoVMs.PoId}"
                 );
 
@@ -3335,6 +3317,10 @@ else
             }
 
             StateHasChanged();
+        }
+        catch (InvalidOperationException ex)
+        {
+            await _js.ToastrSuccess(ex.Message);
         }
         catch (Exception ex)
         {
@@ -3363,31 +3349,9 @@ else
 
             if (rowToDelete.PoSubId > 0)
             {
+                await purchPoSevice.DeleteAndResequenceAsync(rowToDelete, PurchPoVMs);
 
-                if (PendingDeleteItem is  PurchPoSubVM edu)
-                {
-
-                    bool result =false;
-                    if(edu.RefMReqSubId>0)
-                    {
-                        result= await purchPoSevice.DeletePOIdAsync(edu.PoSubId, PoId??0,edu.RefMReqSubId ?? 0);
-
-                    }
-                    else
-                    {
-                        result=  await purchPoSevice.DeletePOIdQuoteAsync(edu.PoSubId, PoId??0,edu.RefQuoteSubId ?? 0);
-
-                    }
-
-                    if (result)
-                    {
-                        PurchPoVMs.PurchPoSubVMs.Remove(edu);
-                        await LoadExistingPo(PoId??0);
-                        await ResetSlno();
-
-                    }
-
-                }
+                PurchPoVMs.PurchPoSubVMs = await purchPoSevice.GetPOSubByPoIdAsync(PurchPoVMs.PoId);
             }
             else
             {
@@ -3424,6 +3388,7 @@ else
             rowToDelete = null;
             StateHasChanged();
         }
+
     }
 
     private async Task OpenAttachmentButton(int ItemId, int count)
@@ -3655,7 +3620,7 @@ else
                     {
                         PurchPoVMs.PONo = await purchPoSevice.GeneratePoNumberAsync();
                     }
-                await purchPoSevice.UpsertPoAsync(PurchPoVMs,"Save");
+                await purchPoSevice.UpsertPoAsync(PurchPoVMs);
             }
             catch (Exception ex)
             {
@@ -3782,6 +3747,7 @@ else
             {
                 isProcessing = true;
                 QuoteData = await purchPoSevice.GetQuoteDetailsByVendorCode(PurchPoVMs.VendorCode);
+
                 ModalTitle = "Quotation Details";
                 ModalColumns = QuoteColumns;
                 ModalFields = QuoteFields;

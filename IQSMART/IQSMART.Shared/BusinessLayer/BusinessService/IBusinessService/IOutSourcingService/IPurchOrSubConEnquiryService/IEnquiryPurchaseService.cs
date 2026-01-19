@@ -31,6 +31,8 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSour
 
 
         #region Enquiry Operations
+
+        Task<bool> IsEnquiryTransactionsMatchedAsync(int enquiryId, EnquiryPurchaseVM enqVMs);
         Task<List<EnquiryPurchaseSubVM>> GetEnqPurchSubByEnqIdAsync(int enqId);
         Task<List<Dictionary<string, object>>> GetMreqDetails();
         Task<string> GenerateEnquiryNumberAsync(string suffix);

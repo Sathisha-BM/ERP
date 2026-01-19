@@ -10,6 +10,7 @@ using IQSMART.Shared.Repository.IRepository;
 using IQSMART.Shared.Services;
 using IQSMART.Shared.ViewModels;
 using IQSMART.Shared.ViewModels.OutSourcingViewModel.PurchOrSubConEnquiryVM;
+using IQSMART.Shared.ViewModels.OutSourcingViewModel.PurchPoVM;
 using Microsoft.EntityFrameworkCore;
 using MudBlazor;
 using System.Text;
@@ -68,33 +69,94 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.PurchO
 
         #region Enquiry Operations
 
+
+        public async Task<bool> IsEnquiryTransactionsMatchedAsync(int enquiryId, EnquiryPurchaseVM enqVMs)
+        {
+            try
+            {
+                var enqAssignIds = await _unitOfWork.EnquiryPurchaseVendorAssigns
+                    .GetQueryable()
+                    .Where(x => x.EnquiryId == enquiryId)
+                    .Select(x => x.EnqPurchVendorId)
+                    .ToListAsync();
+
+                bool hasVendorAssignments = enqAssignIds != null && enqAssignIds.Any();
+
+                bool hasTransactions = false;
+
+                if (hasVendorAssignments)
+                {
+                    hasTransactions = await _unitOfWork.PurchaseQuotesSubs
+                        .GetQueryable()
+                        .AnyAsync(pqs => enqAssignIds.Contains(pqs.RefEnqVendorAssignId));
+                }
+
+
+                bool qtyMismatch = false;
+
+                var list = enqVMs?.EnquiryPurchaseVendorAssignVMs;
+                if (list != null && list.Count > 0)
+                {
+                    decimal totalQty = 0, totalBalQty = 0;
+
+                    foreach (var item in list)
+                    {
+                        totalQty += item.Qty.GetValueOrDefault();
+                        totalBalQty += item.BalQty.GetValueOrDefault();
+                    }
+
+                    qtyMismatch = (totalQty != totalBalQty);
+                }
+                return hasTransactions || qtyMismatch;
+            }
+            catch (Exception ex)
+            {
+                await _loggingService.LogDeveloperError(ex,$"Error while checking transactions for EnquiryId: {enquiryId}");
+
+                throw new InvalidOperationException("Failed to verify enquiry transactions.");
+            }
+        }
+
+
+
         public async Task<List<VendorVM>> GetAssignedVendorsByEnquiryIdAsync(int enquiryId)
         {
-            var assignedVendors = await _unitOfWork.EnquiryPurchaseVendorAssigns
-           .GetQueryable()
-           .Where(ev => ev.EnquiryId == enquiryId)
-           .Select(ev => ev.VendorCode)
-           .ToListAsync();
+            try
+            {
+                // Step 1: Get vendor codes
+                var assignedVendors = await _unitOfWork.EnquiryPurchaseVendorAssigns
+                    .GetQueryable()
+                    .Where(ev => ev.EnquiryId == enquiryId)
+                    .Select(ev => ev.VendorCode)
+                    .ToListAsync();
 
-            if (!assignedVendors.Any())
-                return new List<VendorVM>();
+                if (!assignedVendors.Any())
+                    return new List<VendorVM>();
 
-            // Step 2: Join with Vendor master to get details
-            var vendors = await _unitOfWork.Vendors
-                .GetQueryable()
-                .Where(v => assignedVendors.Contains(v.VendorCode))
-                .Select(v => new VendorVM
-                {
-                    VendorCode = v.VendorCode,
-                    VendorName = v.VendorName,
-                    ContactNo = v.ContactNo,
-                    GSTNo = v.GSTNo,
-                    IsAssigned = true
-                })
-                .ToListAsync();
+                // Step 2: Fetch vendor master details
+                var vendors = await _unitOfWork.Vendors
+                    .GetQueryable()
+                    .Where(v => assignedVendors.Contains(v.VendorCode))
+                    .Select(v => new VendorVM
+                    {
+                        VendorCode = v.VendorCode,
+                        VendorName = v.VendorName,
+                        ContactNo = v.ContactNo,
+                        GSTNo = v.GSTNo,
+                        IsAssigned = true
+                    })
+                    .ToListAsync();
 
-            return vendors;
+                return vendors;
+            }
+            catch (Exception ex)
+            {
+                await _loggingService.LogDeveloperError(ex,
+                    $"Error while fetching assigned vendor list for EnquiryId: {enquiryId}");
+                throw new InvalidOperationException("Failed to load assigned vendor details.");
+            }
         }
+
 
         public async Task<EnquiryPurchaseVM?> GetEnquiryDetailsByEnqIdAsync(int enquiryId)
         {
@@ -376,7 +438,8 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.PurchO
 
                 await _unitOfWork.SaveAsync();
 
-                await _unitOfWork.SaveAsync();
+                await UpdateEnquiryTallyStatusAsync(entity.EnquiryId);
+
                 await transaction.CommitAsync();
 
                 //var totalBalQty = await _unitOfWork.EnquiryPurchaseVendorSubs
@@ -874,9 +937,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.PurchO
                         subEntity.Qty.GetValueOrDefault(),
                         $"Purchase Enquiry Item Revert Cancel - {subItem.ItemCode}"
                     );
-
                     await UpdateEnquiryPurchaseVendorAssignItemStatus(subItem.EnquirySubId, 1);
-
                 }
 
                 await UpdateEnquiryTallyStatusAsync(enqId);
@@ -937,7 +998,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.PurchO
             {
                 decimal totalBalQty = await _unitOfWork.EnquiryPurchaseVendorAssigns
                     .GetQueryable()
-                    .Where(x => x.EnquiryId == enqId && x.ItemStatus == 0)
+                    .Where(x => x.EnquiryId == enqId && x.ItemStatus == 1)
                     .SumAsync(x => (decimal?)x.BalQty) ?? 0;
 
                 var enquiry = await _unitOfWork.EnquiryPurchases.GetAsync(enqId);

@@ -2620,6 +2620,11 @@ else
 
             StateHasChanged();
         }
+        catch (InvalidOperationException ex)
+        {
+            MfgPoVMs.MfgPOSubVMs = await mfgPoService.GetPOSubByPoIdAsync(MfgPoVMs.PoId);
+            await _js.ToastrError(ex.Message);
+        }
         catch (Exception ex)
         {
             rowToCancel = null;
@@ -2686,6 +2691,10 @@ else
 
             StateHasChanged();
         }
+        catch (InvalidOperationException ex)
+        {
+            await _js.ToastrSuccess(ex.Message);
+        }
         catch (Exception ex)
         {
             await _js.ToastrError("An error occurred while cancelling/reverting the Sales Order.");
@@ -2696,6 +2705,7 @@ else
             isProcessing = false;
         }
     }
+
 
     private async Task confirmDeleteRow_Click(bool isConfirmed)
     {

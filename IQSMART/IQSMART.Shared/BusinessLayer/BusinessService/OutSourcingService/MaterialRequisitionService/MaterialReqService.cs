@@ -837,7 +837,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Materi
                 await _unitOfWork.MaterialReqSubs.DeleteAsync(sub.MreqSubId);
                 await _unitOfWork.SaveAsync();
 
-                if (sub.RefBomId.GetValueOrDefault() > 0)
+                if (sub.RefBomId.Value > 0)
                     await AdjustBOMBalanceAsync(sub.RefBomId.GetValueOrDefault(), sub.PurchQty, 0, "PR Item Deletion");
             }
 

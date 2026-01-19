@@ -41,8 +41,13 @@ namespace IQSMART.Shared.Data.OutSourcing.PurchaseGRN
         public decimal BalQty { get; set; }
         [Precision(18, 3)]
         public decimal DNQty { get; set; }
+
         [Precision(18, 3)]
-        public decimal RMQty { get; set; }
+        public decimal ExtraQty { get; set; }
+
+        [Precision(18, 3)]
+        public decimal ExtraBalQty { get; set; }
+
 
         [Required(ErrorMessage = "UnitPrice is Required")]
         [Range(0.0001, double.MaxValue, ErrorMessage = "UnitPrice must be greater than 0.")]
@@ -68,8 +73,8 @@ namespace IQSMART.Shared.Data.OutSourcing.PurchaseGRN
         [MaxLength(30)]
         public string? BatchNo { get; set; }
 
-        public string? CancelItemReason { get; set; }//CostId
-        
+        public string? ItemCancelReason { get; set; }
+
 
     }
 }

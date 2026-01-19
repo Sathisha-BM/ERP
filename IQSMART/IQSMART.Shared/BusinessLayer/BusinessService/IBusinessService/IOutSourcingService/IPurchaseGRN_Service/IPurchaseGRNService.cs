@@ -40,6 +40,8 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSour
         Task<(int StoreId, string StoreName)> GetMappedStoreForFormAsync(string formName);
 
         // 🔹 GRN-specific logic
+
+        Task<bool> IsGRNTransactionsMatchedAsync(int poId, PurchaseGRNVM PurchPoVMs);
         Task<(List<PurchaseGRNVM> grns, int totalCount)> GetPagedGRNAsync(int pageNumber, int pageSize, string search);
 
         Task<string> GetGRNnNumberAsync(string suffix);
@@ -74,10 +76,9 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSour
 
         Task<(bool CanDelete, string Message)> ToCheckStockQtyIssued(int GRNId, int screenCode, string refNo);
 
-        Task UpdateItemCancelAndAddorRevertAsync(PurchaseGRNSubVM subItem, int screenCode, string GRNNo, int AddStoreId, DateTime GRNDate);
+        Task UpdateItemCancelAndAddorRevertAsync(PurchaseGRNSubVM subItem, PurchaseGRNVM purchaseGRNVM, int screenCode);
 
-        Task UpdatedCancelStatusAndAddOrRevertQty(PurchaseGRNVM grnVM, int screenCode);
-
+        Task UpdatedCancelStatusAndAddOrRevertQty(PurchaseGRNVM purchaseGRNVM, int screenCode);
         Task<bool> HasAnyItemOrPurchaseGRNCancelAsync(int GRNId);
 
         Task DeleteAndResequenceAsync(PurchaseGRNSubVM subitem, PurchaseGRNVM dcVM);

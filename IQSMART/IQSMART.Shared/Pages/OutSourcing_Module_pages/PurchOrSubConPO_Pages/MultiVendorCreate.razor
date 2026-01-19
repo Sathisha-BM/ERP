@@ -196,7 +196,7 @@
                     poVM.PONo = await purchPoSevice.GeneratePoNumberAsync();
                     poVM.Suffix = FinancialYearHelper.GetFinancialYearSuffix(DateTime.Now);
                 
-                    await purchPoSevice.UpsertPoAsync(poVM, "save");
+                    await purchPoSevice.UpsertPoAsync(poVM);
 
                     await JS.ToastrSuccess($"PO created for vendor {vendorCode} with {itemsForVendor.Count} items.");
 
@@ -330,7 +330,7 @@
                 poVM.PONo = await purchPoSevice.GeneratePoNumberAsync();
                 poVM.Suffix = FinancialYearHelper.GetFinancialYearSuffix(DateTime.Now);
 
-                await purchPoSevice.UpsertPoAsync(poVM, "save");
+                await purchPoSevice.UpsertPoAsync(poVM);
                 await JS.ToastrSuccess($"PO created for vendor {group.Key} with {itemsForVendor.Count} items.");
                 
             }

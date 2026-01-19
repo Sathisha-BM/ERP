@@ -1,6 +1,7 @@
 ﻿@page "/purchaseSCN/create/{VendorCode:int}"
 @page "/purchaseSCN/update/{SCNId:int}"
 @using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSourcingService.IPurchaseSCNService
+@using IQSMART.Shared.Pages.Master_Module_pages.VendorSupplier_Pages
 @using IQSMART.Shared.ViewModels.OutSourcingViewModel.PurchaseSCNVM
 @using MudBlazor
 
@@ -145,7 +146,7 @@ else
                                         </label>
                                         <div class="col-12 col-sm-9">
                                             <textarea class="form-control form-control-sm rounded-3 w-100"
-                                                  rows="2" readonly>@PurchaseSCNVMs?.VendorAddress</textarea>
+                                                  rows="1" readonly>@PurchaseSCNVMs?.VendorAddress</textarea>
                                         </div>
                                     </div>
 
@@ -257,12 +258,11 @@ else
                                             <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
                                                 <small>Ref. GRN</small>
                                             </label>
-                                            <div class="col-12 col-sm-9">
+                                            <div class="col-12 col-sm-9 position-relative">
                                                 <button type="button"
-                                                        class="btn btn-sm rounded-3"
-                                                        style="background-color:#000080; color:white;"
+                                                        class="btn btn-sm btn-primary w-100 d-flex align-items-center justify-content-center rounded-3"
                                                         @onclick="ShowGRNDetails">
-                                                    GRN Details
+                                                    <i class="bi bi-list-ul me-1"></i> GRN Details
                                                 </button>
                                             </div>
                                         </div>
@@ -375,13 +375,7 @@ else
                                                     <th style="width:170px;">Item Name</th>
                                                     <th style="width:60px;">UOM</th>
                                                     <th style="width:70px;">HSN</th>
-                                                    @if (PurchaseSCNVMs.SCNId==0)
-                                                    {
-                                                         <th style="width:120px;">DNQty</th>
-                                                          <th style="width:120px;">Qty Received</th>
-                                                        
-                                                    }
-                                                    <th style="width:90px;">Extra Qty</th>
+
                                                     <th style="width:120px;">Accept Qty</th>
                                                     <th style="width:120px;">Reject Qty</th>
                                                     <th style="width:120px;">Rework Qty</th>
@@ -395,7 +389,7 @@ else
                                                     <th style="width:110px;">Ref Dc Date</th>
                                                     <th style="width:110px;">Ref Inv No.</th>
                                                     <th style="width:110px;">Ref Inv Date</th>
-                                                    <th style="width:110px;">Inspectio No.</th>
+                                                    <th style="width:120px;">Inspectio No.</th>
                                                     <th style="width:120px;">NCR No.</th>
                                                     <th style="width:120px;">Batch No.</th>
                                                     <th style="width:120px;">Heat No.</th>
@@ -459,65 +453,13 @@ else
                                                         
                                                         <td>@subitem.MeasureUnit</td>
                                                         <td>@subitem.HSNCode</td>
-                                                    @if (PurchaseSCNVMs.SCNId==0)
-                                                    {
-                                                         <!-- DNQty-->
                                                         <td>
-
-                                                            @if (subitem.IsEditable)
-                                                            {
-                                                                <input type="number"
-                                                                       class="form-control form-control-sm"
-                                                                       placeholder="DN Qty"
-                                                                       title="Enter DNQuantity"
-                                                                       @bind="subitem.DNQty"
-                                                                       @bind:event="oninput" readonly/>
-                                                                <ValidationMessage For="@(() => subitem.DNQty)"/>
-                                                            }
-                                                            else
-                                                            {
-                                                                <span>@subitem.DNQty</span>
-                                                            }
-                                                        </td>
-
-                                                        <!-- Qty -->
-                                                        <td>
-
-                                                            @if (subitem.IsEditable)
-                                                            {
-                                                                <input type="number"
-                                                                       class="form-control form-control-sm"
-                                                                       placeholder="Qty"
-                                                                       title="Enter Quantity"
-                                                                       @bind="subitem.QtyReceived"
-                                                                       @bind:event="oninput"
-                                                                       @onchange="@(e => OnQtyChange(e, subitem))" readonly />
-                                                                <ValidationMessage For="@(() => subitem.QtyReceived)" />
-                                                            }
-                                                            else
-                                                            {
-                                                                <span>@subitem.QtyReceived</span>
-                                                            }
-                                                        </td>
-                                                        
-                                                    }
-                                                        
-                                                       
-                                                        <td>
-                                                            <input type="number"
-                                                                       class="form-control form-control-sm"
-                                                                       placeholder="Extra Qty"
-                                                                       title="Enter Extra Qty"
-                                                                       @bind="subitem.ExtraQty" readonly/>
-                                                        </td>
-                                                        
-                                                        <td>
-
                                                             @if (subitem.IsEditable)
                                                             {
                                                                 <input type="number"
                                                                        class="form-control form-control-sm"
                                                                        placeholder="AcceptQty"
+                                                                       step="0.001"
                                                                        title="Enter AcceptQty"
                                                                        @bind="subitem.AcceptQty"
                                                                        @bind:event="oninput"
@@ -530,12 +472,12 @@ else
                                                             }
                                                         </td>
                                                          <td>
-
                                                             @if (subitem.IsEditable)
                                                             {
                                                                 <input type="number"
                                                                        class="form-control form-control-sm"
                                                                        placeholder="Reject Qty"
+                                                                       step="0.001"
                                                                        title="Enter RejectQty"
                                                                        @bind="subitem.RejectQty"
                                                                        @bind:event="oninput"
@@ -547,13 +489,14 @@ else
                                                                 <span>@subitem.RejectQty</span>
                                                             }
                                                         </td>
-                                                         <td>
 
+                                                         <td>
                                                             @if (subitem.IsEditable)
                                                             {
                                                                 <input type="number"
                                                                        class="form-control form-control-sm"
                                                                        placeholder="Rework Qty"
+                                                                       step="0.001"
                                                                        title="Enter ReworkQty"
                                                                        @bind="subitem.ReworkQty"
                                                                        @bind:event="oninput"
@@ -565,21 +508,12 @@ else
                                                                 <span>@subitem.ReworkQty</span>
                                                             }
                                                         </td>
+
                                                          <td>
-                                                            
-                                                                <input type="number"
-                                                                       class="form-control form-control-sm"
-                                                                       placeholder="Bal Qty"
-                                                                       title="Enter Bal"
-                                                                       @bind="subitem.BalQty" readonly/>
+                                                            <span>@subitem.BalQty</span>
                                                         </td>
                                                         <td>
-                                                            
-                                                                <input type="number"
-                                                                       class="form-control form-control-sm text-danger"
-                                                                       placeholder="Stock Qty"
-                                                                       title="Enter Stock Qty"
-                                                                       @bind="subitem.StockQty" readonly/>
+                                                            <span>@subitem.StockQty</span>
                                                         </td>
                                                         <td>
                                                             <span>@subitem.QtyConvert</span>
@@ -589,8 +523,12 @@ else
                                                         <td>
                                                             @if (subitem.IsEditable)
                                                             {
-                                                                <input type="number" class="form-control form-control-sm" placeholder="Price" title="Enter Unit Price"
-                                                                       @bind="subitem.UnitPrice" />
+                                                                <input type="number" 
+                                                                    class="form-control form-control-sm" 
+                                                                    placeholder="Price" 
+                                                                    step="0.001"
+                                                                    title="Enter Unit Price"
+                                                                    @bind="subitem.UnitPrice" />
                                                                 <ValidationMessage For="@(() => subitem.UnitPrice)" />
                                                             }
                                                             else
@@ -670,7 +608,7 @@ else
                                                             }
                                                         </td>
 
-                                                         <td>@subitem.Weight</td>
+                                                        <td>@subitem.Weight</td>
 
                                                          <!-- Remarks -->
                                                         <td>
@@ -678,7 +616,7 @@ else
                                                             {
                                                                 <InputTextArea @bind-Value="subitem.Remark"
                                                                                class="form-control form-control-sm"
-                                                                               placeholder="Enter Remarks" />
+                                                                               placeholder="Enter Remarks" rows = "1" />
                                                                 <ValidationMessage For="@(() => subitem.Remark)" />
                                                             }
                                                             else
@@ -686,6 +624,7 @@ else
                                                                 @subitem.Remark
                                                             }
                                                         </td>
+
                                                         <!-- Cost Center -->
                                                         <td>
                                                             @if (subitem.IsEditable && (subitem.RefGRNSubId == 0 || subitem.RefGRNSubId == null) && subitem.BalQty == subitem.AcceptQty)
@@ -746,13 +685,10 @@ else
                                                                         <i class="bi bi-trash"></i>
                                                                     </button>
                                                                 }
-                                                            
                                                         </td>
                                                     </tr>
                                                 }
                                             </tbody>
-
-
                                         </table>
                                     </div>
                                 </div>
@@ -815,14 +751,9 @@ else
                                 </a>
                             </div>
                         </div>
-
-
                     </div>
-
                 </EditForm>
-
             </div>
-
         </div>
     </div>
 
@@ -854,7 +785,6 @@ else
     private Dictionary<int, int> attachmentCounts = new();
     private bool IsSomeItemsTransMade { get; set; } = false;
 
-    // Modal properties
     private string ModalTitle = string.Empty;
     private string btnText = string.Empty;
     private string confirmation = string.Empty;
@@ -864,37 +794,35 @@ else
     public string? cancelReason { get; set; }
 
     private int DecimalPlaces { get; set; } = 2;
-    // Modal state
     private bool isModalVisible = false;
     private string ActiveModal = "";
     private string MasterModalTitle = "";
 
-    // 🔹 Visible Column Titles
     private bool IsGRNModalVisible = false;
     private List<Dictionary<string, object>>? GRNData;
+
     private List<string> GRNColumns = new()
     {
-        "GRNSubId","GRNId","GRN No.", "Suffix", "GRN Date","ItemId",
-        "Item Code", "Item Name","Specification","UOM", "HSN Code",
-        "Qty", "Bal Qty", "Unit Price","Stock Qty","Ref Dc No.","Ref DcDate","Ref Inv No.","Ref Inv Date","CostCenterId",
-        "Project No", "Remarks","Store Name"
+        "GRNSubId","GRNId","GRN No.","GRN Date","ItemId","Item Code", "Item Name",
+        "Specification","UOM", "HSN Code","Category Name","Qty", "Bal Qty", "Unit Price","Unit Convert","Alt Rate","StockQty",
+        "Ref Dc No.","Ref DcDate","Ref Inv No.","Ref Inv Date","CostId",
+        "Project No", "Remarks","Store Name","Batch No.","Heat No."
     };
 
-    // 🔹 Field Names (backend binding)
     private List<string> GRNFields = new()
     {
-        "GRNSubId","GRNId","GRNNo", "Suffix", "GRNDate","ItemId",
-        "ItemCode", "ItemName","Specification", "UOM", "HSNCode",
-        "Qty", "BalQty", "UnitPrice","Stock Qty","RefDcNo","RefDcDate","RefInvNo","RefInvDate" ,"CostId",
-        "ProjectNo", "MainRemarks","Store Name"
+        "GRNSubId","GRNId","GRNNo", "GRNDate","ItemId","ItemCode", "ItemName","Specification",
+        "UOM", "HSNCode","Category","Qty", "BalQty", "UnitPrice","UnitConvert","AltRate","StockQty","RefDcNo","RefDcDate","RefInvNo",
+        "RefInvDate" ,"CostId","ProjectNo", "MainRemarks","StoreName","BatchNo","HeatNo"
     };
 
-    // 🔹 Hidden Columns (IDs and internal refs)
     private List<string> GRNHiddenColumns = new()
     {
-        "PoSubId","ItemId", "CostId","GRNId"
+        "PoSubId","ItemId", "CostId","GRNId","GRNSubId"
     };
+
     #endregion
+
     private List<PageHeader.BreadcrumbItem> PurchaseSCNBreadcrumbs = new()
     {
         new PageHeader.BreadcrumbItem { Text = "Purchase" },
@@ -1126,20 +1054,20 @@ else
 
     private async Task setStores()
     {
-            var MapStoreForGRN = await _scnService.GetMappedStoreForFormAsync("GRNForm");
-            if (MapStoreForGRN.StoreId>0)
-            {
-                PurchaseSCNVMs.StoreIssId = MapStoreForGRN.StoreId;
-                PurchaseSCNVMs.IssueStoreName = MapStoreForGRN.StoreName;
+        var MapStoreForGRN = await _scnService.GetMappedStoreForFormAsync("GRNForm");
+        if (MapStoreForGRN.StoreId>0)
+        {
+            PurchaseSCNVMs.StoreIssId = MapStoreForGRN.StoreId;
+            PurchaseSCNVMs.IssueStoreName = MapStoreForGRN.StoreName;
 
-            }
-            var MapStoreForDc = await _scnService.GetMappedStoreForFormAsync("SCNQualityForm");
+        }
+        var MapStoreForDc = await _scnService.GetMappedStoreForFormAsync("SCNQualityForm");
 
-            if (MapStoreForDc.StoreId > 0)
-            {
-                PurchaseSCNVMs.AddStoreId = MapStoreForDc.StoreId;
-                PurchaseSCNVMs.AddStoreName = MapStoreForDc.StoreName;
-            }
+        if (MapStoreForDc.StoreId > 0)
+        {
+            PurchaseSCNVMs.AddStoreId = MapStoreForDc.StoreId;
+            PurchaseSCNVMs.AddStoreName = MapStoreForDc.StoreName;
+        }
     }
 
     #endregion
@@ -1481,6 +1409,7 @@ else
     #endregion
 
     #region Row Operations
+
     private async Task<bool> ValidateRowAsync(PurchaseSCNSubVM row)
     {
         try
@@ -2136,6 +2065,7 @@ else
     #endregion
 
     #region Insert Operations
+
     private async Task UpsertSCN()
     {
         try
@@ -2233,11 +2163,11 @@ else
 
 
 
-            if ((line.AcceptQty+line.RejectQty+line.ReworkQty)>line.QtyReceived)
-            {
-                await _JS.ToastrWarning($"AcceptQty+RejectQty+ReworkQty Quantity should not be greater than Qty Received.");
-                return false;
-            }
+            // if ((line.AcceptQty+line.RejectQty+line.ReworkQty)>line.QtyReceived)
+            // {
+            //     await _JS.ToastrWarning($"AcceptQty+RejectQty+ReworkQty Quantity should not be greater than Qty Received.");
+            //     return false;
+            // }
 
             if (!line.UnitPrice.HasValue || line.UnitPrice <= 0)
             {
@@ -2314,8 +2244,7 @@ else
                 isProcessing = true;
                 if (PurchaseSCNVMs.VendorCode > 0)
                 {
-                    int Code = await _scnService.GetScreenCodeByScreenNameAsync("Purchase GRN");
-                    GRNData = await _scnService.GetGRNDetailsByVendorCode(PurchaseSCNVMs.VendorCode.Value,Code,PurchaseSCNVMs.StoreIssId.Value);
+                    GRNData = await _scnService.GetGRNDetailsByVendorCode(PurchaseSCNVMs.VendorCode.Value,PurchaseSCNVMs.StoreIssId.Value);
                 }
                 else
                 {
@@ -2340,143 +2269,123 @@ else
         if (PurchaseSCNVMs.PurchaseSCNSubVMs == null)
             PurchaseSCNVMs.PurchaseSCNSubVMs = new List<PurchaseSCNSubVM>();
 
-        int vendorcode = PurchaseSCNVMs.VendorCode.Value;
-        int storeid = PurchaseSCNVMs.StoreIssId.Value;
-        var selectedStoreName = IssStores.FirstOrDefault(s => s.StoreId == storeid);
+        int vendorcode = PurchaseSCNVMs.VendorCode ?? 0;
+        int storeid = PurchaseSCNVMs.StoreIssId ?? 0;
+        var selectedStoreName = IssStores.FirstOrDefault(s => s.StoreId == storeid)?.StoreName ?? "";
 
         try
         {
-            var itemIds = selectedItems
-                .Where(i => i.ContainsKey("ItemId") && i["ItemId"] != null)
-                .Select(i => Convert.ToInt32(i["ItemId"]))
-                .ToList();
-
-            //var priceDict = await MfgPoService.GetBulkLastUnitPricesAsync(itemIds, custId);
-            decimal qtyrecd = 0,extraqty=0,StockQty=0,unitConvert=0;
             foreach (var item in selectedItems)
             {
-                //-----------------------------
-                string grnStoreName = item.TryGetValue("Store Name", out var storeNameObj)
-                       ? storeNameObj?.ToString()?.Trim()
-                       : string.Empty;
+                int itemId = item.TryGetValue("ItemId", out var objItemId) &&
+                             int.TryParse(objItemId?.ToString(), out var parsedItemId)
+                             ? parsedItemId : 0;
 
-
-                if (!string.Equals(grnStoreName, selectedStoreName.StoreName, StringComparison.OrdinalIgnoreCase))
-                {
-                    //await _JS.ToastrError($"You can select GRN items only from '{selectedStoreName.StoreName}' store. '{grnStoreName}' is not allowed.");
-                    continue; // skip this record
-                }
-                //-----------------------------
-
-
-                int itemId = item.ContainsKey("ItemId") && item["ItemId"] != null
-                    ? Convert.ToInt32(item["ItemId"])
-                    : 0;
-
-                int? GRNSubId = item.ContainsKey("GRNSubId") && item["GRNSubId"] != null
-                    ? Convert.ToInt32(item["GRNSubId"])
-                    : (int?)null;
-
-                qtyrecd = 0;extraqty = 0;StockQty = 0;unitConvert=0;
-
-                if (item.TryGetValue("BalQty", out var balQtyObj))
-                    decimal.TryParse(balQtyObj?.ToString(), out qtyrecd);
-
-                if (item.TryGetValue("Extra Qty", out var rmQtyObj))
-                    decimal.TryParse(rmQtyObj?.ToString(), out extraqty);
-
-                if (item.TryGetValue("Stock Qty", out var stkQtyObj))
-                    decimal.TryParse(stkQtyObj?.ToString(), out StockQty);
-
-                if (item.TryGetValue("UnitConvert", out var UnitConObj))
-                    decimal.TryParse(UnitConObj?.ToString(), out  unitConvert);
-
+                int? GRNSubId = item.TryGetValue("GRNSubId", out var objGRNSubId) &&
+                                int.TryParse(objGRNSubId?.ToString(), out var parsedGrnSubId)
+                                ? parsedGrnSubId
+                                : (int?)null;
+                
                 if (PurchaseSCNVMs.PurchaseSCNSubVMs.Any(x => x.ItemId == itemId && x.RefGRNSubId == GRNSubId))
                     continue;
+                
+                decimal balQty = item.TryGetValue("BalQty", out var objBalQty) &&
+                                 decimal.TryParse(objBalQty?.ToString(), out var tempBal)
+                                 ? tempBal : 0;
+                
+                decimal stockQty = item.TryGetValue("StockQty", out var objStockQty) &&
+                                   decimal.TryParse(objStockQty?.ToString(), out var tempStock)
+                                   ? tempStock : 0;
+                
+                decimal unitConvert = item.TryGetValue("UnitConvert", out var objUnitConvert) &&
+                                      decimal.TryParse(objUnitConvert?.ToString(), out var tempUnitConv)
+                                      ? tempUnitConv : 0;
+                
+                decimal unitPrice = item.TryGetValue("UnitPrice", out var unitPObj) &&
+                                    decimal.TryParse(unitPObj?.ToString(), out var parsedPrice)
+                                    ? parsedPrice : 0;
+                
+                decimal AltRate = item.TryGetValue("AltRate", out var altRateObj) &&
+                                    decimal.TryParse(altRateObj?.ToString(), out var parsedAltRate)
+                                    ? parsedAltRate : 0;
+
+                DateTime? grnDate = item.TryGetValue("GRNDate", out var grnDateObj) &&
+                                    DateTime.TryParse(grnDateObj?.ToString(), out var parsedGrnDate)
+                                    ? parsedGrnDate : (DateTime?)null;
+
+                DateTime? refDcDate = item.TryGetValue("RefDcDate", out var dcDateObj) &&
+                                      DateTime.TryParse(dcDateObj?.ToString(), out var parsedDcDate)
+                                      ? parsedDcDate : (DateTime?)null;
+
+                DateTime? refInvDate = null;
+                if (item.TryGetValue("RefInvNo", out var invNoObj) && !string.IsNullOrWhiteSpace(invNoObj?.ToString()))
+                {
+                    if (item.TryGetValue("RefInvDate", out var invDateObj) &&
+                        DateTime.TryParse(invDateObj?.ToString(), out var parsedInvDate))
+                    {
+                        refInvDate = parsedInvDate;
+                    }
+                }
 
                 var subVm = new PurchaseSCNSubVM
                 {
                     RefGRNSubId = GRNSubId,
-                    RefGRNNo = item.TryGetValue("GRNNo", out var GRNNo) ? GRNNo?.ToString() : string.Empty,
-
-                    RefGRNDate = item.TryGetValue("GRNDate", out var GRNDate) && DateTime.TryParse(GRNDate?.ToString(), out var parsedPoDate)
-                        ? parsedPoDate
-                        : (DateTime?)null,
+                    RefGRNNo = item.TryGetValue("GRNNo", out var objGrnNo) ? objGrnNo?.ToString() ?? "" : "",
+                    RefGRNDate = grnDate,
 
                     ItemId = itemId,
-                    ItemCode = item.TryGetValue("ItemCode", out var itemCode) ? itemCode?.ToString() : string.Empty,
-                    ItemName = item.TryGetValue("ItemName", out var itemName) ? itemName?.ToString() : string.Empty,
-                    Specification = item.TryGetValue("Specification", out var Specification) ? Specification?.ToString() : string.Empty,
-                    MeasureUnit = item.TryGetValue("UOM", out var uom) ? uom?.ToString() : string.Empty,
-                    HSNCode = item.TryGetValue("HSNCode", out var hsn) ? hsn?.ToString() : string.Empty,
-                    Category = item.TryGetValue("Category", out var Category) ? Category?.ToString() : string.Empty,
+                    ItemCode = item.TryGetValue("ItemCode", out var codeObj) ? codeObj?.ToString() ?? "" : "",
+                    ItemName = item.TryGetValue("ItemName", out var nameObj) ? nameObj?.ToString() ?? "" : "",
+                    Specification = item.TryGetValue("Specification", out var specObj) ? specObj?.ToString() ?? "" : "",
+                    MeasureUnit = item.TryGetValue("UOM", out var uomObj) ? uomObj?.ToString() ?? "" : "",
+                    HSNCode = item.TryGetValue("HSNCode", out var hsnObj) ? hsnObj?.ToString() ?? "" : "",
+                    Category = item.TryGetValue("Category", out var catObj) ? catObj?.ToString() ?? "" : "",
 
-                    DNQty = item.TryGetValue("DNQty", out var qtyVal) && decimal.TryParse(qtyVal?.ToString(), out var parsedQty)
-                        ? parsedQty
-                        : 0m,
+                    AcceptQty = balQty ,
+                    BalQty = balQty ,
+                    StockQty = stockQty,
 
-                    QtyReceived = qtyrecd,
-                    AcceptQty = (qtyrecd+extraqty),
-                    BalQty=(qtyrecd+extraqty),
+                    AltRate = AltRate,
+                    UnitPrice = unitPrice,
+                    UnitConvert = unitConvert,
+                    QtyConvert = balQty * unitConvert,
 
-                    UnitPrice = item.TryGetValue("UnitPrice", out var unitPrice) && decimal.TryParse(unitPrice?.ToString(), out var parsedPrice)
-                        ? parsedPrice
-                        : 0m,
+                    BatchNo = item.TryGetValue("BatchNo", out var batchObj) ? batchObj?.ToString() ?? "" : "",
+                    HeatNo = item.TryGetValue("HeatNo", out var heatObj) ? heatObj?.ToString() ?? "" : "",
 
-                    CostId = item.TryGetValue("CostCenterId", out var costId) && int.TryParse(costId?.ToString(), out var parsedCostId) && parsedCostId != 0
-                        ? parsedCostId
-                        : (int?)null,
+                    RefDcNo = item.TryGetValue("RefDcNo", out var dcNoObj) ? dcNoObj?.ToString() ?? "" : "",
+                    RefDcDate = refDcDate,
+                    RefInvNo = invNoObj?.ToString() ?? "",
+                    RefInvDate = refInvDate,
 
-                    ProjectNo = item.TryGetValue("ProjectNo", out var projectNo) ? projectNo?.ToString() : string.Empty,
+                    CostId = item.TryGetValue("CostCenterId", out var costObj) &&
+                             int.TryParse(costObj?.ToString(), out var parsedCostId) && parsedCostId != 0
+                             ? parsedCostId : (int?)null,
 
-                    RefDcNo=item.TryGetValue("RefDcNo", out var DcNo) ? DcNo?.ToString() : string.Empty,
-                    RefDcDate=item.TryGetValue("RefDcDate", out var RefDcDate) && DateTime.TryParse(RefDcDate?.ToString(), out var parsRefDcDate)
-                        ? parsRefDcDate
-                        : (DateTime?)null,
+                    ProjectNo = item.TryGetValue("ProjectNo", out var projObj) ? projObj?.ToString() ?? "" : "",
 
-                   RefInvNo = item.TryGetValue("RefInvNo", out var invNoObj)
-                                ? invNoObj?.ToString() ?? string.Empty
-                                : string.Empty,
-
-                   RefInvDate = (item.TryGetValue("RefInvNo", out var invNoObj2) && !string.IsNullOrWhiteSpace(invNoObj2?.ToString()) && 
-                                item.TryGetValue("RefInvDate", out var invDateObj) && DateTime.TryParse(invDateObj?.ToString(), out var parsedDate))
-                                ? parsedDate : (DateTime?)null,
-
-                   ExtraQty = extraqty,
-                   StockQty=StockQty,
-                   AltRate=item.TryGetValue("AltRate", out var altrate) && decimal.TryParse(altrate?.ToString(), out var parsedaltrate)
-                        ? parsedaltrate
-                        : 0m,
-                   UnitConvert=unitConvert,
-                   QtyConvert=((qtyrecd+extraqty)*unitConvert),
-                   BatchNo=item.TryGetValue("BatchNo", out var BatchNo) ? BatchNo?.ToString() : string.Empty,
-                   HeatNo=item.TryGetValue("HeatNo", out var HeatNo) ? HeatNo?.ToString() : string.Empty,
-                   IsEditable = true
+                    IsEditable = true
                 };
-
 
                 PurchaseSCNVMs.PurchaseSCNSubVMs.Add(subVm);
             }
 
-            int slNo = 1;
-            foreach (var row in PurchaseSCNVMs.PurchaseSCNSubVMs)
-            {
-                row.SlNo = slNo++;
-            }
+            await ResetSlno();
 
             StateHasChanged();
         }
         catch (Exception ex)
         {
             await LoggingService.LogDeveloperError(ex, "OnGRNSelectedAsync failed.");
-            await _JS.ToastrError("Error processing selected SCNSelected items.");
+            await _JS.ToastrError("Error processing selected GRN items.");
         }
     }
+
     #endregion
 
 
     #region Formatting
-    // Common decimal formatter
+
     private string FormatDecimal(decimal? value)
     {
         return value?.ToString($"F{DecimalPlaces}") ?? (0m).ToString($"F{DecimalPlaces}");
@@ -2485,6 +2394,7 @@ else
 
 
     #region Store change
+
     private async Task OnStoreChanged(ChangeEventArgs e)
     {
         PurchaseSCNVMs.StoreIssId = int.Parse(e.Value.ToString());

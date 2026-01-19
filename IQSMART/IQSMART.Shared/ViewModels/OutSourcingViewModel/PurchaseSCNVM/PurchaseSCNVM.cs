@@ -8,7 +8,7 @@ using System.Threading.Tasks;
 
 namespace IQSMART.Shared.ViewModels.OutSourcingViewModel.PurchaseSCNVM
 {
-    public class PurchaseSCNVM: IValidatableObject
+    public class PurchaseSCNVM
     {
         public int SCNId { get; set; }
 
@@ -55,14 +55,6 @@ namespace IQSMART.Shared.ViewModels.OutSourcingViewModel.PurchaseSCNVM
 
         public DateTime? FromDate { get; set; }
         public DateTime? ToDate { get; set; }
-        //for instant search.....................................
-        public string? SearchItemCode { get; set; }
-        public string? SearchItemName { get; set; }
-        public string? SearchHSNCode { get; set; }
-        public string? SearchCategoryName { get; set; }
-        public string? SearchRefGRNNo { get; set; }
-        public DateTime? SearchRefGRNDate { get; set; }
-        //.........................................................
 
 
         // Approval Fields
@@ -86,74 +78,14 @@ namespace IQSMART.Shared.ViewModels.OutSourcingViewModel.PurchaseSCNVM
         // ---------------- Calculated Totals ----------------
         public decimal TotalQty => PurchaseSCNSubVMs?.Sum(x => x.AcceptQty ?? 0m) ?? 0m;
 
-        // public decimal TotalBalQty => PurchaseSCNSubVMs?.Sum(x => x.BalQty ?? 0m) ?? 0m;
-
         public decimal AverageUnitPrice => PurchaseSCNSubVMs != null && PurchaseSCNSubVMs.Count > 0
             ? PurchaseSCNSubVMs.Average(x => x.UnitPrice ?? 0m)
             : 0m;
 
 
-
         [MinLength(1, ErrorMessage = "At least one SCN item is required.")]
         [ValidateComplexType]
         public List<PurchaseSCNSubVM> PurchaseSCNSubVMs { get; set; } = new List<PurchaseSCNSubVM>();
-
-        // -----------------------------
-        // Custom / Business Validation
-        // -----------------------------
-        public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
-        {
-            // Vendor validation
-            if (!VendorCode.HasValue || VendorCode.Value == 0)
-            {
-                yield return new ValidationResult(
-                    "Vendor is required",
-                    new[] { nameof(VendorCode) });
-            }
-
-            // Issue store (reinforced although already [Required])
-            if (!AddStoreId.HasValue || AddStoreId.Value == 0)
-            {
-                yield return new ValidationResult("Store Add is required.", new[] { nameof(AddStoreId) });
-            }
-
-            if (!StoreIssId.HasValue || StoreIssId.Value == 0)
-            {
-                yield return new ValidationResult("Store Issue is required.", new[] { nameof(StoreIssId) });
-            }
-
-            // ✅ Correct comparison: ensure they are not same
-            if (StoreIssId.HasValue && AddStoreId.HasValue && StoreIssId.Value == AddStoreId.Value)
-            {
-                yield return new ValidationResult(
-                    "Issue Store and Add Store cannot be the same.",
-                    new[] { nameof(StoreIssId), nameof(AddStoreId) });
-            }
-
-            // Validate nested items
-            if (PurchaseSCNSubVMs != null)
-            {
-                for (int i = 0; i < PurchaseSCNSubVMs.Count; i++)
-                {
-                    var sub = PurchaseSCNSubVMs[i];
-                    var results = new List<ValidationResult>();
-                    var ctx = new ValidationContext(sub, serviceProvider: null, items: null);
-
-                    Validator.TryValidateObject(sub, ctx, results, validateAllProperties: true);
-                    results.AddRange(sub.Validate(ctx)); // also run IValidatableObject
-
-                    foreach (var r in results)
-                    {
-                        var memberNames = r.MemberNames != null && r.MemberNames.Any()
-                            ? r.MemberNames.Select(m => $"{nameof(PurchaseSCNSubVMs)}[{i}].{m}")
-                            : new[] { $"{nameof(PurchaseSCNSubVMs)}[{i}]" };
-
-                        yield return new ValidationResult(r.ErrorMessage, memberNames);
-                    }
-                }
-            }
-        }
-
 
     }
 }

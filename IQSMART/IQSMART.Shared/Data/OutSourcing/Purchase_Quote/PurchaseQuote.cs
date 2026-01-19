@@ -23,7 +23,6 @@ namespace IQSMART.Shared.Data.PurchaseAndSubcontract.Purchase_Quote
         [Required(ErrorMessage = "Please select Either Purchase Or Subcontract")]
         public bool PurchOrSub { get; set; } = true;
 
-        // Purchase or Subcontract
         [Required(ErrorMessage = "Quotation Number is Required!..")]
         public string QuoteNo { get; set; }
 
@@ -35,11 +34,12 @@ namespace IQSMART.Shared.Data.PurchaseAndSubcontract.Purchase_Quote
 
         public DateTime QuoteDateNow { get; set; } = DateTime.Now;
 
+
         [Required(ErrorMessage = "Please Select the Vendor/Supplier Name!..")]
         public int? VendorCode { get; set; }
 
         [ForeignKey(nameof(VendorCode))]
-        public Vendor Vendor { get; set; }
+        public virtual Vendor? Vendor { get; set; }
 
         public string? KindOfAttention { get; set; }
 

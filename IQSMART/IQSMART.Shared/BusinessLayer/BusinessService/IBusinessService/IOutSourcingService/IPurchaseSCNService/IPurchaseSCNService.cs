@@ -54,7 +54,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSour
 
         Task<int> GetPendingGRNCountAsync(int VendorCode);
 
-        Task<List<Dictionary<string, object>>> GetGRNDetailsByVendorCode(int VendorCode, int ScreenCode, int StoreId);
+        Task<List<Dictionary<string, object>>> GetGRNDetailsByVendorCode(int VendorCode, int StoreId);
 
         Task<decimal> GetGRNItemBalQtyFromGRNSubId(int GRNSubId);
 

@@ -35,29 +35,29 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSour
         Task<ItemVM?> GetItemByItemIdAsync(int? itemId);
         Task<int> GetCorrespondenceAttachmentsCountAsync(int refId, string refType);
 
-      
+
 
         #endregion
 
         #region purchpo Operations
+        Task UpdatedCancelStatusAndAddOrRevertQty(PurchPoVM poVM);
         Task<string> GetPrefixFromDbAsync();
         Task<IEnumerable<PurchPoVM>> GetAllPurchPoAsync();
         Task<PurchPoVM?> GetPurchPoByIdAsync(int poId);
         Task<bool> DeletePOByPOIdAsync(int enquiryId);
         Task<string> GeneratePoNumberAsync();
         Task<PurchPo?> GetLastPoAsync(int VendorCode);
-        Task<PurchPoVM> UpsertPoAsync(PurchPoVM purchPoVM,string Topic);
-
-       
+        Task<PurchPoVM> UpsertPoAsync(PurchPoVM purchPoVM);
 
         #endregion
 
         #region purchposub Subitem Operations
 
+        Task DeleteAndResequenceAsync(PurchPoSubVM subitem, PurchPoVM poVM);
+        Task UpdateItemCancelAndAddorRevertAsync(PurchPoSubVM subItem, int poId);
+        Task<bool> IsPoTransactionsMatchedAsync(int poId, PurchPoVM PurchPoVMs);
         Task<PurchPoSubVM?> GetPoSubItemDetailByPoSubIdAsync(int PoSubId);
         Task<(bool CanDelete, string Message)> CanDeletePurchaseOrderAsync(int poId);
-        Task<(bool CanDelete, string Message)> CanRemovePurchPoAsync(int poid, int posubid);
-        Task UpdateItemCancelAsync(PurchPoSubVM subItem);
         Task<List<PurchPoSubVM>> GetPOSubByPoIdAsync(int poId);
         Task<bool> IsDuplicatePoAsync(string poNo, string suffix, int? currentPoId = null, int? VendorCode = null,int? RevisionNo=null);
         Task<Dictionary<int, decimal>> GetBulkLastUnitPricesAsync(List<int> itemIds, int VendorCode);

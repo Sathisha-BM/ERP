@@ -48,14 +48,14 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IPurchas
         Task DeleteAndResequenceAsync(PurchaseQuoteSubVM subitem, PurchaseQuoteVM quote);
         Task<List<PurchaseQuoteSubVM>> GetQuoteSubByQuoteIdAsync(int quoteId);
 
+        Task UpdatedCancelStatusAndAddOrRevertQty(PurchaseQuoteVM quoteVM);
         Task<List<Dictionary<string, object>>> GetEnquiryDetailsByVendorCode(int VendorCode);
         Task<Dictionary<int, decimal>> GetBulkLastUnitPricesAsync(List<int> itemIds, int VendorCode);
         Task<string> GetQuotationNumberAsync(string suffix);
         Task<bool> DeleteQuotationByQuoteIdAsync(int QuoteId);
         Task<PurchaseQuoteSubVM?> GetQuoteSubItemDetailByQuoteSubIdAsync(int quoteSubId);
-        Task<List<PurchaseQuoteSubVM>> GetDistinctRefEnquiriesByQuoteIdAsync(int quoteId);
-        Task UpdatedCancelStatusAndAddOrRevertQty(PurchaseQuoteVM quoteVM, string topic);
-        Task UpdateItemCancelAndAddorRevertAsync(PurchaseQuoteSubVM subItem, int QuoteId, int VendorCode);
+        //Task<List<PurchaseQuoteSubVM>> GetDistinctRefEnquiriesByQuoteIdAsync(int quoteId);
+        Task UpdateItemCancelAndAddorRevertAsync(PurchaseQuoteSubVM subItem);
         Task<(bool CanDelete, string Message)> CanDeletePurchaseQuote(int QuoteId);
         Task<(bool CanDelete, string Message)> CanRemoveQuoteAsync(int QuoteId, int QuoteSubId);
         Task<PurchaseQuote> UpsertPurchaseQuoteShortCloseAsync(PurchaseQuoteVM PurchQuote);

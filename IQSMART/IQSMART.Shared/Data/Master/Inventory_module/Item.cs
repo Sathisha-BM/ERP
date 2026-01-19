@@ -5,14 +5,14 @@
     using System.ComponentModel.DataAnnotations;
     using System.ComponentModel.DataAnnotations.Schema;
 
-    public class Item
+    public class Item : IValidatableObject
     {
         [Key]
         public int ItemId { get; set; }
 
 
         [Required]
-        [MaxLength(250) ]
+        [MaxLength(250)]
         public string ItemCode { get; set; }
 
         [Required]
@@ -55,6 +55,7 @@
         public string? PurchaseUnit { get; set; }
 
         [Precision(18, 4)]
+
         [Range(0.0001, double.MaxValue, ErrorMessage = "Unit conversion factor must be greater than 0.")]
         public decimal? UnitConvert { get; set; }
 
@@ -165,6 +166,31 @@
         public string? CreatedBy { get; set; }
         public string? ModifiedBy { get; set; }
 
-    }
+        public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
+        {
+            // Ensure both units are provided first
+            if (!string.IsNullOrWhiteSpace(MeasureUnit) &&
+                !string.IsNullOrWhiteSpace(PurchaseUnit) &&
+                MeasureUnit != PurchaseUnit)
+            {
+                // UnitConvert required when units differ
+                if (!UnitConvert.HasValue || UnitConvert == 0)
+                {
+                    yield return new ValidationResult(
+                        "Unit conversion value is required when Measure Unit and Purchase Unit are different.",
+                        new[] { nameof(UnitConvert) }
+                    );
+                }
 
+                // AltRate must also be required
+                if (AltRate <= 0)
+                {
+                    yield return new ValidationResult(
+                        "Alternate Rate must be greater than 0.001 when Measure Unit and Purchase Unit are different.",
+                        new[] { nameof(AltRate) }
+                    );
+                }
+            }
+        }
+    }
 }

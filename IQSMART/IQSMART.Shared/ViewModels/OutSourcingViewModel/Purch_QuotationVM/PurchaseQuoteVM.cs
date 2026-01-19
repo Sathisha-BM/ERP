@@ -151,7 +151,6 @@ namespace IQSMART.Shared.ViewModels.PurchAndSubConViewModel.Purch_QuotationVM
         [MinLength(1, ErrorMessage = "At least one quote item is required.")]
         public List<PurchaseQuoteSubVM> PurchaseQuoteSubVM { get; set; } = new();
 
-        public String ItemStatus { get; set; }
 
         // ICalculationDocument implementation
         // Use this attribute to tell the validator to check the collection.

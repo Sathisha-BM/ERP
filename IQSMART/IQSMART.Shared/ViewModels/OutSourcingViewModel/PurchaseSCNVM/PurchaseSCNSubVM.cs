@@ -53,9 +53,6 @@ namespace IQSMART.Shared.ViewModels.OutSourcingViewModel.PurchaseSCNVM
         [Range(0.0001, double.MaxValue, ErrorMessage = "UnitPrice must be greater than 0.")]
         public decimal? UnitPrice { get; set; }
 
-        public decimal? DNQty { get; set; }
-        
-
         public int? RefGRNSubId { get; set; }
         public string? RefGRNNo { get; set; }
         public DateTime? RefGRNDate { get; set; }
@@ -81,23 +78,10 @@ namespace IQSMART.Shared.ViewModels.OutSourcingViewModel.PurchaseSCNVM
         public string? HeatNo { get; set; }
 
         public string? CancelItemReason { get; set; }
-
-        public decimal? QtyReceived { get; set; }
-        public decimal? ExtraQty { get; set; }
         public decimal? BalQty { get; set; }
         public decimal? QtyConvert { get; set; }
 
         public bool IsEditable { get; set; } = false;
 
-        public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
-        {
-            // Qty vs BalQty
-            if (AcceptQty < 0)
-                yield return new ValidationResult("BalQty cannot be negative.", new[] { nameof(AcceptQty) });
-
-            if ((AcceptQty+RejectQty+ReworkQty) > QtyReceived)
-                yield return new ValidationResult("AcceptQty+RejectQty+ReworkQty cannot exceed QtyReceived.", new[] { nameof(QtyReceived) });
-
-        }
     }
 }

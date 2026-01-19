@@ -109,19 +109,6 @@ namespace IQSMART.Shared.Repository.OutSourcingRepository.PurchaseSCN_Repository
                     query = query.Where(i => EF.Functions.Like(i.StoreIssue.StoreName.Trim(), $"%{issueStore}%"));
                 }
 
-                if (!string.IsNullOrWhiteSpace(search.SearchItemCode))
-                {
-                    var code = search.SearchItemCode.Trim();
-
-                    query = query.Where(i =>i.PurchaseSCNSubs.Any(s =>EF.Functions.Like(s.Item.ItemCode, $"%{code}%")));
-                }
-
-                if (!string.IsNullOrWhiteSpace(search.SearchItemName))
-                {
-                    var itemName = search.SearchItemName.Trim();
-                    query = query.Where(i =>i.PurchaseSCNSubs.Any(s =>EF.Functions.Like(s.Item.ItemName, $"%{itemName}%")));
-                }
-
                 if (search.FromDate.HasValue)
                     query = query.Where(s => s.SCNDate >= search.FromDate.Value);
 

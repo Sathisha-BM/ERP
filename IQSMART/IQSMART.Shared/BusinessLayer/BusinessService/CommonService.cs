@@ -973,10 +973,6 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService
             return data.Select(x => (x.StoreId, x.StoreName)).ToList();
         }
 
-
-
-
-
         public async Task<(int StoreId, string StoreName)> GetMappedStoreForFormAsync(string formName)
         {
             var storeMap = await _unitOfWork.StoreMaps

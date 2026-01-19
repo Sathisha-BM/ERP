@@ -28,7 +28,6 @@ namespace IQSMART.Shared.Data.OutSourcing.PurchasePo
 
         [Required]
         public int SlNo { get; set; }
-        public int? LineNo { get; set; }
 
         [Required]
         public int ItemId { get; set; }
@@ -36,22 +35,16 @@ namespace IQSMART.Shared.Data.OutSourcing.PurchasePo
         [ForeignKey(nameof(ItemId))]
         public virtual Item Item { get; set; }
 
+
         public int? RefQuoteSubId { get; set; }
         [ForeignKey(nameof(RefQuoteSubId))]
         public virtual PurchaseQuoteSub PurchaseQuoteSub { get; set; }
-
-        public string? RefQuoteNo { get; set; }
-        public DateTime? RefQuoteDate { get; set; }
-
-        [StringLength(50)]
-        public string? RefMReqNo { get; set; }
-
-        public DateTime? RefMReqDate { get; set; }
 
         public int? RefMReqSubId { get; set; }
 
         [ForeignKey(nameof(RefMReqSubId))]
         public virtual MaterialReqSub MaterialReqSub { get; set; }
+
 
 
         [Precision(18, 3)]
@@ -91,6 +84,9 @@ namespace IQSMART.Shared.Data.OutSourcing.PurchasePo
         public DateTime DueDate { get; set; } = DateTime.Now;
 
         public bool ItemCancel { get; set; } = false;
+        public string? ItemCancelReason { get; set; }
+
+
         public bool IsAnnexure { get; set; }
 
         public int? CostId { get; set; }
@@ -100,8 +96,7 @@ namespace IQSMART.Shared.Data.OutSourcing.PurchasePo
         [StringLength(500)]
         public string? Remark { get; set; }
 
-        [StringLength(500)]
-        public string? CancellationRemarksItem { get; set; }
+        
 
     }
 }

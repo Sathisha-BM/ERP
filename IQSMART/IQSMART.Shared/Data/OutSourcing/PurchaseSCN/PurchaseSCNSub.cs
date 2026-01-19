@@ -30,8 +30,6 @@ namespace IQSMART.Shared.Data.OutSourcing.PurchaseSCN
         [ForeignKey(nameof(ItemId))]
         public Item? Item { get; set; }
 
-        public decimal ExtraQty { get; set; }
-
         [Required(ErrorMessage = "Accept Qty is Required")]
         [Range(0.001, double.MaxValue, ErrorMessage = "Accept Qty must be greater than 0.")]
         [Precision(18, 3)]

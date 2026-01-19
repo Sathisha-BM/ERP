@@ -23,15 +23,29 @@ namespace IQSMART.Shared.Mappings.PurchaseQuotion
                 .ForMember(dest => dest.ItemName, opt => opt.MapFrom(src => src.Item != null ? src.Item.ItemName : string.Empty))
                 .ForMember(dest => dest.HsnCode, opt => opt.MapFrom(src => src.Item != null ? src.Item.HSNCode : string.Empty))
                 .ForMember(dest => dest.MeasureUnit, opt => opt.MapFrom(src => src.Item != null ? src.Item.MeasureUnit : string.Empty))
-                .ForMember(dest => dest.ProjectNo, opt => opt.MapFrom(src => src.CostCenter != null ? src.CostCenter.ProjectNo : string.Empty));
 
+
+                .ForMember(dest => dest.RefEnqNo,
+                    opt => opt.MapFrom(src =>
+                        src.EnquiryPurchaseVendorAssign != null
+                            ? src.EnquiryPurchaseVendorAssign.Enquiry.EnquiryNo + "" + src.EnquiryPurchaseVendorAssign.Enquiry.Suffix
+                            : string.Empty))
+
+                .ForMember(dest => dest.RefEnqDate,
+                    opt => opt.MapFrom(src =>
+                        src.EnquiryPurchaseVendorAssign != null
+                            ? src.EnquiryPurchaseVendorAssign.Enquiry.EnquiryDate
+                            : (DateTime?)null))
+
+
+                .ForMember(dest => dest.ProjectNo, opt => opt.MapFrom(src => src.CostCenter != null ? src.CostCenter.ProjectNo : string.Empty));
 
             // ===================== VM -> Entity =====================
 
             CreateMap<PurchaseQuoteSubVM, PurchaseQuoteSub>()
                             .ForMember(dest => dest.Item, opt => opt.Ignore())
-                            .ForMember(dest => dest.CostCenter, opt => opt.Ignore());
-                           // .ForMember(dest => dest.EnquirySalesSub, opt => opt.Ignore());
+                            .ForMember(dest => dest.CostCenter, opt => opt.Ignore())
+                            .ForMember(dest => dest.EnquiryPurchaseVendorAssign, opt => opt.Ignore());
         }
     }
 }

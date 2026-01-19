@@ -559,7 +559,10 @@ else
                                             </thead>
 
                                             <tbody class="custom-size">
-                                                @foreach (var subitem in MfgQuoteVM.MfgQuoteSubVM)
+
+                                                @if (MfgQuoteVM.MfgQuoteSubVM != null && MfgQuoteVM.MfgQuoteSubVM.Any())
+                                                {
+                                                    @foreach (var subitem in MfgQuoteVM.MfgQuoteSubVM)
                                                 {
                                                     <tr @key="subitem" class="@(subitem.ItemCancel ? "table-danger text-danger fw-bold" : "")">
                                                         <td>@subitem.SlNo</td>
@@ -836,6 +839,18 @@ else
                                                                     </button>
                                                                 }
                                                             }
+                                                        </td>
+                                                    </tr>
+                                                }
+                                                }
+                                                else
+                                                {
+                                                    <tr>
+                                                        <td colspan="22" style="height:150px;" class="text-center align-middle text-muted fs-6 fw-semibold">
+                                                            <div class="d-flex justify-content-center align-items-center" style="min-height:100px;">
+                                                                <i class="bi bi-info-circle me-2 text-secondary"></i>
+                                                                No items to display
+                                                            </div>
                                                         </td>
                                                     </tr>
                                                 }

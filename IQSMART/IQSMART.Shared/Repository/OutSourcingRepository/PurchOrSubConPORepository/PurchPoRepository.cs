@@ -2,6 +2,7 @@
 using IQSMART.Shared.Data.OutSourcing.PurchasePo;
 using IQSMART.Shared.Repository.IRepository.IOutSourcingRepository.IPurchOrSubConPoRepository;
 using IQSMART.Shared.Services;
+using Microsoft.EntityFrameworkCore;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -22,5 +23,30 @@ namespace IQSMART.Shared.Repository.OutSourcingRepository.PurchOrSubConPOReposit
             _logs = logs;
             _currentUserService = currentUserService;
         }
+
+        public async Task<string> GetLastPONoAsync(string suffix)
+        {
+            // Safely fetch the latest PONo with locking to prevent concurrency issues
+            var lastNumberStr = await _db.PurchPo
+                .FromSqlRaw(@"
+            SELECT TOP 1 * 
+            FROM PurchPo WITH (UPDLOCK, ROWLOCK)
+            WHERE Suffix = {0}
+            ORDER BY TRY_CAST(PONo AS INT) DESC", suffix)
+                .Select(q => q.PONo)
+                .FirstOrDefaultAsync();
+
+            int nextNumber = 1;
+
+            // Ensure null safety before parsing
+            if (!string.IsNullOrWhiteSpace(lastNumberStr) &&
+                int.TryParse(lastNumberStr, out int lastNumber))
+            {
+                nextNumber = lastNumber + 1;
+            }
+
+            return nextNumber.ToString();
+        }
+
     }
 }

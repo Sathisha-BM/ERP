@@ -14,6 +14,7 @@
 @inject NavigationManager _navigation
 @inject IPurchaseGRNService _grnService
 
+
 <BsModal OnModalConfirmation="@HandleModalConfirmation"
          ButtonBootstrapStyle="@btnColor"
          ButtonText="@btnText"
@@ -127,21 +128,21 @@ else
                                         </label>
                                         <div class="col-12 col-sm-9">
                                             <MudAutocomplete T="VendorVM"
-                                                             Value="SelectedVendor"
-                                                             ValueChanged="@(async c => await OnVendorChanged(c))"
-                                                             ToStringFunc="@(c => c?.VendorName ?? string.Empty)"
-                                                             SearchFunc="SearchVendors"
-                                                             Dense="true"
-                                                             Variant="Variant.Outlined"
-                                                             Placeholder="Search Customer"
-                                                             Title="Search atleast 3 letters in Vendor"
-                                                             Class="w-100 autocomplete-sm"
-                                                             MaxItems="50"
-                                                             Clearable="true"
-                                                             ResetValueOnEmptyText="true"
-                                                             Required="true"
-                                                             AvoidSubmit="true"
-                                                             Disabled="@IsSomeItemsTransMade" />
+                                                    Value="SelectedVendor"
+                                                    ValueChanged="@(async c => await OnVendorChanged(c))"
+                                                    ToStringFunc="@(c => c?.VendorName ?? string.Empty)"
+                                                    SearchFunc="SearchVendors"
+                                                    Dense="true"
+                                                    Variant="Variant.Outlined"
+                                                    Placeholder="Search Customer"
+                                                    Title="Search atleast 3 letters in Vendor"
+                                                    Class="w-100 autocomplete-sm"
+                                                    MaxItems="50"
+                                                    Clearable="true"
+                                                    ResetValueOnEmptyText="true"
+                                                    Required="true"
+                                                    AvoidSubmit="true"
+                                                    Disabled="@IsSomeItemsTransMade" />
                                         </div>
                                     </div>
 
@@ -152,7 +153,7 @@ else
                                         </label>
                                         <div class="col-12 col-sm-9">
                                             <textarea class="form-control form-control-sm rounded-3 w-100"
-                                                  rows="2" readonly>@PurchaseGRNVMs?.VendorAddress</textarea>
+                                                  rows="1" readonly>@PurchaseGRNVMs?.VendorAddress</textarea>
                                         </div>
                                     </div>
 
@@ -193,12 +194,8 @@ else
                                                    value="@PurchaseGRNVMs?.VendorContactNo" readonly />
                                         </div>
                                     </div>
-
-
                                 </div>
                             </div>
-
-
                         </div>
 
                         <!-- =================== GRN Detail =================== -->
@@ -208,7 +205,8 @@ else
                                 <!-- Header -->
                                 <div class="card-header equal-card-header d-flex justify-content-between align-items-center bg-primary-subtle text-dark">
                                     <span class="fw-bold fs-6">Purchase GRN Details</span>
-                                    @if (PurchaseGRNVMs.GRNId > 0)
+                                    @if (PurchaseGRNVMs.GRNId > 0 && 
+                                            !PurchaseGRNVMs.PurchaseGRNSubVMs.Any(x => x.ItemCancel))
                                     {
                                         <button type="button"
                                                 class="btn btn-sm rounded-3 @(PurchaseGRNVMs.GRNCancel ? "btn-success" : "btn-danger")"
@@ -224,25 +222,29 @@ else
                                             }
                                         </button>
                                     }
+
                                 </div>
 
                                 <div class="card-body">
 
                                     <div class="row g-2 mb-2 align-items-stretch">
 
-                                        <!-- WithoutPo DC -->
-                                        <div class="col-12 col-sm-6">
-                                            <div class="card shadow-sm border-2 @(PurchaseGRNVMs.IsWithoutPoGRN ? "border-success bg-success-subtle" : "border-light")"
-                                                 style="cursor:pointer; height:60px;"
-                                                 @onclick="() => ToggleGRN(true)">
-                                                <div class="card-body d-flex align-items-center justify-content-center py-2 px-2">
-                                                    <i class="bi bi-check-circle-fill text-success me-2"></i>
-                                                    <span class="fw-semibold text-success">
-                                                        WithoutPo GRN
-                                                    </span>
+                                        @if (!PurchaseGRNVMs.PurchaseGRNSubVMs.Any(x => x.RefPoSubId > 0))
+                                        {
+                                            <!-- WithoutPo DC -->
+                                            <div class="col-12 col-sm-6">
+                                                <div class="card shadow-sm border-2 @(PurchaseGRNVMs.IsWithoutPoGRN ? "border-success bg-success-subtle" : "border-light")"
+                                                     style="cursor:pointer; height:60px;"
+                                                     @onclick="() => ToggleGRN(true)">
+                                                    <div class="card-body d-flex align-items-center justify-content-center py-2 px-2">
+                                                        <i class="bi bi-check-circle-fill text-success me-2"></i>
+                                                        <span class="fw-semibold text-success">
+                                                            WithoutPo GRN
+                                                        </span>
+                                                    </div>
                                                 </div>
                                             </div>
-                                        </div>
+                                        }
 
                                         <!-- No Inspection -->
                                         <div class="col-12 col-sm-6">
@@ -299,12 +301,11 @@ else
                                             <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
                                                 <small>Ref. PO</small>
                                             </label>
-                                            <div class="col-12 col-sm-9">
+                                            <div class="col-12 col-sm-9 position-relative">
                                                 <button type="button"
-                                                        class="btn btn-sm rounded-3"
-                                                        style="background-color:#000080; color:white;"
+                                                        class="btn btn-sm btn-primary w-100 d-flex align-items-center justify-content-center rounded-3"
                                                         @onclick="ShowPoDetails">
-                                                    PO Details
+                                                    <i class="bi bi-list-ul me-1"></i> PO Details
                                                 </button>
                                             </div>
                                         </div>
@@ -376,6 +377,7 @@ else
                                             <ValidationMessage For="@(() => PurchaseGRNVMs.AddStoreId)" />
                                         </div>
                                     </div>
+
                                     <!-- Remarks -->
                                     <div class="mb-2 row">
                                         <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
@@ -388,17 +390,18 @@ else
                                             <ValidationMessage For="@(() => PurchaseGRNVMs.MainRemarks)" />
                                         </div>
                                     </div>
+
                                     @if(PurchaseGRNVMs.GRNCancel)
                                     {
                                         <div class="mb-2 row">
-                                            <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
+                                            <label class="col-12 col-sm-3 col-form-label pt-1 text-danger fw-bold">
                                                 <small>Cancel Reason</small>
                                             </label>
                                             <div class="col-12 col-sm-9">
                                                 <textarea class="form-control form-control-sm rounded-3 w-100"
                                                             rows="1"
                                                             @bind="PurchaseGRNVMs.CancelReason"
-                                                            disabled></textarea>
+                                                            readonly ></textarea>
                                                 <ValidationMessage For="@(() => PurchaseGRNVMs.CancelReason)" />
                                             </div>
                                         </div>
@@ -449,14 +452,16 @@ else
                                                     <th style="width:110px;">Ref PO No.</th>
                                                     <th style="width:110px;">Ref PO Dt.</th>
                                                     <th style="width:110px;">PO Due Dt.</th>
-                                                    <th style="width:110px;">PR No.</th>
                                                     <th style="width:120px;">Extra Qty</th>
                                                     <th style="width:120px;">Heat No.</th>
                                                     <th style="width:120px;">Batch No.</th>
                                                     <th style="width:200px;">Remarks</th>
                                                     <th style="width:150px;">Cost-Center</th>
-                                                    <th style="width:150px;">Item Cancel</th>
-                                                    
+
+                                                    @if((GRNId.HasValue|| GRNId> 0) && (!PurchaseGRNVMs.GRNCancel))
+                                                    {
+                                                        <th style="width:150px;">Item Cancel</th>
+                                                    }
 
                                                     <th style="width:90px;" class="freeze-last-col text-end">Action</th>
                                                 </tr>
@@ -465,7 +470,7 @@ else
                                             <tbody class="custom-size">
                                                 @foreach (var subitem in PurchaseGRNVMs.PurchaseGRNSubVMs)
                                                 {
-                                                    <tr @key="subitem">
+                                                    <tr class="@(subitem.ItemCancel ? "table-danger" : "")" @key="subitem">
                                                         <td>@subitem.SlNo</td>
 
                                                         <!-- Item Code + Attachments -->
@@ -521,6 +526,8 @@ else
                                                                        class="form-control form-control-sm"
                                                                        placeholder="DN Qty"
                                                                        title="Enter DNQuantity"
+                                                                        tep="0.001"
+                                                                       min="0"
                                                                        @bind="subitem.DNQty"
                                                                        @bind:event="oninput"
                                                                        @onchange="@(e=>OnDNQtyChange(e,subitem))"/>
@@ -541,6 +548,8 @@ else
                                                                        class="form-control form-control-sm"
                                                                        placeholder="Qty"
                                                                        title="Enter Quantity"
+                                                                       step="0.001"
+                                                                       min="0"
                                                                        @bind="subitem.Qty"
                                                                        @bind:event="oninput"
                                                                        @onchange="@(e => OnQtyChange(e, subitem))" />
@@ -554,11 +563,12 @@ else
 
                                                         <td>@subitem.BalQty</td>
 
-                                                        <!-- Unit Price -->
                                                         <td>
                                                             @if (subitem.IsEditable)
                                                             {
                                                                 <input type="number" class="form-control form-control-sm" placeholder="Price" title="Enter Unit Price"
+                                                                        step="0.001"
+                                                                        min="0"
                                                                        @bind="subitem.UnitPrice" />
                                                                 <ValidationMessage For="@(() => subitem.UnitPrice)" />
                                                             }
@@ -567,32 +577,33 @@ else
                                                                 @FormatDecimal(subitem.UnitPrice)
                                                             }
                                                         </td>
-                                                         <!-- Ref Po -->
+
                                                         <td>@subitem.POBalQty</td>
                                                         <td>@subitem.RefPoNo</td>
                                                         <td>@subitem.RefPoDate?.ToString("dd/MM/yyyy")</td>
                                                         <td>@subitem.PoDueDate?.ToString("dd/MM/yyyy")</td>
-                                                        <td>@subitem.PRNo?.ToString()</td>
 
-                                                        <!--Extra Qty -->
                                                         <td>
-
                                                             @if (subitem.IsEditable)
                                                             {
                                                                 <input type="number"
-                                                                       class="form-control form-control-sm "
+                                                                       class="form-control form-control-sm"
                                                                        placeholder="Extra Qty"
                                                                        title="Enter Extra Quantity"
-                                                                       @bind="subitem.RMQty"/>
-                                                                <ValidationMessage For="@(() => subitem.RMQty)" />
+                                                                       step="0.001"
+                                                                       min="0"
+                                                                       @bind="subitem.ExtraQty"
+                                                                       @bind:event="oninput"
+                                                                       @onchange="@(e => OnExtraQtyChange(e, subitem))" />
+                                                                <ValidationMessage For="@(() => subitem.ExtraQty)" />
                                                             }
                                                             else
                                                             {
-                                                                <span>@subitem.RMQty</span>
+                                                                <span>@subitem.ExtraQty</span>
                                                             }
                                                         </td>
                                                         
-                                                         <!-- Heat No -->
+                                                        <!-- Heat No -->
                                                         <td>
                                                             @if (subitem.IsEditable)
                                                             {
@@ -608,6 +619,7 @@ else
                                                                 @subitem.HeatNo
                                                             }
                                                         </td>
+
                                                         <td>
                                                             @if (subitem.IsEditable)
                                                             {
@@ -623,13 +635,15 @@ else
                                                                 @subitem.BatchNo
                                                             }
                                                         </td>
-                                                         <!-- Remarks -->
+
+                                                        <!-- Remarks -->
                                                         <td>
                                                             @if (subitem.IsEditable)
                                                             {
                                                                 <InputTextArea @bind-Value="subitem.Remark"
                                                                                class="form-control form-control-sm"
-                                                                               placeholder="Enter Remarks" />
+                                                                               placeholder="Enter Remarks"
+                                                                               rows="1"/>
                                                                 <ValidationMessage For="@(() => subitem.Remark)" />
                                                             }
                                                             else
@@ -637,6 +651,7 @@ else
                                                                 @subitem.Remark
                                                             }
                                                         </td>
+
                                                         <!-- Cost Center -->
                                                         <td>
                                                             @if (subitem.IsEditable && (subitem.RefPoSubId == 0 || subitem.RefPoSubId == null) && subitem.Qty == subitem.BalQty)
@@ -658,45 +673,61 @@ else
                                                                 @subitem.ProjectNo
                                                             }
                                                         </td>
-                                                        <td class="text-center align-middle">
 
-                                                            <div class="form-check form-switch d-flex justify-content-center">
-                                                                <InputCheckbox 
-                                                                @bind-Value="subitem.ItemCancel"
-                                                                @bind-Value:event="onchange"
-                                                                ValueChanged="@(async (value) => await OnItemCancelChanged(subitem))"
-                                                                class="form-check-input border border-2 shadow-lg focus-ring focus-ring-primary p-2 fs-4 rounded-pill" />
-                                                            </div>
-                                                            <ValidationMessage For="@(() => subitem.ItemCancel)" 
-                                                                class="text-danger fw-semibold small mt-2 d-block" />
-                                                        </td>
+                                                        @if((GRNId.HasValue|| GRNId> 0) && (!PurchaseGRNVMs.GRNCancel))
+                                                        {
+                                                            <td class="text-center align-middle">
+
+                                                                <div class="form-check form-switch d-flex justify-content-center">
+                                                                    <InputCheckbox 
+                                                                    @bind-Value="subitem.ItemCancel"
+                                                                    @bind-Value:event="onchange"
+                                                                    ValueChanged="@(async (value) => await OnItemCancelChanged(subitem))"
+                                                                    class="form-check-input border border-2 shadow-lg focus-ring focus-ring-primary p-2 fs-4 rounded-pill" />
+                                                                </div>
+                                                                <ValidationMessage For="@(() => subitem.ItemCancel)" 
+                                                                    class="text-danger fw-semibold small mt-2 d-block" />
+                                                            </td>
+                                                        }
+
                                                         <!-- Action Buttons -->
                                                         <td class="freeze-last-col text-end">
-                                                            
-                                                                @if (subitem.IsEditable)
-                                                                {
-                                                                    <button type="button" class="btn btn-success btn-icon btn-sm" title="Save"
-                                                                            @onclick="async () => await SaveRow(subitem)">
-                                                                        <i class="bi bi-check-lg"></i>
-                                                                    </button>
-                                                                    <button type="button" class="btn btn-secondary btn-icon btn-sm" title="Cancel"
-                                                                            @onclick="async () => await CancelEdit(subitem, PurchaseGRNVMs)">
-                                                                        <i class="bi bi-x-lg"></i>
-                                                                    </button>
-                                                                }
-                                                                else
-                                                                {
-                                                                    <button type="button" class="btn btn-primary btn-icon btn-sm" title="Edit"
-                                                                            @onclick="async () => await EditRowAsync(subitem)">
-                                                                        <i class="bi bi-pencil"></i>
-                                                                    </button>
-                                                                    <button type="button" class="btn btn-danger btn-icon btn-sm" title="Delete"
-                                                                            @onclick="async () => await RemoveRow(subitem)">
-                                                                        <i class="bi bi-trash"></i>
-                                                                    </button>
-                                                                }
-                                                            
+
+                                                            @if (subitem.IsEditable)
+                                                            {
+                                                                <button type="button" class="btn btn-success btn-icon btn-sm"
+                                                                        title="Save"
+                                                                        disabled="@(subitem.ItemCancel || PurchaseGRNVMs.GRNCancel)"
+                                                                        @onclick="async () => await SaveRow(subitem)">
+                                                                    <i class="bi bi-check-lg"></i>
+                                                                </button>
+
+                                                                <button type="button" class="btn btn-secondary btn-icon btn-sm"
+                                                                        title="Cancel"
+                                                                        disabled="@(subitem.ItemCancel || PurchaseGRNVMs.GRNCancel)"
+                                                                        @onclick="async () => await CancelEdit(subitem, PurchaseGRNVMs)">
+                                                                    <i class="bi bi-x-lg"></i>
+                                                                </button>
+                                                            }
+                                                            else
+                                                            {
+                                                                <button type="button" class="btn btn-primary btn-icon btn-sm"
+                                                                        title="Edit"
+                                                                        disabled="@(subitem.ItemCancel || PurchaseGRNVMs.GRNCancel)"
+                                                                        @onclick="async () => await EditRowAsync(subitem)">
+                                                                    <i class="bi bi-pencil"></i>
+                                                                </button>
+
+                                                                <button type="button" class="btn btn-danger btn-icon btn-sm"
+                                                                        title="Delete"
+                                                                        disabled="@(subitem.ItemCancel || PurchaseGRNVMs.GRNCancel)"
+                                                                        @onclick="async () => await RemoveRow(subitem)">
+                                                                    <i class="bi bi-trash"></i>
+                                                                </button>
+                                                            }
+
                                                         </td>
+
                                                     </tr>
                                                 }
                                             </tbody>
@@ -725,11 +756,15 @@ else
                                     @if (PurchaseGRNVMs.IsWithoutPoGRN)
                                     {
                                         <div class="mt-2 text-start">
-                                            <button type="button" class="btn btn-success btn-sm" @onclick="AddRow">
+                                            <button type="button"
+                                                    class="btn btn-success btn-sm"
+                                                    @onclick="AddRow"
+                                                    disabled="@(PurchaseGRNVMs.GRNCancel)">
                                                 <i class="bi bi-plus-circle me-1"></i> Add Item
                                             </button>
                                         </div>
                                     }
+
                                 </div>
                             </div>
                         </div>
@@ -863,12 +898,11 @@ else
     private List<Dictionary<string, object>>? PoData;
 
 
-
     // 🔹 Visible Column Titles
     private List<string> PoColumns = new()
     {
-        "PoSubId", "IsOpenPo","Po No", "Suffix", "Po Date","LineId","ItemId",
-        "Item Code", "Item Name", "UOM", "HSN Code",
+        "PoSubId", "IsOpenPo","Po No", "Po Date", "ItemId", 
+        "Item Code", "Item Name", "UOM", "HSN Code","Category Name",
         "Qty", "Bal Qty", "Unit Price", "Po Due Date","CostCenterId",
         "Project No", "Remark"
     };
@@ -876,9 +910,9 @@ else
     // 🔹 Field Names (backend binding)
     private List<string> PoFields = new()
     {
-        "PoSubId", "IsOpenPo","PoNo", "Suffix", "PoDate","LineId","ItemId",
-        "ItemCode", "ItemName", "UOM", "HSNCode",
-        "Qty", "BalQty", "UnitPrice", "PoDuedate","CostCenterId",
+        "PoSubId", "IsOpenPo","PoNo", "PoDate", "ItemId",
+        "ItemCode", "ItemName", "UOM", "HSNCode","CategoryName",
+        "Qty", "BalQty", "UnitPrice", "PoDuedate", "CostCenterId",
         "ProjectNo", "Remark"
     };
 
@@ -990,6 +1024,7 @@ else
         try
         {
             PurchaseGRNVMs = await _grnService.GetPurchaseGRNByIdAsync(grnId);
+
             if (PurchaseGRNVMs == null)
             {
                 await _JS.ToastrWarning("GRN not found.");
@@ -1002,8 +1037,7 @@ else
 
             foreach (var dcSub in PurchaseGRNVMs.PurchaseGRNSubVMs.Where(q => q.ItemId > 0))
             {
-                attachmentCounts[dcSub.ItemId.Value] =
-                    await _grnService.GetCorrespondenceAttachmentsCountAsync(dcSub.ItemId.Value, "Item");
+                attachmentCounts[dcSub.ItemId.Value] = await _grnService.GetCorrespondenceAttachmentsCountAsync(dcSub.ItemId.Value, "Item");
             }
 
             //Check Transaction Completed flag
@@ -1020,34 +1054,7 @@ else
     {
         try
         {
-            var list = PurchaseGRNVMs?.PurchaseGRNSubVMs;
-            if (list == null || list.Count == 0)
-                return false;
-
-            decimal totalQty = 0, totalBalQty = 0;
-
-            for (int i = 0; i < list.Count; i++)
-            {
-                totalQty += list[i].Qty.GetValueOrDefault();
-                totalBalQty += list[i].BalQty;
-            }
-
-            return totalQty != totalBalQty;
-
-            // 2️⃣ Check main and sub cancel flags from DB
-            bool grnCancel = await _grnService.GetPurchaseGRNByIdIsCancelAsync(GRNId.Value);
-
-            if (!grnCancel)
-                return true; // Not found → invalid
-
-            if (grnCancel)
-                return true; // Main quotation cancelled
-
-            if (grnCancel)
-                return true; // Some sub items cancelled
-
-            // ✅ All good → can delete safely
-            return false;
+            return await _grnService.IsGRNTransactionsMatchedAsync(GRNId.Value, PurchaseGRNVMs);
 
         }
         catch (Exception ex)
@@ -1057,8 +1064,6 @@ else
             return false;
 
         }
-
-
     }
 
     private async Task InitializeNewGRN(int vendorCode)
@@ -1251,6 +1256,7 @@ else
 
 
     #region Quantity Handlers
+
     private async Task OnQtyChange(ChangeEventArgs e, PurchaseGRNSubVM SubVM)
     {
         try
@@ -1346,6 +1352,59 @@ else
         {
             await LoggingService.LogDeveloperError(ex, $"OnQtyChange failed for DcSubId: {SubVM?.GRNSubId}");
             await _JS.ToastrError("Failed to update quantity. Please try again.");
+        }
+    }
+
+    private async Task OnExtraQtyChange(ChangeEventArgs e, PurchaseGRNSubVM SubVM)
+    {
+        try
+        {
+            if (!decimal.TryParse(e.Value?.ToString(), out var newQty) || newQty <= 0)
+            {
+                SubVM.ExtraQty = 0;
+                SubVM.ExtraBalQty = 0;
+                await _JS.ToastrWarning("Extra Qty must be a positive number.");
+                return;
+            }
+
+            if (SubVM.GRNSubId == 0)
+            {
+                SubVM.ExtraQty = newQty;
+                SubVM.ExtraBalQty = newQty;
+            }
+
+            // EXISTING DC line
+            else
+            {
+                var original = await _grnService.GetGRNSubItemDetailByGRNSubIdAsync(SubVM.GRNSubId);
+                if (original == null) return;
+
+                var alreadyTransacted = original.ExtraQty - original.ExtraBalQty;
+
+                if (newQty < alreadyTransacted)
+                {
+                    SubVM.Qty = alreadyTransacted;
+                    SubVM.BalQty = 0;
+                    await _JS.ToastrWarning($"Qty cannot be less than {alreadyTransacted} (already transacted).");
+                    return;
+                }
+
+                if (SubVM.RefPoSubId > 0)
+                {
+                    SubVM.Qty = newQty;
+                    SubVM.BalQty = newQty - alreadyTransacted;
+                }
+                else
+                {
+                    SubVM.Qty = newQty;
+                    SubVM.BalQty = newQty - alreadyTransacted;
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, $"OnExtraQtyChange failed for DcSubId: {SubVM?.GRNSubId}");
+            await _JS.ToastrError("Failed to update extra quantity. Please try again.");
         }
     }
 
@@ -1545,11 +1604,7 @@ else
                 return;
             }
 
-            if(IsSomeItemsTransMade)
-            {
-                await _JS.ToastrWarning("One or more items have associated transactions. Row deletion is not allowed to maintain transaction history.");
-                return;
-            }
+
 
             if(item.ItemCancel)
             {
@@ -1659,7 +1714,6 @@ else
                 return;
             }
 
-            // If ANY item is already cancelled → stop GRN cancel
             if (PurchaseGRNVMs.PurchaseGRNSubVMs.Any(s => s.ItemCancel))
             {
                 await _JS.ToastrWarning("GRN cannot be cancelled — one or more items are already cancelled.");
@@ -1807,9 +1861,9 @@ else
             if (!rowToCancel.ItemCancel)
             {
                 rowToCancel.ItemCancel = true;
-                rowToCancel.CancelItemReason = cancelReason;
+                rowToCancel.ItemCancelReason = cancelReason;
 
-                await _grnService.UpdateItemCancelAndAddorRevertAsync(rowToCancel,screenCode,PurchaseGRNVMs.GRNNo,PurchaseGRNVMs.AddStoreId.Value,PurchaseGRNVMs.GRNDate);
+                await _grnService.UpdateItemCancelAndAddorRevertAsync(rowToCancel,PurchaseGRNVMs,screenCode);
                 await LoggingService.LogUserAction(
                 UserName: username,
                 Machine: machine,
@@ -1822,8 +1876,8 @@ else
             else
             {
                 rowToCancel.ItemCancel = false;
-                rowToCancel.CancelItemReason = string.Empty;;
-                await _grnService.UpdateItemCancelAndAddorRevertAsync(rowToCancel,screenCode,PurchaseGRNVMs.GRNNo,PurchaseGRNVMs.AddStoreId.Value,PurchaseGRNVMs.GRNDate);
+                rowToCancel.ItemCancelReason = string.Empty;;
+                await _grnService.UpdateItemCancelAndAddorRevertAsync(rowToCancel,PurchaseGRNVMs,screenCode);
 
                 await LoggingService.LogUserAction(
                 username, machine, ip,
@@ -1870,33 +1924,37 @@ else
 
             if (!PurchaseGRNVMs.GRNCancel)
             {
+
                 PurchaseGRNVMs.GRNCancel = true;
                 PurchaseGRNVMs.CancelReason = cancelReason;
-                await _grnService.UpdatedCancelStatusAndAddOrRevertQty(PurchaseGRNVMs,screenCode);
+
+                await _grnService.UpdatedCancelStatusAndAddOrRevertQty(PurchaseGRNVMs, screenCode);
 
                 await LoggingService.LogUserAction(
                     UserName: username,
                     Machine: machine,
                     IP_Address: ip,
                     screen: "Purchase GRN",
-                    action: $"Cancelled Purchase GRN No: {PurchaseGRNVMs.GRNNo}",
+                    action: $"Cancelled GRN No: {PurchaseGRNVMs.GRNNo}{PurchaseGRNVMs.Suffix}",
                     additionalInfo: $"GRN Id: {PurchaseGRNVMs.GRNId}"
                 );
 
-                await _JS.ToastrSuccess("GRN cancelled successfully.");
+                await _JS.ToastrSuccess("Purchase GRN cancelled successfully.");
             }
             else
             {
+
                 PurchaseGRNVMs.GRNCancel = false;
                 PurchaseGRNVMs.CancelReason = string.Empty;
-                await _grnService.UpdatedCancelStatusAndAddOrRevertQty(PurchaseGRNVMs,screenCode);
+
+                await _grnService.UpdatedCancelStatusAndAddOrRevertQty(PurchaseGRNVMs, screenCode);
 
                 await LoggingService.LogUserAction(
                     UserName: username,
                     Machine: machine,
                     IP_Address: ip,
                     screen: "Purchase GRN",
-                    action: $"Reverted Purchase GRN No: {PurchaseGRNVMs.GRNNo}",
+                    action: $"Reverted GRN No: {PurchaseGRNVMs.GRNNo}{PurchaseGRNVMs.Suffix}",
                     additionalInfo: $"GRN Id: {PurchaseGRNVMs.GRNId}"
                 );
 
@@ -1905,10 +1963,14 @@ else
 
             StateHasChanged();
         }
+        catch (InvalidOperationException ex)
+        {
+            await _JS.ToastrSuccess(ex.Message);
+        }
         catch (Exception ex)
         {
             await _JS.ToastrError("An error occurred while cancelling/reverting the Purchase GRN.");
-            await LoggingService.LogDeveloperError(ex, $"Cancel Purchase GRN failed for GRNId: {PurchaseGRNVMs.GRNId}");
+            await LoggingService.LogDeveloperError(ex, $"CancelPO failed for GRNId: {PurchaseGRNVMs.GRNId}");
         }
         finally
         {
@@ -1956,7 +2018,6 @@ else
                         PurchaseGRNVMs.PurchaseGRNSubVMs[i].SlNo = i + 1;
                 }
             }
-
             await _JS.ToastrSuccess($"{deletedItemCode} deleted successfully.");
         }
         catch (Exception ex)
@@ -2010,6 +2071,7 @@ else
     #endregion
 
     #region CostCenter And terms
+
     private  Task OnCostCenterChanged(ChangeEventArgs e, PurchaseGRNSubVM row)
     {
         if (e?.Value != null && int.TryParse(e.Value.ToString(), out int selectedId))
@@ -2032,6 +2094,7 @@ else
     #endregion
 
     #region GRN Operations
+
     private async Task UpsertGRN()
     {
         try
@@ -2152,7 +2215,7 @@ else
                 var original = await _grnService.GetGRNSubItemDetailByGRNSubIdAsync(line.GRNSubId);
                 if (original != null)
                 {
-                    decimal origBalQty = original.BalQty;
+                    decimal origBalQty = original.BalQty.GetValueOrDefault();
                     decimal origQty = original.Qty.GetValueOrDefault();
                     var alreadyTransacted = origQty - origBalQty;
 
@@ -2183,6 +2246,7 @@ else
     #endregion
 
     #region Show PoDetails
+
     private async Task ShowPoDetails()
     {
         if (PurchaseGRNVMs?.VendorCode != 0)
@@ -2214,148 +2278,166 @@ else
 
     private async Task OnPoSelectedAsync(List<Dictionary<string, object>> selectedItems)
     {
-        if (PurchaseGRNVMs.PurchaseGRNSubVMs == null)
-            PurchaseGRNVMs.PurchaseGRNSubVMs = new List<PurchaseGRNSubVM>();
-
-        int vendorcode = PurchaseGRNVMs.VendorCode.Value;
-
-        if (PurchaseGRNVMs.AddStoreId.Value==null)
-        {
-            await _JS.ToastrWarning("Please select Purchase Store");
-            return;
-        }
-        int storeid = PurchaseGRNVMs.AddStoreId.Value;
-        
-        // var selectedStoreName = IssStores.FirstOrDefault(s => s.StoreId == storeid);
         try
         {
+            if (PurchaseGRNVMs.PurchaseGRNSubVMs == null)
+                PurchaseGRNVMs.PurchaseGRNSubVMs = new List<PurchaseGRNSubVM>();
 
-            var itemIds = selectedItems
-                .Where(i => i.ContainsKey("ItemId") && i["ItemId"] != null)
-                .Select(i => Convert.ToInt32(i["ItemId"]))
-                .ToList();
-
-            decimal Price = 0,subdiscAmt=0,qty=0,MainDiscAmt=0,stockprice=0,linebasicAmt=0,totalBasicAmt=0,totqty=0;
+            if (PurchaseGRNVMs.AddStoreId == null || PurchaseGRNVMs.AddStoreId.Value == 0)
+            {
+                await _JS.ToastrWarning("Please select Purchase Store before loading PO items.");
+                return;
+            }
 
             foreach (var item in selectedItems)
             {
-                Price = 0; subdiscAmt = 0; qty = 0;MainDiscAmt = 0; stockprice=0;
+                // SAFE PARSING HELPERS
+                decimal GetDecimal(string key) =>
+                    item.TryGetValue(key, out var val) && decimal.TryParse(val?.ToString(), out var parsed) ? parsed : 0;
 
-                int itemId = item.ContainsKey("ItemId") && item["ItemId"] != null
-                    ? Convert.ToInt32(item["ItemId"])
-                    : 0;
-
-                int? GRNSubId = item.ContainsKey("PoSubId") && item["PoSubId"] != null
-                    ? Convert.ToInt32(item["PoSubId"])
-                    : (int?)null;
+                int? GetInt(string key) =>
+                    item.TryGetValue(key, out var val) && int.TryParse(val?.ToString(), out var parsed) ? parsed : (int?)null;
 
 
+                // FETCHING VALUES
+                int itemId = GetInt("ItemId") ?? 0;
+                int? poSubId = GetInt("PoSubId");
 
-                if (item.TryGetValue("Qty", out var QtyObj))
-                    decimal.TryParse(QtyObj?.ToString(), out qty);
+                decimal qty = GetDecimal("Qty");
+                decimal totalQty = GetDecimal("TotalQty");
 
-                if (item.TryGetValue("UnitPrice", out var unitpriceObj))
-                    decimal.TryParse(unitpriceObj?.ToString(), out Price);
+                decimal lineGross = GetDecimal("LineGross");
+                decimal subDiscPercent = GetDecimal("SubDiscPercent");
+                decimal subDiscAmt = GetDecimal("SubDiscAmt");
+                decimal mainDiscPercent = GetDecimal("MainDiscPercent");
+                decimal mainDiscAmt = GetDecimal("MainDiscAmt");
+                decimal packingPercent = GetDecimal("PackingPercent");
+                decimal packingAmt = GetDecimal("PackingAmt");
+                decimal insurancePercent = GetDecimal("InsurancePercent");
+                decimal insuranceAmt = GetDecimal("InsuranceAmt");
+                decimal freightAmt = GetDecimal("FreightAmt");
+                decimal totalBasicAmt = GetDecimal("TotalBasicAmt");
+                decimal todayVal = GetDecimal("TodayVal");
 
-                if (item.TryGetValue("SubDiscAmt", out var SubDiscAmount))
-                    decimal.TryParse(SubDiscAmount?.ToString(), out subdiscAmt);
+                // CALCULATE LANDED COST INCLUDING CURRENCY
+                decimal stockValue = CalculateLandedStockPrice(
+                    qty,
+                    totalQty,
+                    lineGross,
+                    subDiscPercent,
+                    subDiscAmt,
+                    mainDiscPercent,
+                    mainDiscAmt,
+                    packingPercent,
+                    packingAmt,
+                    insurancePercent,
+                    insuranceAmt,
+                    freightAmt,
+                    totalBasicAmt,
+                    todayVal
+                );
 
-                if (item.TryGetValue("MainDiscAmt", out var mainDiscAmount))
-                    decimal.TryParse(mainDiscAmount?.ToString(), out MainDiscAmt);
-
-                if (item.TryGetValue("LineBasicAmt", out var LineBasicAmt))
-                    decimal.TryParse(LineBasicAmt?.ToString(), out linebasicAmt);
-
-                if (item.TryGetValue("totalBasicAmt", out var TotalBasicAmt))
-                    decimal.TryParse(TotalBasicAmt?.ToString(), out totalBasicAmt);
-
-                if (item.TryGetValue("TotalQty", out var TotalQty))
-                    decimal.TryParse(TotalQty?.ToString(), out totqty);
-
-                if (subdiscAmt>0)
-                {
-                    stockprice = (linebasicAmt / qty);
-                }
-                else if (MainDiscAmt>0)
-                {
-                    stockprice = (totalBasicAmt / totqty);
-                }
-                else
-                {
-                    stockprice = Price;
-
-                }
-
-
-                if (PurchaseGRNVMs.PurchaseGRNSubVMs.Any(x => x.ItemId == itemId && x.RefPoSubId == GRNSubId))
+                // DUPLICATE CHECK
+                if (PurchaseGRNVMs.PurchaseGRNSubVMs.Any(x => x.ItemId == itemId && x.RefPoSubId == poSubId))
                     continue;
 
+                // CREATE ROW
                 var subVm = new PurchaseGRNSubVM
                 {
-                    RefPoSubId = GRNSubId,
-                    RefPoNo = item.TryGetValue("PoNo", out var PONo) ? PONo?.ToString() : string.Empty,
-
-                    RefPoDate = item.TryGetValue("PoDate", out var PODate) && DateTime.TryParse(PODate?.ToString(), out var parsedPoDate)
-                        ? parsedPoDate
-                        : (DateTime?)null,
+                    RefPoSubId = poSubId,
+                    RefPoNo = item.TryGetValue("PoNo", out var poNo) ? poNo?.ToString() : "",
+                    RefPoDate = item.TryGetValue("PoDate", out var poDate) &&
+                                DateTime.TryParse(poDate?.ToString(), out var date) ? date : (DateTime?)null,
 
                     ItemId = itemId,
-                    ItemCode = item.TryGetValue("ItemCode", out var itemCode) ? itemCode?.ToString() : string.Empty,
-                    ItemName = item.TryGetValue("ItemName", out var itemName) ? itemName?.ToString() : string.Empty,
-                    Specification = item.TryGetValue("Specification", out var Specification) ? Specification?.ToString() : string.Empty,
-                    MeasureUnit = item.TryGetValue("UOM", out var uom) ? uom?.ToString() : string.Empty,
-                    HSNCode = item.TryGetValue("HSNCode", out var hsn) ? hsn?.ToString() : string.Empty,
-                    Category = item.TryGetValue("Category", out var Category) ? Category?.ToString() : string.Empty,
+                    ItemCode = item["ItemCode"]?.ToString() ?? "",
+                    ItemName = item["ItemName"]?.ToString() ?? "",
+                    MeasureUnit = item["UOM"]?.ToString() ?? "",
+                    HSNCode = item["HSNCode"]?.ToString() ?? "",
+                    Category = item["CategoryName"]?.ToString() ?? "",
 
-                    DNQty = item.TryGetValue("BalQty", out var dnqtyVal) && decimal.TryParse(dnqtyVal?.ToString(), out var parsedDNQty)
-                        ? parsedDNQty
-                        : 0m,
+                    DNQty = qty,
+                    Qty = qty,
+                    BalQty = qty,
 
-                    Qty = item.TryGetValue("BalQty", out var qtyVal) && decimal.TryParse(qtyVal?.ToString(), out var parsedQty)
-                        ? parsedQty
-                        : 0m,
-                    
-                    BalQty=item.TryGetValue("BalQty", out var balqty) && decimal.TryParse(balqty?.ToString(), out var parsedBalQty)
-                        ? parsedBalQty
-                        : 0m,
+                    UnitPrice = stockValue,
 
-                    UnitPrice = stockprice,
+                    CostId = GetInt("CostCenterId"),
+                    ProjectNo = item.TryGetValue("ProjectNo", out var proj) ? proj?.ToString() : "",
 
-                    CostId = item.TryGetValue("CostCenterId", out var costId) && int.TryParse(costId?.ToString(), out var parsedCostId) && parsedCostId != 0
-                        ? parsedCostId
-                        : (int?)null,
+                    POBalQty = qty,
+                    PoDueDate = item.TryGetValue("PoDuedate", out var dued) &&
+                                 DateTime.TryParse(dued?.ToString(), out var dueDate)
+                                    ? dueDate : (DateTime?)null,
 
-                    ProjectNo = item.TryGetValue("ProjectNo", out var projectNo) ? projectNo?.ToString() : string.Empty,
-
-                    POBalQty=item.TryGetValue("BalQty", out var POBalQty) && decimal.TryParse(POBalQty?.ToString(), out var pobalQty)
-                        ? pobalQty
-                        : 0m,
-                    PoDueDate=item.TryGetValue("PoDuedate", out var POdueDate) && DateTime.TryParse(POdueDate?.ToString(), out var parsedPodueDate)
-                        ? parsedPodueDate
-                        : (DateTime?)null,
-                   
-                   IsEditable = true
+                    IsEditable = true
                 };
-
 
                 PurchaseGRNVMs.PurchaseGRNSubVMs.Add(subVm);
             }
 
-            int slNo = 1;
+            // SL. NO ASSIGNMENT
+            int sl = 1;
             foreach (var row in PurchaseGRNVMs.PurchaseGRNSubVMs)
-            {
-                row.SlNo = slNo++;
-            }
+                row.SlNo = sl++;
 
             StateHasChanged();
-
         }
         catch (Exception ex)
         {
             await LoggingService.LogDeveloperError(ex, "OnPoSelectedAsync failed.");
-            await _JS.ToastrError("Error processing selected GRNSelected items.");
+            await _JS.ToastrError("Error processing selected PO items.");
         }
     }
+
+
+    private decimal CalculateLandedStockPrice(decimal qty, decimal totalQty, decimal itemBasicWithoutDisc,decimal subDiscPercent, 
+        decimal subDiscAmt, decimal mainDiscPercent, decimal mainDiscAmt,decimal packingPercent,
+        decimal packingAmt, decimal insurancePercent, decimal insuranceAmt, decimal freightAmt, decimal totalBasicAmt, decimal todayVal)
+    {
+        if (qty <= 0) return 0;
+
+        decimal itemBasic = itemBasicWithoutDisc;
+
+        if (subDiscAmt > 0)
+            itemBasic -= subDiscAmt;
+        else if (subDiscPercent > 0)
+            itemBasic -= (itemBasicWithoutDisc * subDiscPercent / 100);
+
+        if (subDiscAmt == 0 && subDiscPercent == 0)
+        {
+            if (mainDiscAmt > 0 && totalBasicAmt > 0)
+            {
+                decimal proportion = itemBasicWithoutDisc / totalBasicAmt;
+                itemBasic -= proportion * mainDiscAmt;
+            }
+            else if (mainDiscPercent > 0)
+            {
+                itemBasic -= (itemBasicWithoutDisc * mainDiscPercent / 100);
+            }
+        }
+
+        if (packingAmt > 0 && totalBasicAmt > 0)
+            itemBasic += (itemBasicWithoutDisc / totalBasicAmt) * packingAmt;
+        else if (packingPercent > 0)
+            itemBasic += (itemBasicWithoutDisc * packingPercent / 100);
+
+        if (insuranceAmt > 0 && totalBasicAmt > 0)
+            itemBasic += (itemBasicWithoutDisc / totalBasicAmt) * insuranceAmt;
+        else if (insurancePercent > 0)
+            itemBasic += (itemBasicWithoutDisc * insurancePercent / 100);
+
+        if (freightAmt > 0 && totalQty > 0)
+            itemBasic += (qty / totalQty) * freightAmt;
+
+        decimal unitPrice = itemBasic / qty;
+
+        if (todayVal > 1)
+            unitPrice *= todayVal;
+
+        return unitPrice = Math.Round(unitPrice, 3, MidpointRounding.AwayFromZero);
+    }
+
     #endregion
 
     #region Formatting

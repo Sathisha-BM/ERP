@@ -26,11 +26,29 @@ namespace IQSMART.Shared.Mappings.OutsourcingMapping.PurchaseGRNMapping
 
 
             //Category
-            .ForMember(dest => dest.Category, opt => opt.MapFrom(src => src.Item != null ? src.Item.Category.CategoryName : string.Empty));
+            .ForMember(dest => dest.Category, opt => opt.MapFrom(src => src.Item != null ? src.Item.Category.CategoryName : string.Empty))
 
             // PO-related fields
-           // .ForMember(dest => dest.RefPoNo, opt => opt.MapFrom(src => src.PurchPoSub != null ? src.PurchPoSub.PurchPo.PONo : string.Empty))
-           // .ForMember(dest => dest.RefPoDate, opt => opt.MapFrom(src => src.PurchPoSub != null ? src.PurchPoSub.PurchPo.PODate : null));
+
+            .ForMember(dest => dest.RefPoNo,
+                    opt => opt.MapFrom(src =>
+                        src.PurchPoSub != null
+                            ? src.PurchPoSub.PurchPo.PONo + "" + src.PurchPoSub.PurchPo.Suffix
+                            : string.Empty))
+
+                .ForMember(dest => dest.RefPoDate,
+                    opt => opt.MapFrom(src =>
+                        src.PurchPoSub != null
+                            ? src.PurchPoSub.PurchPo.PODate
+                            : (DateTime?)null))
+
+                .ForMember(dest => dest.PoDueDate,
+                    opt => opt.MapFrom(src =>
+                        src.PurchPoSub != null
+                            ? src.PurchPoSub.DueDate
+                            : (DateTime?)null))
+
+            .ForMember(dest => dest.POBalQty, opt => opt.MapFrom(src => src.PurchPoSub != null ? src.PurchPoSub.BalQty : (decimal?)null));
 
 
             CreateMap<PurchaseGRNSubVM, PurchaseGRNSub>()

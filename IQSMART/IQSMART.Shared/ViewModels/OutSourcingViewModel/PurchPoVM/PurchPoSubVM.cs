@@ -1,5 +1,6 @@
 ﻿using IQSMART.Shared.Data.OutSourcing;
 using IQSMART.Shared.Utility_Constants;
+using Microsoft.EntityFrameworkCore;
 using System;
 using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
@@ -35,27 +36,35 @@ namespace IQSMART.Shared.ViewModels.OutSourcingViewModel.PurchPoVM
         public string? RefMReqNo { get; set; }
         public DateTime? RefMReqDate { get; set; }
 
-
+        [Precision(18, 3)]
         public decimal? Qty { get; set; }
 
+        [Precision(18, 3)]
         [Range(0, double.MaxValue, ErrorMessage = "Bal Qty must be non-negative.")]
         public decimal? BalQty { get; set; }
 
+
+        [Precision(18,3)]
         [Range(0, double.MaxValue)]
         public decimal? UnitPrice { get; set; }
 
+        [Precision(18, 3)]
         [Range(0, 100, ErrorMessage = "Discount percent must be between 0 and 100.")]
         public decimal? LineDiscountPercent { get; set; }
 
+        [Precision(18, 3)]
         [Range(0, double.MaxValue, ErrorMessage = "Discount amount must be non-negative.")]
         public decimal? LineDiscountAmount { get; set; }
 
+        [Precision(18, 3)]
         [Range(0, 100, ErrorMessage = "CGST rate must be between 0 and 100.")]
         public decimal? LineCGSTRate { get; set; }
 
+        [Precision(18, 3)]
         [Range(0, 100, ErrorMessage = "SGST rate must be between 0 and 100.")]
         public decimal? LineSGSTRate { get; set; }
 
+        [Precision(18, 3)]
         [Range(0, 100, ErrorMessage = "IGST rate must be between 0 and 100.")]
         public decimal? LineIGSTRate { get; set; }
 
@@ -64,6 +73,8 @@ namespace IQSMART.Shared.ViewModels.OutSourcingViewModel.PurchPoVM
 
     
         public bool ItemCancel { get; set; } = false;
+        public string? ItemCancelReason { get; set; }
+
         public bool IsAnnexure { get; set; } = false;
 
         public int? CostId { get; set; }
@@ -72,8 +83,6 @@ namespace IQSMART.Shared.ViewModels.OutSourcingViewModel.PurchPoVM
         [StringLength(500, ErrorMessage = "Max length should be 500 characters.")]
         public string? Remark { get; set; }
 
-        [StringLength(500, ErrorMessage = "Max length should be 500 characters.")]
-        public string? CancellationRemarksItem { get; set; }
         public bool IsEditable { get; set; } = false;
 
         // ===== Computed properties =====

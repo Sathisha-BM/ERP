@@ -737,7 +737,7 @@ namespace IQSMART.Shared.Data
             builder.Entity<Store>().ToTable("Stores");
             builder.Entity<Store>().HasData(
             new Store { StoreId = 1, StoreName = "MAIN STORE", StoreDesc = "Central store for all incoming and outgoing materials.", CanIssue = true, CanAdd = true, IsSystemDefined = true },
-            new Store { StoreId = 2, StoreName = "PURCHASE STORE", StoreDesc = "Stores all materials received directly from vendors.", CanIssue = false, CanAdd = true, IsSystemDefined = true },
+            new Store { StoreId = 2, StoreName = "PURCHASE STORE", StoreDesc = "Stores all materials received directly from vendors.", CanIssue = true, CanAdd = true, IsSystemDefined = true },
             new Store { StoreId = 3, StoreName = "SUB-CONTRACT STORE", StoreDesc = "Used for storing items related to subcontract operations.", CanIssue = true, CanAdd = true, IsSystemDefined = true },
             new Store { StoreId = 4, StoreName = "LABOUR STORE", StoreDesc = "Used for managing labour-related tools and materials.", CanIssue = true, CanAdd = true, IsSystemDefined = true },
             new Store { StoreId = 5, StoreName = "PRODUCTION STORE", StoreDesc = "Holds raw materials and components for internal production use.", CanIssue = true, CanAdd = true, IsSystemDefined = true },

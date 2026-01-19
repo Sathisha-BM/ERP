@@ -5817,7 +5817,7 @@ namespace IQSMART.Shared.Migrations
                         {
                             StoreId = 2,
                             CanAdd = true,
-                            CanIssue = false,
+                            CanIssue = true,
                             IsSystemDefined = true,
                             StoreDesc = "Stores all materials received directly from vendors.",
                             StoreName = "PURCHASE STORE"
@@ -7737,13 +7737,18 @@ namespace IQSMART.Shared.Migrations
                         .HasMaxLength(30)
                         .HasColumnType("nvarchar(30)");
 
-                    b.Property<string>("CancelItemReason")
-                        .HasColumnType("nvarchar(max)");
-
                     b.Property<int?>("CostId")
                         .HasColumnType("int");
 
                     b.Property<decimal>("DNQty")
+                        .HasPrecision(18, 3)
+                        .HasColumnType("decimal(18,3)");
+
+                    b.Property<decimal>("ExtraBalQty")
+                        .HasPrecision(18, 3)
+                        .HasColumnType("decimal(18,3)");
+
+                    b.Property<decimal>("ExtraQty")
                         .HasPrecision(18, 3)
                         .HasColumnType("decimal(18,3)");
 
@@ -7756,14 +7761,13 @@ namespace IQSMART.Shared.Migrations
                     b.Property<bool>("ItemCancel")
                         .HasColumnType("bit");
 
+                    b.Property<string>("ItemCancelReason")
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<int>("ItemId")
                         .HasColumnType("int");
 
                     b.Property<decimal>("Qty")
-                        .HasPrecision(18, 3)
-                        .HasColumnType("decimal(18,3)");
-
-                    b.Property<decimal>("RMQty")
                         .HasPrecision(18, 3)
                         .HasColumnType("decimal(18,3)");
 
@@ -7831,6 +7835,9 @@ namespace IQSMART.Shared.Migrations
 
                     b.Property<DateTime?>("CancelDate")
                         .HasColumnType("datetime2");
+
+                    b.Property<string>("CancelReason")
+                        .HasColumnType("nvarchar(max)");
 
                     b.Property<string>("CancellationRemarks")
                         .HasMaxLength(500)
@@ -7976,6 +7983,9 @@ namespace IQSMART.Shared.Migrations
                     b.Property<bool>("PoCancl")
                         .HasColumnType("bit");
 
+                    b.Property<bool>("PoShortClose")
+                        .HasColumnType("bit");
+
                     b.Property<bool>("PoTally")
                         .HasColumnType("bit");
 
@@ -7987,9 +7997,6 @@ namespace IQSMART.Shared.Migrations
                         .HasColumnType("nvarchar(10)");
 
                     b.Property<bool>("PurchORSubCon")
-                        .HasColumnType("bit");
-
-                    b.Property<bool>("PurchPoShortClose")
                         .HasColumnType("bit");
 
                     b.Property<int?>("RefRevisonPoid")
@@ -8095,10 +8102,6 @@ namespace IQSMART.Shared.Migrations
                         .HasPrecision(18, 3)
                         .HasColumnType("decimal(18,3)");
 
-                    b.Property<string>("CancellationRemarksItem")
-                        .HasMaxLength(500)
-                        .HasColumnType("nvarchar(500)");
-
                     b.Property<int?>("CostId")
                         .HasColumnType("int");
 
@@ -8110,6 +8113,9 @@ namespace IQSMART.Shared.Migrations
 
                     b.Property<bool>("ItemCancel")
                         .HasColumnType("bit");
+
+                    b.Property<string>("ItemCancelReason")
+                        .HasColumnType("nvarchar(max)");
 
                     b.Property<int>("ItemId")
                         .HasColumnType("int");
@@ -8138,9 +8144,6 @@ namespace IQSMART.Shared.Migrations
                         .HasPrecision(18, 4)
                         .HasColumnType("decimal(18,4)");
 
-                    b.Property<int?>("LineNo")
-                        .HasColumnType("int");
-
                     b.Property<decimal?>("LineSGSTRate")
                         .HasPrecision(18, 4)
                         .HasColumnType("decimal(18,4)");
@@ -8152,21 +8155,8 @@ namespace IQSMART.Shared.Migrations
                         .HasPrecision(18, 3)
                         .HasColumnType("decimal(18,3)");
 
-                    b.Property<DateTime?>("RefMReqDate")
-                        .HasColumnType("datetime2");
-
-                    b.Property<string>("RefMReqNo")
-                        .HasMaxLength(50)
-                        .HasColumnType("nvarchar(50)");
-
                     b.Property<int?>("RefMReqSubId")
                         .HasColumnType("int");
-
-                    b.Property<DateTime?>("RefQuoteDate")
-                        .HasColumnType("datetime2");
-
-                    b.Property<string>("RefQuoteNo")
-                        .HasColumnType("nvarchar(max)");
 
                     b.Property<int?>("RefQuoteSubId")
                         .HasColumnType("int");
@@ -8340,9 +8330,6 @@ namespace IQSMART.Shared.Migrations
 
                     b.Property<int?>("CostId")
                         .HasColumnType("int");
-
-                    b.Property<decimal>("ExtraQty")
-                        .HasColumnType("decimal(18,2)");
 
                     b.Property<string>("HeatNo")
                         .HasMaxLength(30)
@@ -10546,8 +10533,8 @@ namespace IQSMART.Shared.Migrations
                     b.Property<int>("ItemId")
                         .HasColumnType("int");
 
-                    b.Property<string>("ItemStatus")
-                        .HasColumnType("nvarchar(max)");
+                    b.Property<bool>("ItemShortClose")
+                        .HasColumnType("bit");
 
                     b.Property<decimal>("LineBasicAmount")
                         .HasColumnType("decimal(18,2)");
@@ -10576,12 +10563,6 @@ namespace IQSMART.Shared.Migrations
 
                     b.Property<bool>("QuoteTally")
                         .HasColumnType("bit");
-
-                    b.Property<DateTime?>("RefEnqDate")
-                        .HasColumnType("datetime2");
-
-                    b.Property<string>("RefEnqNo")
-                        .HasColumnType("nvarchar(max)");
 
                     b.Property<int>("RefEnqVendorAssignId")
                         .HasColumnType("int");

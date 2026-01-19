@@ -24,7 +24,6 @@
          ShowReasonBox="@showCancelReasonBox"
          Reason="@cancelReason"
          OnReasonChanged="(value) => cancelReason = value">
-
 </BsModal>
 
 <DetailsModal Title="Enquiry Details"
@@ -54,7 +53,7 @@
     else if (ActiveModal == "Attachments")
     {
         <CorrespondenceListByReference refType="Item" refId="@AttachItemSelected.ItemId"
-                                       refName="@AttachItemSelected.ItemCode" docType="Drawing" isModelVisible="true" />
+            refName="@AttachItemSelected.ItemCode" docType="Drawing" isModelVisible="true" />
     }
 </MasterModal>
 
@@ -86,6 +85,10 @@ else
             @if (PurchaseQuoteVM.IsCancel)
             {
                 <div class="cancelWatermark">CANCELLED</div>
+            }
+            else if (PurchaseQuoteVM.QuoteShortClose)
+            {
+                <div class="cancelWatermark">SHORT CLOSED</div>
             }
 
             <PageHeader TitleText="@(PurchaseQuoteVM.QuoteId > 0 ? "Update Quotation" : "Create Quotation")"
@@ -121,7 +124,6 @@ else
                                             <i class="bi bi-people-fill me-1"></i> SubContract
                                         </label>
                                     </div>
-
 
                                 </div>
                                 <ValidationMessage For="@(() => PurchaseQuoteVM.PurchOrSub)" />
@@ -304,55 +306,68 @@ else
                                 </div>
                             </div>
                         </div>
-                     <!-- =================== Quotation Detail =================== -->
+
+                        <!-- =================== Quotation Detail =================== -->
                         <div class="col-12 col-lg-6 mb-2">
                             <div class="card h-100 shadow-sm">
 
                                 <!-- Header -->
-                                <div class="card-header d-flex justify-content-between align-items-center bg-primary-subtle text-dark">
-                                    <span class="fw-bold fs-6">Purchase Order Details</span>
+                                <div class="card-header bg-primary-subtle text-dark">
 
-                                    @if (PurchaseQuoteVM.QuoteId > 0)
-                                    {
-                                        <div class="d-flex gap-2"> <!-- Buttons wrapper with spacing -->
+                                    <div class="d-flex justify-content-between align-items-center">
 
-                                            <!-- Cancel / Revert Button -->
-                                            <button type="button"
-                                                    class="btn btn-sm rounded-3 @(PurchaseQuoteVM.IsCancel ? "btn-success" : "btn-danger")"
-                                                    @onclick="() => Cancel(PurchaseQuoteVM)">
-                                                @if (!PurchaseQuoteVM.IsCancel)
-                                                {
-                                                    <i class="bi bi-x-circle me-1"></i> <span>Cancel</span>
-                                                }
-                                                else
-                                                {
-                                                    <i class="bi bi-arrow-counterclockwise me-1"></i> <span>Revert</span>
-                                                }
-                                            </button>
+                                        <!-- Header Title -->
+                                        <span class="fw-bold fs-6">Purchase Order Details</span>
 
-                                            <!-- Short Close / Reopen Button -->
-                                            <button type="button"
-                                                    class="btn btn-sm rounded-3 @(PurchaseQuoteVM.QuoteShortClose ? "btn-success" : "btn-warning")"
-                                                    @onclick="() => AskToShortCloseAsync(PurchaseQuoteVM)">
-                                                @if (!PurchaseQuoteVM.QuoteShortClose)
-                                                {
-                                                    <i class="bi bi-box-seam me-1"></i>
-                                                    <span>Short Close</span>
-                                                }
-                                                else
-                                                {
-                                                    <i class="bi bi-arrow-counterclockwise me-1"></i>
-                                                    <span>Reopen</span>
-                                                }
-                                            </button>
+                                        <!-- Action Buttons -->
+                                        @if (QuoteId > 0 &&
+                                                (PurchaseQuoteVM.PurchaseQuoteSubVM == null ||
+                                                !PurchaseQuoteVM.PurchaseQuoteSubVM.Any(x => x.ItemCancel)))
+                                        {
+                                            <div class="d-flex gap-2 ms-auto">
 
-                                        </div>
-                                    }
+                                                <!-- Cancel / Revert Button -->
+                                                <button type="button"
+                                                        class="btn btn-sm rounded-3 @(PurchaseQuoteVM.IsCancel ? "btn-success" : "btn-danger")"
+                                                        @onclick="() => Cancel(PurchaseQuoteVM)"
+                                                        disabled="@PurchaseQuoteVM.QuoteShortClose">
+
+                                                    @if (!PurchaseQuoteVM.IsCancel)
+                                                    {
+                                                        <i class="bi bi-x-circle me-1"></i> <span>Cancel</span>
+                                                    }
+                                                    else
+                                                    {
+                                                        <i class="bi bi-arrow-counterclockwise me-1"></i> <span>Revert</span>
+                                                    }
+                                                </button>
+
+                                                <!-- Short Close / Reopen Button -->
+                                                <button type="button"
+                                                        class="btn btn-sm rounded-3 @(PurchaseQuoteVM.QuoteShortClose ? "btn-success" : "btn-warning")"
+                                                        @onclick="() => AskToShortCloseAsync(PurchaseQuoteVM)"
+                                                        disabled="@PurchaseQuoteVM.IsCancel">
+
+                                                    @if (!PurchaseQuoteVM.QuoteShortClose)
+                                                    {
+                                                        <i class="bi bi-box-seam me-1"></i> <span>Short Close</span>
+                                                    }
+                                                    else
+                                                    {
+                                                        <i class="bi bi-arrow-counterclockwise me-1"></i> <span>Re-Open</span>
+                                                    }
+                                                </button>
+
+                                            </div>
+                                        }
+
+                                    </div>
+
                                 </div>
+
 
                                 
                                 <div class="card-body">
-
                                     <!-- Quotation No -->
                                     <div class="mb-2 row">
                                         <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
@@ -429,6 +444,27 @@ else
                                             <ValidationMessage For="@(() => PurchaseQuoteVM.MainRemark)" />
                                         </div>
                                     </div>
+
+                                    @if (PurchaseQuoteVM.IsCancel)
+                                    {
+                                        <div class="row mb-2">
+                                            <label class="col-sm-3 col-form-label text-danger fw-bold">
+                                                Cancel Remarks
+                                            </label>
+
+                                            <div class="col-sm-9">
+                                                <textarea class="form-control form-control-sm rounded-3"
+                                                          rows="1"
+                                                          @bind="PurchaseQuoteVM.CancelReason"
+                                                          readonly>
+                                                </textarea>
+
+                                                <ValidationMessage For="@(() => PurchaseQuoteVM.CancelReason)" />
+                                            </div>
+                                        </div>
+                                    }
+
+                                    
                                    
                                 </div>
                             </div>
@@ -505,15 +541,26 @@ else
                                                     <th style="width:110px;">Ref Enq No.</th>
                                                     <th style="width:110px;">Ref Enq Date</th>
                                                     <th style="width:150px;">Cost-Center</th>
-                                                    <th style="width:150px;">Item Cancel</th>
-                                                    <th style="width:90px;" class="freeze-last-col text-end">Action</th>
+                                                    @if (QuoteId.HasValue && QuoteId > 0 &&
+                                                            (!PurchaseQuoteVM.IsCancel && !PurchaseQuoteVM.QuoteShortClose))
+                                                    {
+                                                        <th style="width:150px;">Item Cancel</th>
+                                                        <th style="width:150px;">Cancel Remarks</th>
+                                                    }
+
+                                                    @if (!PurchaseQuoteVM.IsCancel && !PurchaseQuoteVM.QuoteShortClose)
+                                                    {
+                                                        <th style="width:90px;" class="freeze-last-col text-end">Action</th>
+                                                    }
                                                 </tr>
                                             </thead>
 
                                             <tbody class="custom-size">
+
                                                 @foreach (var subitem in PurchaseQuoteVM.PurchaseQuoteSubVM)
                                                 {
-                                                    <tr @key="subitem">
+                                                   <tr class="@(subitem.ItemCancel ? "table-danger" : "")" @key="subitem">
+
                                                         <td>@subitem.SlNo</td>
                                                         <!-- Item Code + Attachments -->
                                                         <td>
@@ -731,25 +778,29 @@ else
                                                                 @subitem.ProjectNo
                                                             }
                                                         </td>
-                                                         <td class="text-center align-middle">
+                                                        @if (QuoteId.HasValue && QuoteId > 0 &&
+                                                            (!PurchaseQuoteVM.IsCancel && !PurchaseQuoteVM.QuoteShortClose))
+                                                        {
+                                                            <td class="text-center align-middle">
 
-                                                            <div class="form-check form-switch d-flex justify-content-center">
-                                                                <InputCheckbox 
-                                                                @bind-Value="subitem.ItemCancel"
-                                                                @bind-Value:event="onchange"
-                                                                ValueChanged="@(async (value) => await OnItemCancelChanged(subitem))"
-                                                                class="form-check-input border border-2 shadow-lg focus-ring focus-ring-primary p-2 fs-4 rounded-pill" />
-                                                            </div>
-                                                            <ValidationMessage For="@(() => subitem.ItemCancel)" 
-                                                                class="text-danger fw-semibold small mt-2 d-block" />
-                                                        </td>
-
-
-
+                                                                <div class="form-check form-switch d-flex justify-content-center">
+                                                                    <InputCheckbox 
+                                                                    @bind-Value="subitem.ItemCancel"
+                                                                    @bind-Value:event="onchange"
+                                                                    ValueChanged="@(async (value) => await OnItemCancelChanged(subitem))"
+                                                                    class="form-check-input border border-2 shadow-lg focus-ring focus-ring-primary p-2 fs-4 rounded-pill" />
+                                                                </div>
+                                                                <ValidationMessage For="@(() => subitem.ItemCancel)" 
+                                                                    class="text-danger fw-semibold small mt-2 d-block" />
+                                                            </td>
+                                                            <td>
+                                                                @subitem.ItemCancelReason
+                                                            </td>
+                                                        }
 
                                                         <!-- Action Buttons -->
                                                         <td class="freeze-last-col text-end">
-                                                            @if (!PurchaseQuoteVM.IsCancel)
+                                                            @if (!PurchaseQuoteVM.IsCancel && !PurchaseQuoteVM.QuoteShortClose)
                                                             {
                                                                 @if (subitem.IsEditable)
                                                                 {
@@ -823,7 +874,7 @@ else
                                         </table>
                                     </div>
 
-                                    @if(!PurchaseQuoteVM.IsCancel)
+                                    @if (!PurchaseQuoteVM.IsCancel && !PurchaseQuoteVM.QuoteShortClose)
                                     {
                                         <div class="mt-2 text-start">
                                             <button type="button" class="btn btn-success btn-sm" @onclick="AddRow">
@@ -1246,7 +1297,7 @@ else
                         <!--Action Buttons -->
                         @if (CanCreate || CanEdit)
                         {
-                            @if(!PurchaseQuoteVM.IsCancel)
+                            @if (!PurchaseQuoteVM.IsCancel && !PurchaseQuoteVM.QuoteShortClose)
                             {
                                  <div class="col-6 col-md-3 mt-3">
                                     <button type="submit" class="btn btn-primary w-100 rounded-3" disabled="@isProcessing">
@@ -2106,7 +2157,17 @@ else
                 return;
             }
 
-            //rowToDelete = PurchQuote;
+            if (PurchQuote.QuotationTally)
+            {
+                await _JS.ToastrWarning("This quotation is already completed. Short-close or reopen action is not allowed.");
+                return;
+            }
+
+            if (PurchQuote.IsCancel)
+            {
+                await _JS.ToastrWarning("This quotation is already cancelled. Short-close or reopen action is not allowed.");
+                return;
+            }
 
             if (!PurchQuote.QuoteShortClose)
             {
@@ -2161,42 +2222,27 @@ else
             await _JS.ToastrError("Failed to close modal. Please try again.");
         }
     }
+
     private async Task Cancel(PurchaseQuoteVM quote)
     {
         try
         {
-
-            if (quote == null)
+            if(quote.QuoteShortClose)
             {
-                await _JS.ToastrError("Invalid enquiry selected.");
+                await _JS.ToastrError("This Quotation is already short-closed. You cannot cancel it again.");
                 return;
             }
-            if(!quote.IsCancel)
+
+            if (quote.PurchaseQuoteSubVM.Any(s => s.ItemCancel))
             {
-                var (canDelete, message) = await _purchQuotationService.CanDeletePurchaseQuote(quote.QuoteId);
-                if (!canDelete)
-                {
-                    await _JS.ToastrWarning(message);
-                    return;
-                }
+                await _JS.ToastrWarning("Quotation cannot be cancelled — one or more items are already cancelled.");
+                return;
             }
-            else
+
+            if(IsSomeItemsTransMade)
             {
-                var allSubItems =await _purchQuotationService.GetQuoteSubByQuoteIdAsync(quote.QuoteId);
-                
-                foreach (var item in allSubItems.Where(x => !x.ItemCancel))
-                {
-                    var original = await _purchQuotationService.GetQuoteSubItemDetailByQuoteSubIdAsync(item.QuoteSubId);
-                    if (original == null) continue;
-
-                    var transactedQty = original.Qty - original.BalQty;
-
-                    if (item.Qty < transactedQty)
-                    {
-                        await _JS.ToastrWarning($"{ItemName}: Quantity cannot be less than {transactedQty} (already transacted).");
-                        return;
-                    }
-                }
+                await _JS.ToastrError("Some Items Transaction Are Made!.. You Can't Cancel the Complete Quoataion");
+                return;
             }
 
             if (!PurchaseQuoteVM.IsCancel)
@@ -2228,6 +2274,7 @@ else
             isProcessing = false;
         }
     }
+
     private async Task OnItemCancelChanged(PurchaseQuoteSubVM subitem)
     {
         try
@@ -2237,55 +2284,24 @@ else
                 await _JS.ToastrError("Item cannot be cancelled — some transactions have been made on it.");
                 return;
             }
-            if(subitem.ItemStatus == "ShortClose")
+
+            if(subitem.ItemShortClose)
             {
                 await _JS.ToastrError("Item cannot be cancelled — some transactions have been made on it.");
                 return;
             }
 
-            var entity = await _unitOfWork.PurchaseQuotesSubs
-                    .FirstOrDefaultAsync(x => x.QuoteId == subitem.QuoteId);
-
-            if (entity == null)
-                throw new KeyNotFoundException($"Subitem with QuoteId {subitem.QuoteId} not found.");
-            if(entity.ItemCancel)
+            if (PurchaseQuoteVM.IsCancel)
             {
-                var original = await _purchQuotationService.GetQuoteSubItemDetailByQuoteSubIdAsync(entity.QuoteSubId);
-                if (original == null) return;
-
-                var alreadyTransacted = original.Qty - original.BalQty;
-
-                if (entity.Qty < alreadyTransacted)
-                {
-                    UpdateQuantities(subitem, alreadyTransacted.GetValueOrDefault(), alreadyTransacted);
-                    await _JS.ToastrWarning($"Quantity cannot be less than {alreadyTransacted} (already transacted).");
-                    return;
-                }
-
-                if(entity.RefEnqVendorAssignId > 0)
-                {
-                    var EnqBalQty = await _purchQuotationService.GetEnquiryItemBalQtyFromVendorAssignId(entity.RefEnqVendorAssignId);
-                     if (entity.Qty > EnqBalQty)
-                        {
-                            await _JS.ToastrWarning($"Cannot revert the cancelled item — Purchase enquiry balance quantity is not available ({EnqBalQty}).");
-                            return;
-                        }
-                }
-            }
-            else
-            {
-                
-                var (canDelete, message) = await _purchQuotationService.CanDeletePurchaseQuote(subitem.QuoteId);
-                if (!canDelete)
-                {
-                    await _JS.ToastrWarning(message);
-                    return;
-                }
-
-
-
+                await _JS.ToastrError("This quotation has already been cancelled. No further cancellation is required.");
+                return;
             }
 
+            if (PurchaseQuoteVM.QuoteShortClose)
+            {
+                await _JS.ToastrError("This quotation has already been short closed. No further cancellation is required.");
+                return;
+            }
 
             if (subitem.ItemId.HasValue)
             {
@@ -2325,6 +2341,7 @@ else
             isProcessing = false;
         }
     }
+
     private void UpdateQuantities(PurchaseQuoteSubVM subVM, decimal newQty, decimal? alreadyTransacted = null)
     {
         subVM.Qty = newQty;
@@ -2333,6 +2350,7 @@ else
             ? Math.Max(newQty - alreadyTransacted.Value, 0)
             : newQty;
     }
+
     private async Task HandleModalConfirmation(bool isConfirmed)
     {
         try
@@ -2375,7 +2393,8 @@ else
             await _JS.ToastrError("An error occurred while processing your action. Please try again.");
         }
     }
-     private async Task ShortClose()
+
+    private async Task ShortClose()
     {
         if (PurchaseQuoteVM == null)
         {
@@ -2393,8 +2412,6 @@ else
                  ? "Purchase Quotation ShortClose Successfully!"
                  : "Purchase Quotation ReOpen Successfully!";
             await _JS.ToastrSuccess(msg);
-            _navigationManager.NavigateTo("/");
-
         }
         catch (Exception ex)
         {
@@ -2406,6 +2423,7 @@ else
             isProcessing = false;
         }
     }
+
     private async Task CancelQuotation()
     {
         try
@@ -2422,7 +2440,7 @@ else
                 PurchaseQuoteVM.CancelDate = DateTime.Now;
                 PurchaseQuoteVM.CancelReason = cancelReason;
 
-               await _purchQuotationService.UpdatedCancelStatusAndAddOrRevertQty(PurchaseQuoteVM,"Cancelled");
+               await _purchQuotationService.UpdatedCancelStatusAndAddOrRevertQty(PurchaseQuoteVM);
 
                 await LoggingService.LogUserAction(
                     UserName: username,
@@ -2437,10 +2455,11 @@ else
             }
             else
             {
+
                 PurchaseQuoteVM.IsCancel = false;
                 PurchaseQuoteVM.CancelDate = null;
                 PurchaseQuoteVM.CancelReason = string.Empty;
-                await _purchQuotationService.UpdatedCancelStatusAndAddOrRevertQty(PurchaseQuoteVM,"Reverted");
+                await _purchQuotationService.UpdatedCancelStatusAndAddOrRevertQty(PurchaseQuoteVM);
 
                 await LoggingService.LogUserAction(
                     UserName: username,
@@ -2456,6 +2475,12 @@ else
 
             StateHasChanged();
         }
+        catch (InvalidOperationException ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "[UpdatedCancelStatusAndAddOrRevertQty] Validation issue");
+            await _JS.ToastrError(ex.Message);
+            
+        }
         catch (Exception ex)
         {
             await _JS.ToastrError("An error occurred while cancelling/reverting the purchase quotation.");
@@ -2466,6 +2491,7 @@ else
             isProcessing = false;
         }
     }
+
     private async Task CancelItem(PurchaseQuoteSubVM rowToCancel)
     {
         if (rowToCancel == null) return;
@@ -2483,7 +2509,7 @@ else
                 rowToCancel.ItemCancel = true;
                 rowToCancel.ItemCancelReason = cancelReason;
 
-                await _purchQuotationService.UpdateItemCancelAndAddorRevertAsync(rowToCancel,QuoteId.GetValueOrDefault(),PurchaseQuoteVM.VendorCode);
+                await _purchQuotationService.UpdateItemCancelAndAddorRevertAsync(rowToCancel);
                 await LoggingService.LogUserAction(
                 UserName: username,
                 Machine: machine,
@@ -2497,7 +2523,8 @@ else
             {
                 rowToCancel.ItemCancel = false;
                 rowToCancel.ItemCancelReason = cancelReason;
-                await _purchQuotationService.UpdateItemCancelAndAddorRevertAsync(rowToCancel,QuoteId.GetValueOrDefault(),PurchaseQuoteVM.VendorCode);
+
+                await _purchQuotationService.UpdateItemCancelAndAddorRevertAsync(rowToCancel);
 
                 await LoggingService.LogUserAction(
                 username, machine, ip,
@@ -2510,14 +2537,21 @@ else
 
             await ResetSlno();
 
-            // var toastMessage = rowToCancel.ItemCancel
-            //     ? "Item cancelled successfully."
-            //     : "Item has been reverted successfully.";
+            var toastMessage = rowToCancel.ItemCancel
+                ? "Item cancelled successfully."
+                : "Item has been reverted successfully.";
 
-           // await _JS.ToastrSuccess(toastMessage);
+           await _JS.ToastrSuccess(toastMessage);
             rowToCancel = null;
 
             StateHasChanged();
+        }
+        catch (InvalidOperationException ex)
+        {
+            PurchaseQuoteVM.PurchaseQuoteSubVM = await _purchQuotationService.GetQuoteSubByQuoteIdAsync(PurchaseQuoteVM.QuoteId);
+            rowToCancel = null;
+            await LoggingService.LogDeveloperError(ex, $"Item Cancel/Reverse failed for QuoteId: {PurchaseQuoteVM.QuoteId}");
+            await _JS.ToastrError(ex.Message);
         }
         catch (Exception ex)
         {
@@ -2531,6 +2565,7 @@ else
             isProcessing = false;
         }
     }
+
     private async Task confirmDeleteRow_Click(bool isConfirmed)
     {
         try
@@ -2587,6 +2622,7 @@ else
             StateHasChanged();
         }
     }
+
     private async Task OpenAttachmentButton(int ItemId, int count)
     {
         try
@@ -2621,6 +2657,7 @@ else
             isProcessing = false;
         }
     }
+
     #endregion
 
     #region Toggles

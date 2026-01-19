@@ -87,10 +87,15 @@ namespace IQSMART.Shared.Data.OutSourcing.PurchasePo
         public bool IsOpenPO { get; set; } = false;
         public bool PoTally { get; set; } = false;
         public bool PoCancl { get; set; } = false;
+
+        public string? CancelReason { get; set; }
+
+
+
         public DateTime? CancelDate { get; set; }
       
         public bool RejAndRet { get; set; } = false;
-        public bool PurchPoShortClose { get; set; } = false;
+        public bool PoShortClose { get; set; } = false;
 
         [Precision(18, 4)]
         public decimal TotalGrossAmount { get; set; }

@@ -110,6 +110,7 @@ else
                         </div>
                     }
                 </div>
+
                 @if (PurchaseQuoteVM.Any())
                 {
                     <div class="table-responsive">
@@ -288,23 +289,31 @@ else
                                                 <PropertyColumn Title="Main Remarks" Property="@(c => c.MainRemark)" />
                                                 break;
 
-                                            case "QuotationTally":
+                                            case "Status":
                                                 <TemplateColumn Title="Quotation Status" Context="c">
-                                                    @if (c.IsCancel)
+                                                    @if (c.QuotationTally)
                                                     {
-                                                        <span class="badge bg-danger">Cancelled</span>
+                                                        <span class="badge bg-success px-3 py-1">
+                                                            <i class="bi bi-check-circle me-1"></i> Completed
+                                                        </span>
                                                     }
-                                                    else if ((c.QuotationTally || c.ItemStatus== "Completed") && !c.QuoteShortClose)
+                                                    else if (c.QuoteShortClose)
                                                     {
-                                                        <span class="badge bg-success">Completed</span>
+                                                        <span class="badge bg-danger px-3 py-1">
+                                                            <i class="bi bi-box-seam me-1"></i> Short Closed
+                                                        </span>
                                                     }
-                                                    else if((c.QuoteShortClose) && (c.QuotationTally || !c.QuotationTally))
+                                                    else if (c.IsCancel)
                                                     {
-                                                        <span class="badge bg-gradient">Short Close</span>
+                                                        <span class="badge bg-dark px-3 py-1">
+                                                            <i class="bi bi-x-circle me-1"></i> Cancelled
+                                                        </span>
                                                     }
                                                     else
                                                     {
-                                                        <span class="badge bg-warning">Pending</span>
+                                                        <span class="badge bg-warning px-3 py-1">
+                                                            <i class="bi bi-hourglass-split me-1"></i> Pending
+                                                        </span>
                                                     }
                                                 </TemplateColumn>
                                                 break;
@@ -327,51 +336,6 @@ else
                                         }
                                     </div>
                                 }
-                            }
-                            else
-                            {
-                                 <TemplateColumn Title="Purchase / SubCon" Context="c">
-                                    @if (c.PurchOrSub)
-                                    {
-                                        <span class="fw-bold text-success">Purchase</span>
-                                    }
-                                    else
-                                    {
-                                        <span class="fw-bold text-primary">SubContract</span>
-                                    }
-                                </TemplateColumn>
-                                <PropertyColumn Title="Quote No" Property="@(c => c.QuoteNo)" Sortable="true" />
-                                <PropertyColumn Title="Quote Date" Property="@(c => c.QuoteDate)" Sortable="true" />
-                                <PropertyColumn Title="Vendor Name" Property="@(c => c.VendorName)" Sortable="true" />
-                                <PropertyColumn Title="Vendor GST No." Property="@(c => c.GSTNo)" Sortable="true" />
-                                <PropertyColumn Title="No. of Items" Property="@(c => c.NoOfItems)" />
-                               
-
-                                <TemplateColumn Title="Quotation Status" Context="c">
-                                    @if (c.IsCancel)
-                                    {
-                                        <span class="badge bg-danger">
-                                            Cancelled @(c.CancelDate.HasValue ? c.CancelDate.Value.ToString("dd/MM/yyyy") : "")
-                                        </span>
-
-                                    }
-                                     else if ((c.QuotationTally || c.ItemStatus== "Completed") && !c.QuoteShortClose)
-                                    {
-                                        <span class="badge bg-success">Completed</span>
-                                    }
-                                    else if((c.QuoteShortClose) && (c.QuotationTally || !c.QuotationTally))
-                                    {
-                                        <span class="badge bg-secondary">Short Close</span>
-                                    }
-                                    else
-                                    {
-                                        <span class="badge bg-warning">Pending</span>
-                                    }
-                                </TemplateColumn>
-
-                                <PropertyColumn Title="Main Remarks" Property="@(c => c.MainRemark)" />
-                                <PropertyColumn Title="Created By" Property="@(c => c.CreatedBy)" Sortable="true" />
-                                <PropertyColumn Title="Created Date" Property="@(c => c.CreatedDate)" Format="dd/MM/yyyy" />
                             }
 
                             <TemplateColumn Title="Actions" Context="c">
@@ -578,7 +542,7 @@ else
                  new() { Title = "Today Value", Field = "TodayVal", IsVisible = false },
 
                  new() { Title = "No of Items", Field = "NoOfItems", IsVisible = false },
-                 new() { Title = "Quotation Status", Field = "QuotationTally", IsVisible = false },
+                 new() { Title = "Quotation Status", Field = "Status", IsVisible = false },
                  new() { Title = "Main Remarks", Field = "MainRemarks", IsVisible = false },
                  new() { Title = "Created By", Field = "CreatedBy", IsVisible = false },
                  new() { Title = "Created Date", Field = "CreatedDate", IsVisible = false },

@@ -9,6 +9,6 @@ namespace IQSMART.Shared.Repository.IRepository.IOutSourcingRepository.IPurchOrS
 {
     public interface IPurchPoRepository : IRepository<PurchPo>
     {
-
+        Task<string> GetLastPONoAsync(string suffix);
     }
 }

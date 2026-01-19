@@ -57,6 +57,8 @@ namespace IQSMART.Shared.ViewModels.PurchAndSubConViewModel.Purch_QuotationVM
 
         public bool Quotetally { get; set; } = false;
         public bool ItemCancel { get; set; } = false;
+        public bool ItemShortClose { get; set; } = false;
+
         public string? ItemCancelReason { get; set; }
 
         [Range(0, 100, ErrorMessage = "Discount percent must be between 0 and 100.")]
@@ -77,8 +79,10 @@ namespace IQSMART.Shared.ViewModels.PurchAndSubConViewModel.Purch_QuotationVM
         [StringLength(300, ErrorMessage = "Remarks cannot exceed 300 characters.")]
         public string? Remarks { get; set; }
 
+
+
+
         public bool IsEditable { get; set; } = false;
-        public string? ItemStatus { get; set; }
         // ===== Computed properties =====
         public decimal LineGross => (Qty ?? 0m) * (UnitPrice ?? 0m);
         public decimal LineBasicAmount => LineGross - (LineDiscountAmount ?? 0m);

@@ -47,11 +47,16 @@ namespace IQSMART.Shared.Data.PurchaseAndSubcontract.Purchase_Quote
         [Precision(18, 4)]
         public decimal UnitPrice { get; set; }
 
+
+        public int RefEnqVendorAssignId { get; set; }
+        [ForeignKey(nameof(RefEnqVendorAssignId))]
+        public EnquiryPurchaseVendorAssign? EnquiryPurchaseVendorAssign { get; set; }
+
         public bool QuoteTally { get; set; } = false;
         public bool ItemCancel { get; set; } = false;
+        public bool ItemShortClose { get; set; } = false;
 
         public string? ItemCancelReason { get; set; }
-
         public decimal? LineDiscountPercent { get; set; } 
         public decimal? LineDiscountAmount { get; set; }  
         public decimal LineBasicAmount { get; set; }     
@@ -61,16 +66,6 @@ namespace IQSMART.Shared.Data.PurchaseAndSubcontract.Purchase_Quote
         public decimal? LineIGSTRate { get; set; }        
 
         public string? Remarks { get; set; }
-        public string? ItemStatus { get; set; }
 
-
-        public int RefEnqVendorAssignId { get; set; }
-        [ForeignKey(nameof(RefEnqVendorAssignId))]
-        public EnquiryPurchaseVendorAssign? EnquiryPurchaseVendorAssign { get; set; }
-
-
-
-        public string? RefEnqNo { get; set; }
-        public DateTime? RefEnqDate { get; set; }
     }
 }

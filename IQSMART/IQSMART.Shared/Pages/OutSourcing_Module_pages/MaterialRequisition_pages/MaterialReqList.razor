@@ -122,15 +122,15 @@ else
                                             <PropertyColumn Title="Request ID" Property="@(c => c.MreqId)" Sortable="true" />
                                             break;
 
-                                        case "IsPurchOrSubCon":
+                                       case "PurchORSubCon":
                                             <TemplateColumn Title="Request Type" Context="c">
                                                 @if (c.IsPurchOrSubCon)
                                                 {
-                                                    <span class="badge bg-success">Purchase</span>
+                                                    <span style="color: green; font-weight:600;">Purchase</span>
                                                 }
                                                 else
                                                 {
-                                                    <span class="badge bg-danger">SubContract</span>
+                                                    <span style="color: orange; font-weight:600;">SubContract</span>
                                                 }
                                             </TemplateColumn>
                                             break;
@@ -233,19 +233,32 @@ else
                                             <PropertyColumn Title="Main Remark" Property="@(c => c.MainRemark)" />
                                             break;
 
+
                                         case "Status":
-                                            <TemplateColumn Title="Status" Context="c">
-                                                @if (c.MreqCancel)
+                                            <TemplateColumn Title="Enquiry Status" Context="c">
+                                                @if (c.PRTally)
                                                 {
-                                                    <span class="badge bg-danger">Cancelled</span>
+                                                    <span class="badge bg-success px-3 py-1">
+                                                        <i class="bi bi-check-circle me-1"></i> Completed
+                                                    </span>
                                                 }
-                                                else if (c.PRTally)
+                                                // else if (c.EnquiryShortClose)
+                                                // {
+                                                //     <span class="badge bg-danger px-3 py-1">
+                                                //         <i class="bi bi-box-seam me-1"></i> Short Closed
+                                                //     </span>
+                                                // }
+                                                else if (c.MreqCancel)
                                                 {
-                                                    <span class="badge bg-success">Completed</span>
+                                                    <span class="badge bg-dark px-3 py-1">
+                                                        <i class="bi bi-x-circle me-1"></i> Cancelled
+                                                    </span>
                                                 }
                                                 else
                                                 {
-                                                    <span class="badge bg-warning">Pending</span>
+                                                    <span class="badge bg-warning px-3 py-1">
+                                                        <i class="bi bi-hourglass-split me-1"></i> Pending
+                                                    </span>
                                                 }
                                             </TemplateColumn>
                                             break;

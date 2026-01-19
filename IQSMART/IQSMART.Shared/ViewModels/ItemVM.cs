@@ -5,7 +5,7 @@ using System.ComponentModel.DataAnnotations.Schema;
 
 namespace IQSMART.Shared.ViewModels
 {
-    public class ItemVM
+    public class ItemVM : IValidatableObject
     {
         public bool IsChecked { get; set; }
         public int ItemId { get; set; }
@@ -70,12 +70,10 @@ namespace IQSMART.Shared.ViewModels
         public int? LeadTime { get; set; }
 
         [Precision(18, 3)]
-        [Range(0.0001, double.MaxValue, ErrorMessage = "Part Weight must be greater than 0.")]
         public decimal PartWeight { get; set; }
 
         public string? BinLocation { get; set; }
         public bool ConsiderAsRm { get; set; }
-
 
         // Physical Properties
         public string? Make { get; set; }
@@ -166,6 +164,32 @@ namespace IQSMART.Shared.ViewModels
         public DateTime? ModifiedDate { get; set; }
         public string? CreatedBy { get; set; }
         public string? ModifiedBy { get; set; }
+
+        public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
+        {
+            if (!string.IsNullOrWhiteSpace(MeasureUnit) &&
+                !string.IsNullOrWhiteSpace(PurchaseUnit) &&
+                MeasureUnit != PurchaseUnit)
+            {
+                if (!UnitConvert.HasValue || UnitConvert <= 0)
+                {
+                    yield return new ValidationResult(
+                        "Unit conversion value must be greater than 0 when Measure Unit and Purchase Unit are different.",
+                        new[] { nameof(UnitConvert) }
+                    );
+                }
+
+                if (AltRate <= 0.001m)
+                {
+                    yield return new ValidationResult(
+                        "Alternate Rate must be greater than 0.001 when Measure Unit and Purchase Unit are different.",
+                        new[] { nameof(AltRate) }
+                    );
+                }
+            }
+        }
+
+
     }
 
 }

@@ -93,11 +93,12 @@ namespace IQSMART.Shared.ViewModels.OutSourcingViewModel.PurchPoVM
         public string? MainRemark { get; set; }
 
         // 🔹 PO Status
-        public bool PurchPoShortClose { get; set; } = false;
+        public bool PoShortClose { get; set; } = false;
         public bool isRejTrackReq { get; set; } = false;
         public bool IsOpenPO { get; set; } = false;
         public bool PoTally { get; set; } = false;
         public bool PoCancl { get; set; } = false;
+        public string? CancelReason { get; set; }
         public DateTime? CancelDate { get; set; }
 
         [StringLength(500, ErrorMessage = "Max length should be 500 characters.")]
