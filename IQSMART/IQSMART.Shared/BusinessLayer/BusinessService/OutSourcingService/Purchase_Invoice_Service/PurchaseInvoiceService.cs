@@ -143,67 +143,287 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Purcha
             }
         }
 
-        public async Task<List<Dictionary<string, object>>> GetSCNDetailsByVendorCode(int VendorCode,bool AcptRejRewQtRequired)
+        public async Task<List<Dictionary<string, object>>> GetSCNDetailsByVendorCode(int VendorCode, bool AcptRejRewQtRequired)
         {
             try
             {
-                var result = await (from p in _unitOfWork.PurchaseSCNs.GetQueryable()
-                                    join ps in _unitOfWork.PurchaseSCNSubs.GetQueryable()
-                                        on p.SCNId equals ps.SCNId
-                                    where p.VendorCode == VendorCode
-                                          && !p.SCNTally && p.Authorized 
-                                          && !p.SCNCancel
-                                          && !ps.ItemCancel && ps.BalQty>0
-                                    select new
-                                    {
-                                        ps.SCNSubId,
-                                        p.SCNNo,
-                                        p.Suffix,
-                                        p.SCNDate,
-                                        ps.ItemId,
-                                        ps.Item.ItemCode,
-                                        ps.Item.ItemName,
-                                        ps.Item.Specification,
-                                        ps.Item.MeasureUnit,
-                                        ps.Item.HSNCode,
-                                        ps.Item.Category.CategoryName,
-                                        ps.BalQty,
-                                        ps.UnitPrice,
-                                        ps.RejectQty,
-                                        ps.ReworkQty,
-                                        CostCenterId = ps.CostId == 0 ? (int?)null : ps.CostId,
-                                        ps.CostCenter.ProjectNo,
-                                        p.MainRemarks
-                                    }).ToListAsync();
+                var query =
+                    from p in _unitOfWork.PurchaseSCNs.GetQueryable()
+                        .Include(x => x.PurchaseSCNSubs)
+                            .ThenInclude(x => x.PurchPoSub)
+                        .Include(x => x.PurchaseSCNSubs)
+                            .ThenInclude(x => x.Item)
+                            .ThenInclude(x => x.Category)
+                    from ps in p.PurchaseSCNSubs
+                    where p.VendorCode == VendorCode
+                          && !p.SCNTally
+                          && p.Authorized
+                          && !p.SCNCancel
+                          && !ps.ItemCancel
+                          && ps.BalQty > 0
+                    select new
+                    {
+                        ps.RefPoSubId,
+                        ps.SCNSubId,
+                        p.SCNNo,
+                        p.Suffix,
+                        p.SCNDate,
+
+                        ps.ItemId,
+                        ps.Item.ItemCode,
+                        ps.Item.ItemName,
+                        ps.Item.Specification,
+                        ps.Item.MeasureUnit,
+                        ps.Item.HSNCode,
+                        CategoryName = ps.Item.Category.CategoryName,
+
+                        ps.BalQty,
+                        ps.UnitPrice,
+                        ps.RejectQty,
+                        ps.ReworkQty,
+
+                        CostCenterId = ps.CostId == 0 ? (int?)null : ps.CostId,
+                        ProjectNo = ps.CostCenter.ProjectNo,
+
+                        p.MainRemarks,
+
+                        // PurchPo Line Details
+                        PoUnitPrice = ps.PurchPoSub.UnitPrice,
+                        PoLineGross = ps.PurchPoSub.LineGross,
+                        PoLineDiscountPercent = ps.PurchPoSub.LineDiscountPercent,
+                        PoLineDiscountAmount = ps.PurchPoSub.LineDiscountAmount,
+                        PoLineBasicAmount = ps.PurchPoSub.LineBasicAmount,
+                        PoLineCGSTRate = ps.PurchPoSub.LineCGSTRate,
+                        PoLineSGSTRate = ps.PurchPoSub.LineSGSTRate,
+                        PoLineIGSTRate = ps.PurchPoSub.LineIGSTRate
+                    };
+
+                var result = await query.ToListAsync();
 
                 return result.Select(r => new Dictionary<string, object>
                 {
                     ["Selected"] = false,
+
+                    ["PoSubId"] = r.RefPoSubId,
                     ["SCNSubId"] = r.SCNSubId,
-                    
+
                     ["SCNNo"] = $"{r.SCNNo}{r.Suffix}",
                     ["SCNDate"] = r.SCNDate,
-                   
+
                     ["ItemId"] = r.ItemId,
-                    ["ItemCode"] = r.ItemCode ?? string.Empty,
-                    ["ItemName"] = r.ItemName ?? string.Empty,
-                    ["UOM"] = r.MeasureUnit ?? string.Empty,
-                    ["HSNCode"] = r.HSNCode ?? string.Empty,
-                    ["Qty"] = AcptRejRewQtRequired?(r.BalQty+r.RejectQty+r.ReworkQty) :r.BalQty,
+                    ["ItemCode"] = r.ItemCode ?? "",
+                    ["ItemName"] = r.ItemName ?? "",
+                    ["Specification"] = r.ItemName ?? "",
+                    ["UOM"] = r.MeasureUnit ?? "",
+                    ["HSNCode"] = r.HSNCode ?? "",
+                    ["CategoryName"] = r.CategoryName ?? "",
+
+                    ["Qty"] = AcptRejRewQtRequired ? (r.BalQty + r.RejectQty + r.ReworkQty) : r.BalQty,
                     ["BalQty"] = AcptRejRewQtRequired ? (r.BalQty + r.RejectQty + r.ReworkQty) : r.BalQty,
-                    ["UnitPrice"] = r.UnitPrice,
 
                     ["RejectQty"] = r.RejectQty,
                     ["RewQty"] = r.ReworkQty,
+
                     ["CostCenterId"] = r.CostCenterId,
-                    ["ProjectNo"] = r.ProjectNo ?? string.Empty,
-                    ["Remark"] = r.MainRemarks ?? string.Empty,
+                    ["ProjectNo"] = r.ProjectNo ?? "",
+                    ["Remark"] = r.MainRemarks ?? "",
+
+                    // PurchPo Line Values
+                    ["PoUnitPrice"] = r.PoUnitPrice,
+                    ["PoLineDiscountPercent"] = r.PoLineDiscountPercent,
+                    ["PoLineDiscountAmount"] = r.PoLineDiscountAmount,
+                    ["PoLineCGSTRate"] = r.PoLineCGSTRate,
+                    ["PoLineSGSTRate"] = r.PoLineSGSTRate,
+                    ["PoLineIGSTRate"] = r.PoLineIGSTRate,
                 }).ToList();
             }
             catch (Exception ex)
             {
                 await _logs.LogDeveloperError(ex, $"Error fetching SCN details for VendorCode: {VendorCode}");
                 throw new InvalidOperationException("Failed to retrieve SCN details. Please try again.");
+            }
+        }
+
+        public async Task<bool> IsInvoiceExistsForVendorAsync(int vendorCode)
+        {
+            try
+            {
+                if (vendorCode <= 0) 
+                    return false;
+
+                return await _unitOfWork.PurchaseInvoices.GetQueryable()
+                    .AnyAsync(x => x.VendorCode == vendorCode);
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex,$"IsInvoiceExistsForVendorAsync(VendorCode: {vendorCode})");
+                return false;
+            }
+        }
+
+        public async Task LoadPreviousInvoiceHeaderAsync(PurchaseInvoiceVM vm)
+        {
+            try
+            {
+                if (vm == null || !vm.VendorCode.HasValue || vm.VendorCode.Value <= 0) 
+                    return;
+
+                var prevInv = await _unitOfWork.PurchaseInvoices
+                    .GetQueryable()
+                    .Where(x =>
+                        x.VendorCode == vm.VendorCode &&
+                        x.InvId != vm.InvId)
+                    .OrderByDescending(x => x.InvDate)
+                    .ThenByDescending(x => x.InvId)
+                    .Select(x => new
+                    {
+                        x.DiscAmtOrPer,
+                        x.DiscountPercent,
+                        x.DiscountAmount,
+                        x.FreightCharges,
+
+                        x.PackingAmtOrPer,
+                        x.PackingPercent,
+                        x.PackingCharges,
+
+                        x.InsuranceAmtOrPer,
+                        x.InsurancePercent,
+                        x.InsuranceCharges,
+
+                        x.CGstRate,
+                        x.SGstRate,
+                        x.IGstRate,
+
+                        x.OtherCharges,
+
+                        x.TCSAmtOrPer,
+                        x.TCSPercent,
+                        x.TCSAmount
+                    })
+                    .FirstOrDefaultAsync();
+
+                if (prevInv == null)
+                    return;
+
+                // 🔥 Apply header values
+                vm.DiscAmtOrPer = prevInv.DiscAmtOrPer;
+                vm.DiscountPercent = prevInv.DiscountPercent;
+                vm.DiscountAmount = prevInv.DiscountAmount;
+                vm.FreightCharges = prevInv.FreightCharges;
+
+                vm.PackingAmtOrPer = prevInv.PackingAmtOrPer;
+                vm.PackingPercent = prevInv.PackingPercent;
+                vm.PackingCharges = prevInv.PackingCharges;
+
+                vm.InsuranceAmtOrPer = prevInv.InsuranceAmtOrPer;
+                vm.InsurancePercent = prevInv.InsurancePercent;
+                vm.InsuranceCharges = prevInv.InsuranceCharges;
+
+                vm.CGstRate = prevInv.CGstRate;
+                vm.SGstRate = prevInv.SGstRate;
+                vm.IGstRate = prevInv.IGstRate;
+
+                vm.OtherCharges = prevInv.OtherCharges;
+
+                vm.TCSAmtOrPer = prevInv.TCSAmtOrPer;
+                vm.TCSPercent = prevInv.TCSPercent;
+                vm.TCSAmount = prevInv.TCSAmount;
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex,$"LoadPreviousInvoiceHeaderAsync(VendorCode: {vm?.VendorCode}, InvId: {vm?.InvId})");
+            }
+        }
+
+        public async Task<List<int>> GetPOIdsByPOSubIdsAsync(List<int> poSubIds)
+        {
+            try
+            {
+                if (poSubIds == null || !poSubIds.Any())
+                    return new List<int>();
+
+                return await _unitOfWork.PurchPoSubs
+                    .GetQueryable()
+                    .Where(x =>
+                        poSubIds.Contains(x.PoSubId)
+                    )
+                    .Select(x => x.PoId)
+                    .Distinct()
+                    .ToListAsync();
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex,$"GetPOIdsByPOSubIdsAsync(POSubIds: {string.Join(",", poSubIds ?? new List<int>())})");
+                return new List<int>();
+            }
+        }
+
+
+        public async Task LoadPOHeaderToInvoiceAsync(PurchaseInvoiceVM vm, int poId)
+        {
+            try
+            {
+                if (vm == null || poId <= 0)
+                    return;
+
+                var po = await _unitOfWork.PurchPos
+                    .GetQueryable()
+                    .AsNoTracking()
+                    .Where(x => x.PoId == poId)
+                    .Select(x => new
+                    {
+                        x.DiscAmtOrPer,
+                        x.DiscountPercent,
+                        x.DiscountAmount,
+                        x.FreightCharges,
+                        x.PackingAmtOrPer,
+                        x.PackingPercent,
+                        x.PackingCharges,
+                        x.InsuranceAmtOrPer,
+                        x.InsurancePercent,
+                        x.InsuranceCharges,
+                        x.CGstRate,
+                        x.SGstRate,
+                        x.IGstRate,
+                        x.TCSAmtOrPer,
+                        x.TCSPercent,
+                        x.TCSAmount,
+                        x.OtherCharges
+                    })
+                    .FirstOrDefaultAsync();
+
+                if (po == null)
+                    return;
+
+                // 🔥 Apply PO header values to Invoice
+                vm.DiscAmtOrPer = po.DiscAmtOrPer;
+                vm.DiscountPercent = po.DiscountPercent;
+                vm.DiscountAmount = po.DiscountAmount;
+
+                vm.FreightCharges = po.FreightCharges;
+
+                vm.PackingAmtOrPer = po.PackingAmtOrPer;
+                vm.PackingPercent = po.PackingPercent;
+                vm.PackingCharges = po.PackingCharges;
+
+                vm.InsuranceAmtOrPer = po.InsuranceAmtOrPer;
+                vm.InsurancePercent = po.InsurancePercent;
+                vm.InsuranceCharges = po.InsuranceCharges;
+
+                vm.CGstRate = po.CGstRate;
+                vm.SGstRate = po.SGstRate;
+                vm.IGstRate = po.IGstRate;
+
+                vm.TCSAmtOrPer = po.TCSAmtOrPer;
+                vm.TCSPercent = po.TCSPercent;
+                vm.TCSAmount = po.TCSAmount;
+
+                vm.OtherCharges = po.OtherCharges;
+
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex,$"LoadPOHeaderToInvoiceAsync(POId: {poId})");
             }
         }
 

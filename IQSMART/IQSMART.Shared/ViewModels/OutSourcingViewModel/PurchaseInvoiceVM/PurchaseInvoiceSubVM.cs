@@ -29,6 +29,7 @@ namespace IQSMART.Shared.ViewModels.OutSourcingViewModel.PurchaseInvoiceVM
         public decimal? Weight { get; set; }
         public string? Category { get; set; }
 
+        public int? RefPoSubId { get; set; }
         public int? RefSCNSubId { get; set; }
         public string? RefSCNNo { get; set; }
         public DateTime? RefSCNDate { get; set; }

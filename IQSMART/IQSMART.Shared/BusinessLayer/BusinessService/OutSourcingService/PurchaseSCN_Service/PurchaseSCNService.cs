@@ -394,8 +394,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Purcha
                         .Select(gs => new
                         {
                             gs.GRNSubId,
-                            gs.GRNId,
-
+                            gs.RefPoSubId,
                             g.GRNNo,
                             g.Suffix,
                             g.GRNDate,
@@ -448,6 +447,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Purcha
                     {
                         ["Selected"] = false,
 
+                        ["PoSubId"] = r.RefPoSubId,
                         ["GRNSubId"] = r.GRNSubId,
                         ["GRNNo"] = $"{r.GRNNo}{r.Suffix}",
                         ["GRNDate"] = r.GRNDate,

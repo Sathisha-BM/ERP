@@ -802,7 +802,7 @@ else
 
     private List<string> GRNColumns = new()
     {
-        "GRNSubId","GRNId","GRN No.","GRN Date","ItemId","Item Code", "Item Name",
+        "PoSubId","GRNSubId","GRN No.","GRN Date","ItemId","Item Code", "Item Name",
         "Specification","UOM", "HSN Code","Category Name","Qty", "Bal Qty", "Unit Price","Unit Convert","Alt Rate","StockQty",
         "Ref Dc No.","Ref DcDate","Ref Inv No.","Ref Inv Date","CostId",
         "Project No", "Remarks","Store Name","Batch No.","Heat No."
@@ -810,14 +810,14 @@ else
 
     private List<string> GRNFields = new()
     {
-        "GRNSubId","GRNId","GRNNo", "GRNDate","ItemId","ItemCode", "ItemName","Specification",
+        "PoSubId","GRNSubId","GRNNo", "GRNDate","ItemId","ItemCode", "ItemName","Specification",
         "UOM", "HSNCode","Category","Qty", "BalQty", "UnitPrice","UnitConvert","AltRate","StockQty","RefDcNo","RefDcDate","RefInvNo",
         "RefInvDate" ,"CostId","ProjectNo", "MainRemarks","StoreName","BatchNo","HeatNo"
     };
 
     private List<string> GRNHiddenColumns = new()
     {
-        "PoSubId","ItemId", "CostId","GRNId","GRNSubId"
+        "PoSubId","ItemId", "CostId","GRNSubId"
     };
 
     #endregion
@@ -2273,6 +2273,7 @@ else
             foreach (var item in selectedItems)
             {
                 int itemId = GetInt(item, "ItemId");
+                int? poSubId = GetNullableInt(item, "PoSubId");
                 int? grnSubId = GetNullableInt(item, "GRNSubId");
 
                 if (PurchaseSCNVMs.PurchaseSCNSubVMs.Any(x => x.ItemId == itemId && x.RefGRNSubId == grnSubId))
@@ -2302,6 +2303,7 @@ else
 
                 var subVm = new PurchaseSCNSubVM
                 {
+                    RefPoSubId = poSubId,
                     RefGRNSubId = grnSubId,
                     RefGRNNo = GetString(item, "GRNNo"),
                     RefGRNDate = grnDate,

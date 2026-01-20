@@ -31,10 +31,13 @@ namespace IQSMART.Shared.Data.OutSourcing.Purchase_Invoice
         [ForeignKey(nameof(ItemId))]
         public Item? Item { get; set; }
 
+        public int? RefPoSubId { get; set; }
+        [ForeignKey(nameof(RefPoSubId))]
+        public virtual PurchPo? PurchPo { get; set; }
 
         public int? RefSCNSubId { get; set; }
         [ForeignKey(nameof(RefSCNSubId))]
-        public virtual PurchaseSCNSub PurchaseSCNSub { get; set; }
+        public virtual PurchaseSCNSub? PurchaseSCNSub { get; set; }
 
         public int? CostId { get; set; }
         [ForeignKey(nameof(CostId))]

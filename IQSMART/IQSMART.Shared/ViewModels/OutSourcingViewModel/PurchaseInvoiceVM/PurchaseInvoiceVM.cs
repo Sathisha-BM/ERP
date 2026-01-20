@@ -181,7 +181,9 @@ namespace IQSMART.Shared.ViewModels.OutSourcingViewModel.PurchaseInvoiceVM
         public decimal TotalQty => PurchaseInvoiceSubVMs?.Sum(x => x.Qty) ?? 0;
         public decimal AvgUnitPrice => (PurchaseInvoiceSubVMs?.Any() == true ? PurchaseInvoiceSubVMs.Average(x => x.UnitPrice) : 0) ?? 0;
         public decimal TotalLineGross => PurchaseInvoiceSubVMs?.Sum(x => x.LineGross) ?? 0;
-        public decimal TotalLineDiscountAmount => PurchaseInvoiceSubVMs?.Sum(x => x.LineDiscountAmount) ?? 0;
+        public decimal TotalLineDiscountAmount =>
+            Math.Round(PurchaseInvoiceSubVMs?.Sum(x => x.LineDiscountAmount ?? 0m) ?? 0m, 3);
+
         public decimal TotalLineBasicAmount => PurchaseInvoiceSubVMs?.Sum(x => x.LineBasicAmount) ?? 0;
 
         // -----------------------------

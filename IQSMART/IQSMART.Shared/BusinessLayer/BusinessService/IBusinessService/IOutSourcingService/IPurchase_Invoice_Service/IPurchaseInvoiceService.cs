@@ -53,6 +53,11 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSour
 
 
         #region Invoice Operation
+
+        Task LoadPOHeaderToInvoiceAsync(PurchaseInvoiceVM vm, int poId);
+        Task<List<int>> GetPOIdsByPOSubIdsAsync(List<int> poSubIds);
+        Task<bool> IsInvoiceExistsForVendorAsync(int vendorCode);
+        Task LoadPreviousInvoiceHeaderAsync(PurchaseInvoiceVM vm);
         Task<(List<PurchaseInvoiceVM> invs, int totalCount)> GetPagedInvoiceAsync(int pageNumber, int pageSize, string search);
 
         // Task<List<Dictionary<string, object>>> GetSCNDetailsByVendorCode(int VendorCode);

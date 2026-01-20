@@ -76,7 +76,7 @@ namespace IQSMART.Shared.Data.OutSourcing.Purchase_Invoice
 
         // -------- Discount --------
         public bool IsItemWiseDiscAmtOrPerReq { get; set; } = false;
-        public bool? DiscAmtOrPer { get; set; } = true;
+        public bool DiscAmtOrPer { get; set; } = true;
         [Precision(18, 4)]
         public decimal DiscountPercent { get; set; }
          [Precision(18,4)]

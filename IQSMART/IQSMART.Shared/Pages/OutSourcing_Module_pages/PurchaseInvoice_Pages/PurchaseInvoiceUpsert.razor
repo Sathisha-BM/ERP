@@ -893,6 +893,7 @@ else
                                         {
                                             <input class="form-control form-control-sm rounded-3 text-end"
                                                    type="number"
+                                                   step="0.001"
                                                    @bind="PurchaseInvoiceVMs.DiscountAmount"
                                                    @bind:after='() => _calculationService.UpdateTotalsAsync(PurchaseInvoiceVMs)'
                                                    disabled="@(PurchaseInvoiceVMs.TotalLineDiscountAmount > 0)" />
@@ -1126,7 +1127,7 @@ else
                                                    type="number" @bind="PurchaseInvoiceVMs.TCSPercent"
                                                    @bind:after="() => OnTCSPercentChanged()" />
                                             <ValidationMessage For="@(() => PurchaseInvoiceVMs.TCSPercent)" />
-                                            <small class="text-muted d-block text-end">Amt: @PurchaseInvoiceVMs.TCSAmount</small>
+                                            <small class="text-muted d-block text-end">Amt: @FormatDecimal(PurchaseInvoiceVMs.TCSAmount)</small>
                                         }
                                     </div>
                                 </div>
@@ -1275,25 +1276,25 @@ else
     // 🔹 Visible Column Titles
     private List<string> SCNColumns = new()
     {
-        "SCNSubId","SCN No", "SCN Date","ItemId",
-        "Item Code", "Item Name", "UOM", "HSN Code",
-        "Qty", "Reject Qty", "Rew Qty","Bal Qty", "Unit Price", "SCN Due Date","CostCenterId",
-        "Project No", "Remark"
+        "PoSubId","SCNSubId","SCN No", "SCN Date","ItemId",
+        "Item Code", "Item Name","Specification", "UOM", "HSN Code","Category Name",
+        "Qty","Bal Qty", "Reject Qty", "Rew Qty","CostCenterId",
+        "Project No", "Remark","Unit Price","Disc. Percent","Disc Amount","CGST","SGST","IGST"
     };
 
     // 🔹 Field Names (backend binding)
     private List<string> SCNFields = new()
     {
-        "SCNSubId","SCNNo", "SCNDate","ItemId",
-        "ItemCode", "ItemName", "UOM", "HSNCode",
-        "Qty","RejectQty","RewQty", "BalQty", "UnitPrice", "SCNDuedate","CostCenterId",
-        "ProjectNo", "Remark"
+        "PoSubId","SCNSubId","SCNNo", "SCNDate","ItemId",
+        "ItemCode", "ItemName","Specification", "UOM", "HSNCode","CategoryName",
+        "Qty","BalQty","RejectQty","RewQty" ,"CostCenterId",
+        "ProjectNo", "Remark", "PoUnitPrice","PoLineDiscountPercent","PoLineDiscountAmount","PoLineCGSTRate","PoLineSGSTRate","PoLineIGSTRate"
     };
 
     // 🔹 Hidden Columns (IDs and internal refs)
     private List<string> SCNHiddenColumns = new()
     {
-        "SCNSubId","ItemId", "CostCenterId"
+        "PoSubId","SCNSubId","ItemId", "CostCenterId"
     };
 
     private List<PageHeader.BreadcrumbItem> PurchaseInvoiceBreadcrumbs = new()
@@ -1504,6 +1505,7 @@ else
                 consineeAddress.Clear();
                 return;
             }
+
             contactPersons = await _invService.GetContactPersonsVendorAsync(vendor.VendorCode);
             consineeAddress = await _invService.GetConsigneeAddressesAsync(vendor.VendorCode);
 
@@ -2598,93 +2600,133 @@ else
         if (PurchaseInvoiceVMs.PurchaseInvoiceSubVMs == null)
             PurchaseInvoiceVMs.PurchaseInvoiceSubVMs = new List<PurchaseInvoiceSubVM>();
 
-        int vendorcode = PurchaseInvoiceVMs.VendorCode.Value;
-
         try
         {
-            var itemIds = selectedItems
-                .Where(i => i.ContainsKey("ItemId") && i["ItemId"] != null)
-                .Select(i => Convert.ToInt32(i["ItemId"]))
-                .ToList();
-
-            //var priceDict = await MfgPoService.GetBulkLastUnitPricesAsync(itemIds, custId);
-            decimal qtyrecd = 0,rejqty=0,rewqty=0;
             foreach (var item in selectedItems)
             {
-                qtyrecd = 0;rejqty=0;rewqty=0;
+                int itemId = item.TryGetValue("ItemId", out var itemObj) && int.TryParse(itemObj?.ToString(), out var id) ? id : 0;
+                int? scnSubId = item.TryGetValue("SCNSubId", out var scnObj) && int.TryParse(scnObj?.ToString(), out var sid) ? sid : (int?)null;
+                int? poSubId = item.TryGetValue("PoSubId", out var poSubObj) && int.TryParse(poSubObj?.ToString(), out var psId) ? psId : (int?)null;
 
-                int itemId = item.ContainsKey("ItemId") && item["ItemId"] != null
-                    ? Convert.ToInt32(item["ItemId"])
-                    : 0;
-
-                int? SCNSubId = item.ContainsKey("SCNSubId") && item["SCNSubId"] != null
-                    ? Convert.ToInt32(item["SCNSubId"])
-                    : (int?)null;
-
-
-                if (item.TryGetValue("BalQty", out var balQtyObj))
-                    decimal.TryParse(balQtyObj?.ToString(), out qtyrecd);
-
-                if (item.TryGetValue("RejectQty", out var RejQtyObj))
-                    decimal.TryParse(RejQtyObj?.ToString(), out rejqty);
-
-                if (item.TryGetValue("RewQty", out var RewQtyObj))
-                    decimal.TryParse(RewQtyObj?.ToString(), out rewqty);
-
-                if (PurchaseInvoiceVMs.PurchaseInvoiceSubVMs.Any(x => x.ItemId == itemId && x.RefSCNSubId == SCNSubId))
+                if (itemId == 0 || PurchaseInvoiceVMs.PurchaseInvoiceSubVMs.Any(x => x.ItemId == itemId && x.RefSCNSubId == scnSubId))
                     continue;
 
-                var subVm = new PurchaseInvoiceSubVM
-                {
-                    RefSCNSubId = SCNSubId,
-                    RefSCNNo = item.TryGetValue("SCNNo", out var SCNNo) ? SCNNo?.ToString() : string.Empty,
+                decimal balQty = TryDecimal(item, "BalQty");
+                decimal rejectQty = TryDecimal(item, "RejectQty");
+                decimal reworkQty = TryDecimal(item, "RewQty");
 
-                    RefSCNDate = item.TryGetValue("SCNDate", out var SCNDate) && DateTime.TryParse(SCNDate?.ToString(), out var parsedPoDate)
-                        ? parsedPoDate
-                        : (DateTime?)null,
+                decimal poUnitPrice = TryDecimal(item, "PoUnitPrice");
+                decimal poDiscPercent = TryDecimal(item, "PoLineDiscountPercent");
+                decimal poDiscAmount = TryDecimal(item, "PoLineDiscountAmount");
+
+                decimal poCgstRate = TryDecimal(item, "PoLineCGSTRate");
+                decimal poSgstRate = TryDecimal(item, "PoLineSGSTRate");
+                decimal poIgstRate = TryDecimal(item, "PoLineIGSTRate");
+
+
+                // 🔥 RECALCULATE DISCOUNT AMOUNT BASED ON CURRENT QTY
+                var gross = balQty * poUnitPrice;
+                var recalculatedDiscount = (gross * poDiscPercent) / 100m;
+
+                var sub = new PurchaseInvoiceSubVM
+                {
+                    RefPoSubId = poSubId,
+                    RefSCNSubId = scnSubId,
+                    RefSCNNo = GetString(item, "SCNNo"),
+                    RefSCNDate = GetDate(item, "SCNDate"),
 
                     ItemId = itemId,
-                    ItemCode = item.TryGetValue("ItemCode", out var itemCode) ? itemCode?.ToString() : string.Empty,
-                    ItemName = item.TryGetValue("ItemName", out var itemName) ? itemName?.ToString() : string.Empty,
-                    Specification = item.TryGetValue("Specification", out var Specification) ? Specification?.ToString() : string.Empty,
-                    MeasureUnit = item.TryGetValue("UOM", out var uom) ? uom?.ToString() : string.Empty,
-                    HSNCode = item.TryGetValue("HSNCode", out var hsn) ? hsn?.ToString() : string.Empty,
-                    Category = item.TryGetValue("Category", out var Category) ? Category?.ToString() : string.Empty,
+                    ItemCode = GetString(item, "ItemCode"),
+                    ItemName = GetString(item, "ItemName"),
+                    Specification = GetString(item, "Specification"),
+                    MeasureUnit = GetString(item, "UOM"),
+                    HSNCode = GetString(item, "HSNCode"),
+                    Category = GetString(item, "Category"),
 
-                    BalQty = (qtyrecd),
-                    Qty =qtyrecd,
-                    RejectQty=PurchaseInvoiceVMs.IsAcptRejRewQtyRequired ? rejqty:0,
-                    ReworkQty=PurchaseInvoiceVMs.IsAcptRejRewQtyRequired ? rewqty:0,
-                    UnitPrice = item.TryGetValue("UnitPrice", out var unitPrice) && decimal.TryParse(unitPrice?.ToString(), out var parsedPrice)
-                        ? parsedPrice
-                        : 0m,
+                    Qty = balQty,
+                    BalQty = balQty,
+                    RejectQty = PurchaseInvoiceVMs.IsAcptRejRewQtyRequired ? rejectQty : 0,
+                    ReworkQty = PurchaseInvoiceVMs.IsAcptRejRewQtyRequired ? reworkQty : 0,
 
-                    CostId = item.TryGetValue("CostCenterId", out var costId) && int.TryParse(costId?.ToString(), out var parsedCostId) && parsedCostId != 0
-                        ? parsedCostId
-                        : (int?)null,
+                    UnitPrice = poUnitPrice,
 
-                    ProjectNo = item.TryGetValue("ProjectNo", out var projectNo) ? projectNo?.ToString() : string.Empty,
+                    LineDiscountPercent = poDiscPercent,
+                    LineDiscountAmount = recalculatedDiscount,  // 🔥 Correct Recalculated Discount
+
+                    LineCGSTRate = CommonConstants.GetGST(poCgstRate),
+                    LineSGSTRate = CommonConstants.GetGST(poSgstRate),
+                    LineIGSTRate = CommonConstants.GetIGST(poIgstRate),
+
+                    CostId = TryInt(item, "CostCenterId"),
+                    ProjectNo = GetString(item, "ProjectNo"),
 
                     IsEditable = true
                 };
-
-
-                PurchaseInvoiceVMs.PurchaseInvoiceSubVMs.Add(subVm);
+                PurchaseInvoiceVMs.PurchaseInvoiceSubVMs.Add(sub);
             }
 
-            int slNo = 1;
-            foreach (var row in PurchaseInvoiceVMs.PurchaseInvoiceSubVMs)
+            await ResetSlno();
+
+            if (await _invService.IsInvoiceExistsForVendorAsync(PurchaseInvoiceVMs.VendorCode.Value))
             {
-                row.SlNo = slNo++;
+                await _invService.LoadPreviousInvoiceHeaderAsync(PurchaseInvoiceVMs);
+            }
+            else
+            {
+                var poSubIds = PurchaseInvoiceVMs.PurchaseInvoiceSubVMs
+                                .Where(x => x.RefPoSubId.HasValue)
+                                .Select(x => x.RefPoSubId.Value)
+                                .Distinct()
+                                .ToList();
+
+                if (poSubIds.Any())
+                {
+                    var poIds = await _invService.GetPOIdsByPOSubIdsAsync(poSubIds);
+
+                    if (poIds.Distinct().Count() == 1)
+                    {
+                        await _invService.LoadPOHeaderToInvoiceAsync(PurchaseInvoiceVMs,poIds.First());
+                    }
+                }
             }
 
+            await _calculationService.UpdateTotalsAsync(PurchaseInvoiceVMs);
             StateHasChanged();
         }
         catch (Exception ex)
         {
-            await LoggingService.LogDeveloperError(ex, "OnPoSelectedAsync failed.");
-            await _JS.ToastrError("Error processing selected GRNSelected items.");
+            await LoggingService.LogDeveloperError(ex, "OnSCNSelectedAsync failed.");
+            await _JS.ToastrError("Error processing SCN selected items.");
         }
+    }
+
+    private decimal TryDecimal(Dictionary<string, object> dict, string key)
+    {
+        return dict.TryGetValue(key, out var value) &&
+               decimal.TryParse(value?.ToString(), out var result)
+               ? result
+               : 0m;
+    }
+
+    private int? TryInt(Dictionary<string, object> dict, string key)
+    {
+        return dict.TryGetValue(key, out var value) &&
+               int.TryParse(value?.ToString(), out var result)
+               ? result
+               : (int?)null;
+    }
+
+    private string GetString(Dictionary<string, object> dict, string key)
+    {
+        return dict.TryGetValue(key, out var value) ? value?.ToString() ?? "" : "";
+    }
+
+    private DateTime? GetDate(Dictionary<string, object> dict, string key)
+    {
+        return dict.TryGetValue(key, out var value) &&
+               DateTime.TryParse(value?.ToString(), out var dt)
+               ? dt
+               : (DateTime?)null;
     }
 
     #endregion

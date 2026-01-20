@@ -48,6 +48,7 @@ namespace IQSMART.Shared.ViewModels.OutSourcingViewModel.PurchaseSCNVM
         [Range(0.0001, double.MaxValue, ErrorMessage = "UnitPrice must be greater than 0.")]
         public decimal? UnitPrice { get; set; }
 
+        public int? RefPoSubId { get; set; }
         public int? RefGRNSubId { get; set; }
         public string? RefGRNNo { get; set; }
         public DateTime? RefGRNDate { get; set; }

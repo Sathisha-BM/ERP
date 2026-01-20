@@ -8374,6 +8374,9 @@ namespace IQSMART.Shared.Migrations
                     b.Property<int?>("RefGRNSubId")
                         .HasColumnType("int");
 
+                    b.Property<int?>("RefPoSubId")
+                        .HasColumnType("int");
+
                     b.Property<decimal>("RejectQty")
                         .HasPrecision(18, 3)
                         .HasColumnType("decimal(18,3)");
@@ -8403,6 +8406,8 @@ namespace IQSMART.Shared.Migrations
                     b.HasIndex("ItemId");
 
                     b.HasIndex("RefGRNSubId");
+
+                    b.HasIndex("RefPoSubId");
 
                     b.HasIndex("SCNId");
 
@@ -8442,7 +8447,7 @@ namespace IQSMART.Shared.Migrations
                     b.Property<int>("CurrId")
                         .HasColumnType("int");
 
-                    b.Property<bool?>("DiscAmtOrPer")
+                    b.Property<bool>("DiscAmtOrPer")
                         .HasColumnType("bit");
 
                     b.Property<decimal>("DiscountAmount")
@@ -8676,6 +8681,9 @@ namespace IQSMART.Shared.Migrations
                         .HasPrecision(18, 3)
                         .HasColumnType("decimal(18,3)");
 
+                    b.Property<int?>("RefPoSubId")
+                        .HasColumnType("int");
+
                     b.Property<int?>("RefSCNSubId")
                         .HasColumnType("int");
 
@@ -8705,6 +8713,8 @@ namespace IQSMART.Shared.Migrations
                     b.HasIndex("InvId");
 
                     b.HasIndex("ItemId");
+
+                    b.HasIndex("RefPoSubId");
 
                     b.HasIndex("RefSCNSubId");
 
@@ -13910,6 +13920,11 @@ namespace IQSMART.Shared.Migrations
                         .HasForeignKey("RefGRNSubId")
                         .OnDelete(DeleteBehavior.Restrict);
 
+                    b.HasOne("IQSMART.Shared.Data.OutSourcing.PurchasePo.PurchPoSub", "PurchPoSub")
+                        .WithMany()
+                        .HasForeignKey("RefPoSubId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("IQSMART.Shared.Data.OutSourcing.PurchaseSCN.PurchaseSCN", "PurchaseSCN")
                         .WithMany("PurchaseSCNSubs")
                         .HasForeignKey("SCNId")
@@ -13919,6 +13934,8 @@ namespace IQSMART.Shared.Migrations
                     b.Navigation("CostCenter");
 
                     b.Navigation("Item");
+
+                    b.Navigation("PurchPoSub");
 
                     b.Navigation("PurchaseGRNSub");
 
@@ -13969,6 +13986,11 @@ namespace IQSMART.Shared.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
+                    b.HasOne("IQSMART.Shared.Data.OutSourcing.PurchasePo.PurchPo", "PurchPo")
+                        .WithMany()
+                        .HasForeignKey("RefPoSubId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("IQSMART.Shared.Data.OutSourcing.PurchaseSCN.PurchaseSCNSub", "PurchaseSCNSub")
                         .WithMany()
                         .HasForeignKey("RefSCNSubId")
@@ -13977,6 +13999,8 @@ namespace IQSMART.Shared.Migrations
                     b.Navigation("CostCenter");
 
                     b.Navigation("Item");
+
+                    b.Navigation("PurchPo");
 
                     b.Navigation("PurchaseInvoice");
 

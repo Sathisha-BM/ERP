@@ -58,7 +58,7 @@ namespace IQSMART.Shared.Data.OutSourcing.PurchaseGRN
 
         public int? RefPoSubId { get; set; }
         [ForeignKey(nameof(RefPoSubId))]
-        public virtual PurchPoSub PurchPoSub { get; set; }
+        public virtual PurchPoSub? PurchPoSub { get; set; }
 
         public int? CostId { get; set; }
         [ForeignKey(nameof(CostId))]

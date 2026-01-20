@@ -1,6 +1,7 @@
 ﻿using IQSMART.Shared.Data.Master.Accounts_Module;
 using IQSMART.Shared.Data.Master.Inventory;
 using IQSMART.Shared.Data.OutSourcing.PurchaseGRN;
+using IQSMART.Shared.Data.OutSourcing.PurchasePo;
 using Microsoft.EntityFrameworkCore;
 using System;
 using System.Collections.Generic;
@@ -51,6 +52,9 @@ namespace IQSMART.Shared.Data.OutSourcing.PurchaseSCN
         [ForeignKey(nameof(RefGRNSubId))]
         public PurchaseGRNSub? PurchaseGRNSub { get; set; }
 
+        public int? RefPoSubId { get; set; }
+        [ForeignKey(nameof(RefPoSubId))]
+        public virtual PurchPoSub? PurchPoSub { get; set; }
 
         public int? CostId { get; set; }
 
