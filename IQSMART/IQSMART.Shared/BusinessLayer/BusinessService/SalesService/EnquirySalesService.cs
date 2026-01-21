@@ -1,5 +1,6 @@
 ﻿using AutoMapper;
 using AutoMapper.QueryableExtensions;
+using DocumentFormat.OpenXml.Wordprocessing;
 using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService;
 using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.ISalesService;
 using IQSMART.Shared.Data.Master.Accounts_Module;
@@ -78,6 +79,229 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.SalesService
         #endregion
 
         #region Enquiry Operations
+
+
+        public async Task<(List<EnquirySalesVM> enquirySalesVMs, int TotalCount)> SearchWithDynamicFilterAsync(int pageNumber, int pageSize, Dictionary<string, object>? filters)
+        {
+            var query = _unitOfWork.EnquirySaless.GetQueryable()
+                .Include(j => j.Customer)
+                .Include(j => j.EnquirySalesSub)
+                    .ThenInclude(s => s.Item)
+                .AsQueryable();
+
+            // Apply Dynamic Filters
+            if (filters != null)
+            {
+                foreach (var f in filters)
+                {
+                    query = EnqFilterBuilder.ApplyFilter(query, f.Key, f.Value);
+                }
+            }
+
+            var total = await query.CountAsync();
+
+            var list = await query
+                .OrderByDescending(x => x.EnquiryId)
+                .Skip((pageNumber - 1) * pageSize)
+                .Take(pageSize)
+                .ToListAsync();
+
+            // Use AutoMapper
+            var vmList = _mapper.Map<List<EnquirySalesVM>>(list);
+
+            return (vmList, total);
+        }
+
+        public static class EnqFilterBuilder
+        {
+            public static IQueryable<EnquirySales> ApplyFilter(
+                IQueryable<EnquirySales> query, string field, object value)
+            {
+                if (value == null || string.IsNullOrWhiteSpace(value.ToString()))
+                    return query;
+
+                string val = value.ToString().Trim();
+
+                switch (field)
+                {
+                    case "EnqNo":
+                        {
+                            var input = val.ToString()?.Trim();
+                            if (string.IsNullOrEmpty(input))
+                                return query;
+
+                            string part1 = input;
+                            string part2 = "";
+
+                            int slashIndex = input.IndexOf('/');
+
+                            if (slashIndex > -1)
+                            {
+                                part1 = input.Substring(0, slashIndex).Trim();
+                                part2 = input.Substring(slashIndex).Trim();
+                            }
+
+                            return query.Where(x =>
+                                (string.IsNullOrEmpty(part1) || x.EnquiryNo.StartsWith(part1)) &&
+                                (string.IsNullOrEmpty(part2) || x.Suffix.Contains(part2))
+                            );
+                        }
+
+
+                    case "Customer":
+                        return query.Where(x => x.Customer.CustName.Contains(val));
+
+                    case "ItemName":
+                        return query.Where(x => x.EnquirySalesSub
+                            .Any(s => s.Item.ItemName.Contains(val)));
+
+                    case "ItemCode":
+                        return query.Where(x => x.EnquirySalesSub
+                            .Any(s => s.Item.ItemCode.Contains(val)));
+
+                    case "CreatedBy":
+                        return query.Where(x => x.CreatedBy.Contains(val));
+
+                    case "FromDate":
+                        if (DateTime.TryParse(val, out var fromDate))
+                            return query.Where(x => x.EnquiryDate >= fromDate);
+                        break;
+
+                    case "ToDate":
+                        if (DateTime.TryParse(val, out var toDate))
+                            return query.Where(x => x.EnquiryDate <= toDate);
+                        break;
+
+                    case "Status":
+                        return ApplyStatusFilter(query, val);
+                }
+
+                return query;
+            }
+
+            private static IQueryable<EnquirySales> ApplyStatusFilter(
+                IQueryable<EnquirySales> query, string status)
+            {
+                return status switch
+                {
+                    "Completed" => query.Where(x => x.EnquiryTally == true),
+                    "Pending" => query.Where(x => x.EnquiryTally == false && x.Cancel == false && x.ShortClose == false),
+                    "Cancelled" => query.Where(x => x.Cancel == true),
+                    "Short-Closed" => query.Where(x => x.ShortClose == true),
+                    _ => query
+                };
+            }
+        }
+
+
+        public async Task<bool> IsEnquiryTransactionsMatchedAsync(int enquiryId, EnquirySalesVM enqVMs)
+        {
+            try
+            {
+                var enqSubIds = await _unitOfWork.EnquirySalesSubs
+                    .GetQueryable()
+                    .Where(x => x.EnquiryId == enquiryId)
+                    .Select(x => x.EnquirySubId)
+                    .ToListAsync();
+
+                bool hasEnquiry = enqSubIds.Any();
+                bool hasTransactions = false;
+
+                if (hasEnquiry)
+                {
+                    // Check Manufacturing Quotation references
+                    hasTransactions = await _unitOfWork.MfgQuoteSubs
+                        .GetQueryable()
+                        .AnyAsync(pqs =>
+                            pqs.RefEnqSubId.HasValue &&
+                            enqSubIds.Contains(pqs.RefEnqSubId.Value));
+
+                    // Check Feasibility entries
+                    if (!hasTransactions)
+                    {
+                        hasTransactions = await _unitOfWork.EnquiryFeasibilities
+                            .GetQueryable()
+                            .AnyAsync(f => f.RefEnqId == enquiryId);
+                    }
+                }
+
+                // Quantity mismatch check
+                bool qtyMismatch = false;
+
+                var list = enqVMs?.EnquirySalesSubVM;
+                if (list != null && list.Any())
+                {
+                    decimal totalQty = list.Sum(x => x.Qty ?? 0);
+                    decimal totalBalQty = list.Sum(x => x.BalQty ?? 0);
+
+                    qtyMismatch = totalQty != totalBalQty;
+                }
+
+                // If either transactions exist OR quantity mismatch → return true
+                return hasTransactions || qtyMismatch;
+            }
+            catch (Exception ex)
+            {
+                await _loggingService.LogDeveloperError(ex,$"Error while checking transactions for EnquiryId: {enquiryId}");
+                throw new InvalidOperationException("Failed to verify enquiry transactions.", ex);
+            }
+        }
+
+
+
+        public async Task<(bool CanDelete, string Message)> CanDeleteSalesEnquiryAsync(int enqId)
+        {
+            try
+            {
+                var enquiry = await _unitOfWork.EnquirySaless
+                                .GetQueryable()
+                                .Include(e => e.EnquirySalesSub)
+                                .Where(e => e.EnquiryId == enqId).FirstOrDefaultAsync();
+
+                if (enquiry == null)
+                    return (true, "Sales Enquiry can be safely deleted.");
+
+                var enqSubIds = enquiry.EnquirySalesSub
+                    .Select(es => es.EnquirySubId)
+                    .ToList();
+
+                // ===== Check for existing Feasibility transactions =====
+                bool hasEnqFeasibility = await _unitOfWork.EnquiryFeasibilities
+                    .GetQueryable()
+                    .AnyAsync(f => f.RefEnqId == enqId);
+
+                if (hasEnqFeasibility)
+                    return (false, "Cannot delete this Sales Enquiry as an Enquiry Feasibility transaction exists.");
+
+                // ===== Check for existing Quotation transactions =====
+                bool hasQuotation = await _unitOfWork.MfgQuoteSubs
+                    .GetQueryable()
+                    .AnyAsync(qs =>
+                        qs.RefEnqSubId.HasValue &&
+                        enqSubIds.Contains(qs.RefEnqSubId.Value));
+
+                if (hasQuotation)
+                    return (false, "Cannot delete this Sales Enquiry as a Quotation transaction exists.");
+
+                // ===== Check if Enquiry is Cancelled or Short-Closed =====
+                if (enquiry.Cancel || enquiry.ShortClose)
+                    return (false, "Cannot delete this Sales Enquiry as it is Cancelled or Short-Closed.");
+
+
+                // ===== Check if any Enquiry Sub Item is Cancelled =====
+                if (enquiry.EnquirySalesSub.Any(es => es.ItemCancel))
+                    return (false, "Cannot delete this Sales Enquiry as one or more enquiry items are cancelled.");
+
+
+                return (true, "Sales Enquiry can be safely deleted.");
+            }
+            catch (Exception ex)
+            {
+                await _loggingService.LogDeveloperError(ex,$"Error in CanDeleteSalesEnquiryAsync for EnquiryId: {enqId}");
+                throw new Exception("Error checking Sales Enquiry delete eligibility",ex);
+            }
+        }
+
 
 
         public async Task<EnquirySalesVM?> GetEnquiryDetailsByEnqIdAsync(int enquiryId)
@@ -340,8 +564,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.SalesService
                 foreach (var sub in enquiry.EnquirySalesSub)
                     await UpdateCostCenterAssignmentAsync(sub.CostCenterId, false, changes);
 
-                var deleted = await _unitOfWork.EnquirySaless.DeleteAsync(enquiryId);
-                if (!deleted) return false;
+                await _unitOfWork.EnquirySaless.DeleteAsync(enquiry);
 
                 await _unitOfWork.SaveAsync();
                 await transaction.CommitAsync();
@@ -507,7 +730,12 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.SalesService
                 }
 
                 await _unitOfWork.SaveAsync();
+
+                // Update Enquiry Tally Status
+                await UpdateEnquiryTallyStatusAsync(enquiry.EnquiryId);
+
                 await transaction.CommitAsync();
+
             }
             catch (Exception ex)
             {
@@ -597,7 +825,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.SalesService
             }
         }
 
-        public async Task UpdatedCancelStatusAndAddOrRevertQty(EnquirySalesVM enquirySalesVM)
+        public async Task UpsertSalesEnquiryShortCloseAsync(EnquirySalesVM enquirySalesVM)
         {
             using var transaction = await _unitOfWork.BeginTransactionAsync();
 
@@ -607,10 +835,37 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.SalesService
                 if (existingEnq == null)
                     throw new InvalidOperationException("Sales Enquiry not found.");
 
-                var subs = await _unitOfWork.EnquirySaless
-                    .GetQueryable()
-                    .Where(s => s.EnquiryId == enquirySalesVM.EnquiryId)
-                    .ToListAsync();
+                existingEnq.ShortClose = enquirySalesVM.ShortClose;
+
+                await _unitOfWork.EnquirySaless.UpdateAsync(existingEnq);
+                await _unitOfWork.SaveAsync();
+
+                await transaction.CommitAsync();
+            }
+            catch (InvalidOperationException ex)
+            {
+                await transaction.RollbackAsync();
+                await _loggingService.LogDeveloperError(ex, "[UpsertSalesEnquiryShortCloseAsync] Validation issue");
+                throw;
+            }
+            catch (Exception ex)
+            {
+                await transaction.RollbackAsync();
+                await _loggingService.LogDeveloperError(ex, "[UpsertSalesEnquiryShortCloseAsync] Unexpected error");
+                throw new InvalidOperationException("Failed to update short-Close/re-open status. Please contact support.");
+            }
+        }
+
+
+        public async Task UpdatedCancelStatusAndAddOrRevertQty(EnquirySalesVM enquirySalesVM)
+        {
+            using var transaction = await _unitOfWork.BeginTransactionAsync();
+
+            try
+            {
+                var existingEnq = await _unitOfWork.EnquirySaless.GetAsync(enquirySalesVM.EnquiryId);
+                if (existingEnq == null)
+                    throw new InvalidOperationException("Sales Enquiry not found.");
 
                 existingEnq.Cancel = enquirySalesVM.Cancel;
                 existingEnq.CancelReason = enquirySalesVM.CancelReason;

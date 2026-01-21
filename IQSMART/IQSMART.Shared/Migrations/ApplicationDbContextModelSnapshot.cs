@@ -12603,6 +12603,9 @@ namespace IQSMART.Shared.Migrations
                         .HasMaxLength(10)
                         .HasColumnType("nvarchar(10)");
 
+                    b.Property<bool>("ShortClose")
+                        .HasColumnType("bit");
+
                     b.Property<string>("Suffix")
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");

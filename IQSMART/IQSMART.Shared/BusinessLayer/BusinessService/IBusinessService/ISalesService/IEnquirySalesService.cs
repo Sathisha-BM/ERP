@@ -30,6 +30,11 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.ISalesSe
 
 
         #region Enquiry Operations
+
+        Task<bool> IsEnquiryTransactionsMatchedAsync(int enquiryId, EnquirySalesVM enqVMs);
+        Task<(List<EnquirySalesVM> enquirySalesVMs, int TotalCount)> SearchWithDynamicFilterAsync(int pageNumber, int pageSize, Dictionary<string, object>? filters);
+        Task<(bool CanDelete, string Message)> CanDeleteSalesEnquiryAsync(int enqId);
+        Task UpsertSalesEnquiryShortCloseAsync(EnquirySalesVM enquirySalesVM);
         Task<List<EnquiryFeasibilityVM>> GetFeasibilityDetailsByEnqIdAsync(string enquiryNo);
         Task<EnquirySalesVM?> GetEnquiryDetailsByEnqIdAsync(int enquiryId);
         Task<string> GetPrefixFromDbAsync();

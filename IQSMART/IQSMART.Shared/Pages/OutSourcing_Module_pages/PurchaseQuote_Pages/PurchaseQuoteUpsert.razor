@@ -81,6 +81,7 @@ else
 {
     <div class="container-fluid px-2 px-md-5 mt-4">
         <div class="card shadow-sm border-1">
+            
             <!-- Cancelled Watermark -->
             @if (PurchaseQuoteVM.IsCancel)
             {
@@ -569,16 +570,16 @@ else
                                                                     @if (subitem.IsEditable  && (subitem.RefEnqVendorAssignId == 0 || subitem.RefEnqVendorAssignId == null) && subitem.Qty == subitem.BalQty)
                                                                     {
                                                                         <MudAutocomplete T="ItemVM"
-                                                                                            Value="subitem.SelectedItem"
-                                                                                            ValueChanged="@(async item => await OnItemChanged(subitem, item))"
-                                                                                            ToStringFunc="@(item => item?.ItemCode ?? string.Empty)"
-                                                                                            SearchFunc="SearchItems"
-                                                                                            Dense="true"
-                                                                                            Variant="Variant.Outlined"
-                                                                                            Placeholder="Search Item Code"
-                                                                                            Title="Search Atleast 3 Letters in Item-Code"
-                                                                                            Class="w-100 autocomplete-sm"
-                                                                                            MaxItems="50" />
+                                                                            Value="subitem.SelectedItem"
+                                                                            ValueChanged="@(async item => await OnItemChanged(subitem, item))"
+                                                                            ToStringFunc="@(item => item?.ItemCode ?? string.Empty)"
+                                                                            SearchFunc="SearchItems"
+                                                                            Dense="true"
+                                                                            Variant="Variant.Outlined"
+                                                                            Placeholder="Search Item Code"
+                                                                            Title="Search Atleast 3 Letters in Item-Code"
+                                                                            Class="w-100 autocomplete-sm"
+                                                                            MaxItems="50" />
                                                                         <ValidationMessage For="@(() => subitem.ItemId)" />
                                                                     }
                                                                     else
@@ -591,11 +592,11 @@ else
                                                                             && attachmentCounts.TryGetValue(subitem.ItemId.Value, out var count) && count > 0)
                                                                     {
                                                                         <MudIconButton Icon="@Icons.Material.Filled.AttachFile"
-                                                                                        Size="Size.Small"
-                                                                                        Color="Color.Primary"
-                                                                                        OnClick="@(async () => await OpenAttachmentButton(subitem.ItemId.Value, count))"
-                                                                                        Edge="Edge.End"
-                                                                                        Title=@($"This Item has {count} attachment(s). Click to view.") />
+                                                                            Size="Size.Small"
+                                                                            Color="Color.Primary"
+                                                                            OnClick="@(async () => await OpenAttachmentButton(subitem.ItemId.Value, count))"
+                                                                            Edge="Edge.End"
+                                                                            Title=@($"This Item has {count} attachment(s). Click to view.") />
                                                                     }
                                                                 </div>
                                                             </div>
@@ -2147,6 +2148,7 @@ else
             await _JS.ToastrError("Failed to open modal. Please try again.");
         }
     }
+
     private async Task AskToShortCloseAsync(PurchaseQuoteVM PurchQuote)
     {
         try

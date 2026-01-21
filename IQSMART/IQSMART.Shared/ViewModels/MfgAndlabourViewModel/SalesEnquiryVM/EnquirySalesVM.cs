@@ -61,6 +61,8 @@ namespace IQSMART.Shared.ViewModels.MfgAndlabourViewModel.SalesEnquiryVM
         public string? CancelReason { get; set; }
         public DateTime? CancelDate { get; set; }
 
+        public bool ShortClose { get; set; } = false;
+
         public string? POCName { get; set; }
 
         [Phone(ErrorMessage = "Invalid contact number.")]

@@ -449,11 +449,11 @@ else
     { 
         var totalQty = enquiry.EnquiryPurchaseVendorAssignVMs.Sum(s => s.Qty);
         var totalBalQty = enquiry.EnquiryPurchaseVendorAssignVMs.Sum(s => s.BalQty);
+
         if ((totalQty != totalBalQty) || enquiry.EnquiryTally)
         {
             await _JS.ToastrError("Oops! You can't delete this enquiry because some items have already been processed.");
             return;
-               
         }
 
         var (canDelete, message) = await EnquiryPurchaseService.CanDeleteEnquiryAsync(enquiry.EnquiryId);

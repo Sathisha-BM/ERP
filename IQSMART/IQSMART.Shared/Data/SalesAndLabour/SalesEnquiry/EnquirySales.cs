@@ -59,6 +59,8 @@ namespace IQSMART.Shared.Data.SalesAndLabour.SalesEnquiry
         public string? CancelReason { get; set; }
         public DateTime? CancelDate { get; set; }
 
+        public bool ShortClose { get; set; }
+
 
         [StringLength(50)]
         public string? CreatedBy { get; set; }
