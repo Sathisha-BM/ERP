@@ -88,7 +88,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.PurchO
                 {
                     hasTransactions = await _unitOfWork.PurchaseQuotesSubs
                         .GetQueryable()
-                        .AnyAsync(pqs => enqAssignIds.Contains(pqs.RefEnqVendorAssignId));
+                        .AnyAsync(pqs => enqAssignIds.Contains(pqs.RefEnqVendorAssignId.Value));
                 }
 
 
@@ -882,7 +882,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.PurchO
 
                 bool Quotation = await _unitOfWork.PurchaseQuotesSubs
                     .GetQueryable()
-                    .AnyAsync(qs => enquirySubIds.Contains(qs.RefEnqVendorAssignId));
+                    .AnyAsync(qs => enquirySubIds.Contains(qs.RefEnqVendorAssignId.Value));
 
                 if (Quotation)
                     return (false, "Cannot delete this Enquiry  as a some transaction Made.");
@@ -1060,7 +1060,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.PurchO
 
                 bool hasQuote = await _unitOfWork.PurchaseQuotesSubs
                     .GetQueryable()
-                    .AnyAsync(q => enquirySubIds.Contains(q.RefEnqVendorAssignId));
+                    .AnyAsync(q => enquirySubIds.Contains(q.RefEnqVendorAssignId.Value));
 
                 if (hasQuote)
                     return (false, "Cannot cancel/delete this Enquiry because quotations exist.");

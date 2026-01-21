@@ -26,6 +26,10 @@ using IQSMART.Shared.Data.OutSourcing.PurchaseEnquiry;
 using IQSMART.Shared.Data.OutSourcing.PurchaseGRN;
 using IQSMART.Shared.Data.OutSourcing.PurchasePo;
 using IQSMART.Shared.Data.OutSourcing.PurchaseSCN;
+using IQSMART.Shared.Data.OutSourcing.SubContractDC;
+using IQSMART.Shared.Data.OutSourcing.SubContractGRN;
+using IQSMART.Shared.Data.OutSourcing.SubContractInvoice;
+using IQSMART.Shared.Data.OutSourcing.SubContractSCN;
 using IQSMART.Shared.Data.Planning;
 using IQSMART.Shared.Data.Planning.AssyJobOrder;
 using IQSMART.Shared.Data.Planning.ComponentRouteCard;
@@ -212,6 +216,20 @@ namespace IQSMART.Shared.Data
         public DbSet<PurchaseInvoice> PurchaseInvoice { get; set; }
         public DbSet<PurchaseInvoiceSub> PurchaseInvoiceSub { get; set; }
 
+        public DbSet<SubConDcOut> SubConDcOut { get; set; }
+        public DbSet<SubConDcOutSub> SubConDcOutSub { get; set; }
+
+        public DbSet<SubConGRN> SubConGRN { get; set; }
+        public DbSet<SubConGRNSub> SubConGRNSub { get; set; }
+        public DbSet<SubConGRNTrack> SubConGRNTrack { get; set; }
+
+        public DbSet<SubConSCN> SubConSCN { get; set; }
+        public DbSet<SubConSCNSub> SubConSCNSub { get; set; }
+
+        public DbSet<SubConInv> SubConInv { get; set; }
+        public DbSet<SubConInvSub> SubConInvSub { get; set; }
+
+
         //Planning
         public DbSet<ApprovalHistory> ApprovalHistory { get; set; }
 
@@ -220,7 +238,6 @@ namespace IQSMART.Shared.Data
 
         public DbSet<RouteCard> RouteCard { get; set; }
         public DbSet<RouteCardSub> RouteCardSub { get; set; }
-
 
         //Production
         public DbSet<ProductionIssueAssy> ProductionIssueAssy { get; set; }
@@ -352,8 +369,6 @@ namespace IQSMART.Shared.Data
                 .WithMany()
                 .HasForeignKey(p => p.VendorCode)
                 .OnDelete(DeleteBehavior.NoAction);
-
-
 
 
             builder.Entity<ProductionIssueAssySub>()
@@ -588,7 +603,12 @@ namespace IQSMART.Shared.Data
                 new Screens { Id = 77, ScreenCode = 77, ScreenName = "Purchase GRN", IsPrintRequired = false },
                 new Screens { Id = 78, ScreenCode = 78, ScreenName = "Purchase SCN", IsPrintRequired = false },
                 new Screens { Id = 79, ScreenCode = 79, ScreenName = "Purchase Invoice", IsPrintRequired = false },
-                new Screens { Id = 80, ScreenCode = 80, ScreenName = "Manufacturing Invoice", IsPrintRequired = false }
+                new Screens { Id = 80, ScreenCode = 80, ScreenName = "Manufacturing Invoice", IsPrintRequired = false },
+
+                new Screens { Id = 81, ScreenCode = 81, ScreenName = "Sub-Contract DC-Out", IsPrintRequired = false },
+                new Screens { Id = 82, ScreenCode = 82, ScreenName = "Sub-Contrect GRN", IsPrintRequired = false },
+                new Screens { Id = 83, ScreenCode = 83, ScreenName = "Sub-Contract SCN", IsPrintRequired = false },
+                new Screens { Id = 84, ScreenCode = 84, ScreenName = "Sub-Contract Invoice", IsPrintRequired = false }
 
             );
 
@@ -682,7 +702,12 @@ namespace IQSMART.Shared.Data
                  new UserRight { Id = 77, UserId = 1, ScreenCode = 77, CanView = true, CanCreate = true, CanEdit = true, CanDelete = true },
                  new UserRight { Id = 78, UserId = 1, ScreenCode = 78, CanView = true, CanCreate = true, CanEdit = true, CanDelete = true },
                  new UserRight { Id = 79, UserId = 1, ScreenCode = 79, CanView = true, CanCreate = true, CanEdit = true, CanDelete = true },
-                 new UserRight { Id = 80, UserId = 1, ScreenCode = 80, CanView = true, CanCreate = true, CanEdit = true, CanDelete = true }
+                 new UserRight { Id = 80, UserId = 1, ScreenCode = 80, CanView = true, CanCreate = true, CanEdit = true, CanDelete = true },
+
+                 new UserRight { Id = 81, UserId = 1, ScreenCode = 81, CanView = true, CanCreate = true, CanEdit = true, CanDelete = true },
+                 new UserRight { Id = 82, UserId = 1, ScreenCode = 82, CanView = true, CanCreate = true, CanEdit = true, CanDelete = true },
+                 new UserRight { Id = 83, UserId = 1, ScreenCode = 83, CanView = true, CanCreate = true, CanEdit = true, CanDelete = true },
+                 new UserRight { Id = 84, UserId = 1, ScreenCode = 84, CanView = true, CanCreate = true, CanEdit = true, CanDelete = true }
 
             );
 

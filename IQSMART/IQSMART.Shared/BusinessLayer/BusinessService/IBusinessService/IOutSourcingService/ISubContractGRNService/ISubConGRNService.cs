@@ -1,0 +1,86 @@
+﻿using IQSMART.Shared.Data.Master.Accounts;
+using IQSMART.Shared.Data.Master.Company_Module;
+using IQSMART.Shared.Data.Master.General;
+using IQSMART.Shared.Data.Master.Inventory;
+using IQSMART.Shared.Data.Master.MasterScreeenManagement_Module;
+using IQSMART.Shared.Data.Planning.ComponentRouteCard;
+using IQSMART.Shared.ViewModels;
+using IQSMART.Shared.ViewModels.OutSourcingViewModel.SubContractViewModel;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text;
+using System.Threading.Tasks;
+
+namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSourcingService.ISubContractGRNService
+{
+    public interface ISubConGRNService
+    {
+        Task<List<CustomerVM>> GetCustomersAsync(int? custId = null);
+        Task<CustomerVM?> GetCustomerByIdAsync(int custId);
+        Task<VendorVM?> GetVendorByVenerCodeAsync(int vendorCode);
+        Task<IEnumerable<CustomerVM>> SearchCustomersAsync(string searchText);
+        Task<IEnumerable<ItemVM>> SearchItemsAsync(string searchText);
+        Task<ItemVM?> GetItemByItemIdAsync(int? itemId);
+        Task<List<TermsAndConditions>> GetTermsAsync();
+        Task<List<Currency>> GetCurrenciesAsync();
+        Task<Currency?> GetCurrencyByIdAsync(int currId);
+        Task<int> GetPodetailsForVendor(int vendorcode);
+        Task<IEnumerable<VendorVM>> SearchVendorsAsync(string searchText);
+        Task<decimal?> GetLatestCurrencyValueAsync(int currId);
+        Task<int> GetDecimalPlacesAsync();
+
+        Task<List<ContactPerson>> GetContactPersonsAsync(int custId);
+        Task<List<CustomerIndirect>> GetConsigneeAddressesAsync(int custId);
+
+        Task<List<CostCenterVM>> GetCostCenterDetailsByCustId(int custId, HashSet<int> usedCostCenterIds);
+        Task<int> GetCorrespondenceAttachmentsCountAsync(int refId, string refType);
+        Task<Companydetails?> GetCompanyDetailsAsync();
+        Task<List<Store>> GetAllActiveStoresAsync();
+        Task<(int StoreId, string StoreName)> GetMappedStoreForFormAsync(string formName);
+        Task<int> GetScreenCodeByScreenNameAsync(string screenName);
+
+        Task<List<Machine>> GetAllActiveMachinesAsync();
+
+        // 🔹 Production Component - specific logic
+
+        Task<RouteCardSub?> GetRcDetailsByRcSubIdAsync(int rcSubId);
+        Task<List<Dictionary<string, object>>> GetAllOpenRcDetailsAsync(int? custId);
+        Task<SubConGRNVM> UpsertProductionReturnAsync(SubConGRNVM prodReturnCompVM, int screenCode);
+        Task<List<SubConDcOutSubVM>> GetIssuedQtyByIssueIdsAsync(List<int> issueIds);
+        Task<List<int>> GetIssueIdsByPoSubIdAsync(int poSubId);
+        Task<List<Dictionary<string, object>>> GetPoDetailsByCustId(int custId);
+        Task<SubConGRNVM?> GetProductionByReturnIdAsync(int returnId);
+        Task<List<int>> GetIssueIdsByRcSubIdAsync(int rcSubId);
+        Task<List<SubConGRNTrackVM>> GetAllExistingRouteCardAsync();
+        Task<(decimal AddQty, decimal BalQty)> GetQtyBalQtyByStockAddAsync(
+                        int screenCode,
+                        int storeId,
+                        int itemId,
+                        int subItemRefId);
+        Task<(bool CanDelete, string Message)> CanDeleteProductionReturnCompAsync(int returnId, int screenCode);
+        Task<int> GetPendingJobOrdersCountAsync();
+        Task<(bool IsValid, string Message)> ValidateDeleteAsync(int jobId, int itemId, decimal qtyReturned, int addStoreId);
+        Task<(List<SubConGRNVM> returnCompVMs, int TotalCount)> SearchWithDynamicFilterAsync(int pageNumber, int pageSize,
+                    Dictionary<string, object>? filters);
+
+        Task<decimal?> GetIssueBalQtyByIssueSubId(int issueSubId);
+        Task<List<Dictionary<string, object>>> GetAllProductionIssuedItemsAsync();
+        Task<string> GetProductionReturnNumberAsync(string suffix);
+        Task<List<SubConGRNSubVM>> GetProductionReturnSubByReturnIdAsync(int returnId);
+        Task<decimal> GetJobOrderBalQtyFromJobId(int jobId);
+        Task<SubConGRNSubVM?> GetProductionReturnSubItemDetailByReturnSubIdAsync(int returnSubId);
+        Task<SubConGRNSubVM?> GetProdReturnSubItemDetailByReturnSubIdAsync(int returnSubId);
+        Task<bool> DeleteProdAssyReturnByReturnIdAsync(int returnId, int screenCode);
+        Task<List<Dictionary<string, object>>> GetDCDetailsByCustId(int VendorCode);
+        Task<List<int>> GetIssueIdsByDcSubIdAsync(int DcSubId);
+        Task<int> GetDcdetailsForVendor(int vendorCode);
+
+        Task UpsertDCOutgoingIssuedQtyAsync(int? refIssSubId, int itemid, decimal oldQty, decimal newQty, string context);
+        Task<SubConGRNSubVM?> GetProdReturnSubItemDetailByOutGoingSubIdAsync(int IssueSubId);
+
+        Task<bool> DeleteByDcsubConIncomingSubIdAsync(int returnSubId, int screenCode);
+
+        Task<(bool CanDelete, string Message)> CanRemoveSubConGRNAsync(int ReturnId, int ReturnSubId);
+    }
+}

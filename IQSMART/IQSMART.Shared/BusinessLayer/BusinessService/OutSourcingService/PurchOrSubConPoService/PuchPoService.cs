@@ -701,7 +701,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.PurchO
                 // STEP 3: Resolve Vendor Assignments
                 // ============================
                 var enqVendorAssign = await _unitOfWork.EnquiryPurchaseVendorAssigns
-                    .GetAsync(quoteSub.RefEnqVendorAssignId);
+                    .GetAsync(quoteSub.RefEnqVendorAssignId.Value);
 
                 IQueryable<EnquiryPurchaseVendorAssign> vendorQuery =
                     _unitOfWork.EnquiryPurchaseVendorAssigns
@@ -1720,7 +1720,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.PurchO
 
                 if (existing.RefEnqVendorAssignId > 0)
                 {
-                    int enquirySubId = existing.RefEnqVendorAssignId;
+                    int enquirySubId = existing.RefEnqVendorAssignId.Value;
 
                     var currentVendor = await _unitOfWork.PurchaseQuotes.GetQueryable()
                         .Where(q => q.QuoteId == existing.QuoteId)

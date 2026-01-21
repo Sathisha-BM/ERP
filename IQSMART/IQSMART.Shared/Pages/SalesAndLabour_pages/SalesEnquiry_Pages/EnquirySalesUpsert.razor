@@ -583,11 +583,12 @@ else
 
 
                         <hr style="border: 0; height: 1px; background-color: #007bff; margin: 10px 0;" />
+
                         @if (EnquirySalesVM.EnquiryId > 0)
                         {
                             <div class="row g-3">
                                 <!-- Created By -->
-                                <div class="col-12 col-lg-3">
+                                <div class="col-12 col-md-3">
                                     <div class="form-floating">
                                         <InputText @bind-Value="EnquirySalesVM.CreatedBy"
                                                    id="CreatedBy"
@@ -599,7 +600,7 @@ else
                                 </div>
 
                                 <!-- Created Date -->
-                                <div class="col-12 col-lg-3">
+                                <div class="col-12 col-md-3">
                                     <div class="form-floating">
                                         <input class="form-control"
                                                id="CreatedDate"
@@ -611,7 +612,7 @@ else
                                 </div>
 
                                 <!-- Modified By -->
-                                <div class="col-12 col-lg-3">
+                                <div class="col-12 col-md-3">
                                     <div class="form-floating">
                                         <InputText @bind-Value="EnquirySalesVM.ModifiedBy"
                                                    id="ModifiedBy"
@@ -623,7 +624,7 @@ else
                                 </div>
 
                                 <!-- Modified Date -->
-                                <div class="col-12 col-lg-3">
+                                <div class="col-12 col-md-3">
                                     <div class="form-floating">
                                         <input class="form-control"
                                                id="ModifiedDate"
@@ -638,41 +639,51 @@ else
                         }
                         <hr style="border: 0; height: 1px; background-color: #007bff; margin: 10px 0;" />
 
-                        <div class="row mt-3">
+                        <div class="row mt-3 mb-2 g-2 justify-content-start">
 
                             @if (CanCreate || CanEdit)
                             {
-                                <div class="col-xxl-3 col-12">
-                                    @if (!EnquirySalesVM.Cancel)
-                                    {
-                                        <button type="submit" class="btn btn-primary w-100" disabled="@isProcessing">
-                                            <i class="bi bi-floppy2-fill me-1"></i> @(EnquiryId == 0 || EnquiryId == null ? "Create" : "Update")
+                                @if (!EnquirySalesVM.Cancel)
+                                {
+                                    <div class="col-12 col-sm-6 col-lg-3">
+                                        <button type="submit"
+                                                class="btn btn-primary w-100 h-100"
+                                                disabled="@isProcessing">
+                                            <i class="bi bi-floppy2-fill me-1"></i>
+                                            @(EnquiryId == null || EnquiryId == 0 ? "Create" : "Update")
                                         </button>
-                                    }
-
-
-                                </div>
+                                    </div>
+                                }
                             }
-                            <div class="col-xxl-3 col-12">
-                                <a href="/enquirysales" class="btn btn-secondary w-100" disabled="@isProcessing">
-                                    <i class="bi bi-arrow-bar-left me-1"></i> Back To List
-                                </a>
+
+                            <!-- Back to List -->
+                            <div class="col-12 col-sm-6 col-lg-3">
+                                <button type="button"
+                                        class="btn btn-secondary w-100 h-100"
+                                        disabled="@isProcessing"
+                                        @onclick="NavigateBack">
+                                    <i class="bi bi-arrow-bar-left me-1"></i>
+                                    Back To List
+                                </button>
                             </div>
 
                             @if (CanCreate || CanEdit)
                             {
-                                @if (EnquirySalesVM.EnquiryId > 0 && EnquirySalesVM.EnquiryTally == false)
+                                @if (EnquirySalesVM.EnquiryId > 0 && !EnquirySalesVM.EnquiryTally)
                                 {
-                                    <div class="col-xxl-3 col-12">
-                                        <button type="button" class="btn btn-success w-100"
+                                    <div class="col-12 col-sm-6 col-lg-3">
+                                        <button type="button"
+                                                class="btn btn-success w-100 h-100"
                                                 @onclick="NavigateToFeasibility">
-                                            <i class="bi bi-lightbulb-fill me-1"></i> Feasibility
+                                            <i class="bi bi-lightbulb-fill me-1"></i>
+                                            Feasibility
                                         </button>
                                     </div>
                                 }
-
                             }
+
                         </div>
+
 
                     </EditForm>
                 </div>
@@ -680,8 +691,6 @@ else
         </div>
     }
 }
-
-
 
 @code {
     protected override string ScreenName => "Enquiry Sales";
@@ -754,6 +763,12 @@ else
         }
 
         return totalQty != totalBalQty;
+    }
+
+    private void NavigateBack()
+    {
+        if (!isProcessing)
+            _navigationManager.NavigateTo("/enquirysales");
     }
 
     #region Initialization

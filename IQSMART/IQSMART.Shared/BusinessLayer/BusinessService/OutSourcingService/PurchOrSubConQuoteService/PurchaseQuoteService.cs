@@ -387,11 +387,11 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.PurchaseService
 
                 if (enquiryAssign.BalQty <= 0)
                 {
-                    enquiryAssign.ItemStatus = 2; //Completed
+                    enquiryAssign.ItemStatus = 2;
                 }
                 else
                 {
-                    enquiryAssign.ItemStatus = 1; //Pending
+                    enquiryAssign.ItemStatus = 1;
                 }
 
 
@@ -996,7 +996,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.PurchaseService
             if (sub.RefEnqVendorAssignId <= 0)
                 return;
 
-            var entity = await _unitOfWork.EnquiryPurchaseVendorAssigns.GetAsync(sub.RefEnqVendorAssignId);
+            var entity = await _unitOfWork.EnquiryPurchaseVendorAssigns.GetAsync(sub.RefEnqVendorAssignId.Value);
             if (entity == null)
                 throw new InvalidOperationException($"Enquiry Assign not found for RefEnqSubId: {sub.RefEnqVendorAssignId}");
 

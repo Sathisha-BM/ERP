@@ -16,6 +16,10 @@ using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSourcing
 using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSourcingService.IPurchaseSCNService;
 using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSourcingService.IPurchOrSubConEnquiryService;
 using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSourcingService.IPurchOrSubConPoService;
+using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSourcingService.ISubContractDcOutservice;
+using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSourcingService.ISubContractGRNService;
+using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSourcingService.ISubContractInvoiceService;
+using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSourcingService.ISubContractSCNService;
 using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IPlanningService;
 using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IProductionService;
 using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IPurchaseService;
@@ -37,6 +41,10 @@ using IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.PurchaseGR
 using IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.PurchaseSCN_Service;
 using IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.PurchOrSubConEnquiryService;
 using IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.PurchOrSubConPoService;
+using IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubContractDcOutService;
+using IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubContractGRNService;
+using IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubContractInvoiceService;
+using IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubContractSCNService;
 using IQSMART.Shared.BusinessLayer.BusinessService.PlanningService;
 using IQSMART.Shared.BusinessLayer.BusinessService.ProductionService;
 using IQSMART.Shared.BusinessLayer.BusinessService.PurchaseService;
@@ -167,8 +175,11 @@ namespace IQSMART
             //builder.Services.AddDbContext<MasterDbContext>(options =>
             //    options.UseSqlServer("Server=154.61.76.112,1533;Database=IQSmartDb_Master;User Id=bspl;Password=U^b1p7j61;TrustServerCertificate=True;MultipleActiveResultSets=true;"));
 
+            //builder.Services.AddDbContext<MasterDbContext>(options =>
+            //    options.UseSqlServer("Server=DESKTOP-47PUCC7;Database=IQSmartDb_Master;User Id=sa;Password=aDMIN@123;TrustServerCertificate=True;MultipleActiveResultSets=true;"));
+
             builder.Services.AddDbContext<MasterDbContext>(options =>
-                options.UseSqlServer("Server=DESKTOP-47PUCC7;Database=IQSmartDb_Master;User Id=sa;Password=aDMIN@123;TrustServerCertificate=True;MultipleActiveResultSets=true;"));
+                options.UseSqlServer("Server=DESKTOP-G8AOFLG;Database=IQSmartDb_Master;User Id=sa;Password=aDMIN@123;TrustServerCertificate=True;MultipleActiveResultSets=true;"));
 
             // Core Libraries
             builder.Services.AddMudServices();
@@ -365,6 +376,11 @@ namespace IQSMART
             builder.Services.AddScoped<IPurchaseSCNService, PurchaseSCNService>();
             builder.Services.AddScoped<IPurchaseInvoiceService, PurchaseInvoiceService>();
 
+            builder.Services.AddScoped<ISubConDcOutService, SubConDcOutService>();
+            builder.Services.AddScoped<ISubConGRNService, SubConGRNService>();
+            builder.Services.AddScoped<ISubConSCNService, SubConSCNService>();
+            builder.Services.AddScoped<ISubConInvService, SubConInvService>();
+
             //Inventory -Stock Service
             builder.Services.AddScoped<ISCNGenService, SCNGenService>();
             builder.Services.AddScoped<IStockManagerService, StockManagerService>();
@@ -380,7 +396,7 @@ namespace IQSMART
 
             builder.Services.AddScoped<IRouteCardService, RouteCardService>();
             builder.Services.AddScoped<IProcessLogService, ProcessLogService>();
-            
+
 
             //production Service
             builder.Services.AddScoped<IProductionIssueAssyService, ProductionIssueAssyService>();

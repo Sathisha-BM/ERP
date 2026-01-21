@@ -28,6 +28,10 @@ using IQSMART.Shared.Repository.IRepository.IOutSourcingRepository.IPurchaseInvo
 using IQSMART.Shared.Repository.IRepository.IOutSourcingRepository.IPurchaseSCN_Repository;
 using IQSMART.Shared.Repository.IRepository.IOutSourcingRepository.IPurchOrSubConPoRepository;
 using IQSMART.Shared.Repository.IRepository.IOutSourcingRepository.IPurchOrSubConRepository;
+using IQSMART.Shared.Repository.IRepository.IOutSourcingRepository.ISubConINVoiceRepository;
+using IQSMART.Shared.Repository.IRepository.IOutSourcingRepository.ISubContractDCOutRepository;
+using IQSMART.Shared.Repository.IRepository.IOutSourcingRepository.ISubContractGRNRepository;
+using IQSMART.Shared.Repository.IRepository.IOutSourcingRepository.ISubContractSCNRepository;
 using IQSMART.Shared.Repository.IRepository.IPlanningRepository;
 using IQSMART.Shared.Repository.IRepository.IPlanningRepository.IJobOrderRepo;
 using IQSMART.Shared.Repository.IRepository.IPlanningRepository.IRouteCardRepo;
@@ -187,6 +191,19 @@ namespace IQSMART.Shared.Repository.IRepository
         IPurchaseInvoiceRepository PurchaseInvoices { get; }
         IPurchaseInvoiceSubRepository PurchaseInvoiceSubs { get; }
 
+        ISubConDCOutRepository SubConDCOuts { get; }
+        ISubConDCOutSubRepository SubConDCOutSubs { get; }
+
+        ISubConGRNRepository SubConGRNs { get; }
+        ISubConGRNSubRepository SubConGRNSubs { get; }
+        ISubConGRNTrackRepository SubConGRNTracks { get; }
+
+        ISubConSCNRepository SubConSCNs { get; }
+        ISubConSCNSubRepository SubConSCNSubs { get; }
+
+        ISubConInvRepository SubConInvs { get; }
+        ISubConInvSubRepository SubConInvSubs { get; }
+
         //Inventory-Stock
         ISCNGenRepository SCNGens { get; }
         ISCNGenSubRepository SCNGenSubs { get; }
@@ -203,10 +220,8 @@ namespace IQSMART.Shared.Repository.IRepository
         IToolCribReturnRepository ToolCribReturns { get; }
         IToolCribReturnSubRepository ToolCribReturnSubs { get; }
 
-
         IStoreInterTransRepository StoreInterTrans { get; }
         IStoreInterTransSubRepository StoreInterTransSubs { get; }
-
 
         //Planning
         IApprovalHistoryRepository ApprovalHistories { get; }
@@ -235,10 +250,8 @@ namespace IQSMART.Shared.Repository.IRepository
         IProductionReturnCompSubRepository  ProductionReturnCompSubs { get; }
         IProductionReturnCompTrackRepository ProductionReturnCompTracks { get; }
 
-
         IProductionSCNCompRepository ProductionSCNComps { get; }
         IProductionSCNCompSubRepository ProductionSCNCompSubs { get; }
-
 
         //Maintenance 
         IMaintenanceScheduleRepository MaintenanceSchedules { get; }

@@ -1,0 +1,64 @@
+﻿using IQSMART.Shared.Data.Master.General;
+using IQSMART.Shared.Data.Master.Inventory;
+using IQSMART.Shared.Repository.IRepository.IOutSourcingRepository.ISubContractGRNRepository;
+using System;
+using System.Collections.Generic;
+using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations.Schema;
+using System.Linq;
+using System.Text;
+using System.Threading.Tasks;
+
+namespace IQSMART.Shared.Data.OutSourcing.SubContractGRN
+{
+    public class SubConGRN
+    {
+        [Key]
+        public int GRNId { get; set; }
+
+        public bool IsWithoutPoDc { get; set; }
+        public bool IsNoInspection { get; set; } = false;
+        public bool ManualSelection { get; set; } = false;
+        public bool Rejection { get; set; } = false;
+        public bool Return { get; set; } = false;
+
+        [Required, MaxLength(50)]
+        public string GRNNo { get; set; } = string.Empty;
+
+        [Required, MaxLength(10)]
+        public string Suffix { get; set; } = string.Empty;
+
+        [Required]
+        public DateTime GRNDate { get; set; } = DateTime.Now;
+
+        [Required]
+        public DateTime GRNDateNow { get; set; } = DateTime.Now;
+
+        [Required]
+        public int? VendorCode { get; set; }
+
+        [ForeignKey(nameof(VendorCode))]
+        public virtual Vendor? vendor { get; set; }
+
+        [MaxLength(250)]
+        public string? MainRemark { get; set; }
+
+        public string ReturnBy { get; set; } = string.Empty;
+        public int? AddStoreId { get; set; }
+        [ForeignKey(nameof(AddStoreId))]
+        public virtual Store? AddStore { get; set; }
+
+        public bool GRNTally { get; set; } = false;
+
+        [MaxLength(50)]
+        public string? CreatedBy { get; set; }
+        public DateTime CreatedDate { get; set; }
+
+        [MaxLength(50)]
+        public string? ModifiedBy { get; set; }
+        public DateTime? ModifiedDate { get; set; }
+
+        public virtual ICollection<SubConGRNSub>? SubConGRNSubs { get; set; }
+        public virtual ICollection<SubConGRNTrack>? SubConGRNTracks { get; set; }
+    }
+}

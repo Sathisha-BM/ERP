@@ -48,7 +48,7 @@ namespace IQSMART.Shared.Data.PurchaseAndSubcontract.Purchase_Quote
         public decimal UnitPrice { get; set; }
 
 
-        public int RefEnqVendorAssignId { get; set; }
+        public int? RefEnqVendorAssignId { get; set; }
         [ForeignKey(nameof(RefEnqVendorAssignId))]
         public EnquiryPurchaseVendorAssign? EnquiryPurchaseVendorAssign { get; set; }
 

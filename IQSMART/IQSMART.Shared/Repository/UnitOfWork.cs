@@ -41,6 +41,10 @@ using IQSMART.Shared.Repository.IRepository.IOutSourcingRepository.IPurchaseInvo
 using IQSMART.Shared.Repository.IRepository.IOutSourcingRepository.IPurchaseSCN_Repository;
 using IQSMART.Shared.Repository.IRepository.IOutSourcingRepository.IPurchOrSubConPoRepository;
 using IQSMART.Shared.Repository.IRepository.IOutSourcingRepository.IPurchOrSubConRepository;
+using IQSMART.Shared.Repository.IRepository.IOutSourcingRepository.ISubConINVoiceRepository;
+using IQSMART.Shared.Repository.IRepository.IOutSourcingRepository.ISubContractDCOutRepository;
+using IQSMART.Shared.Repository.IRepository.IOutSourcingRepository.ISubContractGRNRepository;
+using IQSMART.Shared.Repository.IRepository.IOutSourcingRepository.ISubContractSCNRepository;
 using IQSMART.Shared.Repository.IRepository.IPlanningRepository;
 using IQSMART.Shared.Repository.IRepository.IPlanningRepository.IJobOrderRepo;
 using IQSMART.Shared.Repository.IRepository.IPlanningRepository.IRouteCardRepo;
@@ -79,6 +83,10 @@ using IQSMART.Shared.Repository.OutSourcingRepository.PurchaseInvoice_Repository
 using IQSMART.Shared.Repository.OutSourcingRepository.PurchaseSCN_Repository;
 using IQSMART.Shared.Repository.OutSourcingRepository.PurchOrSubConEnquiryRepository;
 using IQSMART.Shared.Repository.OutSourcingRepository.PurchOrSubConPORepository;
+using IQSMART.Shared.Repository.OutSourcingRepository.SubContractDcOutRepository;
+using IQSMART.Shared.Repository.OutSourcingRepository.SubContractGRNRepository;
+using IQSMART.Shared.Repository.OutSourcingRepository.SubContractInvoiceRepository;
+using IQSMART.Shared.Repository.OutSourcingRepository.SubContractSCNRepository;
 using IQSMART.Shared.Repository.PlanningRepository;
 using IQSMART.Shared.Repository.PlanningRepository.JobOrderRepo;
 using IQSMART.Shared.Repository.PlanningRepository.RouteCardRepo;
@@ -245,6 +253,20 @@ namespace IQSMART.Shared.Repository
         public IPurchaseInvoiceRepository PurchaseInvoices { get; private set; }
         public IPurchaseInvoiceSubRepository PurchaseInvoiceSubs { get; private set; }
 
+        public ISubConDCOutRepository SubConDCOuts { get; private set; }
+        public ISubConDCOutSubRepository SubConDCOutSubs { get; private set; }
+
+        public ISubConGRNRepository SubConGRNs { get; private set; }
+        public ISubConGRNSubRepository SubConGRNSubs { get; private set; }
+        public ISubConGRNTrackRepository SubConGRNTracks { get; private set; }
+
+        public ISubConSCNRepository SubConSCNs { get; private set; }
+        public ISubConSCNSubRepository SubConSCNSubs { get; private set; }
+
+        public ISubConInvRepository SubConInvs { get; private set; }
+        public ISubConInvSubRepository SubConInvSubs { get; private set; }
+
+
         //Inventory - Stock 
         public ISCNGenRepository SCNGens { get; private set; }
         public ISCNGenSubRepository SCNGenSubs { get; private set; }
@@ -255,17 +277,13 @@ namespace IQSMART.Shared.Repository
         public IStockIssueRepository StockIssues { get; private set; }
         public IStockIssueTrackRepository StockIssueTracks { get; private set; }
 
-
         public IToolCribIssueRepository ToolCribIssues { get; private set; }
         public IToolCribIssueSubRepository ToolCribIssueSubs { get; private set; }
         public IToolCribReturnRepository ToolCribReturns { get; private set; }
         public IToolCribReturnSubRepository ToolCribReturnSubs { get; private set; }
 
-
-
         public IStoreInterTransRepository StoreInterTrans { get; private set; }
         public IStoreInterTransSubRepository StoreInterTransSubs { get; private set; }
-
 
 
         //Planning 
@@ -437,6 +455,19 @@ namespace IQSMART.Shared.Repository
 
             PurchaseInvoices = new PurchaseInvoiceRepository(_db, loggingService, currentUserService);
             PurchaseInvoiceSubs = new PurchaseInvoiceSubRepository(_db, loggingService, currentUserService);
+
+            SubConDCOuts = new SubConDcOutRepository(_db, loggingService);
+            SubConDCOutSubs = new SubConDcOutSubRepository(_db, loggingService);
+
+            SubConGRNs = new SubConGRNRepository(_db, loggingService);
+            SubConGRNSubs = new SubConGRNSubRepository(_db, loggingService);
+            SubConGRNTracks = new SubConGRNTrackRepository(_db, loggingService);
+
+            SubConSCNs = new SubConSCNRepository(_db, loggingService);
+            SubConSCNSubs = new SubConSCNSubRepository(_db, loggingService);
+
+            SubConInvs = new SubConInvRepository(_db, loggingService,currentUserService);
+            SubConInvSubs = new SubConInvSubRepository(_db, loggingService, currentUserService);
 
             //Inventory - Stock
             SCNGens = new SCNGenRepository(_db, loggingService);

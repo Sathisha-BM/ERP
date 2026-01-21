@@ -1214,7 +1214,7 @@ else
                                                    type="number" @bind="PurchaseQuoteVM.TCSPercent"
                                                    @bind:after="() => OnTCSPercentChanged()" />
                                             <ValidationMessage For="@(() => PurchaseQuoteVM.TCSPercent)" />
-                                            <small class="text-muted d-block text-end">Amt: @PurchaseQuoteVM.TCSAmount</small>
+                                            <small class="text-muted d-block text-end">Amt: @FormatDecimal(PurchaseQuoteVM.TCSAmount)</small>
                                         }
                                     </div>
                                 </div>

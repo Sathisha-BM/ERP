@@ -15,6 +15,10 @@ using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSourcing
 using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSourcingService.IPurchaseSCNService;
 using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSourcingService.IPurchOrSubConEnquiryService;
 using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSourcingService.IPurchOrSubConPoService;
+using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSourcingService.ISubContractDcOutservice;
+using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSourcingService.ISubContractGRNService;
+using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSourcingService.ISubContractInvoiceService;
+using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSourcingService.ISubContractSCNService;
 using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IPlanningService;
 using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IProductionService;
 using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IPurchaseService;
@@ -36,6 +40,10 @@ using IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.PurchaseGR
 using IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.PurchaseSCN_Service;
 using IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.PurchOrSubConEnquiryService;
 using IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.PurchOrSubConPoService;
+using IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubContractDcOutService;
+using IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubContractGRNService;
+using IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubContractInvoiceService;
+using IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubContractSCNService;
 using IQSMART.Shared.BusinessLayer.BusinessService.PlanningService;
 using IQSMART.Shared.BusinessLayer.BusinessService.ProductionService;
 using IQSMART.Shared.BusinessLayer.BusinessService.PurchaseService;
@@ -341,6 +349,13 @@ builder.Services.AddScoped<PoSelectionService>();
 builder.Services.AddScoped<IPurchaseGRNService, PurchaseGRNService>();
 builder.Services.AddScoped<IPurchaseSCNService, PurchaseSCNService>();
 builder.Services.AddScoped<IPurchaseInvoiceService, PurchaseInvoiceService>();
+
+builder.Services.AddScoped<ISubConDcOutService, SubConDcOutService>();
+builder.Services.AddScoped<ISubConGRNService, SubConGRNService>();
+builder.Services.AddScoped<ISubConSCNService, SubConSCNService>();
+builder.Services.AddScoped<ISubConInvService, SubConInvService>();
+
+
 
 
 //Inventory -Stock Service
