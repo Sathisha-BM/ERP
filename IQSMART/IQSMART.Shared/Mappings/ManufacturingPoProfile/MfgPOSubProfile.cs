@@ -17,6 +17,19 @@ namespace IQSMART.Shared.Mappings.ManufacturingPoProfile
         {
             // Entity -> VM
             CreateMap<MfgPoSub, MfgPoSubVM>()
+
+                .ForMember(dest => dest.RefQuoteNo,
+                    opt => opt.MapFrom(src =>
+                        src.MfgQuoteSub != null
+                            ? src.MfgQuoteSub.MfgQuote.QuoteNo + "" + src.MfgQuoteSub.MfgQuote.Suffix
+                            : string.Empty))
+
+                .ForMember(dest => dest.RefQuoteDate,
+                    opt => opt.MapFrom(src =>
+                        src.MfgQuoteSub != null
+                            ? src.MfgQuoteSub.MfgQuote.QuoteDate
+                            : (DateTime?)null))
+
                 .ForMember(dest => dest.ItemCode, opt => opt.MapFrom(src => src.Item != null ? src.Item.ItemCode : string.Empty))
                 .ForMember(dest => dest.ItemName, opt => opt.MapFrom(src => src.Item != null ? src.Item.ItemName : string.Empty))
                 .ForMember(dest => dest.HSNCode, opt => opt.MapFrom(src => src.Item != null ? src.Item.HSNCode : string.Empty))

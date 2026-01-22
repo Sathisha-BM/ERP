@@ -344,6 +344,25 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.SalesService
             }
         }
 
+        public async Task<(bool CanItemCancel, string Message)> CanQuoteItemCancelCheckAsync(MfgQuoteSubVM subItem)
+        {
+            try
+            {
+                bool hasPo = await _unitOfWork.MfgPoSubs
+                    .GetQueryable()
+                    .AnyAsync(qs => qs.RefQuoteSubId.HasValue && qs.RefQuoteSubId == subItem.QuoteSubId);
+                if (hasPo)
+                    return (false, "Cannot cancel this Item as a Sales Order transaction exists.");
+
+                return (true, "Item can be safely Cancell.");
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, $"Error in CanQuoteItemCancelCheckAsync for QuoteSubId: {subItem.QuoteSubId}");
+                throw new Exception("Error checking Sales Quotation Item cancel eligibility", ex);
+            }
+        }
+
 
         public async Task<(bool CanDelete, string Message)> CanDeleteSalesQuotationAsync(int quoteId)
         {
@@ -913,12 +932,13 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.SalesService
                                     {
                                         es.EnquirySubId,
                                         e.EnquiryNo,
+                                        e.Suffix,
                                         e.EnquiryDate,
                                         es.ItemId,
                                         es.Item.ItemCode,
                                         es.Item.ItemName,
                                         es.Item.HSNCode,
-                                        es.UOM,
+                                        es.Item.MeasureUnit,
                                         es.Qty,
                                         es.BalQty,
                                         es.UnitPrice,
@@ -930,12 +950,12 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.SalesService
                 {
                     ["Selected"] = false,
                     ["RefEnqSubId"] = r.EnquirySubId,
-                    ["EnquiryNo"] = r.EnquiryNo,
+                    ["EnquiryNo"] = $"{r.EnquiryNo}{r.Suffix}",
                     ["EnquiryDate"] = r.EnquiryDate,
                     ["ItemId"] = r.ItemId,
                     ["ItemCode"] = r.ItemCode ?? string.Empty,
                     ["ItemName"] = r.ItemName ?? string.Empty,
-                    ["UOM"] = r.UOM ?? string.Empty,
+                    ["UOM"] = r.MeasureUnit ?? string.Empty,
                     ["HSNCode"] = r.HSNCode ?? string.Empty,
                     ["Qty"] = r.Qty,
                     ["BalQty"] = r.BalQty,
@@ -1172,6 +1192,9 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.SalesService
                 if (quotation == null)
                     return;
 
+                if (quotation.ShortClose || quotation.IsCancel)
+                    return;
+
                 quotation.QuotationTally = (totalBalQty == 0);
 
                 await _unitOfWork.MfgQuotes.UpdateAsync(quotation);
@@ -1198,6 +1221,8 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.SalesService
 
                 await _unitOfWork.MfgQuotes.UpdateAsync(existingQuote);
                 await _unitOfWork.SaveAsync();
+
+                await UpdateQuotationTallyStatusAsync(mfgQuoteVM.QuoteId);
 
                 await transaction.CommitAsync();
             }
@@ -1239,6 +1264,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.SalesService
                 }
 
                 existingQuote.IsCancel = quoteVM.IsCancel;
+                existingQuote.CancelDate = quoteVM.CancelDate;
                 existingQuote.CancelReason = quoteVM.CancelReason;
                 await _unitOfWork.MfgQuotes.UpdateAsync(existingQuote);
                 await _unitOfWork.SaveAsync();

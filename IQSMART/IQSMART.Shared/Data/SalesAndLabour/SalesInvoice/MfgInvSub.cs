@@ -2,6 +2,7 @@
 using IQSMART.Shared.Data.Master.Inventory;
 using IQSMART.Shared.Data.SalesAndLabour.SalesDC;
 using IQSMART.Shared.Data.SalesAndLabour.SalesEnquiry;
+using IQSMART.Shared.Data.SalesAndLabour.SalesPo;
 using IQSMART.Shared.Data.SalesAndLabour_Module.SalesQuotation;
 using Microsoft.EntityFrameworkCore;
 using System;
@@ -29,6 +30,12 @@ namespace IQSMART.Shared.Data.SalesAndLabour.SalesInvoice
 
         [ForeignKey(nameof(RefDcSubId))]
         public MfgDcSub? MfgDcSub { get; set; }
+
+
+        public int? RefPoSubId { get; set; }
+        [ForeignKey(nameof(RefPoSubId))]
+        public MfgPoSub? MfgPoSub { get; set; }
+
 
         [Required(ErrorMessage = "Please select ItemCode")]
         public int? ItemId { get; set; }

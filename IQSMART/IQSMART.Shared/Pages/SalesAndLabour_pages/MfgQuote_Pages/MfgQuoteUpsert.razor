@@ -135,8 +135,6 @@ else
                                             <i class="bi bi-people-fill me-1"></i> Labour
                                         </label>
                                     </div>
-
-
                                 </div>
                                 <ValidationMessage For="@(() => MfgQuoteVM.MfgOrLab)" />
                             </div>
@@ -325,35 +323,36 @@ else
                                 <div class="card-header d-flex justify-content-between align-items-center bg-primary-subtle text-dark">
                                     <span class="fw-bold fs-6">Quotation Details</span>
 
-                                    @if (MfgQuoteVM.QuoteId > 0 &&
-                                         (MfgQuoteVM.MfgQuoteSubVM == null ||
-                                          !MfgQuoteVM.MfgQuoteSubVM.Any(x => x.ItemCancel)))
+                                    @if (MfgQuoteVM.QuoteId > 0 )
                                     {
                                         <div class="d-flex gap-2">
 
-                                            <!-- Cancel / Revert -->
-                                            <button type="button"
-                                                    class="btn btn-sm rounded-3 @(MfgQuoteVM.IsCancel ? "btn-success" : "btn-danger")"
-                                                    @onclick="Cancel"
-                                                    disabled ="@MfgQuoteVM.ShortClose">
+                                            @if (MfgQuoteVM.MfgQuoteSubVM == null ||
+                                                        !MfgQuoteVM.MfgQuoteSubVM.Any(x => x.ItemCancel))
+                                            {
+                                                <!-- Cancel / Revert -->
+                                                <button type="button"
+                                                class="btn btn-sm rounded-3 @(MfgQuoteVM.IsCancel ? "btn-success" : "btn-danger")"
+                                                @onclick="Cancel"
+                                                disabled ="@MfgQuoteVM.ShortClose">
 
-                                                @if (!MfgQuoteVM.IsCancel)
-                                                {
-                                                    <i class="bi bi-x-circle me-1"></i>
-                                                    <span>Cancel</span>
-                                                }
-                                                else
-                                                {
-                                                    <i class="bi bi-arrow-counterclockwise me-1"></i>
-                                                    <span>Revert</span>
-                                                }
-                                            </button>
-
+                                                    @if (!MfgQuoteVM.IsCancel)
+                                                    {
+                                                        <i class="bi bi-x-circle me-1"></i>
+                                                        <span>Cancel</span>
+                                                    }
+                                                    else
+                                                    {
+                                                        <i class="bi bi-arrow-counterclockwise me-1"></i>
+                                                        <span>Revert</span>
+                                                    }
+                                                </button>
+                                            }
                                             <!-- Short Close / Re-Open -->
                                             <button type="button"
-                                                    class="btn btn-sm rounded-3 @(MfgQuoteVM.ShortClose ? "btn-success" : "btn-warning")"
-                                                    @onclick="() => AskToShortCloseAsync(MfgQuoteVM)"
-                                                    disabled="@MfgQuoteVM.IsCancel">
+                                                class="btn btn-sm rounded-3 @(MfgQuoteVM.ShortClose ? "btn-success" : "btn-warning")"
+                                                @onclick="() => AskToShortCloseAsync(MfgQuoteVM)"
+                                                disabled="@MfgQuoteVM.IsCancel">
 
                                                 @if (!MfgQuoteVM.ShortClose)
                                                 {
@@ -366,7 +365,6 @@ else
                                                     <span>Re-Open</span>
                                                 }
                                             </button>
-
                                         </div>
                                     }
                                 </div>
@@ -501,8 +499,20 @@ else
                                                 <textarea class="form-control form-control-sm rounded-3 w-100"
                                                             rows="1"
                                                             @bind="MfgQuoteVM.CancelReason"
-                                                            disabled></textarea>
+                                                            readonly></textarea>
                                                 <ValidationMessage For="@(() => MfgQuoteVM.CancelReason)" />
+                                            </div>
+                                        </div>
+
+                                        <div class="mb-2 row">
+                                            <label class="col-12 col-sm-3 col-form-label pt-1 text-danger fw-bold">
+                                                <small>Cancel Date</small>
+                                            </label>
+                                            <div class="col-12 col-sm-9">
+                                                <input type="date" class="form-control form-control-sm rounded-3 w-100"
+                                                            @bind="MfgQuoteVM.CancelDate"
+                                                            readonly></input>
+                                                <ValidationMessage For="@(() => MfgQuoteVM.CancelDate)" />
                                             </div>
                                         </div>
                                     }
@@ -584,7 +594,7 @@ else
                                                     <th style="width:110px;">Ref Enq No.</th>
                                                     <th style="width:110px;">Ref Enq Date</th>
                                                     <th style="width:150px;">Cost-Center</th>
-                                                    @if (!MfgQuoteVM.IsCancel && !MfgQuoteVM.ShortClose && (QuoteId.HasValue || QuoteId > 0))
+                                                    @if (!MfgQuoteVM.IsCancel && (QuoteId.HasValue || QuoteId > 0))
                                                     {
                                                         <th style="width:130px;">Item Cancel</th>
                                                         <th style="width:160px;">Cancel Reason</th>
@@ -849,7 +859,7 @@ else
                                                                 }
                                                             </td>
 
-                                                            @if (!MfgQuoteVM.IsCancel && !MfgQuoteVM.ShortClose && (QuoteId.HasValue || QuoteId > 0))
+                                                            @if (!MfgQuoteVM.IsCancel  && (QuoteId.HasValue || QuoteId > 0))
                                                             {
                                                                 <td class="text-center align-middle">
                                                                     <div class="form-check form-switch d-flex justify-content-center">
@@ -2276,6 +2286,12 @@ else
     {
         try
         {
+            if (!QuoteId.HasValue || QuoteId == 0)
+            {
+                await _js.ToastrError("Quotation cancel is not allowed before saving the enquiry.");
+                return;
+            }
+
             if(IsSomeItemsTransMade)
             {
                 await _js.ToastrError("Some Items Transaction Are Made!.. You Can't Cancel the Complete Quotation");
@@ -2412,6 +2428,7 @@ else
             if (!MfgQuoteVM.IsCancel)
             {
                 MfgQuoteVM.IsCancel = true;
+                MfgQuoteVM.CancelDate = DateTime.Now;
                 MfgQuoteVM.CancelReason = cancelReason;
 
                 await mfgQuotationService.UpdatedCancelStatusAndAddOrRevertQty(MfgQuoteVM);
@@ -2430,6 +2447,7 @@ else
             else
             {
                 MfgQuoteVM.IsCancel = false;
+                MfgQuoteVM.CancelDate = null ;
                 MfgQuoteVM.CancelReason = string.Empty;
 
                 await mfgQuotationService.UpdatedCancelStatusAndAddOrRevertQty(MfgQuoteVM);
@@ -2964,6 +2982,12 @@ else
                 return;
             }
 
+            if (!QuoteId.HasValue || QuoteId == 0)
+            {
+                await _js.ToastrError("Quotation Short Close is not allowed before saving the Quotation.");
+                return;
+            }
+
             if (mfgQuoteVM.QuotationTally)
             {
                 await _js.ToastrWarning("This Sales Quotation is already completed. Short-close or reopen action is not allowed.");
@@ -2973,12 +2997,6 @@ else
             if (mfgQuoteVM.IsCancel)
             {
                 await _js.ToastrWarning("This Sales Quotation is already cancelled. Short-close or reopen action is not allowed.");
-                return;
-            }
-
-            if (mfgQuoteVM.MfgQuoteSubVM?.Any(x => x.ItemCancel) == true)
-            {
-                await _js.ToastrError("Some items are already cancelled. Complete Quotation Short-Close is not allowed.");
                 return;
             }
 
@@ -3016,21 +3034,29 @@ else
     {
         try
         {
-            if (IsSomeItemsTransMade)
+            if (subitem.QuoteSubId == 0)
             {
-                await _js.ToastrError("Item cannot be cancelled — some transactions have been made on it.");
+                await _js.ToastrError("Kindly save the item before cancelling.");
                 return;
             }
 
-            if (MfgQuoteVM.ShortClose)
+            if (subitem.Qty.GetValueOrDefault() != subitem.BalQty.GetValueOrDefault())
             {
-                await _js.ToastrError("Quotation is already short closed. You can't cancel Item.");
+                await _js.ToastrError("Item cannot be cancelled — Sales Order transactions have been made on it.");
                 return;
             }
 
             if (MfgQuoteVM.IsCancel)
             {
                 await _js.ToastrError("Quotation is already Cancel. You can't cancel Item.");
+                return;
+            }
+
+            var (CanItemCancel, message) = await mfgQuotationService.CanQuoteItemCancelCheckAsync(subitem);
+
+            if (!CanItemCancel)
+            {
+                await _js.ToastrWarning(message);
                 return;
             }
 
@@ -3113,8 +3139,7 @@ else
 
             }
 
-            MfgQuoteVM.MfgQuoteSubVM = await mfgQuotationService
-                   .GetQuoteSubByQuoteIdAsync(MfgQuoteVM.QuoteId);
+            MfgQuoteVM = await mfgQuotationService.GetQuotationByQuoteIdAsync(MfgQuoteVM.QuoteId);
 
             await ResetSlno();
             // Update totals
@@ -3133,7 +3158,7 @@ else
         catch (InvalidOperationException ex)
         {
             await _js.ToastrWarning(ex.Message);
-            MfgQuoteVM.MfgQuoteSubVM = await mfgQuotationService.GetQuoteSubByQuoteIdAsync(MfgQuoteVM.QuoteId);
+            MfgQuoteVM = await mfgQuotationService.GetQuotationByQuoteIdAsync(MfgQuoteVM.QuoteId);
         }
         catch (Exception ex)
         {

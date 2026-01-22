@@ -255,7 +255,7 @@ else
 
             string s when s.Equals("Enquiry Sales", StringComparison.OrdinalIgnoreCase) => new()
             {
-                new("EnqNo", "Enq No", "text"),
+                new("EnqNo", "Enq. No", "text"),
                 new("Customer", "Customer Name", "text"),
                 new("ItemCode", "Item Code", "text"),
                 new("ItemName", "Item Name", "text"),
@@ -267,7 +267,7 @@ else
 
             string s when s.Equals("Enquiry Feasibility", StringComparison.OrdinalIgnoreCase) => new()
             {
-                new("FesNo", "Enq No", "text"),
+                new("FesNo", "Fes. No", "text"),
                 new("Customer", "Customer Name", "text"),
                 new("ItemCode", "Item Code", "text"),
                 new("ItemName", "Item Name", "text"),
@@ -279,11 +279,24 @@ else
 
             string s when s.Equals("Manufacturing Quotation", StringComparison.OrdinalIgnoreCase) => new()
             {
-                new("QuoteNo", "Enq No", "text"),
+                new("QuoteNo", "Quote. No", "text"),
                 new("Customer", "Customer Name", "text"),
                 new("ItemCode", "Item Code", "text"),
                 new("ItemName", "Item Name", "text"),
                 new("EnqNo", "Enq No", "text"),
+                new("Status", "Status", "dropdown", new() { "Completed", "Pending", "Cancelled","Short-Closed" }),
+                new("CreatedBy", "Created By", "text"),
+                new("FromDate", "From Date", "date"),
+                new("ToDate", "To Date", "date")
+            },
+
+            string s when s.Equals("Sales Order", StringComparison.OrdinalIgnoreCase) => new()
+            {
+                new("Po", "Sales Order No", "text"),
+                new("Customer", "Customer Name", "text"),
+                new("ItemCode", "Item Code", "text"),
+                new("ItemName", "Item Name", "text"),
+                new("QuoteNo", "Quote. No", "text"),
                 new("Status", "Status", "dropdown", new() { "Completed", "Pending", "Cancelled","Short-Closed" }),
                 new("CreatedBy", "Created By", "text"),
                 new("FromDate", "From Date", "date"),
@@ -434,7 +447,6 @@ else
                  new("ToDate", "To Date", "date")
             },
 
-
             string s when s.Equals("Purchase Order", StringComparison.OrdinalIgnoreCase) => new()
             {
                 new("PONumber", "PO Number", "text"),
@@ -443,8 +455,6 @@ else
                 new("FromDate", "From Date", "date"),
                 new("ToDate", "To Date", "date")
             },
-
-
 
             string s when s.Equals("purchase grn", StringComparison.OrdinalIgnoreCase) => new()
             {
@@ -467,7 +477,6 @@ else
                  new("FromDate", "From Date", "date"),
                  new("ToDate", "To Date", "date")
             },
-
 
             string s when s.Equals("purchase invoice", StringComparison.OrdinalIgnoreCase) => new()
             {
@@ -507,6 +516,10 @@ else
             string route = selected.ScreenName switch
             {
                 var s when s.Contains("Enquiry Sales", StringComparison.OrdinalIgnoreCase) => "enquirySales",
+                var s when s.Contains("Enquiry Feasibility", StringComparison.OrdinalIgnoreCase) => "enquiryfeasibility",
+                var s when s.Contains("Manufacturing Quotation", StringComparison.OrdinalIgnoreCase) => "mfgQuoteList",
+
+                var s when s.Contains("Sales Order", StringComparison.OrdinalIgnoreCase) => "mfgPOList",
 
 
                 var s when s.Contains("Category", StringComparison.OrdinalIgnoreCase) => "Category",

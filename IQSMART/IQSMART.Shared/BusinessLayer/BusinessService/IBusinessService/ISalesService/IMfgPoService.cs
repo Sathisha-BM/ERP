@@ -45,12 +45,17 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.ISalesSe
         Task<bool> CheckAssemblyExistsAsync(int itemId);
 
 
-
         // 🔹 PO-specific logic
+
+        Task<bool> IsPoTransactionsMatchedAsync(int poId, MfgPoVM mfgPoVMs);
+        Task UpsertSalesOrderShortCloseAsync(MfgPoVM mfgPoVM);
+        Task<(List<MfgPoVM> mfgPoVMs, int TotalCount)> SearchWithDynamicFilterAsync(int pageNumber, int pageSize, Dictionary<string, object>? filters);
+
+        Task<(bool CanDelete, string Message)> CanDeleteSalesOrderAsync(int poId);
+        Task<(bool CanItemCancel, string Message)> CanSalesOrderItemCancelCheckAsync(MfgPoSubVM subItem);
 
         Task UpdateItemCancelAndAddorRevertAsync(MfgPoSubVM subItem, int poId);
         Task UpdatedCancelStatusAndAddOrRevertQty(MfgPoVM poVM);
-        Task<(bool CanDelete, string Message)> CanDeletePurchaseOrderAsync(int poId);
 
         Task<bool> HasAnyItemOrPoCancelAsync(int poId);
         Task<int> GetPendingQuoteCountAsync(int custId);

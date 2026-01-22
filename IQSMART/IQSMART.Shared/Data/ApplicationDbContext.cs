@@ -40,6 +40,7 @@ using IQSMART.Shared.Data.Production.ProductionReturnGrnAssy;
 using IQSMART.Shared.Data.Production.ProductionSCNAssembly;
 using IQSMART.Shared.Data.PurchaseAndSubcontract.Purchase_Quote;
 using IQSMART.Shared.Data.SalesAndLabour.ContractReview;
+using IQSMART.Shared.Data.SalesAndLabour.Export;
 using IQSMART.Shared.Data.SalesAndLabour.Fesibility;
 using IQSMART.Shared.Data.SalesAndLabour.Leads;
 using IQSMART.Shared.Data.SalesAndLabour.PerformaInvoice;
@@ -162,13 +163,14 @@ namespace IQSMART.Shared.Data
         public DbSet<PerformaInvSub> PerformaInvSub { get; set; }
 
         public DbSet<MfgDc> MfgDc { get; set; }
-        public DbSet<MfgDcSub> MfgDcSub{ get; set; }
+        public DbSet<MfgDcSub> MfgDcSub { get; set; }
         public DbSet<AssemblyPoComponentTracker> AssemblyPoComponentTracker { get; set; }
 
         public DbSet<MfgInv> MfgInv { get; set; }
         public DbSet<MfgInvSub> MfgInvSub { get; set; }
 
-
+        public DbSet<ExpInv> ExpInv { get; set; }
+        public DbSet<ExpInvSub> ExpInvSub { get; set; }
 
 
 
@@ -290,13 +292,28 @@ namespace IQSMART.Shared.Data
                 .HasForeignKey(m => m.CustId)
                 .OnDelete(DeleteBehavior.Restrict);
 
+            //Feasibility
+            builder.Entity<EnquiryFeasibility>()
+                .HasOne(e => e.EnquirySales)
+                .WithMany()
+                .HasForeignKey(e => e.RefEnqId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            //Export Invoice 
+
+            builder.Entity<ExpInv>()
+                .HasOne(x => x.Customer)
+                .WithMany()
+                .HasForeignKey(x => x.CustId)
+                .OnDelete(DeleteBehavior.NoAction);
+
 
             //----Purchase Vendor Assign----
             builder.Entity<EnquiryPurchaseVendorAssign>()
-            .HasOne(x => x.EnquiryPurchaseSub)
-            .WithMany()
-            .HasForeignKey(x => x.EnquirySubId)
-            .OnDelete(DeleteBehavior.Cascade);
+                .HasOne(x => x.EnquiryPurchaseSub)
+                .WithMany()
+                .HasForeignKey(x => x.EnquirySubId)
+                .OnDelete(DeleteBehavior.Cascade);
 
             //Purchase Quoatation Sub
             builder.Entity<PurchaseQuoteSub>()
@@ -521,55 +538,55 @@ namespace IQSMART.Shared.Data
             builder.Entity<Screens>().ToTable("Screens");
             builder.Entity<Screens>().HasData(
                 new Screens { Id = 1, ScreenCode = 1, ScreenName = "User", IsPrintRequired = false },
-                new Screens { Id = 2, ScreenCode = 2, ScreenName = "Category", IsPrintRequired=false},
-                new Screens { Id = 3, ScreenCode = 3, ScreenName = "UOM", IsPrintRequired=false},
-                new Screens { Id = 4, ScreenCode = 4, ScreenName = "State", IsPrintRequired=false},
-                new Screens { Id = 5, ScreenCode = 5, ScreenName = "Currency", IsPrintRequired=false},
-                new Screens { Id = 6, ScreenCode = 6, ScreenName = "User Rights", IsPrintRequired=false},
-                new Screens { Id = 7, ScreenCode = 7, ScreenName = "Store", IsPrintRequired=false},
-                new Screens { Id = 8, ScreenCode = 8, ScreenName = "Raw Material", IsPrintRequired=false},
-                new Screens { Id = 9, ScreenCode = 9, ScreenName = "Factors", IsPrintRequired=false},
-                new Screens { Id = 10, ScreenCode = 10, ScreenName = "Process", IsPrintRequired=false},
-                new Screens { Id = 11, ScreenCode = 11, ScreenName = "Machine", IsPrintRequired=false},
-                new Screens { Id = 12, ScreenCode = 12, ScreenName = "Grouping", IsPrintRequired=false},
-                new Screens { Id = 13, ScreenCode = 13, ScreenName = "Item", IsPrintRequired=false},
-                new Screens { Id = 14, ScreenCode = 14, ScreenName = "HSN Master", IsPrintRequired=false},
-                new Screens { Id = 15, ScreenCode = 15, ScreenName = "Customer", IsPrintRequired=false},
-                new Screens { Id = 16, ScreenCode = 16, ScreenName = "Expense", IsPrintRequired=false},
-                new Screens { Id = 17, ScreenCode = 17, ScreenName = "Screen Management", IsPrintRequired=false},
-                new Screens { Id = 18, ScreenCode = 18, ScreenName = "Vendor", IsPrintRequired=false},
-                new Screens { Id = 19, ScreenCode = 19, ScreenName = "BOM", IsPrintRequired=false},
-                new Screens { Id = 20, ScreenCode = 20, ScreenName = "Income", IsPrintRequired=false},
-                new Screens { Id = 21, ScreenCode = 21, ScreenName = "Currency Today", IsPrintRequired=false},
-                new Screens { Id = 22, ScreenCode = 22, ScreenName = "Bank", IsPrintRequired=false},
-                new Screens { Id = 23, ScreenCode = 23, ScreenName = "Company", IsPrintRequired=false},
-                new Screens { Id = 24, ScreenCode = 24, ScreenName = "Correspondences", IsPrintRequired=false},
-                new Screens { Id = 25, ScreenCode = 25, ScreenName = "Master Upload", IsPrintRequired=false},
-                new Screens { Id = 26, ScreenCode = 26, ScreenName = "Holiday List", IsPrintRequired=false},
-                new Screens { Id = 27, ScreenCode = 27, ScreenName = "Staff", IsPrintRequired=false},
-                new Screens { Id = 28, ScreenCode = 28, ScreenName = "LeaveType", IsPrintRequired=false},
-                new Screens { Id = 29, ScreenCode = 29, ScreenName = "Employee Leave Balance", IsPrintRequired=false},
-                new Screens { Id = 30, ScreenCode = 30, ScreenName = "Leave Application", IsPrintRequired=false},
-                new Screens { Id = 31, ScreenCode = 31, ScreenName = "Project Type Master", IsPrintRequired=false},
-                new Screens { Id = 32, ScreenCode = 32, ScreenName = "Cost-Center", IsPrintRequired=false},
-                new Screens { Id = 33, ScreenCode = 33, ScreenName = "User Level Authorization", IsPrintRequired=false},
-                new Screens { Id = 34, ScreenCode = 34, ScreenName = "Shift Allocation", IsPrintRequired=false},
-                new Screens { Id = 35, ScreenCode = 35, ScreenName = "Item Rate-Updation", IsPrintRequired=false},
-                new Screens { Id = 36, ScreenCode = 36, ScreenName = "Manufacturing Quotation", IsPrintRequired=true},
-                new Screens { Id = 37, ScreenCode = 37, ScreenName = "Terms and Conditions", IsPrintRequired=false},
-                new Screens { Id = 38, ScreenCode = 38, ScreenName = "Leads", IsPrintRequired=false},
-                new Screens { Id = 39, ScreenCode = 39, ScreenName = "Enquiry Sales", IsPrintRequired=true},
-                new Screens { Id = 40, ScreenCode = 40, ScreenName = "Authorization", IsPrintRequired=false},
-                new Screens { Id = 41, ScreenCode = 41, ScreenName = "Manufacturing PurchaseOrder", IsPrintRequired=false},
-                new Screens { Id = 42, ScreenCode = 42, ScreenName = "Manufacturing DC", IsPrintRequired=false},
-                new Screens { Id = 43, ScreenCode = 43, ScreenName = "General Settings", IsPrintRequired=false},
-                new Screens { Id = 44, ScreenCode = 44, ScreenName = "Store Map", IsPrintRequired=false},
-                new Screens { Id = 45, ScreenCode = 45, ScreenName = "Performa Invoice", IsPrintRequired=false},
-                new Screens { Id = 46, ScreenCode = 46, ScreenName = "Stock-Add", IsPrintRequired=false},
-                new Screens { Id = 47, ScreenCode = 47, ScreenName = "Material Requisition", IsPrintRequired=false},
-                new Screens { Id = 48, ScreenCode = 48, ScreenName = "Material Issue-Note", IsPrintRequired=false},
-                new Screens { Id = 49, ScreenCode = 49, ScreenName = "Enquiry Purchase", IsPrintRequired=false},
-                new Screens { Id = 50, ScreenCode = 50, ScreenName = "Material Requirement Analysis", IsPrintRequired=false},
+                new Screens { Id = 2, ScreenCode = 2, ScreenName = "Category", IsPrintRequired = false },
+                new Screens { Id = 3, ScreenCode = 3, ScreenName = "UOM", IsPrintRequired = false },
+                new Screens { Id = 4, ScreenCode = 4, ScreenName = "State", IsPrintRequired = false },
+                new Screens { Id = 5, ScreenCode = 5, ScreenName = "Currency", IsPrintRequired = false },
+                new Screens { Id = 6, ScreenCode = 6, ScreenName = "User Rights", IsPrintRequired = false },
+                new Screens { Id = 7, ScreenCode = 7, ScreenName = "Store", IsPrintRequired = false },
+                new Screens { Id = 8, ScreenCode = 8, ScreenName = "Raw Material", IsPrintRequired = false },
+                new Screens { Id = 9, ScreenCode = 9, ScreenName = "Factors", IsPrintRequired = false },
+                new Screens { Id = 10, ScreenCode = 10, ScreenName = "Process", IsPrintRequired = false },
+                new Screens { Id = 11, ScreenCode = 11, ScreenName = "Machine", IsPrintRequired = false },
+                new Screens { Id = 12, ScreenCode = 12, ScreenName = "Grouping", IsPrintRequired = false },
+                new Screens { Id = 13, ScreenCode = 13, ScreenName = "Item", IsPrintRequired = false },
+                new Screens { Id = 14, ScreenCode = 14, ScreenName = "HSN Master", IsPrintRequired = false },
+                new Screens { Id = 15, ScreenCode = 15, ScreenName = "Customer", IsPrintRequired = false },
+                new Screens { Id = 16, ScreenCode = 16, ScreenName = "Expense", IsPrintRequired = false },
+                new Screens { Id = 17, ScreenCode = 17, ScreenName = "Screen Management", IsPrintRequired = false },
+                new Screens { Id = 18, ScreenCode = 18, ScreenName = "Vendor", IsPrintRequired = false },
+                new Screens { Id = 19, ScreenCode = 19, ScreenName = "BOM", IsPrintRequired = false },
+                new Screens { Id = 20, ScreenCode = 20, ScreenName = "Income", IsPrintRequired = false },
+                new Screens { Id = 21, ScreenCode = 21, ScreenName = "Currency Today", IsPrintRequired = false },
+                new Screens { Id = 22, ScreenCode = 22, ScreenName = "Bank", IsPrintRequired = false },
+                new Screens { Id = 23, ScreenCode = 23, ScreenName = "Company", IsPrintRequired = false },
+                new Screens { Id = 24, ScreenCode = 24, ScreenName = "Correspondences", IsPrintRequired = false },
+                new Screens { Id = 25, ScreenCode = 25, ScreenName = "Master Upload", IsPrintRequired = false },
+                new Screens { Id = 26, ScreenCode = 26, ScreenName = "Holiday List", IsPrintRequired = false },
+                new Screens { Id = 27, ScreenCode = 27, ScreenName = "Staff", IsPrintRequired = false },
+                new Screens { Id = 28, ScreenCode = 28, ScreenName = "LeaveType", IsPrintRequired = false },
+                new Screens { Id = 29, ScreenCode = 29, ScreenName = "Employee Leave Balance", IsPrintRequired = false },
+                new Screens { Id = 30, ScreenCode = 30, ScreenName = "Leave Application", IsPrintRequired = false },
+                new Screens { Id = 31, ScreenCode = 31, ScreenName = "Project Type Master", IsPrintRequired = false },
+                new Screens { Id = 32, ScreenCode = 32, ScreenName = "Cost-Center", IsPrintRequired = false },
+                new Screens { Id = 33, ScreenCode = 33, ScreenName = "User Level Authorization", IsPrintRequired = false },
+                new Screens { Id = 34, ScreenCode = 34, ScreenName = "Shift Allocation", IsPrintRequired = false },
+                new Screens { Id = 35, ScreenCode = 35, ScreenName = "Item Rate-Updation", IsPrintRequired = false },
+                new Screens { Id = 36, ScreenCode = 36, ScreenName = "Manufacturing Quotation", IsPrintRequired = true },
+                new Screens { Id = 37, ScreenCode = 37, ScreenName = "Terms and Conditions", IsPrintRequired = false },
+                new Screens { Id = 38, ScreenCode = 38, ScreenName = "Leads", IsPrintRequired = false },
+                new Screens { Id = 39, ScreenCode = 39, ScreenName = "Enquiry Sales", IsPrintRequired = true },
+                new Screens { Id = 40, ScreenCode = 40, ScreenName = "Authorization", IsPrintRequired = false },
+                new Screens { Id = 41, ScreenCode = 41, ScreenName = "Sales Order", IsPrintRequired = false },
+                new Screens { Id = 42, ScreenCode = 42, ScreenName = "Manufacturing DC", IsPrintRequired = false },
+                new Screens { Id = 43, ScreenCode = 43, ScreenName = "General Settings", IsPrintRequired = false },
+                new Screens { Id = 44, ScreenCode = 44, ScreenName = "Store Map", IsPrintRequired = false },
+                new Screens { Id = 45, ScreenCode = 45, ScreenName = "Performa Invoice", IsPrintRequired = false },
+                new Screens { Id = 46, ScreenCode = 46, ScreenName = "Stock-Add", IsPrintRequired = false },
+                new Screens { Id = 47, ScreenCode = 47, ScreenName = "Material Requisition", IsPrintRequired = false },
+                new Screens { Id = 48, ScreenCode = 48, ScreenName = "Material Issue-Note", IsPrintRequired = false },
+                new Screens { Id = 49, ScreenCode = 49, ScreenName = "Enquiry Purchase", IsPrintRequired = false },
+                new Screens { Id = 50, ScreenCode = 50, ScreenName = "Material Requirement Analysis", IsPrintRequired = false },
                 new Screens { Id = 51, ScreenCode = 51, ScreenName = "Print Management", IsPrintRequired = false },
                 new Screens { Id = 52, ScreenCode = 52, ScreenName = "Enquiry Feasibility", IsPrintRequired = false },
                 new Screens { Id = 53, ScreenCode = 53, ScreenName = "Job Order", IsPrintRequired = false },
@@ -578,7 +595,7 @@ namespace IQSMART.Shared.Data
                 new Screens { Id = 56, ScreenCode = 56, ScreenName = "Production SCN Assembly", IsPrintRequired = false },
                 new Screens { Id = 57, ScreenCode = 57, ScreenName = "Tool-Crib Issue", IsPrintRequired = false },
                 new Screens { Id = 58, ScreenCode = 58, ScreenName = "Tool-Crib Return", IsPrintRequired = false },
-                new Screens { Id =59, ScreenCode = 59, ScreenName = "Instant Search", IsPrintRequired = false },
+                new Screens { Id = 59, ScreenCode = 59, ScreenName = "Instant Search", IsPrintRequired = false },
                 new Screens { Id = 60, ScreenCode = 60, ScreenName = "Route Card", IsPrintRequired = false },
                 new Screens { Id = 61, ScreenCode = 61, ScreenName = "Production Log Setting", IsPrintRequired = false },
                 new Screens { Id = 62, ScreenCode = 62, ScreenName = "Daily Production Log", IsPrintRequired = false },
@@ -592,7 +609,7 @@ namespace IQSMART.Shared.Data
                 new Screens { Id = 68, ScreenCode = 68, ScreenName = "Production Issue WO Component", IsPrintRequired = false },
                 new Screens { Id = 69, ScreenCode = 69, ScreenName = "Inter Store Transfer", IsPrintRequired = false },
                 new Screens { Id = 70, ScreenCode = 70, ScreenName = "Production Return Component", IsPrintRequired = false },
-                
+
                 new Screens { Id = 71, ScreenCode = 71, ScreenName = "Production SCN Component", IsPrintRequired = false },
                 new Screens { Id = 72, ScreenCode = 72, ScreenName = "Contract Review", IsPrintRequired = false },
                 new Screens { Id = 73, ScreenCode = 73, ScreenName = "Contract Review CheckList", IsPrintRequired = false },
@@ -608,7 +625,10 @@ namespace IQSMART.Shared.Data
                 new Screens { Id = 81, ScreenCode = 81, ScreenName = "Sub-Contract DC-Out", IsPrintRequired = false },
                 new Screens { Id = 82, ScreenCode = 82, ScreenName = "Sub-Contrect GRN", IsPrintRequired = false },
                 new Screens { Id = 83, ScreenCode = 83, ScreenName = "Sub-Contract SCN", IsPrintRequired = false },
-                new Screens { Id = 84, ScreenCode = 84, ScreenName = "Sub-Contract Invoice", IsPrintRequired = false }
+                new Screens { Id = 84, ScreenCode = 84, ScreenName = "Sub-Contract Invoice", IsPrintRequired = false },
+                new Screens { Id = 85, ScreenCode = 85, ScreenName = "Export Invoice", IsPrintRequired = false }
+
+
 
             );
 
@@ -707,7 +727,8 @@ namespace IQSMART.Shared.Data
                  new UserRight { Id = 81, UserId = 1, ScreenCode = 81, CanView = true, CanCreate = true, CanEdit = true, CanDelete = true },
                  new UserRight { Id = 82, UserId = 1, ScreenCode = 82, CanView = true, CanCreate = true, CanEdit = true, CanDelete = true },
                  new UserRight { Id = 83, UserId = 1, ScreenCode = 83, CanView = true, CanCreate = true, CanEdit = true, CanDelete = true },
-                 new UserRight { Id = 84, UserId = 1, ScreenCode = 84, CanView = true, CanCreate = true, CanEdit = true, CanDelete = true }
+                 new UserRight { Id = 84, UserId = 1, ScreenCode = 84, CanView = true, CanCreate = true, CanEdit = true, CanDelete = true },
+                 new UserRight { Id = 85, UserId = 1, ScreenCode = 85, CanView = true, CanCreate = true, CanEdit = true, CanDelete = true }
 
             );
 
@@ -734,7 +755,7 @@ namespace IQSMART.Shared.Data
                 new ScreenManagement
                 {
                     Id = 3,
-                    ScreenName = "Sales-Order", 
+                    ScreenName = "Sales-Order",
                     Display = "Auto Generate SalesOrder No.",
                     Topic = "Automatically generate SalesOrder numbers for new PO",
                     Description = "When enabled, the system will automatically assign a unique SalesOrder number to each new quote created, following a predefined format or sequence.",
@@ -751,7 +772,7 @@ namespace IQSMART.Shared.Data
                     Description = "When enabled, the user must manually define the process sequence, machine, and supplier for the Route Card instead of using predefined item routing.",
                     Required = false
                 }
-            );  
+            );
 
 
             builder.Entity<Category>().HasData(

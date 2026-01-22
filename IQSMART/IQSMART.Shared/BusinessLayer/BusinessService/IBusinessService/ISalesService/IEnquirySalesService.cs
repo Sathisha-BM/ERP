@@ -28,9 +28,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.ISalesSe
         Task<int> GetCorrespondenceAttachmentsCountAsync(int refId, string refType);
         #endregion
 
-
         #region Enquiry Operations
-
         Task<bool> IsEnquiryTransactionsMatchedAsync(int enquiryId, EnquirySalesVM enqVMs);
         Task<(List<EnquirySalesVM> enquirySalesVMs, int TotalCount)> SearchWithDynamicFilterAsync(int pageNumber, int pageSize, Dictionary<string, object>? filters);
         Task<(bool CanDelete, string Message)> CanDeleteSalesEnquiryAsync(int enqId);
@@ -45,8 +43,9 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.ISalesSe
         Task<bool> DeleteEnquiryAsync(int enquiryId);
         #endregion
 
-
         #region Enquiry Subitem Operations
+
+        Task<(bool CanItemCancel, string Message)> CanEnquiryItemCancelCheckAsync(EnquirySalesSubVM subItem);
         Task UpdatedCancelStatusAndAddOrRevertQty(EnquirySalesVM enquirySalesVM);
         Task UpdateItemCancelAndAddorRevertAsync(EnquirySalesSubVM subItem, int enqId);
         Task<bool> IsDuplicateEnquiryAsync(string enquiryNo, string suffix, int? enquiryId = null, int? custId = null);

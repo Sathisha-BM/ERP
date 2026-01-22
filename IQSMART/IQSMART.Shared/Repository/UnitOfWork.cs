@@ -55,6 +55,7 @@ using IQSMART.Shared.Repository.IRepository.IProductionRepository.IProductionRet
 using IQSMART.Shared.Repository.IRepository.IProductionRepository.IProductionSCNAssyRepo;
 using IQSMART.Shared.Repository.IRepository.IPurchaseAndSubConRepository.IPurchQuote;
 using IQSMART.Shared.Repository.IRepository.ISalesAndLabourRepository.IContractReviewRepository;
+using IQSMART.Shared.Repository.IRepository.ISalesAndLabourRepository.IExportInvoiceRepository;
 using IQSMART.Shared.Repository.IRepository.ISalesAndLabourRepository.IMfgInvoice;
 using IQSMART.Shared.Repository.IRepository.ISalesAndLabourRepository.IMfgLeads;
 using IQSMART.Shared.Repository.IRepository.ISalesAndLabourRepository.IMfgQuotation;
@@ -97,6 +98,7 @@ using IQSMART.Shared.Repository.ProductionRepository.ProductionSCNAssyRepo;
 using IQSMART.Shared.Repository.ProductionRepository.ProuctionCompRepo;
 using IQSMART.Shared.Repository.PurchaseAndSubConRepository.PurchaseQuotation;
 using IQSMART.Shared.Repository.SalesAndLabourRepository.ContractReviewRepository;
+using IQSMART.Shared.Repository.SalesAndLabourRepository.ExportInvoiceRepository;
 using IQSMART.Shared.Repository.SalesAndLabourRepository.MfgInvoice;
 using IQSMART.Shared.Repository.SalesAndLabourRepository.MfgLeads;
 using IQSMART.Shared.Repository.SalesAndLabourRepository.MfgQuotation;
@@ -230,6 +232,8 @@ namespace IQSMART.Shared.Repository
         public IMfgInvRepository MfgInvs { get; private set; }
         public IMfgInvSubRepository MfgInvSubs  { get; private set; }
 
+        public IExpInvRepository ExpInvs { get; private set; }
+        public IExpInvSubRepository ExpInvSubs { get; private set; }
 
         //Out-Sourcing
         public IMaterialReqRepository MaterialReqs { get; private set; }
@@ -431,6 +435,9 @@ namespace IQSMART.Shared.Repository
 
             MfgInvs = new MfgInvRepository(_db, loggingService, currentUserService);
             MfgInvSubs = new MfgInvSubRepository(_db, loggingService, currentUserService);
+
+            ExpInvs = new ExpInvRepository(_db, loggingService, currentUserService);
+            ExpInvSubs = new ExpInvSubRepository(_db, loggingService, currentUserService);
 
 
             //OutSourcing

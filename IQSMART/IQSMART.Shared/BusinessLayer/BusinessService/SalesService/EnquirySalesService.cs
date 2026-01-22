@@ -615,6 +615,33 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.SalesService
             }
         }
 
+        public async Task<(bool CanItemCancel, string Message)> CanEnquiryItemCancelCheckAsync(EnquirySalesSubVM subItem)
+        {
+            try
+            {
+                bool hasQuote = await _unitOfWork.MfgQuoteSubs
+                    .GetQueryable()
+                    .AnyAsync(qs => qs.RefEnqSubId.HasValue && qs.RefEnqSubId == subItem.EnquirySubId);
+                if (hasQuote)
+                    return (false, "Cannot cancel this Item as a Sales Quotation transaction exists.");
+
+                bool hasFeas = await _unitOfWork.EnquiryFeasibilities
+                    .GetQueryable()
+                    .AnyAsync(qs => qs.RefEnqId == subItem.EnquiryId);
+
+                if (hasFeas)
+                    return (false, "Cannot cancel this Item as a Enquiry Feasibility transaction exists.");
+
+                return (true, "Item can be safely Cancell.");
+            }
+            catch (Exception ex)
+            {
+                await _loggingService.LogDeveloperError(ex, $"Error in CanEnquiryItemCancelCheckAsync for EnquirySubId: {subItem.EnquirySubId}");
+                throw new Exception("Error checking Sales Enquiry Item cancel eligibility", ex);
+            }
+        }
+
+
         public async Task UpdateItemCancelAndAddorRevertAsync(EnquirySalesSubVM subItem, int enqId)
         {
             await using var transaction = await _unitOfWork.BeginTransactionAsync();

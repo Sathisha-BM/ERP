@@ -36,9 +36,6 @@ namespace IQSMART.Shared.Data.SalesAndLabour.SalesPo
         [ForeignKey(nameof(RefQuoteSubId))]
         public virtual MfgQuoteSub MfgQuoteSub { get; set; }
 
-        public string? RefQuoteNo { get; set; }
-        public DateTime? RefQuoteDate { get; set; }
-
         [Precision(18, 3)]
         [Range(0, double.MaxValue)]
         public decimal Qty { get; set; }

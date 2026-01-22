@@ -120,6 +120,458 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.SalesService
 
 
         // 🔹 Po operations
+
+        public async Task<bool> IsPoTransactionsMatchedAsync(int poId, MfgPoVM mfgPoVMs)
+        {
+            try
+            {
+                var poSubIds = await _unitOfWork.MfgPoSubs
+                    .GetQueryable()
+                    .Where(x => x.PoId == poId)
+                    .Select(x => x.PoSubId)
+                    .ToListAsync();
+
+                bool hasPo = poSubIds.Any();
+
+                bool hasTransactions = false;
+
+                if (hasPo)
+                {
+                    hasTransactions = await _unitOfWork.MfgDcSubs
+                        .GetQueryable()
+                        .AnyAsync(pqs => pqs.RefPoSubId.HasValue && poSubIds.Contains(pqs.RefPoSubId.Value));
+
+
+                    if (!hasTransactions)
+                    {
+                        hasTransactions = await _unitOfWork.PerformaInvSubs
+                            .GetQueryable()
+                            .AnyAsync(pqs => pqs.RefPoSubId.HasValue && poSubIds.Contains(pqs.RefPoSubId.Value));
+                    }
+
+                    if (!hasTransactions)
+                    {
+                        hasTransactions = await _unitOfWork.RouteCards
+                            .GetQueryable()
+                            .AnyAsync(rc => rc.RefPoId == poId);
+                    }
+
+                    if (!hasTransactions)
+                    {
+                        hasTransactions = await _unitOfWork.MaterialReqSubs
+                            .GetQueryable()
+                            .AnyAsync(mrs => mrs.RefPoSubId.HasValue && poSubIds.Contains(mrs.RefPoSubId.Value));
+                    }
+
+                    if (!hasTransactions)
+                    {
+                        hasTransactions = await _unitOfWork.JobOrders
+                            .GetQueryable()
+                            .AnyAsync(jo => jo.RefPoSubId.HasValue && poSubIds.Contains(jo.RefPoSubId.Value));
+                    }
+
+                    if (!hasTransactions)
+                    {
+                        hasTransactions = await _unitOfWork.ContractReviews
+                            .GetQueryable()
+                            .AnyAsync(cr => cr.PoId.HasValue && cr.PoId == poId);
+                    }
+
+                    if (!hasTransactions)
+                    {
+                        hasTransactions = await _unitOfWork.ProductionIssueCompSubs
+                            .GetQueryable()
+                            .AnyAsync(pcs => pcs.RefPoSubId.HasValue && poSubIds.Contains(pcs.RefPoSubId.Value));
+                    }
+
+                    if (!hasTransactions)
+                    {
+                        hasTransactions = await _unitOfWork.MfgInvSubs
+                            .GetQueryable()
+                            .AnyAsync(mis => mis.RefPoSubId.HasValue && poSubIds.Contains(mis.RefPoSubId.Value));
+                    }
+
+                    if (!hasTransactions)
+                    {
+                        hasTransactions = await _unitOfWork.ExpInvSubs
+                            .GetQueryable()
+                            .AnyAsync(eis => eis.RefPoSubId.HasValue && poSubIds.Contains(eis.RefPoSubId.Value));
+                    }
+
+                }
+
+                // Quantity mismatch check
+                bool qtyMismatch = false;
+
+                var list = mfgPoVMs?.MfgPOSubVMs;
+                if (list != null && list.Any())
+                {
+                    decimal totalQty = list.Sum(x => x.Qty ?? 0);
+                    decimal totalBalQty = list.Sum(x => x.BalQty ?? 0);
+
+                    qtyMismatch = totalQty != totalBalQty;
+                }
+
+                // If either transactions exist OR quantity mismatch → return true
+                return hasTransactions || qtyMismatch;
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, $"Error while checking Sales Order transactions for PoId: {poId}");
+                throw new InvalidOperationException("Failed to verify Sales Order transactions.", ex);
+            }
+        }
+
+
+        public async Task<(List<MfgPoVM> mfgPoVMs, int TotalCount)> SearchWithDynamicFilterAsync(int pageNumber, int pageSize, Dictionary<string, object>? filters)
+        {
+            try
+            {
+                var query = _unitOfWork.MfgPos
+                    .GetQueryable()
+                    .Include(x => x.Customer)
+                    .Include(x => x.MfgPoSubs)
+                        .ThenInclude(s => s.Item)
+                    .Include(x => x.MfgPoSubs)
+                        .ThenInclude(s => s.MfgQuoteSub)
+                            .ThenInclude(es => es.MfgQuote)
+                    .AsQueryable();
+
+                if (filters != null)
+                {
+                    foreach (var filter in filters)
+                    {
+                        query = MfgPoFilterBuilder.ApplyFilter(query, filter.Key, filter.Value);
+                    }
+                }
+
+                var totalCount = await query.CountAsync();
+
+                var list = await query
+                    .OrderByDescending(x => x.PoId)
+                    .Skip((pageNumber - 1) * pageSize)
+                    .Take(pageSize)
+                    .ToListAsync();
+
+                var vmList = _mapper.Map<List<MfgPoVM>>(list);
+
+                return (vmList, totalCount);
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, "Error in SearchWithDynamicFilterAsync (MfgPo)");
+                throw new InvalidOperationException("Failed to load manufacturing PO list.", ex);
+            }
+        }
+
+        public static class MfgPoFilterBuilder
+        {
+            public static IQueryable<MfgPo> ApplyFilter(
+                IQueryable<MfgPo> query,
+                string field,
+                object value)
+            {
+                try
+                {
+                    if (value == null || string.IsNullOrWhiteSpace(value.ToString()))
+                        return query;
+
+                    string val = value.ToString()!.Trim();
+
+                    switch (field)
+                    {
+                        case "Po":
+                            {
+                                string part1 = val;
+                                string part2 = string.Empty;
+
+                                int slashIndex = val.IndexOf('/');
+                                if (slashIndex > -1)
+                                {
+                                    part1 = val[..slashIndex].Trim();
+                                    part2 = val[(slashIndex + 1)..].Trim();
+                                }
+
+                                return query.Where(x => (string.IsNullOrEmpty(part1) || x.PONo.StartsWith(part1)) &&
+                                    (string.IsNullOrEmpty(part2) || (x.Suffix != null && x.Suffix.Contains(part2)))
+                                );
+                            }
+
+                        case "QuoteNo":
+                            {
+                                string part1 = val;
+                                string part2 = string.Empty;
+
+                                int slashIndex = val.IndexOf('/');
+                                if (slashIndex > -1)
+                                {
+                                    part1 = val[..slashIndex].Trim();
+                                    part2 = val[(slashIndex + 1)..].Trim();
+                                }
+
+                                return query.Where(x =>
+                                    x.MfgPoSubs.Any(s =>
+                                        s.MfgQuoteSub != null &&
+                                        s.MfgQuoteSub.MfgQuote != null &&
+                                        (string.IsNullOrEmpty(part1) ||
+                                            s.MfgQuoteSub.MfgQuote.QuoteNo.StartsWith(part1)) &&
+                                        (string.IsNullOrEmpty(part2) ||
+                                            (x.Suffix != null && x.Suffix.Contains(part2)))
+                                    )
+                                );
+                            }
+
+                        case "Customer":
+                            return query.Where(x =>
+                                x.Customer != null &&
+                                x.Customer.CustName.Contains(val));
+
+                        case "ItemName":
+                            return query.Where(x =>
+                                x.MfgPoSubs.Any(s =>
+                                    s.Item != null &&
+                                    s.Item.ItemName.Contains(val)));
+
+                        case "ItemCode":
+                            return query.Where(x =>
+                                x.MfgPoSubs.Any(s =>
+                                    s.Item != null &&
+                                    s.Item.ItemCode.Contains(val)));
+
+                        case "CreatedBy":
+                            return query.Where(x =>
+                                x.CreatedBy != null &&
+                                x.CreatedBy.Contains(val));
+
+                        case "FromDate":
+                            if (DateTime.TryParse(val, out var fromDate))
+                                return query.Where(x => x.PODateNow >= fromDate.Date);
+                            return query;
+
+                        case "ToDate":
+                            if (DateTime.TryParse(val, out var toDate))
+                                return query.Where(x =>
+                                    x.PODateNow <= toDate.Date.AddDays(1).AddTicks(-1));
+                            return query;
+
+                        case "Status":
+                            return ApplyStatusFilter(query, val);
+                    }
+
+                    return query;
+                }
+                catch
+                {
+                    return query;
+                }
+            }
+
+            private static IQueryable<MfgPo> ApplyStatusFilter(
+                IQueryable<MfgPo> query,
+                string status)
+            {
+                try
+                {
+                    return status switch
+                    {
+                        "Completed" =>
+                            query.Where(x => x.PoTally),
+
+                        "Pending" =>
+                            query.Where(x =>
+                                !x.PoTally &&
+                                !x.PoCancl &&
+                                !x.ShortClose),
+
+                        "Cancelled" =>
+                            query.Where(x => x.PoCancl),
+
+                        "Short-Closed" =>
+                            query.Where(x => x.ShortClose),
+
+                        _ => query
+                    };
+                }
+                catch
+                {
+                    return query;
+                }
+            }
+        }
+
+        public async Task<(bool CanDelete, string Message)> CanDeleteSalesOrderAsync(int poId)
+        {
+            try
+            {
+                var po = await _unitOfWork.MfgPos
+                                .GetQueryable()
+                                .Include(e => e.MfgPoSubs)
+                                .Where(e => e.PoId == poId).FirstOrDefaultAsync();
+
+                if (po == null)
+                    return (true, "Sales Order can be safely deleted.");
+
+                var PoSubIds = po.MfgPoSubs
+                    .Select(es => es.PoSubId)
+                    .ToList();
+
+                // Check Sales DC
+                bool hasDc = await _unitOfWork.MfgDcSubs
+                    .GetQueryable()
+                    .AnyAsync(qs =>
+                        qs.RefPoSubId.HasValue &&
+                        PoSubIds.Contains(qs.RefPoSubId.Value));
+                if (hasDc)
+                    return (false, "Cannot delete this Sales Order as a Sales DC transaction exists.");
+
+
+                bool hasInvoice = await _unitOfWork.MfgInvSubs
+                    .GetQueryable()
+                    .AnyAsync(qs =>
+                        qs.RefPoSubId.HasValue &&
+                        PoSubIds.Contains(qs.RefPoSubId.Value));
+                if (hasInvoice)
+                    return (false, "Cannot delete this Sales Order as a Invoice transaction exists.");
+
+                bool hasExpInvoice = await _unitOfWork.ExpInvSubs
+                    .GetQueryable()
+                    .AnyAsync(qs =>
+                        qs.RefPoSubId.HasValue &&
+                        PoSubIds.Contains(qs.RefPoSubId.Value));
+                if (hasInvoice)
+                    return (false, "Cannot delete this Sales Order as a Export - Invoice transaction exists.");
+
+
+                // Check Sales PerformaInvoice
+                bool hasPerforma = await _unitOfWork.PerformaInvSubs
+                    .GetQueryable()
+                    .AnyAsync(qs =>
+                        qs.RefPoSubId.HasValue &&
+                        PoSubIds.Contains(qs.RefPoSubId.Value));
+
+                if (hasPerforma)
+                    return (false, "Cannot delete this Sales Order as a Performa-Invoice transaction exists.");
+
+                // Check Sales RC
+                bool hasRc = await _unitOfWork.RouteCards.GetQueryable().AnyAsync(qs =>qs.RefPoId == poId);
+                if (hasRc)
+                    return (false, "Cannot delete this Sales Order as a Route-Card transaction exists.");
+
+                // Check Contract Review
+                bool hasCR = await _unitOfWork.ContractReviews.GetQueryable().AnyAsync(qs =>qs.PoId == poId);
+                if (hasRc)
+                    return (false, "Cannot delete this Sales Order as a Contract Review transaction exists.");
+
+                // Check Sales MReq
+                bool hasMR = await _unitOfWork.MaterialReqSubs.GetQueryable().AnyAsync(qs =>
+                        qs.RefPoSubId.HasValue &&
+                        PoSubIds.Contains(qs.RefPoSubId.Value));
+
+                if (hasMR)
+                    return (false, "Cannot delete this Sales Order as a Purchase Requisition / Material Requisition transaction exists.");
+
+                // chceck JobOrer
+                bool hasJO = await _unitOfWork.JobOrders.GetQueryable().AnyAsync(qs =>
+                        qs.RefPoSubId.HasValue &&
+                        PoSubIds.Contains(qs.RefPoSubId.Value));
+
+                if (hasJO)
+                    return (false, "Cannot delete this Sales Order as a Job Order transaction exists.");
+
+                // check Production Component Issue
+                bool hasPCI = await _unitOfWork.ProductionIssueCompSubs.GetQueryable().AnyAsync(qs =>
+                        qs.RefPoSubId.HasValue &&
+                        PoSubIds.Contains(qs.RefPoSubId.Value));
+                if (hasPCI)
+                    return (false, "Cannot delete this Sales Order as a Production Component Issue transaction exists.");
+
+
+                if (po.PoCancl || po.ShortClose)
+                    return (false, "Cannot delete this Sales Order as it is Cancelled or Short-Closed.");
+
+                if (po.MfgPoSubs.Any(es => es.ItemCancel))
+                    return (false, "Cannot delete this Sales Order as one or more PO items are cancelled.");
+
+                return (true, "Sales Order can be safely deleted.");
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, $"Error in CanDeleteSalesOrderAsync for PoId: {poId}");
+                throw new Exception("Error checking Sales Order delete eligibility", ex);
+            }
+        }
+
+        public async Task<(bool CanItemCancel, string Message)> CanSalesOrderItemCancelCheckAsync(MfgPoSubVM subItem)
+        {
+            try
+            {
+                bool hasDc = await _unitOfWork.MfgDcSubs
+                    .GetQueryable()
+                    .AnyAsync(qs => qs.RefPoSubId.HasValue && qs.RefPoSubId == subItem.PoSubId);
+                if (hasDc)
+                    return (false, "Cannot cancel this Item as a Sales DC transaction exists.");
+
+
+                bool hasPerforma = await _unitOfWork.PerformaInvSubs
+                    .GetQueryable()
+                    .AnyAsync(qs => qs.RefPoSubId.HasValue && qs.RefPoSubId == subItem.PoSubId);
+                if (hasPerforma)
+                    return (false, "Cannot cancel this Item as a Performa-Invoice transaction exists.");
+
+
+                bool hasRc = await _unitOfWork.RouteCards.GetQueryable().AnyAsync(qs =>qs.RefPoId == subItem.PoId);
+                if (hasRc)
+                    return (false, "Cannot cancel this Item as a Route-Card transaction exists.");
+
+
+                bool hasCR = await _unitOfWork.ContractReviews.GetQueryable().AnyAsync(qs =>qs.PoId == subItem.PoId);
+                if (hasRc)
+                    return (false, "Cannot cancel this Item as a Contract Review transaction exists.");
+
+
+                bool hasMR = await _unitOfWork.MaterialReqSubs
+                    .GetQueryable()
+                    .AnyAsync(qs => qs.RefPoSubId.HasValue && qs.RefPoSubId == subItem.PoSubId);
+                if (hasMR)
+                    return (false, "Cannot cancel this Item as a Purchase Requisition / Material Requisition transaction exists.");
+
+
+                bool hasJO = await _unitOfWork.JobOrders
+                    .GetQueryable()
+                    .AnyAsync(qs => qs.RefPoSubId.HasValue && qs.RefPoSubId == subItem.PoSubId);
+                if (hasJO)
+                    return (false, "Cannot cancel this Item as a Job Order transaction exists.");
+
+
+                bool hasPCI = await _unitOfWork.ProductionIssueCompSubs
+                     .GetQueryable()
+                     .AnyAsync(qs => qs.RefPoSubId.HasValue && qs.RefPoSubId == subItem.PoSubId);
+                if (hasPCI)
+                    return (false, "Cannot cancel this item as a Production Component Issue transaction exists.");
+
+                bool hasInvoice = await _unitOfWork.MfgInvSubs
+                    .GetQueryable()
+                    .AnyAsync(qs => qs.RefPoSubId.HasValue && qs.RefPoSubId == subItem.PoSubId);
+                if (hasInvoice)
+                    return (false, "Cannot cancel this Item as a Invoice transaction exists.");
+
+                bool hasExpInvoice = await _unitOfWork.ExpInvSubs
+                    .GetQueryable()
+                    .AnyAsync(qs => qs.RefPoSubId.HasValue && qs.RefPoSubId == subItem.PoSubId);
+                if (hasExpInvoice)
+                    return (false, "Cannot cancel this Item as a Export - Invoice transaction exists.");
+
+                return (true, "Item can be safely Cancell.");
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, $"Error in CanSalesOrderItemCancelCheckAsync for PoSubId: {subItem.PoSubId}");
+                throw new Exception("Error checking Sales Order Item cancel eligibility", ex);
+            }
+        }
+
+
+
         public async Task<int> GetPendingQuoteCountAsync(int custId)
         {
             return await _unitOfWork.MfgQuotes
@@ -229,46 +681,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.SalesService
             }
         }
 
-        public async Task<(bool CanDelete, string Message)> CanDeletePurchaseOrderAsync(int poId)
-        {
-            try
-            {
-                // Check if any Performa Invoice transaction exists for this PO
-                var poSubIds = await _unitOfWork.MfgPoSubs
-                    .GetQueryable()
-                    .Where(s => s.PoId == poId)
-                    .Select(s => s.PoSubId)
-                    .ToListAsync();
-
-                if (!poSubIds.Any())
-                    return (true, "Purchase Order can be safely deleted.");
-
-
-                // Check Performa Invoice
-                bool hasPerformaInv = await _unitOfWork.PerformaInvSubs
-                    .GetQueryable()
-                    .AnyAsync(qs => qs.RefPoSubId.HasValue && poSubIds.Contains(qs.RefPoSubId.Value));
-                if (hasPerformaInv)
-                    return (false, "Cannot delete this Purchase Order as a Performa Invoice transaction exists.");
-
-
-                // Check Sales DC
-                bool hasDcTrans = await _unitOfWork.MfgDcSubs
-                    .GetQueryable()
-                    .AnyAsync(qs => qs.RefPoSubId.HasValue && poSubIds.Contains(qs.RefPoSubId.Value));
-                if (hasDcTrans)
-                    return (false, "Cannot delete this Purchase Order as a Sales DC transaction exists.");
-
-
-                return (true, "Purchase Order can be safely deleted.");
-            }
-            catch (Exception ex)
-            {
-                await _logs.LogDeveloperError(ex, $"Error in CanDeletePurchaseOrderAsync for PoId: {poId}");
-                throw new Exception("Error checking Purchase Order delete eligibility", ex);
-            }
-        }
-
+      
         public async Task<bool> HasAnyItemOrPoCancelAsync(int poId)
         {
             try
@@ -315,10 +728,9 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.SalesService
                     }
                 }
 
-                var deleted = await _unitOfWork.MfgPos.DeleteAsync(poId);
-                if (!deleted) return false;
-
+                await _unitOfWork.MfgPos.DeleteAsync(po);
                 await _unitOfWork.SaveAsync();
+
                 await transaction.CommitAsync();
 
                 await _logs.LogUserAction(
@@ -852,6 +1264,37 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.SalesService
             );
         }
 
+        public async Task UpsertSalesOrderShortCloseAsync(MfgPoVM mfgPoVM)
+        {
+            using var transaction = await _unitOfWork.BeginTransactionAsync();
+
+            try
+            {
+                var existingPo = await _unitOfWork.MfgPos.GetAsync(mfgPoVM.PoId);
+                if (existingPo == null)
+                    throw new InvalidOperationException("Sales Order not found.");
+
+                existingPo.ShortClose = mfgPoVM.ShortClose;
+
+                await _unitOfWork.MfgPos.UpdateAsync(existingPo);
+                await _unitOfWork.SaveAsync();
+
+                await transaction.CommitAsync();
+            }
+            catch (InvalidOperationException ex)
+            {
+                await transaction.RollbackAsync();
+                await _logs.LogDeveloperError(ex, "[UpsertSalesOrderShortCloseAsync] Validation issue");
+                throw;
+            }
+            catch (Exception ex)
+            {
+                await transaction.RollbackAsync();
+                await _logs.LogDeveloperError(ex, "[UpsertSalesQuoteShortCloseAsync] Unexpected error");
+                throw new InvalidOperationException("Failed to update short-Close/re-open status. Please contact support.");
+            }
+        }
+
         public async Task UpdateItemCancelAndAddorRevertAsync(MfgPoSubVM subItem, int poId)
         {
             await using var transaction = await _unitOfWork.BeginTransactionAsync();
@@ -1142,8 +1585,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.SalesService
                 {
                     ["Selected"] = false,
                     ["QuoteSubId"] = r.QuoteSubId,
-                    ["QuoteNo"] = r.QuoteNo,
-                    ["Suffix"] = r.Suffix,
+                    ["QuoteNo"] = $"{r.QuoteNo}{r.Suffix}",
                     ["QuoteDate"] = r.QuoteDate,
                     ["ItemId"] = r.ItemId,
                     ["ItemCode"] = r.ItemCode ?? string.Empty,
@@ -1296,11 +1738,11 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.SalesService
             return await _unitOfWork.MfgPoSubs
                 .GetQueryable()
                 .Where(s => s.PoId == poId)
-                .GroupBy(s => new { s.RefQuoteNo, s.RefQuoteDate })
+                .GroupBy(s => new { s.MfgQuoteSub.MfgQuote.QuoteNo, s.MfgQuoteSub.MfgQuote.QuoteDate })
                 .Select(g => new MfgPoSubVM
                 {
-                    RefQuoteNo = g.Key.RefQuoteNo,
-                    RefQuoteDate = g.Key.RefQuoteDate
+                    RefQuoteNo = g.Key.QuoteNo,
+                    RefQuoteDate = g.Key.QuoteDate
                 })
                 .ToListAsync();
         }

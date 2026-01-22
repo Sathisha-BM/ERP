@@ -42,6 +42,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.ISalesSe
 
         // 🔹 Quotation-specific logic
 
+        Task<(bool CanItemCancel, string Message)> CanQuoteItemCancelCheckAsync(MfgQuoteSubVM subItem);
         Task<bool> IsQuoteTransactionsMatchedAsync(int quoteId, MfgQuoteVM quoteVMs);
         Task UpsertSalesQuoteShortCloseAsync(MfgQuoteVM mfgQuoteVM);
         Task<(List<MfgQuoteVM> mfgQuoteVMs, int TotalCount)> SearchWithDynamicFilterAsync(int pageNumber, int pageSize, Dictionary<string, object>? filters);

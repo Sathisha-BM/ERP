@@ -243,30 +243,33 @@ else
                                         <span class="fw-bold fs-6">Document Details</span>
 
                                         <!-- Action Buttons -->
-                                        @if (EnquirySalesVM.EnquiryId > 0 &&
-                                            (EnquirySalesVM.EnquirySalesSubVM == null ||
-                                            !EnquirySalesVM.EnquirySalesSubVM.Any(x => x.ItemCancel)))
+                                        @if (EnquirySalesVM.EnquiryId > 0)
                                         {
                                             <div class="d-flex gap-2 align-items-center">
 
-                                                <!-- Cancel / Revert -->
-                                                <button type="button"
-                                                        class="btn btn-sm rounded-3
-                                                        @(EnquirySalesVM.Cancel ? "btn-success" : "btn-danger")"
-                                                        @onclick="Cancel"
-                                                        disabled="@EnquirySalesVM.ShortClose">
+                                                @if (EnquirySalesVM.EnquirySalesSubVM != null &&
+                                                    !EnquirySalesVM.EnquirySalesSubVM.Any(x => x.ItemCancel))
+                                                {
+                                                    <!-- Cancel / Revert -->
+                                                    <button type="button"
+                                                            class="btn btn-sm rounded-3
+                                                            @(EnquirySalesVM.Cancel ? "btn-success" : "btn-danger")"
+                                                            @onclick="Cancel"
+                                                            disabled="@EnquirySalesVM.ShortClose">
 
-                                                    @if (!EnquirySalesVM.Cancel)
-                                                    {
-                                                        <i class="bi bi-x-circle me-1"></i>
-                                                        <span>Cancel</span>
-                                                    }
-                                                    else
-                                                    {
-                                                        <i class="bi bi-arrow-counterclockwise me-1"></i>
-                                                        <span>Revert</span>
-                                                    }
-                                                </button>
+                                                        @if (!EnquirySalesVM.Cancel)
+                                                        {
+                                                            <i class="bi bi-x-circle me-1"></i>
+                                                            <span>Cancel</span>
+                                                        }
+                                                        else
+                                                        {
+                                                            <i class="bi bi-arrow-counterclockwise me-1"></i>
+                                                            <span>Revert</span>
+                                                        }
+                                                    </button>
+
+                                                }
 
                                                 <!-- Short Close / Re-Open -->
                                                 <button type="button"
@@ -432,7 +435,7 @@ else
                                                     <th style="width:90px; font-size:12px;">Qty</th>
                                                     <th style="width:100px; font-size:12px;">Bal.Qty</th>
                                                     <th style="width:140px; font-size:12px;">Cost Centre No.</th>
-                                                    @if (!EnquirySalesVM.Cancel  && !EnquirySalesVM.ShortClose && (EnquiryId.HasValue || EnquiryId > 0))
+                                                    @if (!EnquirySalesVM.Cancel && (EnquiryId.HasValue || EnquiryId > 0))
                                                     {
                                                         <th style="width:130px;">Item Cancel</th>
                                                     }
@@ -530,7 +533,7 @@ else
                                                                             @onchange="(e => OnCostCenterChanged(e, enq))">
                                                                         <option value="">Select CostCentre No.</option>
                                                                         @foreach (var cost in CostCenterVMs.Where(c =>
-                                                                                                                            !EnquirySalesVM.EnquirySalesSubVM.Any(r => r != enq && r.CostCenterId == c.CostCentreId)))
+                                                                            !EnquirySalesVM.EnquirySalesSubVM.Any(r => r != enq && r.CostCenterId == c.CostCentreId)))
                                                                         {
                                                                             <option value="@cost.CostCentreId">@cost.ProjectNo</option>
                                                                         }
@@ -543,7 +546,7 @@ else
                                                                 }
                                                             </td>
 
-                                                            @if (!EnquirySalesVM.Cancel  && !EnquirySalesVM.ShortClose && (EnquiryId.HasValue || EnquiryId > 0))
+                                                            @if (!EnquirySalesVM.Cancel && (EnquiryId.HasValue || EnquiryId > 0))
                                                             {
                                                                 <td class="text-center align-middle">
                                                                     <div class="form-check form-switch d-flex justify-content-center">
@@ -551,7 +554,7 @@ else
                                                                                        @bind-Value:event="onchange"
                                                                                        ValueChanged="@(async (value) => await OnItemCancelChanged(enq))"
                                                                                        class="form-check-input border border-2 shadow-lg
-                                                                                                                                  focus-ring focus-ring-primary p-2 fs-4 rounded-pill" />
+                                                                                        focus-ring focus-ring-primary p-2 fs-4 rounded-pill" />
                                                                     </div>
                                                                     <ValidationMessage For="@(() => enq.ItemCancel)"
                                                                                        class="text-danger fw-semibold small mt-2 d-block" />
@@ -1085,9 +1088,7 @@ else
 
             if (IsSomeItemsTransMade)
             {
-                await _js.ToastrWarning(
-                    "One or more items have associated transactions. Row deletion is not allowed to maintain transaction integrity."
-                );
+                await _js.ToastrWarning("One or more items have associated transactions. Row deletion is not allowed to maintain transaction integrity.");
                 return;
             }
 
@@ -1306,6 +1307,12 @@ else
 
         try
         {
+            if (!EnquiryId.HasValue || EnquiryId == 0)
+            {
+                await _js.ToastrError("Enquiry cancellation is not allowed before saving the enquiry.");
+                return;
+            }
+
             if (IsSomeItemsTransMade)
             {
                 await _js.ToastrError("Some transactions are already made. You can't cancel the enquiry.");
@@ -1428,6 +1435,7 @@ else
             if (!EnquirySalesVM.Cancel)
             {
                 EnquirySalesVM.Cancel = true;
+                EnquirySalesVM.CancelDate = DateTime.Now;
                 EnquirySalesVM.CancelReason = cancelReason;
 
                 await enquiryService.UpdatedCancelStatusAndAddOrRevertQty(EnquirySalesVM);
@@ -1444,6 +1452,7 @@ else
             else
             {
                 EnquirySalesVM.Cancel = false;
+                EnquirySalesVM.CancelDate = null;
                 EnquirySalesVM.CancelReason = string.Empty;
 
                 await enquiryService.UpdatedCancelStatusAndAddOrRevertQty(EnquirySalesVM);
@@ -1616,21 +1625,29 @@ else
     {
         try
         {
-            if (IsSomeItemsTransMade)
+            if (subitem.EnquirySubId == 0)
             {
-                await _js.ToastrError("Item cannot be cancelled — some transactions have been made on it.");
+                await _js.ToastrError("Kindly save the item before cancelling.");
                 return;
             }
 
-            if (EnquirySalesVM.ShortClose)
+            if(subitem.Qty.GetValueOrDefault() != subitem.BalQty.GetValueOrDefault())
             {
-                await _js.ToastrError("Enquiry is already short closed. You can't cancel Item.");
+                await _js.ToastrError("some Sales Quotation transactions made. You can't cancel Item.");
                 return;
             }
 
             if (EnquirySalesVM.Cancel)
             {
                 await _js.ToastrError("Enquiry is already Cancel. You can't cancel Item.");
+                return;
+            }
+
+            var (CanItemCancel, message) = await enquiryService.CanEnquiryItemCancelCheckAsync(subitem);
+
+            if (!CanItemCancel)
+            {
+                await _js.ToastrWarning(message);
                 return;
             }
 
@@ -1756,6 +1773,12 @@ else
                 return;
             }
 
+            if (!EnquiryId.HasValue || EnquiryId == 0)
+            {
+                await _js.ToastrError("Enquiry ShortClose is not allowed before saving the enquiry.");
+                return;
+            }
+
             if (enqSalesVM.EnquiryTally)
             {
                 await _js.ToastrWarning("This Sales Enquiry is already completed. Short-close or reopen action is not allowed.");
@@ -1765,12 +1788,6 @@ else
             if (enqSalesVM.Cancel)
             {
                 await _js.ToastrWarning("This Sales Enquiry is already cancelled. Short-close or reopen action is not allowed.");
-                return;
-            }
-
-            if (EnquirySalesVM.EnquirySalesSubVM?.Any(x => x.ItemCancel) == true)
-            {
-                await _js.ToastrError("Some items are already cancelled. Complete enquiry Short-Close is not allowed.");
                 return;
             }
 

@@ -16,15 +16,17 @@ namespace IQSMART.Shared.ViewModels.MfgAndlabourViewModel.MfgInvVM
     public class MfgInvSubVM : ICalculationDocumentSubItem
     {
         public int InvSubId { get; set; }
-
         public int InvId { get; set; }
-
         public int SlNo { get; set; }
-
         public int? RefDcSubId { get; set; }
-
         public string? RefDcNo { get; set; }
-        public string? RefDcDate { get; set; }
+        public DateTime? RefDcDate { get; set; }
+
+
+        public int? RefPoSubId { get; set; }
+        public string? RefPoNo { get; set; }
+        public DateTime? RefPoDate { get; set; }
+
 
         public int ItemId { get; set; }
         public ItemVM? SelectedItem { get; set; }

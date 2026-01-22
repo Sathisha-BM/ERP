@@ -78,8 +78,10 @@ namespace IQSMART.Shared.Data.SalesAndLabour.SalesPo
         public bool PoTally { get; set; } = false;
 
         public bool PoCancl { get; set; } = false;
+        public DateTime? CancelDate { get; set; }
         public string? CancelReason { get; set; }
 
+        public bool ShortClose { get; set; } = false;
         public bool RejAndRet { get; set; } = false;
 
 
