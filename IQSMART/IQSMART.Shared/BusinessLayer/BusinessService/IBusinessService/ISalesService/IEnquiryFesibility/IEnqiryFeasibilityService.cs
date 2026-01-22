@@ -22,6 +22,8 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.ISalesSe
         #endregion
 
         #region Enquiry Operations
+
+        Task<(List<EnquiryFeasibilityVM> enqFesVMs, int TotalCount)> SearchWithDynamicFilterAsync(int pageNumber, int pageSize, Dictionary<string, object>? filters);
         Task<IEnumerable<EnquiryFeasibilityVM>> GetAllEnquiryFeasibilityAsync();
         Task<EnquiryFeasibilityVM> GetEnquiryDetailsByEnqIdAsync(int enquiryId);
         Task<string> GetFeasibilityNumberAsync(string suffix);

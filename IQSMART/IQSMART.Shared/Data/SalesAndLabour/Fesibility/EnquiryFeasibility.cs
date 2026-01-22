@@ -1,4 +1,5 @@
 ﻿using IQSMART.Shared.Data.Master.General;
+using IQSMART.Shared.Data.SalesAndLabour.SalesEnquiry;
 using System;
 using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
@@ -24,7 +25,11 @@ namespace IQSMART.Shared.Data.SalesAndLabour.Fesibility
         public DateTime FesDate { get; set; } = DateTime.Now;
         public DateTime FesDateNow { get; set; } = DateTime.Now;
 
+
         public int RefEnqId { get; set; }
+        [ForeignKey(nameof(RefEnqId))]
+        public EnquirySales EnquirySales { get; set; }
+
 
         [MaxLength(20)]
         [Required(ErrorMessage = "RefEnquiry No. is required.")]

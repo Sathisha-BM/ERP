@@ -66,6 +66,147 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.SalesService.EnqiryFeasib
         #endregion
 
         #region EnquiryFeasibility Operations
+
+        public async Task<(List<EnquiryFeasibilityVM> enqFesVMs, int TotalCount)> SearchWithDynamicFilterAsync(int pageNumber, int pageSize, Dictionary<string, object>? filters)
+        {
+            try
+            {
+                var query = _unitOfWork.EnquiryFeasibilities
+                    .GetQueryable()
+                    .Include(x => x.EnquirySales)
+                    .Include(x => x.Customer)
+                    .Include(x => x.EnquiryFeasibilitySub)
+                        .ThenInclude(s => s.Item)
+                    .AsQueryable();
+
+                if (filters != null)
+                {
+                    foreach (var filter in filters)
+                    {
+                        query = EnquiryFesFilterBuilder.ApplyFilter(query, filter.Key, filter.Value);
+                    }
+                }
+
+                var totalCount = await query.CountAsync();
+
+                var list = await query
+                    .OrderByDescending(x => x.FesId)
+                    .Skip((pageNumber - 1) * pageSize)
+                    .Take(pageSize)
+                    .ToListAsync();
+
+                var vmList = _mapper.Map<List<EnquiryFeasibilityVM>>(list);
+
+                return (vmList, totalCount);
+            }
+            catch (Exception ex)
+            {
+                await _loggingService.LogDeveloperError(ex, "Error in SearchWithDynamicFilterAsync (EnquiryFeasibility)");
+                throw new InvalidOperationException("Failed to load manufacturing Enquiry Feasibility list.", ex);
+            }
+        }
+
+        public static class EnquiryFesFilterBuilder
+        {
+            public static IQueryable<EnquiryFeasibility> ApplyFilter(
+                IQueryable<EnquiryFeasibility> query,
+                string field,
+                object value)
+            {
+                try
+                {
+                    if (value == null || string.IsNullOrWhiteSpace(value.ToString()))
+                        return query;
+
+                    string val = value.ToString()!.Trim();
+
+                    switch (field)
+                    {
+                        case "FesNo":
+                            {
+                                string part1 = val;
+                                string part2 = string.Empty;
+
+                                int slashIndex = val.IndexOf('/');
+                                if (slashIndex > -1)
+                                {
+                                    part1 = val[..slashIndex].Trim();
+                                    part2 = val[(slashIndex + 1)..].Trim();
+                                }
+
+                                return query.Where(x => (string.IsNullOrEmpty(part1) || x.FesNo.StartsWith(part1)) &&
+                                    (string.IsNullOrEmpty(part2) || (x.Suffix != null && x.Suffix.Contains(part2)))
+                                );
+                            }
+
+                        case "EnqNo":
+                            {
+                                string part1 = val;
+                                string part2 = string.Empty;
+
+                                int slashIndex = val.IndexOf('/');
+                                if (slashIndex > -1)
+                                {
+                                    part1 = val[..slashIndex].Trim();
+                                    part2 = val[(slashIndex + 1)..].Trim();
+                                }
+
+                                return query.Where(s =>
+                                        s.EnquirySales != null &&
+                                        (string.IsNullOrEmpty(part1) ||
+                                            s.EnquirySales.EnquiryNo.StartsWith(part1)) &&
+                                        (string.IsNullOrEmpty(part2) ||
+                                            (s.EnquirySales.Suffix != null && s.EnquirySales.Suffix.Contains(part2)))
+                                );
+                            }
+
+                        case "Customer":
+                            return query.Where(x =>
+                                x.Customer != null &&
+                                x.Customer.CustName.Contains(val));
+
+                        case "ItemName":
+                            return query.Where(x =>
+                                x.EnquiryFeasibilitySub.Any(s =>
+                                    s.Item != null &&
+                                    s.Item.ItemName.Contains(val)));
+
+                        case "ItemCode":
+                            return query.Where(x =>
+                                x.EnquiryFeasibilitySub.Any(s =>
+                                    s.Item != null &&
+                                    s.Item.ItemCode.Contains(val)));
+
+                        case "CreatedBy":
+                            return query.Where(x =>
+                                x.CreatedBy != null &&
+                                x.CreatedBy.Contains(val));
+
+                        case "FromDate":
+                            if (DateTime.TryParse(val, out var fromDate))
+                                return query.Where(x => x.FesDateNow >= fromDate.Date);
+                            return query;
+
+                        case "ToDate":
+                            if (DateTime.TryParse(val, out var toDate))
+                                return query.Where(x =>
+                                    x.FesDateNow <= toDate.Date.AddDays(1).AddTicks(-1));
+                            return query;
+                    }
+
+                    return query;
+                }
+                catch
+                {
+                    return query;
+                }
+            }
+
+           
+        }
+
+
+
         public async Task<IEnumerable<EnquiryFeasibilityVM>> GetAllEnquiryFeasibilityAsync()
         {
             try
@@ -221,11 +362,8 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.SalesService.EnqiryFeasib
                 if (enquiry == null) return false;
 
                 var changes = new StringBuilder();
-                //foreach (var sub in enquiry.EnquiryFeasibilitySub)
-                //    await UpdateCostCenterAssignmentAsync();
 
-                var deleted = await _unitOfWork.EnquiryFeasibilities.DeleteAsync(FesId);
-                if (!deleted) return false;
+                await _unitOfWork.EnquiryFeasibilities.DeleteAsync(enquiry);
 
                 await _unitOfWork.SaveAsync();
                 await transaction.CommitAsync();
