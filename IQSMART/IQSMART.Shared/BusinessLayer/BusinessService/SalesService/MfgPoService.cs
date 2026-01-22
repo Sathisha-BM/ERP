@@ -1163,19 +1163,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.SalesService
                 throw new InvalidOperationException("Failed to retrieve Quotation details. Please try again.");
             }
         }
-        public async Task<List<MfgQuoteSubVM>> GetDistinctRefEnquiriesByQuoteIdAsync(int quoteId)
-        {
-            return await _unitOfWork.MfgQuoteSubs
-                .GetQueryable()
-                .Where(s => s.QuoteId == quoteId)
-                .GroupBy(s => new { s.RefEnqNo, s.RefEnqDate })
-                .Select(g => new MfgQuoteSubVM
-                {
-                    RefEnqNo = g.Key.RefEnqNo,
-                    RefEnqDate = g.Key.RefEnqDate
-                })
-                .ToListAsync();
-        }
+
         public async Task<string> GetNextSaleOrderNoAsync(int poTypeId)
         {
             try

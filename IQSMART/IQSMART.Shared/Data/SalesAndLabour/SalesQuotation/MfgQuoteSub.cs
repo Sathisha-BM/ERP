@@ -29,8 +29,6 @@ namespace IQSMART.Shared.Data.SalesAndLabour_Module.SalesQuotation
         [ForeignKey(nameof(RefEnqSubId))]
         public EnquirySalesSub? EnquirySalesSub { get; set; }
 
-        public string? RefEnqNo { get; set; }
-        public DateTime? RefEnqDate { get; set; }
 
         [Required(ErrorMessage = "Please select ItemCode")]
         public int? ItemId { get; set; }

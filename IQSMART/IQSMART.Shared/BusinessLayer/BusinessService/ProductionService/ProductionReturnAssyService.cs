@@ -2007,19 +2007,6 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
                 throw new InvalidOperationException("Failed to retrieve Prouction Return sub-item details.");
             }
         }
-        public async Task<List<MfgQuoteSubVM>> GetDistinctRefEnquiriesByQuoteIdAsync(int quoteId)
-        {
-            return await _unitOfWork.MfgQuoteSubs
-                .GetQueryable()
-                .Where(s => s.QuoteId == quoteId)
-                .GroupBy(s => new { s.RefEnqNo, s.RefEnqDate })
-                .Select(g => new MfgQuoteSubVM
-                {
-                    RefEnqNo = g.Key.RefEnqNo,
-                    RefEnqDate = g.Key.RefEnqDate
-                })
-                .ToListAsync();
-        }
 
         public async Task UpdateItemCancelAndAddorRevertAsync(MfgQuoteSubVM subItem, int quoteId)
         {

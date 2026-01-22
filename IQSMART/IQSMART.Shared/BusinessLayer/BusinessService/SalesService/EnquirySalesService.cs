@@ -193,7 +193,6 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.SalesService
             }
         }
 
-
         public async Task<bool> IsEnquiryTransactionsMatchedAsync(int enquiryId, EnquirySalesVM enqVMs)
         {
             try
@@ -856,6 +855,8 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.SalesService
             }
         }
 
+        
+
 
         public async Task UpdatedCancelStatusAndAddOrRevertQty(EnquirySalesVM enquirySalesVM)
         {
@@ -888,7 +889,6 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.SalesService
                 throw new InvalidOperationException("Failed to update cancel/revert status. Please contact support.");
             }
         }
-
 
         #endregion
 

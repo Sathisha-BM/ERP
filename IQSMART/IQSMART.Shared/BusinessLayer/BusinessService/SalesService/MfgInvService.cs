@@ -948,16 +948,19 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.SalesService
                 throw new InvalidOperationException("Failed to retrieve quote sub-item details.");
             }
         }
+
         public async Task<List<MfgQuoteSubVM>> GetDistinctRefEnquiriesByQuoteIdAsync(int quoteId)
         {
             return await _unitOfWork.MfgQuoteSubs
                 .GetQueryable()
+                .Include(x=> x.EnquirySalesSub)
+                .ThenInclude(x=> x.EnquirySales)
                 .Where(s => s.QuoteId == quoteId)
-                .GroupBy(s => new { s.RefEnqNo, s.RefEnqDate })
+                .GroupBy(s => new { s.EnquirySalesSub.EnquirySales.EnquiryNo, s.EnquirySalesSub.EnquirySales.Suffix, s.EnquirySalesSub.EnquirySales.EnquiryDate })
                 .Select(g => new MfgQuoteSubVM
                 {
-                    RefEnqNo = g.Key.RefEnqNo,
-                    RefEnqDate = g.Key.RefEnqDate
+                    RefEnqNo = $"{g.Key.EnquiryNo}{g.Key.Suffix}",
+                    RefEnqDate = g.Key.EnquiryDate
                 })
                 .ToListAsync();
         }

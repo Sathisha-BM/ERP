@@ -17,6 +17,19 @@ namespace IQSMART.Shared.Mappings.MfgQuotation
             // ===================== Entity -> VM =====================
 
             CreateMap<MfgQuoteSub, MfgQuoteSubVM>()
+
+                 .ForMember(dest => dest.RefEnqNo,
+                    opt => opt.MapFrom(src =>
+                        src.EnquirySalesSub != null
+                            ? src.EnquirySalesSub.EnquirySales.EnquiryNo + "" + src.EnquirySalesSub.EnquirySales.Suffix
+                            : string.Empty))
+
+                .ForMember(dest => dest.RefEnqDate,
+                    opt => opt.MapFrom(src =>
+                        src.EnquirySalesSub != null
+                            ? src.EnquirySalesSub.EnquirySales.EnquiryDate
+                            : (DateTime?)null))
+
                 .ForMember(dest => dest.ItemCode, opt => opt.MapFrom(src => src.Item != null ? src.Item.ItemCode : string.Empty))
                 .ForMember(dest => dest.ItemName, opt => opt.MapFrom(src => src.Item != null ? src.Item.ItemName : string.Empty))
                 .ForMember(dest => dest.HsnCode, opt => opt.MapFrom(src => src.Item != null ? src.Item.HSNCode : string.Empty))

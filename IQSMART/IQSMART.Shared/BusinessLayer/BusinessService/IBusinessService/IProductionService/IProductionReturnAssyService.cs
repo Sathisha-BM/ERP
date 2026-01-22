@@ -82,7 +82,6 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IProduct
         Task<bool> DeleteQuotationByQuoteIdAsync(int QuoteId);
         Task UpdateItemCancelAndAddorRevertAsync(MfgQuoteSubVM subItem, int quoteId);
         Task<decimal> GetEnquiryItemBalQtyFromEnqSubId(int enqSubId);
-        Task<List<MfgQuoteSubVM>> GetDistinctRefEnquiriesByQuoteIdAsync(int quoteId);
         Task UpdatedCancelStatusAndAddOrRevertQty(MfgQuoteVM quoteVM);
 
     }

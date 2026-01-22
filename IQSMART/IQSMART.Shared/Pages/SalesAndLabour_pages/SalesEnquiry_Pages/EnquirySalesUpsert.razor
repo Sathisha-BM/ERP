@@ -432,7 +432,7 @@ else
                                                     <th style="width:90px; font-size:12px;">Qty</th>
                                                     <th style="width:100px; font-size:12px;">Bal.Qty</th>
                                                     <th style="width:140px; font-size:12px;">Cost Centre No.</th>
-                                                    @if (!EnquirySalesVM.Cancel && (EnquiryId.HasValue || EnquiryId > 0))
+                                                    @if (!EnquirySalesVM.Cancel  && !EnquirySalesVM.ShortClose && (EnquiryId.HasValue || EnquiryId > 0))
                                                     {
                                                         <th style="width:130px;">Item Cancel</th>
                                                     }
@@ -543,7 +543,7 @@ else
                                                                 }
                                                             </td>
 
-                                                            @if (!EnquirySalesVM.Cancel && (EnquiryId.HasValue || EnquiryId > 0))
+                                                            @if (!EnquirySalesVM.Cancel  && !EnquirySalesVM.ShortClose && (EnquiryId.HasValue || EnquiryId > 0))
                                                             {
                                                                 <td class="text-center align-middle">
                                                                     <div class="form-check form-switch d-flex justify-content-center">

@@ -69,7 +69,6 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.ISalesSe
         Task DeleteAndResequenceAsync(MfgPoSubVM subitem, MfgPoVM poVM);
         Task<List<MfgPoSubVM>> GetPOSubByPoIdAsync(int poId);
         Task<List<Dictionary<string, object>>> GetQuoteDetailsByCustId(int custId);
-        Task<List<MfgQuoteSubVM>> GetDistinctRefEnquiriesByQuoteIdAsync(int quoteId);
         Task<string> GetNextSaleOrderNoAsync(int poTypeId);
         Task<string> GetNextOANumberAsync(string suffix);
         Task<string> GetLastOATermsAsync();

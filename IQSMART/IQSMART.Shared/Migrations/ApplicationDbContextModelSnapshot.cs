@@ -13526,6 +13526,9 @@ namespace IQSMART.Shared.Migrations
                     b.Property<int?>("ShipAddrsId")
                         .HasColumnType("int");
 
+                    b.Property<bool>("ShortClose")
+                        .HasColumnType("bit");
+
                     b.Property<string>("Suffix")
                         .IsRequired()
                         .HasColumnType("nvarchar(450)");

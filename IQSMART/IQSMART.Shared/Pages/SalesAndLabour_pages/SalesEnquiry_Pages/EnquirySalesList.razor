@@ -103,7 +103,7 @@ else
 
                     @if (CanCreate)
                     {
-                       <div class="col-12 col-md-2 ms-md-auto text-end">
+                       <div class="col-6 col-md-2 ms-md-auto text-end">
                             <button class="btn btn-success btn-sm shadow-sm d-block d-md-inline-block w-100 w-md-auto"
                                     @onclick="AddNewEnquiry">
                                 <i class="bi bi-plus-square me-1"></i> Add New
@@ -391,7 +391,6 @@ else
     public List<GridColumn> Columns { get; set; }
 
     // === Modal State ===
-
     private bool isModalVisible = false;
     private string ActiveModal = "";
     private string MasterModalTitle = "";
