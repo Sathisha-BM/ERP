@@ -303,6 +303,18 @@ else
                 new("ToDate", "To Date", "date")
             },
 
+            string s when s.Equals("Stock-Add", StringComparison.OrdinalIgnoreCase) => new()
+            {
+                new("SCNNo", "SCN Gen No.", "text"),
+                new("AssemblyCode", "Assembly Code", "text"),
+                new("AssemblyName", "Assembly Name", "text"),
+                new("ItemCode", "Item Code", "text"),
+                new("ItemName", "Item Name", "text"),
+                new("CreatedBy", "Created By", "text"),
+                new("FromDate", "From Date", "date"),
+                new("ToDate", "To Date", "date")
+            },
+
 
             string s when s.Equals("Category", StringComparison.OrdinalIgnoreCase) => new()
             {
@@ -518,8 +530,10 @@ else
                 var s when s.Contains("Enquiry Sales", StringComparison.OrdinalIgnoreCase) => "enquirySales",
                 var s when s.Contains("Enquiry Feasibility", StringComparison.OrdinalIgnoreCase) => "enquiryfeasibility",
                 var s when s.Contains("Manufacturing Quotation", StringComparison.OrdinalIgnoreCase) => "mfgQuoteList",
-
                 var s when s.Contains("Sales Order", StringComparison.OrdinalIgnoreCase) => "mfgPOList",
+
+
+                var s when s.Contains("Stock-Add", StringComparison.OrdinalIgnoreCase) => "scnGenList",
 
 
                 var s when s.Contains("Category", StringComparison.OrdinalIgnoreCase) => "Category",

@@ -7,6 +7,7 @@ using IQSMART.Shared.Data.Inventory_Stock_.StoreTransferNote;
 using IQSMART.Shared.Data.Master.Accounts;
 using IQSMART.Shared.Data.Master.Company_Module;
 using IQSMART.Shared.Data.Master.Inventory;
+using IQSMART.Shared.Data.SalesAndLabour_Module.SalesQuotation;
 using IQSMART.Shared.Repository.IRepository;
 using IQSMART.Shared.Services;
 using IQSMART.Shared.ViewModels;
@@ -142,6 +143,130 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.InventoryService
 
 
         // 🔹 Store Transfer Note Operations operations
+
+        public async Task<(List<SCNGenVM> sCNGenVMs, int TotalCount)> SearchWithDynamicFilterAsync(int pageNumber, int pageSize, Dictionary<string, object>? filters)
+        {
+            try
+            {
+                var query = _unitOfWork.SCNGens
+                    .GetQueryable()
+                    .Include(x=>x.AssyItem)
+                    .Include(x => x.SCNGenSubs)
+                        .ThenInclude(s => s.Item)
+                    .Include(x => x.SCNGenSubs)
+                        .ThenInclude(s => s.CostCenter)
+                    .AsQueryable();
+
+                if (filters != null)
+                {
+                    foreach (var filter in filters)
+                    {
+                        query = SCNFilterBuilder.ApplyFilter(query, filter.Key, filter.Value);
+                    }
+                }
+
+                var totalCount = await query.CountAsync();
+
+                var list = await query
+                    .OrderByDescending(x => x.SCNGenId)
+                    .Skip((pageNumber - 1) * pageSize)
+                    .Take(pageSize)
+                    .ToListAsync();
+
+                var vmList = _mapper.Map<List<SCNGenVM>>(list);
+
+                return (vmList, totalCount);
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, "Error in SearchWithDynamicFilterAsync (SCN GEN)");
+                throw new InvalidOperationException("Failed to load Stock Addition Note list.", ex);
+            }
+        }
+
+        public static class SCNFilterBuilder
+        {
+            public static IQueryable<SCNGen> ApplyFilter(
+                IQueryable<SCNGen> query,
+                string field,
+                object value)
+            {
+                try
+                {
+                    if (value == null || string.IsNullOrWhiteSpace(value.ToString()))
+                        return query;
+
+                    string val = value.ToString()!.Trim();
+
+                    switch (field)
+                    {
+                        case "SCNNo":
+                            {
+                                string part1 = val;
+                                string part2 = string.Empty;
+
+                                int slashIndex = val.IndexOf('/');
+                                if (slashIndex > -1)
+                                {
+                                    part1 = val[..slashIndex].Trim();
+                                    part2 = val[(slashIndex + 1)..].Trim();
+                                }
+
+                                return query.Where(x => (string.IsNullOrEmpty(part1) || x.SCNGenNo.StartsWith(part1)) &&
+                                    (string.IsNullOrEmpty(part2) || (x.Suffix != null && x.Suffix.Contains(part2)))
+                                );
+                            }
+
+
+
+                        case "AssemblyCode":
+                            return query.Where(x =>
+                                x.AssyItem != null &&
+                                x.AssyItem.ItemCode.Contains(val));
+
+                        case "AssemblyName":
+                            return query.Where(x =>
+                                x.AssyItem != null &&
+                                x.AssyItem.ItemName.Contains(val));
+
+                        case "ItemName":
+                            return query.Where(x =>
+                                x.SCNGenSubs.Any(s =>
+                                    s.Item != null &&
+                                    s.Item.ItemName.Contains(val)));
+
+                        case "ItemCode":
+                            return query.Where(x =>
+                                x.SCNGenSubs.Any(s =>
+                                    s.Item != null &&
+                                    s.Item.ItemCode.Contains(val)));
+
+                        case "CreatedBy":
+                            return query.Where(x =>
+                                x.CreatedBy != null &&
+                                x.CreatedBy.Contains(val));
+
+                        case "FromDate":
+                            if (DateTime.TryParse(val, out var fromDate))
+                                return query.Where(x => x.SCNGenDate >= fromDate.Date);
+                            return query;
+
+                        case "ToDate":
+                            if (DateTime.TryParse(val, out var toDate))
+                                return query.Where(x =>
+                                    x.SCNGenDate <= toDate.Date.AddDays(1).AddTicks(-1));
+                            return query;
+
+                    }
+
+                    return query;
+                }
+                catch
+                {
+                    return query;
+                }
+            }
+        }
 
         public async Task<decimal> GetStockForItemAsync(int itemId, int storeId)
         {

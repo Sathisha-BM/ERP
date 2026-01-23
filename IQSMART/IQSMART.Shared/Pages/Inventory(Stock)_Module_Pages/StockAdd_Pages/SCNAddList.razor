@@ -1,24 +1,34 @@
 ﻿@page "/scnGenList"
-@using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IInventoryService
-@using IQSMART.Shared.ViewModels.InventoryViewModel.SCNGenViewModel
-@using IQSMART.Shared.ViewModels.MfgAndlabourViewModel.ManufacturingPoVM
-@using IQSMART.Shared.ViewModels.MfgAndlabourViewModel.QuotationVM
-
 
 @inherits BaseUserRightsComponent
 
-@inject ILoggingService _logs
-@inject CurrentUserService _userService
-@inject IJSRuntime _js
-@inject IColumnPreferenceService _preferenceService
+@inject ILoggingService LoggingService
+@inject CurrentUserService CurrentUserService
+@inject IJSRuntime _JS
+@inject IColumnPreferenceService PreferenceService
 @inject NavigationManager _navigation
-@inject ISCNGenService _scnGenService
 
+@inject ISCNGenService scnGenService
 
-<BsModal OnModalConfirmation="ConfirmDelete_Click"
-         ButtonBootstrapStyle="btn-danger"
-         ButtonText="Delete"
-         Title="Are you sure you want to delete this Store Credit Note?">
+<MasterModal IsVisible="isModalVisible" Title="@MasterModalTitle" MaxWidth="800px" OnClose="CloseModal">
+    @if (ActiveModal == "InstantSearch")
+    {
+        <InstantSearch 
+            isModelVisible="true" 
+            Screen="@ScreenName" 
+            Filters="SearchFilters"
+            OnClose="CloseModal"
+            OnSearch="ApplySearchFilters" />
+    }
+</MasterModal>
+
+<BsModal OnModalConfirmation="HandleModalConfirmation"
+         Title="@ModalTitle"
+         ButtonBootstrapStyle="@btnColor"
+         ButtonText="@btnText"
+         ShowReasonBox="@showCancelReasonBox"
+         Reason="@cancelReason"
+         OnReasonChanged="(value) => cancelReason = value">
 </BsModal>
 
 @if (isProcessing)
@@ -36,68 +46,71 @@ else
 {
     <div class="container-fluid px-2 px-md-5 mt-4">
         <div class="card shadow-sm border-1">
-            <PageHeader TitleText="SCN General List"
-                        TitleIcon="bi bi-list-check"
-                        Breadcrumbs="@SCNGenBreadcrumbs" />
+
+            <PageHeader TitleText="Stock Addition List"
+                        TitleIcon="bi bi-receipt-cutoff"
+                        Breadcrumbs="@SCNBreadcrumbs" />
 
             <div class="card-body p-4">
-                <div class="row g-3 align-items-center mb-3">
 
-                    <div class="col-12 col-lg-3">
+                 <div class="row g-2 g-md-3 mb-3">
+                    <!-- Column Settings -->
+                    <div class="col-6 col-md-2">
                         <ColumnMenu Columns="Columns"
-                                    ScreenName="SCNGenList"
+                                    ScreenName="@ScreenName"
                                     UserId="@UserName"
-                                    MaxVisible="int.MaxValue"
+                                    MaxVisible=int.MaxValue
                                     OnChanged="HandleColumnChange" />
                     </div>
 
-                    <div class="col-12 col-lg-3">
-                        <div class="input-group input-group-sm">
-                            <span class="input-group-text bg-white border-end-0">
-                                <i class="bi bi-search text-muted"></i>
-                            </span>
-                            <InputText @bind-Value="searchText"
-                                       @bind-Value:event="oninput"
-                                       class="form-control border-start-0"
-                                       placeholder="Search data here"
-                                       title="Filter data by Customer, PO NO, CreatedBy, etc." />
-                        </div>
+                    <div class="col-6 col-md-2">
+                        <button type="button" class="btn btn-outline-danger btn-sm w-100 shadow-sm"
+                                 @onclick='() => OpenModal("InstantSearch")'>
+                            <i class="bi bi-search"></i> Search
+                        </button>
                     </div>
 
-                    <div class="col-12 col-lg-2">
-                        <select class="form-select form-select-sm shadow-sm"
-                                @onchange="OnPageSizeChanged"
-                                title="Select number of records per page">
+                    <div class="col-6 col-md-2">
+                        <button type="button" class="btn btn-outline-secondary btn-sm w-100 shadow-sm"
+                                @onclick="RefreshPage">
+                            <i class="bi bi-arrow-clockwise"></i> Refresh
+                        </button>
+                    </div>
+
+                    <div class="col-6 col-md-2 text-end">
+                        <select class="form-select form-select-sm shadow-sm w-100"
+                                value="@pageSize"
+                                @onchange="OnPageSizeChanged">
                             <option value="10" selected>10 per page</option>
                             <option value="20">20 per page</option>
                             <option value="50">50 per page</option>
                         </select>
                     </div>
 
-                    <div class="col-12 col-lg-2">
-                       
+                    <div class="col-6 col-md-2">
+
                     </div>
 
                     @if (CanCreate)
                     {
-                        <div class="col-12 col-lg-2 ms-md-auto text-end">
-                            <button type="button" class="btn btn-success btn-sm shadow-sm d-block d-md-inline-block w-100 w-md-auto"
+                       <div class="col-6 col-md-2 ms-md-auto text-end">
+                            <button class="btn btn-success btn-sm shadow-sm d-block d-md-inline-block w-100 w-md-auto"
                                     @onclick="AddNewSCN">
                                 <i class="bi bi-plus-square me-1"></i> Add New
                             </button>
-                        </div>
+                       </div>
                     }
 
                 </div>
 
-                @if (filteredSCNGen.Any())
+                @if (SCNGenVMs.Any())
                 {
                     <div class="table-responsive">
-                        <QuickGrid Items="filteredSCNGen.AsQueryable()"
-                                   Pagination="@pagination"
+
+                        <QuickGrid Items="SCNGenVMs.AsQueryable()"
                                    Class="quickgrid table table-bordered text-wrap">
 
-                            @if (Columns.Count(c => c.IsVisible) >= 1)
+                            @if (Columns.Any(c => c.IsVisible))
                             {
                                 @foreach (var col in Columns.Where(c => c.IsVisible))
                                 {
@@ -194,30 +207,7 @@ else
                                     </div>
                                 }
                             }
-                            else
-                            {
-                                <!-- Default minimal SCN grid -->
-                                <PropertyColumn Title="SCN No" Property="@(c => c.SCNGenNo)" Sortable="true" />
-                                <PropertyColumn Title="SCN Date" Property="@(c => c.SCNGenDate)" Format="dd/MM/yyyy" />
-                                <PropertyColumn Title="Store Name" Property="@(c => c.StoreName)" Sortable="true" />
-                                <TemplateColumn Title="With BOM" Context="c">
-                                    @if (c.IsWithBom)
-                                    {
-                                        <span class="badge bg-success">Yes</span>
-                                    }
-                                    else
-                                    {
-                                        <span class="badge bg-secondary">No</span>
-                                    }
-                                </TemplateColumn>
-                                <PropertyColumn Title="Assembly Item" Property="@(c => c.AssyItemCode)" />
-                                <PropertyColumn Title="Required Qty" Property="@(c => Math.Round(c.ReqQty, 3))" />
-                                <PropertyColumn Title="Remarks" Property="@(c => c.MainRemark)" />
-                                <PropertyColumn Title="Created By" Property="@(c => c.CreatedBy)" />
-                                <PropertyColumn Title="Created Date" Property="@(c => c.CreatedDate)" Format="dd/MM/yyyy" />
-                            }
-
-                            <!-- Actions -->
+                            
                             <TemplateColumn Title="Actions" Context="c">
                                 <div class="d-flex gap-2">
                                     @if (CanEdit)
@@ -246,112 +236,172 @@ else
                                     }
                                 </div>
                             </TemplateColumn>
-
                         </QuickGrid>
+                    </div>
 
+                    <div class="pagination-fixed bg-white shadow-sm py-2 border-top">
+                        <div class="d-flex align-items-center gap-2 justify-content-center">
+
+                            <button class="btn btn-outline-primary" title="First Page" @onclick="FirstPage" disabled="@(currentPage == 1)">
+                                <i class="bi bi-skip-backward-fill"></i>
+                            </button>
+
+                            <button class="btn btn-outline-primary" title="Previous Page" @onclick="PreviousPage" disabled="@(currentPage == 1)">
+                                <i class="bi bi-arrow-left-circle"></i>
+                            </button>
+
+                            <span class="px-3 fw-semibold">
+                                Page @currentPage of @totalPages
+                            </span>
+
+                            <button class="btn btn-outline-primary" title="Next Page" @onclick="NextPage" disabled="@(currentPage >= totalPages)">
+                                <i class="bi bi-arrow-right-circle"></i>
+                            </button>
+
+                            <button class="btn btn-outline-primary" title="Last Page" @onclick="LastPage" disabled="@(currentPage >= totalPages)">
+                                <i class="bi bi-skip-forward-fill"></i>
+                            </button>
+
+                        </div>
                     </div>
-                    <div class="col-12 card-footer bg-white border-0 mt-3">
-                        <Paginator State="pagination" />
-                    </div>
+
                 }
                 else
                 {
-                    <p class="text-center">No Store Credit Note found.</p>
+                    <p class="text-center">No Item available.</p>
                 }
+
             </div>
         </div>
     </div>
 }
 
+
 @code {
+
+    #region === Screen Configuration ===
+
     protected override string ScreenName => "Stock-Add";
+
     private int screenCode{ get; set; }
 
     private bool isProcessing = true;
-    private string? searchText { get; set; } = string.Empty;
+    private bool preferencesLoaded = false;
     private string? UserName;
-    private int DeleteSCNGenId = 0;
-    private PaginationState pagination = new() { ItemsPerPage = 10 };
-    public List<GridColumn> Columns { get; set; } = new();
+    private int DeleteSCNId = 0;
+    private string searchText = string.Empty;
+    private string selectedStatus = "";
 
-    private IEnumerable<SCNGenVM> SCNGenVMs = new List<SCNGenVM>();
-    private int DecimalPlaces { get; set; } = 2;
+    private List<SCNGenVM> SCNGenVMs = new();
 
-    private List<PageHeader.BreadcrumbItem> SCNGenBreadcrumbs { get; set; } = new()
+    // === Paging & Search ===
+    private int totalItems;
+    private int currentPage = 1;
+    private int pageSize { get; set; } = 10;
+
+    private int totalPages => (int)Math.Ceiling((double)totalItems / pageSize);
+
+    public List<GridColumn> Columns { get; set; }
+
+    // === Modal State ===
+
+    private bool isModalVisible = false;
+    private string ActiveModal = "";
+    private string MasterModalTitle = "";
+
+    private string ModalTitle = string.Empty;
+    private string btnText = string.Empty;
+    private string confirmation = string.Empty;
+    private string btnColor = string.Empty;
+    private bool showCancelReasonBox = false;
+    public string? cancelReason { get; set; }
+
+    // Instant Search filter parameter
+    [Parameter,SupplyParameterFromQuery] public string? Filter { get; set; }
+    private Dictionary<string, object>? SearchFilters { get; set; } = new();
+
+    private List<PageHeader.BreadcrumbItem> SCNBreadcrumbs = new()
     {
-        new PageHeader.BreadcrumbItem { Text = "Inventory(Stock)" },
-        new PageHeader.BreadcrumbItem { Text = "Store Transfer Note(Addition)", IsLast = true }
+        new PageHeader.BreadcrumbItem { Text = "Inventory" },
+        new PageHeader.BreadcrumbItem { Text = "Stock Transfer Note (Addition)", IsLast = true }
     };
 
-    private IEnumerable<SCNGenVM> filteredSCNGen =>
-        SCNGenVMs?.Where(c =>
-            (string.IsNullOrWhiteSpace(searchText) ||
-                (!string.IsNullOrWhiteSpace(c.SCNGenNo) && c.SCNGenNo.Contains(searchText, StringComparison.OrdinalIgnoreCase)) ||
-                (!string.IsNullOrWhiteSpace(c.CreatedBy) && c.CreatedBy.Contains(searchText, StringComparison.OrdinalIgnoreCase)) ||
-                (!string.IsNullOrWhiteSpace(c.ModifiedBy) && c.ModifiedBy.Contains(searchText, StringComparison.OrdinalIgnoreCase))
-            )
-        ) ?? Enumerable.Empty<SCNGenVM>();
+    #endregion
+
+    #region === initilization ===
 
     protected override async Task OnInitializedAsync()
     {
-        isProcessing = true;
         try
         {
             await LoadRightsAsync();
+
             if (!CanView)
             {
                 _navigation.NavigateTo("/access-denied");
                 return;
             }
+
             await InitializeColumns(IsHidden);
 
-            screenCode = await _scnGenService.GetScreenCodeByScreenNameAsync(ScreenName);
-            DecimalPlaces = await _scnGenService.GetDecimalPlacesAsync();
-            UserName = await _userService.GetUsernameAsync();
+            screenCode = await scnGenService.GetScreenCodeByScreenNameAsync(ScreenName);
+            UserName = await CurrentUserService.GetUsernameAsync();
 
-            await LoadAllSCNGenDetailsAsync();
-
-            var savedPreferences = await _preferenceService.LoadPreferencesAsync("SCNGenList", UserName);
-            if (savedPreferences?.Any() == true)
+            if (!string.IsNullOrEmpty(Filter))
             {
-                foreach (var col in Columns)
-                {
-                    var match = savedPreferences.FirstOrDefault(s => s.Field == col.Field);
-                    if (match != null) col.IsVisible = match.IsVisible;
-                }
+                SearchFilters = JsonSerializer.Deserialize<Dictionary<string, object>>(Filter);
             }
+
+            await LoadAllSCN();
+            await LoadColumnPreferences(UserName);
         }
         catch (Exception ex)
         {
-            await _logs.LogDeveloperError(ex, "OnInitializedAsync");
-            await _js.ToastrError("Error initializing the quotation page.");
+            await LoggingService.LogDeveloperError(ex, "Error in Sales Quotation OnInitializedAsync()");
         }
         finally
         {
             isProcessing = false;
+            preferencesLoaded = true;
         }
     }
 
-    private async Task LoadAllSCNGenDetailsAsync()
+    #endregion
+
+    #region === Data Loading ===
+
+    private async Task LoadAllSCN()
     {
-        isProcessing = true;
         try
         {
-            SCNGenVMs = await _scnGenService.GetAllSCNGenDetailsAsync() ?? Enumerable.Empty<SCNGenVM>();
+            var result = await scnGenService.SearchWithDynamicFilterAsync(
+                pageNumber: currentPage,
+                pageSize: pageSize,
+                filters: SearchFilters
+            );
+
+            SCNGenVMs = result.sCNGenVMs;
+            totalItems = result.TotalCount;
         }
         catch (Exception ex)
         {
-            await _logs.LogDeveloperError(ex, "LoadAllSCNGenDetailsAsync");
-            await _js.ToastrError("Failed to LoadAll SCNGenDetails Data");
-            SCNGenVMs = Enumerable.Empty<SCNGenVM>();
-        }
-        finally
-        {
-            isProcessing = false;
+            await LoggingService.LogDeveloperError(ex, "Error loading data in Stock Transfer Note List");
+            await _JS.ToastrError("Failed to load Stock Transfer Note List.");
         }
     }
 
-   public async Task InitializeColumns(bool hidden)
+    private void AddNewSCN()
+    {
+        _navigation.NavigateTo("/scnGen/create");
+    }
+
+    #endregion
+
+
+
+    #region ===  Columns ===
+
+    public async Task InitializeColumns(bool Hidden)
     {
         try
         {
@@ -379,24 +429,48 @@ else
                 new() { Title = "Remarks", Field = "MainRemark", IsVisible = true },
 
                 // 🔹 Audit Info
-                new() { Title = "Created By", Field = "CreatedBy", IsVisible = !hidden },
-                new() { Title = "Created Date", Field = "CreatedDate", IsVisible = !hidden },
-                new() { Title = "Modified By", Field = "ModifiedBy", IsVisible = !hidden },
-                new() { Title = "Modified Date", Field = "ModifiedDate", IsVisible = !hidden }
+                new() { Title = "Created By", Field = "CreatedBy", IsVisible = true },
+                new() { Title = "Created Date", Field = "CreatedDate", IsVisible = true },
+                new() { Title = "Modified By", Field = "ModifiedBy", IsVisible = false },
+                new() { Title = "Modified Date", Field = "ModifiedDate", IsVisible = false }
             };
 
-            if (!hidden)
+
+            if (!Hidden)
             {
-                Columns.AddRange(new[]
-                {
-                    new GridColumn { Title = "No. of Items", Field = "SCNGenSubs.Count", IsVisible = true },
-                });
+                // Columns.AddRange(new[]
+                // {
+                //     new GridColumn { Title = "Extra Column 1", Field = "Extra1", IsVisible = false },
+                //     new GridColumn { Title = "Extra Column 2", Field = "Extra2", IsVisible = false },
+                // });
             }
         }
         catch (Exception ex)
         {
-            await _logs.LogDeveloperError(ex, "InitializeColumns");
-            await _js.ToastrError("Failed to initialize SCNGen grid columns.");
+            await LoggingService.LogDeveloperError(ex, "Error in InitializeColumns()");
+        }
+    }
+
+    private async Task LoadColumnPreferences(string UserName)
+    {
+        try
+        {
+            var saved = await PreferenceService.LoadPreferencesAsync(ScreenName, UserName);
+
+            if (saved != null && saved.Any())
+            {
+                foreach (var col in Columns)
+                {
+                    var match = saved.FirstOrDefault(x => x.Field == col.Field);
+                    if (match != null)
+                        col.IsVisible = match.IsVisible;
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "Error loading column preferences for Stock Transfer Note List");
+            await _JS.ToastrError("Failed to load column preferences.");
         }
     }
 
@@ -404,13 +478,106 @@ else
     {
         try
         {
-            Columns = updated ?? new List<GridColumn>();
-            await InvokeAsync(StateHasChanged);
+            Columns = updated;
+            StateHasChanged();
         }
         catch (Exception ex)
         {
-            await _logs.LogDeveloperError(ex, "HandleColumnChange");
-            await _js.ToastrError("Failed to update column preferences.");
+            await LoggingService.LogDeveloperError(ex, "An error occurred while handling the Stock Transfer Note HandleColumnChange() Method");
+        }
+    }
+
+    #endregion
+
+
+    #region PAGINATION
+
+    private async Task FirstPage()
+    {
+        try
+        {
+            isProcessing = true;
+            if (currentPage != 1)
+            {
+                currentPage = 1;
+                await LoadAllSCN();
+            }
+        }
+        catch (Exception ex)
+        {
+
+            await LoggingService.LogDeveloperError(ex, "Error navigating to first page in Stock Transfer Note List");
+            await _JS.ToastrError("Failed to navigate to first page.");
+        }
+        finally
+        {
+            isProcessing = false;
+        }
+    }
+
+    private async Task PreviousPage()
+    {
+        try
+        {
+            isProcessing = true;
+            if (currentPage > 1)
+            {
+                currentPage--;
+                await LoadAllSCN();
+            }
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "Error navigating to previous page in Stock Transfer Note");
+            await _JS.ToastrError("Failed to navigate to previous page.");
+        }
+        finally
+        {
+            isProcessing = false;
+        }
+    }
+
+    private async Task NextPage()
+    {
+        try
+        {
+            isProcessing = true;
+            if (currentPage < totalPages)
+            {
+                currentPage++;
+                await LoadAllSCN();
+            }
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "Error navigating to next page in Stock Transfer Note");
+            await _JS.ToastrError("Failed to navigate to next page.");
+        }
+        finally
+        {
+            isProcessing = false;
+        }
+    }
+
+    private async Task LastPage()
+    {
+        try
+        {
+            isProcessing = true;
+            if (currentPage != totalPages)
+            {
+                currentPage = totalPages;
+                await LoadAllSCN();
+            }
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "Error navigating to last page in Stock Transfer Note");
+            await _JS.ToastrError("Failed to navigate to last page.");
+        }
+        finally
+        {
+            isProcessing = false;
         }
     }
 
@@ -418,44 +585,74 @@ else
     {
         try
         {
-            if (e?.Value is not null && int.TryParse(e.Value.ToString(), out int pageSize))
-            {
-                pagination.ItemsPerPage = pageSize;
-                await InvokeAsync(StateHasChanged);
-            }
+            isProcessing = true;
+            pageSize = int.Parse(e.Value?.ToString() ?? "10");
+            currentPage = 1;
+            await LoadAllSCN();
         }
         catch (Exception ex)
         {
-            await _logs.LogDeveloperError(ex, "OnPageSizeChanged");
-            await _js.ToastrError("Failed to update page size.");
+            await LoggingService.LogDeveloperError(ex, "Error changing page size in Stock Transfer Note");
+            await _JS.ToastrError("Failed to change page size.");
+        }
+        finally
+        {
+            isProcessing = false;
         }
     }
 
-    private void AddNewSCN()
-    {
-        _navigation.NavigateTo($"/scnGen/create");
-    }
-
-    private async Task HandleDelete(int scnGenId)
+    private async Task RefreshPage()
     {
         try
         {
-
-            var (canDelete, message) = await _scnGenService.CanDeleteSCNGenAsync(scnGenId, screenCode);
-
-            if (!canDelete)
-            {
-                await _js.ToastrWarning(message);
-                return;
-            }
-
-            DeleteSCNGenId = scnGenId;
-            await _js.InvokeVoidAsync("ShowConfirmationModal");
+            isProcessing = true;
+            SearchFilters = new Dictionary<string, object>();
+            await LoadAllSCN();
+            StateHasChanged();
         }
         catch (Exception ex)
         {
-            await _logs.LogDeveloperError(ex, $"Error initiating delete for SCNGenId: {scnGenId}");
-            await _js.ToastrError("Failed to initiate delete operation.");
+            await LoggingService.LogDeveloperError(ex, "Error refreshing Stock Transfer Note page");
+            await _JS.ToastrError("Failed to refresh page.");
+        }
+        finally
+        {
+            isProcessing = false;
+        }
+    }
+
+    #endregion
+
+
+    #region === Deletion Flow ===
+
+    private async Task HandleDelete(int scnId)
+    {
+        try
+        {
+            
+            var (canDelete, message) = await scnGenService.CanDeleteSCNGenAsync(scnId, screenCode);
+
+            if (!canDelete)
+            {
+                await _JS.ToastrWarning(message);
+                return;
+            }
+
+            DeleteSCNId = scnId;
+
+            ModalTitle = "Are you sure you want to delete this SCN General";
+            btnColor = "btn-danger";
+            btnText = "Yes! Delete";
+            confirmation = "Delete";
+            showCancelReasonBox = false;
+
+            await _JS.InvokeVoidAsync("ShowConfirmationModal");
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, $"Error initiating delete for SCNGenId: {scnId}");
+            await _JS.ToastrError("Failed to initiate delete operation.");
         }
     }
 
@@ -463,30 +660,122 @@ else
     {
         try
         {
-            await _js.InvokeVoidAsync("HideConfirmationModal");
-
             if (!isConfirmed) return;
 
-            var deleted = await _scnGenService.DeleteSCNGenBySCNGenIdAsync(DeleteSCNGenId, screenCode);
+            isProcessing = true;
+           
+            var deleted = await scnGenService.DeleteSCNGenBySCNGenIdAsync(DeleteSCNId,screenCode);
+
             if (deleted)
             {
-                await _js.ToastrSuccess("Store Credit Note deleted successfully.");
-                await LoadAllSCNGenDetailsAsync();
+                await _JS.ToastrSuccess("Stock Transfer Note deleted successfully.");
+                await LoadAllSCN();
                 await InvokeAsync(StateHasChanged);
             }
             else
             {
-                await _js.ToastrWarning("SCN General could not be deleted. It may not exist or has dependencies.");
+                await _JS.ToastrWarning("SCN could not be deleted. It may not exist or has dependencies.");
             }
         }
         catch (Exception ex)
         {
-            await _logs.LogDeveloperError(ex, $"Error deleting SCNGenId: {DeleteSCNGenId}");
-            await _js.ToastrError("Failed to delete SCN.");
+            await LoggingService.LogDeveloperError(ex, $"Error deleting SCNGenId: {DeleteSCNId}");
+            await _JS.ToastrError("Failed to delete Stock Transfer Note.");
         }
         finally
         {
-            DeleteSCNGenId = 0;
+            DeleteSCNId = 0;
+            isProcessing = false;
         }
     }
+
+    #endregion
+
+
+    #region === Modal Management ===
+
+    private async Task HandleModalConfirmation(bool isConfirmed)
+    {
+        try
+        {
+            await _JS.InvokeVoidAsync("HideConfirmationModal");
+
+            if (!isConfirmed)
+                return;
+
+            if (confirmation == "Delete")
+                await ConfirmDelete_Click(isConfirmed);
+            else
+                await _JS.ToastrWarning("Unknown confirmation action.");
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, $"HandleModalConfirmation failed for action: {confirmation}");
+            await _JS.ToastrError("An error occurred while processing your action. Please try again.");
+        }
+    }
+
+    private async Task OpenModal(string type)
+    {
+        try
+        {
+            ActiveModal = type;
+            MasterModalTitle = type switch
+            {
+                "InstantSearch" => "Instant Search",
+                _ => "Modal"
+            };
+            isModalVisible = true;
+
+            await Task.CompletedTask;
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, $"OpenModal failed for type: {type}");
+            await _JS.ToastrError("Failed to open modal. Please try again.");
+        }
+    }
+
+    private async Task CloseModal()
+    {
+        try
+        {
+            isModalVisible = false;
+            ActiveModal = "";
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, $"CloseModal failed for type: {ActiveModal}");
+            await _JS.ToastrError("Failed to close modal. Please try again.");
+        }
+    }
+
+    #endregion
+
+
+    #region SEARCH FILTERS
+
+    private async Task ApplySearchFilters(Dictionary<string, object> filters)
+    {
+        try
+        {
+            isProcessing = true;
+            SearchFilters = filters;
+            currentPage = 1;
+            await LoadAllSCN();
+            StateHasChanged();
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "Error applying search filters in Stock Transfer Note List");
+            await _JS.ToastrError("Failed to apply search filters.");
+        }
+        finally
+        {
+            isProcessing = false;
+        }
+
+    }
+
+    #endregion
 }

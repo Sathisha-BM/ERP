@@ -38,7 +38,9 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IInvento
 
 
 
+
         // 🔹 Store Transfer Note specific logic
+        Task<(List<SCNGenVM> sCNGenVMs, int TotalCount)> SearchWithDynamicFilterAsync(int pageNumber, int pageSize, Dictionary<string, object>? filters);
         Task<decimal> GetStockForItemAsync(int itemId, int storeId);
         Task<int> CreateNewItemAsync(Item newItem);
         Task<bool> CheckIfTransactionsMadeAsync(
