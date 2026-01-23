@@ -37,7 +37,9 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IInvento
         Task<List<UOM>> GetUOMsAsync();
         Task<Companydetails?> GetCompanyDetailsAsync();
 
-        // 🔹 Store Transfer Note specific logic
+        // 🔹 Material Issue Note specific logic+
+
+        Task<(List<MaterialIssNoteVM> minVMs, int TotalCount)> SearchWithDynamicFilterAsync(int pageNumber, int pageSize, Dictionary<string, object>? filters);
         Task<List<string>> GetAllExistingUserNamesinMINAsync();
         Task<IEnumerable<MaterialIssNoteVM>> GetAllMINDetailsAsync();
         Task<(bool CanDelete, string Message)> CanDeleteMINAsync(int minId);

@@ -123,11 +123,7 @@ else
                                                 break;
 
                                             case "SCNGenNo":
-                                                <PropertyColumn Title="SCN No" Property="@(c => c.SCNGenNo)" Sortable="true" />
-                                                break;
-
-                                            case "Suffix":
-                                                <PropertyColumn Title="Suffix" Property="@(c => c.Suffix)" />
+                                                <PropertyColumn Title="SCN No" Property="@(c => $"{c.SCNGenNo}{c.Suffix}")" Sortable="true" />
                                                 break;
 
                                             case "SCNGenDate":
@@ -357,7 +353,7 @@ else
         }
         catch (Exception ex)
         {
-            await LoggingService.LogDeveloperError(ex, "Error in Sales Quotation OnInitializedAsync()");
+            await LoggingService.LogDeveloperError(ex, "Error in Stock Transfer Note OnInitializedAsync()");
         }
         finally
         {
@@ -410,7 +406,6 @@ else
                 // 🔹 Primary Info
                 new() { Title = "SCN ID", Field = "SCNGenId", IsVisible = false },
                 new() { Title = "SCN No", Field = "SCNGenNo", IsVisible = true },
-                new() { Title = "Suffix", Field = "Suffix", IsVisible = true },
                 new() { Title = "SCN Date", Field = "SCNGenDate", IsVisible = true },
 
                 // 🔹 Store
