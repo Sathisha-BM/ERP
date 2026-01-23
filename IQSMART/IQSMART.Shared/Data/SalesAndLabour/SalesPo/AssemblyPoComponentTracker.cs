@@ -12,20 +12,20 @@ namespace IQSMART.Shared.Data.SalesAndLabour.SalesPo
     {
         public int Id { get; set; }
 
-        public int PoId { get; set; }
+        public int? PoId { get; set; }
         [ForeignKey(nameof(PoId))]
-        public virtual MfgPo MfgPo { get; set; }
-        public int PoSubId { get; set; }
+        public virtual MfgPo? MfgPo { get; set; }
+        public int? PoSubId { get; set; }
         [ForeignKey(nameof(PoSubId))]
-        public virtual MfgPoSub MfgPoSub { get; set; }
+        public virtual MfgPoSub? MfgPoSub { get; set; }
 
-        public int AssyId { get; set; }
+        public int? AssyId { get; set; }
         [ForeignKey(nameof(AssyId))]
-        public virtual Item Assembly { get; set; }
+        public virtual Item? Assembly { get; set; }
 
-        public int ComponentId { get; set; }
+        public int? ComponentId { get; set; }
         [ForeignKey(nameof(ComponentId))]
-        public virtual Item Component { get; set; }
+        public virtual Item? Component { get; set; }
 
         public decimal MaxAllowedQty { get; set; }
         public decimal IssuedQty { get; set; }

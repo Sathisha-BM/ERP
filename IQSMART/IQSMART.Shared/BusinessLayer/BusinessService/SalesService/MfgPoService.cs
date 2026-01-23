@@ -14,6 +14,7 @@ using IQSMART.Shared.ViewModels.MfgAndlabourViewModel.ManufacturingPoVM;
 using IQSMART.Shared.ViewModels.MfgAndlabourViewModel.QuotationVM;
 using Microsoft.EntityFrameworkCore;
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
@@ -707,6 +708,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.SalesService
             try
             {
                 var po = await _unitOfWork.MfgPos
+
                     .GetQueryable()
                     .Include(e => e.MfgPoSubs)
                     .FirstOrDefaultAsync(e => e.PoId == poId);
@@ -751,6 +753,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.SalesService
                 throw;
             }
         }
+
         public async Task<MfgPoVM?> GetPoByPoIdAsync(int poId)
         {
             try
@@ -1279,6 +1282,8 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.SalesService
                 await _unitOfWork.MfgPos.UpdateAsync(existingPo);
                 await _unitOfWork.SaveAsync();
 
+                await UpdatePoTallyStatusAsync(mfgPoVM.PoId);
+
                 await transaction.CommitAsync();
             }
             catch (InvalidOperationException ex)
@@ -1368,6 +1373,9 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.SalesService
                 if (po == null)
                     return;
 
+                if (po.ShortClose || po.PoCancl) 
+                    return;
+               
                 po.PoTally = (totalBalQty == 0);
 
                 await _unitOfWork.MfgPos.UpdateAsync(po);
@@ -1482,7 +1490,6 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.SalesService
                     if (entity == null)
                         throw new InvalidOperationException("Sub item not found.");
 
-                    // Restore balance qty
                     if (entity.RefQuoteSubId > 0)
                     {
                         await AdjustQuoteBalanceAsync(subitem.RefQuoteSubId, entity.Qty, 0, "PO Deletion");
@@ -1492,11 +1499,9 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.SalesService
                         await UpdateCostCenterAsync(subitem.CostId, false, changes);
                     }
 
-                    // Delete from DB
                     await _unitOfWork.MfgPoSubs.DeleteAsync(entity.PoSubId);
                     await _unitOfWork.SaveAsync();
 
-                    // Log action
                     await _logs.LogUserAction(
                         await _currentUserService.GetUsernameAsync(),
                         _currentUserService.MachineName,
@@ -1508,12 +1513,10 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.SalesService
                 }
                 else
                 {
-                    // Not yet persisted → just remove from VM
                     poVM.MfgPOSubVMs.Remove(subitem);
                     return;
                 }
 
-                // Resequence persisted subitems
                 var remaining = await _unitOfWork.MfgPoSubs
                     .GetQueryable()
                     .Where(x => x.PoId == poVM.PoId)
@@ -1527,6 +1530,9 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.SalesService
                 }
 
                 await _unitOfWork.SaveAsync();
+
+                await UpdatePoTallyStatusAsync(poVM.PoId);
+
                 await transaction.CommitAsync();
             }
             catch

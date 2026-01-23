@@ -1,13 +1,7 @@
 ﻿@page "/MfgQuote/create/{CustId:int}"
 @page "/MfgQuote/update/{QuoteId:int}"
 
-@using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.ISalesService
-@using IQSMART.Shared.Data.Master.MasterScreeenManagement_Module
-@using IQSMART.Shared.Pages.Master_Module_pages.Currency_Pages
-@using IQSMART.Shared.Pages.Master_Module_pages.Customer_Pages
-@using IQSMART.Shared.Pages.Master_Module_pages.Items_Pages
-@using IQSMART.Shared.Pages.Master_Module_pages.TermsAndConditions_Pages
-@using IQSMART.Shared.ViewModels.MfgAndlabourViewModel.QuotationVM
+
 @using MudBlazor
 
 @inherits BaseUserRightsComponent
@@ -18,7 +12,6 @@
 
 @inject NavigationManager _navigationManager
 @inject IJSRuntime _js
-
 
 <BsModal OnModalConfirmation="HandleModalConfirmation"
          Title="@ModalTitle"

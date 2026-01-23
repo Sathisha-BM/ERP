@@ -300,7 +300,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.PlanningService
                 var validIds = await _unitOfWork.AssyPOCompTrackers.GetQueryable()
                     .AsNoTracking()
                     .Where(x => x.PoId == poId &&
-                                itemIds.Contains(x.ComponentId) &&
+                                itemIds.Contains(x.ComponentId.Value) &&
                                 x.RemainingQty > 0)
                     .Select(x => x.ComponentId)
                     .Distinct()

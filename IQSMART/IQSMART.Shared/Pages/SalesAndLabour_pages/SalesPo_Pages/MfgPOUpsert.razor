@@ -31,7 +31,6 @@
               OnSelectedItems="OnQuoteSelectedAsync">
 </DetailsModal>
 
-
 <!-- Shared Modal -->
 <MasterModal IsVisible="isModalVisible" Title="@MasterModalTitle" MaxWidth="1200px" OnClose="CloseModal">
     @if (ActiveModal == "Customer")
@@ -357,30 +356,32 @@ else
                                         <i class="bi bi-receipt me-1"></i> Sales Order Details
                                     </span>
 
-                                    @if (MfgPoVMs.PoId > 0 &&
-                                         (MfgPoVMs.MfgPOSubVMs == null ||
-                                          !MfgPoVMs.MfgPOSubVMs.Any(x => x.ItemCancel)))
+                                    @if (MfgPoVMs.PoId > 0)
                                     {
                                         <div class="d-flex align-items-center gap-2">
 
-                                            <!-- Cancel / Revert -->
-                                            <button type="button"
-                                                    class="btn btn-sm px-3 rounded-3 d-flex align-items-center
-                                                           @(MfgPoVMs.PoCancl ? "btn-success" : "btn-danger")"
-                                                    @onclick="Cancel"
-                                                    disabled="@MfgPoVMs.ShortClose">
+                                            @if(MfgPoVMs.MfgPOSubVMs == null ||
+                                                  !MfgPoVMs.MfgPOSubVMs.Any(x => x.ItemCancel))
+                                            {
+                                                    <!-- Cancel / Revert -->
+                                                    <button type="button"
+                                                            class="btn btn-sm px-3 rounded-3 d-flex align-items-center
+                                                                   @(MfgPoVMs.PoCancl ? "btn-success" : "btn-danger")"
+                                                            @onclick="Cancel"
+                                                            disabled="@MfgPoVMs.ShortClose">
 
-                                                @if (!MfgPoVMs.PoCancl)
-                                                {
-                                                    <i class="bi bi-x-circle me-1"></i>
-                                                    <span>Cancel</span>
-                                                }
-                                                else
-                                                {
-                                                    <i class="bi bi-arrow-counterclockwise me-1"></i>
-                                                    <span>Revert</span>
-                                                }
-                                            </button>
+                                                        @if (!MfgPoVMs.PoCancl)
+                                                        {
+                                                            <i class="bi bi-x-circle me-1"></i>
+                                                            <span>Cancel</span>
+                                                        }
+                                                        else
+                                                        {
+                                                            <i class="bi bi-arrow-counterclockwise me-1"></i>
+                                                            <span>Revert</span>
+                                                        }
+                                                    </button>
+                                            }
 
                                             <!-- Short Close / Re-Open -->
                                             <button type="button"
@@ -693,7 +694,7 @@ else
                                                     <th style="width:110px;">Ref Quote No.</th>
                                                     <th style="width:110px;">Ref Quote Dt.</th>
                                                     <th style="width:150px;">Cost-Center</th>
-                                                    @if (!MfgPoVMs.PoCancl  && !MfgPoVMs.ShortClose && (PoId.HasValue || PoId > 0))
+                                                    @if (!MfgPoVMs.PoCancl && (PoId.HasValue || PoId > 0))
                                                     {
                                                         <th style="width:130px;">Item Cancel</th>
                                                         <th style="width:130px;">IsAnnexure</th>
@@ -966,11 +967,9 @@ else
                                                             }
                                                         </td>
 
-                                                        <!-- Ref Enquiry -->
                                                         <td>@subitem.RefQuoteNo</td>
                                                         <td>@subitem.RefQuoteDate?.ToString("dd/MM/yyyy")</td>
 
-                                                        <!-- Cost Center -->
                                                         <td>
                                                             @if (subitem.IsEditable && (subitem.RefQuoteSubId == 0 || subitem.RefQuoteSubId == null) && subitem.Qty == subitem.BalQty)
                                                             {
@@ -992,10 +991,9 @@ else
                                                             }
                                                         </td>
 
-                                                        @if (!MfgPoVMs.PoCancl  && !MfgPoVMs.ShortClose && (PoId.HasValue || PoId > 0))
+                                                        @if (!MfgPoVMs.PoCancl && (PoId.HasValue || PoId > 0))
                                                         {
                                                             <td class="text-center align-middle">
-
                                                                 <div class="form-check form-switch d-flex justify-content-center">
                                                                     <InputCheckbox 
                                                                     @bind-Value="subitem.ItemCancel"
@@ -2301,9 +2299,15 @@ else
                 return;
             }
 
-            if ((item.Qty ?? 0) != (item.BalQty ?? 0) || (item.Qty ?? 0) != item.PerformaBalQty)
+            if(MfgPoVMs.PoCancl)
             {
-                await _js.ToastrWarning("This row cannot be deleted because some transactions are done.");
+                await _js.ToastrError("This Sales Order is already cancelled. Row deletion is not allowed.");
+                return;
+            }
+
+            if (MfgPoVMs.ShortClose)
+            {
+                await _js.ToastrError("This Sales Order is already short closed. Row deletion is not allowed.");
                 return;
             }
 
@@ -2437,6 +2441,13 @@ else
     {
         try
         {
+
+            if (!PoId.HasValue || PoId == 0)
+            {
+                await _js.ToastrError("Short Close is not allowed before saving the Sales Order.");
+                return;
+            }
+
             if (mfgPoVM == null)
             {
                 await _js.ToastrError("Invalid Sales Order selected.");
@@ -2452,12 +2463,6 @@ else
             if (mfgPoVM.PoCancl)
             {
                 await _js.ToastrWarning("This Sales Order is already cancelled. Short-close or reopen action is not allowed.");
-                return;
-            }
-
-            if (mfgPoVM.MfgPOSubVMs?.Any(x => x.ItemCancel) == true)
-            {
-                await _js.ToastrError("Some items are already cancelled. Complete Sales Order Short-Close is not allowed.");
                 return;
             }
 
@@ -2495,9 +2500,15 @@ else
     {
         try
         {
+            if (!PoId.HasValue || PoId == 0)
+            {
+                await _js.ToastrError("Cancellation is not allowed before saving the Sales order.");
+                return;
+            }
+
             if(IsSomeItemsTransMade)
             {
-                await _js.ToastrError("Some Items Transaction Are Made!.. You Can't Cancel the Complete Sales Order");
+                await _js.ToastrError("Some Items Transaction Are Made!.. You Can't Cancel the Complete Sales order");
                 return;
             }
 
@@ -2509,7 +2520,7 @@ else
 
             if (MfgPoVMs.MfgPOSubVMs?.Any(x => x.ItemCancel) == true)
             {
-                await _js.ToastrError("Some items are already cancelled. Complete Sales Order cancellation is not allowed.");
+                await _js.ToastrError("Some items are already cancelled. Complete Sales order cancellation is not allowed.");
                 return;
             }
 
@@ -2565,7 +2576,7 @@ else
                 return;
             }
 
-            if ((subitem.Qty ?? 0) != (subitem.BalQty ?? 0))
+            if (subitem.Qty.GetValueOrDefault() != subitem.BalQty.GetValueOrDefault())
             {
                 await _js.ToastrError("Item cannot be cancelled — some transactions have been made on it.");
                 return;
@@ -2578,6 +2589,7 @@ else
                 await _js.ToastrWarning(message);
                 return;
             }
+
 
             if (subitem.ItemId.HasValue)
             {
@@ -2782,8 +2794,8 @@ else
             }
 
             cancelReason = null;
-            MfgPoVMs.MfgPOSubVMs = await mfgPoService
-                   .GetPOSubByPoIdAsync(MfgPoVMs.PoId);
+
+            MfgPoVMs = await mfgPoService.GetPoByPoIdAsync(MfgPoVMs.PoId);
 
             await ResetSlno();
 
@@ -2806,7 +2818,7 @@ else
         }
         catch (InvalidOperationException ex)
         {
-            MfgPoVMs.MfgPOSubVMs = await mfgPoService.GetPOSubByPoIdAsync(MfgPoVMs.PoId);
+            MfgPoVMs = await mfgPoService.GetPoByPoIdAsync(MfgPoVMs.PoId);
             await _js.ToastrError(ex.Message);
         }
         catch (Exception ex)

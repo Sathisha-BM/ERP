@@ -13252,10 +13252,10 @@ namespace IQSMART.Shared.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
-                    b.Property<int>("AssyId")
+                    b.Property<int?>("AssyId")
                         .HasColumnType("int");
 
-                    b.Property<int>("ComponentId")
+                    b.Property<int?>("ComponentId")
                         .HasColumnType("int");
 
                     b.Property<bool>("IsCompleted")
@@ -13273,10 +13273,10 @@ namespace IQSMART.Shared.Migrations
                     b.Property<int?>("MfgPoPoId")
                         .HasColumnType("int");
 
-                    b.Property<int>("PoId")
+                    b.Property<int?>("PoId")
                         .HasColumnType("int");
 
-                    b.Property<int>("PoSubId")
+                    b.Property<int?>("PoSubId")
                         .HasColumnType("int");
 
                     b.Property<decimal>("RemainingQty")
@@ -13615,12 +13615,6 @@ namespace IQSMART.Shared.Migrations
                     b.Property<decimal>("Qty")
                         .HasPrecision(18, 3)
                         .HasColumnType("decimal(18,3)");
-
-                    b.Property<DateTime?>("RefQuoteDate")
-                        .HasColumnType("datetime2");
-
-                    b.Property<string>("RefQuoteNo")
-                        .HasColumnType("nvarchar(max)");
 
                     b.Property<int?>("RefQuoteSubId")
                         .HasColumnType("int");
@@ -16844,14 +16838,12 @@ namespace IQSMART.Shared.Migrations
                     b.HasOne("IQSMART.Shared.Data.Master.Inventory.Item", "Assembly")
                         .WithMany()
                         .HasForeignKey("AssyId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
+                        .OnDelete(DeleteBehavior.Restrict);
 
                     b.HasOne("IQSMART.Shared.Data.Master.Inventory.Item", "Component")
                         .WithMany()
                         .HasForeignKey("ComponentId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
+                        .OnDelete(DeleteBehavior.Restrict);
 
                     b.HasOne("IQSMART.Shared.Data.SalesAndLabour.SalesPo.MfgPo", null)
                         .WithMany("AssemblyPoComponentTrackers")
@@ -16861,14 +16853,12 @@ namespace IQSMART.Shared.Migrations
                     b.HasOne("IQSMART.Shared.Data.SalesAndLabour.SalesPo.MfgPo", "MfgPo")
                         .WithMany()
                         .HasForeignKey("PoId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
+                        .OnDelete(DeleteBehavior.NoAction);
 
                     b.HasOne("IQSMART.Shared.Data.SalesAndLabour.SalesPo.MfgPoSub", "MfgPoSub")
                         .WithMany()
                         .HasForeignKey("PoSubId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
+                        .OnDelete(DeleteBehavior.Cascade);
 
                     b.Navigation("Assembly");
 

@@ -485,25 +485,26 @@ namespace IQSMART.Shared.Data
                 .HasOne(x => x.Assembly)
                 .WithMany()
                 .HasForeignKey(x => x.AssyId)
-                .OnDelete(DeleteBehavior.Restrict);
+                .OnDelete(DeleteBehavior.Restrict); // Master table
 
             builder.Entity<AssemblyPoComponentTracker>()
                 .HasOne(x => x.Component)
                 .WithMany()
                 .HasForeignKey(x => x.ComponentId)
-                .OnDelete(DeleteBehavior.Restrict);
+                .OnDelete(DeleteBehavior.Restrict); // Master table
 
             builder.Entity<AssemblyPoComponentTracker>()
                 .HasOne(x => x.MfgPo)
                 .WithMany()
                 .HasForeignKey(x => x.PoId)
-                .OnDelete(DeleteBehavior.Restrict);
+                .OnDelete(DeleteBehavior.NoAction); // ❗ IMPORTANT CHANGE
 
             builder.Entity<AssemblyPoComponentTracker>()
                 .HasOne(x => x.MfgPoSub)
                 .WithMany()
                 .HasForeignKey(x => x.PoSubId)
-                .OnDelete(DeleteBehavior.Restrict);
+                .OnDelete(DeleteBehavior.Cascade); // ✅ Only cascade here
+
 
 
 
