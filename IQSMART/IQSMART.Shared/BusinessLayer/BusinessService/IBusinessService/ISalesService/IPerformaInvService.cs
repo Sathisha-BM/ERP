@@ -25,32 +25,27 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.ISalesSe
         Task<List<CustomerVM>> GetCustomersAsync(int? custId = null);
         Task<CustomerVM?> GetCustomerByIdAsync(int custId);
         Task<IEnumerable<CustomerVM>> SearchCustomersAsync(string searchText);
-
-
         Task<IEnumerable<ItemVM>> SearchItemsAsync(string searchText);
         Task<ItemVM?> GetItemByItemIdAsync(int? itemId);
         Task<List<Currency>> GetCurrenciesAsync();
         Task<Currency?> GetCurrencyByIdAsync(int currId);
-
         Task<decimal?> GetLatestCurrencyValueAsync(int currId);
         Task<int> GetDecimalPlacesAsync();
-
         Task<List<ContactPerson>> GetContactPersonsAsync(int custId);
         Task<List<CustomerIndirect>> GetConsigneeAddressesAsync(int custId);
-
         Task<List<CostCenterVM>> GetCostCenterDetailsByCustId(int custId, HashSet<int> usedCostCenterIds);
         Task<Companydetails?> GetCompanyDetailsAsync();
         Task<bool> CheckAssemblyExistsAsync(int itemId);
         Task<int> GetCorrespondenceAttachmentsCountAsync(int refId, string refType);
-
-        //Banks
         Task<List<Banks>> GetAllActiveBanksDetailaAsync();
 
 
-
         // 🔹 Performa-Invoice specific logic
-        Task<string> GetPrefixFromDb();
 
+        Task<(bool CanDelete, string Message)> CanDeletePerfromaInvAsync(int invId);
+        Task UpdatedCancelStatusAndAddOrRevertQty(PerformaInvVM performaInvVM);
+        Task<(List<PerformaInvVM> performaInvVMs, int TotalCount)> SearchWithDynamicFilterAsync(int pageNumber, int pageSize, Dictionary<string, object>? filters);
+        Task<string> GetPrefixFromDb();
         Task<List<PerformaInvSubVM>> GetDistinctRefPoByPerformaInvIdAsync(int invId);
         Task<string> GetPerformaInvNumberAsync(string suffix);
         Task<IEnumerable<PerformaInvVM>> GetAllInvDetailsAsync();

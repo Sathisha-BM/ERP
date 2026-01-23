@@ -406,8 +406,9 @@ else
                                      
 
                                      <!-- Reference Enquiry -->
-                                    @if(enqPendingCount >0)
+                                    @if (enqPendingCount > 0 && MfgQuoteVM != null && !MfgQuoteVM.IsCancel && !MfgQuoteVM.ShortClose)
                                     {
+
                                         <div class="mb-2 row">
                                             <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
                                                 <small>Ref. Enquiry</small>
@@ -3094,7 +3095,9 @@ else
 
     private async Task CancelItem(MfgQuoteSubVM rowToCancel)
     {
-        if (rowToCancel == null) return;
+        if (rowToCancel == null || isProcessing)
+            return;
+
         try
         {
             isProcessing = true;
@@ -3103,49 +3106,43 @@ else
             var machine = _userService.MachineName;
             var ip = _userService.IpAddress;
 
-            if (!rowToCancel.ItemCancel)
+            bool isCancelling = !rowToCancel.ItemCancel;
+
+            if (isCancelling && string.IsNullOrWhiteSpace(cancelReason))
             {
-                rowToCancel.ItemCancel = true;
-                rowToCancel.ItemCancelReason = cancelReason;
+                await _js.ToastrWarning("Cancel reason is required.");
+                return;
+            }
 
-                await mfgQuotationService.UpdateItemCancelAndAddorRevertAsync(rowToCancel,QuoteId.GetValueOrDefault());
+            rowToCancel.ItemCancel = isCancelling;
+            rowToCancel.ItemCancelReason = isCancelling ? cancelReason : string.Empty;
 
-                await LoggingService.LogUserAction(
-                username, machine, ip,
+            await mfgQuotationService.UpdateItemCancelAndAddorRevertAsync(
+                rowToCancel,
+                QuoteId.GetValueOrDefault()
+            );
+
+            string actionText = isCancelling ? "Cancelled" : "Reverted";
+
+            await LoggingService.LogUserAction(
+                username,
+                machine,
+                ip,
                 screen: "Manufacturing Quotation",
-                action: $"Cancelled Quotation No: {MfgQuoteVM.QuoteNo} And ItemCode: {rowToCancel.ItemCode}",
-                additionalInfo: $"Reason: {cancelReason}");
-
-            }
-            else
-            {
-                rowToCancel.ItemCancel = false;
-                rowToCancel.ItemCancelReason = string.Empty;
-
-                await mfgQuotationService.UpdateItemCancelAndAddorRevertAsync(rowToCancel, QuoteId.GetValueOrDefault());
-
-                await LoggingService.LogUserAction(
-                username, machine, ip,
-                screen: "Manufacturing quotation",
-                action: $"Reverted Quoatation No: {MfgQuoteVM.QuoteNo} And ItemCode: {rowToCancel.ItemCode}",
-                additionalInfo: $"Reason: {cancelReason}");
-
-            }
+                action: $"{actionText} Quotation No: {MfgQuoteVM.QuoteNo}, ItemCode: {rowToCancel.ItemCode}",
+                additionalInfo: isCancelling
+                    ? $"Reason: {cancelReason}"
+                    : "Item revert operation"
+            );
 
             MfgQuoteVM = await mfgQuotationService.GetQuotationByQuoteIdAsync(MfgQuoteVM.QuoteId);
 
             await ResetSlno();
-            // Update totals
             await _calculationService.UpdateTotalsAsync(MfgQuoteVM);
 
-            var toastMessage = rowToCancel.ItemCancel
-                ? "Item cancelled successfully."
-                : "Item has been reverted successfully.";
+            await _js.ToastrSuccess($"Item has been {actionText.ToLower()} successfully.");
 
-            await _js.ToastrSuccess(toastMessage);
-            rowToCancel = null;
             cancelReason = string.Empty;
-
             StateHasChanged();
         }
         catch (InvalidOperationException ex)
@@ -3155,18 +3152,28 @@ else
         }
         catch (Exception ex)
         {
-            rowToCancel = null;
-            await _js.ToastrError("An error occurred while cancelling/reverting the Item in Manufacturing Quotation Sales.");
-            await LoggingService.LogDeveloperError(ex, $"Item Cancel/Reverse failed for QuoteId: {MfgQuoteVM.QuoteId}");
+            await _js.ToastrError("An error occurred while cancelling/reverting the item.");
+            await LoggingService.LogDeveloperError(ex, $"Item Cancel/Revert failed for QuoteId: {MfgQuoteVM?.QuoteId}");
         }
         finally
         {
-            rowToCancel = null;
             isProcessing = false;
         }
     }
 
+
     #endregion
+
+
+    private async Task ReloadQuotationAsync()
+    {
+        var quoteId = MfgQuoteVM?.QuoteId ?? QuoteId.GetValueOrDefault();
+
+        if (quoteId > 0)
+            MfgQuoteVM = await mfgQuotationService.GetQuotationByQuoteIdAsync(quoteId);
+    }
+
+
 
 
     #region Formatting

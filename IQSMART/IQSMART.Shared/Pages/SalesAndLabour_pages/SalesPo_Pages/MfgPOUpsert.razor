@@ -476,7 +476,7 @@ else
                                     </div>
 
                                     <!-- Reference Quotation -->
-                                    @if(quotePendingCount > 0 && !MfgPoVMs.IsOpenPO)
+                                    @if(quotePendingCount > 0 && !MfgPoVMs.IsOpenPO && !MfgPoVMs.PoCancl  && !MfgPoVMs.ShortClose)
                                     {
                                         <div class="mb-2 row">
                                             <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
@@ -720,6 +720,7 @@ else
                                                                 @if (subitem.IsEditable)
                                                                 {
                                                                     <input type="number" 
+                                                                        step="any"
                                                                         class="form-control form-control-sm" 
                                                                         placeholder="RFQ" 
                                                                         title="Enter RFQ" 
@@ -782,6 +783,7 @@ else
                                                             @if (subitem.IsEditable)
                                                             {
                                                                   <input type="number"
+                                                                           step="any"
                                                                            class="form-control form-control-sm"
                                                                            placeholder="Qty"
                                                                            title="Enter Quantity"
@@ -800,7 +802,10 @@ else
                                                         <td>
                                                             @if (subitem.IsEditable)
                                                             {
-                                                                <input type="number" class="form-control form-control-sm" placeholder="Price" title="Enter Unit Price"
+                                                                <input type="number" 
+                                                                        step="any"
+                                                                        class="form-control form-control-sm" 
+                                                                        placeholder="Price" title="Enter Unit Price"
                                                                         @bind="subitem.UnitPrice" @bind:event="oninput"
                                                                         @bind:after='() => _calculationService.UpdateTotalsAsync(MfgPoVMs)' />
                                                                 <ValidationMessage For="@(() => subitem.UnitPrice)" />
@@ -820,7 +825,9 @@ else
                                                             <td>
                                                                 @if (subitem.IsEditable)
                                                                 {
-                                                                    <input type="number" class="form-control form-control-sm" placeholder="Disc %" title="Enter Discount %"
+                                                                    <input type="number" 
+                                                                            step="any"
+                                                                            class="form-control form-control-sm" placeholder="Disc %" title="Enter Discount %"
                                                                             @bind="subitem.LineDiscountPercent" @bind:event="oninput"
                                                                             @bind:after='() => OnLineDiscountPercentChanged(subitem)' />
                                                                     <ValidationMessage For="@(() => subitem.LineDiscountPercent)" />
@@ -837,7 +844,9 @@ else
                                                             <td>
                                                                 @if (subitem.IsEditable)
                                                                 {
-                                                                    <input type="number" class="form-control form-control-sm" placeholder="Disc Amt" title="Enter Discount Amount"
+                                                                    <input type="number" 
+                                                                        step="any"
+                                                                        class="form-control form-control-sm" placeholder="Disc Amt" title="Enter Discount Amount"
                                                                             @bind="subitem.LineDiscountAmount" @bind:event="oninput"
                                                                             @bind:after='() => _calculationService.UpdateTotalsAsync(MfgPoVMs)' />
                                                                     <ValidationMessage For="@(() => subitem.LineDiscountAmount)" />
@@ -1136,6 +1145,7 @@ else
                                     </label>
                                     <div class="col-7 col-md-8">
                                         <input id="TotalGross"
+                                               step="any"
                                                class="form-control form-control-sm rounded-3 text-end bg-warning-subtle"
                                                type="number"
                                                value="@FormatDecimal(MfgPoVMs.TotalGrossAmount)"
@@ -1169,6 +1179,7 @@ else
                                         {
                                             <input class="form-control form-control-sm rounded-3 text-end"
                                                    type="number"
+                                                   step="any"
                                                    @bind="MfgPoVMs.DiscountAmount"
                                                    @bind:after='() => _calculationService.UpdateTotalsAsync(MfgPoVMs)'
                                                    disabled="@(MfgPoVMs.TotalLineDiscountAmount > 0)" />
@@ -1178,6 +1189,7 @@ else
                                         {
                                             <input class="form-control form-control-sm rounded-3 text-end"
                                                    type="number"
+                                                   step="any"
                                                    @bind="MfgPoVMs.DiscountPercent"
                                                    @bind:after="OnDiscountPercentChanged"
                                                    disabled="@(MfgPoVMs.TotalLineDiscountAmount > 0)" />
@@ -1195,6 +1207,7 @@ else
                                     <div class="col-7 col-md-8">
                                         <input class="form-control form-control-sm rounded-3 text-end bg-warning-subtle"
                                                type="number" 
+                                               step="any"
                                                value="@FormatDecimal(MfgPoVMs.TotalBasicAmount)" 
                                                readonly />
                                     </div>
@@ -1205,6 +1218,7 @@ else
                                     <label class="col-5 col-md-4 col-form-label text-dark"><small>Freight Charges</small></label>
                                     <div class="col-7 col-md-8">
                                         <input class="form-control form-control-sm rounded-3 text-end"
+                                               step="any"
                                                type="number" @bind="MfgPoVMs.FreightCharges"
                                                @bind:after='() => _calculationService.UpdateTotalsAsync(MfgPoVMs)' />
                                         <ValidationMessage For="@(() => MfgPoVMs.FreightCharges)" />
@@ -1229,6 +1243,7 @@ else
                                         @if (MfgPoVMs.PackingAmtOrPer)
                                         {
                                             <input class="form-control form-control-sm rounded-3 text-end"
+                                                   step="any"
                                                    type="number" @bind="MfgPoVMs.PackingCharges"
                                                    @bind:after='() => _calculationService.UpdateTotalsAsync(MfgPoVMs)' />
                                             <ValidationMessage For="@(() => MfgPoVMs.PackingCharges)" />
@@ -1236,6 +1251,7 @@ else
                                         else
                                         {
                                             <input class="form-control form-control-sm rounded-3 text-end"
+                                                   step="any"
                                                    type="number" @bind="MfgPoVMs.PackingPercent"
                                                    @bind:after="() => OnPandFPercentChanged()" />
                                             <ValidationMessage For="@(() => MfgPoVMs.PackingPercent)" />
@@ -1262,6 +1278,7 @@ else
                                         @if (MfgPoVMs.InsuranceAmtOrPer)
                                         {
                                             <input class="form-control form-control-sm rounded-3 text-end"
+                                                   step="any"
                                                    type="number" @bind="MfgPoVMs.InsuranceCharges"
                                                    @bind:after='() => _calculationService.UpdateTotalsAsync(MfgPoVMs)' />
                                             <ValidationMessage For="@(() => MfgPoVMs.InsuranceCharges)" />
@@ -1269,6 +1286,7 @@ else
                                         else
                                         {
                                             <input class="form-control form-control-sm rounded-3 text-end"
+                                                   step="any"
                                                    type="number" @bind="MfgPoVMs.InsurancePercent"
                                                    @bind:after="() => OnInsurancePercentChanged()" />
                                             <ValidationMessage For="@(() => MfgPoVMs.InsurancePercent)" />
@@ -1281,7 +1299,9 @@ else
                                 <div class="row mb-2 gx-2">
                                     <label class="col-5 col-md-4 col-form-label text-dark"><small>Total Taxable</small></label>
                                     <div class="col-7 col-md-8">
-                                        <input class="form-control form-control-sm rounded-3 text-end bg-warning-subtle"
+                                        <input type="number"
+                                            class="form-control form-control-sm rounded-3 text-end bg-warning-subtle"
+                                               step="any"
                                                value="@FormatDecimal(MfgPoVMs.TotalTaxable)"
                                                readonly />
                                     </div>
@@ -1392,6 +1412,7 @@ else
                                         @if (MfgPoVMs.TCSAmtOrPer)
                                         {
                                             <input class="form-control form-control-sm rounded-3 text-end"
+                                                    step="any"
                                                    type="number" @bind="MfgPoVMs.TCSAmount"
                                                    @bind:after='() => _calculationService.UpdateTotalsAsync(MfgPoVMs)' />
                                             <ValidationMessage For="@(() => MfgPoVMs.TCSAmount)" />
@@ -1399,6 +1420,7 @@ else
                                         else
                                         {
                                             <input class="form-control form-control-sm rounded-3 text-end"
+                                                   step="any"
                                                    type="number" @bind="MfgPoVMs.TCSPercent"
                                                    @bind:after="() => OnTCSPercentChanged()" />
                                             <ValidationMessage For="@(() => MfgPoVMs.TCSPercent)" />
@@ -1412,6 +1434,7 @@ else
                                     <label class="col-5 col-md-4 col-form-label text-dark"><small>Other Charges</small></label>
                                     <div class="col-7 col-md-8">
                                         <input class="form-control form-control-sm rounded-3 text-end"
+                                               step="any"
                                                type="number" @bind="MfgPoVMs.OtherCharges"
                                                @bind:after='() => _calculationService.UpdateTotalsAsync(MfgPoVMs)' />
                                         <ValidationMessage For="@(() => MfgPoVMs.OtherCharges)" />
@@ -1567,8 +1590,8 @@ else
     private ItemVM? AttachItemSelected = null;
     private Dictionary<int, int> attachmentCounts = new();
 
-    private List<string> QuoteColumns = new() { "QuoteSub Id","Quote No","Suffix", "Quote Date","Item Id", "Item Code", "Item Name","UOM", "HSNCode" ,"Qty","Bal Qty.","UnitPrice", "Cost-Center Id","Project No" };
-    private List<string> QuoteFields = new() { "QuoteSubId","QuoteNo","Suffix","QuoteDate","ItemId" ,"ItemCode", "ItemName","UOM", "HSNCode","Qty", "BalQty","UnitPrice","CostCenterId" ,"ProjectNo"};
+    private List<string> QuoteColumns = new() { "QuoteSub Id","Quote No", "Quote Date","Item Id", "Item Code", "Item Name","UOM", "HSNCode" ,"Qty","Bal Qty.","UnitPrice", "Cost-Center Id","Project No" };
+    private List<string> QuoteFields = new() { "QuoteSubId","QuoteNo","QuoteDate","ItemId" ,"ItemCode", "ItemName","UOM", "HSNCode","Qty", "BalQty","UnitPrice","CostCenterId" ,"ProjectNo"};
     private List<string> QuoteHiddenColumns = new() { "QuoteSub Id", "Item Id", "Cost-Center Id" };
 
     private bool AtoGenPo { get; set; } = false;
@@ -1588,7 +1611,6 @@ else
     private int DecimalPlaces { get; set; } = 2;
 
     #endregion
-
 
     #region Initialization
 
@@ -2004,7 +2026,6 @@ else
             }
             else
             {
-                // Reset when deselected
                 subitem.SelectedItem = null;
                 subitem.ItemId = null;
                 subitem.ItemCode = null;
@@ -2112,9 +2133,6 @@ else
         subVM.ProdCompBalQty = newQty;
 
     }
-
-
-
 
     #endregion
 
@@ -2564,12 +2582,6 @@ else
                 return;
             }
 
-            if (MfgPoVMs.ShortClose)
-            {
-                await _js.ToastrError("Sales Order is already short closed. You can't cancel Item.");
-                return;
-            }
-
             if(MfgPoVMs.PoCancl)
             {
                 await _js.ToastrError("Sales Order is already Cancel. You can't cancel Item.");
@@ -2755,7 +2767,9 @@ else
 
     private async Task CancelItem(MfgPoSubVM rowToCancel)
     {
-        if (rowToCancel == null) return;
+        if (rowToCancel == null || isProcessing)
+            return;
+
         try
         {
             isProcessing = true;
@@ -2764,80 +2778,65 @@ else
             var machine = _userService.MachineName;
             var ip = _userService.IpAddress;
 
-            if (!rowToCancel.ItemCancel)
+            bool isCancelling = !rowToCancel.ItemCancel;
+
+            if (isCancelling && string.IsNullOrWhiteSpace(cancelReason))
             {
-                rowToCancel.ItemCancel = true;
-                rowToCancel.ItemCancelReason = cancelReason;
-
-                await mfgPoService.UpdateItemCancelAndAddorRevertAsync(rowToCancel,PoId.GetValueOrDefault());
-
-                await LoggingService.LogUserAction(
-                username, machine, ip,
-                screen: "Sales Order",
-                action: $"Cancelled PO No: {MfgPoVMs.PONo} And ItemCode: {rowToCancel.ItemCode}",
-                additionalInfo: $"Reason: {cancelReason}");
-
-            }
-            else
-            {
-                rowToCancel.ItemCancel = false;
-                rowToCancel.ItemCancelReason = string.Empty;
-
-                await mfgPoService.UpdateItemCancelAndAddorRevertAsync(rowToCancel, PoId.GetValueOrDefault());
-
-                await LoggingService.LogUserAction(
-                username, machine, ip,
-                screen: "Sales Order",
-                action: $"Reverted PO No: {MfgPoVMs.PONo} And ItemCode: {rowToCancel.ItemCode}",
-                additionalInfo: $"Reason: {cancelReason}");
-
+                await _js.ToastrWarning("Cancel reason is required.");
+                return;
             }
 
-            cancelReason = null;
+            rowToCancel.ItemCancel = isCancelling;
+            rowToCancel.ItemCancelReason = isCancelling ? cancelReason : string.Empty;
+
+            await mfgPoService.UpdateItemCancelAndAddorRevertAsync(
+                rowToCancel,
+                PoId.GetValueOrDefault()
+            );
+
+            string actionText = isCancelling ? "Cancelled" : "Reverted";
+
+            await LoggingService.LogUserAction(
+                username,
+                machine,
+                ip,
+                screen: "Sales Order",
+                action: $"{actionText} PO No: {MfgPoVMs.PONo}, ItemCode: {rowToCancel.ItemCode}",
+                additionalInfo: $"Reason: {(isCancelling ? cancelReason : "Reverted")}"
+            );
 
             MfgPoVMs = await mfgPoService.GetPoByPoIdAsync(MfgPoVMs.PoId);
 
             await ResetSlno();
-
-            var action = rowToCancel.ItemCancel
-                ? $"Item Cancelled SalesOrder No: {rowToCancel.ItemCode}"
-                : $"Item Reverted SalesOrder No: {rowToCancel.ItemCode}";
-
-
-            // Update totals
             await _calculationService.UpdateTotalsAsync(MfgPoVMs);
 
-            var toastMessage = rowToCancel.ItemCancel
-                ? "Item cancelled successfully."
-                : "Item has been reverted successfully.";
+            await _js.ToastrSuccess($"Item has been {actionText.ToLower()} successfully.");
 
-            await _js.ToastrSuccess(toastMessage);
-            rowToCancel = null;
-
+            cancelReason = string.Empty;
             StateHasChanged();
         }
         catch (InvalidOperationException ex)
         {
             MfgPoVMs = await mfgPoService.GetPoByPoIdAsync(MfgPoVMs.PoId);
-            await _js.ToastrError(ex.Message);
+            await _js.ToastrWarning(ex.Message);
         }
         catch (Exception ex)
         {
-            rowToCancel = null;
-            cancelReason = null;
-            await _js.ToastrError("An error occurred while cancelling/reverting the Item.");
-            await LoggingService.LogDeveloperError(ex, $"Item Cancel/Reverse failed for POId: {MfgPoVMs.PoId}");
+            await _js.ToastrError("An error occurred while cancelling/reverting the item.");
+            await LoggingService.LogDeveloperError(ex, $"Item Cancel/Revert failed for POId: {MfgPoVMs?.PoId}");
         }
         finally
         {
-            rowToCancel = null;
-            cancelReason = null;
             isProcessing = false;
         }
     }
 
+
     private async Task CancelPO()
     {
+        if (isProcessing)
+            return;
+
         try
         {
             isProcessing = true;
@@ -2846,63 +2845,60 @@ else
             var machine = _userService.MachineName;
             var ip = _userService.IpAddress;
 
-            if (!MfgPoVMs.PoCancl)
+            if (MfgPoVMs == null || MfgPoVMs.PoId == 0)
             {
-
-                MfgPoVMs.PoCancl = true;
-                MfgPoVMs.CancelDate = DateTime.Now;
-                MfgPoVMs.CancelReason = cancelReason;
-
-                await mfgPoService.UpdatedCancelStatusAndAddOrRevertQty(MfgPoVMs);
-
-                await LoggingService.LogUserAction(
-                    UserName: username,
-                    Machine: machine,
-                    IP_Address: ip,
-                    screen: "Manufacturing PO",
-                    action: $"Cancelled SalesOrder No: {MfgPoVMs.PONo}",
-                    additionalInfo: $"PO Id: {MfgPoVMs.PoId}"
-                );
-
-                await _js.ToastrSuccess("Sales Order cancelled successfully.");
+                await _js.ToastrWarning("Please select a valid PO.");
+                return;
             }
-            else
+
+            bool isCancelling = !MfgPoVMs.PoCancl;
+
+            if (isCancelling && string.IsNullOrWhiteSpace(cancelReason))
             {
-
-                MfgPoVMs.PoCancl = false;
-                MfgPoVMs.CancelDate = null;
-                MfgPoVMs.CancelReason = string.Empty;
-
-                await mfgPoService.UpdatedCancelStatusAndAddOrRevertQty(MfgPoVMs);
-
-                await LoggingService.LogUserAction(
-                    UserName: username,
-                    Machine: machine,
-                    IP_Address: ip,
-                    screen: "Manufacturing PO",
-                    action: $"Reverted SalesOrder No: {MfgPoVMs.PONo}",
-                    additionalInfo: $"PO Id: {MfgPoVMs.PoId}"
-                );
-
-                await _js.ToastrSuccess("Sales Order has been reverted successfully.");
+                await _js.ToastrWarning("Cancel reason is required.");
+                return;
             }
+
+            MfgPoVMs.PoCancl = isCancelling;
+            MfgPoVMs.CancelDate = isCancelling ? DateTime.Now : null;
+            MfgPoVMs.CancelReason = isCancelling ? cancelReason : string.Empty;
+
+            await mfgPoService.UpdatedCancelStatusAndAddOrRevertQty(MfgPoVMs);
+
+            string actionText = isCancelling ? "Cancelled" : "Reverted";
+
+            await LoggingService.LogUserAction(
+                UserName: username,
+                Machine: machine,
+                IP_Address: ip,
+                screen: "Manufacturing PO",
+                action: $"{actionText} PO No: {MfgPoVMs.PONo}",
+                additionalInfo: $"PO Id: {MfgPoVMs.PoId}"
+            );
+
+            await _js.ToastrSuccess($"PO has been {actionText.ToLower()} successfully.");
+
+            // Reload updated PO
+            MfgPoVMs = await mfgPoService.GetPoByPoIdAsync(MfgPoVMs.PoId);
 
             StateHasChanged();
         }
         catch (InvalidOperationException ex)
         {
-            await _js.ToastrSuccess(ex.Message);
+            MfgPoVMs = await mfgPoService.GetPoByPoIdAsync(MfgPoVMs.PoId);
+            await _js.ToastrWarning(ex.Message);
         }
         catch (Exception ex)
         {
-            await _js.ToastrError("An error occurred while cancelling/reverting the Sales Order.");
-            await LoggingService.LogDeveloperError(ex, $"CancelPO failed for POId: {MfgPoVMs.PoId}");
+            await _js.ToastrError("An error occurred while cancelling/reverting the PO.");
+            await LoggingService.LogDeveloperError(ex, $"CancelPO failed for POId: {MfgPoVMs?.PoId}");
         }
         finally
         {
             isProcessing = false;
         }
     }
+
 
 
     private async Task confirmDeleteRow_Click(bool isConfirmed)

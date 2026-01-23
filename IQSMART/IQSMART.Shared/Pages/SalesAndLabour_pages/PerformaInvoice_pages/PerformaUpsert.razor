@@ -15,11 +15,13 @@
 @inject NavigationManager _navigationManager
 @inject IJSRuntime _js
 
-
-<BsModal OnModalConfirmation="@HandleModalConfirmation"
+<BsModal OnModalConfirmation="HandleModalConfirmation"
+         Title="@ModalTitle"
          ButtonBootstrapStyle="@btnColor"
          ButtonText="@btnText"
-         Title=@ModalTitle>
+         ShowReasonBox="@showCancelReasonBox"
+         Reason="@cancelReason"
+         OnReasonChanged="(value) => cancelReason = value">
 </BsModal>
 
 <DetailsModal Title="PO Details"
@@ -353,15 +355,19 @@ else
                                     </div>
 
                                     <!-- Reference Po -->
-                                    @if(poPendingCount > 0)
+
+                                    @if (poPendingCount > 0)
                                     {
                                         <div class="mb-2 row">
                                             <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
                                                 <small>Ref. PO</small>
                                             </label>
-                                            <div class="col-12 col-sm-9 d-flex flex-wrap gap-2">
-                                                <button type="button" class="btn btn-sm btn-primary" @onclick="ShowPoDetails">
-                                                    PO Details
+
+                                            <div class="col-12 col-sm-9 position-relative">
+                                                <button type="button"
+                                                        class="btn btn-sm btn-primary w-100 d-flex align-items-center justify-content-center"
+                                                        @onclick="ShowPoDetails">
+                                                    <i class="bi bi-list-ul me-1"></i> Sales Order Details
                                                 </button>
                                             </div>
                                         </div>
@@ -461,7 +467,6 @@ else
                                              <button type="button" class="btn btn-sm btn-success rounded-3" @onclick='() => OpenModal("Item")'>
                                                 <i class="bi bi-plus-circle me-1"></i> Create New Item
                                             </button>
-
                                         </div>
                                     </div>
                                 </div>
@@ -509,8 +514,10 @@ else
                                                     <th style="width:110px;">Ref PO No.</th>
                                                     <th style="width:110px;">Ref PO Dt.</th>
                                                     <th style="width:150px;">Cost-Center</th>
-
-                                                    <th style="width:90px;" class="freeze-last-col text-end">Action</th>
+                                                    @if (!PerformaInvVMs.InvCancl)
+                                                    {
+                                                        <th style="width:90px;" class="freeze-last-col text-end">Action</th>
+                                                    }
                                                 </tr>
                                             </thead>
 
@@ -721,34 +728,35 @@ else
                                                             @subitem.ProjectNo
                                                         </td>
 
-                                                        <!-- Action Buttons -->
-                                                        <td class="freeze-last-col text-end">
-                                                            @if (!PerformaInvVMs.InvCancl)
-                                                            {
+                                                        @if (!PerformaInvVMs.InvCancl)
+                                                        {
+                                                            <!-- Action Buttons -->
+                                                            <td class="freeze-last-col text-end">
+
                                                                 @if (subitem.IsEditable)
                                                                 {
                                                                     <button type="button" class="btn btn-success btn-icon btn-sm" title="Save" 
-                                                                            @onclick="async () => await SaveRow(subitem)">
+                                                                    @onclick="async () => await SaveRow(subitem)">
                                                                         <i class="bi bi-check-lg"></i>
                                                                     </button>
                                                                     <button type="button" class="btn btn-secondary btn-icon btn-sm" title="Cancel" 
-                                                                            @onclick="async () => await CancelEdit(subitem, PerformaInvVMs)">
+                                                                    @onclick="async () => await CancelEdit(subitem, PerformaInvVMs)">
                                                                         <i class="bi bi-x-lg"></i>
                                                                     </button>
                                                                 }
                                                                 else
                                                                 {
                                                                     <button type="button" class="btn btn-primary btn-icon btn-sm" title="Edit" 
-                                                                            @onclick="async () => await EditRowAsync(subitem)">
+                                                                    @onclick="async () => await EditRowAsync(subitem)">
                                                                         <i class="bi bi-pencil"></i>
                                                                     </button>
                                                                     <button type="button" class="btn btn-danger btn-icon btn-sm" title="Delete" 
-                                                                            @onclick="async () => await RemoveRow(subitem)">
+                                                                    @onclick="async () => await RemoveRow(subitem)">
                                                                         <i class="bi bi-trash"></i>
                                                                     </button>
                                                                 }
-                                                            }
-                                                        </td>
+                                                            </td>
+                                                        }
                                                     </tr>
                                                 }
                                             </tbody>
@@ -1231,6 +1239,8 @@ else
     private string btnText = string.Empty;
     private string confirmation = string.Empty;
     private string btnColor = string.Empty;
+    private bool showCancelReasonBox = false;
+    public string? cancelReason { get; set; }
 
     private ItemVM? AttachItemSelected = null;
     private Dictionary<int, int> attachmentCounts = new();
@@ -1332,7 +1342,7 @@ else
 
             if (PerformaInvVMs.CurrId > 0)
                 await ApplyCurrencyChange(PerformaInvVMs.CurrId.Value);
-                
+
             foreach (var poSub in PerformaInvVMs.PerformaInvSubVMs.Where(q => q.ItemId > 0))
             {
                 attachmentCounts[poSub.ItemId.Value] =
@@ -1809,6 +1819,13 @@ else
                 return;
             }
 
+            if(PerformaInvVMs.InvCancl)
+            {
+                await _js.ToastrWarning("Cannot remove row from a cancelled Performa Invoice.");
+                return;
+            }
+
+
             if (item.ItemId == 0)
             {
                 PerformaInvVMs.PerformaInvSubVMs.Remove(item);
@@ -1925,12 +1942,20 @@ else
     {
         try
         {
+
+            if (!InvId.HasValue || InvId == 0)
+            {
+                await _js.ToastrError("cancel is not allowed before saving the Performa Invoice.");
+                return;
+            }
+
             if (!PerformaInvVMs.InvCancl)
             {
                 ModalTitle = "Are you sure you want to Cancel this Performa Invoice?";
                 btnColor = "btn-danger";
                 btnText = "Yes! Cancel";
                 confirmation = "Cancel";
+                showCancelReasonBox = true;
             }
             else
             {
@@ -1938,6 +1963,7 @@ else
                 btnColor = "btn-success";
                 btnText = "Yes! Revert";
                 confirmation = "Revert";
+                showCancelReasonBox = false;
             }
 
             await _js.InvokeVoidAsync("ShowConfirmationModal");
@@ -1975,7 +2001,7 @@ else
 
                 case "Cancel":
                 case "Revert":
-                    await CancelPO();
+                    await CancelPI();
                     break;
 
                 default:
@@ -1990,7 +2016,7 @@ else
         }
     }
 
-    private async Task CancelPO()
+    private async Task CancelPI()
     {
         try
         {
@@ -2003,15 +2029,18 @@ else
             if (!PerformaInvVMs.InvCancl)
             {
                 PerformaInvVMs.InvCancl = true;
-                await _performaInvService.UpsertPerformaInvAsync(PerformaInvVMs);
+                PerformaInvVMs.CancelDate = DateTime.Now;
+                PerformaInvVMs.CancelReason = cancelReason;
+
+                await _performaInvService.UpdatedCancelStatusAndAddOrRevertQty(PerformaInvVMs);
 
                 await LoggingService.LogUserAction(
                     UserName: username,
                     Machine: machine,
                     IP_Address: ip,
-                    screen: "Manufacturing PerformaInvoice",
-                    action: $"Cancelled Performa invoice No: {PerformaInvVMs.InvNo}",
-                    additionalInfo: $"Inv Id: {PerformaInvVMs.InvId}"
+                    screen: "Performa Invoice",
+                    action: $"Cancelled Performa invoice: {PerformaInvVMs.InvNo}",
+                    additionalInfo: $"Performa Invoice Id: {PerformaInvVMs.InvId}"
                 );
 
                 await _js.ToastrSuccess("Performa Invoice cancelled successfully.");
@@ -2019,15 +2048,18 @@ else
             else
             {
                 PerformaInvVMs.InvCancl = false;
-                await _performaInvService.UpsertPerformaInvAsync(PerformaInvVMs);
+                PerformaInvVMs.CancelDate = null ;
+                PerformaInvVMs.CancelReason = string.Empty;
+
+                await _performaInvService.UpdatedCancelStatusAndAddOrRevertQty(PerformaInvVMs);
 
                 await LoggingService.LogUserAction(
                     UserName: username,
                     Machine: machine,
                     IP_Address: ip,
                     screen: "Performa Invoice",
-                    action: $"Reverted Perform invoice No: {PerformaInvVMs.InvNo}",
-                    additionalInfo: $"Inv Id: {PerformaInvVMs.InvId}"
+                    action: $"Reverted Performa Invoice: {PerformaInvVMs.InvNo}",
+                    additionalInfo: $"Perfroma invoice Id: {PerformaInvVMs.InvId}"
                 );
 
                 await _js.ToastrSuccess("Performa Invoice has been reverted successfully.");
@@ -2035,16 +2067,23 @@ else
 
             StateHasChanged();
         }
+        catch (InvalidOperationException ex)
+        {
+            await _js.ToastrWarning(ex.Message);
+            await LoggingService.LogDeveloperError(ex, $"CancelPI failed for InvId: {PerformaInvVMs.InvId}");
+        }
         catch (Exception ex)
         {
-            await _js.ToastrError("An error occurred while cancelling/reverting the Performa Invoice.");
-            await LoggingService.LogDeveloperError(ex, $"Cancel Performa Invoice failed for InvId: {PerformaInvVMs.InvId}");
+            await _js.ToastrError("An error occurred while cancelling/reverting the quotation.");
+            await LoggingService.LogDeveloperError(ex, $"CancelPI failed for InvId: {PerformaInvVMs.InvId}");
         }
         finally
         {
             isProcessing = false;
         }
     }
+
+   
 
     private async Task confirmDeleteRow_Click(bool isConfirmed)
     {

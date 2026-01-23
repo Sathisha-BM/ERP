@@ -66,7 +66,8 @@ namespace IQSMART.Shared.Data.SalesAndLabour.PerformaInvoice
         public string? MainRemark { get; set; }
 
         public bool InvCancl { get; set; } = false;
-
+        public string? CancelReason { get; set; }
+        public DateTime? CancelDate { get; set; }
 
         [Precision(18, 4)]
         public decimal TotalGrossAmount { get; set; }

@@ -137,6 +137,186 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.SalesService
 
         // 🔹 PerformaInv operations
 
+        public async Task<(bool CanDelete, string Message)> CanDeletePerfromaInvAsync(int invId)
+        {
+            try
+            {
+                var performaInv = await _unitOfWork.PerformaInvs
+                                .GetQueryable()
+                                .Include(e => e.PerformaInvSubs)
+                                .Where(e => e.InvId == invId).FirstOrDefaultAsync();
+
+                if (performaInv == null)
+                    return (true, "Performa Invoice can be safely deleted.");
+
+              
+                if (performaInv.InvCancl || performaInv.InvCancl)
+                    return (false, "Cannot delete this Performa Invoice as it is Cancelled.");
+
+                return (true, "Performa invoice can be safely deleted.");
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, $"Error in CanDeletePerfromaInvAsync for InvId: {invId}");
+                throw new Exception("Error checking Performa Invoice delete eligibility", ex);
+            }
+        }
+
+
+        public async Task<(List<PerformaInvVM> performaInvVMs, int TotalCount)> SearchWithDynamicFilterAsync(int pageNumber, int pageSize, Dictionary<string, object>? filters)
+        {
+            try
+            {
+                var query = _unitOfWork.PerformaInvs
+                    .GetQueryable()
+                    .Include(x => x.Customer)
+                    .Include(x => x.PerformaInvSubs)
+                        .ThenInclude(s => s.Item)
+                    .Include(x => x.PerformaInvSubs)
+                        .ThenInclude(s => s.MfgPoSub)
+                            .ThenInclude(mp => mp.MfgPo)
+                    .AsQueryable();
+
+                if (filters != null)
+                {
+                    foreach (var filter in filters)
+                    {
+                        query = PerformaInvFilterBuilder.ApplyFilter(query, filter.Key, filter.Value);
+                    }
+                }
+
+                var totalCount = await query.CountAsync();
+
+                var list = await query
+                    .OrderByDescending(x => x.InvId)
+                    .Skip((pageNumber - 1) * pageSize)
+                    .Take(pageSize)
+                    .ToListAsync();
+
+                var vmList = _mapper.Map<List<PerformaInvVM>>(list);
+
+                return (vmList, totalCount);
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, "Error in SearchWithDynamicFilterAsync (Per-forma Invoice)");
+                throw new InvalidOperationException("Failed to load Performa Invoice list.", ex);
+            }
+        }
+
+        public static class PerformaInvFilterBuilder
+        {
+            public static IQueryable<PerformaInv> ApplyFilter(
+                IQueryable<PerformaInv> query,
+                string field,
+                object value)
+            {
+
+                //new("InvNo", "Performa Inv No", "text"),
+                //new("Customer", "Customer Name", "text"),
+                //new("ItemCode", "Item Code", "text"),
+                //new("ItemName", "Item Name", "text"),
+                //new("PoNo", "Sales Order No", "text"),
+                //new("CreatedBy", "Created By", "text"),
+                //new("FromDate", "From Date", "date"),
+                //new("ToDate", "To Date", "date")
+
+                try
+                {
+                    if (value == null || string.IsNullOrWhiteSpace(value.ToString()))
+                        return query;
+
+                    string val = value.ToString()!.Trim();
+
+                    switch (field)
+                    {
+                        case "InvNo":
+                            {
+                                string part1 = val;
+                                string part2 = string.Empty;
+
+                                int slashIndex = val.IndexOf('/');
+                                if (slashIndex > -1)
+                                {
+                                    part1 = val[..slashIndex].Trim();
+                                    part2 = val[(slashIndex + 1)..].Trim();
+                                }
+
+                                return query.Where(x => (string.IsNullOrEmpty(part1) || x.InvNo.StartsWith(part1)) &&
+                                    (string.IsNullOrEmpty(part2) || (x.Suffix != null && x.Suffix.Contains(part2)))
+                                );
+                            }
+
+                        case "PoNo":
+                            {
+                                string part1 = val;
+                                string part2 = string.Empty;
+
+                                int slashIndex = val.IndexOf('/');
+                                if (slashIndex > -1)
+                                {
+                                    part1 = val[..slashIndex].Trim();
+                                    part2 = val[(slashIndex + 1)..].Trim();
+                                }
+
+                                return query.Where(x =>
+                                    x.PerformaInvSubs.Any(s =>
+                                        s.MfgPoSub != null &&
+                                        s.MfgPoSub.MfgPo != null &&
+                                        (string.IsNullOrEmpty(part1) ||
+                                            s.MfgPoSub.MfgPo.PONo.StartsWith(part1)) &&
+                                        (string.IsNullOrEmpty(part2) ||
+                                            (x.Suffix != null && x.Suffix.Contains(part2)))
+                                    )
+                                );
+                            }
+
+                        case "Customer":
+                            return query.Where(x =>
+                                x.Customer != null &&
+                                x.Customer.CustName.Contains(val));
+
+                        case "ItemName":
+                            return query.Where(x =>
+                                x.PerformaInvSubs.Any(s =>
+                                    s.Item != null &&
+                                    s.Item.ItemName.Contains(val)));
+
+                        case "ItemCode":
+                            return query.Where(x =>
+                                x.PerformaInvSubs.Any(s =>
+                                    s.Item != null &&
+                                    s.Item.ItemCode.Contains(val)));
+
+                        case "CreatedBy":
+                            return query.Where(x =>
+                                x.CreatedBy != null &&
+                                x.CreatedBy.Contains(val));
+
+                        case "FromDate":
+                            if (DateTime.TryParse(val, out var fromDate))
+                                return query.Where(x => x.InvDateNow >= fromDate.Date);
+                            return query;
+
+                        case "ToDate":
+                            if (DateTime.TryParse(val, out var toDate))
+                                return query.Where(x =>
+                                    x.InvDateNow <= toDate.Date.AddDays(1).AddTicks(-1));
+                            return query;
+
+
+                    }
+
+                    return query;
+                }
+                catch
+                {
+                    return query;
+                }
+            }
+
+        }
+
         public async Task<string> GetPrefixFromDb()
         {
             try
@@ -222,8 +402,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.SalesService
                     }
                 }
 
-                var deleted = await _unitOfWork.PerformaInvs.DeleteAsync(invId);
-                if (!deleted) return false;
+                await _unitOfWork.PerformaInvs.DeleteAsync(PerformaInvoice);
 
                 await _unitOfWork.SaveAsync();
                 await transaction.CommitAsync();
@@ -531,6 +710,96 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.SalesService
                 action: action,
                 additionalInfo: changes.ToString()
             );
+        }
+
+
+        public async Task UpdatedCancelStatusAndAddOrRevertQty(PerformaInvVM performaInvVM)
+        {
+            using var transaction = await _unitOfWork.BeginTransactionAsync();
+            try
+            {
+                var existingPi = await _unitOfWork.PerformaInvs.GetAsync(performaInvVM.InvId);
+                if (existingPi == null)
+                    throw new InvalidOperationException("Performa Invoice not found.");
+
+                var subs = await _unitOfWork.PerformaInvSubs
+                    .GetQueryable()
+                    .Where(s => s.InvId == performaInvVM.InvId)
+                    .ToListAsync();
+
+                if (!performaInvVM.InvCancl)
+                {
+                    foreach (var sub in subs)
+                    {
+                        await ValidatePoBalanceBeforeRevertAsync(sub);
+                    }
+                }
+
+                existingPi.InvCancl = performaInvVM.InvCancl;
+                existingPi.CancelDate = performaInvVM.CancelDate;
+                existingPi.CancelReason = performaInvVM.CancelReason;
+                await _unitOfWork.PerformaInvs.UpdateAsync(existingPi);
+                await _unitOfWork.SaveAsync();
+
+                foreach (var sub in subs)
+                {
+                    if (existingPi.InvCancl)
+                    {
+                        if (sub.RefPoSubId.GetValueOrDefault() > 0)
+                        {
+                            await AdjustPoBalanceAsync(
+                                sub.RefPoSubId.Value,
+                                sub.Qty,
+                                0,
+                                $"Performa Invoice Cancelled - {existingPi.InvNo}"
+                            );
+                        }
+                    }
+                    else
+                    {
+                        if (sub.RefPoSubId.GetValueOrDefault() > 0)
+                        {
+                            await AdjustPoBalanceAsync(
+                                sub.RefPoSubId.Value,
+                                0,
+                                sub.Qty,
+                                $"Manufacturing Quotation Reverted - {existingPi.InvNo}"
+                            );
+                        }
+                    }
+                }
+
+                await transaction.CommitAsync();
+            }
+            catch (InvalidOperationException ex)
+            {
+                await transaction.RollbackAsync();
+                await _logs.LogDeveloperError(ex, "[UpdatedCancelStatusAndAddOrRevertQty] Validation issue");
+                throw;
+            }
+            catch (Exception ex)
+            {
+                await transaction.RollbackAsync();
+                await _logs.LogDeveloperError(ex, "[UpdatedCancelStatusAndAddOrRevertQty] Unexpected error");
+                throw new InvalidOperationException("Failed to update cancel/revert status. Please contact support.");
+            }
+        }
+
+        private async Task ValidatePoBalanceBeforeRevertAsync(PerformaInvSub sub)
+        {
+            if (sub.RefPoSubId.GetValueOrDefault() <= 0)
+                return;
+
+            var entity = await _unitOfWork.MfgPoSubs.GetAsync(sub.RefPoSubId.Value);
+            if (entity == null)
+                throw new InvalidOperationException($"Sales Order not found for RefPoSubId: {sub.RefPoSubId}");
+
+            if (entity.PerformaBalQty < sub.Qty)
+            {
+                throw new InvalidOperationException(
+                    $"Cannot revert because Sales Order balance ({entity.PerformaBalQty}) is less than required quantity ({sub.Qty})."
+                );
+            }
         }
 
         public async Task DeleteAndResequenceAsync(PerformaInvSubVM subitem, PerformaInvVM performaVM)
