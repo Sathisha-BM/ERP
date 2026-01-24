@@ -45,26 +45,34 @@ else
                             <div class="card-body">
                                 <!-- Customer Autocomplete -->
                                 <div class="mb-2 row">
-                                    <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
-                                        <small>M/S.*</small>
-                                    </label>
-                                    <div class="col-12 col-sm-9">
+                                    <div class="col-12 col-sm-12">
+
+                                        <!-- Autocomplete Search -->
                                         <MudAutocomplete T="CustomerVM"
-                                            Value="SelectedCustomer"
-                                            ValueChanged="@(async c => await OnCustomerChanged(c))"
-                                            ToStringFunc="@(c => c?.CustName ?? string.Empty)"
-                                            SearchFunc="SearchCustomers"
-                                            Dense="true"
-                                            Variant="Variant.Outlined"
-                                            Placeholder="Search Customer"
-                                            Title="Search at least 3 letters in Customer"
-                                            Class="w-100 autocomplete-sm"
-                                            MaxItems="50"
-                                            Clearable="true"
-                                            ResetValueOnEmptyText="true"
-                                            Required="true" />
+                                                            Value="SearchCustomer"
+                                                            ValueChanged="OnCustomerSelected"
+                                                            ToStringFunc="@(c => c?.CustName ?? string.Empty)"
+                                                            SearchFunc="SearchCustomers"
+                                                            Dense="true"
+                                                            Variant="Variant.Outlined"
+                                                            Placeholder="Search Customer (min 3 letters)"
+                                                            Clearable="true"
+                                                            Class="w-100" />
+
+                                        <!-- Selected Customers -->
+                                        <MudChipSet T="CustomerVM" MultiSelection="true" Class="mt-2">
+                                            @foreach (var cust in SelectedCustomers)
+                                            {
+                                                <MudChip T="CustomerVM" Closeable="true" OnClose="() => RemoveCustomer(cust)">
+                                                    @cust.CustName
+                                                </MudChip>
+                                            }
+                                        </MudChipSet>
+
+
                                     </div>
                                 </div>
+
 
                                 <!-- Pending PO Numbers -->
                                 @if (pendingPOs?.Any() == true)
@@ -114,10 +122,12 @@ else
                                         <thead class="custom-blue">
                                             <tr>
                                                 <th style="width: 70px;">Select</th>
+                                                <th style="width: 150px;">Item Type</th>
                                                 <th style="width: 120px;">Category</th>
                                                 <th class="d-none">ItemId</th>
                                                 <th style="width: 150px;">Item Code</th>
                                                 <th style="width: 150px;">Item Name</th>
+                                                <th style="width: 150px;">Customer</th>
                                                 <th class="d-none">RefPoSubId</th>
                                                 <th class="d-none">RefPoId</th>
                                                 <th style="width: 120px;">Ref PoNo</th>
@@ -127,7 +137,6 @@ else
                                                 <th style="width: 100px;">Required Qty</th>
                                                 <th style="width: 80px;">Stock Qty</th>
                                                 <th style="width: 100px;">Cost-Center</th>
-                                                <th style="width: 140px;">Item Type</th>
                                             </tr>
                                         </thead>
 
@@ -143,10 +152,20 @@ else
                                                                    @onchange="(e) => OnItemSelectionChanged(e, item)" />
                                                         </div>
                                                     </td>
+                                                    <td>
+                                                        <select class="form-select" @bind="item.Type">
+                                                            <option value="" disabled selected>Select Type</option>
+                                                            @foreach (var type in TypeList)
+                                                            {
+                                                                <option value="@type">@type</option>
+                                                            }
+                                                        </select>
+                                                    </td>
                                                     <td>@item.CategoryName</td>
                                                     <td class="d-none">@item.ItemId</td>
                                                     <td>@item.ItemCode</td>
                                                     <td>@item.ItemName</td>
+                                                    <td>@item.custName</td>
                                                     <td class="d-none">@item.RefPoSubId</td>
                                                     <td class="d-none">@item.RefPoId</td>
                                                     <td>@item.RefPoNo</td>
@@ -166,19 +185,10 @@ else
                                                                @bind:after='() => ValidateRequiredQty(item)' />
                                                     </td>
 
-                                                    <td>@item.StockQty</td>
+                                                    <td class="text-danger fw-bold">@item.StockQty</td>
                                                     <td>@item.ProjectNo</td>
 
-                                                    <!-- Type Dropdown -->
-                                                    <td>
-                                                        <select class="form-select" @bind="item.Type">
-                                                            <option value="" disabled selected>Select Type</option>
-                                                            @foreach (var type in TypeList)
-                                                            {
-                                                                <option value="@type">@type</option>
-                                                            }
-                                                        </select>
-                                                    </td>
+                                                  
                                                 </tr>
                                             }
                                         </tbody>
@@ -247,13 +257,13 @@ else
                                                     <td class="d-none">@item.RefPoSubId</td>
                                                     <td>@FormatQty(item.AssyCompUtilityQty)</td>
                                                     <td>@FormatQty(item.AssyCompReqQty)</td>
-                                                    <td>@FormatQty(item.AssyCompStokQty)</td>
+                                                    <td class="text-danger fw-bold">@FormatQty(item.AssyCompStokQty)</td>
                                                     <td>@FormatQty(item.AssyCompDiffQty)</td>
                                                     <td class="d-none">@item.RMItemId</td>
                                                     <td>@item.RMItemCode</td>
                                                     <td>@FormatQty(item.RMUtilityQty)</td>
                                                     <td>@FormatQty(item.RMReqQty)</td>
-                                                    <td>@FormatQty(item.RMStockQty)</td>
+                                                    <td class="text-danger fw-bold">@FormatQty(item.RMStockQty)</td>
                                                     <td>@FormatQty(item.RMDiffQty)</td>
                                                     <td>@item.Type</td>
                                                     <td>@item.ProjectNo</td>
@@ -322,7 +332,11 @@ else
     protected override string ScreenName => "Material Requirement Analysis";
 
     private bool isProcessing = false;
-    private CustomerVM SelectedCustomer { get; set; }
+
+    private CustomerVM? SearchCustomer;
+    private List<CustomerVM> SelectedCustomers = new();
+    private List<CustomerVM> CustomerList = new();
+
     private List<MfgPo> pendingPOs = new();
     private List<int> selectedPOIds = new();
     private List<MRAPoItems> poItems = new();
@@ -381,34 +395,62 @@ else
         catch (Exception ex)
         {
             await _logs.LogDeveloperError(ex, $"SearchCustomers failed for: {value}");
-            await _js.ToastrError("Failed to load customers");
             return Enumerable.Empty<CustomerVM>();
         }
     }
 
-    private async Task OnCustomerChanged(CustomerVM? customer)
+    private async Task RemoveCustomer(CustomerVM customer)
+    {
+        SelectedCustomers.Remove(customer);
+        await LoadPendingPOs();
+    }
+
+
+    private async Task OnCustomerSelected(CustomerVM? customer)
+    {
+        if (customer == null)
+            return;
+
+        // Prevent duplicate selection
+        if (!SelectedCustomers.Any(c => c.CustId == customer.CustId))
+        {
+            SelectedCustomers.Add(customer);
+            await LoadPendingPOs();
+        }
+
+        // Clear search box
+        SearchCustomer = null;
+    }
+
+    private async Task LoadPendingPOs()
     {
         try
         {
             isProcessing = true;
-            SelectedCustomer = customer;
             poItems.Clear();
+            selectedPOIds.Clear();
 
-            if (customer != null)
-                pendingPOs = await _mraService.GetPendingPOsAsync(customer.CustId);
+            var custIds = SelectedCustomers.Select(c => c.CustId).ToList();
 
-            isProcessing = false;
+            if (custIds.Any())
+                pendingPOs = await _mraService.GetPendingPOsByCustomersAsync(custIds);
+            else
+                pendingPOs.Clear();
         }
         catch (Exception ex)
         {
-            await _logs.LogDeveloperError(ex, "Error in OnCustomerChanged");
-            await _js.ToastrError("Error while selecting customer");
+            await _logs.LogDeveloperError(ex, "Error in LoadPendingPOs");
+            await _js.ToastrError("Error while loading POs");
+        }
+        finally
+        {
             isProcessing = false;
-
         }
     }
 
-   private async Task OnPOCheckedChanged(int poId)
+
+
+    private async Task OnPOCheckedChanged(int poId)
     {
         try
         {
@@ -743,14 +785,14 @@ else
     {
         try
         {
-            var materialReq = await _mraService.AutoGenerateMaterialReqAsync(
-                selectedFilter,
-                SelectedCustomer,
-                poItems,
-                mrapoSubItems
-            );
+            // var materialReq = await _mraService.AutoGenerateMaterialReqAsync(
+            //     selectedFilter,
+            //     SelectedCustomer,
+            //     poItems,
+            //     mrapoSubItems
+            // );
 
-            await _js.ToastrSuccess($"Material Requisition {materialReq.MReqNo}/{materialReq.Suffix} generated successfully.");
+            //await _js.ToastrSuccess($"Material Requisition {materialReq.MReqNo}/{materialReq.Suffix} generated successfully.");
             _navigationManager.NavigateTo("/");
         }
         catch (Exception ex)

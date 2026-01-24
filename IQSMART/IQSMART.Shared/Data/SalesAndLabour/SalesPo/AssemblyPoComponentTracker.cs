@@ -13,8 +13,7 @@ namespace IQSMART.Shared.Data.SalesAndLabour.SalesPo
         public int Id { get; set; }
 
         public int? PoId { get; set; }
-        [ForeignKey(nameof(PoId))]
-        public virtual MfgPo? MfgPo { get; set; }
+
         public int? PoSubId { get; set; }
         [ForeignKey(nameof(PoSubId))]
         public virtual MfgPoSub? MfgPoSub { get; set; }

@@ -16,6 +16,20 @@ namespace IQSMART.Shared.Mappings.PerformaInvoiceProfile
         {
             // ===================== Entity -> VM =====================
             CreateMap<PerformaInvSub, PerformaInvSubVM>()
+
+
+                .ForMember(dest => dest.RefPoNo ,
+                    opt => opt.MapFrom(src =>
+                        src.MfgPoSub != null
+                            ? src.MfgPoSub.MfgPo.PONo + "" + src.MfgPoSub.MfgPo.Suffix
+                            : string.Empty))
+
+                .ForMember(dest => dest.RefPoDate,
+                    opt => opt.MapFrom(src =>
+                        src.MfgPoSub != null
+                            ? src.MfgPoSub.MfgPo.PODate
+                            : (DateTime?)null))
+
                 // Item
                 .ForMember(dest => dest.ItemCode, opt => opt.MapFrom(src => src.Item != null ? src.Item.ItemCode : string.Empty))
                 .ForMember(dest => dest.ItemName, opt => opt.MapFrom(src => src.Item != null ? src.Item.ItemName : string.Empty))

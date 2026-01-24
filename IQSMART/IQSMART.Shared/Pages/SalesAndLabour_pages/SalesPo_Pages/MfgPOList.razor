@@ -242,9 +242,39 @@ else
                                                                 Format="N2" />
                                                 break;
 
+                                            case "DiscountPercent":
+                                                <PropertyColumn Title="Discount %"
+                                                                Property="@(x => x.DiscountPercent)"
+                                                                Format="N2" />
+                                                break;
+
+                                            case "DiscountAmount":
+                                                <PropertyColumn Title="Discount Amount"
+                                                                Property="@(x => x.DiscountAmount)"
+                                                                Format="N2" />
+                                                break;
+
                                             case "TotalBasicAmount":
                                                 <PropertyColumn Title="Total Basic Amount"
                                                                 Property="@(x => x.TotalBasicAmount)"
+                                                                Format="N2" />
+                                                break;
+
+                                            case "FreightCharges":
+                                                <PropertyColumn Title="Freight Charges"
+                                                                Property="@(x => x.FreightCharges)"
+                                                                Format="N2" />
+                                                break;
+
+                                            case "PackingCharges":
+                                                <PropertyColumn Title="Packing Charges"
+                                                                Property="@(x => x.PackingCharges)"
+                                                                Format="N2" />
+                                                break;
+
+                                            case "InsuranceCharges":
+                                                <PropertyColumn Title="Insurance Charges"
+                                                                Property="@(x => x.InsuranceCharges)"
                                                                 Format="N2" />
                                                 break;
 
@@ -278,6 +308,52 @@ else
                                             case "TotalIGSTAmount":
                                                 <PropertyColumn Title="Total IGST Amount" Property="@(x => x.TotalIGSTAmount)" Format="N2" />
                                                 break;
+
+                                            case "OtherCharges":
+                                                <PropertyColumn Title="Other Charges"
+                                                                Property="@(x => x.OtherCharges)"
+                                                                Format="N2" />
+                                                break;
+
+                                            case "TCSPercent":
+                                                <PropertyColumn Title="TCS %"
+                                                                Property="@(x => x.TCSPercent)"
+                                                                Format="N2" />
+                                                break;
+
+                                            case "TCSAmount":
+                                                <PropertyColumn Title="TCS Amount"
+                                                                Property="@(x => x.TCSAmount)"
+                                                                Format="N2" />
+                                                break;
+
+                                            case "RoundOff":
+                                                <PropertyColumn Title="Round Off"
+                                                                Property="@(x => x.RoundOff)"
+                                                                Format="N2" />
+                                                break;
+
+                                            case "GrandTotal":
+                                                <PropertyColumn Title="Grand Total"
+                                                                Property="@(x => x.GrandTotal)"
+                                                                Format="N2" />
+                                                break;
+
+                                            case "PayTerms":
+                                                <PropertyColumn Title="Payment Terms"
+                                                                Property="@(x => x.PayTerms)" />
+                                                break;
+
+                                            case "DeliveryTerms":
+                                                <PropertyColumn Title="Delivery Terms"
+                                                                Property="@(x => x.DeliveryTerms)" />
+                                                break;
+
+                                            case "MainRemark":
+                                                <PropertyColumn Title="Remarks"
+                                                                Property="@(x => x.MainRemark)" />
+                                                break;
+
 
                                             case "OANo":
                                                 <PropertyColumn Title="OA No" Property="@(x => x.OANo)" />
@@ -360,6 +436,7 @@ else
                                         }
                                     </div>
                                 }
+
                             }
                             
                             <TemplateColumn Title="Actions" Context="c">

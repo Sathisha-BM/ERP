@@ -1,5 +1,6 @@
 ﻿using DocumentFormat.OpenXml.InkML;
 using DocumentFormat.OpenXml.Spreadsheet;
+using DocumentFormat.OpenXml.Wordprocessing;
 using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService;
 using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IInventoryService;
 using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSourcingService.IMaterialRequisitionService;
@@ -72,59 +73,76 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.PlanningService
         }
 
         // Get pending POs with proper safety
-        public async Task<List<MfgPo>> GetPendingPOsAsync(int custId)
+        public async Task<List<MfgPo>> GetPendingPOsByCustomersAsync(List<int> custIds)
         {
             try
             {
-
                 return await _unitOfWork.MfgPos.GetQueryable()
-                    .Include(p => p.MfgPoSubs)
                     .Where(p =>
-                        p.CustId == custId &&
-                        p.PoTally == false &&
-                        p.PoCancl == false &&
-                        p.MfgPoSubs.Any(ps => ps.IndentBalQty > 0 && !ps.ItemCancel))
+                        custIds.Contains(p.CustId.Value) &&
+                        !p.PoTally &&
+                        !p.PoCancl &&
+                        p.MfgPoSubs.Any(ps => ps.IndentBalQty > 0 && !ps.ItemCancel)
+                    )
                     .Select(p => new MfgPo
                     {
                         PoId = p.PoId,
-                        PONo = p.PONo +""+ p.Suffix,
+                        PONo = p.PONo + "" + p.Suffix
                     })
                     .ToListAsync();
             }
             catch (Exception ex)
             {
-                await _loggingService.LogDeveloperError(ex, "Error in GetPendingPOsAsync");
+                await _loggingService.LogDeveloperError(ex, "Error in GetPendingPOsByCustomersAsync");
                 return new List<MfgPo>();
             }
         }
+
 
         public async Task<List<MRAPoItems>> GetPOItemsAsync(List<int> poIds, int? storeId = null)
         {
             try
             {
+                // ✅ Guard clause
+                if (poIds == null || !poIds.Any())
+                    return new List<MRAPoItems>();
+
+                // ✅ Fetch PO items with safe projection
                 var poItems = await _unitOfWork.MfgPoSubs.GetQueryable()
-                                .Where(sub => poIds.Contains(sub.PoId)  && sub.IndentBalQty > 0 && !sub.ItemCancel)
-                                .Select(sub => new MRAPoItems
-                                {
-                                    IsSelected = false,
-                                    CategoryName = sub.Item.Category.CategoryName,
-                                    ItemCode = sub.Item.ItemCode,
-                                    ItemName = sub.Item.ItemName,
-                                    POQty = sub.Qty,
-                                    IndentBalQty = sub.IndentBalQty,
-                                    RequiredQty = sub.IndentBalQty,
-                                    Type = "",
-                                    ItemId = sub.ItemId,
-                                    RefPoSubId = sub.PoSubId,
-                                    RefPoId = sub.PoId,
-                                    RefPoNo = sub.MfgPo.PONo + "" + sub.MfgPo.Suffix,
+                    .AsNoTracking()
+                    .Where(sub =>
+                        poIds.Contains(sub.PoId) &&
+                        sub.IndentBalQty > 0 &&
+                        !sub.ItemCancel
+                    )
+                    .Select(sub => new MRAPoItems
+                    {
+                        IsSelected = false,
 
-                                    CostId = sub.CostId,
-                                    ProjectNo = sub.CostCenter.ProjectNo,
+                        CustId = sub.MfgPo.CustId,
+                        custName = sub.MfgPo.Customer != null ? sub.MfgPo.Customer.CustName : string.Empty,
 
-                                    RefPoDate = sub.MfgPo.PODate.GetValueOrDefault()
-                                })
-                                .ToListAsync();
+                        CategoryName = sub.Item.Category != null ? sub.Item.Category.CategoryName : string.Empty,
+                        ItemCode = sub.Item.ItemCode,
+                        ItemName = sub.Item.ItemName,
+
+                        POQty = sub.Qty,
+                        IndentBalQty = sub.IndentBalQty,
+                        RequiredQty = sub.IndentBalQty,
+
+                        Type = string.Empty,
+
+                        ItemId = sub.ItemId,
+                        RefPoSubId = sub.PoSubId,
+                        RefPoId = sub.PoId,
+                        RefPoNo = sub.MfgPo.PONo + (sub.MfgPo.Suffix ?? string.Empty),
+
+                        CostId = sub.CostId,
+                        ProjectNo = sub.CostCenter != null ? sub.CostCenter.ProjectNo : string.Empty,
+
+                        RefPoDate = sub.MfgPo.PODate ?? DateTime.MinValue
+                    })
+                    .ToListAsync();
 
                 if (!poItems.Any())
                     return new List<MRAPoItems>();
@@ -136,10 +154,16 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.PlanningService
                 {
                     stockBalances.TryGetValue(item.ItemId, out var stockQty);
                     item.StockQty = stockQty;
-                    decimal indentBalQty = item.IndentBalQty ?? 0;
+
+                    var indentQty = item.IndentBalQty ?? 0;
+                    var stock = stockQty;
                 }
 
-                return poItems;
+                return poItems
+                    .OrderBy(x => x.custName)
+                    .ThenBy(x => x.RefPoNo)
+                    .ThenBy(x => x.ItemName)
+                    .ToList();
             }
             catch (Exception ex)
             {
@@ -148,7 +172,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.PlanningService
             }
         }
 
-        // Get full BOM hierarchy safely (recursive)
+
         public async Task<List<BOMItem>> GetBOMHierarchyAsync(int assyId)
         {
             var result = new List<BOMItem>();

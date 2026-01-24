@@ -16,7 +16,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IPlannin
     {
         Task<IEnumerable<CustomerVM>> SearchCustomersAsync(string searchText);
         Task<Dictionary<int, decimal>> GetStockForItemsAsync(IEnumerable<int> itemIds, int? storeId);
-        Task<List<MfgPo>> GetPendingPOsAsync(int custId);
+        Task<List<MfgPo>> GetPendingPOsByCustomersAsync(List<int> custIds);
         Task<List<MRAPoItems>> GetPOItemsAsync(List<int> poIds, int? storeId = null);
         Task<List<BOMItem>> GetBOMHierarchyAsync(int assyId);
         Task<List<CompMasterVM>> GetRawMaterialsForComponentAsync(int componentItemId);

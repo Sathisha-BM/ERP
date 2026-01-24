@@ -494,12 +494,6 @@ namespace IQSMART.Shared.Data
                 .OnDelete(DeleteBehavior.Restrict); // Master table
 
             builder.Entity<AssemblyPoComponentTracker>()
-                .HasOne(x => x.MfgPo)
-                .WithMany()
-                .HasForeignKey(x => x.PoId)
-                .OnDelete(DeleteBehavior.NoAction); // ❗ IMPORTANT CHANGE
-
-            builder.Entity<AssemblyPoComponentTracker>()
                 .HasOne(x => x.MfgPoSub)
                 .WithMany()
                 .HasForeignKey(x => x.PoSubId)

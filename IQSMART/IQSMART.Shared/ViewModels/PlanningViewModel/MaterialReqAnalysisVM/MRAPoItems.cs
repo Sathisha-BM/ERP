@@ -11,6 +11,9 @@ namespace IQSMART.Shared.ViewModels.PlanningViewModel.MaterialReqAnalysisVM
         public bool IsSelected { get; set; }
         public string? CategoryName { get; set; }
 
+        public int? CustId { get; set; }
+        public string? custName { get; set; }
+
         public int ItemId { get; set; }
         public string? ItemCode { get; set; }
         public string? ItemName { get; set; }

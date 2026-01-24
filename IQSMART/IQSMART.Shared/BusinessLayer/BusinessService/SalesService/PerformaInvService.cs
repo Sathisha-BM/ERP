@@ -919,8 +919,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.SalesService
                 {
                     ["Selected"] = false,
                     ["PoSubId"] = r.PoSubId,
-                    ["PoNo"] = r.PONo,
-                    ["Suffix"] = r.Suffix,
+                    ["PoNo"] = $"{r.PONo}{r.Suffix}",
                     ["PoDate"] = r.PODate,
                     ["ItemId"] = r.ItemId,
                     ["ItemCode"] = r.ItemCode ?? string.Empty,

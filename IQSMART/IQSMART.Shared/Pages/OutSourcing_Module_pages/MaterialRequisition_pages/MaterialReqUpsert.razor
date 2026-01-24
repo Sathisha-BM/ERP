@@ -581,38 +581,41 @@ else
                                                         }
 
                                                         <!-- Action Buttons -->
-                                                        <td class="freeze-last-col text-end">
+                                                        <td class="freeze-last-col text-end align-middle">
                                                             @if (!MaterialReqVMs.MreqCancel)
                                                             {
-                                                                @if (subitem.IsEditable)
-                                                                {
-                                                                    <button type="button" class="btn btn-success btn-icon btn-sm" title="Save" 
-                                                                            @onclick="async () => await SaveRow(subitem)">
-                                                                        <i class="bi bi-check-lg"></i>
-                                                                    </button>
-                                                                    <button type="button" class="btn btn-secondary btn-icon btn-sm" title="Cancel" 
-                                                                            @onclick="async () => await CancelEdit(subitem, MaterialReqVMs)">
-                                                                        <i class="bi bi-x-lg"></i>
-                                                                    </button>
-                                                                }
-                                                                else
-                                                                {
-                                                                    <button type="button" class="btn btn-primary btn-icon btn-sm" title="Edit" 
-                                                                            @onclick="async () => await EditRowAsync(subitem)">
-                                                                        <i class="bi bi-pencil"></i>
-                                                                    </button>
-
-
-                                                                    @if (!IsIndentGeneratedFromMRA)
+                                                                <div class="d-inline-flex gap-1 justify-content-end w-100">
+                                                                    @if (subitem.IsEditable)
                                                                     {
-                                                                        <button type="button" class="btn btn-danger btn-icon btn-sm" title="Delete" 
-                                                                                @onclick="async () => await RemoveRow(subitem)">
-                                                                            <i class="bi bi-trash"></i>
+                                                                        <button type="button" class="btn btn-success btn-icon btn-sm" title="Save"
+                                                                                @onclick="async () => await SaveRow(subitem)">
+                                                                            <i class="bi bi-check-lg"></i>
+                                                                        </button>
+
+                                                                        <button type="button" class="btn btn-secondary btn-icon btn-sm" title="Cancel"
+                                                                                @onclick="async () => await CancelEdit(subitem, MaterialReqVMs)">
+                                                                            <i class="bi bi-x-lg"></i>
                                                                         </button>
                                                                     }
-                                                                }
+                                                                    else
+                                                                    {
+                                                                        <button type="button" class="btn btn-primary btn-icon btn-sm" title="Edit"
+                                                                                @onclick="async () => await EditRowAsync(subitem)">
+                                                                            <i class="bi bi-pencil"></i>
+                                                                        </button>
+
+                                                                        @if (!IsIndentGeneratedFromMRA)
+                                                                        {
+                                                                            <button type="button" class="btn btn-danger btn-icon btn-sm" title="Delete"
+                                                                                    @onclick="async () => await RemoveRow(subitem)">
+                                                                                <i class="bi bi-trash"></i>
+                                                                            </button>
+                                                                        }
+                                                                    }
+                                                                </div>
                                                             }
-                                                        </td>
+                                                        </td>   
+
                                                     </tr>
                                                 }
                                             </tbody>

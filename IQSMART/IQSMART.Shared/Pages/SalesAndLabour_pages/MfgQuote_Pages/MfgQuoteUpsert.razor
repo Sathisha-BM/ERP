@@ -875,31 +875,41 @@ else
                                                             @if (!MfgQuoteVM.IsCancel && !MfgQuoteVM.ShortClose)
                                                             {
                                                                 <!-- Action Buttons -->
-                                                                <td class="freeze-last-col text-end">
+                                                                <td class="freeze-last-col text-end align-middle">
+                                                                    <div class="d-inline-flex gap-1 justify-content-end w-100">
 
-                                                                    @if (subitem.IsEditable)
-                                                                    {
-                                                                        <button type="button" class="btn btn-success btn-icon btn-sm" title="Save" 
-                                                                            @onclick="async () => await SaveRow(subitem)" disabled="@subitem.ItemCancel">
-                                                                            <i class="bi bi-check-lg"></i>
-                                                                        </button>
-                                                                        <button type="button" class="btn btn-secondary btn-icon btn-sm" title="Cancel" 
-                                                                            @onclick="async () => await CancelEdit(subitem, MfgQuoteVM)" disabled="@subitem.ItemCancel">
-                                                                            <i class="bi bi-x-lg"></i>
-                                                                        </button>
-                                                                    }
-                                                                    else
-                                                                    {
-                                                                        <button type="button" class="btn btn-primary btn-icon btn-sm" title="Edit" 
-                                                                            @onclick="async () => await EditRowAsync(subitem)" disabled="@subitem.ItemCancel">
-                                                                            <i class="bi bi-pencil"></i>
-                                                                        </button>
-                                                                        <button type="button" class="btn btn-danger btn-icon btn-sm" title="Delete" 
-                                                                            @onclick="async () => await RemoveRow(subitem)" disabled="@subitem.ItemCancel">
-                                                                            <i class="bi bi-trash"></i>
-                                                                        </button>
-                                                                    }
+                                                                        @if (subitem.IsEditable)
+                                                                        {
+                                                                            <button type="button" class="btn btn-success btn-icon btn-sm" title="Save"
+                                                                                    @onclick="async () => await SaveRow(subitem)"
+                                                                                    disabled="@subitem.ItemCancel">
+                                                                                <i class="bi bi-check-lg"></i>
+                                                                            </button>
+
+                                                                            <button type="button" class="btn btn-secondary btn-icon btn-sm" title="Cancel"
+                                                                                    @onclick="async () => await CancelEdit(subitem, MfgQuoteVM)"
+                                                                                    disabled="@subitem.ItemCancel">
+                                                                                <i class="bi bi-x-lg"></i>
+                                                                            </button>
+                                                                        }
+                                                                        else
+                                                                        {
+                                                                            <button type="button" class="btn btn-primary btn-icon btn-sm" title="Edit"
+                                                                                    @onclick="async () => await EditRowAsync(subitem)"
+                                                                                    disabled="@subitem.ItemCancel">
+                                                                                <i class="bi bi-pencil"></i>
+                                                                            </button>
+
+                                                                            <button type="button" class="btn btn-danger btn-icon btn-sm" title="Delete"
+                                                                                    @onclick="async () => await RemoveRow(subitem)"
+                                                                                    disabled="@subitem.ItemCancel">
+                                                                                <i class="bi bi-trash"></i>
+                                                                            </button>
+                                                                        }
+
+                                                                    </div>
                                                                 </td>
+
                                                             }
                                                         </tr>
                                                     }
