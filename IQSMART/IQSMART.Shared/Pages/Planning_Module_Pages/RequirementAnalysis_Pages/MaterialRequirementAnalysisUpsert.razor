@@ -220,27 +220,27 @@ else
                                         <thead class="custom-blue">
                                             <tr>
                                                 <th class="d-none">Assy Item ID</th>
-                                                <th>Assy/Item Code</th>
+                                                <th style="width: 200px;">Assy/Item Code</th>
                                                 <th class="d-none">RefPoId</th>
-                                                <th>Ref PoNO</th>
-                                                <th>Ref PoDate</th>
+                                                <th style="width: 120px;">Ref PoNO</th>
+                                                <th style="width: 120px;">Ref PoDate</th>
                                                 <th class="d-none">Ref PO Sub ID</th>
-                                                <th>Assy Utility Qty</th>
-                                                <th>Required Qty</th>
-                                                <th>Stock Qty</th>
-                                                <th>Diff Qty</th>
+                                                <th style="width: 140px;">Assy Util. Qty</th>
+                                                <th style="width: 120px;">Required Qty</th>
+                                                <th style="width: 100px;">Stock Qty</th>
+                                                <th style="width: 100px;">Diff Qty</th>
                                                 <th class="d-none">RM Item ID</th>
-                                                <th>RM Code</th>
-                                                <th>RM Utility Qty</th>
-                                                <th>RM Req Qty</th>
-                                                <th>RM Stock Qty</th>
-                                                <th>RM Diff Qty</th>
-                                                <th>Type</th>
-                                                <th>Cost-Center</th>
+                                                <th style="width: 100px;">RM Code</th>
+                                                <th style="width: 140px;">RM Util. Qty</th>
+                                                <th style="width: 120px;">RM Req Qty</th>
+                                                <th style="width: 120px;">RM Stock Qty</th>
+                                                <th style="width: 120px;">RM Diff Qty</th>
+                                                <th style="width: 70px;">Type</th>
+                                                <th style="width: 120px;">Cost-Center</th>
                                             </tr>
                                         </thead>
 
-                                        <tbody class="custom-size">
+                                         <tbody class="custom-size">
                                             @foreach (var item in mrapoSubItems)
                                             {
                                                @functions 
@@ -271,7 +271,7 @@ else
 
                                             }
                                         
-                                        </tbody>
+                                         </tbody>
                                     </table>
                                 </div>
                             </div>
@@ -300,6 +300,7 @@ else
                                         Only Deficit Items
                                     </label>
                                 </div>
+
                             </div>
 
                             <!-- Action Buttons -->
@@ -319,8 +320,6 @@ else
                             <i class="bi bi-arrow-left-circle"></i> Back To Home
                         </a>
                     </div>
-
-
                 </div>
             </div>
         </div>
@@ -341,6 +340,11 @@ else
     private List<int> selectedPOIds = new();
     private List<MRAPoItems> poItems = new();
     private List<MRAPoSubItemsVM> mrapoSubItems = new();
+
+    private Dictionary<int, decimal> _runningItemStock = new();   // Items / Components
+    private Dictionary<int, decimal> _runningCompStock = new();   // BOM Components
+    private Dictionary<int, decimal> _runningRMStock = new();  
+
 
     private string selectedFilter = "Deficit"; // Set a default value
 
@@ -456,6 +460,8 @@ else
         {
             isProcessing = true;
 
+            mrapoSubItems.Clear();
+
             if (selectedPOIds.Contains(poId))
             {
                 selectedPOIds.Remove(poId);
@@ -517,64 +523,54 @@ else
             isProcessing = true;
             mrapoSubItems.Clear();
 
-            var invalidItems = poItems
-                .Where(p => p.IsSelected && (p.RequiredQty <= 0 || string.IsNullOrWhiteSpace(p.ItemCode) || string.IsNullOrWhiteSpace(p.Type) || string.IsNullOrWhiteSpace(p.CategoryName)))
-                .ToList();
+            var invalidItems = poItems .Where(p => p.IsSelected
+                                && (p.RequiredQty <= 0 || string.IsNullOrWhiteSpace(p.ItemCode) || 
+                                string.IsNullOrWhiteSpace(p.Type) || string.IsNullOrWhiteSpace(p.CategoryName))) .ToList();
 
-            if (invalidItems.Any())
-            {
-                foreach (var item in invalidItems)
-                {
+            if (invalidItems.Any()) 
+            { 
+                foreach (var item in invalidItems) 
+                { 
                     await _js.ToastrWarning($"Item '{item.ItemCode ?? "(No Code)"}' skipped — RequiredQty, ItemCode, Type, or Category is missing/invalid.");
-                }
-                return;
+                } return;
             }
 
             var validItems = poItems.Where(p => p.IsSelected).ToList();
 
             if (!validItems.Any())
             {
-                await _js.ToastrWarning("No valid items found to update.");
+                await _js.ToastrWarning("No items selected.");
                 return;
             }
+
+            // ✅ Initialize running stock globally
+            await InitializeRunningStockAsync(validItems);
 
             var allSubItems = new List<MRAPoSubItemsVM>();
 
             foreach (var item in validItems)
             {
-                switch ((item.Type.ToLower(), item.CategoryName.ToLower()))
+                var type = item.Type?.ToLower();
+                var category = item.CategoryName?.ToLower();
+
+                if (string.IsNullOrWhiteSpace(type) || string.IsNullOrWhiteSpace(category))
                 {
-                    case ("manufacturing", "assembly"):
-                        await AddAssemblyBOMItems(item, allSubItems);
-                        break;
-
-                    case ("purchase", "assembly"):
-                        AddSingleItem(item, allSubItems);
-                        break;
-
-                    case ("manufacturing", "component"):
-                        await AddComponentWithRawMaterials(item, allSubItems);
-                        break;
-
-                    case ("purchase", "component"):
-                        AddSingleItem(item, allSubItems);
-                        break;
-
-                    default:
-                        await _js.ToastrWarning($"Item '{item.ItemCode}' has unrecognized Type or Category.");
-                        break;
+                    await _js.ToastrWarning($"Item '{item.ItemCode}' skipped — Type or Category missing.");
+                    continue;
                 }
+
+                if (type == "manufacturing" && category == "assembly")
+                    await AddAssemblyBOMItems(item, allSubItems);
+                else if (type == "manufacturing" && category == "component")
+                    await AddComponentWithRawMaterials(item, allSubItems);
+                else if ((type == "purchase" && category == "component") ||(type == "purchase" && category == "assembly") )
+                    AddSingleItemRunningStock(item, allSubItems);
+
             }
 
-            if (allSubItems.Any())
-            {
-                mrapoSubItems = allSubItems;
-                await _js.ToastrSuccess("Items updated successfully based on Type and Category.");
-            }
-            else
-            {
-                await _js.ToastrWarning("No sub-items generated. Please verify item details and configuration.");
-            }
+            mrapoSubItems = allSubItems;
+
+            await _js.ToastrSuccess("MRA items generated successfully.");
         }
         catch (Exception ex)
         {
@@ -588,25 +584,50 @@ else
         }
     }
 
-    private void AddSingleItem(MRAPoItems item, List<MRAPoSubItemsVM> subItems)
+
+
+    private async Task InitializeRunningStockAsync(List<MRAPoItems> items)
     {
+        // Items stock
+        var itemIds = items.Select(x => x.ItemId).Distinct().ToList();
+        var itemStockDB = await _mraService.GetStockForItemsAsync(itemIds, null);
+        _runningItemStock = new Dictionary<int, decimal>(itemStockDB);
+    }
+
+
+    private void AddSingleItemRunningStock(MRAPoItems item, List<MRAPoSubItemsVM> subItems)
+    {
+        if (!_runningItemStock.TryGetValue(item.ItemId, out var stock))
+            stock = 0;
+
+        var reqQty = item.RequiredQty ?? 0;
+
+        var diffQty = Math.Max(0, reqQty - stock);
+
+        // ✅ Reduce global stock
+        _runningItemStock[item.ItemId] = Math.Max(0, stock - reqQty);
+
         subItems.Add(new MRAPoSubItemsVM
         {
             RefPoSubId = item.RefPoSubId,
-            RefPoId= item.RefPoId,
+            RefPoId = item.RefPoId,
             RefPoNo = item.RefPoNo,
             RefPoDate = item.RefPoDate,
+
             AssyCompItemId = item.ItemId,
             AssyCompCode = item.ItemCode,
             AssyCompUtilityQty = 1,
-            AssyCompReqQty = item.RequiredQty,
-            AssyCompStokQty = 0,
-            AssyCompDiffQty = item.RequiredQty,
+            AssyCompReqQty = reqQty,
+            AssyCompStokQty = stock,
+            AssyCompDiffQty = diffQty,
+
             Type = item.Type,
             CostId = item.CostId,
-            ProjectNo = item.ProjectNo 
+            ProjectNo = item.ProjectNo
         });
     }
+
+
 
     private async Task AddAssemblyBOMItems(MRAPoItems parentItem, List<MRAPoSubItemsVM> subItems)
     {
@@ -618,44 +639,22 @@ else
             return;
         }
 
-        var compIds = bomItems.Select(b => b.ItemID).Distinct().ToList();
-        var compStockDB = await _mraService.GetStockForItemsAsync(compIds, null);
-
-        var runningCompStock = new Dictionary<int, decimal>(compStockDB);
-        var runningRMStock = new Dictionary<int, decimal>();
-
-        var allRMIds = new HashSet<int>();
-
-        foreach (var b in bomItems)
-        {
-            var rmList = await _mraService.GetRawMaterialsForComponentAsync(b.ItemID);
-            if (rmList != null)
-                foreach (var r in rmList.Where(x => x.RMId.HasValue))
-                    allRMIds.Add(r.RMId.Value);
-        }
-
-        if (allRMIds.Count > 0)
-        {
-            var rmStockDB = await _mraService.GetStockForItemsAsync(allRMIds.ToList(), null);
-            runningRMStock = new Dictionary<int, decimal>(rmStockDB);
-        }
-
         foreach (var comp in bomItems)
         {
-            var compReqQty = comp.UtilQty * parentItem.RequiredQty;
-            runningCompStock.TryGetValue(comp.ItemID, out var compCurStock);
+            if (!_runningItemStock.TryGetValue(comp.ItemID, out var compStock))
+                compStock = 0;
 
-            var compDiff = Math.Max(0, compReqQty.GetValueOrDefault() - compCurStock);
-            runningCompStock[comp.ItemID] = Math.Max(0, compCurStock - compReqQty.GetValueOrDefault());
+            var compReqQty = comp.UtilQty * (parentItem.RequiredQty ?? 0);
+            var compDiff = Math.Max(0, compReqQty - compStock);
+
+            // ✅ Reduce global stock
+            _runningItemStock[comp.ItemID] = Math.Max(0, compStock - compReqQty);
 
             var rmList = await _mraService.GetRawMaterialsForComponentAsync(comp.ItemID);
 
             if (rmList != null && rmList.Any())
             {
-                await AddRawMaterialsForBOM(
-                    parentItem, comp, compReqQty.GetValueOrDefault(), rmList, subItems,
-                    runningCompStock, runningRMStock
-                );
+                await AddRawMaterialsForBOM(parentItem, comp, compReqQty, rmList, subItems);
             }
             else
             {
@@ -670,40 +669,38 @@ else
                     AssyCompCode = comp.ItemCode,
                     AssyCompUtilityQty = comp.UtilQty,
                     AssyCompReqQty = compReqQty,
-                    AssyCompStokQty = compCurStock,
+                    AssyCompStokQty = compStock,
                     AssyCompDiffQty = compDiff,
 
                     Type = parentItem.Type,
                     CostId = parentItem.CostId,
-                    ProjectNo = parentItem.ProjectNo 
-                    
+                    ProjectNo = parentItem.ProjectNo
                 });
             }
         }
     }
+
+
 
     private async Task AddRawMaterialsForBOM(
         MRAPoItems parentItem,
         BOMItem bomItem,
         decimal compReqQty,
         List<CompMasterVM> rmList,
-        List<MRAPoSubItemsVM> subItems,
-        Dictionary<int, decimal> runningCompStock,
-        Dictionary<int, decimal> runningRMStock)
+        List<MRAPoSubItemsVM> subItems)
     {
-        runningCompStock.TryGetValue(bomItem.ItemID, out var compCurStock);
-        var compDiff = Math.Max(0, compReqQty - compCurStock);
-
         foreach (var rm in rmList)
         {
             if (!rm.RMId.HasValue) continue;
 
-            runningRMStock.TryGetValue(rm.RMId.Value, out var rmCurStock);
+            if (!_runningItemStock.TryGetValue(rm.RMId.Value, out var rmStock))
+                rmStock = 0;
 
             var rmReqQty = rm.Weight * compReqQty;
-            var rmDiff = Math.Max(0, rmReqQty - rmCurStock);
+            var rmDiff = Math.Max(0, rmReqQty - rmStock);
 
-            runningRMStock[rm.RMId.Value] = Math.Max(0, rmCurStock - rmReqQty);
+            // ✅ Reduce global stock
+            _runningItemStock[rm.RMId.Value] = Math.Max(0, rmStock - rmReqQty);
 
             subItems.Add(new MRAPoSubItemsVM
             {
@@ -716,42 +713,53 @@ else
                 AssyCompCode = bomItem.ItemCode,
                 AssyCompUtilityQty = bomItem.UtilQty,
                 AssyCompReqQty = compReqQty,
-                AssyCompStokQty = compCurStock,
-                AssyCompDiffQty = compDiff,
+                AssyCompStokQty = _runningItemStock[bomItem.ItemID] + compReqQty, // original stock
+                AssyCompDiffQty = Math.Max(0, compReqQty - (_runningItemStock[bomItem.ItemID] + compReqQty)),
 
                 RMItemId = rm.RMId,
                 RMItemCode = rm.RMCode,
                 RMUtilityQty = rm.Weight,
                 RMReqQty = rmReqQty,
-                RMStockQty = rmCurStock,
+                RMStockQty = rmStock,
                 RMDiffQty = rmDiff,
 
                 Type = parentItem.Type,
                 CostId = parentItem.CostId,
-                ProjectNo = parentItem.ProjectNo 
+                ProjectNo = parentItem.ProjectNo
             });
         }
     }
 
+
     private async Task AddComponentWithRawMaterials(MRAPoItems item, List<MRAPoSubItemsVM> subItems)
     {
+        if (!_runningItemStock.TryGetValue(item.ItemId, out var compStock))
+            compStock = 0;
+
+        var reqQty = item.RequiredQty ?? 0;
+        var diffQty = Math.Max(0, reqQty - compStock);
+
+        _runningItemStock[item.ItemId] = Math.Max(0, compStock - reqQty);
+
         var rmList = await _mraService.GetRawMaterialsForComponentAsync(item.ItemId);
+
         if (rmList == null || !rmList.Any())
         {
-            AddSingleItem(item, subItems);
+            AddSingleItemRunningStock(item, subItems);
             return;
         }
 
-        var rmIds = rmList.Where(r => r.RMId.HasValue).Select(r => r.RMId.Value).ToList();
-        var rmStockDB = await _mraService.GetStockForItemsAsync(rmIds, null);
-        var runningRM = new Dictionary<int, decimal>(rmStockDB);
-
         foreach (var rm in rmList)
         {
-            runningRM.TryGetValue(rm.RMId.Value, out var rmCur);
-            var rmReq = rm.Weight * item.RequiredQty;
-            var rmDiff = Math.Max(0, rmReq.GetValueOrDefault() - rmCur);
-            runningRM[rm.RMId.Value] = Math.Max(0, rmCur - rmReq.GetValueOrDefault());
+            if (!rm.RMId.HasValue) continue;
+
+            if (!_runningItemStock.TryGetValue(rm.RMId.Value, out var rmStock))
+                rmStock = 0;
+
+            var rmReq = rm.Weight * reqQty;
+            var rmDiff = Math.Max(0, rmReq - rmStock);
+
+            _runningItemStock[rm.RMId.Value] = Math.Max(0, rmStock - rmReq);
 
             subItems.Add(new MRAPoSubItemsVM
             {
@@ -763,15 +771,15 @@ else
                 AssyCompItemId = item.ItemId,
                 AssyCompCode = item.ItemCode,
                 AssyCompUtilityQty = 1,
-                AssyCompReqQty = item.RequiredQty,
-                AssyCompStokQty = 0,
-                AssyCompDiffQty = item.RequiredQty,
+                AssyCompReqQty = reqQty,
+                AssyCompStokQty = compStock,
+                AssyCompDiffQty = diffQty,
 
                 RMItemId = rm.RMId,
                 RMItemCode = rm.RMCode,
                 RMUtilityQty = rm.Weight,
                 RMReqQty = rmReq,
-                RMStockQty = rmCur,
+                RMStockQty = rmStock,
                 RMDiffQty = rmDiff,
 
                 Type = item.Type,
@@ -780,6 +788,7 @@ else
             });
         }
     }
+
 
     private async Task AutoIndentAsync()
     {
