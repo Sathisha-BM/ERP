@@ -508,7 +508,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.SalesService
             {
                 bool hasDc = await _unitOfWork.MfgDcSubs
                     .GetQueryable()
-                    .AnyAsync(qs => qs.RefPoSubId.HasValue && qs.RefPoSubId == subItem.PoSubId);
+                    .AnyAsync(qs => qs.RefPoSubId.HasValue && qs.RefPoSubId == subItem.PoSubId && !qs.ItemCancel);
                 if (hasDc)
                     return (false, "Cannot cancel this Item as a Sales DC transaction exists.");
 
@@ -532,7 +532,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.SalesService
 
                 bool hasMR = await _unitOfWork.MaterialReqSubs
                     .GetQueryable()
-                    .AnyAsync(qs => qs.RefPoSubId.HasValue && qs.RefPoSubId == subItem.PoSubId);
+                    .AnyAsync(qs => qs.RefPoSubId.HasValue && qs.RefPoSubId == subItem.PoSubId && !qs.ItemCancel);
                 if (hasMR)
                     return (false, "Cannot cancel this Item as a Purchase Requisition / Material Requisition transaction exists.");
 
@@ -552,13 +552,13 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.SalesService
 
                 bool hasInvoice = await _unitOfWork.MfgInvSubs
                     .GetQueryable()
-                    .AnyAsync(qs => qs.RefPoSubId.HasValue && qs.RefPoSubId == subItem.PoSubId);
+                    .AnyAsync(qs => qs.RefPoSubId.HasValue && qs.RefPoSubId == subItem.PoSubId && !qs.ItemCancel);
                 if (hasInvoice)
                     return (false, "Cannot cancel this Item as a Invoice transaction exists.");
 
                 bool hasExpInvoice = await _unitOfWork.ExpInvSubs
                     .GetQueryable()
-                    .AnyAsync(qs => qs.RefPoSubId.HasValue && qs.RefPoSubId == subItem.PoSubId);
+                    .AnyAsync(qs => qs.RefPoSubId.HasValue && qs.RefPoSubId == subItem.PoSubId && !qs.ItemCancel);
                 if (hasExpInvoice)
                     return (false, "Cannot cancel this Item as a Export - Invoice transaction exists.");
 
@@ -1412,6 +1412,9 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.SalesService
 
                 existingPo.PoCancl = poVM.PoCancl;
                 existingPo.CancelReason = poVM.CancelReason;
+                existingPo.CancelDate = poVM.CancelDate;
+                existingPo.CancelBy = poVM.CancelBy;
+
                 await _unitOfWork.MfgPos.UpdateAsync(existingPo);
                 await _unitOfWork.SaveAsync();
 
@@ -1468,7 +1471,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.SalesService
             if (entity == null)
                 throw new InvalidOperationException($"Quotation not found for RefQuoteSubId: {sub.RefQuoteSubId}");
 
-            if (entity.BalQty < sub.Qty)
+            if (entity.BalQty < sub.Qty && !entity.ItemCancel)
             {
                 throw new InvalidOperationException(
                     $"Cannot revert because Quotation balance ({entity.BalQty}) is less than required quantity ({sub.Qty})."

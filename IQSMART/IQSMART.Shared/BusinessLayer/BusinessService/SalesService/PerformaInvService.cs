@@ -738,6 +738,8 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.SalesService
                 existingPi.InvCancl = performaInvVM.InvCancl;
                 existingPi.CancelDate = performaInvVM.CancelDate;
                 existingPi.CancelReason = performaInvVM.CancelReason;
+                existingPi.CancelBy = performaInvVM.CancelBy;
+
                 await _unitOfWork.PerformaInvs.UpdateAsync(existingPi);
                 await _unitOfWork.SaveAsync();
 

@@ -67,9 +67,8 @@ namespace IQSMART.Shared.Data.SalesAndLabour.SalesDC
 
         public string? EwayBillNo { get; set; }
         public DateTime? EwayBillDate { get; set; }
-
-
         public bool IsWithoutPoDc { get; set; } = false;
+
 
         [StringLength(10)]
         public string? Prefix { get; set; }

@@ -57,6 +57,9 @@ namespace IQSMART.Shared.ViewModels.MfgAndlabourViewModel.SalesEnquiryVM
 
         public string? ProjectNo { get; set; }
         public bool IsEditable { get; set; } = false;
+        public bool CanEditItem => (Qty ?? 0) == (BalQty ?? 0) && !ItemCancel;
+
+
     }
 
 }

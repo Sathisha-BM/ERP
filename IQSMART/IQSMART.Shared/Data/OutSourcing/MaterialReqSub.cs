@@ -20,18 +20,19 @@ namespace IQSMART.Shared.Data.OutSourcing
         [Key]
         public int MreqSubId { get; set; }
 
-        [Required]
         public int MreqId { get; set; }
         [ForeignKey(nameof(MreqId))]
-        public virtual MaterialReq? MaterialReq { get; set; }
+        public virtual MaterialReq MaterialReq { get; set; } = null!;
 
-        [Required]
         public int SlNo { get; set; }
 
-        [Required]
         public int? ItemId { get; set; }
         [ForeignKey(nameof(ItemId))]
         public virtual Item? Item { get; set; }
+
+        public int? CustId { get; set; }
+        [ForeignKey(nameof(CustId))]
+        public virtual Customer? Customer { get; set; }
 
         [Precision(18, 3)]
         public decimal QtyReq { get; set; }
@@ -45,21 +46,19 @@ namespace IQSMART.Shared.Data.OutSourcing
         [Precision(18, 4)]
         public decimal UnitPrice { get; set; }
 
-        [Required]
         public DateTime DueDate { get; set; } = DateTime.Now;
-        public bool ItemCancel { get; set; } = false;
-        public string? ItemCancelReason { get; set; }
 
+        public bool ItemCancel { get; set; } = false;
+        [StringLength(250)]
+        public string? ItemCancelReason { get; set; }
 
         public int? VendorCode { get; set; }
         [ForeignKey(nameof(VendorCode))]
         public virtual Vendor? Vendor { get; set; }
 
-
         public int? CostId { get; set; }
         [ForeignKey(nameof(CostId))]
         public virtual CostCenter? CostCenter { get; set; }
-
 
         public int? RefPoSubId { get; set; }
         [ForeignKey(nameof(RefPoSubId))]
@@ -69,20 +68,20 @@ namespace IQSMART.Shared.Data.OutSourcing
         [ForeignKey(nameof(RefPoId))]
         public virtual MfgPo? MfgPo { get; set; }
 
-
-
         [Precision(18, 4)]
         public decimal TotalGross { get; set; }
 
-        [MaxLength(500)]
+        [StringLength(500)]
         public string? Remark { get; set; }
 
         public int? RefBomId { get; set; }
         [ForeignKey(nameof(RefBomId))]
-        public AssmblyDef? AssmblyDef { get; set; }
+        public virtual AssmblyDef? AssmblyDef { get; set; }
 
         public int? MainAssyId { get; set; }
-        public decimal MfgPoIndentQty { get; set; }
 
+        [Precision(18, 3)]
+        public decimal MfgPoIndentQty { get; set; }
     }
+
 }

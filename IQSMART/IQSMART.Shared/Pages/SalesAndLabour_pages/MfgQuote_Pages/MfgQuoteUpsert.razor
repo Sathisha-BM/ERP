@@ -626,7 +626,7 @@ else
                                                             <td>
                                                                 <div class="row g-1 align-items-center">
                                                                     <div class="col-10">
-                                                                        @if (subitem.IsEditable  && (subitem.RefEnqSubId == 0 || subitem.RefEnqSubId == null) && subitem.Qty == subitem.BalQty)
+                                                                        @if (subitem.IsEditable  && subitem.CanEditItem)
                                                                         {
                                                                             <MudAutocomplete T="ItemVM"
                                                                                                 Value="subitem.SelectedItem"
@@ -965,7 +965,6 @@ else
                                                     </tr>
                                                 </tfoot>
                                             }
-
                                         </table>
                                     </div>
 
@@ -2434,6 +2433,7 @@ else
                 MfgQuoteVM.IsCancel = true;
                 MfgQuoteVM.CancelDate = DateTime.Now;
                 MfgQuoteVM.CancelReason = cancelReason;
+                MfgQuoteVM.CancelBy = username;
 
                 await mfgQuotationService.UpdatedCancelStatusAndAddOrRevertQty(MfgQuoteVM);
 
@@ -2453,6 +2453,7 @@ else
                 MfgQuoteVM.IsCancel = false;
                 MfgQuoteVM.CancelDate = null ;
                 MfgQuoteVM.CancelReason = string.Empty;
+                MfgQuoteVM.CancelBy = string.Empty;
 
                 await mfgQuotationService.UpdatedCancelStatusAndAddOrRevertQty(MfgQuoteVM);
 
@@ -2840,6 +2841,7 @@ else
                     line.Qty = enqBalQty;
                     line.BalQty = enqBalQty;
                     await _js.ToastrWarning($"Qty cannot exceed Enquiry Balance Qty ({enqBalQty}).");
+                    return false;
                 }
             }
             else if (line.QuoteSubId > 0)
@@ -2856,6 +2858,7 @@ else
                         line.Qty = alreadyTransacted;
                         line.BalQty = 0m;
                         await _js.ToastrWarning($"Qty cannot be less than {alreadyTransacted} (already transacted).");
+                        return false;
                     }
                     else
                     {

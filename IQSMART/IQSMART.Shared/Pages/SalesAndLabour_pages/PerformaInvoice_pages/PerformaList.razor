@@ -216,6 +216,23 @@ else
                                                 </TemplateColumn>
                                                 break;
 
+                                            case "CancelReason":
+                                                <PropertyColumn Title="Cancel Reason"
+                                                                Property="@(x => x.CancelReason)" />
+                                                break;
+
+                                            case "CancelDate":
+                                                <PropertyColumn Title="Cancel Date"
+                                                            Property="@(c => c.CancelDate)"
+                                                            Format="dd/MM/yyyy" />
+                                            break;
+
+                                            case "CancelBy":
+                                                <PropertyColumn Title="Cancel By"
+                                                                Property="@(x => x.CancelBy)" />
+                                                break;
+
+
                                             case "MainRemark":
                                                 <PropertyColumn Title="Remarks" Property="@(c => c.MainRemark)" />
                                                 break;
@@ -307,6 +324,7 @@ else
                                             case "GrandTotal":
                                                 <PropertyColumn Title="Grand Total" Property="@(c => c.GrandTotal.ToString($"N{DecimalPlaces}"))" />
                                                 break;
+
 
                                             case "CreatedBy":
                                                 <PropertyColumn Title="Created By" Property="@(c => c.CreatedBy)" />
@@ -586,7 +604,12 @@ else
                 new() { Title = "Remarks", Field = "MainRemark", IsVisible = false },
                 new() { Title = "Payment Terms", Field = "PayTerms", IsVisible = false },
                 new() { Title = "Delivery Terms", Field = "DeliveryTerms", IsVisible = false },
-                new() { Title = "Invoice Cancelled", Field = "InvCancl", IsVisible = false }
+                new() { Title = "Invoice Cancelled", Field = "InvCancl", IsVisible = false },
+
+                new() { Title = "Cancel Reason", Field = "CancelReason", IsVisible = false },
+                new() { Title = "Cancel Date", Field = "CancelDate", IsVisible = false },
+                new() { Title = "Cancel By", Field = "CancelBy", IsVisible = false },
+
             };
 
             if (!Hidden)

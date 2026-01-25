@@ -738,7 +738,7 @@ else
                                                         <td>
                                                             <div class="row g-1 align-items-center">
                                                                 <div class="col-10">
-                                                                    @if (subitem.IsEditable  && (subitem.RefQuoteSubId == 0 || subitem.RefQuoteSubId == null) && subitem.Qty == subitem.BalQty)
+                                                                    @if (subitem.IsEditable  && subitem.CanEditItem)
                                                                     {
                                                                         <MudAutocomplete T="ItemVM"
                                                                                             Value="subitem.SelectedItem"
@@ -2725,7 +2725,7 @@ else
                     await CancelItem(rowToCancel);
                     break;
 
-                    
+
                 case "ShortClose":
                     await ShortClosePo();
                     break;
@@ -2869,6 +2869,7 @@ else
             MfgPoVMs.PoCancl = isCancelling;
             MfgPoVMs.CancelDate = isCancelling ? DateTime.Now : null;
             MfgPoVMs.CancelReason = isCancelling ? cancelReason : string.Empty;
+            MfgPoVMs.CancelBy = isCancelling ? username : string.Empty;
 
             await mfgPoService.UpdatedCancelStatusAndAddOrRevertQty(MfgPoVMs);
 
@@ -3277,6 +3278,8 @@ else
                     line.Qty = enqBalQty;
                     line.BalQty = enqBalQty;
                     await _js.ToastrWarning($"Qty cannot exceed Enquiry Balance Qty ({enqBalQty}).");
+                    return false;
+
                 }
             }
             else if (line.PoSubId > 0)
@@ -3293,6 +3296,8 @@ else
                         line.Qty = alreadyTransacted;
                         line.BalQty = 0m;
                         await _js.ToastrWarning($"Qty cannot be less than {alreadyTransacted} (already transacted).");
+                        return false;
+
                     }
                     else
                     {

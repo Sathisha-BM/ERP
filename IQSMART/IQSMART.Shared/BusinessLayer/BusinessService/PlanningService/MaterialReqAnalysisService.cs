@@ -256,14 +256,10 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.PlanningService
         /// Auto-generate and save Material Requisition with transaction
         /// </summary>
         public async Task<MaterialReq> AutoGenerateMaterialReqAsync(
-                     string selectedFilter,
-                     CustomerVM selectedCustomer,
-                     List<MRAPoItems> poItems,
-                     List<MRAPoSubItemsVM> mraPOSubItems)
+            string selectedFilter,
+            List<MRAPoItems> poItems,
+            List<MRAPoSubItemsVM> mraPOSubItems)
         {
-            if (selectedCustomer == null)
-                throw new ArgumentNullException(nameof(selectedCustomer));
-
             var suffix = FinancialYearHelper.GetFinancialYearSuffix(DateTime.Now);
             var mreqNo = await _unitOfWork.MaterialReqs.GetLastMReqNoAsync(suffix);
 
@@ -280,69 +276,91 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.PlanningService
                     IsManual = false,
                     IsPurchOrSubCon = true,
                     NoOfItems = 0,
-                    CustId = selectedCustomer.CustId,
                     Department = "",
                     CreatedBy = await _userService.GetUsernameAsync(),
                     CreatedDate = DateTime.Now,
                     MaterialReqSubs = new List<MaterialReqSub>()
                 };
 
-                var itemIds = mraPOSubItems
-                    .Select(i => i.RMItemId ?? i.AssyCompItemId)
-                    .Distinct()
-                    .ToList();
-
-                var unitPrices = await _materialReqService.GetBulkLastUnitPricesAsync(itemIds, selectedCustomer.CustId);
+                var itemIds = new List<int>();
 
                 foreach (var subItem in mraPOSubItems)
                 {
-                    int itemId;
-                    decimal qtyReq;
-                    decimal purchQty;
+                    if (subItem.RMItemId.HasValue && subItem.RMItemId.Value > 0)
+                        itemIds.Add(subItem.RMItemId.Value);
+
+                    if (subItem.AssyCompItemId > 0)
+                        itemIds.Add(subItem.AssyCompItemId);
+                }
+
+                foreach (var subItem in mraPOSubItems)
+                {
+                    int itemId = 0;
+                    decimal qtyReq = 0;
+                    decimal purchQty = 0;
 
                     if (subItem.RMItemId.HasValue && subItem.RMItemId.Value > 0)
                     {
+                        if (selectedFilter == "PendingPO")
+                        {
+                            if (subItem.RMReqQty.GetValueOrDefault() <= 0)
+                                continue;
+                            purchQty = subItem.RMReqQty.GetValueOrDefault();
+                        }
+                        else
+                        {
+                            if (subItem.RMDiffQty.GetValueOrDefault() <= 0)
+                                continue;
+                            purchQty = subItem.RMDiffQty.GetValueOrDefault();
+                        }
+
                         itemId = subItem.RMItemId.Value;
                         qtyReq = subItem.RMReqQty.GetValueOrDefault();
-                        purchQty = selectedFilter == "PendingPO"
-                            ? subItem.RMReqQty.GetValueOrDefault()
-                            : subItem.RMDiffQty.GetValueOrDefault();
                     }
-                    else
+                    else if (subItem.AssyCompItemId > 0)
                     {
+                        if (selectedFilter == "PendingPO")
+                        {
+                            if (subItem.AssyCompReqQty.GetValueOrDefault() <= 0)
+                                continue;
+                            purchQty = subItem.AssyCompReqQty.GetValueOrDefault();
+                        }
+                        else
+                        {
+                            if (subItem.AssyCompDiffQty.GetValueOrDefault() <= 0)
+                                continue;
+                            purchQty = subItem.AssyCompDiffQty.GetValueOrDefault();
+                        }
+
                         itemId = subItem.AssyCompItemId;
                         qtyReq = subItem.AssyCompReqQty.GetValueOrDefault();
-                        purchQty = selectedFilter == "PendingPO"
-                            ? subItem.AssyCompReqQty.GetValueOrDefault()
-                            : subItem.AssyCompDiffQty.GetValueOrDefault();
                     }
+
+                    if (itemId == 0 || purchQty <= 0)
+                        continue;
+
+                    var unitPrices = await _materialReqService.GetBulkLastUnitPricesAsync(new List<int> { itemId },subItem.CustId);
 
                     var unitPrice = unitPrices.TryGetValue(itemId, out var price) ? price : 0;
 
                     var parentPo = poItems.FirstOrDefault(p => p.RefPoSubId == subItem.RefPoSubId);
 
-                    if (purchQty <= 0)
-                        continue;
-
                     materialReq.MaterialReqSubs.Add(new MaterialReqSub
                     {
                         ItemId = itemId,
+                        CustId = subItem.CustId,
                         SlNo = materialReq.MaterialReqSubs.Count + 1,
                         QtyReq = qtyReq,
                         PurchQty = purchQty,
                         BalQty = purchQty,
                         UnitPrice = unitPrice,
-                        TotalGross = purchQty * unitPrice,
                         DueDate = DateTime.Now.AddDays(5),
                         RefPoSubId = subItem.RefPoSubId,
                         RefPoId = subItem.RefPoId,
-                        MainAssyId = parentPo.ItemId,
+                        MainAssyId = parentPo?.ItemId ?? 0,
                         MfgPoIndentQty = parentPo?.RequiredQty ?? 0,
-
-                        CostId = subItem.CostId,
-
+                        CostId = subItem.CostId
                     });
-
                 }
 
                 materialReq.NoOfItems = materialReq.MaterialReqSubs.Count;
@@ -354,8 +372,8 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.PlanningService
 
                 await UpdatePoIndentBalanceQtyAsync(poItems);
 
-
                 await transaction.CommitAsync();
+
                 return materialReq;
             }
             catch (Exception ex)
@@ -364,6 +382,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.PlanningService
                 throw new InvalidOperationException("Failed to auto-generate Material Requisition", ex);
             }
         }
+
 
         private async Task SetPRAuthorizationStatusAsync(MaterialReq entity)
         {

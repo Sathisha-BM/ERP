@@ -17,10 +17,7 @@ namespace IQSMART.Shared.Mappings.OutsourcingMapping.MaterialRequisitionPlanning
         {
             // ===================== Entity -> VM =====================
             CreateMap<MaterialReq, MaterialReqVM>()
-                // Customer
-
-
-                .ForMember(dest => dest.CustomerName, opt => opt.MapFrom(src => src.Customer != null ? src.Customer.CustName : string.Empty))
+                
 
                 // Sub Items (Child Collection)
                 .ForMember(dest => dest.MaterialReqSubVMs, opt => opt.MapFrom(src => src.MaterialReqSubs));
@@ -28,7 +25,6 @@ namespace IQSMART.Shared.Mappings.OutsourcingMapping.MaterialRequisitionPlanning
             // ===================== VM -> Entity =====================
             CreateMap<MaterialReqVM, MaterialReq>()
                 // Ignore navigation properties (we map only foreign keys)
-                .ForMember(dest => dest.Customer, opt => opt.Ignore())
                 .ForMember(dest => dest.MaterialReqSubs, opt => opt.Ignore());
         }
     }

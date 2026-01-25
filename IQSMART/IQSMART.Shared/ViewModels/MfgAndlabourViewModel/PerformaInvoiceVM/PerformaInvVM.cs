@@ -73,6 +73,7 @@ namespace IQSMART.Shared.ViewModels.MfgAndlabourViewModel.PerformaInvoiceVM
         public bool InvCancl { get; set; } = false;
         public string? CancelReason { get; set; }
         public DateTime? CancelDate { get; set; }
+        public string? CancelBy { get; set; }
 
 
         [Precision(18, 4)]

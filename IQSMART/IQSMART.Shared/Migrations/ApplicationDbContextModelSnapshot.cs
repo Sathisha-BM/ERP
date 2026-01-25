@@ -7351,21 +7351,26 @@ namespace IQSMART.Shared.Migrations
                     b.Property<DateTime?>("ApprovedDate")
                         .HasColumnType("datetime2");
 
-                    b.Property<string>("CancelReason")
+                    b.Property<string>("CancelBy")
                         .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime?>("CancelDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("CancelReason")
+                        .HasMaxLength(250)
+                        .HasColumnType("nvarchar(250)");
 
                     b.Property<string>("CreatedBy")
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
 
-                    b.Property<DateTime?>("CreatedDate")
+                    b.Property<DateTime>("CreatedDate")
                         .HasColumnType("datetime2");
 
-                    b.Property<int?>("CustId")
-                        .HasColumnType("int");
-
                     b.Property<string>("Department")
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
 
                     b.Property<bool>("IsAuthorized")
                         .HasColumnType("bit");
@@ -7389,24 +7394,29 @@ namespace IQSMART.Shared.Migrations
                         .HasColumnType("bit");
 
                     b.Property<string>("KindAttn")
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
 
                     b.Property<string>("LastApproved")
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
 
                     b.Property<string>("Level1Sign")
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
 
                     b.Property<string>("Level2Sign")
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
 
                     b.Property<string>("Level3Sign")
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
 
                     b.Property<string>("MReqNo")
                         .IsRequired()
-                        .HasMaxLength(10)
-                        .HasColumnType("nvarchar(10)");
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
 
                     b.Property<string>("MainRemark")
                         .HasMaxLength(500)
@@ -7435,7 +7445,11 @@ namespace IQSMART.Shared.Migrations
                         .HasColumnType("bit");
 
                     b.Property<string>("RejectReason")
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(250)
+                        .HasColumnType("nvarchar(250)");
+
+                    b.Property<bool>("ShortClose")
+                        .HasColumnType("bit");
 
                     b.Property<string>("Suffix")
                         .IsRequired()
@@ -7443,8 +7457,6 @@ namespace IQSMART.Shared.Migrations
                         .HasColumnType("nvarchar(10)");
 
                     b.HasKey("MreqId");
-
-                    b.HasIndex("CustId");
 
                     b.ToTable("MaterialReq");
                 });
@@ -7464,6 +7476,9 @@ namespace IQSMART.Shared.Migrations
                     b.Property<int?>("CostId")
                         .HasColumnType("int");
 
+                    b.Property<int?>("CustId")
+                        .HasColumnType("int");
+
                     b.Property<DateTime>("DueDate")
                         .HasColumnType("datetime2");
 
@@ -7471,16 +7486,18 @@ namespace IQSMART.Shared.Migrations
                         .HasColumnType("bit");
 
                     b.Property<string>("ItemCancelReason")
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(250)
+                        .HasColumnType("nvarchar(250)");
 
-                    b.Property<int>("ItemId")
+                    b.Property<int?>("ItemId")
                         .HasColumnType("int");
 
                     b.Property<int?>("MainAssyId")
                         .HasColumnType("int");
 
                     b.Property<decimal>("MfgPoIndentQty")
-                        .HasColumnType("decimal(18,2)");
+                        .HasPrecision(18, 3)
+                        .HasColumnType("decimal(18,3)");
 
                     b.Property<int>("MreqId")
                         .HasColumnType("int");
@@ -7523,6 +7540,8 @@ namespace IQSMART.Shared.Migrations
                     b.HasKey("MreqSubId");
 
                     b.HasIndex("CostId");
+
+                    b.HasIndex("CustId");
 
                     b.HasIndex("ItemId");
 
@@ -12353,6 +12372,9 @@ namespace IQSMART.Shared.Migrations
                         .HasPrecision(18, 3)
                         .HasColumnType("decimal(18,3)");
 
+                    b.Property<string>("CancelBy")
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<DateTime?>("CancelDate")
                         .HasColumnType("datetime2");
 
@@ -12837,6 +12859,9 @@ namespace IQSMART.Shared.Migrations
                     b.Property<bool>("Cancel")
                         .HasColumnType("bit");
 
+                    b.Property<string>("CancelBy")
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<DateTime?>("CancelDate")
                         .HasColumnType("datetime2");
 
@@ -13296,8 +13321,6 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasIndex("MfgPoPoId");
 
-                    b.HasIndex("PoId");
-
                     b.HasIndex("PoSubId");
 
                     b.ToTable("AssemblyPoComponentTracker");
@@ -13314,6 +13337,9 @@ namespace IQSMART.Shared.Migrations
                     b.Property<decimal>("CGstRate")
                         .HasPrecision(18, 3)
                         .HasColumnType("decimal(18,3)");
+
+                    b.Property<string>("CancelBy")
+                        .HasColumnType("nvarchar(max)");
 
                     b.Property<DateTime?>("CancelDate")
                         .HasColumnType("datetime2");
@@ -13699,6 +13725,9 @@ namespace IQSMART.Shared.Migrations
                     b.Property<decimal>("CGstRate")
                         .HasPrecision(18, 3)
                         .HasColumnType("decimal(18,3)");
+
+                    b.Property<string>("CancelBy")
+                        .HasColumnType("nvarchar(max)");
 
                     b.Property<DateTime?>("CancelDate")
                         .HasColumnType("datetime2");
@@ -14923,16 +14952,6 @@ namespace IQSMART.Shared.Migrations
                     b.Navigation("Vendor");
                 });
 
-            modelBuilder.Entity("IQSMART.Shared.Data.OutSourcing.MaterialReq", b =>
-                {
-                    b.HasOne("IQSMART.Shared.Data.Master.General.Customer", "Customer")
-                        .WithMany()
-                        .HasForeignKey("CustId")
-                        .OnDelete(DeleteBehavior.Restrict);
-
-                    b.Navigation("Customer");
-                });
-
             modelBuilder.Entity("IQSMART.Shared.Data.OutSourcing.MaterialReqSub", b =>
                 {
                     b.HasOne("IQSMART.Shared.Data.Master.Accounts_Module.CostCenter", "CostCenter")
@@ -14940,11 +14959,15 @@ namespace IQSMART.Shared.Migrations
                         .HasForeignKey("CostId")
                         .OnDelete(DeleteBehavior.Restrict);
 
+                    b.HasOne("IQSMART.Shared.Data.Master.General.Customer", "Customer")
+                        .WithMany()
+                        .HasForeignKey("CustId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("IQSMART.Shared.Data.Master.Inventory.Item", "Item")
                         .WithMany()
                         .HasForeignKey("ItemId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
+                        .OnDelete(DeleteBehavior.Restrict);
 
                     b.HasOne("IQSMART.Shared.Data.OutSourcing.MaterialReq", "MaterialReq")
                         .WithMany("MaterialReqSubs")
@@ -14975,6 +14998,8 @@ namespace IQSMART.Shared.Migrations
                     b.Navigation("AssmblyDef");
 
                     b.Navigation("CostCenter");
+
+                    b.Navigation("Customer");
 
                     b.Navigation("Item");
 
@@ -16856,11 +16881,6 @@ namespace IQSMART.Shared.Migrations
                         .HasForeignKey("MfgPoPoId")
                         .OnDelete(DeleteBehavior.Restrict);
 
-                    b.HasOne("IQSMART.Shared.Data.SalesAndLabour.SalesPo.MfgPo", "MfgPo")
-                        .WithMany()
-                        .HasForeignKey("PoId")
-                        .OnDelete(DeleteBehavior.NoAction);
-
                     b.HasOne("IQSMART.Shared.Data.SalesAndLabour.SalesPo.MfgPoSub", "MfgPoSub")
                         .WithMany()
                         .HasForeignKey("PoSubId")
@@ -16869,8 +16889,6 @@ namespace IQSMART.Shared.Migrations
                     b.Navigation("Assembly");
 
                     b.Navigation("Component");
-
-                    b.Navigation("MfgPo");
 
                     b.Navigation("MfgPoSub");
                 });

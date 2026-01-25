@@ -459,7 +459,7 @@ else
                                                             <td>
                                                                 <div class="row g-1 align-items-center">
                                                                     <div class="col-10">
-                                                                        @if (enq.IsEditable && enq.Qty == enq.BalQty)
+                                                                        @if (enq.IsEditable && enq.CanEditItem)
                                                                         {
                                                                             <MudAutocomplete T="ItemVM"
                                                                                              Value="enq.SelectedItem"
@@ -1437,6 +1437,7 @@ else
                 EnquirySalesVM.Cancel = true;
                 EnquirySalesVM.CancelDate = DateTime.Now;
                 EnquirySalesVM.CancelReason = cancelReason;
+                EnquirySalesVM.CancelBy = username;
 
                 await enquiryService.UpdatedCancelStatusAndAddOrRevertQty(EnquirySalesVM);
 
@@ -1454,6 +1455,7 @@ else
                 EnquirySalesVM.Cancel = false;
                 EnquirySalesVM.CancelDate = null;
                 EnquirySalesVM.CancelReason = string.Empty;
+                EnquirySalesVM.CancelBy = string.Empty;
 
                 await enquiryService.UpdatedCancelStatusAndAddOrRevertQty(EnquirySalesVM);
 

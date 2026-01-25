@@ -89,9 +89,9 @@ namespace IQSMART.Shared.ViewModels.MfgAndlabourViewModel.ManufacturingPoVM
         public bool PoCancl { get; set; } = false;
         public DateTime? CancelDate { get; set; }
         public string? CancelReason { get; set; }
+        public string? CancelBy { get; set; }
 
         public bool ShortClose { get; set; } = false;
-
         public bool RejAndRet { get; set; } = false;
 
         // 🔹 Calculation

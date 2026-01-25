@@ -1,9 +1,6 @@
-﻿@page "/materialRequisition/create/{CustId:int}"
+﻿@page "/materialRequisition/create"
 @page "/materialRequisition/update/{MreqId:int}"
 
-
-@using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSourcingService.IMaterialRequisitionService
-@using IQSMART.Shared.ViewModels.OutSourcingViewModel.MaterialRequisitionViewModel
 @using MudBlazor
 
 @inherits BaseUserRightsComponent
@@ -22,6 +19,16 @@
          OnReasonChanged="(value) => cancelReason = value" >
 </BsModal>
 
+<DetailsModal Title="Sales Order Details"
+              Columns="@PoColumns"
+              ColumnFields="@PoFields"
+              HiddenColumns="@PoHiddenColumns"
+              Data="@PoData"
+              IsVisible="@IsPoModalVisible"
+              IsVisibleChanged="@((val) => IsPoModalVisible = val)"
+              OnSelectedItems="OnPoSelectedAsync">
+</DetailsModal>
+
 <!-- Shared Modal -->
 <MasterModal IsVisible="isModalVisible" Title="@MasterModalTitle" MaxWidth="1200px" OnClose="CloseModal">
     @if (ActiveModal == "Customer")
@@ -35,9 +42,8 @@
     else if (ActiveModal == "Attachments")
     {
         <CorrespondenceListByReference refType="Item" refId="@AttachItemSelected.ItemId"
-                                       refName="@AttachItemSelected.ItemCode" docType="Drawing" isModelVisible="true" />
+            refName="@AttachItemSelected.ItemCode" docType="Drawing" isModelVisible="true" />
     }
-
 </MasterModal>
 
 <style>
@@ -102,7 +108,8 @@ else
                                     <div class="form-check form-switch d-flex align-items-center">
                                         <input class="form-check-input" type="checkbox" id="PurchaseSwitch"
                                                checked="@MaterialReqVMs.IsPurchOrSubCon"
-                                               @onchange="OnPurchToggle" />
+                                               @onchange="OnPurchToggle"
+                                               disabled ="@IsSomeItemsTransMade"/>
                                         <label class="form-check-label fw-semibold ms-2 @(MaterialReqVMs.IsPurchOrSubCon ? "text-success" : "text-muted")"
                                                for="PurchaseSwitch">
                                             <i class="bi bi-cart-fill me-1"></i> Purchase
@@ -113,7 +120,8 @@ else
                                     <div class="form-check form-switch d-flex align-items-center">
                                         <input class="form-check-input" type="checkbox" id="SubConSwitch"
                                                checked="@(!MaterialReqVMs.IsPurchOrSubCon)"
-                                               @onchange="OnSubConToggle" />
+                                               @onchange="OnSubConToggle"
+                                               disabled ="@IsSomeItemsTransMade"/>
                                         <label class="form-check-label fw-semibold ms-2 @(!MaterialReqVMs.IsPurchOrSubCon ? "text-danger" : "text-muted")"
                                                for="SubConSwitch">
                                             <i class="bi bi-people-fill me-1"></i> Sub-Contract
@@ -130,8 +138,8 @@ else
 
                             <div class="form-check form-switch">
                                 <input class="form-check-input" type="checkbox" id="IsManualSwitch"
+                                        disabled="@(MaterialReqVMs.MaterialReqSubVMs.Any(x => x.ItemId > 0))"
                                         checked="@MaterialReqVMs.IsManual"
-                                        disabled
                                         @onchange="(e) => ManualMaterialReqToggle(e)" />
                                 <label class="form-check-label fw-semibold @(MaterialReqVMs.IsManual ? "text-primary" : "")"
                                         for="IsManualSwitch">
@@ -161,67 +169,12 @@ else
 
                                 <!-- Header -->
                                 <div class="card-header d-flex justify-content-between align-items-center bg-primary-subtle text-dark">
-                                    <span class="fw-bold fs-6">Customer Information</span>
+                                    <span class="fw-bold fs-6">Document Details</span>
                                     <button type="button" class="btn btn-sm btn-success rounded-3" @onclick='() => OpenModal("Customer")'>
                                         <i class="bi bi-person-add me-1"></i> Add Customer
                                     </button>
                                 </div>
 
-                                <div class="card-body">
-                                    <!-- Customer Autocomplete -->
-                                    <div class="mb-2 row">
-                                        <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
-                                            <small>M/S.*</small>
-                                        </label>
-                                        <div class="col-12 col-sm-9">
-                                            <MudAutocomplete T="CustomerVM"
-                                                Value="SelectedCustomer"
-                                                ValueChanged="@(async c => await OnCustomerChanged(c))"
-                                                ToStringFunc="@(c => c?.CustName ?? string.Empty)"
-                                                SearchFunc="SearchCustomers"
-                                                Dense="true"
-                                                Variant="Variant.Outlined"
-                                                Placeholder="Search Customer"
-                                                Title="Search atleast 3 letters in Customer"
-                                                Class="w-100 autocomplete-sm"
-                                                MaxItems="50"
-                                                Clearable="true"
-                                                ResetValueOnEmptyText="true"
-                                                Required="true"
-                                                AvoidSubmit="true" 
-                                                Disabled="@(IsSomeItemsTransMade || IsIndentGeneratedFromBOM )"/>
-                                        </div>
-                                    </div>
-
-                                    
-                                </div>
-                            </div>
-                        </div>
-
-                        <!-- =================== Material Requisition Detail =================== -->
-                        <div class="col-12 col-lg-6 mb-2">
-                            <div class="card h-100 shadow-sm">
-
-                                <!-- Header -->
-                                <div class="card-header d-flex justify-content-between align-items-center bg-primary-subtle text-dark">
-                                    <span class="fw-bold fs-6">Material Requisition Details</span>
-                                    @if (MaterialReqVMs.MreqId > 0)
-                                    {
-                                        <button type="button"
-                                                class="btn btn-sm rounded-3 @(MaterialReqVMs.MreqCancel ? "btn-success" : "btn-danger")"
-                                                 @onclick="Cancel">
-
-                                            @if (!MaterialReqVMs.MreqCancel)
-                                            {
-                                                <i class="bi bi-x-circle me-1"></i> <span>Cancel</span>
-                                            }
-                                            else
-                                            {
-                                                <i class="bi bi-arrow-counterclockwise me-1"></i> <span>Revert</span>
-                                            }
-                                        </button>
-                                    }
-                                </div>
 
                                 <div class="card-body">
 
@@ -251,6 +204,105 @@ else
                                             <InputDate class="form-control form-control-sm rounded-3"
                                                         @bind-Value="@MaterialReqVMs.MreqDate" />
                                             <ValidationMessage For="@(() => MaterialReqVMs.MreqDate)" />
+                                        </div>
+                                    </div>
+
+                                    <!-- Reference Sales order Det -->
+                                    @if (MaterialReqVMs != null && !MaterialReqVMs.MreqCancel && !MaterialReqVMs.ShortClose
+                                        && !MaterialReqVMs.IsManual && !IsIndentGeneratedFromMRA  && !IsIndentGeneratedFromBOM)
+                                    {
+                                        <div class="mb-2 row">
+                                            <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
+                                                <small>Ref. PO</small>
+                                            </label>
+
+                                            <div class="col-12 col-sm-9 position-relative">
+                                                <button type="button"
+                                                        class="btn btn-sm btn-primary w-100 d-flex align-items-center justify-content-center"
+                                                        @onclick="ShowPoDetails"> 
+                                                    <i class="bi bi-list-ul me-1"></i> Sales Order Details
+                                                </button>
+                                            </div>
+                                        </div>
+                                    }
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- =================== Material Requisition Detail =================== -->
+                        <div class="col-12 col-lg-6 mb-2">
+                            <div class="card h-100 shadow-sm">
+
+                                <!-- Header -->
+                                <div class="card-header d-flex justify-content-between align-items-center bg-primary-subtle text-dark">
+                                    <span class="fw-bold fs-6">Store And Other Details</span>
+
+                                    @if (MaterialReqVMs.MreqId > 0)
+                                    {
+                                        <div class="d-flex gap-2">
+                                            @if (MaterialReqVMs.MaterialReqSubVMs == null ||
+                                                        !MaterialReqVMs.MaterialReqSubVMs.Any(x => x.ItemCancel))
+                                            {
+                                                <!-- Cancel / Revert -->
+                                                <button type="button"
+                                                class="btn btn-sm rounded-3 @(MaterialReqVMs.MreqCancel ? "btn-success" : "btn-danger")"
+                                                @onclick="Cancel"
+                                                disabled ="@MaterialReqVMs.ShortClose">
+
+                                                    @if (!MaterialReqVMs.MreqCancel)
+                                                    {
+                                                        <i class="bi bi-x-circle me-1"></i>
+                                                        <span>Cancel</span>
+                                                    }
+                                                    else
+                                                    {
+                                                        <i class="bi bi-arrow-counterclockwise me-1"></i>
+                                                        <span>Revert</span>
+                                                    }
+                                                </button>
+                                            }
+                                            <!-- Short Close / Re-Open -->
+                                            <button type="button"
+                                                    class="btn btn-sm rounded-3 @(MaterialReqVMs.ShortClose ? "btn-success" : "btn-warning")"
+                                                    @onclick="() => AskToShortCloseAsync(MaterialReqVMs)"
+                                                    disabled="@(MaterialReqVMs.MreqCancel)">
+
+                                                @if (!MaterialReqVMs.ShortClose)
+                                                {
+                                                    <i class="bi bi-box-seam me-1"></i>
+                                                    <span>Short Close</span>
+                                                }
+                                                else
+                                                {
+                                                    <i class="bi bi-arrow-counterclockwise me-1"></i>
+                                                    <span>Re-Open</span>
+                                                }
+                                            </button>
+
+                                        </div>
+                                    }
+                                </div>
+
+
+                                <div class="card-body">
+                                    
+                                    <div class="mb-2 row">
+                                        <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
+                                            <small>Stock Display Store</small>
+                                        </label>
+                                        <div class="col-12 col-sm-9">
+                                            <select value="@selectedStoreValue"
+                                                    @onchange="OnStoreChanged"
+                                                    class="form-select form-select-sm rounded-3 w-100"
+                                                    id="StoreId">
+                                                <option value="-1">-- All Stores --</option>
+                                                @foreach (var store in Stores)
+                                                {
+                                                    <option value="@store.StoreId">@store.StoreName</option>
+                                                }
+                                            </select>
+                                            <ValidationMessage For="@(() => MaterialReqVMs.StoreId)" />
+
                                         </div>
                                     </div>
 
@@ -295,27 +347,6 @@ else
                                         </div>
                                     </div>
 
-
-                                    <div class="mb-2 row">
-                                        <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
-                                            <small>Stock Display Store</small>
-                                        </label>
-                                        <div class="col-12 col-sm-9">
-                                            <select value="@selectedStoreValue"
-                                                    @onchange="OnStoreChanged"
-                                                    class="form-select form-select-sm rounded-3 w-100"
-                                                    id="StoreId">
-                                                <option value="-1">-- All Stores --</option>
-                                                @foreach (var store in Stores)
-                                                {
-                                                    <option value="@store.StoreId">@store.StoreName</option>
-                                                }
-                                            </select>
-                                            <ValidationMessage For="@(() => MaterialReqVMs.StoreId)" />
-
-                                        </div>
-                                    </div>
-
                                     <!-- Remarks -->
                                     <div class="mb-2 row">
                                         <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
@@ -329,6 +360,35 @@ else
 
                                         </div>
                                     </div>
+
+                                    @if(MaterialReqVMs.MreqCancel)
+                                    {
+                                        <!-- Cancel Remarks -->
+                                        <div class="mb-2 row">
+                                            <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
+                                                <small>Cancel Reason</small>
+                                            </label>
+                                            <div class="col-12 col-sm-9">
+                                                <textarea class="form-control form-control-sm rounded-3 w-100"
+                                                            rows="1"
+                                                            @bind="MaterialReqVMs.CancelReason"></textarea>
+                                                <ValidationMessage For="@(() => MaterialReqVMs.CancelReason)" />
+                                            </div>
+                                        </div>
+
+                                        <!-- Cancel Date -->
+                                        <div class="mb-2 row">
+                                            <label class="col-12 col-sm-3 col-form-label pt-1 text-danger fw-bold">
+                                                <small>Cancel Date</small>
+                                            </label>
+                                            <div class="col-12 col-sm-9">
+                                                <textarea class="form-control form-control-sm rounded-3 w-100"
+                                                            rows="1"
+                                                            @bind="MaterialReqVMs.CancelDate"></textarea>
+                                                <ValidationMessage For="@(() => MaterialReqVMs.CancelDate)" />
+                                            </div>
+                                        </div>
+                                    }
 
                                 </div>
                             </div>
@@ -374,7 +434,8 @@ else
                                             <thead class="custom-blue">
                                                 <tr>
                                                     <th style="width:50px;">Sl.No</th>
-                                                    <th style="width:200px;">Item Code/Part No.</th>
+                                                    <th style="width:250px;">Customer Name</th>
+                                                    <th style="width:250px;">Item Code/Part No.</th>
                                                     <th style="width:170px;">Item Name</th>
                                                     <th style="width:60px;">UOM</th>
                                                     <th style="width:120px;">Req Qty</th>
@@ -390,25 +451,50 @@ else
                                                     <th style="width:150px;">Cost-Center</th>
                                                     <th style="width:170px;">Sales Order No.</th>
                                                     <th style="width:150px;">Sales Order Dt. </th>
-                                                    @if (!MaterialReqVMs.MreqCancel)
+                                                    @if (!MaterialReqVMs.MreqCancel && (MreqId.HasValue || MreqId > 0))
                                                     {
                                                         <th style="width:130px;">Item Cancel</th>
+                                                        <th style="width:180px">Cancel Reason</th>
                                                     }
-                                                    <th style="width:90px;" class="freeze-last-col text-end">Action</th>
+                                                    @if (!MaterialReqVMs.MreqCancel && !MaterialReqVMs.ShortClose)
+                                                    {
+                                                        <th style="width:90px;" class="freeze-last-col text-end">Action</th>
+                                                    }
                                                 </tr>
                                             </thead>
 
                                             <tbody class="custom-size">
                                                 @foreach (var subitem in MaterialReqVMs.MaterialReqSubVMs)
                                                 {
-                                                    <tr @key="subitem">
+                                                    <tr @key="subitem" class="@(subitem.ItemCancel ? "table-danger text-danger fw-bold" : "")">
                                                         <td>@subitem.SlNo</td>
+                                                        <td>
+                                                            @if (subitem.IsEditable && subitem.CanEditItem)
+                                                            {
+                                                                <MudAutocomplete T="CustomerVM"
+                                                                    Value="subitem.SelectedCustomerVM"
+                                                                    ValueChanged="@(async item => await OnCustomerChanged(subitem, item))"
+                                                                    ToStringFunc="@(item => item?.CustName ?? string.Empty)"
+                                                                    SearchFunc="SearchCustomers"
+                                                                    Dense="true"
+                                                                    Variant="Variant.Outlined"
+                                                                    Placeholder="Search Customer"
+                                                                    Title="Search Atleast 3 Letters in Customer Name"
+                                                                    Class="w-100 autocomplete-sm"
+                                                                    MaxItems="50" />
+                                                                <ValidationMessage For="@(() => subitem.CustomerName)" />
+                                                            }
+                                                            else
+                                                            {
+                                                                <span>@subitem.CustomerName</span>
+                                                            }
+                                                        </td>
 
                                                         <!-- Item Code + Attachments -->
                                                         <td>
                                                             <div class="row g-1 align-items-center">
                                                                 <div class="col-10">
-                                                                    @if (subitem.IsEditable  && !IsSomeItemsTransMade && !IsIndentGeneratedFromMRA && !IsIndentGeneratedFromBOM)
+                                                                    @if (subitem.IsEditable && subitem.CanEditItem)
                                                                     {
                                                                         <MudAutocomplete T="ItemVM"
                                                                             Value="subitem.SelectedItemVM"
@@ -476,11 +562,11 @@ else
                                                         </td>
 
                                                         <td>
-                                                            <span class="text-danger">@subitem.StockQty?.ToString("F3")</span>
+                                                            <span class="text-danger">@subitem.StockQty.ToString("F3")</span>
                                                         </td>
 
                                                         <td>
-                                                             @if (subitem.IsEditable  && !IsSomeItemsTransMade)
+                                                            @if (subitem.IsEditable && subitem.CanEditItem)
                                                             {
                                                                 <MudAutocomplete T="VendorVM"
                                                                     Value="subitem.SelectedVendorVM"
@@ -556,7 +642,7 @@ else
 
                                                         <!-- Cost Center -->
                                                         <td>
-                                                            @subitem.CostName
+                                                            @subitem.ProjectNo
                                                         </td>
 
                                                         <td>
@@ -565,7 +651,7 @@ else
 
                                                         <td>@(subitem.RefPoDate?.ToString("dd/MM/yyyy") ?? "")</td>
 
-                                                        @if (!MaterialReqVMs.MreqCancel)
+                                                        @if (!MaterialReqVMs.MreqCancel  && (MreqId.HasValue || MreqId > 0))
                                                         {
                                                             <td class="text-center align-middle">
                                                                 <div class="form-check form-switch d-flex justify-content-center">
@@ -578,36 +664,44 @@ else
                                                                 <ValidationMessage For="@(() => subitem.ItemCancel)" 
                                                                     class="text-danger fw-semibold small mt-2 d-block" />
                                                             </td>
+
+                                                            <td>
+                                                                @subitem.ItemCancelReason 
+                                                            </td>
                                                         }
 
                                                         <!-- Action Buttons -->
                                                         <td class="freeze-last-col text-end align-middle">
-                                                            @if (!MaterialReqVMs.MreqCancel)
-                                                            {
+                                                             @if (!MaterialReqVMs.MreqCancel && !MaterialReqVMs.ShortClose)
+                                                             {
                                                                 <div class="d-inline-flex gap-1 justify-content-end w-100">
                                                                     @if (subitem.IsEditable)
                                                                     {
                                                                         <button type="button" class="btn btn-success btn-icon btn-sm" title="Save"
-                                                                                @onclick="async () => await SaveRow(subitem)">
+                                                                                @onclick="async () => await SaveRow(subitem)"
+                                                                                disabled="@subitem.ItemCancel">
                                                                             <i class="bi bi-check-lg"></i>
                                                                         </button>
 
                                                                         <button type="button" class="btn btn-secondary btn-icon btn-sm" title="Cancel"
-                                                                                @onclick="async () => await CancelEdit(subitem, MaterialReqVMs)">
+                                                                                @onclick="async () => await CancelEdit(subitem, MaterialReqVMs)"
+                                                                                disabled="@subitem.ItemCancel">
                                                                             <i class="bi bi-x-lg"></i>
                                                                         </button>
                                                                     }
                                                                     else
                                                                     {
                                                                         <button type="button" class="btn btn-primary btn-icon btn-sm" title="Edit"
-                                                                                @onclick="async () => await EditRowAsync(subitem)">
+                                                                                @onclick="async () => await EditRowAsync(subitem)"
+                                                                                disabled="@subitem.ItemCancel">
                                                                             <i class="bi bi-pencil"></i>
                                                                         </button>
 
                                                                         @if (!IsIndentGeneratedFromMRA)
                                                                         {
                                                                             <button type="button" class="btn btn-danger btn-icon btn-sm" title="Delete"
-                                                                                    @onclick="async () => await RemoveRow(subitem)">
+                                                                                    @onclick="async () => await RemoveRow(subitem)"
+                                                                                    disabled="@subitem.ItemCancel">
                                                                                 <i class="bi bi-trash"></i>
                                                                             </button>
                                                                         }
@@ -625,7 +719,7 @@ else
                                             {
                                                 <tfoot class="table-warning text-dark">
                                                     <tr>
-                                                        <td colspan="4" class="text-end fw-bold">
+                                                        <td colspan="5" class="text-end fw-bold">
                                                             Totals:
                                                         </td>
                                                         <td>@MaterialReqVMs.MaterialReqSubVMs.Sum(x => x.QtyReq)?.ToString("F3")</td>
@@ -634,7 +728,7 @@ else
                                                         <td colspan="3"> </td>
                                                         <td><span>Avg:</span> @FormatDecimal(MaterialReqVMs.MaterialReqSubVMs.Average(x => x.UnitPrice))</td>
                                                         <td>@FormatDecimal(MaterialReqVMs.MaterialReqSubVMs.Sum(x => x.TotalGross))</td>
-                                                        <td colspan="5"> </td>
+                                                        <td colspan="8"> </td>
                                                     </tr>
                                                 </tfoot>
                                             }
@@ -709,7 +803,6 @@ else
     protected override string ScreenName => "Material Requisition";
 
     [Parameter] public int? MreqId { get; set; }
-    [Parameter] public int CustId { get; set; }
 
     private bool isProcessing = true;
     private MaterialReqVM MaterialReqVMs { get; set; } = new();
@@ -741,6 +834,13 @@ else
     private bool showCancelReasonBox = false;
 
     public string? cancelReason { get; set; }
+
+    private bool IsPoModalVisible = false;
+    private List<Dictionary<string, object>>? PoData;
+
+    private List<string> PoColumns = new() {"RefPoId", "RefPoSubId","CustId","Customer Name","Sales Order No", "Order Date","ItemId", "Item Code", "Item Name","MeasureUnit", "Qty","Bal Qty.","CostCenterId","Project No" };
+    private List<string> PoFields = new() { "RefPoId", "RefPoSubId","CustId","CustName","PoNo","PoDate","ItemId" ,"ItemCode", "ItemName","MeasureUnit", "Qty", "BalQty","CostCenterId" ,"ProjectNo"};
+    private List<string> PoHiddenColumns = new() { "RefPoId","RefPoSubId", "CustId","ItemId", "CostCenterId" };
 
     private List<PageHeader.BreadcrumbItem> MaterialReqFormBreadcrumbs = new()
     {
@@ -780,8 +880,8 @@ else
 
             if (MreqId.HasValue)
                 await LoadExistingMReq(MreqId.Value);
-            else if (CustId > 0)
-                await InitializeNewMreq(CustId);
+            else
+                await InitializeNewMreq();
         }
         catch (Exception ex)
         {
@@ -806,13 +906,6 @@ else
                 return;
             }
 
-            if (MaterialReqVMs.CustId > 0)
-            {
-                SelectedCustomer = await _mreqService.GetCustomerByIdAsync(MaterialReqVMs.CustId.Value);
-                if (SelectedCustomer != null)
-                    await ApplyCustomerSelectionAsync(SelectedCustomer);
-            }
-
             var validSubs = MaterialReqVMs.MaterialReqSubVMs.Where(q => q.ItemId > 0).ToList();
             var attachmentTasks = validSubs.Select(async mreqSub =>
             {
@@ -821,9 +914,12 @@ else
             });
             await Task.WhenAll(attachmentTasks);
 
-            IsSomeItemsTransMade = await CheckIsTransMade();
             IsIndentGeneratedFromMRA = await CheckIsIndentGeneratedFromMRA();
             IsIndentGeneratedFromBOM = await CheckIsIndentGeneratedFromBOM();
+
+            //Important
+            IsSomeItemsTransMade = await CheckIsTransMade();
+
         }
         catch (Exception ex)
         {
@@ -836,13 +932,7 @@ else
     {
         try
         {
-            if (MaterialReqVMs?.MaterialReqSubVMs == null || MaterialReqVMs.MaterialReqSubVMs.Count == 0)
-                return false;
-
-            decimal totalQty = MaterialReqVMs.MaterialReqSubVMs.Sum(i => i.PurchQty ?? 0);
-            decimal totalBalQty = MaterialReqVMs.MaterialReqSubVMs.Sum(i => i.BalQty ?? 0);
-
-            return totalQty != totalBalQty;
+            return await _mreqService.IsMreqTransactionsMatchedAsync(MreqId.Value, MaterialReqVMs);
         }
         catch(Exception ex)
         {
@@ -850,7 +940,6 @@ else
             await _js.ToastrError("Failed to CheckIsTransMade Material Requisition.");
             return false;
         }
-
     }
 
     private async Task<bool> CheckIsIndentGeneratedFromMRA()
@@ -870,8 +959,6 @@ else
             await _js.ToastrError("Failed to CheckIsIndentGeneratedFromMRA Material Requisition.");
             return false;
         }
-
-
     }
 
     private async Task<bool> CheckIsIndentGeneratedFromBOM()
@@ -895,21 +982,16 @@ else
 
     }
 
-    private async Task InitializeNewMreq(int custId)
+    private async Task InitializeNewMreq()
     {
         try
         {
-            var customer = await _mreqService.GetCustomerByIdAsync(custId);
-            if (customer != null)
-                await ApplyCustomerSelectionAsync(customer);
-
             MaterialReqVMs.Suffix = FinancialYearHelper.GetFinancialYearSuffix(DateTime.Now);
             MaterialReqVMs.MReqNo = await _mreqService.GetMReqNumberAsync(MaterialReqVMs.Suffix);
-
         }
         catch (Exception ex)
         {
-            await _logs.LogDeveloperError(ex, $"InitializeNewMreq failed for CustId: {custId}");
+            await _logs.LogDeveloperError(ex, $"InitializeNewMreq failed");
             await _js.ToastrError("Failed to initialize new Material Requisition.");
         }
     }
@@ -952,32 +1034,19 @@ else
         }
     }
 
-    private async Task OnCustomerChanged(CustomerVM? customer)
+    private async Task OnCustomerChanged(MaterialReqSubVM subVM ,CustomerVM? customer)
     {
         try
         {
-            await ApplyCustomerSelectionAsync(customer);
+            subVM.SelectedCustomerVM = customer;
+            subVM.CustId = customer.CustId;
+            subVM.CustomerName = customer.CustName;
         }
         catch (Exception ex)
         {
             Console.Error.WriteLine($"Error in OnCustomerChanged: {ex}");
             await _logs.LogDeveloperError(ex, "Error in OnCustomerChanged");
             await _js.ToastrError("Error while selecting");
-        }
-    }
-
-    private async Task ApplyCustomerSelectionAsync(CustomerVM? customer)
-    {
-        try
-        {
-            SelectedCustomer = customer;
-            MaterialReqVMs.CustId = customer?.CustId ?? 0;
-            MaterialReqVMs.CustomerName = customer?.CustName;
-        }
-        catch (Exception ex)
-        {
-            await _logs.LogDeveloperError(ex, $"ApplyCustomerSelectionAsync failed for CustId: {customer?.CustId}");
-            await _js.ToastrError("Failed to apply customer selection. Please try again.");
         }
     }
 
@@ -1022,11 +1091,11 @@ else
                 subitem.CategoryName = item.CategoryName;
                 subitem.UOM = item.MeasureUnit;
 
-                if (MaterialReqVMs?.CustId != null && subitem.ItemId.HasValue)
+                if ( subitem.ItemId.HasValue)
                 {
                     var rates = await _mreqService.GetBulkLastUnitPricesAsync(
                         new List<int> { subitem.ItemId.Value },
-                        MaterialReqVMs.CustId.Value
+                        subitem.CustId.Value
                     );
 
                     if (rates.TryGetValue(subitem.ItemId.Value, out decimal rate))
@@ -1074,6 +1143,7 @@ else
     }
 
     #endregion
+
 
     #region Vendor Handlers
 
@@ -1145,9 +1215,9 @@ else
             }
 
             // NEW Po line
-            if (SubVM.RefPoSubId.GetValueOrDefault() == 0)
+            if (SubVM.MreqSubId == 0)
             {
-                if (SubVM.RefPoSubId > 0)
+                if (SubVM.RefPoSubId > 0 && (!SubVM.MainAssyId.HasValue || SubVM.MainAssyId == 0))
                 {
                     var poBalQty = await _mreqService.GetPOItemIndentBalQtyFromPoSubId(SubVM.RefPoSubId.Value);
 
@@ -1159,7 +1229,6 @@ else
                     }
                     else
                     {
-                        SubVM.QtyReq = poBalQty;
                         SubVM.PurchQty = poBalQty;
                         SubVM.BalQty = poBalQty;
                         await _js.ToastrWarning($"Qty can't be greater than Po Balance Qty ({poBalQty}).");
@@ -1172,6 +1241,7 @@ else
                     SubVM.BalQty = newQty;
                 }
             }
+
             // EXISTING Indent line
             else
             {
@@ -1287,13 +1357,23 @@ else
             if (IsIndentGeneratedFromMRA || IsIndentGeneratedFromBOM)
                 return;
 
-            if (!await ValidateLastRowAsync()) return;
+            if (!await ValidateLastRowAsync())
+                return;
 
-            MaterialReqVMs.MaterialReqSubVMs.Add(new MaterialReqSubVM
+            // Get previous row (last row)
+            var lastRow = MaterialReqVMs.MaterialReqSubVMs.LastOrDefault();
+
+            var newRow = new MaterialReqSubVM
             {
                 MreqId = MaterialReqVMs.MreqId,
+                CustId = lastRow?.CustId,
+                CustomerName = lastRow?.CustomerName,
+                SelectedCustomerVM = lastRow?.SelectedCustomerVM,
+
                 IsEditable = true
-            });
+            };
+
+            MaterialReqVMs.MaterialReqSubVMs.Add(newRow);
 
             await ResetSlno();
             StateHasChanged();
@@ -1304,6 +1384,7 @@ else
             await _logs.LogDeveloperError(ex, "AddRow failed.");
         }
     }
+
 
     private async Task SaveRow(MaterialReqSubVM item)
     {
@@ -1322,11 +1403,19 @@ else
 
             if (!MaterialReqVMs.MaterialReqSubVMs.Any(x => x.IsEditable))
             {
-                MaterialReqVMs.MaterialReqSubVMs.Add(new MaterialReqSubVM
+                var lastRow = MaterialReqVMs.MaterialReqSubVMs.LastOrDefault();
+
+                var newRow = new MaterialReqSubVM
                 {
                     MreqId = MaterialReqVMs.MreqId,
+                    CustId = lastRow?.CustId,
+                    CustomerName = lastRow?.CustomerName,
+                    SelectedCustomerVM = lastRow?.SelectedCustomerVM,
+
                     IsEditable = true
-                });
+                };
+
+                MaterialReqVMs.MaterialReqSubVMs.Add(newRow);
             }
 
             await ResetSlno();
@@ -1352,7 +1441,12 @@ else
 
             if(item.SelectedVendorVM == null && item.VendorCode>0)
             {
-                 item.SelectedVendorVM = await _mreqService.GetVenderByVendorCodeAsync(item.VendorCode);
+                item.SelectedVendorVM = await _mreqService.GetVenderByVendorCodeAsync(item.VendorCode);
+            }
+
+            if(item.SelectedCustomerVM == null && item.CustId>0)
+            {
+                item.SelectedCustomerVM = await _mreqService.GetCustomerByIdAsync(item.CustId.Value);
             }
 
 
@@ -1527,10 +1621,89 @@ else
         }
     }
 
+    private async Task AskToShortCloseAsync(MaterialReqVM materialReq)
+    {
+        try
+        {
+            if (materialReq == null)
+            {
+                await _js.ToastrError("Invalid Materail Requisition selected.");
+                return;
+            }
+
+            if (!MreqId.HasValue || MreqId == 0)
+            {
+                await _js.ToastrError("Short Close is not allowed before saving the Material Requisition.");
+                return;
+            }
+
+            if (materialReq.PRTally)
+            {
+                await _js.ToastrWarning("This PR/Indent is already completed. Short-close or reopen action is not allowed.");
+                return;
+            }
+
+            if (materialReq.PRTally)
+            {
+                await _js.ToastrWarning("This Material Requisition is already cancelled. Short-close or reopen action is not allowed.");
+                return;
+            }
+
+            if (!materialReq.ShortClose)
+            {
+                ModalTitle = "Are you sure you want to Short-Close this Material requisition?";
+                btnText = "Short Close";
+                btnColor = "btn-danger";
+                confirmation = "ShortClose";
+                showCancelReasonBox = false;
+            }
+            else
+            {
+                showCancelReasonBox = false;
+                ModalTitle = "Do you want to ReOpen this Material Requisition?";
+                btnText = "Open";
+                btnColor = "btn-success";
+                confirmation = "ShortClose";
+            }
+
+            await _js.InvokeVoidAsync("ShowConfirmationModal");
+        }
+        catch (Exception ex)
+        {
+            await _js.ToastrError("An error occurred while AskToShortCloseAsync Material Requisition.");
+            await _logs.LogDeveloperError(ex, "Error in AskToShortCloseAsync()");
+        }
+        finally
+        {
+            isProcessing = false;
+        }
+    }
+
+
+
     private async Task Cancel()
     {
         try
         {
+
+            if (!MreqId.HasValue || MreqId == 0)
+            {
+                await _js.ToastrError("Cancellation is not allowed before saving the Material Requisition.");
+                return;
+            }
+
+            if (MaterialReqVMs.ShortClose)
+            {
+                await _js.ToastrError("PR/Indent is already short closed. You can't cancel it.");
+                return;
+            }
+
+            if (MaterialReqVMs.MaterialReqSubVMs?.Any(x => x.ItemCancel) == true)
+            {
+                await _js.ToastrError("Some items are already cancelled. Complete PR/Indent cancellation is not allowed.");
+                return;
+            }
+
             if (IsSomeItemsTransMade)
             {
                 await _js.ToastrError("Some items transactions are made! You can't cancel this Material Requisition.");
@@ -1567,9 +1740,30 @@ else
     {
         try
         {
-            if ((subitem.PurchQty ?? 0) != (subitem.BalQty ?? 0))
+
+            if (subitem.MreqSubId == 0)
             {
-                await _js.ToastrError("Item cannot be cancelled — some transactions have been made on it.");
+                await _js.ToastrError("Kindly save the item before cancelling.");
+                return;
+            }
+
+            if (subitem.PurchQty.GetValueOrDefault() != subitem.BalQty.GetValueOrDefault())
+            {
+                await _js.ToastrError("Item cannot be cancelled — PR transactions have been made on it.");
+                return;
+            }
+
+            if (MaterialReqVMs.MreqCancel)
+            {
+                await _js.ToastrError("PR is already Cancel. You can't cancel Item.");
+                return;
+            }
+
+            var (CanItemCancel, message) = await _mreqService.CanPRItemCancelCheckAsync(subitem);
+
+            if (!CanItemCancel)
+            {
+                await _js.ToastrWarning(message);
                 return;
             }
 
@@ -1641,6 +1835,10 @@ else
                     await CancelItem(rowToCancel);
                     break;
 
+                case "ShortClose":
+                    await ShortCloseQuotation();
+                    break;
+
                 default:
                     await _js.ToastrWarning("Unknown confirmation action.");
                     break;
@@ -1653,77 +1851,42 @@ else
         }
     }
 
-    private async Task CancelItem(MaterialReqSubVM rowToCancel)
+    private async Task ShortCloseQuotation()
     {
-        if (rowToCancel == null) return;
+        if (MaterialReqVMs == null)
+        {
+            await _js.ToastrError("No PR selected.");
+            return;
+        }
         try
         {
             isProcessing = true;
-
-            var username = await _userService.GetUsernameAsync();
-            var machine = _userService.MachineName;
-            var ip = _userService.IpAddress;
-
-            if(!rowToCancel.ItemCancel)
-            {
-                rowToCancel.ItemCancel = true;
-                rowToCancel.ItemCancelReason = cancelReason;
-
-                await _mreqService.UpdateItemCancelAndAddorRevertAsync(rowToCancel);
-
-                await _logs.LogUserAction(
-                username, machine, ip,
-                screen: "Material Requisition",
-                action: $"Cancelled Material Req No: {MaterialReqVMs.MReqNo} And ItemCode: {rowToCancel.ItemCode}",
-                additionalInfo: $"Reason: {cancelReason}");
-            }
-            else
-            {
-                rowToCancel.ItemCancel = false;
-                rowToCancel.ItemCancelReason = cancelReason;
-
-                await _mreqService.UpdateItemCancelAndAddorRevertAsync(rowToCancel);
-
-                await _logs.LogUserAction(
-                username, machine, ip,
-                screen: "Material Requisition",
-                action: $"Reverted Material Req No: {MaterialReqVMs.MReqNo} And ItemCode: {rowToCancel.ItemCode}",
-                additionalInfo: $"Reason: {cancelReason}");
-            }
-
-            MaterialReqVMs.MaterialReqSubVMs = await _mreqService.GetMaterialReqSubByMreqIdAsync(MaterialReqVMs.MreqId);
-            await ResetSlno();
-
-
-            var toastMessage = rowToCancel.ItemCancel
-                ? "Item cancelled successfully."
-                : "Item has been reverted successfully.";
-
-            await _js.ToastrSuccess(toastMessage);
-            rowToCancel = null;
-            cancelReason = string.Empty;
-
+            MaterialReqVMs.ShortClose = !MaterialReqVMs.ShortClose;
+            await _mreqService.UpsertPRShortCloseAsync(MaterialReqVMs);
             StateHasChanged();
-        }
-        catch (InvalidOperationException ex)
-        {
-            await _js.ToastrWarning(ex.Message);
+
+            string msg = MaterialReqVMs.ShortClose
+                 ? "PR/Indent ShortClose Successfully!"
+                 : "PR/Indent ReOpen Successfully!";
+            await _js.ToastrSuccess(msg);
         }
         catch (Exception ex)
         {
-            rowToCancel = null;
-            await _js.ToastrError("An error occurred while cancelling/reverting the Item in material requisition.");
-            await _logs.LogDeveloperError(ex, $"Item Cancel/Reverse failed for MreqId: {MaterialReqVMs.MreqId}");
+            await _js.ToastrError("An error occurred while updating ShortClose.Material Requisition");
+            await _logs.LogDeveloperError(ex, "Error in ShortClose() Material Requisition");
         }
         finally
         {
-            rowToCancel = null;
             isProcessing = false;
         }
     }
 
-    private async Task CancelPR()
+
+    private async Task CancelItem(MaterialReqSubVM rowToCancel)
     {
+        if (rowToCancel == null || isProcessing)
+            return;
+
         try
         {
             isProcessing = true;
@@ -1732,37 +1895,37 @@ else
             var machine = _userService.MachineName;
             var ip = _userService.IpAddress;
 
-            if (!MaterialReqVMs.MreqCancel)
+            bool isCancelling = !rowToCancel.ItemCancel;
+
+            if (isCancelling && string.IsNullOrWhiteSpace(cancelReason))
             {
-                MaterialReqVMs.MreqCancel = true;
-                MaterialReqVMs.CancelReason = cancelReason;
-
-                await _mreqService.UpdatedCancelStatusAndAddOrRevertQty(MaterialReqVMs);
-
-                await _logs.LogUserAction(
-                    username, machine, ip,
-                    screen: "Material Requisition",
-                    action: $"Cancelled Material Req No: {MaterialReqVMs.MReqNo}",
-                    additionalInfo: $"Reason: {cancelReason}"
-                );
-
-                await _js.ToastrSuccess("Material Requisition cancelled successfully.");
+                await _js.ToastrWarning("Cancel reason is required.");
+                return;
             }
-            else
-            {
-                MaterialReqVMs.MreqCancel = false;
-                MaterialReqVMs.CancelReason = string.Empty;
 
-                await _mreqService.UpdatedCancelStatusAndAddOrRevertQty(MaterialReqVMs);
+            rowToCancel.ItemCancel = isCancelling;
+            rowToCancel.ItemCancelReason = isCancelling ? cancelReason : string.Empty;
 
-                await _logs.LogUserAction(
-                    username, machine, ip,
-                    screen: "Material Requisition",
-                    action: $"Reverted Material Req No: {MaterialReqVMs.MReqNo}"
-                );
+            await _mreqService.UpdateItemCancelAndAddorRevertAsync(rowToCancel);
 
-                await _js.ToastrSuccess("Material Requisition reverted successfully.");
-            }
+            string actionText = isCancelling ? "Cancelled" : "Reverted";
+
+            await _logs.LogUserAction(
+                username,
+                machine,
+                ip,
+                screen: "Material Requisition",
+                action: $"{actionText} Material Req No: {MaterialReqVMs.MReqNo}, ItemCode: {rowToCancel.ItemCode}",
+                additionalInfo: isCancelling
+                    ? $"Reason: {cancelReason}"
+                    : "Item revert operation"
+            );
+
+            MaterialReqVMs = await _mreqService.GetMreqByMreqIdAsync(MaterialReqVMs.MreqId);
+
+            await ResetSlno();
+
+            await _js.ToastrSuccess($"Item has been {actionText.ToLower()} successfully.");
 
             cancelReason = string.Empty;
             StateHasChanged();
@@ -1770,11 +1933,82 @@ else
         catch (InvalidOperationException ex)
         {
             await _js.ToastrWarning(ex.Message);
+
+            MaterialReqVMs = await _mreqService.GetMreqByMreqIdAsync(MaterialReqVMs.MreqId);
         }
         catch (Exception ex)
         {
-            await _js.ToastrError("An error occurred while cancelling/reverting the Material Requisition.");
-            await _logs.LogDeveloperError(ex, $"CancelPR failed for MreqId: {MaterialReqVMs.MreqId}");
+            await _js.ToastrError("An error occurred while cancelling/reverting the item.");
+            await _logs.LogDeveloperError(ex, $"Item Cancel/Revert failed for MreqId: {MaterialReqVMs?.MreqId}");
+        }
+        finally
+        {
+            isProcessing = false;
+        }
+    }
+
+
+    private async Task CancelPR()
+    {
+         if (isProcessing)
+            return;
+
+        try
+        {
+            isProcessing = true;
+
+            var username = await _userService.GetUsernameAsync();
+            var machine = _userService.MachineName;
+            var ip = _userService.IpAddress;
+
+            if (MaterialReqVMs == null || MaterialReqVMs.MreqId == 0)
+            {
+                await _js.ToastrWarning("Please select a valid Material Requsition.");
+                return;
+            }
+
+            bool isCancelling = !MaterialReqVMs.MreqCancel;
+
+            if (isCancelling && string.IsNullOrWhiteSpace(cancelReason))
+            {
+                await _js.ToastrWarning("Cancel reason is required.");
+                return;
+            }
+
+            MaterialReqVMs.MreqCancel = isCancelling;
+            MaterialReqVMs.CancelDate = isCancelling ? DateTime.Now : null;
+            MaterialReqVMs.CancelReason = isCancelling ? cancelReason : string.Empty;
+            MaterialReqVMs.CancelBy = isCancelling ? username : string.Empty;
+
+            await _mreqService.UpdatedCancelStatusAndAddOrRevertQty(MaterialReqVMs);
+
+            string actionText = isCancelling ? "Cancelled" : "Reverted";
+
+            await _logs.LogUserAction(
+                UserName: username,
+                Machine: machine,
+                IP_Address: ip,
+                screen: "Material Requisition",
+                action: $"{actionText} Mreq No: {MaterialReqVMs.MReqNo}",
+                additionalInfo: $"PR Id: {MaterialReqVMs.MreqId}"
+            );
+
+            await _js.ToastrSuccess($"Material Requisition has been {actionText.ToLower()} successfully.");
+
+            // Reload updated PO
+            MaterialReqVMs = await _mreqService.GetMreqByMreqIdAsync(MaterialReqVMs.MreqId);
+
+            StateHasChanged();
+        }
+        catch (InvalidOperationException ex)
+        {
+            MaterialReqVMs = await _mreqService.GetMreqByMreqIdAsync(MaterialReqVMs.MreqId);
+            await _js.ToastrWarning(ex.Message);
+        }
+        catch (Exception ex)
+        {
+            await _js.ToastrError("An error occurred while cancelling/reverting the PR.");
+            await _logs.LogDeveloperError(ex, $"CancelPR failed for MreqId: {MaterialReqVMs?.MreqId}");
         }
         finally
         {
@@ -1933,16 +2167,16 @@ else
             }
 
             if (isNewPo)
-                await _js.ToastrSuccess("Sales Order saved successfully.");
+                await _js.ToastrSuccess("PR/Indent saved successfully.");
             else
-                await _js.ToastrSuccess("Sales order updated successfully.");
+                await _js.ToastrSuccess("PR/Indent updated successfully.");
 
             _navigationManager.NavigateTo("/materialRequisitionList");
         }
         catch (Exception ex)
         {
-            await _logs.LogDeveloperError(ex, "UpsertPo failed.");
-            await _js.ToastrError("Error saving Sales Order.");
+            await _logs.LogDeveloperError(ex, "UpsertMaterialRequisition failed.");
+            await _js.ToastrError("Error saving Material Requisition.");
         }
         finally
         {
@@ -1982,6 +2216,7 @@ else
                     line.PurchQty = poIndentBalQty;
                     line.BalQty = poIndentBalQty;
                     await _js.ToastrWarning($"Qty cannot exceed PO Balance Qty ({poIndentBalQty}).");
+                    return false;
                 }
             }
             else if (line.MreqSubId > 0)
@@ -1998,6 +2233,7 @@ else
                         line.PurchQty = alreadyTransacted;
                         line.BalQty = 0m;
                         await _js.ToastrWarning($"Qty cannot be less than {alreadyTransacted} (already transacted).");
+                        return false;
                     }
                     else
                     {
@@ -2036,7 +2272,6 @@ else
         {
             selectedStoreValue = e.Value?.ToString() ?? "-1";
 
-            // Convert dropdown value to nullable int for your VM
             if (int.TryParse(selectedStoreValue, out var parsedId) && parsedId != -1)
                 MaterialReqVMs.StoreId = parsedId;
             else
@@ -2081,4 +2316,123 @@ else
     }
 
     #endregion 
+
+    #region Sales PO Selection
+
+    private async Task ShowPoDetails()
+    {
+        try
+        {
+            isProcessing = true;
+            PoData = await _mreqService.GetPoDetailsAsync();
+            IsPoModalVisible = true;
+        }
+        catch (Exception ex)
+        {
+            await _logs.LogDeveloperError(ex, "ShowPoDetails failed.");
+            await _js.ToastrError("Error fetching Sales Order details.");
+        }
+        finally
+        {
+            isProcessing = false;
+        }
+    }
+
+
+    private async Task OnPoSelectedAsync(List<Dictionary<string, object>> selectedItems)
+    {
+        if (MaterialReqVMs.MaterialReqSubVMs == null)
+            MaterialReqVMs.MaterialReqSubVMs = new List<MaterialReqSubVM>();
+
+        try
+        {
+            var itemIds = selectedItems
+                .Where(i => i.ContainsKey("ItemId") && i["ItemId"] != null)
+                .Select(i => Convert.ToInt32(i["ItemId"]))
+                .Distinct()
+                .ToList();
+
+            if (!itemIds.Any())
+                return;
+
+            var stockDict = await _mreqService.GetStockForItemsAsync(itemIds, null);
+
+            foreach (var item in selectedItems)
+            {
+                int itemId = item.ContainsKey("ItemId") && item["ItemId"] != null
+                    ? Convert.ToInt32(item["ItemId"])
+                    : 0;
+
+                if (itemId == 0)
+                    continue;
+
+                int custId = item.ContainsKey("CustId") && item["CustId"] != null
+                    ? Convert.ToInt32(item["CustId"])
+                    : 0;
+
+                var priceDict = await _mreqService.GetBulkLastUnitPricesAsync(new List<int> { itemId }, custId);
+
+                int? RefPoSubId = item.ContainsKey("RefPoSubId") && item["RefPoSubId"] != null
+                    ? Convert.ToInt32(item["RefPoSubId"])
+                    : (int?)null;
+
+                int? RefPoId = item.ContainsKey("RefPoId") && item["RefPoId"] != null
+                    ? Convert.ToInt32(item["RefPoId"])
+                    : (int?)null;
+
+                if (MaterialReqVMs.MaterialReqSubVMs.Any(x => x.ItemId == itemId && x.RefPoSubId == RefPoSubId))
+                    continue;
+
+                decimal stockQty = stockDict.TryGetValue(itemId, out var stock) ? stock : 0;
+
+                var balQty = item.ContainsKey("BalQty") && item["BalQty"] != null
+                    ? Convert.ToDecimal(item["BalQty"])
+                    : 0;
+
+                var subVm = new MaterialReqSubVM
+                {
+                    RefPoId = RefPoId,
+                    RefPoSubId = RefPoSubId,
+                    CustId = custId,
+                    CustomerName = item.ContainsKey("CustName") ? item["CustName"]?.ToString() : "",
+                    RefPoNo = item.ContainsKey("PoNo") ? item["PoNo"]?.ToString() : "",
+                    RefPoDate = item.ContainsKey("PoDate") && item["PoDate"] != null
+                        ? Convert.ToDateTime(item["PoDate"])
+                        : null,
+
+                    ItemId = itemId,
+                    ItemCode = item.ContainsKey("ItemCode") ? item["ItemCode"]?.ToString() : "",
+                    ItemName = item.ContainsKey("ItemName") ? item["ItemName"]?.ToString() : "",
+                    UOM = item.ContainsKey("MeasureUnit") ? item["MeasureUnit"]?.ToString() : "",
+
+                    QtyReq = balQty,
+                    PurchQty = balQty,
+                    BalQty = balQty,
+
+                    StockQty = stockQty,
+
+                    UnitPrice = priceDict.TryGetValue(itemId, out var price) ? price : 0,
+
+                    CostId = item.ContainsKey("CostCenterId") && item["CostCenterId"] != null
+                        ? (Convert.ToInt32(item["CostCenterId"]) == 0 ? (int?)null : Convert.ToInt32(item["CostCenterId"]))
+                        : (int?)null,
+
+                    ProjectNo = item.ContainsKey("ProjectNo") ? item["ProjectNo"]?.ToString() : "",
+                    IsEditable = true
+                };
+
+                MaterialReqVMs.MaterialReqSubVMs.Add(subVm);
+            }
+
+            await ResetSlno();
+            StateHasChanged();
+        }
+        catch (Exception ex)
+        {
+            await _logs.LogDeveloperError(ex, "OnPoSelectedAsync failed.");
+            await _js.ToastrError("Error processing selected Sales Order items.");
+        }
+    }
+
+    #endregion
 }

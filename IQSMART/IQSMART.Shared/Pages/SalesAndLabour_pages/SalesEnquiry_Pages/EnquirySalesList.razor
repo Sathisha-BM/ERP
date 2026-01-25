@@ -270,6 +270,11 @@ else
                                                             Format="dd/MM/yyyy" />
                                             break;
 
+                                        case "CancelBy":
+                                            <PropertyColumn Title="Cancel By"
+                                                            Property="@(c => c.CancelBy)" />
+                                            break;
+
                                         case "CreatedBy":
                                             <PropertyColumn Title="Created By"
                                                             Property="@(c => c.CreatedBy)" />
@@ -518,6 +523,7 @@ else
 
                 new() { Title = "Cancel Reason", Field = "CancelReason", IsVisible = false },
                 new() { Title = "Cancel Date", Field = "CancelDate", IsVisible = false },
+                new() { Title = "Cancel By", Field = "CancelBy", IsVisible = false },
 
                 new() { Title = "Created By", Field = "CreatedBy", IsVisible = true },
                 new() { Title = "Created Date", Field = "CreatedDate", IsVisible = true },

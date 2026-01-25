@@ -411,6 +411,23 @@ else
                                                 </TemplateColumn>
                                                 break;
 
+                                            case "CancelReason":
+                                                <PropertyColumn Title="Cancel Reason"
+                                                                Property="@(x => x.CancelReason)" />
+                                                break;
+
+                                            case "CancelDate":
+                                                <PropertyColumn Title="Cancel Date"
+                                                            Property="@(c => c.CancelDate)"
+                                                            Format="dd/MM/yyyy" />
+                                            break;
+
+                                            case "CancelBy":
+                                                <PropertyColumn Title="Cancel By"
+                                                                Property="@(x => x.CancelBy)" />
+                                                break;
+
+
                                             // =========================
                                             // AUDIT
                                             // =========================
@@ -701,10 +718,16 @@ else
 
                 new() { Title = "PO Status", Field = "status", IsVisible = true },
 
+                new() { Title = "Cancel Reason", Field = "CancelReason", IsVisible = false },
+                new() { Title = "Cancel Date", Field = "CancelDate", IsVisible = false },
+                new() { Title = "Cancel By", Field = "CancelBy", IsVisible = false },
+
                 new() { Title = "OA No", Field = "OANo", IsVisible = false },
                 new() { Title = "OA Date", Field = "OADate", IsVisible = false },
 
                 new() { Title = "OA Remarks", Field = "OARemarks", IsVisible = false },
+
+
 
                 new() { Title = "Created By", Field = "CreatedBy", IsVisible = true },
                 new() { Title = "Created Date", Field = "CreatedDate", IsVisible = true },

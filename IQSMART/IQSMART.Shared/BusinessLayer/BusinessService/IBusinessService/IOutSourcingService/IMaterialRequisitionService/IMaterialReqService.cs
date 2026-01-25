@@ -45,6 +45,10 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSour
 
         // 🔹 Material-Requisition specific logic
 
+        Task<(bool CanItemCancel, string Message)> CanPRItemCancelCheckAsync(MaterialReqSubVM subItem);
+        Task UpsertPRShortCloseAsync(MaterialReqVM materialReqVM);
+        Task<bool> IsMreqTransactionsMatchedAsync(int mreqId, MaterialReqVM materialReqVM);
+        Task<List<Dictionary<string, object>>> GetPoDetailsAsync();
         Task<(List<MaterialReqVM> mreqVMs, int TotalCount)> SearchWithDynamicFilterAsync(int pageNumber, int pageSize, Dictionary<string, object>? filters);
         Task<string> GetMReqNumberAsync(string suffix);
         Task<List<string>> GetAllDepartment();

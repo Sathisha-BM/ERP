@@ -148,13 +148,14 @@ namespace IQSMART.Shared.ViewModels.PurchAndSubConViewModel.Purch_QuotationVM
         public string? ModifiedBy { get; set; }
         public DateTime? ModifiedDate { get; set; }
 
+        [ValidateComplexType]
         [MinLength(1, ErrorMessage = "At least one quote item is required.")]
         public List<PurchaseQuoteSubVM> PurchaseQuoteSubVM { get; set; } = new();
 
 
         // ICalculationDocument implementation
         // Use this attribute to tell the validator to check the collection.
-        [ValidateComplexType]
+
         public IEnumerable<ICalculationDocumentSubItem> CalculationDocumentSubItem => PurchaseQuoteSubVM;
         public bool HasItemWiseTax =>
             CalculationDocumentSubItem?.Any(i => i.LineCGSTRate > 0 || i.LineSGSTRate > 0 || i.LineIGSTRate > 0) == true;

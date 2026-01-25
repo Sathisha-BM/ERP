@@ -66,6 +66,7 @@ namespace IQSMART.Shared.Data.SalesAndLabour_Module.SalesQuotation
         public bool IsCancel { get; set; } = false;
         public string? CancelReason { get; set; }
         public DateTime? CancelDate { get; set; }
+        public string? CancelBy { get; set; }
 
         public bool ShortClose { get; set; } = false;
 

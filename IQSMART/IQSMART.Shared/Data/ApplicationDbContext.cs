@@ -188,13 +188,10 @@ namespace IQSMART.Shared.Data
         public DbSet<StoreInterTransSub> StoreInterTransSub { get; set; }
 
 
-
-
         public DbSet<ToolCribIssue> ToolCribIssue { get; set; }
         public DbSet<ToolCribIssueSub> ToolCribIssueSub { get; set; }
         public DbSet<ToolCribReturn> ToolCribReturns { get; set; }
         public DbSet<ToolCribReturnSub> ToolCribReturnSubs { get; set; }
-
 
 
         //OutSourcing
@@ -284,8 +281,9 @@ namespace IQSMART.Shared.Data
         {
             base.OnModelCreating(builder);
 
-            //MfgInv
 
+
+            //MfgInv
             builder.Entity<MfgInv>()
                 .HasOne(m => m.Customer)
                 .WithMany()

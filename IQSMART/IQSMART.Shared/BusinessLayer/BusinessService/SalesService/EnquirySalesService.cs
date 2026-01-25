@@ -621,7 +621,8 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.SalesService
             {
                 bool hasQuote = await _unitOfWork.MfgQuoteSubs
                     .GetQueryable()
-                    .AnyAsync(qs => qs.RefEnqSubId.HasValue && qs.RefEnqSubId == subItem.EnquirySubId);
+                    .AnyAsync(qs => qs.RefEnqSubId.HasValue && qs.RefEnqSubId == subItem.EnquirySubId && !qs.ItemCancel);
+
                 if (hasQuote)
                     return (false, "Cannot cancel this Item as a Sales Quotation transaction exists.");
 
@@ -897,6 +898,8 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.SalesService
 
                 existingEnq.Cancel = enquirySalesVM.Cancel;
                 existingEnq.CancelReason = enquirySalesVM.CancelReason;
+                existingEnq.CancelDate = enquirySalesVM.CancelDate;
+                existingEnq.CancelBy = enquirySalesVM.CancelBy;
 
                 await _unitOfWork.EnquirySaless.UpdateAsync(existingEnq);
                 await _unitOfWork.SaveAsync();

@@ -22,7 +22,6 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IPlannin
         Task<List<CompMasterVM>> GetRawMaterialsForComponentAsync(int componentItemId);
         Task<MaterialReq> AutoGenerateMaterialReqAsync(
                     string selectedFilter,
-                    CustomerVM selectedCustomer,
                     List<MRAPoItems> poItems,
                     List<MRAPoSubItemsVM> mraPOSubItems);
 

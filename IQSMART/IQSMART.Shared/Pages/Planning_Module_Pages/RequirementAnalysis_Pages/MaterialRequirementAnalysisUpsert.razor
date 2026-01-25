@@ -11,6 +11,16 @@
 @inject IJSRuntime _js 
 @inject IExcelTemplateService excelTemplateService
 
+
+<BsModal OnModalConfirmation="HandleModalConfirmation"
+         Title="@ModalTitle"
+         ButtonBootstrapStyle="@btnColor"
+         ButtonText="@btnText"
+         ShowReasonBox="@showCancelReasonBox"
+         Reason="@cancelReason"
+         OnReasonChanged="(value) => cancelReason = value">
+</BsModal>
+
 @if (isProcessing)
 {
     <div class="position-fixed top-50 start-50 translate-middle d-flex align-items-center justify-content-center"
@@ -220,7 +230,9 @@ else
                                         <thead class="custom-blue">
                                             <tr>
                                                 <th class="d-none">Assy Item ID</th>
-                                                <th style="width: 200px;">Assy/Item Code</th>
+                                                <th class="d-none">Cust Id</th>
+                                                <th style="width: 200px;">Customer Name</th>
+                                                <th style="width: 270px;">Assy/Item Code</th>
                                                 <th class="d-none">RefPoId</th>
                                                 <th style="width: 120px;">Ref PoNO</th>
                                                 <th style="width: 120px;">Ref PoDate</th>
@@ -230,12 +242,12 @@ else
                                                 <th style="width: 100px;">Stock Qty</th>
                                                 <th style="width: 100px;">Diff Qty</th>
                                                 <th class="d-none">RM Item ID</th>
-                                                <th style="width: 100px;">RM Code</th>
+                                                <th style="width: 270px;">RM Code</th>
                                                 <th style="width: 140px;">RM Util. Qty</th>
                                                 <th style="width: 120px;">RM Req Qty</th>
                                                 <th style="width: 120px;">RM Stock Qty</th>
                                                 <th style="width: 120px;">RM Diff Qty</th>
-                                                <th style="width: 70px;">Type</th>
+                                                <th style="width: 120px;">Type</th>
                                                 <th style="width: 120px;">Cost-Center</th>
                                             </tr>
                                         </thead>
@@ -243,13 +255,15 @@ else
                                          <tbody class="custom-size">
                                             @foreach (var item in mrapoSubItems)
                                             {
-                                               @functions 
-                                               {
-                                                   string FormatQty(decimal? qty) => qty?.ToString("F3") ?? "";
-                                               }
+                                                @functions 
+                                                {
+                                                    string FormatQty(decimal? qty) => qty?.ToString("F3") ?? "";
+                                                }
 
                                                 <tr>
                                                     <td class="d-none">@item.AssyCompItemId</td>
+                                                    <td class="d-none">@item.CustId</td>
+                                                    <td>@item.CustName</td>
                                                     <td>@item.AssyCompCode</td>
                                                     <td class="d-none">@item.RefPoId</td>
                                                     <td>@item.RefPoNo</td>
@@ -268,9 +282,7 @@ else
                                                     <td>@item.Type</td>
                                                     <td>@item.ProjectNo</td>
                                                 </tr>
-
                                             }
-                                        
                                          </tbody>
                                     </table>
                                 </div>
@@ -285,6 +297,7 @@ else
                         {
                             <!-- Radio Filters -->
                             <div class="d-flex flex-wrap gap-2 align-items-center">
+
                                 <div class="form-check form-check-inline">
                                     <input class="form-check-input" type="radio" name="itemFilter" id="radioPending" value="Pending"
                                            @onchange="FilterChanged" checked="@(selectedFilter == "Pending")">
@@ -356,6 +369,22 @@ else
         new() { Text = "Planning" },
         new() { Text = "Material Requirement Analysis", IsLast = true }
     };
+
+    #region === Modal State ===
+
+    private bool isModalVisible = false;
+    private string ActiveModal = "";
+    private string MasterModalTitle = "";
+
+    private string ModalTitle = string.Empty;
+    private string btnText = string.Empty;
+    private string confirmation = string.Empty;
+    private string btnColor = string.Empty;
+    private bool showCancelReasonBox = false;
+    public string? cancelReason { get; set; }
+
+    #endregion
+
 
     protected override async Task OnInitializedAsync()
     {
@@ -543,8 +572,9 @@ else
                 return;
             }
 
-            // ✅ Initialize running stock globally
-            await InitializeRunningStockAsync(validItems);
+                // ✅ Initialize running stock with ALL items (PO + BOM + RM)
+                // ** important Getting Stock  **
+                await InitializeRunningStockAsync(validItems);
 
             var allSubItems = new List<MRAPoSubItemsVM>();
 
@@ -588,11 +618,49 @@ else
 
     private async Task InitializeRunningStockAsync(List<MRAPoItems> items)
     {
-        // Items stock
-        var itemIds = items.Select(x => x.ItemId).Distinct().ToList();
-        var itemStockDB = await _mraService.GetStockForItemsAsync(itemIds, null);
-        _runningItemStock = new Dictionary<int, decimal>(itemStockDB);
+        var allItemIds = await CollectAllItemIdsAsync(items);
+
+        var stockDB = await _mraService.GetStockForItemsAsync(allItemIds.ToList(), null);
+
+        _runningItemStock = new Dictionary<int, decimal>(stockDB);
     }
+
+    private async Task<HashSet<int>> CollectAllItemIdsAsync(List<MRAPoItems> items)
+    {
+        var allIds = new HashSet<int>();
+
+        foreach (var item in items)
+        {
+            allIds.Add(item.ItemId);
+
+            // BOM Components
+            var bomItems = await _mraService.GetBOMHierarchyAsync(item.ItemId) ?? new List<BOMItem>();
+
+            foreach (var comp in bomItems)
+            {
+                allIds.Add(comp.ItemID);
+
+                var rmList = await _mraService.GetRawMaterialsForComponentAsync(comp.ItemID) ?? new List<CompMasterVM>();
+
+                foreach (var rmId in rmList.Where(r => r.RMId.HasValue).Select(r => r.RMId.Value))
+                {
+                    allIds.Add(rmId);
+                }
+            }
+
+            // Component → RM
+            var rmDirect = await _mraService.GetRawMaterialsForComponentAsync(item.ItemId);
+            if (rmDirect != null)
+            {
+                foreach (var rm in rmDirect.Where(r => r.RMId.HasValue))
+                    allIds.Add(rm.RMId.Value);
+            }
+        }
+
+        return allIds;
+    }
+
+
 
 
     private void AddSingleItemRunningStock(MRAPoItems item, List<MRAPoSubItemsVM> subItems)
@@ -601,14 +669,18 @@ else
             stock = 0;
 
         var reqQty = item.RequiredQty ?? 0;
+        var originalStock = stock;
 
-        var diffQty = Math.Max(0, reqQty - stock);
+        var diffQty = Math.Max(0, reqQty - originalStock);
 
         // ✅ Reduce global stock
         _runningItemStock[item.ItemId] = Math.Max(0, stock - reqQty);
 
         subItems.Add(new MRAPoSubItemsVM
         {
+            CustId = item.CustId.Value,
+            CustName = item.custName,
+
             RefPoSubId = item.RefPoSubId,
             RefPoId = item.RefPoId,
             RefPoNo = item.RefPoNo,
@@ -618,7 +690,7 @@ else
             AssyCompCode = item.ItemCode,
             AssyCompUtilityQty = 1,
             AssyCompReqQty = reqQty,
-            AssyCompStokQty = stock,
+            AssyCompStokQty = originalStock,
             AssyCompDiffQty = diffQty,
 
             Type = item.Type,
@@ -626,6 +698,7 @@ else
             ProjectNo = item.ProjectNo
         });
     }
+
 
 
 
@@ -641,25 +714,30 @@ else
 
         foreach (var comp in bomItems)
         {
-            if (!_runningItemStock.TryGetValue(comp.ItemID, out var compStock))
-                compStock = 0;
+            if (!_runningItemStock.TryGetValue(comp.ItemID, out var stock))
+                stock = 0;
 
-            var compReqQty = comp.UtilQty * (parentItem.RequiredQty ?? 0);
-            var compDiff = Math.Max(0, compReqQty - compStock);
+            var reqQty = comp.UtilQty * (parentItem.RequiredQty ?? 0);
+            var originalStock = stock;
+
+            var diffQty = Math.Max(0, reqQty - originalStock);
 
             // ✅ Reduce global stock
-            _runningItemStock[comp.ItemID] = Math.Max(0, compStock - compReqQty);
+            _runningItemStock[comp.ItemID] = Math.Max(0, stock - reqQty);
 
             var rmList = await _mraService.GetRawMaterialsForComponentAsync(comp.ItemID);
 
             if (rmList != null && rmList.Any())
             {
-                await AddRawMaterialsForBOM(parentItem, comp, compReqQty, rmList, subItems);
+                await AddRawMaterialsForBOM(parentItem, comp, reqQty, rmList, subItems);
             }
             else
             {
                 subItems.Add(new MRAPoSubItemsVM
                 {
+                    CustId = parentItem.CustId.Value,
+                    CustName = parentItem.custName,
+
                     RefPoSubId = parentItem.RefPoSubId,
                     RefPoId = parentItem.RefPoId,
                     RefPoNo = parentItem.RefPoNo,
@@ -668,9 +746,9 @@ else
                     AssyCompItemId = comp.ItemID,
                     AssyCompCode = comp.ItemCode,
                     AssyCompUtilityQty = comp.UtilQty,
-                    AssyCompReqQty = compReqQty,
-                    AssyCompStokQty = compStock,
-                    AssyCompDiffQty = compDiff,
+                    AssyCompReqQty = reqQty,
+                    AssyCompStokQty = originalStock,
+                    AssyCompDiffQty = diffQty,
 
                     Type = parentItem.Type,
                     CostId = parentItem.CostId,
@@ -682,46 +760,50 @@ else
 
 
 
+
     private async Task AddRawMaterialsForBOM(
-        MRAPoItems parentItem,
-        BOMItem bomItem,
-        decimal compReqQty,
-        List<CompMasterVM> rmList,
-        List<MRAPoSubItemsVM> subItems)
+    MRAPoItems parentItem,
+    BOMItem comp,
+    decimal compReqQty,
+    List<CompMasterVM> rmList,
+    List<MRAPoSubItemsVM> subItems)
     {
         foreach (var rm in rmList)
         {
             if (!rm.RMId.HasValue) continue;
 
-            if (!_runningItemStock.TryGetValue(rm.RMId.Value, out var rmStock))
-                rmStock = 0;
+            if (!_runningItemStock.TryGetValue(rm.RMId.Value, out var stock))
+                stock = 0;
 
-            var rmReqQty = rm.Weight * compReqQty;
-            var rmDiff = Math.Max(0, rmReqQty - rmStock);
+            var reqQty = rm.Weight * compReqQty;
+            var originalStock = stock;
+
+            var diffQty = Math.Max(0, reqQty - originalStock);
 
             // ✅ Reduce global stock
-            _runningItemStock[rm.RMId.Value] = Math.Max(0, rmStock - rmReqQty);
+            _runningItemStock[rm.RMId.Value] = Math.Max(0, stock - reqQty);
 
             subItems.Add(new MRAPoSubItemsVM
             {
+                CustId = parentItem.CustId.Value,
+                CustName = parentItem.custName,
+
                 RefPoSubId = parentItem.RefPoSubId,
                 RefPoId = parentItem.RefPoId,
                 RefPoNo = parentItem.RefPoNo,
                 RefPoDate = parentItem.RefPoDate,
 
-                AssyCompItemId = bomItem.ItemID,
-                AssyCompCode = bomItem.ItemCode,
-                AssyCompUtilityQty = bomItem.UtilQty,
+                AssyCompItemId = comp.ItemID,
+                AssyCompCode = comp.ItemCode,
+                AssyCompUtilityQty = comp.UtilQty,
                 AssyCompReqQty = compReqQty,
-                AssyCompStokQty = _runningItemStock[bomItem.ItemID] + compReqQty, // original stock
-                AssyCompDiffQty = Math.Max(0, compReqQty - (_runningItemStock[bomItem.ItemID] + compReqQty)),
 
                 RMItemId = rm.RMId,
                 RMItemCode = rm.RMCode,
                 RMUtilityQty = rm.Weight,
-                RMReqQty = rmReqQty,
-                RMStockQty = rmStock,
-                RMDiffQty = rmDiff,
+                RMReqQty = reqQty,
+                RMStockQty = originalStock,
+                RMDiffQty = diffQty,
 
                 Type = parentItem.Type,
                 CostId = parentItem.CostId,
@@ -731,15 +813,18 @@ else
     }
 
 
+
     private async Task AddComponentWithRawMaterials(MRAPoItems item, List<MRAPoSubItemsVM> subItems)
     {
-        if (!_runningItemStock.TryGetValue(item.ItemId, out var compStock))
-            compStock = 0;
+        if (!_runningItemStock.TryGetValue(item.ItemId, out var stock))
+            stock = 0;
 
         var reqQty = item.RequiredQty ?? 0;
-        var diffQty = Math.Max(0, reqQty - compStock);
+        var originalStock = stock;
 
-        _runningItemStock[item.ItemId] = Math.Max(0, compStock - reqQty);
+        var diffQty = Math.Max(0, reqQty - originalStock);
+
+        _runningItemStock[item.ItemId] = Math.Max(0, stock - reqQty);
 
         var rmList = await _mraService.GetRawMaterialsForComponentAsync(item.ItemId);
 
@@ -756,13 +841,18 @@ else
             if (!_runningItemStock.TryGetValue(rm.RMId.Value, out var rmStock))
                 rmStock = 0;
 
-            var rmReq = rm.Weight * reqQty;
-            var rmDiff = Math.Max(0, rmReq - rmStock);
+            var rmReqQty = rm.Weight * reqQty;
+            var originalRmStock = rmStock;
 
-            _runningItemStock[rm.RMId.Value] = Math.Max(0, rmStock - rmReq);
+            var rmDiff = Math.Max(0, rmReqQty - originalRmStock);
+
+            _runningItemStock[rm.RMId.Value] = Math.Max(0, rmStock - rmReqQty);
 
             subItems.Add(new MRAPoSubItemsVM
             {
+                CustId = item.CustId.Value,
+                CustName = item.custName,
+
                 RefPoSubId = item.RefPoSubId,
                 RefPoId = item.RefPoId,
                 RefPoNo = item.RefPoNo,
@@ -772,14 +862,14 @@ else
                 AssyCompCode = item.ItemCode,
                 AssyCompUtilityQty = 1,
                 AssyCompReqQty = reqQty,
-                AssyCompStokQty = compStock,
+                AssyCompStokQty = originalStock,
                 AssyCompDiffQty = diffQty,
 
                 RMItemId = rm.RMId,
                 RMItemCode = rm.RMCode,
                 RMUtilityQty = rm.Weight,
-                RMReqQty = rmReq,
-                RMStockQty = rmStock,
+                RMReqQty = rmReqQty,
+                RMStockQty = originalRmStock,
                 RMDiffQty = rmDiff,
 
                 Type = item.Type,
@@ -790,26 +880,84 @@ else
     }
 
 
+
     private async Task AutoIndentAsync()
     {
         try
         {
-            // var materialReq = await _mraService.AutoGenerateMaterialReqAsync(
-            //     selectedFilter,
-            //     SelectedCustomer,
-            //     poItems,
-            //     mrapoSubItems
-            // );
 
-            //await _js.ToastrSuccess($"Material Requisition {materialReq.MReqNo}/{materialReq.Suffix} generated successfully.");
-            _navigationManager.NavigateTo("/");
+            ModalTitle = "Are you sure you want Convert the PR/Indent?";
+            btnColor = "btn-primary";
+            btnText = "Yes, Create";
+            confirmation = "Create";
+            showCancelReasonBox = false;
+
+            await _js.InvokeVoidAsync("ShowConfirmationModal");
+
         }
         catch (Exception ex)
         {
-            await _logs.LogDeveloperError(ex, "Error generating Material Requisition");
+            await _logs.LogDeveloperError(ex, "Error generating AutoIndentAsync");
             await _js.ToastrError("Error generating Material Requisition");
         }
     }
+
+
+    #region === Modal Management ===
+
+    private async Task HandleModalConfirmation(bool isConfirmed)
+    {
+        try
+        {
+            await _js.InvokeVoidAsync("HideConfirmationModal");
+
+            if (!isConfirmed)
+                return;
+
+            if (confirmation == "Create")
+                await ConfirmCreate_Click(isConfirmed);
+            else
+                await _js.ToastrWarning("Unknown confirmation action.");
+        }
+        catch (Exception ex)
+        {
+            await _logs.LogDeveloperError(ex, $"HandleModalConfirmation failed for action: {confirmation}");
+            await _js.ToastrError("An error occurred while processing your action. Please try again.");
+        }
+    }
+
+    #endregion
+
+
+    private async Task ConfirmCreate_Click(bool isConfirmed)
+    {
+        try
+        {
+            isProcessing = true;
+            await _js.InvokeVoidAsync("HideConfirmationModal");
+
+            if (!isConfirmed) return;
+
+            var materialReq = await _mraService.AutoGenerateMaterialReqAsync(
+                selectedFilter,
+                poItems,
+                mrapoSubItems);
+
+            await _js.ToastrSuccess($"Material Requisition {materialReq.MReqNo}/{materialReq.Suffix} generated successfully.");
+            _navigationManager.NavigateTo("/materialRequisitionList");
+
+        }
+        catch (Exception ex)
+        {
+            await _logs.LogDeveloperError(ex, $"Error while generating the material requisition / Indent");
+            await _js.ToastrError("Failed to create material requisition / Indent.");
+        }
+        finally
+        {
+            isProcessing = false;
+        }
+    }
+
 
     private async Task ExportBOMToExcel()
     {

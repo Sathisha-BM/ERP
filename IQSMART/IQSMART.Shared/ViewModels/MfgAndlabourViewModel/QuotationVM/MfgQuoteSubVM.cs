@@ -77,6 +77,8 @@ namespace IQSMART.Shared.ViewModels.MfgAndlabourViewModel.QuotationVM
         public string? ItemCancelReason { get; set; }
 
         public bool IsEditable { get; set; } = false;
+        public bool CanEditItem => (Qty ?? 0) == (BalQty ?? 0) && (RefEnqSubId ?? 0) == 0 && !ItemCancel;
+
 
         // ===== Computed properties =====
         public decimal LineGross => (Qty ?? 0m) * (UnitPrice ?? 0m);

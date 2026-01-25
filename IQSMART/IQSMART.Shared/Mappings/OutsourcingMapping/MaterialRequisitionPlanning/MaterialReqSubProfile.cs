@@ -18,21 +18,34 @@ namespace IQSMART.Shared.Mappings.OutsourcingMapping.MaterialRequisitionPlanning
             // ===================== Entity -> VM =====================
             CreateMap<MaterialReqSub, MaterialReqSubVM>()
 
+                //Customer Mapping  
+
+                .ForMember(dest => dest.CustomerName, opt => opt.MapFrom(src => src.Customer != null ? src.Customer.CustName : string.Empty))
+
+                .ForMember(dest => dest.RefPoNo,
+                    opt => opt.MapFrom(src =>
+                        src.MfgPoSub != null
+                            ? src.MfgPoSub.MfgPo.PONo + "" + src.MfgPoSub.MfgPo.Suffix
+                            : string.Empty))
+
+                .ForMember(dest => dest.RefPoDate,
+                    opt => opt.MapFrom(src =>
+                        src.MfgPoSub != null
+                            ? src.MfgPoSub.MfgPo.PODate
+                            : (DateTime?)null))
+
                 // Item Mapping
+
                 .ForMember(dest => dest.ItemCode, opt => opt.MapFrom(src => src.Item != null ? src.Item.ItemCode : string.Empty))
                 .ForMember(dest => dest.ItemName, opt => opt.MapFrom(src => src.Item != null ? src.Item.ItemName : string.Empty))
                 .ForMember(dest => dest.UOM, opt => opt.MapFrom(src => src.Item != null ? src.Item.MeasureUnit ?? string.Empty : string.Empty))
                 .ForMember(dest => dest.CategoryName, opt => opt.MapFrom(src => src.Item != null ? src.Item.Category.CategoryName ?? string.Empty : string.Empty))
 
-                .ForMember(dest => dest.RefPoNo,opt => opt.MapFrom(src => src.MfgPo != null ? $"{src.MfgPo.PONo}{src.MfgPo.Suffix}" : string.Empty))
-                .ForMember(dest => dest.RefPoDate,
-                            opt => opt.MapFrom(src => src.MfgPo != null ? src.MfgPo.PODate : (DateTime?)null))
-
                 // Vendor
                 .ForMember(dest => dest.VendorName, opt => opt.MapFrom(src => src.Vendor != null ? src.Vendor.VendorName ?? string.Empty : string.Empty))
 
                 // Cost Center
-                .ForMember(dest => dest.CostName, opt => opt.MapFrom(src => src.CostCenter != null ? src.CostCenter.ProjectNo ?? string.Empty : string.Empty))
+                .ForMember(dest => dest.ProjectNo, opt => opt.MapFrom(src => src.CostCenter != null ? src.CostCenter.ProjectNo ?? string.Empty : string.Empty))
 
                 // Computed fields (ignored for mapping)
                 .ForMember(dest => dest.StockQty, opt => opt.Ignore()) // manually filled later

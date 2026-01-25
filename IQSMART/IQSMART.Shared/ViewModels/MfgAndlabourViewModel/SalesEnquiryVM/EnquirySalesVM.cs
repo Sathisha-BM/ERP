@@ -60,6 +60,7 @@ namespace IQSMART.Shared.ViewModels.MfgAndlabourViewModel.SalesEnquiryVM
         public bool Cancel { get; set; }
         public string? CancelReason { get; set; }
         public DateTime? CancelDate { get; set; }
+        public string? CancelBy { get; set; }
 
         public bool ShortClose { get; set; } = false;
 

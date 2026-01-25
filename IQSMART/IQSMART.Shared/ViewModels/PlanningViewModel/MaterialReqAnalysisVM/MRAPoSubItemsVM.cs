@@ -12,6 +12,10 @@ namespace IQSMART.Shared.ViewModels.PlanningViewModel.MaterialReqAnalysisVM
         public int RefPoId { get; set; }
         public int RefPoSubId { get; set; }
         
+        public int CustId { get; set; }
+        public string? CustName { get; set; }
+        
+
         public string? RefPoNo { get; set; }
         public DateTime RefPoDate { get; set; }
 

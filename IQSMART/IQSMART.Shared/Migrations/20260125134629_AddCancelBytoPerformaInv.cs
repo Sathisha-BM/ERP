@@ -5,18 +5,24 @@
 namespace IQSMART.Shared.Migrations
 {
     /// <inheritdoc />
-    public partial class MakeExistingChanges : Migration
+    public partial class AddCancelBytoPerformaInv : Migration
     {
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
         {
-
+            migrationBuilder.AddColumn<string>(
+                name: "CancelBy",
+                table: "PerformaInv",
+                type: "nvarchar(max)",
+                nullable: true);
         }
 
         /// <inheritdoc />
         protected override void Down(MigrationBuilder migrationBuilder)
         {
-
+            migrationBuilder.DropColumn(
+                name: "CancelBy",
+                table: "PerformaInv");
         }
     }
 }

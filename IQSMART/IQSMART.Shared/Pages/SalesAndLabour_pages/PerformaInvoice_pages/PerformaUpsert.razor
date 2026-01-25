@@ -2036,6 +2036,7 @@ else
                 PerformaInvVMs.InvCancl = true;
                 PerformaInvVMs.CancelDate = DateTime.Now;
                 PerformaInvVMs.CancelReason = cancelReason;
+                PerformaInvVMs.CancelBy = username;
 
                 await _performaInvService.UpdatedCancelStatusAndAddOrRevertQty(PerformaInvVMs);
 
@@ -2055,6 +2056,7 @@ else
                 PerformaInvVMs.InvCancl = false;
                 PerformaInvVMs.CancelDate = null ;
                 PerformaInvVMs.CancelReason = string.Empty;
+                PerformaInvVMs.CancelBy = string.Empty;
 
                 await _performaInvService.UpdatedCancelStatusAndAddOrRevertQty(PerformaInvVMs);
 

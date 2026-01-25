@@ -89,6 +89,16 @@ namespace IQSMART.Shared.ViewModels.MfgAndlabourViewModel.ManufacturingPoVM
 
         public bool IsEditable { get; set; } = false;
 
+        public bool CanEditItem => (BalQty ?? 0) == (Qty ?? 0) &&
+            IndentBalQty == Qty &&
+            WOBalQty == Qty &&
+            PerformaBalQty == Qty &&
+            RouteCardBalQty == Qty &&
+            ProdCompBalQty == Qty &&
+            (RefQuoteSubId ?? 0) == 0 &&
+            !ItemCancel;
+
+
         // ===== Computed properties =====
         public decimal LineGross => (Qty ?? 0m) * (UnitPrice ?? 0m);
         public decimal LineBasicAmount => LineGross - (LineDiscountAmount ?? 0m);

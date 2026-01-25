@@ -23,11 +23,15 @@
     }
 </MasterModal>
 
-<BsModal OnModalConfirmation="confirmDelete_Click"
-         ButtonBootstrapStyle="btn-danger"
-         ButtonText="Delete"
-         Title="Are you sure you want to delete this Material Requisition?">
+<BsModal OnModalConfirmation="HandleModalConfirmation"
+         Title="@ModalTitle"
+         ButtonBootstrapStyle="@btnColor"
+         ButtonText="@btnText"
+         ShowReasonBox="@showCancelReasonBox"
+         Reason="@cancelReason"
+         OnReasonChanged="(value) => cancelReason = value">
 </BsModal>
+
 
 @if (isProcessing)
 {
@@ -156,13 +160,13 @@ else
                                             <PropertyColumn Title="MR/PR Date" Property="@(c => c.MreqDate)" Format="dd/MM/yyyy" Sortable="true" />
                                             break;
 
-                                        case "CustId":
+                                       @*  case "CustId":
                                             <PropertyColumn Title="Customer Code" Property="@(c => c.CustId)" Sortable="true" />
                                             break;
 
                                         case "CustomerName":
                                             <PropertyColumn Title="Customer Name" Property="@(c => c.CustomerName)" Sortable="true" />
-                                            break;
+                                            break; *@
 
                                         case "NoOfItems":
                                             <PropertyColumn Title="No. of Items" Property="@(c => c.NoOfItems)" Sortable="true" />
@@ -307,7 +311,7 @@ else
                                     @if (CanDelete)
                                     {
                                         <button class="btn btn-sm btn-outline-danger"
-                                                @onclick="() => HandleDelete(c)"
+                                                @onclick="() => HandleDelete(c.MreqId)"
                                                 title="Delete Request">
                                             <i class="bi bi-trash3"></i>
                                         </button>
@@ -366,6 +370,7 @@ else
     private int currentPage = 1;
     private int pageSize { get; set; } = 10;
 
+
     private int totalPages => (int)Math.Ceiling((double)totalItems / pageSize);
 
     public List<GridColumn> Columns { get; set; }
@@ -377,7 +382,7 @@ else
 
     private void AddNewPR()
     {
-        _navigation.NavigateTo("/Customer/Select?ReturnUrl=materialRequisition/create/{id}");
+        _navigation.NavigateTo("/materialRequisition/create");
     }
 
     private List<PageHeader.BreadcrumbItem> PRBreadcrumbs = new()
@@ -389,6 +394,13 @@ else
     private bool isModalVisible = false;
     private string ActiveModal = "";
     private string MasterModalTitle = "";
+
+    private string ModalTitle = string.Empty;
+    private string btnText = string.Empty;
+    private string confirmation = string.Empty;
+    private string btnColor = string.Empty;
+    private bool showCancelReasonBox = false;
+    public string? cancelReason { get; set; }
 
     protected override async Task OnInitializedAsync()
     {
@@ -517,27 +529,33 @@ else
         }
     }
 
-    private async Task HandleDelete(MaterialReqVM materialReqVM)
+    private async Task HandleDelete(int mreqId)
     { 
-        var totalQty = materialReqVM.MaterialReqSubVMs.Sum(s => s.PurchQty);
-        var totalBalQty = materialReqVM.MaterialReqSubVMs.Sum(s => s.BalQty);
-
-        if ((totalQty != totalBalQty) || materialReqVM.PRTally)
+        try
         {
-            await _JS.ToastrError("Oops! You can't delete this Materail Requisition because some items have already been processed.");
-            return;
+            var (canDelete, message) = await materialReqService.CanDeleteMaterialReqAsync(mreqId);
+            if (!canDelete)
+            {
+                await _JS.ToastrWarning(message);
+                return;
+            }
 
+            DeletePRId = mreqId;
+            await _JS.InvokeVoidAsync("ShowConfirmationModal");
+
+            ModalTitle = "Are you sure you want to delete this PR/Indent";
+            btnColor = "btn-danger";
+            btnText = "Yes! Delete";
+            confirmation = "Delete";
+            showCancelReasonBox = false;
+
+            await _JS.InvokeVoidAsync("ShowConfirmationModal");
         }
-
-        var (canDelete, message) = await materialReqService.CanDeleteMaterialReqAsync(materialReqVM.MreqId);
-        if (!canDelete)
+        catch (Exception ex)
         {
-            await _JS.ToastrWarning(message);
-            return;
+            await LoggingService.LogDeveloperError(ex, $"Error initiating delete for MreqId: {mreqId}");
+            await _JS.ToastrError("Failed to initiate delete operation.");
         }
-
-        DeletePRId = materialReqVM.MreqId;
-        await _JS.InvokeVoidAsync("ShowConfirmationModal");
     }
 
     private async Task HandleColumnChange(List<GridColumn> updated)
@@ -732,6 +750,8 @@ else
         }
     }
     #endregion
+
+
     #region Search order Status Changes
 
     private async Task OnStatusChanged(ChangeEventArgs e)
@@ -750,7 +770,8 @@ else
     }
 
     #endregion 
-      #region SEARCH FILTERS
+
+    #region SEARCH FILTERS
 
     private async Task ApplySearchFilters(Dictionary<string, object> filters)
     {
@@ -785,6 +806,64 @@ else
         {
             await LoggingService.LogDeveloperError(ex, $"CloseModal failed for type: {ActiveModal}");
             await _JS.ToastrError("Failed to close modal. Please try again.");
+        }
+    }
+
+    #endregion
+
+    #region === Modal Management ===
+
+    private async Task HandleModalConfirmation(bool isConfirmed)
+    {
+        try
+        {
+            await _JS.InvokeVoidAsync("HideConfirmationModal");
+
+            if (!isConfirmed)
+                return;
+
+            if (confirmation == "Delete")
+                await ConfirmDelete_Click(isConfirmed);
+            else
+                await _JS.ToastrWarning("Unknown confirmation action.");
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, $"HandleModalConfirmation failed for action: {confirmation}");
+            await _JS.ToastrError("An error occurred while processing your action. Please try again.");
+        }
+    }
+
+    private async Task ConfirmDelete_Click(bool isConfirmed)
+    {
+        try
+        {
+            if (!isConfirmed) return;
+
+            isProcessing = true;
+           
+            var deleted = await materialReqService.DeleteMreqByMreqIdAsync(DeletePRId);
+
+            if (deleted)
+            {
+                await _JS.ToastrSuccess("PR/Indent deleted successfully.");
+                await LoadAllPRs();
+                await InvokeAsync(StateHasChanged);
+            }
+            else
+            {
+                await _JS.ToastrWarning("PR/Indent could not be deleted. It may not exist or has dependencies.");
+            }
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, $"Error deleting MreqId: {DeletePRId}");
+            await _JS.ToastrError("Failed to delete Sales Quotation.");
+        }
+        finally
+        {
+            DeletePRId = 0;
+            isProcessing = false;
         }
     }
 

@@ -157,9 +157,7 @@ namespace IQSMART.Shared.Repository
         public IHSNMasterRepository HSNMasters { get; private set; }
         public IItemProductAssignRepository ItemProductAssigns { get; private set; }
         public IAssemblyRepository AssmblyDefs { get; private set; }
-
         public IAssemblyModifyRepository AssemblyModifies { get; private set; }
-
         public ICompMasterRepository CompMasters { get; private set; }
         public IItemSubRepository ItemSubs { get; private set; }
         public IProcessFlowChartRepository ProcessFlowCharts { get; private set; }

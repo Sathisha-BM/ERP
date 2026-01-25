@@ -118,7 +118,6 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.SalesService
 
 
 
-
         // 🔹 Quotation operations
 
         public async Task<bool> IsQuoteTransactionsMatchedAsync(int quoteId, MfgQuoteVM quoteVMs)
@@ -350,7 +349,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.SalesService
             {
                 bool hasPo = await _unitOfWork.MfgPoSubs
                     .GetQueryable()
-                    .AnyAsync(qs => qs.RefQuoteSubId.HasValue && qs.RefQuoteSubId == subItem.QuoteSubId);
+                    .AnyAsync(qs => qs.RefQuoteSubId.HasValue && qs.RefQuoteSubId == subItem.QuoteSubId && !qs.ItemCancel);
                 if (hasPo)
                     return (false, "Cannot cancel this Item as a Sales Order transaction exists.");
 
@@ -1266,6 +1265,9 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.SalesService
                 existingQuote.IsCancel = quoteVM.IsCancel;
                 existingQuote.CancelDate = quoteVM.CancelDate;
                 existingQuote.CancelReason = quoteVM.CancelReason;
+                existingQuote.CancelBy = quoteVM.CancelBy;
+
+
                 await _unitOfWork.MfgQuotes.UpdateAsync(existingQuote);
                 await _unitOfWork.SaveAsync();
 
@@ -1322,7 +1324,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.SalesService
             if (entity == null)
                 throw new InvalidOperationException($"enquiry not found for RefEnqSubId: {sub.RefEnqSubId}");
 
-            if (entity.BalQty < sub.Qty)
+            if (entity.BalQty < sub.Qty && !entity.ItemCancel)
             {
                 throw new InvalidOperationException(
                     $"Cannot revert because Enquiry balance ({entity.BalQty}) is less than required quantity ({sub.Qty})."
