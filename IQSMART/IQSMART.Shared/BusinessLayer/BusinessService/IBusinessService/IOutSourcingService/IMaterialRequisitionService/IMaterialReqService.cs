@@ -2,6 +2,7 @@
 using IQSMART.Shared.Data.Master.Company_Module;
 using IQSMART.Shared.Data.Master.General;
 using IQSMART.Shared.Data.Master.MasterScreeenManagement_Module;
+using IQSMART.Shared.Data.OutSourcing;
 using IQSMART.Shared.Data.SalesAndLabour.SalesPo;
 using IQSMART.Shared.ViewModels;
 using IQSMART.Shared.ViewModels.MfgAndlabourViewModel.ManufacturingPoVM;
@@ -45,6 +46,11 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSour
 
         // 🔹 Material-Requisition specific logic
 
+        Task ValidateBeforeRevertAsync(int mreqSubId);
+        Task ValidateBOMBalanceBeforeRevertAsync(MaterialReqSub sub);
+        Task ValidatePoBalanceBeforeRevertAsync(MaterialReqSub sub);
+        Task<List<MaterialReqSub>> GetMaterialReqSubByMreqIdAsync(int mreqId);
+
         Task<(bool CanItemCancel, string Message)> CanPRItemCancelCheckAsync(MaterialReqSubVM subItem);
         Task UpsertPRShortCloseAsync(MaterialReqVM materialReqVM);
         Task<bool> IsMreqTransactionsMatchedAsync(int mreqId, MaterialReqVM materialReqVM);
@@ -59,7 +65,6 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSour
         Task<decimal> GetPOItemIndentBalQtyFromPoSubId(int poSubId);
         Task<MaterialReqSubVM?> GetMaterialReqSubItemDetailByMreqSubIdAsync(int mreqSubId);
         Task UpdateItemCancelAndAddorRevertAsync(MaterialReqSubVM subItem);
-        Task<List<MaterialReqSubVM>> GetMaterialReqSubByMreqIdAsync(int mreqId);
         Task DeleteAndResequenceAsync(MaterialReqSubVM subitem, MaterialReqVM mreqVM);
         Task<MaterialReqVM> UpsertMaterialReqAsync(MaterialReqVM mreqVM);
         Task<Dictionary<int, decimal>> GetBulkLastUnitPricesAsync(List<int> itemIds, int? custId);

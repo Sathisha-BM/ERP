@@ -560,6 +560,7 @@ else
                                                                   <input type="number"
                                                                            class="form-control form-control-sm"
                                                                            placeholder="Qty"
+                                                                           step="any"
                                                                            title="Enter Quantity"
                                                                            @bind="subitem.Qty"
                                                                            @bind:event="oninput"
@@ -577,6 +578,7 @@ else
                                                             @if (subitem.IsEditable)
                                                             {
                                                                 <input type="number" class="form-control form-control-sm" placeholder="Price" title="Enter Unit Price"
+                                                                        step="any"
                                                                         @bind="subitem.UnitPrice" @bind:event="oninput"
                                                                         @bind:after='() => _calculationService.UpdateTotalsAsync(PerformaInvVMs)' />
                                                                 <ValidationMessage For="@(() => subitem.UnitPrice)" />
@@ -597,6 +599,7 @@ else
                                                                 @if (subitem.IsEditable)
                                                                 {
                                                                     <input type="number" class="form-control form-control-sm" placeholder="Disc %" title="Enter Discount %"
+                                                                            step="any"
                                                                             @bind="subitem.LineDiscountPercent" @bind:event="oninput"
                                                                             @bind:after='() => OnLineDiscountPercentChanged(subitem)' />
                                                                     <ValidationMessage For="@(() => subitem.LineDiscountPercent)" />
@@ -614,6 +617,7 @@ else
                                                                 @if (subitem.IsEditable)
                                                                 {
                                                                     <input type="number" class="form-control form-control-sm" placeholder="Disc Amt" title="Enter Discount Amount"
+                                                                            step="any"
                                                                             @bind="subitem.LineDiscountAmount" @bind:event="oninput"
                                                                             @bind:after='() => _calculationService.UpdateTotalsAsync(PerformaInvVMs)' />
                                                                     <ValidationMessage For="@(() => subitem.LineDiscountAmount)" />
@@ -843,6 +847,7 @@ else
                                         <input id="TotalGross"
                                                class="form-control form-control-sm rounded-3 text-end bg-warning-subtle"
                                                type="number"
+                                               step="any"
                                                value="@FormatDecimal(PerformaInvVMs.TotalGrossAmount)"
                                                readonly />
                                     </div>
@@ -874,6 +879,7 @@ else
                                         {
                                             <input class="form-control form-control-sm rounded-3 text-end"
                                                    type="number"
+                                                   step="any"
                                                    @bind="PerformaInvVMs.DiscountAmount"
                                                    @bind:after='() => _calculationService.UpdateTotalsAsync(PerformaInvVMs)'
                                                    disabled="@(PerformaInvVMs.TotalLineDiscountAmount > 0)" />
@@ -883,6 +889,7 @@ else
                                         {
                                             <input class="form-control form-control-sm rounded-3 text-end"
                                                    type="number"
+                                                   step="any"
                                                    @bind="PerformaInvVMs.DiscountPercent"
                                                    @bind:after="OnDiscountPercentChanged"
                                                    disabled="@(PerformaInvVMs.TotalLineDiscountAmount > 0)" />
@@ -899,6 +906,7 @@ else
                                     <label class="col-5 col-md-4 col-form-label text-dark"><small>SubTotal</small></label>
                                     <div class="col-7 col-md-8">
                                         <input class="form-control form-control-sm rounded-3 text-end bg-warning-subtle"
+                                                step="any"
                                                type="number" 
                                                value="@FormatDecimal(PerformaInvVMs.TotalBasicAmount)" 
                                                readonly />
@@ -910,6 +918,7 @@ else
                                     <label class="col-5 col-md-4 col-form-label text-dark"><small>Freight Charges</small></label>
                                     <div class="col-7 col-md-8">
                                         <input class="form-control form-control-sm rounded-3 text-end"
+                                                step="any"
                                                type="number" @bind="PerformaInvVMs.FreightCharges"
                                                @bind:after='() => _calculationService.UpdateTotalsAsync(PerformaInvVMs)' />
                                         <ValidationMessage For="@(() => PerformaInvVMs.FreightCharges)" />
@@ -935,6 +944,7 @@ else
                                         {
                                             <input class="form-control form-control-sm rounded-3 text-end"
                                                    type="number" @bind="PerformaInvVMs.PackingCharges"
+                                                   step="any"
                                                    @bind:after='() => _calculationService.UpdateTotalsAsync(PerformaInvVMs)' />
                                             <ValidationMessage For="@(() => PerformaInvVMs.PackingCharges)" />
                                         }
@@ -942,6 +952,7 @@ else
                                         {
                                             <input class="form-control form-control-sm rounded-3 text-end"
                                                    type="number" @bind="PerformaInvVMs.PackingPercent"
+                                                   step="any"
                                                    @bind:after="() => OnPandFPercentChanged()" />
                                             <ValidationMessage For="@(() => PerformaInvVMs.PackingPercent)" />
                                             <small class="text-muted d-block text-end">Amt: @FormatDecimal(PerformaInvVMs.PackingCharges)</small>
@@ -968,6 +979,7 @@ else
                                         {
                                             <input class="form-control form-control-sm rounded-3 text-end"
                                                    type="number" @bind="PerformaInvVMs.InsuranceCharges"
+                                                   step="any"
                                                    @bind:after='() => _calculationService.UpdateTotalsAsync(PerformaInvVMs)' />
                                             <ValidationMessage For="@(() => PerformaInvVMs.InsuranceCharges)" />
                                         }
@@ -975,6 +987,7 @@ else
                                         {
                                             <input class="form-control form-control-sm rounded-3 text-end"
                                                    type="number" @bind="PerformaInvVMs.InsurancePercent"
+                                                   step="any"
                                                    @bind:after="() => OnInsurancePercentChanged()" />
                                             <ValidationMessage For="@(() => PerformaInvVMs.InsurancePercent)" />
                                             <small class="text-muted d-block text-end">Amt: @FormatDecimal(PerformaInvVMs.InsuranceCharges)</small>
@@ -988,6 +1001,7 @@ else
                                     <div class="col-7 col-md-8">
                                         <input class="form-control form-control-sm rounded-3 text-end bg-warning-subtle"
                                                value="@FormatDecimal(PerformaInvVMs.TotalTaxable)"
+                                               step="any"
                                                readonly />
                                     </div>
                                 </div>
@@ -1098,6 +1112,7 @@ else
                                         {
                                             <input class="form-control form-control-sm rounded-3 text-end"
                                                    type="number" @bind="PerformaInvVMs.TCSAmount"
+                                                   step="any"
                                                    @bind:after='() => _calculationService.UpdateTotalsAsync(PerformaInvVMs)' />
                                             <ValidationMessage For="@(() => PerformaInvVMs.TCSAmount)" />
                                         }
@@ -1105,6 +1120,7 @@ else
                                         {
                                             <input class="form-control form-control-sm rounded-3 text-end"
                                                    type="number" @bind="PerformaInvVMs.TCSPercent"
+                                                   step="any"
                                                    @bind:after="() => OnTCSPercentChanged()" />
                                             <ValidationMessage For="@(() => PerformaInvVMs.TCSPercent)" />
                                             <small class="text-muted d-block text-end">Amt: @PerformaInvVMs.TCSAmount</small>
@@ -1118,6 +1134,7 @@ else
                                     <div class="col-7 col-md-8">
                                         <input class="form-control form-control-sm rounded-3 text-end"
                                                type="number" @bind="PerformaInvVMs.OtherCharges"
+                                               step="any"
                                                @bind:after='() => _calculationService.UpdateTotalsAsync(PerformaInvVMs)' />
                                         <ValidationMessage For="@(() => PerformaInvVMs.OtherCharges)" />
                                     </div>
@@ -1152,6 +1169,7 @@ else
                                     <div class="col-7 col-md-8">
                                         <input class="form-control form-control-sm rounded-3 fw-bold text-primary text-end bg-warning-subtle"
                                                value="@FormatDecimal(PerformaInvVMs.GrandTotal)"
+                                               step="any"
                                                readonly />
                                         @if (PerformaInvVMs.CurrId > 1)
                                         {
@@ -1954,6 +1972,16 @@ else
                 return;
             }
 
+            if (PerformaInvVMs.InvCancl)
+            {
+                var subs = await _performaInvService.GetPerformaSubByInvIdAsync(PerformaInvVMs.InvId); 
+
+                foreach (var sub in subs)
+                {
+                    await _performaInvService.ValidatePoBalanceBeforeRevertAsync(sub);
+                }
+            }
+
             if (!PerformaInvVMs.InvCancl)
             {
                 ModalTitle = "Are you sure you want to Cancel this Performa Invoice?";
@@ -2076,6 +2104,7 @@ else
         }
         catch (InvalidOperationException ex)
         {
+            PerformaInvVMs = await _performaInvService.GetPerformaByInvIdAsync(PerformaInvVMs.InvId);
             await _js.ToastrWarning(ex.Message);
             await LoggingService.LogDeveloperError(ex, $"CancelPI failed for InvId: {PerformaInvVMs.InvId}");
         }
@@ -2110,7 +2139,7 @@ else
             {
                 await _performaInvService.DeleteAndResequenceAsync(rowToDelete, PerformaInvVMs);
 
-                PerformaInvVMs.PerformaInvSubVMs = await _performaInvService.GetPerformaSubByInvIdAsync(PerformaInvVMs.InvId);
+                PerformaInvVMs = await _performaInvService.GetPerformaByInvIdAsync(PerformaInvVMs.InvId);
             }
             else
             {

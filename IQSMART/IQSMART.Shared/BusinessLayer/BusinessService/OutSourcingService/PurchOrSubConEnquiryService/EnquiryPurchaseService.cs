@@ -2,6 +2,7 @@
 using AutoMapper;
 using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService;
 using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSourcingService.IPurchOrSubConEnquiryService;
+using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.ISalesService;
 using IQSMART.Shared.Data.Master.Company_Module;
 using IQSMART.Shared.Data.Master.General_Module;
 using IQSMART.Shared.Data.OutSourcing;
@@ -69,6 +70,26 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.PurchO
 
         #region Enquiry Operations
 
+        public async Task<EnquiryPurchaseSubVM?> GetEnqSubItemDetailByEnquirySubIdAsync(int enqSubId)
+        {
+            try
+            {
+                return await _unitOfWork.EnquiryPurchaseSubs
+                    .GetQueryable()
+                    .Where(q => q.EnquirySubId == enqSubId)
+                    .Select(q => new EnquiryPurchaseSubVM
+                    {
+                        Qty = q.Qty,
+                        BalQty = q.BalQty
+                    })
+                    .FirstOrDefaultAsync();
+            }
+            catch (Exception ex)
+            {
+                await _loggingService.LogDeveloperError(ex, $"Error fetching Enquiry sub item detail for EnqSubId: {enqSubId}");
+                throw new InvalidOperationException("Failed to retrieve Enquiry sub-item details.");
+            }
+        }
 
         public async Task<bool> IsEnquiryTransactionsMatchedAsync(int enquiryId, EnquiryPurchaseVM enqVMs)
         {
@@ -90,7 +111,6 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.PurchO
                         .GetQueryable()
                         .AnyAsync(pqs => enqAssignIds.Contains(pqs.RefEnqVendorAssignId.Value));
                 }
-
 
                 bool qtyMismatch = false;
 
@@ -163,18 +183,22 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.PurchO
             try
             {
                 var entity = await _unitOfWork.EnquiryPurchases
-                            .GetQueryable()
-                            .AsNoTracking()
-                            .AsSplitQuery()
-                            .Include(q => q.EnquiryPurchaseSub)
-                                .ThenInclude(s => s.Item)
-                            .Include(q => q.EnquiryPurchaseSub)
-                                .ThenInclude(s => s.CostCenter)
-                            .Include(q => q.EnquiryPurchaseVendorAssigns)
-                                .ThenInclude(ev => ev.Vendor)
-                                    .ThenInclude(v => v.VendorContacts)
-                            .Include(q => q.EnquiryPurchaseVendorAssigns)
-                            .FirstOrDefaultAsync(q => q.EnquiryId == enquiryId);
+                    .GetQueryable()
+                    .AsNoTracking()
+                    .AsSplitQuery()
+                    .Include(q => q.EnquiryPurchaseSub)
+                        .ThenInclude(s => s.Item)
+                    .Include(q => q.EnquiryPurchaseSub)
+                        .ThenInclude(s => s.MaterialReqSub)
+                            .ThenInclude(m => m.MaterialReq)
+                    .Include(q => q.EnquiryPurchaseSub)
+                        .ThenInclude(s => s.CostCenter)
+                    .Include(q => q.EnquiryPurchaseVendorAssigns)
+                        .ThenInclude(ev => ev.Vendor)
+                            .ThenInclude(v => v.VendorContacts)
+
+                    .FirstOrDefaultAsync(q => q.EnquiryId == enquiryId);
+
 
                 return _mapper.Map<EnquiryPurchaseVM?>(entity);
 
@@ -321,6 +345,10 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.PurchO
 
                 existingEnq.Cancel = enquiryPurchaseVM.Cancel;
                 existingEnq.CancellationRemarks = enquiryPurchaseVM.CancellationRemarks;
+                existingEnq.CancelDate = enquiryPurchaseVM.CancelDate;
+                existingEnq.CancelBy = enquiryPurchaseVM.CancelBy;
+
+
                 await _unitOfWork.EnquiryPurchases.UpdateAsync(existingEnq);
                 await _unitOfWork.SaveAsync();
 
@@ -330,12 +358,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.PurchO
                     {
                         if (sub.RefMReqSubId.Value > 0)
                         {
-                            await AdjustMaterialReqBalanceAsync(
-                                sub.RefMReqSubId.Value,
-                                sub.Qty.GetValueOrDefault(),
-                                0,
-                                $"Purchase Enquiry Cancelled - {existingEnq.EnquiryNo}"
-                            );
+                            await AdjustMaterialReqBalanceAsync(sub.RefMReqSubId.Value,sub.Qty.GetValueOrDefault(),0,$"Purchase Enquiry Cancelled - {existingEnq.EnquiryNo}");
                         }
 
                         await UpdateEnquiryPurchaseVendorAssignItemStatus(sub.EnquirySubId, 3);
@@ -344,12 +367,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.PurchO
                     {
                         if (sub.RefMReqSubId.Value > 0)
                         {
-                            await AdjustMaterialReqBalanceAsync(
-                                sub.RefMReqSubId.Value,
-                                0,
-                                sub.Qty.GetValueOrDefault(),
-                                $"Purchase Enquiry Reverted - {existingEnq.EnquiryNo}"
-                            );
+                            await AdjustMaterialReqBalanceAsync(sub.RefMReqSubId.Value, 0, sub.Qty.GetValueOrDefault(), $"Purchase Enquiry Reverted - {existingEnq.EnquiryNo}");
                         }
 
                         await UpdateEnquiryPurchaseVendorAssignItemStatus(sub.EnquirySubId, 1);
@@ -370,6 +388,24 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.PurchO
                 await transaction.RollbackAsync();
                 await _loggingService.LogDeveloperError(ex, "[UpdatedCancelStatusAndAddOrRevertQty] Unexpected error");
                 throw new InvalidOperationException("Failed to update cancel/revert status. Please contact support.");
+            }
+        }
+
+        public async Task<decimal> GetMreqBalQtyByMreqSubId(int mreqSubId)
+        {
+            try
+            {
+
+                return await _unitOfWork.MaterialReqSubs.GetQueryable()
+               .Where(e => e.MreqSubId == mreqSubId)
+               .Select(e => e.BalQty)
+               .FirstOrDefaultAsync();
+
+            }
+            catch (Exception ex)
+            {
+                await _loggingService.LogDeveloperError(ex, $"Error fetching BalQty for MreqSubId: {mreqSubId}");
+                throw new InvalidOperationException("Failed to retrieve Material requisition balance quantity.");
             }
         }
 
@@ -441,20 +477,6 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.PurchO
                 await UpdateEnquiryTallyStatusAsync(entity.EnquiryId);
 
                 await transaction.CommitAsync();
-
-                //var totalBalQty = await _unitOfWork.EnquiryPurchaseVendorSubs
-                //    .GetQueryable()
-                //    .Where(e => e.EnquiryId == enquiryPurchaseVM.EnquiryId)
-                //    .SumAsync(e => e.BalQty);
-
-                //var Enquiry = await _unitOfWork.EnquiryPurchases.GetAsync(enquiryPurchaseVM.EnquiryId);
-                //if (Enquiry != null)
-                //{
-                //    Enquiry.EnquiryTally = (totalBalQty == 0);
-                //    await _unitOfWork.EnquiryPurchases.UpdateAsync(Enquiry);
-                //    await _unitOfWork.SaveAsync();
-                //    await LogChangesAsync(changes, enquiryPurchaseVM.EnquiryId == 0 ? "Enquiry Created" : "Enquiry Updated");
-                //}
 
                 var savedEntity = await _unitOfWork.EnquiryPurchases
                     .GetQueryable()
@@ -574,7 +596,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.PurchO
 
                 var totalBalQty = await _unitOfWork.MaterialReqSubs
                     .GetQueryable()
-                    .Where(e => e.MreqId == mreqSub.MreqId && !mreqSub.ItemCancel)
+                    .Where(e => e.MreqId == mreqSub.MreqId && !e.ItemCancel)
                     .SumAsync(e => e.BalQty);
 
                 var MaterialReq = await _unitOfWork.MaterialReqs.GetAsync(mreqSub.MreqId);
@@ -731,12 +753,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.PurchO
                 {
                     if (sub.RefMReqSubId > 0 && sub.Qty.HasValue)
                     {
-                        await AdjustMaterialReqBalanceAsync(
-                            sub.RefMReqSubId,
-                            sub.Qty.Value,
-                            0,
-                            "Purchase Enquiry Deletion"
-                        );
+                        await AdjustMaterialReqBalanceAsync(sub.RefMReqSubId,sub.Qty.Value,0,"Purchase Enquiry Deletion");
                     }
                 }
 
@@ -767,10 +784,11 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.PurchO
 
         #region Enquiry Subitem Operations
 
-        public async Task<List<Dictionary<string, object>>> GetMreqDetails()
+        public async Task<List<Dictionary<string, object>>> GetMreqDetails(bool isPurchOrSubCon)
         {
             try
             {
+
                 var result = await (from e in _unitOfWork.MaterialReqs.GetQueryable()
                                     join es in _unitOfWork.MaterialReqSubs.GetQueryable()
                                         on e.MreqId equals es.MreqId
@@ -778,7 +796,11 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.PurchO
                                        on es.CostId equals c.ProjectTypeId into costGroup
                                     from c in costGroup.DefaultIfEmpty()
                                     where es.BalQty > 0 &&
+                                           e.IsAuthorized &&
                                            e.PRTally == false &&
+                                           !e.MreqCancel &&
+                                           !e.ShortClose &&
+                                           e.IsPurchOrSubCon == isPurchOrSubCon &&
                                            (es.ItemCancel == false || es.ItemCancel == null)
                                     select new
                                     {
@@ -791,7 +813,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.PurchO
                                         es.Item.ItemName,
                                         es.Item.MeasureUnit,
                                         es.Item.HSNCode,
-                                        es.QtyReq,
+                                        es.PurchQty,
                                         es.BalQty,
                                         es.DueDate,
                                         es.CostId,
@@ -815,7 +837,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.PurchO
                     ["ItemName"] = r.ItemName ?? string.Empty,
                     ["UOM"] = r.MeasureUnit,
                     ["HSNCODE"] = r.HSNCode,
-                    ["Qty"] = r.QtyReq,
+                    ["Qty"] = r.PurchQty,
                     ["BalQty"] = r.BalQty,
                     ["Rate"] = null,
                     ["CostCenterId"] = r.CostId,
@@ -826,13 +848,35 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.PurchO
 
                     ["CostCenterName"] = r.ProjectNo ?? string.Empty
                 }).ToList();
-
-
             }
             catch (Exception ex)
             {
                 await _loggingService.LogDeveloperError(ex, $"Error fetching PR details");
                 throw new InvalidOperationException("Failed to retrieve PR details. Please try again.");
+            }
+        }
+
+        public async Task ValidateBeforeRevertAsync(int enqSubId)
+        {
+            try
+            {
+                var sub = await _unitOfWork.EnquiryPurchaseSubs.GetAsync(enqSubId);
+
+                if (sub == null)
+                    throw new InvalidOperationException("Purchase Enquiry Item not found.");
+
+                if (sub.RefMReqSubId > 0)
+                    await ValidateMreqBalanceBeforeRevertAsync(sub);
+
+            }
+            catch (InvalidOperationException)
+            {
+                throw;
+            }
+            catch (Exception ex)
+            {
+                await _loggingService.LogDeveloperError(ex, "[ValidateBeforeRevertAsync]");
+                throw new InvalidOperationException("Failed to validate item cancel/revert. Please contact support.");
             }
         }
 
@@ -920,23 +964,13 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.PurchO
 
                 if (subItem.ItemCancel)
                 {
-                    await AdjustMaterialReqBalanceAsync(
-                        subEntity.RefMReqSubId,
-                        subEntity.Qty.GetValueOrDefault(),
-                        0,
-                        $"Purchase Enquiry Item Cancel - {subItem.ItemCode}"
-                    );
+                    await AdjustMaterialReqBalanceAsync(subEntity.RefMReqSubId,subEntity.Qty.GetValueOrDefault(),0,$"Purchase Enquiry Item Cancel - {subItem.ItemCode}");
 
                     await UpdateEnquiryPurchaseVendorAssignItemStatus(subItem.EnquirySubId, 3);
                 }
                 else
                 {
-                    await AdjustMaterialReqBalanceAsync(
-                        subEntity.RefMReqSubId,
-                        0,
-                        subEntity.Qty.GetValueOrDefault(),
-                        $"Purchase Enquiry Item Revert Cancel - {subItem.ItemCode}"
-                    );
+                    await AdjustMaterialReqBalanceAsync(subEntity.RefMReqSubId,0,subEntity.Qty.GetValueOrDefault(),$"Purchase Enquiry Item Revert Cancel - {subItem.ItemCode}");
                     await UpdateEnquiryPurchaseVendorAssignItemStatus(subItem.EnquirySubId, 1);
                 }
 
@@ -980,14 +1014,12 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.PurchO
             }
             catch (InvalidOperationException ex)
             {
-                await _loggingService.LogDeveloperError(ex,
-                    $"[UpdateEnquiryPurchaseVendorAssignItemStatus] Validation error for EnquirySubId {enquirySubId}");
+                await _loggingService.LogDeveloperError(ex,$"[UpdateEnquiryPurchaseVendorAssignItemStatus] Validation error for EnquirySubId {enquirySubId}");
                 throw;
             }
             catch (Exception ex)
             {
-                await _loggingService.LogDeveloperError(ex,
-                    $"[UpdateEnquiryPurchaseVendorAssignItemStatus] Unexpected error for EnquirySubId {enquirySubId}");
+                await _loggingService.LogDeveloperError(ex,$"[UpdateEnquiryPurchaseVendorAssignItemStatus] Unexpected error for EnquirySubId {enquirySubId}");
                 throw new InvalidOperationException("Failed to update vendor item status. Please contact support.");
             }
         }
@@ -1130,14 +1162,9 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.PurchO
                 if (entity == null)
                     throw new InvalidOperationException("Sub item not found.");
 
-                if (entity.RefMReqSubId > 0 && entity.Qty > 0)
+                if (entity.RefMReqSubId > 0)
                 {
-                    await AdjustMaterialReqBalanceAsync(
-                        entity.RefMReqSubId,
-                        entity.Qty.Value,
-                        0,
-                        "Purchase Enquiry Deletion"
-                    );
+                    await AdjustMaterialReqBalanceAsync(entity.RefMReqSubId,entity.Qty.Value,0,"Purchase Enquiry Deletion");
                 }
 
                 await _unitOfWork.EnquiryPurchaseSubs.DeleteAsync(entity);
@@ -1163,6 +1190,9 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.PurchO
                     item.SlNo = slno++;
 
                 await _unitOfWork.SaveAsync();
+
+                await UpdateEnquiryTallyStatusAsync(enquiryPurchaseVM.EnquiryId);
+
                 await transaction.CommitAsync();
             }
             catch
@@ -1172,7 +1202,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.PurchO
             }
         }
 
-        public async Task<List<EnquiryPurchaseSubVM>> GetEnqPurchSubByEnqIdAsync(int enqId)
+        public async Task<List<EnquiryPurchaseSub>> GetEnqPurchSubByEnqIdAsync(int enqId)
         {
             try
             {
@@ -1183,7 +1213,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.PurchO
                     .OrderBy(s => s.SlNo)
                     .ToListAsync();
 
-                return _mapper.Map<List<EnquiryPurchaseSubVM>>(subs);
+                return subs;
             }
             catch (Exception ex)
             {
@@ -1204,16 +1234,18 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.PurchO
                     Dictionary<string, object>? filters)
         {
             var query = _unitOfWork.EnquiryPurchases
-                             .GetQueryable()
-                             .AsSplitQuery()
-                             .Include(e => e.EnquiryPurchaseVendorAssigns)
-                                 .ThenInclude(v => v.Vendor)
-                             .Include(e => e.EnquiryPurchaseVendorAssigns)
-                             .Include(e => e.EnquiryPurchaseSub)
-                                 .ThenInclude(s => s.Item)
-                             .Include(e => e.EnquiryPurchaseSub)
-                                 .ThenInclude(s => s.CostCenter)
-                             .AsQueryable();
+                    .GetQueryable()
+                    .AsSplitQuery()
+                    .Include(e => e.EnquiryPurchaseVendorAssigns)
+                        .ThenInclude(v => v.Vendor)
+                    .Include(e => e.EnquiryPurchaseSub)
+                        .ThenInclude(s => s.MaterialReqSub)
+                            .ThenInclude(m => m.MaterialReq)
+                    .Include(e => e.EnquiryPurchaseSub)
+                        .ThenInclude(s => s.Item)
+                    .Include(e => e.EnquiryPurchaseSub)
+                        .ThenInclude(s => s.CostCenter)
+                        .AsQueryable();
 
             // Apply Dynamic Filters
             if (filters != null)
@@ -1274,6 +1306,28 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.PurchO
                             );
                         }
 
+                    case "MreqNo":
+                        {
+                            string part1 = val;
+                            string part2 = string.Empty;
+
+                            int slashIndex = val.IndexOf('/');
+                            if (slashIndex > -1)
+                            {
+                                part1 = val[..slashIndex].Trim();
+                                part2 = val[(slashIndex + 1)..].Trim();
+                            }
+
+                            return query.Where(x =>
+                                x.EnquiryPurchaseSub.Any(s =>
+                                    s.MaterialReqSub != null &&
+                                    s.MaterialReqSub.MaterialReq != null &&
+                                    (string.IsNullOrEmpty(part1) ||
+                                        s.MaterialReqSub.MaterialReq.MReqNo.StartsWith(part1)) &&
+                                    (string.IsNullOrEmpty(part2) ||
+                                        s.MaterialReqSub.MaterialReq.Suffix.StartsWith(part2)))
+                            );
+                        }
 
                     case "VendorName":
                         return query.Where(x => x.EnquiryPurchaseVendorAssigns
@@ -1313,9 +1367,9 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.PurchO
                 return status switch
                 {
                     "Completed" => query.Where(x => x.EnquiryTally == true),
-                    "ShortClose" => query.Where(x => x.EnquiryShortClose == true),
+                    "Short Closed" => query.Where(x => x.EnquiryShortClose == true),
                     "Cancelled" => query.Where(x => x.Cancel == true),
-                    "Pending" => query.Where(x => x.EnquiryTally == false),
+                    "Pending" => query.Where(x => x.EnquiryTally == false && x.Cancel == false && x.EnquiryShortClose == false),
                     _ => query
                 };
             }

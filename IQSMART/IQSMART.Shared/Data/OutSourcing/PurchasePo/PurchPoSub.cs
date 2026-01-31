@@ -87,8 +87,6 @@ namespace IQSMART.Shared.Data.OutSourcing.PurchasePo
         public string? ItemCancelReason { get; set; }
 
 
-        public bool IsAnnexure { get; set; }
-
         public int? CostId { get; set; }
         [ForeignKey(nameof(CostId))]
         public virtual CostCenter CostCenter { get; set; }

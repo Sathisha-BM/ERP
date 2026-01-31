@@ -43,6 +43,8 @@ namespace IQSMART.Shared.Data.OutSourcing.PurchaseEnquiry
         public bool Cancel { get; set; } = false;
 
         public DateTime? CancelDate { get; set; }
+        public string? CancelBy { get; set; }
+
 
         [StringLength(500)]
         public string? CancellationRemarks { get; set; }

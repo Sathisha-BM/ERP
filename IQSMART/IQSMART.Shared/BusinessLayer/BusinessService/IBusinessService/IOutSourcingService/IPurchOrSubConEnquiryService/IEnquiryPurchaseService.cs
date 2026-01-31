@@ -32,9 +32,12 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSour
 
         #region Enquiry Operations
 
+        Task ValidateBeforeRevertAsync(int enqSubId);
+        Task<EnquiryPurchaseSubVM?> GetEnqSubItemDetailByEnquirySubIdAsync(int enqSubId);
+        Task<decimal> GetMreqBalQtyByMreqSubId(int mreqSubId);
         Task<bool> IsEnquiryTransactionsMatchedAsync(int enquiryId, EnquiryPurchaseVM enqVMs);
-        Task<List<EnquiryPurchaseSubVM>> GetEnqPurchSubByEnqIdAsync(int enqId);
-        Task<List<Dictionary<string, object>>> GetMreqDetails();
+        Task<List<EnquiryPurchaseSub>> GetEnqPurchSubByEnqIdAsync(int enqId);
+        Task<List<Dictionary<string, object>>> GetMreqDetails(bool isPurchOrSubCon);
         Task<string> GenerateEnquiryNumberAsync(string suffix);
         Task<EnquiryPurchaseVM?> GetEnquiryDetailsByEnqIdAsync(int enquiryId);
         Task<List<VendorVM>> GetAssignedVendorsByEnquiryIdAsync(int enquiryId);

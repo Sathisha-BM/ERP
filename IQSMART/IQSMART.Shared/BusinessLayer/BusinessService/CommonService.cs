@@ -681,6 +681,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService
 
         #endregion
 
+
         #region Vendor
         public async Task<IEnumerable<VendorVM>> SearchVendorsAsync(string searchText)
         {
@@ -711,6 +712,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService
                 return Enumerable.Empty<VendorVM>();
             }
         }
+
         public async Task<VendorVM?> GetVendorByVenerCodeAsync(int VendorCode)
         {
             try
@@ -727,6 +729,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService
                     GSTNo = cust.GSTNo,
                     BusiType = cust.BusiType,
 
+                    isRejAndRetrack = cust.RejectionRetract,
                 };
             }
             catch (Exception ex)
@@ -735,6 +738,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService
                 return null;
             }
         }
+
         public async Task<List<VendorVM>> GetAllActiveVendorsAsync()
         {
             try

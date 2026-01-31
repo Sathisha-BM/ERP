@@ -77,12 +77,17 @@ else
                 <div class="cancelWatermark">CANCELLED</div>
             }
 
-            @if (IsIndentGeneratedFromBOM && !MaterialReqVMs.MreqCancel)
+            @if (MaterialReqVMs.ShortClose)
+            {
+                <div class="cancelWatermark">SHORT-CLOSED</div>
+            }
+
+            @if (IsIndentGeneratedFromBOM && !MaterialReqVMs.MreqCancel && !MaterialReqVMs.ShortClose)
             {
                 <div class="cancelWatermark">From BOM</div>
             }
 
-            @if (IsIndentGeneratedFromMRA && !MaterialReqVMs.MreqCancel)
+            @if (IsIndentGeneratedFromMRA && !MaterialReqVMs.MreqCancel && !MaterialReqVMs.ShortClose)
             {
                 <div class="cancelWatermark">From MRA</div>
             }
@@ -154,7 +159,7 @@ else
                         <div class="col-12 col-md-3 d-flex justify-content-end align-items-center">
                             @if (MaterialReqVMs.MreqId > 0 && !string.IsNullOrWhiteSpace(MaterialReqVMs.MReqNo))
                             {
-                                <CorrespondenceStatus ReferenceType="MaterialRequisition"
+                                <CorrespondenceStatus ReferenceType="@ScreenName"
                                                       ReferenceId="@MaterialReqVMs.MreqId"
                                                       ReferenceTypeName="@MaterialReqVMs.MReqNo" />
                             }
@@ -188,7 +193,8 @@ else
                                                 <InputText class="form-control form-control-sm rounded-3"
                                                             placeholder="Purchase Req No."
                                                             maxlength="30"
-                                                            @bind-Value="@MaterialReqVMs.MReqNo" />
+                                                            @bind-Value="@MaterialReqVMs.MReqNo"
+                                                            readonly/>
                                                 <span class="input-group-text rounded-3">@MaterialReqVMs.Suffix</span>
                                             </div>
                                             <ValidationMessage For="@(() => MaterialReqVMs.MReqNo)" />
@@ -261,7 +267,7 @@ else
                                                     }
                                                 </button>
                                             }
-                                            <!-- Short Close / Re-Open -->
+                                            <!-- Short Closed / Re-Open -->
                                             <button type="button"
                                                     class="btn btn-sm rounded-3 @(MaterialReqVMs.ShortClose ? "btn-success" : "btn-warning")"
                                                     @onclick="() => AskToShortCloseAsync(MaterialReqVMs)"
@@ -270,7 +276,7 @@ else
                                                 @if (!MaterialReqVMs.ShortClose)
                                                 {
                                                     <i class="bi bi-box-seam me-1"></i>
-                                                    <span>Short Close</span>
+                                                    <span>Short Closed</span>
                                                 }
                                                 else
                                                 {
@@ -438,8 +444,7 @@ else
                                                     <th style="width:250px;">Item Code/Part No.</th>
                                                     <th style="width:170px;">Item Name</th>
                                                     <th style="width:60px;">UOM</th>
-                                                    <th style="width:120px;">Req Qty</th>
-                                                    <th style="width:120px;">Purch Qty</th>
+                                                    <th style="width:120px;">Qty Req.</th>
                                                     <th style="width:130px;">Bal Qty</th>
                                                     <th style="width:130px;">Stock Qty</th>
                                                     <th style="width:170px;">Vendor</th>
@@ -533,11 +538,6 @@ else
                                                         <td>@subitem.ItemName</td>
                                                         <td>@subitem.UOM</td>
 
-                                                        <!-- Qty required -->
-                                                        <td>
-                                                            <span>@subitem.QtyReq?.ToString("F3")</span>
-                                                        </td>
-
                                                         <!-- Purchase Qty -->
                                                         <td>
                                                             @if (subitem.IsEditable && !IsIndentGeneratedFromMRA && !IsIndentGeneratedFromBOM) 
@@ -545,6 +545,7 @@ else
                                                                   <input type="number"
                                                                            class="form-control form-control-sm"
                                                                            placeholder="Purch Qty"
+                                                                           step="any"
                                                                            title="Enter Purch Qty"
                                                                            @bind="subitem.PurchQty"
                                                                            @bind:event="oninput"
@@ -595,7 +596,8 @@ else
                                                         <td>
                                                             @if (subitem.IsEditable)
                                                             {
-                                                                <input type="number" class="form-control form-control-sm" placeholder="Price" title="Enter Unit Price"
+                                                                <input type="number" step="any"
+                                                                        class="form-control form-control-sm" placeholder="Price" title="Enter Unit Price"
                                                                         @bind="subitem.UnitPrice" />
                                                                 <ValidationMessage For="@(() => subitem.UnitPrice)" />
                                                             }
@@ -722,7 +724,6 @@ else
                                                         <td colspan="5" class="text-end fw-bold">
                                                             Totals:
                                                         </td>
-                                                        <td>@MaterialReqVMs.MaterialReqSubVMs.Sum(x => x.QtyReq)?.ToString("F3")</td>
                                                         <td>@MaterialReqVMs.MaterialReqSubVMs.Sum(x => x.PurchQty)?.ToString("F3")</td>
                                                         <td>@MaterialReqVMs.MaterialReqSubVMs.Sum(x => x.BalQty)?.ToString("F3")</td>
                                                         <td colspan="3"> </td>
@@ -736,7 +737,7 @@ else
                                         </table>
                                     </div>
 
-                                    @if(!MaterialReqVMs.MreqCancel && !IsIndentGeneratedFromMRA && !IsIndentGeneratedFromBOM)
+                                    @if(!MaterialReqVMs.MreqCancel && !IsIndentGeneratedFromMRA && !IsIndentGeneratedFromBOM && !MaterialReqVMs.ShortClose)
                                     {
                                         <div class="mt-2 text-start">
                                             <button type="button" class="btn btn-success btn-sm" @onclick="AddRow">
@@ -752,7 +753,7 @@ else
                             <!-- Action Buttons -->
                             @if (CanCreate || CanEdit)
                             {
-                                @if(!MaterialReqVMs.MreqCancel)
+                                @if(!MaterialReqVMs.MreqCancel && !MaterialReqVMs.ShortClose)
                                 {
                                     <div class="col-6 col-md-3 mt-3">
                                         <button type="submit" class="btn btn-primary w-100 rounded-3" disabled="@isProcessing">
@@ -838,8 +839,8 @@ else
     private bool IsPoModalVisible = false;
     private List<Dictionary<string, object>>? PoData;
 
-    private List<string> PoColumns = new() {"RefPoId", "RefPoSubId","CustId","Customer Name","Sales Order No", "Order Date","ItemId", "Item Code", "Item Name","MeasureUnit", "Qty","Bal Qty.","CostCenterId","Project No" };
-    private List<string> PoFields = new() { "RefPoId", "RefPoSubId","CustId","CustName","PoNo","PoDate","ItemId" ,"ItemCode", "ItemName","MeasureUnit", "Qty", "BalQty","CostCenterId" ,"ProjectNo"};
+    private List<string> PoColumns = new() {"RefPoId", "RefPoSubId","CustId","Customer Name","Sales Order No", "Order Date","ItemId", "Item Code", "Item Name","MeasureUnit", "Category","Qty","Bal Qty.","CostCenterId","Project No" };
+    private List<string> PoFields = new() { "RefPoId", "RefPoSubId","CustId","CustName","PoNo","PoDate","ItemId" ,"ItemCode", "ItemName","MeasureUnit", "Category","Qty", "BalQty","CostCenterId" ,"ProjectNo"};
     private List<string> PoHiddenColumns = new() { "RefPoId","RefPoSubId", "CustId","ItemId", "CostCenterId" };
 
     private List<PageHeader.BreadcrumbItem> MaterialReqFormBreadcrumbs = new()
@@ -1093,10 +1094,7 @@ else
 
                 if ( subitem.ItemId.HasValue)
                 {
-                    var rates = await _mreqService.GetBulkLastUnitPricesAsync(
-                        new List<int> { subitem.ItemId.Value },
-                        subitem.CustId.Value
-                    );
+                    var rates = await _mreqService.GetBulkLastUnitPricesAsync(new List<int> { subitem.ItemId.Value },subitem.CustId.GetValueOrDefault());
 
                     if (rates.TryGetValue(subitem.ItemId.Value, out decimal rate))
                     {
@@ -1207,7 +1205,6 @@ else
             // Common validation: Qty must be positive
             if (!decimal.TryParse(e.Value?.ToString(), out var newQty) || newQty <= 0)
             {
-                SubVM.QtyReq = 0;
                 SubVM.PurchQty = 0;
                 SubVM.BalQty = 0;
                 await _js.ToastrWarning("Qty must be a positive number.");
@@ -1223,7 +1220,6 @@ else
 
                     if (newQty <= poBalQty)
                     {   
-                        SubVM.QtyReq = newQty;
                         SubVM.PurchQty  = newQty;
                         SubVM.BalQty = newQty;
                     }
@@ -1236,7 +1232,6 @@ else
                 }
                 else
                 {
-                    SubVM.QtyReq = newQty;
                     SubVM.PurchQty = newQty;
                     SubVM.BalQty = newQty;
                 }
@@ -1303,9 +1298,6 @@ else
 
             if (row.ItemId == null)
                 errors.Add("Please select an Item.");
-
-            if (row.QtyReq == null || row.QtyReq <= 0)
-                errors.Add("Purchase Quantity must be greater than 0.");
 
             if (row.PurchQty == null || row.PurchQty <= 0)
                 errors.Add("Purchase Quantity must be greater than 0.");
@@ -1467,7 +1459,6 @@ else
 
             bool isEmptyOrInvalid =
                 (item.ItemId <= 0) ||
-                (!item.QtyReq.HasValue || item.QtyReq.Value <= 0) ||
                 (!item.PurchQty.HasValue || item.PurchQty.Value <= 0) ||
                 (!item.UnitPrice.HasValue || item.UnitPrice.Value <= 0);
 
@@ -1633,7 +1624,7 @@ else
 
             if (!MreqId.HasValue || MreqId == 0)
             {
-                await _js.ToastrError("Short Close is not allowed before saving the Material Requisition.");
+                await _js.ToastrError("Short Closed is not allowed before saving the Material Requisition.");
                 return;
             }
 
@@ -1649,10 +1640,24 @@ else
                 return;
             }
 
+            if (materialReq.MreqCancel)
+            {
+                var subs = await _mreqService.GetMaterialReqSubByMreqIdAsync(MaterialReqVMs.MreqId); 
+
+                foreach (var sub in subs)
+                {
+                    if(sub.RefBomId.GetValueOrDefault()> 0)
+                        await  _mreqService.ValidateBOMBalanceBeforeRevertAsync(sub);
+
+                    else if(sub.RefPoSubId > 0)
+                        await _mreqService.ValidatePoBalanceBeforeRevertAsync(sub);
+                }
+            }
+
             if (!materialReq.ShortClose)
             {
                 ModalTitle = "Are you sure you want to Short-Close this Material requisition?";
-                btnText = "Short Close";
+                btnText = "Short Closed";
                 btnColor = "btn-danger";
                 confirmation = "ShortClose";
                 showCancelReasonBox = false;
@@ -1710,6 +1715,22 @@ else
                 return;
             }
 
+
+            if (MaterialReqVMs.MreqCancel)
+            {
+
+                var subs = await _mreqService.GetMaterialReqSubByMreqIdAsync(MaterialReqVMs.MreqId);
+
+                foreach (var sub in subs)
+                {
+                    if(sub.RefBomId.GetValueOrDefault()> 0)
+                        await  _mreqService.ValidateBOMBalanceBeforeRevertAsync(sub);
+
+                    else if(sub.RefPoSubId > 0)
+                        await _mreqService.ValidatePoBalanceBeforeRevertAsync(sub);
+                }
+            }
+
             if (!MaterialReqVMs.MreqCancel)
             {
                 ModalTitle = "Are you sure you want to cancel this Material Requisition?";
@@ -1728,6 +1749,14 @@ else
             }
 
             await _js.InvokeVoidAsync("ShowConfirmationModal");
+        }
+         catch (InvalidOperationException ex)
+        {
+            if (MreqId.HasValue || MreqId > 0)
+                await LoadExistingMReq(MreqId.Value);
+
+            await _js.ToastrWarning(ex.Message);
+            await _logs.LogDeveloperError(ex, $"Qty miss-match While cancelling");
         }
         catch (Exception ex)
         {
@@ -1758,6 +1787,9 @@ else
                 await _js.ToastrError("PR is already Cancel. You can't cancel Item.");
                 return;
             }
+
+            if(subitem.ItemCancel)
+                await _mreqService.ValidateBeforeRevertAsync(subitem.MreqSubId);
 
             var (CanItemCancel, message) = await _mreqService.CanPRItemCancelCheckAsync(subitem);
 
@@ -1794,6 +1826,11 @@ else
                 await _js.ToastrError("ItemCode is missing or invalid.");
                 return;
             }
+        }
+        catch (InvalidOperationException ex)
+        {
+            await LoadExistingMReq(MaterialReqVMs.MreqId);
+            await _js.ToastrWarning(ex.Message);
         }
         catch (Exception ex)
         {
@@ -2035,7 +2072,7 @@ else
             {
                 await _mreqService.DeleteAndResequenceAsync(rowToDelete, MaterialReqVMs);
 
-                MaterialReqVMs.MaterialReqSubVMs = await _mreqService.GetMaterialReqSubByMreqIdAsync(MaterialReqVMs.MreqId);
+                MaterialReqVMs = await _mreqService.GetMreqByMreqIdAsync(MaterialReqVMs.MreqId);
             }
             else
             {
@@ -2059,6 +2096,8 @@ else
             }
             await _js.ToastrSuccess($"{deletedItemCode} deleted successfully.");
         }
+
+
         catch (Exception ex)
         {
             await _logs.LogDeveloperError(ex, $"Error confirming deletion for MreqId: {MaterialReqVMs.MreqId}");
@@ -2404,8 +2443,8 @@ else
                     ItemCode = item.ContainsKey("ItemCode") ? item["ItemCode"]?.ToString() : "",
                     ItemName = item.ContainsKey("ItemName") ? item["ItemName"]?.ToString() : "",
                     UOM = item.ContainsKey("MeasureUnit") ? item["MeasureUnit"]?.ToString() : "",
+                    CategoryName = item.ContainsKey("Category") ? item["Category"]?.ToString() : "",
 
-                    QtyReq = balQty,
                     PurchQty = balQty,
                     BalQty = balQty,
 

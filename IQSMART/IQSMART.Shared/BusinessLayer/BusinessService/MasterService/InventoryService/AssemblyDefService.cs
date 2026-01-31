@@ -1207,7 +1207,6 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.MasterService.InventorySe
                     {
                         SlNo = slNo++,
                         ItemId = row.ItemId!.Value,
-                        QtyReq = row.UtilQty!.Value,
                         PurchQty = row.ReqQty!.Value,
                         BalQty = row.ReqQty!.Value,
                         UnitPrice = unitPrice,

@@ -28,11 +28,10 @@ namespace IQSMART.Shared.Repository.OutSourcingRepository.PurchOrSubConPOReposit
         {
             // Safely fetch the latest PONo with locking to prevent concurrency issues
             var lastNumberStr = await _db.PurchPo
-                .FromSqlRaw(@"
-            SELECT TOP 1 * 
-            FROM PurchPo WITH (UPDLOCK, ROWLOCK)
-            WHERE Suffix = {0}
-            ORDER BY TRY_CAST(PONo AS INT) DESC", suffix)
+                .FromSqlRaw(@"SELECT TOP 1 * 
+                    FROM PurchPo WITH (UPDLOCK, ROWLOCK)
+                    WHERE Suffix = {0}
+                    ORDER BY TRY_CAST(PONo AS INT) DESC", suffix)
                 .Select(q => q.PONo)
                 .FirstOrDefaultAsync();
 

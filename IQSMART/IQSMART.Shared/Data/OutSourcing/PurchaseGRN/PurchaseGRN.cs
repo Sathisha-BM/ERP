@@ -52,7 +52,7 @@ namespace IQSMART.Shared.Data.OutSourcing.PurchaseGRN
         public int? NoOfItems { get; set; }
 
         public bool GRNCancel { get; set; } = false;
-
+        public bool ShortClose { get; set; }
         public bool GRNTally { get; set; } = false;
 
         public bool IsWithoutPoGRN { get; set; }
@@ -70,6 +70,8 @@ namespace IQSMART.Shared.Data.OutSourcing.PurchaseGRN
         public string? KindofAttention { get; set; }
 
         public string? CancelReason { get; set; }
+        public DateTime? CancelDate { get; set; }
+        public string? CancelBy { get; set; }
 
         public virtual ICollection<PurchaseGRNSub> PurchaseGRNSubs { get; set; } = new List<PurchaseGRNSub>();
     }

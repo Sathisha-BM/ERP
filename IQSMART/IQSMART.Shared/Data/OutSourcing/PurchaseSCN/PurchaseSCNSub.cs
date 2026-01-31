@@ -63,6 +63,9 @@ namespace IQSMART.Shared.Data.OutSourcing.PurchaseSCN
 
         public bool ItemCancel { get; set; } = false;
 
+        [MaxLength(250)]
+        public string? ItemCancelReason { get; set; }
+
         [MaxLength(500)]
         public string? Remark { get; set; }
 
@@ -72,8 +75,6 @@ namespace IQSMART.Shared.Data.OutSourcing.PurchaseSCN
         [MaxLength(50)]
         public string? NCRNo { get; set; }
 
-        [MaxLength(250)]
-        public string? CancelItemReason { get; set; }
 
         [Precision(18, 3)]
         public decimal? QtyConvert { get; set; }

@@ -7,6 +7,7 @@ using IQSMART.Shared.Data.Master.Company_Module;
 using IQSMART.Shared.Data.Master.General;
 using IQSMART.Shared.Data.Master.General_Module;
 using IQSMART.Shared.Data.Master.MasterScreeenManagement_Module;
+using IQSMART.Shared.Data.OutSourcing;
 using IQSMART.Shared.Data.OutSourcing.PurchaseEnquiry;
 using IQSMART.Shared.Data.OutSourcing.PurchasePo;
 using IQSMART.Shared.Data.PurchaseAndSubcontract.Purchase_Quote;
@@ -15,6 +16,7 @@ using IQSMART.Shared.Repository.IRepository;
 using IQSMART.Shared.Services;
 using IQSMART.Shared.ViewModels;
 using IQSMART.Shared.ViewModels.MfgAndlabourViewModel.QuotationVM;
+using IQSMART.Shared.ViewModels.OutSourcingViewModel.MaterialRequisitionViewModel;
 using IQSMART.Shared.ViewModels.OutSourcingViewModel.PurchOrSubConEnquiryVM;
 using IQSMART.Shared.ViewModels.OutSourcingViewModel.PurchPoVM;
 using IQSMART.Shared.ViewModels.PurchAndSubConViewModel.Purch_QuotationVM;
@@ -121,6 +123,51 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.PurchaseService
 
         // 🔹 Quotation operations
 
+
+        public async Task<bool> IsQuoteTransactionsMatchedAsync(int quoteId, PurchaseQuoteVM purchQuoteVms)
+        {
+            try
+            {
+                var quoteSubIds = await _unitOfWork.PurchaseQuotesSubs
+                    .GetQueryable()
+                    .Where(x => x.QuoteId == quoteId)
+                    .Select(x => x.QuoteSubId)
+                    .ToListAsync();
+
+                bool hasQuote = quoteSubIds.Any();
+
+                bool hasTransactions = false;
+
+                if (hasQuote)
+                {
+                    hasTransactions = await _unitOfWork.PurchPoSubs
+                        .GetQueryable()
+                        .AnyAsync(pqs =>
+                            pqs.RefQuoteSubId.HasValue &&
+                            quoteSubIds.Contains(pqs.RefQuoteSubId.Value));
+                }
+
+                bool qtyMismatch = false;
+
+                var list = purchQuoteVms?.PurchaseQuoteSubVM;
+                if (list != null && list.Any())
+                {
+                    decimal totalQty = list.Sum(x => x.Qty ?? 0);
+                    decimal totalBalQty = list.Sum(x => x.BalQty ?? 0);
+
+                    qtyMismatch = totalQty != totalBalQty;
+                }
+
+                return hasTransactions || qtyMismatch;
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, $"Error while checking transactions for QuoteId: {quoteId}");
+                throw new InvalidOperationException("Failed to verify enquiry transactions.", ex);
+            }
+        }
+
+
         public async Task<int> GetPendingEnquiryCountAsync(int vendorCode)
         {
             return await (from ev in _unitOfWork.EnquiryPurchaseVendorAssigns.GetQueryable()
@@ -188,7 +235,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.PurchaseService
 
                 }
 
-                return vmList;  // ✔ IEnumerable
+                return vmList;
             }
             catch (Exception ex)
             {
@@ -283,6 +330,9 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.PurchaseService
                 }
 
                 await _unitOfWork.SaveAsync();
+
+                await UpdateQuoteTallyStatusAsync(quoteVM.QuoteId);
+
                 await transaction.CommitAsync();
 
                 await LogChangesAsync(changes, quoteVM.QuoteId == 0 ? "Quotation Created" : "Quotation Updated");
@@ -400,7 +450,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.PurchaseService
 
                 var totalBalQty = await _unitOfWork.EnquiryPurchaseVendorAssigns
                     .GetQueryable()
-                    .Where(e => e.EnquiryId == enquiryAssign.EnquiryId)
+                    .Where(e => e.EnquiryId == enquiryAssign.EnquiryId && e.ItemStatus <= 2)
                     .SumAsync(e => e.BalQty);
 
                 var enquiry = await _unitOfWork.EnquiryPurchases.GetAsync(enquiryAssign.EnquiryId.Value);
@@ -506,6 +556,10 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.PurchaseService
                 }
 
                 await _unitOfWork.SaveAsync();
+
+                // Update Quotation Tally Status
+                await UpdateQuoteTallyStatusAsync(quote.QuoteId);
+
                 await transaction.CommitAsync();
             }
             catch
@@ -564,18 +618,41 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.PurchaseService
             }
         }
 
-        public async Task<List<PurchaseQuoteSubVM>> GetQuoteSubByQuoteIdAsync(int quoteId)
+        public async Task ValidateBeforeRevertAsync(int quoteSubId)
+        {
+            try
+            {
+                var sub = await _unitOfWork.PurchaseQuotesSubs.GetAsync(quoteSubId);
+
+                if (sub == null)
+                    throw new InvalidOperationException("Purchase Enquiry Item not found.");
+
+                if (sub.RefEnqVendorAssignId > 0)
+                    await ValidatePurchaseEnquiryBalanceBeforeRevertAsync(sub);
+
+            }
+            catch (InvalidOperationException)
+            {
+                throw;
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, "[ValidateBeforeRevertAsync]");
+                throw new InvalidOperationException("Failed to validate item cancel/revert. Please contact support.");
+            }
+        }
+
+        public async Task<List<PurchaseQuoteSub>> GetQuoteSubByQuoteIdAsync(int quoteId)
         {
             try
             {
                 var subs = await _unitOfWork.PurchaseQuotesSubs
                     .GetQueryable()
-                    .Include(s => s.Item)
                     .Where(s => s.QuoteId == quoteId)
                     .OrderBy(s => s.SlNo)
                     .ToListAsync();
 
-                return _mapper.Map<List<PurchaseQuoteSubVM>>(subs);
+                return subs;
             }
             catch (Exception ex)
             {
@@ -584,7 +661,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.PurchaseService
             }
         }
 
-        public async Task<List<Dictionary<string, object>>> GetEnquiryDetailsByVendorCode(int VendorCode)
+        public async Task<List<Dictionary<string, object>>> GetEnquiryDetailsByVendorCode(int VendorCode, bool purchOrSub)
         {
             try
             {
@@ -601,7 +678,8 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.PurchaseService
                         !evs.Enquiry.Cancel &&
                         !evs.Enquiry.EnquiryShortClose &&
                         evs.ItemStatus == 1 &&
-                        evs.BalQty > 0
+                        evs.BalQty > 0 &&
+                        evs.Enquiry.PurchORSubCon == purchOrSub
                     )
                     .Select(evs => new
                     {
@@ -777,97 +855,48 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.PurchaseService
             }
         }
 
-        //public async Task<List<PurchaseQuoteSubVM>> GetDistinctRefEnquiriesByQuoteIdAsync(int quoteId)
-        //{
-        //    return await _unitOfWork.PurchaseQuotesSubs
-        //        .GetQueryable()
-        //        .Where(s => s.QuoteId == quoteId)
-        //        .GroupBy(s => new { s.RefEnqNo, s.RefEnqDate })
-        //        .Select(g => new PurchaseQuoteSubVM
-        //        {
-        //            RefEnqNo = g.Key.RefEnqNo,
-        //            RefEnqDate = g.Key.RefEnqDate
-        //        })
-        //        .ToListAsync();
-        //}
-
         public async Task<(bool CanDelete, string Message)> CanDeletePurchaseQuote(int QuoteId)
         {
             try
             {
-                var PurchaseQuoteSubIds = await _unitOfWork.PurchaseQuotesSubs
+                var quote = await _unitOfWork.PurchaseQuotes
+                                .GetQueryable()
+                                .Include(e => e.PurchaseQuoteSub)
+                                .Where(e => e.QuoteId == QuoteId).FirstOrDefaultAsync();
+
+                if (quote == null)
+                    return (true, "Purchase Quotation can be safely deleted.");
+
+                var quoteSubIds = quote.PurchaseQuoteSub
+                    .Select(es => es.QuoteSubId)
+                    .ToList();
+
+                bool hasPo = await _unitOfWork.PurchPoSubs
                     .GetQueryable()
-                    .Where(s => s.QuoteId == QuoteId)
-                    .Select(s => s.QuoteSubId)
-                    .ToListAsync();
+                    .AnyAsync(qs =>
+                        qs.RefQuoteSubId.HasValue &&
+                        quoteSubIds.Contains(qs.RefQuoteSubId.Value));
 
-                if (!PurchaseQuoteSubIds.Any())
-                    return (true, "Purchase Enquiry can be safely deleted.");
+                if (hasPo)
+                    return (false, "Cannot delete this Purchase Quotation as a Purchase order transaction exists.");
 
-                var PoSubs = await _unitOfWork.PurchPoSubs.GetQueryable()
-                            .Where(p => p.RefQuoteSubId.HasValue && PurchaseQuoteSubIds.Contains(p.RefQuoteSubId.Value))
-                           .ToListAsync();
-
-                if (PoSubs.Any())
-                {
-                    return (false, "Purchase Order already created. You cannot delete this quotation.");
-                }
-
-                var sums = await (from sub in _unitOfWork.PurchaseQuotesSubs.GetQueryable()
-                                  join enq in _unitOfWork.PurchaseQuotes.GetQueryable()
-                                      on sub.QuoteId equals enq.QuoteId
-                                  where enq.QuoteId == QuoteId
-                                  group sub by 1 into g
-                                  select new
-                                  {
-                                      TotalQty = g.Sum(s => s.Qty),
-                                      TotalBalQty = g.Sum(s => s.BalQty)
-                                  })
-                   .FirstOrDefaultAsync();
+                if (quote.IsCancel || quote.QuoteShortClose)
+                    return (false, "Cannot delete this Purchase Quotation as it is Cancelled or Short Closed.");
 
 
-                bool hasPurchPo = sums != null && sums.TotalQty == sums.TotalBalQty;
-
-                if (!hasPurchPo)
-                    return (false, "Cannot delete this Purchase Quote  as a some transaction Made.");
+                if (quote.PurchaseQuoteSub.Any(es => es.ItemCancel))
+                    return (false, "Cannot delete this Purchase Quotation as one or more Quotation items are cancelled.");
 
 
-                var Quote = await _unitOfWork.PurchaseQuotes
-                              .GetQueryable()
-                              .Where(e => e.QuoteId == QuoteId)
-                              .Select(e => new
-                              {
-                                  e.QuoteId,
-                                  e.IsCancel,
-                                  SubItems = e.PurchaseQuoteSub.Select(s => new
-                                  {
-                                      s.QuoteSubId,
-                                      s.ItemCancel
-                                  }).ToList()
-                              })
-                              .FirstOrDefaultAsync();
-
-
-                if (Quote == null)
-                    return (false, "Quotation not found.");
-
-                if (Quote.IsCancel)
-                    return (false, "Main Quotation is already cancelled and cannot be deleted.");
-
-                if (Quote.SubItems.Any(s => s.ItemCancel))
-                    return (false, "Some Quotation items are cancelled and cannot be deleted.");
-
-                if (Quote.SubItems.Any())
-                    return (true, "Purchase Quotation can be safely deleted (no sub-items).");
-
-                return (true, "Purchase Quote can be safely deleted.");
+                return (true, "Purchase Quotation can be safely deleted.");
             }
             catch (Exception ex)
             {
                 await _logs.LogDeveloperError(ex, $"Error in CanDeletePurchaseQuote for QuoteId: {QuoteId}");
-                throw new Exception("Error checking PurchaseQuote delete eligibility", ex);
+                throw new Exception("Error checking Purchase Quotation delete eligibility", ex);
             }
         }
+
 
         public async Task<(bool CanDelete, string Message)> CanRemoveQuoteAsync(int QuoteId, int QuoteSubId)
         {
@@ -928,7 +957,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.PurchaseService
 
 
                 if (Quote.IsCancel || Quote.QuoteShortClose)
-                    return (false, "Main Quotation is already cancelled Or Short Close and cannot be deleted.");
+                    return (false, "Main Quotation is already cancelled Or Short Closed and cannot be deleted.");
 
                 if (Quote.SubItems.Any())
                     return (true, "Purchase Quotation can be safely deleted (no sub-items).");
@@ -949,6 +978,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.PurchaseService
             await using var transaction = await _unitOfWork.BeginTransactionAsync();
             try
             {
+
                 var subEntity = await _unitOfWork.PurchaseQuotesSubs.GetQueryable().Where
                                 (x => x.QuoteSubId == subItem.QuoteSubId).FirstOrDefaultAsync();
 
@@ -991,7 +1021,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.PurchaseService
                 throw new InvalidOperationException("Failed to update Item cancel/revert status. Please contact support.");
             }
         }
-        private async Task ValidatePurchaseEnquiryBalanceBeforeRevertAsync(PurchaseQuoteSub sub)
+        public async Task ValidatePurchaseEnquiryBalanceBeforeRevertAsync(PurchaseQuoteSub sub)
         {
             if (sub.RefEnqVendorAssignId <= 0)
                 return;
@@ -1002,9 +1032,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.PurchaseService
 
             if (entity.BalQty < sub.Qty)
             {
-                throw new InvalidOperationException(
-                    $"Cannot revert because Enquiry balance ({entity.BalQty}) is less than required quantity ({sub.Qty})."
-                );
+                throw new InvalidOperationException($"Cannot revert because Enquiry balance ({entity.BalQty}) is less than required quantity ({sub.Qty}).");
             }
         }
 
@@ -1032,6 +1060,9 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.PurchaseService
 
                 existingQuote.IsCancel = quoteVM.IsCancel;
                 existingQuote.CancelReason = quoteVM.CancelReason;
+                existingQuote.CancelDate = quoteVM.CancelDate;
+                existingQuote.CancelledBy = quoteVM.CancelledBy;
+
                 await _unitOfWork.PurchaseQuotes.UpdateAsync(existingQuote);
                 await _unitOfWork.SaveAsync();
 
@@ -1059,14 +1090,15 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.PurchaseService
             {
                 await transaction.RollbackAsync();
                 await _logs.LogDeveloperError(ex, "[UpdatedCancelStatusAndAddOrRevertQty] Validation issue");
-                throw;
+                throw; 
             }
             catch (Exception ex)
             {
                 await transaction.RollbackAsync();
                 await _logs.LogDeveloperError(ex, "[UpdatedCancelStatusAndAddOrRevertQty] Unexpected error");
-                throw new InvalidOperationException("Failed to update cancel/revert status. Please contact support.");
+                throw new InvalidOperationException("Failed to update cancel/revert status. Please contact support.", ex);
             }
+
         }
         public async Task UpdateQuoteTallyStatusAsync(int QuoteId)
         {
@@ -1093,114 +1125,76 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.PurchaseService
             }
         }
 
-        public async Task<PurchaseQuote> UpsertPurchaseQuoteShortCloseAsync(PurchaseQuoteVM PurchQuote)
+        public async Task<(bool CanItemCancel, string Message)> CanQuoteItemCancelCheckAsync(PurchaseQuoteSubVM subItem)
         {
-            var now = DateTime.Now;
-            var currentUser = await _currentUserService.GetUsernameAsync();
-            var changes = new StringBuilder();
+            try
+            {
+                bool hasPo = await _unitOfWork.PurchPoSubs
+                    .GetQueryable()
+                    .AnyAsync(qs => qs.RefQuoteSubId.HasValue && qs.RefQuoteSubId == subItem.QuoteSubId && !qs.ItemCancel);
+                if (hasPo)
+                    return (false, "Cannot cancel this Item as a Purchase Order transaction exists.");
+
+                return (true, "Item can be safely Cancell.");
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, $"Error in CanQuoteItemCancelCheckAsync for QuoteSubId: {subItem.QuoteSubId}");
+                throw new Exception("Error checking Purchase Quotation Item cancel eligibility", ex);
+            }
+        }
+
+        public async Task UpsertPurchaseQuoteShortCloseAsync(PurchaseQuoteVM PurchQuoteVM)
+        {
             using var transaction = await _unitOfWork.BeginTransactionAsync();
 
             try
             {
-                PurchaseQuote entity;
+                var existingQuote = await _unitOfWork.PurchaseQuotes.GetAsync(PurchQuoteVM.QuoteId);
+                if (existingQuote == null)
+                    throw new InvalidOperationException("Quotation not found.");
 
-                entity = await _unitOfWork.PurchaseQuotes
-                             .GetQueryable()
-                             .Include(e => e.PurchaseQuoteSub)
-                             .FirstOrDefaultAsync(e => e.QuoteId == PurchQuote.QuoteId)
-                             ?? throw new InvalidOperationException("Purchase Order not found.");
+                existingQuote.QuoteShortClose = PurchQuoteVM.QuoteShortClose;
 
-                _mapper.Map(PurchQuote, entity);
-
-                var parentChanges = GetPropertyChanges(entity, PurchQuote);
-                if (!string.IsNullOrEmpty(parentChanges))
-                    changes.AppendLine("Parent Changes:\n" + parentChanges);
-
-                _mapper.Map(PurchQuote, entity);
-                entity.ModifiedBy = currentUser;
-                entity.ModifiedDate = now;
-
-                await _unitOfWork.PurchaseQuotes.UpdateAsync(entity);
-
+                await _unitOfWork.PurchaseQuotes.UpdateAsync(existingQuote);
                 await _unitOfWork.SaveAsync();
+
+                await UpdateQuoteTallyStatusAsync(PurchQuoteVM.QuoteId);
+
                 await transaction.CommitAsync();
-                await LogChangesAsync(changes, PurchQuote.QuoteId == 0 ? "Short Close purchase Quotation Created" : "ReOpen the purchase quotation");
-
-                // Return updated entity
-                var savedEntity = await _unitOfWork.PurchaseQuotes
-                    .GetQueryable()
-                    .Include(e => e.PurchaseQuoteSub).ThenInclude(s => s.Item)
-                    .Include(e => e.PurchaseQuoteSub).ThenInclude(s => s.CostCenter)
-                    .Include(e => e.Vendor)
-                    .FirstOrDefaultAsync(e => e.QuoteId == entity.QuoteId);
-
-                return _mapper.Map<PurchaseQuote>(savedEntity!);
+            }
+            catch (InvalidOperationException ex)
+            {
+                await transaction.RollbackAsync();
+                await _logs.LogDeveloperError(ex, "[UpsertPurchaseQuoteShortCloseAsync] Validation issue");
+                throw;
             }
             catch (Exception ex)
             {
                 await transaction.RollbackAsync();
-                await _logs.LogDeveloperError(ex, $"Error in UpsertPurchaseOrderShortCloseAsync for QuoteId: {PurchQuote.QuoteId}");
-                throw;
+                await _logs.LogDeveloperError(ex, "[UpsertPurchaseQuoteShortCloseAsync] Unexpected error");
+                throw new InvalidOperationException("Failed to update short-Close/re-open status. Please contact support.");
             }
-
         }
 
-        public async Task<(List<PurchaseQuoteVM> purchaseQuotes, int TotalCount)> SearchWithDynamicFilterAsync(int pageNumber, int pageSize, Dictionary<string, object>? filters)
+        public async Task<(List<PurchaseQuoteVM> purchaseQuoteVMs, int TotalCount)> SearchWithDynamicFilterAsync(int pageNumber, int pageSize, Dictionary<string, object>? filters)
         {
-            var query = _unitOfWork.PurchaseQuotes
-                         .GetQueryable()
-                         .AsSplitQuery()
-                         .Include(e => e.Vendor)
-                         .Include(e => e.PurchaseQuoteSub)
-                             .ThenInclude(s => s.Item)
-                         .AsQueryable();
+            var query = _unitOfWork.PurchaseQuotes.GetQueryable()
+                .Include(j => j.Vendor)
+                .Include(j => j.PurchaseQuoteSub)
+                    .ThenInclude(s => s.Item)
+                .Include(j => j.PurchaseQuoteSub)
+                    .ThenInclude(s => s.CostCenter)
+                .AsQueryable();
 
-            string? status = null;
-            // Apply Dynamic Filters
+
+            // Apply dynamic filters
             if (filters != null)
             {
                 foreach (var f in filters)
-                {
-                    if (f.Key == "Status")
-                    {
-                        status = f.Value?.ToString();
-                    }
-                    else
-                    {
-                        query = PurchaseQuoteFilterBuilder.ApplyFilter(query, f.Key, f.Value);
-                    }
-                }
+                    query = PurchpoFilterBuilder.ApplyFilter(query, f.Key, f.Value);
             }
 
-            if (!string.IsNullOrEmpty(status))
-            {
-
-                var completedIds = await _unitOfWork.PurchaseQuotesSubs
-                    .GetQueryable()
-                    .Where(s => !s.ItemShortClose)
-                    .Select(s => s.QuoteId)
-                    .Distinct()
-                    .ToListAsync();
-
-                if (status == "Completed")
-                {
-                    query = query.Where(x => completedIds.Contains(x.QuoteId));
-                }
-                else if (status == "Pending")
-                {
-                    query = query.Where(x =>
-                        !completedIds.Contains(x.QuoteId) &&
-                        x.IsCancel == false);
-                }
-                else if (status == "Cancelled")
-                {
-                    query = query.Where(x => x.IsCancel == true);
-                }
-                else if (status == "Short Close")
-                {
-                    query = query.Where(x => x.QuoteShortClose == true);
-                }
-            }
             var total = await query.CountAsync();
 
             var list = await query
@@ -1209,18 +1203,11 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.PurchaseService
                 .Take(pageSize)
                 .ToListAsync();
 
-            var vmList = _mapper.Map<List<PurchaseQuoteVM>>(list);
-
-            foreach (var vm in vmList)
-            {
-                var pendingExists = await _unitOfWork.PurchaseQuotesSubs
-                .GetQueryable()
-                .AnyAsync(s => s.QuoteId == vm.QuoteId && !s.ItemShortClose);
-            }
-
-            return (vmList, total);
+            return (_mapper.Map<List<PurchaseQuoteVM>>(list), total);
         }
-        public static class PurchaseQuoteFilterBuilder
+
+
+        public static class PurchpoFilterBuilder
         {
             public static IQueryable<PurchaseQuote> ApplyFilter(
                 IQueryable<PurchaseQuote> query, string field, object value)
@@ -1228,16 +1215,13 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.PurchaseService
                 if (value == null || string.IsNullOrWhiteSpace(value.ToString()))
                     return query;
 
-                string val = value.ToString().Trim();
+                var val = value.ToString().Trim();
 
                 switch (field)
                 {
                     case "QuoteNo":
                         {
-                            var input = val.ToString()?.Trim();
-                            if (string.IsNullOrEmpty(input))
-                                return query;
-
+                            string input = val;
                             string part1 = input;
                             string part2 = "";
 
@@ -1246,7 +1230,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.PurchaseService
                             if (slashIndex > -1)
                             {
                                 part1 = input.Substring(0, slashIndex).Trim();
-                                part2 = input.Substring(slashIndex).Trim();
+                                part2 = input.Substring(slashIndex + 1).Trim();
                             }
 
                             return query.Where(x =>
@@ -1255,25 +1239,53 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.PurchaseService
                             );
                         }
 
-
                     case "VendorName":
-                        return query.Where(x => x.Vendor.VendorName.Contains(val));
-
-
-                    case "ItemName":
-                        return query.Where(x => x.PurchaseQuoteSub
-                            .Any(s => s.Item.ItemName.Contains(val)));
+                        return query.Where(x =>x.Vendor.VendorName.Contains(val));
 
                     case "ItemCode":
-                        return query.Where(x => x.PurchaseQuoteSub
-                            .Any(s => s.Item.ItemCode.Contains(val)));
+                        return query.Where(x =>
+                            x.PurchaseQuoteSub.Any(s => s.Item.ItemCode.Contains(val)));
+
+                    case "ItemName":
+                        return query.Where(x =>
+                            x.PurchaseQuoteSub.Any(s => s.Item.ItemName.Contains(val)));
+
+                    case "EnqNo":
+                        {
+                            var input = val;
+                            string part1 = input;
+                            string part2 = "";
+
+                            int slashIndex = input.IndexOf('/');
+
+                            if (slashIndex > -1)
+                            {
+                                part1 = input.Substring(0, slashIndex).Trim();
+                                part2 = input.Substring(slashIndex + 1).Trim();
+                            }
+
+                            return query.Where(x =>
+                                x.PurchaseQuoteSub.Any(s =>
+                                    (string.IsNullOrEmpty(part1) || s.EnquiryPurchaseVendorAssign.Enquiry.EnquiryNo.StartsWith(part1)) &&
+                                    (string.IsNullOrEmpty(part2) || s.EnquiryPurchaseVendorAssign.Enquiry.Suffix.Contains(part2))
+                                ));
+                        }
+
+                    case "CreatedBy":
+                        return query.Where(x => x.CreatedBy.Contains(val));
+
+                    case "ModifiedBy":
+                        return query.Where(x => x.ModifiedBy.Contains(val));
 
                     case "FromDate":
-                        return query.Where(x => x.QuoteDate >= DateTime.Parse(value.ToString()));
+                        if (DateTime.TryParse(val, out var fromDate))
+                            return query.Where(x => x.QuoteDateNow >= fromDate);
+                        break;
 
                     case "ToDate":
-                        return query.Where(x => x.QuoteDate <= DateTime.Parse(value.ToString()));
-
+                        if (DateTime.TryParse(val, out var toDate))
+                            return query.Where(x => x.QuoteDateNow <= toDate);
+                        break;
 
                     case "Status":
                         return ApplyStatusFilter(query, val);
@@ -1282,18 +1294,18 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.PurchaseService
                 return query;
             }
 
-            private static IQueryable<PurchaseQuote> ApplyStatusFilter(IQueryable<PurchaseQuote> query, string status)
+            private static IQueryable<PurchaseQuote> ApplyStatusFilter(
+                IQueryable<PurchaseQuote> query, string status)
             {
                 return status switch
                 {
                     "Completed" => query.Where(x => x.QuotationTally == true),
-                    "Pending" => query.Where(x => x.QuotationTally == false && x.IsCancel == false),
+                    "Pending" => query.Where(x => x.QuotationTally == false && x.IsCancel == false && x.QuoteShortClose == false),
                     "Cancelled" => query.Where(x => x.IsCancel == true),
+                    "Short Closed" => query.Where(x => x.QuoteShortClose == true),
                     _ => query
                 };
             }
         }
-
-
     }
 }

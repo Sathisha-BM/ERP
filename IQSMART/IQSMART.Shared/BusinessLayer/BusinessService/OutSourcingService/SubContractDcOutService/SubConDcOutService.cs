@@ -1999,7 +1999,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
 
 
                 if (Quote.Cancel /*|| Quote.QuoteShortClose*/)
-                    return (false, "Main Subcontract Outgoing is already cancelled Or Short Close and cannot be deleted.");
+                    return (false, "Main Subcontract Outgoing is already cancelled Or Short Closed and cannot be deleted.");
 
                 //if (Quote.SubItems.Any(s => s.ItemCancel))
                 //    return (false, "Some Quotation items are cancelled and cannot be deleted.");
@@ -2199,7 +2199,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
 
                 await _unitOfWork.SaveAsync();
                 await transaction.CommitAsync();
-                await LogChangesAsync(changes, PurchQuote.DcId == 0 ? "Short Close purchase Quotation Created" : "ReOpen the purchase quotation");
+                await LogChangesAsync(changes, PurchQuote.DcId == 0 ? "Short Closed purchase Quotation Created" : "ReOpen the purchase quotation");
 
                 // Return updated entity
                 var savedEntity = await _unitOfWork.SubConDCOuts

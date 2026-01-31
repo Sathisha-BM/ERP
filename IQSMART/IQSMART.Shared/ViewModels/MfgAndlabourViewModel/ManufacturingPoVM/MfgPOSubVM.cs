@@ -90,11 +90,11 @@ namespace IQSMART.Shared.ViewModels.MfgAndlabourViewModel.ManufacturingPoVM
         public bool IsEditable { get; set; } = false;
 
         public bool CanEditItem => (BalQty ?? 0) == (Qty ?? 0) &&
-            IndentBalQty == Qty &&
-            WOBalQty == Qty &&
-            PerformaBalQty == Qty &&
-            RouteCardBalQty == Qty &&
-            ProdCompBalQty == Qty &&
+            IndentBalQty == Qty.GetValueOrDefault() &&
+            WOBalQty == Qty.GetValueOrDefault() &&
+            PerformaBalQty == Qty.GetValueOrDefault() &&
+            RouteCardBalQty == Qty.GetValueOrDefault() &&
+            ProdCompBalQty == Qty.GetValueOrDefault() &&
             (RefQuoteSubId ?? 0) == 0 &&
             !ItemCancel;
 

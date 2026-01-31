@@ -10,7 +10,7 @@ using static MudBlazor.Icons;
 
 namespace IQSMART.Shared.ViewModels.OutSourcingViewModel.PurchaseGRNVM
 {
-    public class PurchaseGRNVM:IValidatableObject
+    public class PurchaseGRNVM : IValidatableObject
     {
         public int GRNId { get; set; }
 
@@ -52,6 +52,8 @@ namespace IQSMART.Shared.ViewModels.OutSourcingViewModel.PurchaseGRNVM
         public string? MainRemarks { get; set; }
         public int NoOfItems => PurchaseGRNSubVMs.Count;
         public bool GRNCancel { get; set; } = false;
+        public bool ShortClose { get; set; }
+
         public bool GRNTally { get; set; } = false;
 
         public string? CreatedBy { get; set; }
@@ -60,6 +62,8 @@ namespace IQSMART.Shared.ViewModels.OutSourcingViewModel.PurchaseGRNVM
         public DateTime? ModifiedDate { get; set; }
 
         public string? CancelReason { get; set; }
+        public DateTime? CancelDate { get; set; }
+        public string? CancelBy { get; set; }
 
         public DateTime? FromDate { get; set; }
         public DateTime? ToDate { get; set; }
@@ -99,36 +103,6 @@ namespace IQSMART.Shared.ViewModels.OutSourcingViewModel.PurchaseGRNVM
                     new[] { nameof(RefDcNo), nameof(RefInvNo) });
             }
 
-
-
-            // Add store (reinforced although already [Required])
-            if (!AddStoreId.HasValue || AddStoreId.Value == 0)
-            {
-                yield return new ValidationResult("Add Store is required.", new[] { nameof(AddStoreId) });
-            }
-
-            // Validate nested items with proper member names
-            if (PurchaseGRNSubVMs != null)
-            {
-                for (int i = 0; i < PurchaseGRNSubVMs.Count; i++)
-                {
-                    var sub = PurchaseGRNSubVMs[i];
-                    var results = new List<ValidationResult>();
-                    var ctx = new ValidationContext(sub, serviceProvider: null, items: null);
-
-                    Validator.TryValidateObject(sub, ctx, results, validateAllProperties: true);
-                    results.AddRange(sub.Validate(ctx)); // also run IValidatableObject
-
-                    foreach (var r in results)
-                    {
-                        var memberNames = r.MemberNames != null && r.MemberNames.Any()
-                            ? r.MemberNames.Select(m => $"{nameof(PurchaseGRNSubVMs)}[{i}].{m}")
-                            : new[] { $"{nameof(PurchaseGRNSubVMs)}[{i}]" };
-
-                        yield return new ValidationResult(r.ErrorMessage, memberNames);
-                    }
-                }
-            }
         }
 
     }

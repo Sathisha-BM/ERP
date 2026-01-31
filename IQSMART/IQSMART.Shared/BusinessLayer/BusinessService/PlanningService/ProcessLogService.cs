@@ -1,17 +1,11 @@
 ﻿using AutoMapper;
 using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService;
-using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IInventoryService;
 using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IPlanningService;
 using IQSMART.Shared.Repository.IRepository;
 using IQSMART.Shared.Services;
 using IQSMART.Shared.ViewModels.ProductionViewModel.ProductionLogViewModel;
 using IQSMART.Shared.ViewModels.ProductionViewModel.ProuctionCompViewModel;
 using Microsoft.EntityFrameworkCore;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 
 namespace IQSMART.Shared.BusinessLayer.BusinessService.PlanningService
 {
@@ -57,7 +51,6 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.PlanningService
             }
         }
 
-
         public async Task<List<ProductionIssueCompVM>> GetProductionIssueLogsAsync(int rcSubId)
         {
             try
@@ -81,7 +74,6 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.PlanningService
                 throw;
             }
         }
-
 
         public async Task<List<ProductionReturnCompVM>> GetProductionReturnLogsAsync(int rcSubId)
         {

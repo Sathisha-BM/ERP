@@ -71,8 +71,8 @@ namespace IQSMART.Shared.Data.PurchaseAndSubcontract.Purchase_Quote
 
         public bool IsCancel { get; set; } = false;
         public DateTime? CancelDate { get; set; } 
-
         public string? CancelReason { get; set; }
+        public string? CancelledBy { get; set; }
 
 
         // Calculation fields

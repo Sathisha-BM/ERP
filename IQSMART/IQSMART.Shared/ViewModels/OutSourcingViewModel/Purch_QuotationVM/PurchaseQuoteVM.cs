@@ -142,6 +142,7 @@ namespace IQSMART.Shared.ViewModels.PurchAndSubConViewModel.Purch_QuotationVM
         public string? Details { get; set; }
 
         public string CancelReason { get; set; }
+        public string? CancelledBy { get; set; }
 
         public string? CreatedBy { get; set; }
         public DateTime? CreatedDate { get; set; }=DateTime.Now;

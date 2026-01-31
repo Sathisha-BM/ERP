@@ -387,7 +387,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.SalesService
                         "Cancelled" =>
                             query.Where(x => x.PoCancl),
 
-                        "Short-Closed" =>
+                        "Short Closed" =>
                             query.Where(x => x.ShortClose),
 
                         _ => query
@@ -488,7 +488,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.SalesService
 
 
                 if (po.PoCancl || po.ShortClose)
-                    return (false, "Cannot delete this Sales Order as it is Cancelled or Short-Closed.");
+                    return (false, "Cannot delete this Sales Order as it is Cancelled or Short Closed.");
 
                 if (po.MfgPoSubs.Any(es => es.ItemCancel))
                     return (false, "Cannot delete this Sales Order as one or more PO items are cancelled.");
@@ -499,6 +499,29 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.SalesService
             {
                 await _logs.LogDeveloperError(ex, $"Error in CanDeleteSalesOrderAsync for PoId: {poId}");
                 throw new Exception("Error checking Sales Order delete eligibility", ex);
+            }
+        }
+
+        public async Task ValidateBeforeRevertAsync(int quoteSubId)
+        {
+            try
+            {
+                var sub = await _unitOfWork.MfgPoSubs.GetAsync(quoteSubId);
+
+                if (sub == null)
+                    throw new InvalidOperationException("Sales PO Item not found.");
+
+                if (sub.RefQuoteSubId > 0)
+                    await ValidateQuotationBalanceBeforeRevertAsync(sub);
+            }
+            catch (InvalidOperationException)
+            {
+                throw;
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, "[ValidateBeforeRevertAsync]");
+                throw new InvalidOperationException("Failed to validate item cancel/revert. Please contact support.");
             }
         }
 
@@ -1050,6 +1073,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.SalesService
                         }
                     }
                 }
+                await _unitOfWork.SaveAsync();
             }
             catch (Exception ex)
             {
@@ -1210,7 +1234,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.SalesService
 
                 var totalBalQty = await _unitOfWork.MfgQuoteSubs
                     .GetQueryable()
-                    .Where(e => e.QuoteId == quoteSub.QuoteId && !quoteSub.ItemCancel)
+                    .Where(e => e.QuoteId == quoteSub.QuoteId && !e.ItemCancel)
                     .SumAsync(e => e.BalQty);
 
                 var quotation = await _unitOfWork.MfgQuotes.GetAsync(quoteSub.QuoteId);
@@ -1224,7 +1248,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.SalesService
             catch (InvalidOperationException ex)
             {
                 await _logs.LogDeveloperError(ex, $"[AdjustQuoteBalance] Validation failed in {context}");
-                throw; // rethrow so UI/business logic can show proper error
+                throw;
             }
             catch (Exception ex)
             {
@@ -1233,8 +1257,6 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.SalesService
             }
         }
 
-
-        // Get property changes for logging
         private string GetPropertyChanges<TSource, TTarget>(TSource entity, TTarget vm)
         {
             var sb = new StringBuilder();
@@ -1323,21 +1345,11 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.SalesService
 
                 if (subItem.ItemCancel)
                 {
-                    await AdjustQuoteBalanceAsync(
-                        subEntity.RefQuoteSubId,
-                        subEntity.Qty,
-                        0,
-                        $"Quotation Item Cancel - {subItem.ItemCode}"
-                    );
+                    await AdjustQuoteBalanceAsync(subEntity.RefQuoteSubId, subEntity.Qty , 0, $"Quotation Item Cancel - {subItem.ItemCode}");
                 }
                 else
                 {
-                    await AdjustQuoteBalanceAsync(
-                        subEntity.RefQuoteSubId,
-                        0,
-                        subEntity.Qty,
-                        $"Quotation Item Revert Cancel - {subItem.ItemCode}"
-                    );
+                    await AdjustQuoteBalanceAsync(subEntity.RefQuoteSubId, 0, subEntity.Qty, $"Quotation Item Revert Cancel - {subItem.ItemCode}");
                 }
 
                 await UpdatePoTallyStatusAsync(poId);
@@ -1462,7 +1474,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.SalesService
             }
         }
 
-        private async Task ValidateQuotationBalanceBeforeRevertAsync(MfgPoSub? sub)
+        public async Task ValidateQuotationBalanceBeforeRevertAsync(MfgPoSub? sub)
         {
             if (sub.RefQuoteSubId.GetValueOrDefault() <= 0)
                 return;
@@ -1544,7 +1556,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.SalesService
                 throw;
             }
         }
-        public async Task<List<MfgPoSubVM>> GetPOSubByPoIdAsync(int poId)
+        public async Task<List<MfgPoSub>> GetPOSubByPoIdAsync(int poId)
         {
             try
             {
@@ -1556,7 +1568,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.SalesService
                     .OrderBy(s => s.SlNo)
                     .ToListAsync();
 
-                return _mapper.Map<List<MfgPoSubVM>>(subs);
+                return subs;
             }
             catch (Exception ex)
             {
@@ -1564,14 +1576,14 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.SalesService
                 throw new InvalidOperationException("Failed to retrieve Sales Order sub-items. Please try again.");
             }
         }
-        public async Task<List<Dictionary<string, object>>> GetQuoteDetailsByCustId(int custId)
+        public async Task<List<Dictionary<string, object>>> GetQuoteDetailsByCustId(int custId, bool mfgOrLab)
         {
             try
             {
                 var result = await (from q in _unitOfWork.MfgQuotes.GetQueryable()
                                     join qs in _unitOfWork.MfgQuoteSubs.GetQueryable()
                                         on q.QuoteId equals qs.QuoteId
-                                    where q.CustId == custId && !q.QuotationTally && !q.IsCancel && qs.BalQty > 0 && !qs.ItemCancel
+                                    where q.CustId == custId && !q.QuotationTally && !q.IsCancel && !q.ShortClose && qs.BalQty > 0 && !qs.ItemCancel && q.MfgOrLab == mfgOrLab
                                     select new
                                     {
                                         qs.QuoteSubId,

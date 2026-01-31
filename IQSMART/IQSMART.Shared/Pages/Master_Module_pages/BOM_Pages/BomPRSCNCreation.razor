@@ -623,6 +623,9 @@ else
             isProcessing = true;
             await _assyDefService.ConvertBOMToPRAsync(assemblyDef.AssmblyID.Value, bomRows);
             await _js.ToastrSuccess("Selected BOM items converted to PR successfully.");
+
+             //_navigationManager.NavigateTo("/materialRequisitionList");
+
             StateHasChanged();
         }
         catch (Exception ex)
@@ -645,6 +648,8 @@ else
             await _assyDefService.AddStockFromBOM(assemblyDef.AssmblyID.GetValueOrDefault(),SelectedSubAssyId,SelectedSubAssyId2,
                                                   SelectedSubAssyId3,bomRows);
             await _js.ToastrSuccess("Selected BOM items Added Stock successfully.");
+
+           // _navigationManager.NavigateTo("/");
             StateHasChanged();
         }
         catch (Exception ex)

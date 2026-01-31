@@ -109,12 +109,6 @@ namespace IQSMART.Shared.Repository.OutSourcingRepository.PurchaseSCN_Repository
                     query = query.Where(i => EF.Functions.Like(i.StoreIssue.StoreName.Trim(), $"%{issueStore}%"));
                 }
 
-                if (search.FromDate.HasValue)
-                    query = query.Where(s => s.SCNDate >= search.FromDate.Value);
-
-                if (search.ToDate.HasValue)
-                    query = query.Where(s => s.SCNDate <= search.ToDate.Value);
-
                 var scns = await query
                     .OrderBy(s => s.SCNNo)
                     .Take(200)

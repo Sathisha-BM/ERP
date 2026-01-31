@@ -343,7 +343,7 @@ builder.Services.AddScoped<IMaterialReqService, MaterialReqService>();
 builder.Services.AddScoped<IEnquiryPurchaseService, EnquiryPurchaseService>();
 builder.Services.AddScoped<IEnquiryPurchaseService, EnquiryPurchaseService>();
 builder.Services.AddScoped<IPurchaseQuoteService, PurchaseQuoteService>();
-builder.Services.AddScoped<IPuchPoService, PuchPoService>();
+builder.Services.AddScoped<IPurchPoService, PuchPoService>();
 builder.Services.AddScoped<PoSelectionService>();
 
 builder.Services.AddScoped<IPurchaseGRNService, PurchaseGRNService>();

@@ -259,7 +259,7 @@ else
                 new("Customer", "Customer Name", "text"),
                 new("ItemCode", "Item Code", "text"),
                 new("ItemName", "Item Name", "text"),
-                new("Status", "Status", "dropdown", new() { "Completed", "Pending", "Cancelled","Short-Closed" }),
+                new("Status", "Status", "dropdown", new() { "Completed", "Pending", "Cancelled","Short Closed" }),
                 new("CreatedBy", "Created By", "text"),
                 new("FromDate", "From Date", "date"),
                 new("ToDate", "To Date", "date")
@@ -284,7 +284,7 @@ else
                 new("ItemCode", "Item Code", "text"),
                 new("ItemName", "Item Name", "text"),
                 new("EnqNo", "Enq No", "text"),
-                new("Status", "Status", "dropdown", new() { "Completed", "Pending", "Cancelled","Short-Closed" }),
+                new("Status", "Status", "dropdown", new() { "Completed", "Pending", "Cancelled","Short Closed" }),
                 new("CreatedBy", "Created By", "text"),
                 new("FromDate", "From Date", "date"),
                 new("ToDate", "To Date", "date")
@@ -297,7 +297,7 @@ else
                 new("ItemCode", "Item Code", "text"),
                 new("ItemName", "Item Name", "text"),
                 new("QuoteNo", "Quote. No", "text"),
-                new("Status", "Status", "dropdown", new() { "Completed", "Pending", "Cancelled","Short-Closed" }),
+                new("Status", "Status", "dropdown", new() { "Completed", "Pending", "Cancelled","Short Closed" }),
                 new("CreatedBy", "Created By", "text"),
                 new("FromDate", "From Date", "date"),
                 new("ToDate", "To Date", "date")
@@ -314,8 +314,6 @@ else
                 new("FromDate", "From Date", "date"),
                 new("ToDate", "To Date", "date")
             },
-
-
 
 
             string s when s.Equals("Stock-Add", StringComparison.OrdinalIgnoreCase) => new()
@@ -458,7 +456,8 @@ else
                  new("ItemCode", "Item Code", "text"),
                  new("ItemName", "Item Name", "text"),
                  new("VendorName", "Vendor Name", "text"),
-                 new("Status", "Status", "dropdown", new() { "Completed", "Pending", "Cancelled" }),
+                 new("Status", "Status", "dropdown", new() { "Completed", "Pending", "Cancelled","Short Closed" }),
+                 new("ApprovalStatus", "Approval Status", "dropdown", new() { "Approved", "Rejected" , "Pending"}),
                  new("CreatedBy", "Created By", "text"),
                  new("FromDate", "From Date", "date"),
                  new("ToDate", "To Date", "date")
@@ -466,11 +465,13 @@ else
 
             string s when s.Equals("Enquiry Purchase", StringComparison.OrdinalIgnoreCase) => new()
             {
-                new("EnquiryNo", "Enquiry Number", "text"),
+                 new("EnquiryNo", "Enquiry Number", "text"),
                  new("VendorName", "Vendor Name", "text"),
                  new("ItemCode", "Item Code", "text"),
                  new("ItemName", "Item Name", "text"),
-                 new("Status", "Status", "dropdown", new() { "Open", "Closed", "Cancelled" }),
+                 new("MreqNo", "Indent Number", "text"),
+                 new("Status", "Status", "dropdown", new() { "Completed", "Pending", "Cancelled","Short Closed" }),
+                 new("CreatedBy", "Created By", "text"),
                  new("FromDate", "From Date", "date"),
                  new("ToDate", "To Date", "date")
             },
@@ -481,7 +482,10 @@ else
                  new("VendorName", "Vendor Name", "text"),
                  new("ItemCode", "Item Code", "text"),
                  new("ItemName", "Item Name", "text"),
-                 new("Status", "Status", "dropdown", new() { "Open", "Closed", "Cancelled" }),
+                 new("EnqNo", "Enquiry Number", "text"),
+                 new("Status", "Status", "dropdown", new() { "Completed", "Pending", "Cancelled","Short Closed" }),
+                 new("CreatedBy", "Created By", "text"),
+                 new("ModifiedBy", "Modified By", "text"),
                  new("FromDate", "From Date", "date"),
                  new("ToDate", "To Date", "date")
             },
@@ -489,8 +493,15 @@ else
             string s when s.Equals("Purchase Order", StringComparison.OrdinalIgnoreCase) => new()
             {
                 new("PONumber", "PO Number", "text"),
-                new("SupplierName", "Supplier Name", "text"),
-                new("Status", "Status", "dropdown", new() { "Open", "Closed", "Cancelled" }),
+                new("VendorName", "Vendor Name", "text"),
+                new("ItemCode", "Item Code", "text"),
+                new("ItemName", "Item Name", "text"),
+                new("QuoteNo", "Ref Quote No.", "text"),
+                new("IndentNo", "Ref Indent No.", "text"),
+                new("Status", "Status", "dropdown", new() { "Completed", "Pending", "Cancelled","Short Closed" }),
+                new("ApprovalStatus", "Approval Status", "dropdown", new() { "Approved", "Rejected" , "Pending"}),
+                new("CreatedBy", "Created By", "text"),
+                new("ModifiedBy", "Modified By", "text"),
                 new("FromDate", "From Date", "date"),
                 new("ToDate", "To Date", "date")
             },
@@ -501,6 +512,7 @@ else
                  new("Vendor", "Vendor", "text"),
                  new("ItemCode", "Item Code", "text"),
                  new("ItemName", "Item Name", "text"),
+                 new("Status", "Status", "dropdown", new() { "Completed", "Pending", "Cancelled","Short Closed" }),
                  new("CreatedBy", "Created By", "text"),
                  new("FromDate", "From Date", "date"),
                  new("ToDate", "To Date", "date")
@@ -512,6 +524,7 @@ else
                  new("Vendor", "Vendor", "text"),
                  new("ItemCode", "Item Code", "text"),
                  new("ItemName", "Item Name", "text"),
+                 new("Status", "Status", "dropdown", new() { "Completed", "Pending", "Cancelled","Short Closed" }),
                  new("CreatedBy", "Created By", "text"),
                  new("FromDate", "From Date", "date"),
                  new("ToDate", "To Date", "date")

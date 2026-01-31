@@ -64,8 +64,11 @@ namespace IQSMART.Shared.ViewModels.OutSourcingViewModel.PurchaseInvoiceVM
         public bool IsAcptRejRewQtyRequired { get; set; } = false;
 
         public bool InvCancel { get; set; } = false;
-
+        public string? CancelReason { get; set; }
         public DateTime? CancelDate { get; set; }
+        public string? CanceledBy { get; set; }
+        public bool ShortClose { get; set; }
+
 
         [RegularExpression(@"^[0-9]{12}$", ErrorMessage = "E-Way Bill Number must be exactly 12 digits.")]
         public string? EWayNo { get; set; }
@@ -160,7 +163,6 @@ namespace IQSMART.Shared.ViewModels.OutSourcingViewModel.PurchaseInvoiceVM
         public string? ModifiedBy { get; set; }
         public DateTime? ModifiedDate { get; set; }
 
-        public string? CancelReason { get; set; }
 
 
 

@@ -11,6 +11,7 @@ using IQSMART.Shared.Services;
 using IQSMART.Shared.ViewModels;
 using IQSMART.Shared.ViewModels.OutSourcingViewModel.MaterialRequisitionViewModel;
 using Microsoft.EntityFrameworkCore;
+using MudBlazor;
 using System;
 using System.Collections;
 using System.Collections.Generic;
@@ -221,6 +222,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Materi
                         es.Item.ItemName,
                         es.Item.HSNCode,
                         es.Item.MeasureUnit,
+                        es.Item.Category.CategoryName,
                         es.Qty,
                         es.IndentBalQty,
                         es.UnitPrice,
@@ -241,6 +243,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Materi
                     ["ItemCode"] = r.ItemCode ?? string.Empty,
                     ["ItemName"] = r.ItemName ?? string.Empty,
                     ["MeasureUnit"] = r.MeasureUnit ?? string.Empty,
+                    ["Category"] = r.CategoryName,
                     ["HSNCode"] = r.HSNCode ?? string.Empty,
                     ["Qty"] = r.Qty,
                     ["BalQty"] = r.IndentBalQty,
@@ -371,8 +374,6 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Materi
                         return query.Where(x =>
                             x.MaterialReqSubs.Any(s => s.Vendor.VendorName.Contains(val)));
 
-
-
                     case "SalesOrderNo":
                         {
                             var input = val;
@@ -409,6 +410,9 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Materi
 
                     case "Status":
                         return ApplyStatusFilter(query, val);
+
+                    case "ApprovalStatus":
+                        return ApplyApprovalStatusFilter(query, val);
                 }
 
                 return query;
@@ -420,11 +424,25 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Materi
                 return status switch
                 {
                     "Completed" => query.Where(x => x.PRTally == true),
-                    "Pending" => query.Where(x => x.PRTally == false && x.MreqCancel == false),
+                    "Pending" => query.Where(x => x.PRTally == false && x.MreqCancel == false && x.ShortClose == false),
                     "Cancelled" => query.Where(x => x.MreqCancel == true),
+                    "Short Closed" => query.Where(x => x.ShortClose == true),
                     _ => query
                 };
             }
+
+            private static IQueryable<MaterialReq> ApplyApprovalStatusFilter(
+                IQueryable<MaterialReq> query, string status)
+            {
+                return status switch
+                {
+                    "Approved" => query.Where(x => x.IsAuthorized == true),
+                    "Rejected" => query.Where(x => x.IsRejected == true),
+                    "Pending" => query.Where(x => x.IsAuthorized == false && x.IsRejected == false),
+                    _ => query
+                };
+            }
+
         }
 
 
@@ -477,7 +495,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Materi
                     return (false, "Cannot delete this Material Requisition because it is referenced in Purchase Order.");
 
                 if (mreq.MreqCancel || mreq.ShortClose)
-                    return (false, "Cannot delete this Material Requisition because it is Cancelled or Short-Closed.");
+                    return (false, "Cannot delete this Material Requisition because it is Cancelled or Short Closed.");
 
                 bool hasCancelledItems = await _unitOfWork.MaterialReqSubs
                     .GetQueryable()
@@ -716,14 +734,11 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Materi
                 {
                     decimal rate = 0;
 
-                    var query1 = from qs in _unitOfWork.MaterialReqSubs.GetQueryable()
-                                 join q in _unitOfWork.MaterialReqs.GetQueryable() on qs.MreqId equals q.MreqId
-                                 where qs.ItemId == itemId
-                                 && (custId == null || qs.CustId == custId)    
-                                 orderby q.MreqId descending
-                                 select qs.UnitPrice;
-
-                    rate = await query1.FirstOrDefaultAsync();
+                    rate = await (from qs in _unitOfWork.MaterialReqSubs.GetQueryable()
+                                  where qs.ItemId == itemId && qs.CustId == custId
+                                  orderby qs.MreqSubId descending
+                                  select qs.UnitPrice)
+                                      .FirstOrDefaultAsync();
 
                     if (rate == 0)
                     {
@@ -837,6 +852,34 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Materi
             }
         }
 
+        public async Task ValidateBeforeRevertAsync(int mreqSubId)
+        {
+            try
+            {
+                var sub = await _unitOfWork.MaterialReqSubs.GetAsync(mreqSubId);
+
+                if (sub == null)
+                    throw new InvalidOperationException("Material Request Item not found.");
+
+                if (sub.RefBomId > 0)
+                    await ValidateBOMBalanceBeforeRevertAsync(sub);
+
+                if (sub.RefPoSubId > 0)
+                    await ValidatePoBalanceBeforeRevertAsync(sub);
+            }
+            catch (InvalidOperationException)
+            {
+                throw;
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, "[ValidateBeforeRevertAsync]");
+                throw new InvalidOperationException("Failed to validate item cancel/revert. Please contact support.");
+            }
+        }
+
+
+
         public async Task UpsertPRShortCloseAsync(MaterialReqVM materialReqVM)
         {
             using var transaction = await _unitOfWork.BeginTransactionAsync();
@@ -897,7 +940,6 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Materi
                 throw new InvalidOperationException("Failed to update PR Tally status. Please contact support.");
             }
         }
-
 
         public async Task UpdateItemCancelAndAddorRevertAsync(MaterialReqSubVM subItem)
         {
@@ -988,7 +1030,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Materi
             }
         }
        
-        public async Task<List<MaterialReqSubVM>> GetMaterialReqSubByMreqIdAsync(int mreqId)
+        public async Task<List<MaterialReqSub>> GetMaterialReqSubByMreqIdAsync(int mreqId)
         {
             try
             {
@@ -999,7 +1041,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Materi
                     .OrderBy(s => s.SlNo)
                     .ToListAsync();
 
-                return _mapper.Map<List<MaterialReqSubVM>>(subs);
+                return subs;
             }
             catch (Exception ex)
             {
@@ -1097,61 +1139,73 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Materi
 
         private async Task HandleChildUpdatesAsync(MaterialReq existingMreq, List<MaterialReqSubVM> incomingSubVMs, StringBuilder changes)
         {
-            var existingSubIds = existingMreq.MaterialReqSubs.Select(s => s.MreqSubId).ToHashSet();
-            var incomingSubIds = incomingSubVMs.Select(s => s.MreqSubId).ToHashSet();
-
-            // DELETE removed children
-            foreach (var sub in existingMreq.MaterialReqSubs.Where(s => !incomingSubIds.Contains(s.MreqSubId)).ToList())
+            try
             {
-                changes.AppendLine($"Child Deleted - MreqSubId: {sub.MreqSubId}, Item: {sub.Item?.ItemCode}");
-                await _unitOfWork.MaterialReqSubs.DeleteAsync(sub.MreqSubId);
-                await _unitOfWork.SaveAsync();
+                var existingSubIds = existingMreq.MaterialReqSubs.Select(s => s.MreqSubId).ToHashSet();
+                var incomingSubIds = incomingSubVMs.Select(s => s.MreqSubId).ToHashSet();
 
-                if (sub.RefBomId.Value > 0)
-                    await AdjustBOMBalanceAsync(sub.RefBomId.GetValueOrDefault(), sub.PurchQty, 0, "PR Item Deletion");
-                else if (sub.RefPoSubId > 0)
-                    await AdjustPoBalanceAsync(sub.RefPoSubId, sub.ItemId, sub.PurchQty, 0, "MR Deletion");
-            }
-
-            // ADD or UPDATE children
-            foreach (var subVM in incomingSubVMs)
-            {
-                if (subVM.MreqSubId == 0)
+                foreach (var sub in existingMreq.MaterialReqSubs.Where(s => !incomingSubIds.Contains(s.MreqSubId)).ToList())
                 {
-                    var newSub = _mapper.Map<MaterialReqSub>(subVM);
-                    newSub.MreqId = existingMreq.MreqId;
-                    await _unitOfWork.MaterialReqSubs.CreateAsync(newSub);
-                    await _unitOfWork.SaveAsync();
+                    changes.AppendLine($"Child Deleted - MreqSubId: {sub.MreqSubId}, Item: {sub.Item?.ItemCode}");
 
-                    if (subVM.RefBomId.Value > 0)
-                        await AdjustBOMBalanceAsync(subVM.RefBomId, 0, subVM.PurchQty.GetValueOrDefault(), "MR/PR Creation");
+                    await _unitOfWork.MaterialReqSubs.DeleteAsync(sub.MreqSubId);
 
-                    else if (subVM.RefPoSubId > 0)
-                        await AdjustPoBalanceAsync(subVM.RefPoSubId,subVM.ItemId, 0, subVM.PurchQty.GetValueOrDefault(), "MR/PR Creation");
+                    decimal oldQty = sub.PurchQty;
 
-                    changes.AppendLine($"Child Added - ItemCode: {subVM.ItemCode}, PurchQty: {subVM.PurchQty}");
+                    if (sub.RefBomId.HasValue && sub.RefBomId.Value > 0)
+                        await AdjustBOMBalanceAsync(sub.RefBomId.Value, oldQty, 0, "MR Deletion");
+                    else if (sub.RefPoSubId > 0)
+                        await AdjustPoBalanceAsync(sub.RefPoSubId, sub.ItemId, oldQty, 0, "MR Deletion");
                 }
-                else
+
+                foreach (var subVM in incomingSubVMs)
                 {
-                    var existingSub = existingMreq.MaterialReqSubs.FirstOrDefault(s => s.MreqSubId == subVM.MreqSubId);
-                    if (existingSub != null)
+                    decimal newQty = subVM.PurchQty ?? 0m;
+
+                    if (subVM.MreqSubId == 0)
                     {
-                        var subChanges = GetPropertyChanges(existingSub, subVM);
-                        if (!string.IsNullOrEmpty(subChanges))
-                            changes.AppendLine($"Child Updated - ItemCode {subVM.ItemCode}:\n{subChanges}");
+                        var newSub = _mapper.Map<MaterialReqSub>(subVM);
+                        newSub.MreqId = existingMreq.MreqId;
 
-                        if (subVM.RefBomId.Value > 0)
-                            await AdjustBOMBalanceAsync(subVM.RefBomId, subVM.PurchQty.GetValueOrDefault(), existingSub.PurchQty, "MR/PR Creation");
+                        await _unitOfWork.MaterialReqSubs.CreateAsync(newSub);
 
+                        if (subVM.RefBomId.HasValue && subVM.RefBomId.Value > 0)
+                            await AdjustBOMBalanceAsync(subVM.RefBomId.Value, 0, newQty, "MR Creation");
                         else if (subVM.RefPoSubId > 0)
-                            await AdjustPoBalanceAsync(subVM.RefPoSubId, subVM.ItemId ,existingSub.PurchQty, subVM.PurchQty.GetValueOrDefault(), "MR/PR Update");
+                            await AdjustPoBalanceAsync(subVM.RefPoSubId, subVM.ItemId, 0, newQty, "MR Creation");
 
+                        changes.AppendLine($"Child Added - ItemCode: {subVM.ItemCode}, PurchQty: {newQty}");
+                    }
+                    else
+                    {
+                        var existingSub = existingMreq.MaterialReqSubs.FirstOrDefault(s => s.MreqSubId == subVM.MreqSubId);
+                        if (existingSub != null)
+                        {
+                            decimal oldQty = existingSub.PurchQty;
 
-                        _mapper.Map(subVM, existingSub);
+                            var subChanges = GetPropertyChanges(existingSub, subVM);
+                            if (!string.IsNullOrEmpty(subChanges))
+                                changes.AppendLine($"Child Updated - ItemCode {subVM.ItemCode}:\n{subChanges}");
+
+                            if (subVM.RefBomId.HasValue && subVM.RefBomId.Value > 0)
+                                await AdjustBOMBalanceAsync(subVM.RefBomId.Value, oldQty, newQty, "MR Update");
+                            else if (subVM.RefPoSubId > 0)
+                                await AdjustPoBalanceAsync(subVM.RefPoSubId, subVM.ItemId, oldQty, newQty, "MR Update");
+
+                            _mapper.Map(subVM, existingSub);
+                        }
                     }
                 }
+
+                await _unitOfWork.SaveAsync();
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, "[HandleChildUpdatesAsync] Failed to update MaterialReq children");
+                throw new InvalidOperationException("Failed to update Material Request details. Please contact support.");
             }
         }
+
 
         private async Task AdjustPoBalanceAsync(int? refpoSubId,int? itemId, decimal oldQty, decimal newQty, string context)
         {
@@ -1395,7 +1449,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Materi
         }
 
 
-        private async Task ValidateBOMBalanceBeforeRevertAsync(MaterialReqSub sub)
+        public async Task ValidateBOMBalanceBeforeRevertAsync(MaterialReqSub sub)
         {
             if (sub.RefBomId.GetValueOrDefault() <= 0)
                 return;
@@ -1410,7 +1464,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Materi
             }
         }
 
-        private async Task ValidatePoBalanceBeforeRevertAsync(MaterialReqSub sub)
+        public async Task ValidatePoBalanceBeforeRevertAsync(MaterialReqSub sub)
         {
             if (sub.RefPoSubId.GetValueOrDefault() <= 0 && sub.ItemId.GetValueOrDefault() <= 0)
                 return;

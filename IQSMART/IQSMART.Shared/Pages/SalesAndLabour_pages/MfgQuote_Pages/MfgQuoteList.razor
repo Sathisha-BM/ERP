@@ -97,7 +97,7 @@ else
                             <option value="Completed">Completed</option>
                             <option value="Pending">Pending</option>
                             <option value="Cancelled">Cancelled</option>
-                            <option value="Short-Closed">Short-Closed</option>
+                            <option value="Short Closed">Short Closed</option>
                         </select>
                     </div>
 
@@ -982,7 +982,6 @@ else
     {
         try
         {
-            
             var (canDelete, message) = await mfgQuotationService.CanDeleteSalesQuotationAsync(quoteId);
 
             if (!canDelete)
@@ -992,7 +991,6 @@ else
             }
 
             DeleteQuoteId = quoteId;
-
 
             ModalTitle = "Are you sure you want to delete this Quotation";
             btnColor = "btn-danger";

@@ -51,12 +51,10 @@ namespace IQSMART.Shared.Data.OutSourcing.PurchaseEnquiry
         [ForeignKey(nameof(CostCenterId))]
         public virtual CostCenter? CostCenter { get; set; }
 
-        [StringLength(50)]
-        public string? RefMReqNo { get; set; }
-
-        public DateTime? RefMReqDate { get; set; }
-
         public int? RefMReqSubId { get; set; }
+        [ForeignKey(nameof(RefMReqSubId))]
+        public virtual MaterialReqSub? MaterialReqSub { get; set; }
+
 
         public DateTime? DueDate { get; set; }
 

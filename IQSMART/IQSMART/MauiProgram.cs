@@ -179,7 +179,7 @@ namespace IQSMART
             //    options.UseSqlServer("Server=DESKTOP-47PUCC7;Database=IQSmartDb_Master;User Id=sa;Password=aDMIN@123;TrustServerCertificate=True;MultipleActiveResultSets=true;"));
 
             builder.Services.AddDbContext<MasterDbContext>(options =>
-                options.UseSqlServer("Server=DESKTOP-G8AOFLG;Database=IQSmartDb_Master;User Id=sa;Password=aDMIN@123;TrustServerCertificate=True;MultipleActiveResultSets=true;"));
+                options.UseSqlServer("Server=VK-7-HP\\SQLEXPRESS;Database=IQSmartDb_Master;User Id=sa;Password=aDMIN@123;TrustServerCertificate=True;MultipleActiveResultSets=true;"));
 
             // Core Libraries
             builder.Services.AddMudServices();
@@ -369,7 +369,7 @@ namespace IQSMART
             builder.Services.AddScoped<IMaterialReqService, MaterialReqService>();
             builder.Services.AddScoped<IEnquiryPurchaseService, EnquiryPurchaseService>();
             builder.Services.AddScoped<IPurchaseQuoteService, PurchaseQuoteService>();
-            builder.Services.AddScoped<IPuchPoService, PuchPoService>();
+            builder.Services.AddScoped<IPurchPoService, PuchPoService>();
             builder.Services.AddScoped<PoSelectionService>();
 
             builder.Services.AddScoped<IPurchaseGRNService, PurchaseGRNService>();

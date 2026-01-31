@@ -787,7 +787,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.SalesService
             }
         }
 
-        private async Task ValidatePoBalanceBeforeRevertAsync(PerformaInvSub sub)
+        public async Task ValidatePoBalanceBeforeRevertAsync(PerformaInvSub sub)
         {
             if (sub.RefPoSubId.GetValueOrDefault() <= 0)
                 return;
@@ -865,19 +865,17 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.SalesService
             }
         }
 
-        public async Task<List<PerformaInvSubVM>> GetPerformaSubByInvIdAsync(int invId)
+        public async Task<List<PerformaInvSub>> GetPerformaSubByInvIdAsync(int invId)
         {
             try
             {
                 var subs = await _unitOfWork.PerformaInvSubs
                     .GetQueryable()
-                    .Include(s => s.Item)
-                    .Include(s => s.CostCenter)
                     .Where(s => s.InvId == invId)
                     .OrderBy(s => s.SlNo)
                     .ToListAsync();
 
-                return _mapper.Map<List<PerformaInvSubVM>>(subs);
+                return subs;
             }
             catch (Exception ex)
             {
@@ -896,7 +894,10 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.SalesService
                                     where p.CustId == custId
                                           && !p.PoTally
                                           && !p.PoCancl
+                                          && !p.ShortClose
+                                          && !ps.ItemCancel
                                           && ps.PerformaBalQty > 0
+                                          && p.MfgORLab == true
                                     select new
                                     {
                                         ps.PoSubId,

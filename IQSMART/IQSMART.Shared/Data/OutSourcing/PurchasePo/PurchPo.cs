@@ -35,7 +35,6 @@ namespace IQSMART.Shared.Data.OutSourcing.PurchasePo
         [ForeignKey(nameof(ShipAddrsId))]
         public virtual VendorInDirect? Consinee { get; set; }
 
-
         public int? CurrId { get; set; }
         [ForeignKey(nameof(CurrId))]
         public virtual Currency Currency { get; set; }
@@ -44,9 +43,6 @@ namespace IQSMART.Shared.Data.OutSourcing.PurchasePo
         [Range(0, double.MaxValue)]
         public decimal TodayVal { get; set; }
 
-        public int? PoTypeId { get; set; }
-        [ForeignKey(nameof(PoTypeId))]
-        public virtual PoType? PoType { get; set; }
 
         [StringLength(10)]
         public string? Prefix { get; set; }
@@ -89,11 +85,10 @@ namespace IQSMART.Shared.Data.OutSourcing.PurchasePo
         public bool PoCancl { get; set; } = false;
 
         public string? CancelReason { get; set; }
-
-
-
         public DateTime? CancelDate { get; set; }
-      
+        public string? CancelBy { get; set; }
+
+
         public bool RejAndRet { get; set; } = false;
         public bool PoShortClose { get; set; } = false;
 
@@ -205,9 +200,6 @@ namespace IQSMART.Shared.Data.OutSourcing.PurchasePo
         public DateTime? ApprovalDate { get; set; }
         public bool IsRejected { get; set; } = false;
         public string? RejectReason { get; set; }
-
-        [StringLength(500)]
-        public string? CancellationRemarks { get; set; }
         public virtual ICollection<PurchPoSub> PurchPoSubs { get; set; } = new List<PurchPoSub>();
        
 

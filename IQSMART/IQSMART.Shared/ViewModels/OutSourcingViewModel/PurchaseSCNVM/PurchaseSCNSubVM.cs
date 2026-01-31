@@ -65,6 +65,8 @@ namespace IQSMART.Shared.ViewModels.OutSourcingViewModel.PurchaseSCNVM
         public string? ProjectNo { get; set; }
 
         public bool ItemCancel { get; set; } = false;
+        public string? ItemCancelReason { get; set; }
+
         public string? Remark { get; set; }
         public string? InspectionNo { get; set; }
 
@@ -73,7 +75,6 @@ namespace IQSMART.Shared.ViewModels.OutSourcingViewModel.PurchaseSCNVM
         public string? BatchNo { get; set; }
         public string? HeatNo { get; set; }
 
-        public string? CancelItemReason { get; set; }
         public decimal? BalQty { get; set; }
         public decimal? QtyConvert { get; set; }
         public bool IsEditable { get; set; } = false;

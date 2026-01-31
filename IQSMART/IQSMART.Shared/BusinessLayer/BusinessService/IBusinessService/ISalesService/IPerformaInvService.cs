@@ -42,6 +42,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.ISalesSe
 
         // 🔹 Performa-Invoice specific logic
 
+        Task ValidatePoBalanceBeforeRevertAsync(PerformaInvSub sub);
         Task<(bool CanDelete, string Message)> CanDeletePerfromaInvAsync(int invId);
         Task UpdatedCancelStatusAndAddOrRevertQty(PerformaInvVM performaInvVM);
         Task<(List<PerformaInvVM> performaInvVMs, int TotalCount)> SearchWithDynamicFilterAsync(int pageNumber, int pageSize, Dictionary<string, object>? filters);
@@ -56,7 +57,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.ISalesSe
         Task<PerformaInvSubVM?> GetPerformsSubItemDetailByPerformaSubIdAsync(int invSubId);
         Task<PerformaInvVM> UpsertPerformaInvAsync(PerformaInvVM performaInvVM);
         Task DeleteAndResequenceAsync(PerformaInvSubVM subitem, PerformaInvVM performaVM);
-        Task<List<PerformaInvSubVM>> GetPerformaSubByInvIdAsync(int invId);
+        Task<List<PerformaInvSub>> GetPerformaSubByInvIdAsync(int invId);
         Task<List<Dictionary<string, object>>> GetPoDetailsByCustId(int custId);
         Task<int> GetPendingPoCountAsync(int custId);
 

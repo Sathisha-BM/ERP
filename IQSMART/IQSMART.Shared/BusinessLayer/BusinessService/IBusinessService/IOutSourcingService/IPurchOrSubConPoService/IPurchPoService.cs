@@ -17,7 +17,7 @@ using System.Threading.Tasks;
 
 namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSourcingService.IPurchOrSubConPoService
 {
-    public interface IPuchPoService
+    public interface IPurchPoService
     {
         #region Company & Master Data
         Task<Companydetails> GetCompanyDetailsAsync();
@@ -53,6 +53,9 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSour
 
         #region purchposub Subitem Operations
 
+        Task<(bool CanItemCancel, string Message)> CanPoGRNItemCancelCheckAsync(PurchPoSubVM subItem);
+        Task<List<PurchPoSub>> GetPoSubByPoIdAsync(int poId);
+        Task ValidateBeforeRevertAsync(int poSubId);
         Task DeleteAndResequenceAsync(PurchPoSubVM subitem, PurchPoVM poVM);
         Task UpdateItemCancelAndAddorRevertAsync(PurchPoSubVM subItem, int poId);
         Task<bool> IsPoTransactionsMatchedAsync(int poId, PurchPoVM PurchPoVMs);
@@ -63,7 +66,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSour
         Task<Dictionary<int, decimal>> GetBulkLastUnitPricesAsync(List<int> itemIds, int VendorCode);
         Task<bool> DeletePOIdAsync(int Posubid, int poid, int MatReqSubId);
         Task<bool> DeletePOIdQuoteAsync(int Posubid, int poid, int RefQuoteSubid);
-        Task<PurchPoVM> RevisePODraftAsync(int poid,string poNo, string suffix);
+        Task<PurchPoVM> RevisePODraftAsync(int poid);
         Task<PurchPoVM> UpsertPurchaseOrderShortCloseAsync(PurchPoVM Purchpo);
         Task<List<RateComparisonVM>> GetRateComparisonAsync();
 

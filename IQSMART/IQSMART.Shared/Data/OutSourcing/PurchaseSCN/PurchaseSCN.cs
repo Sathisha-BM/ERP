@@ -45,10 +45,11 @@ namespace IQSMART.Shared.Data.OutSourcing.PurchaseSCN
 
         [ForeignKey(nameof(StoreIssId))]
         public virtual Store? StoreIssue { get; set; }  // ✅ Correct FK
-
+        
         public bool SCNCancel { get; set; } = false;
-
         public bool SCNTally { get; set; } = false;
+        public bool ShortClose { get; set; } = false;
+
 
         [MaxLength(500)]
         public string? MainRemarks { get; set; }
@@ -60,6 +61,10 @@ namespace IQSMART.Shared.Data.OutSourcing.PurchaseSCN
 
         [MaxLength(250)]
         public string? CancelReason { get; set; }
+        public string? CancelBy { get; set; }
+
+        public DateTime? CancelDate { get; set; }
+
 
         [MaxLength(50)]
         public string? CreatedBy { get; set; } = string.Empty;

@@ -1,11 +1,6 @@
 ﻿@page "/PurchaseQuote/create/{VendorCode:int}"
 @page "/PurchaseQuote/update/{QuoteId:int}"
 
-@using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IPurchaseService
-@using IQSMART.Shared.Data.Master.MasterScreeenManagement_Module
-@using IQSMART.Shared.Pages.Master_Module_pages.TermsAndConditions_Pages
-@using IQSMART.Shared.Pages.Master_Module_pages.VendorSupplier_Pages
-@using IQSMART.Shared.ViewModels.PurchAndSubConViewModel.Purch_QuotationVM
 @using MudBlazor
 
 @inherits BaseUserRightsComponent
@@ -89,7 +84,7 @@ else
             }
             else if (PurchaseQuoteVM.QuoteShortClose)
             {
-                <div class="cancelWatermark">SHORT CLOSED</div>
+                <div class="cancelWatermark">SHORT-CLOSED</div>
             }
 
             <PageHeader TitleText="@(PurchaseQuoteVM.QuoteId > 0 ? "Update Quotation" : "Create Quotation")"
@@ -109,7 +104,8 @@ else
                                     <div class="form-check form-switch">
                                         <input class="form-check-input" type="checkbox" id="PurchaseSwitch"
                                                checked="@PurchaseQuoteVM.PurchOrSub"
-                                               @onchange="(e) => OnManufacturingToggle(e)" />
+                                               @onchange="(e) => OnManufacturingToggle(e)" 
+                                               disabled="@IsSomeItemsTransMade"/>
                                         <label class="form-check-label fw-semibold @(PurchaseQuoteVM.PurchOrSub ? "text-success" : "")"
                                                for="PurchaseSwitch">
                                             <i class="bi bi-gear-fill me-1"></i> Purchase
@@ -119,7 +115,8 @@ else
                                     <div class="form-check form-switch">
                                         <input class="form-check-input" type="checkbox" id="LabourSwitch"
                                                checked="@(!PurchaseQuoteVM.PurchOrSub)"
-                                               @onchange="(e) => OnLabourToggle(e)" />
+                                               @onchange="(e) => OnLabourToggle(e)" 
+                                               disabled="@IsSomeItemsTransMade"/>
                                         <label class="form-check-label fw-semibold @(!PurchaseQuoteVM.PurchOrSub ? "text-danger" : "")"
                                                for="LabourSwitch">
                                             <i class="bi bi-people-fill me-1"></i> SubContract
@@ -135,7 +132,7 @@ else
                         <div class="col-12 col-md-6 d-flex justify-content-end align-items-center">
                             @if (PurchaseQuoteVM.QuoteId > 0 && !string.IsNullOrWhiteSpace(PurchaseQuoteVM.QuoteNo))
                             {
-                                <CorrespondenceStatus ReferenceType="Purchase-Quotation"
+                                <CorrespondenceStatus ReferenceType="@ScreenName"
                                                       ReferenceId="@PurchaseQuoteVM.QuoteId"
                                                       ReferenceTypeName="@PurchaseQuoteVM.QuoteNo" />
                             }
@@ -167,20 +164,21 @@ else
                                         </label>
                                         <div class="col-12 col-sm-9">
                                             <MudAutocomplete T="VendorVM"
-                                                                 Value="SelectedVendor"
-                                                                 ValueChanged="@(async c => await OnVendorChanged(c))"
-                                                                 ToStringFunc="@(c => c?.VendorName ?? string.Empty)"
-                                                                 SearchFunc="Searchvendor"
-                                                                 Dense="true"
-                                                                 Variant="Variant.Outlined"
-                                                                 Placeholder="Search Vendor/Supplier"
-                                                                 Title="Search atleast 3 letters in Vendor/Supplier"
-                                                                 Class="w-100 autocomplete-sm"
-                                                                 MaxItems="50"
-                                                                 Clearable="true"
-                                                                 ResetValueOnEmptyText="true"
-                                                                 Required="true"
-                                                                 AvoidSubmit="true" />
+                                                Value="SelectedVendor"
+                                                ValueChanged="@(async c => await OnVendorChanged(c))"
+                                                ToStringFunc="@(c => c?.VendorName ?? string.Empty)"
+                                                SearchFunc="Searchvendor"
+                                                Dense="true"
+                                                Variant="Variant.Outlined"
+                                                Placeholder="Search Vendor/Supplier"
+                                                Title="Search atleast 3 letters in Vendor/Supplier"
+                                                Class="w-100 autocomplete-sm"
+                                                MaxItems="50"
+                                                Clearable="true"
+                                                ResetValueOnEmptyText="true"
+                                                Required="true"
+                                                AvoidSubmit="true"
+                                                Disabled="@(IsSomeItemsTransMade || PurchaseQuoteVM.IsCancel || PurchaseQuoteVM.QuoteShortClose)"/>
                                         </div>
                                     </div>
 
@@ -343,7 +341,7 @@ else
                                                     }
                                                 </button>
 
-                                                <!-- Short Close / Reopen Button -->
+                                                <!-- Short Closed / Reopen Button -->
                                                 <button type="button"
                                                         class="btn btn-sm rounded-3 @(PurchaseQuoteVM.QuoteShortClose ? "btn-success" : "btn-warning")"
                                                         @onclick="() => AskToShortCloseAsync(PurchaseQuoteVM)"
@@ -351,7 +349,7 @@ else
 
                                                     @if (!PurchaseQuoteVM.QuoteShortClose)
                                                     {
-                                                        <i class="bi bi-box-seam me-1"></i> <span>Short Close</span>
+                                                        <i class="bi bi-box-seam me-1"></i> <span>Short Closed</span>
                                                     }
                                                     else
                                                     {
@@ -543,7 +541,7 @@ else
                                                     <th style="width:110px;">Ref Enq Date</th>
                                                     <th style="width:150px;">Cost-Center</th>
                                                     @if (QuoteId.HasValue && QuoteId > 0 &&
-                                                            (!PurchaseQuoteVM.IsCancel && !PurchaseQuoteVM.QuoteShortClose))
+                                                            !PurchaseQuoteVM.IsCancel)
                                                     {
                                                         <th style="width:150px;">Item Cancel</th>
                                                         <th style="width:150px;">Cancel Remarks</th>
@@ -567,7 +565,7 @@ else
                                                         <td>
                                                             <div class="row g-1 align-items-center">
                                                                 <div class="col-10">
-                                                                    @if (subitem.IsEditable  && (subitem.RefEnqVendorAssignId == 0 || subitem.RefEnqVendorAssignId == null) && subitem.Qty == subitem.BalQty)
+                                                                    @if (subitem.IsEditable  && subitem.CanEditItem)
                                                                     {
                                                                         <MudAutocomplete T="ItemVM"
                                                                             Value="subitem.SelectedItem"
@@ -614,6 +612,7 @@ else
                                                                   <input type="number"
                                                                            class="form-control form-control-sm"
                                                                            placeholder="Qty"
+                                                                           step="any"
                                                                            title="Enter Quantity"
                                                                            @bind="subitem.Qty"
                                                                            @bind:event="oninput"
@@ -631,6 +630,7 @@ else
                                                             @if (subitem.IsEditable)
                                                             {
                                                                 <input type="number" class="form-control form-control-sm" placeholder="Price" title="Enter Unit Price"
+                                                                        step="any"
                                                                         @bind="subitem.UnitPrice" @bind:event="oninput"
                                                                         @bind:after='() => _calculationService.UpdateTotalsAsync(PurchaseQuoteVM)' />
                                                                 <ValidationMessage For="@(() => subitem.UnitPrice)" />
@@ -651,6 +651,7 @@ else
                                                                 @if (subitem.IsEditable)
                                                                 {
                                                                     <input type="number" class="form-control form-control-sm" placeholder="Disc %" title="Enter Discount %"
+                                                                            step="any"
                                                                             @bind="subitem.LineDiscountPercent" @bind:event="oninput"
                                                                             @bind:after='() => OnLineDiscountPercentChanged(subitem)' />
                                                                     <ValidationMessage For="@(() => subitem.LineDiscountPercent)" />
@@ -668,6 +669,7 @@ else
                                                                 @if (subitem.IsEditable)
                                                                 {
                                                                     <input type="number" class="form-control form-control-sm" placeholder="Disc Amt" title="Enter Discount Amount"
+                                                                            step="any"
                                                                             @bind="subitem.LineDiscountAmount" @bind:event="oninput"
                                                                             @bind:after='() => _calculationService.UpdateTotalsAsync(PurchaseQuoteVM)' />
                                                                     <ValidationMessage For="@(() => subitem.LineDiscountAmount)" />
@@ -779,8 +781,7 @@ else
                                                                 @subitem.ProjectNo
                                                             }
                                                         </td>
-                                                        @if (QuoteId.HasValue && QuoteId > 0 &&
-                                                            (!PurchaseQuoteVM.IsCancel && !PurchaseQuoteVM.QuoteShortClose))
+                                                        @if (QuoteId.HasValue && QuoteId > 0 && !PurchaseQuoteVM.IsCancel)
                                                         {
                                                             <td class="text-center align-middle">
 
@@ -806,22 +807,22 @@ else
                                                                 @if (subitem.IsEditable)
                                                                 {
                                                                     <button type="button" class="btn btn-success btn-icon btn-sm" title="Save" 
-                                                                            @onclick="async () => await SaveRow(subitem)">
+                                                                            @onclick="async () => await SaveRow(subitem)" disabled="@subitem.ItemCancel">
                                                                         <i class="bi bi-check-lg"></i>
                                                                     </button>
                                                                     <button type="button" class="btn btn-secondary btn-icon btn-sm" title="Cancel" 
-                                                                            @onclick="async () => await CancelEdit(subitem, PurchaseQuoteVM)">
+                                                                            @onclick="async () => await CancelEdit(subitem, PurchaseQuoteVM)" disabled="@subitem.ItemCancel">
                                                                         <i class="bi bi-x-lg"></i>
                                                                     </button>
                                                                 }
                                                                 else
                                                                 {
                                                                     <button type="button" class="btn btn-primary btn-icon btn-sm" title="Edit" 
-                                                                            @onclick="async () => await EditRowAsync(subitem)">
+                                                                            @onclick="async () => await EditRowAsync(subitem)" disabled="@subitem.ItemCancel">
                                                                         <i class="bi bi-pencil"></i>
                                                                     </button>
                                                                     <button type="button" class="btn btn-danger btn-icon btn-sm" title="Delete" 
-                                                                            @onclick="async () => await RemoveRow(subitem)">
+                                                                            @onclick="async () => await RemoveRow(subitem)" disabled="@subitem.ItemCancel">
                                                                         <i class="bi bi-trash"></i>
                                                                     </button>
                                                                 }
@@ -834,9 +835,10 @@ else
                                             <!-- Totals -->
                                             @if (PurchaseQuoteVM.PurchaseQuoteSubVM?.Any() == true)
                                             {
-                                                <tfoot class="table-warning text-dark">
+                                               <tfoot class="table-warning text-dark">
                                                     <tr>
-                                                        <td colspan="6" class="text-end fw-bold">Totals:</td>
+                                                        <td colspan="5" class="text-end fw-bold">Totals:</td>
+
                                                         <td>@PurchaseQuoteVM.TotalQty</td>
                                                         <td>Avg: @FormatDecimal(PurchaseQuoteVM.AvgUnitPrice)</td>
                                                         <td>@FormatDecimal(PurchaseQuoteVM.TotalLineGross)</td>
@@ -853,23 +855,23 @@ else
 
                                                         @if (SelectedVendor?.TaxValidate == false)
                                                         {
-                                                            @if(SelectedVendor?.BusiType == "Local")
-                                                            {
-                                                                <td></td>
-                                                            }
-                                                            else if(SelectedVendor?.BusiType == "InterState")
+                                                            if (SelectedVendor?.BusiType == "Local")
                                                             {
                                                                 <td></td>
                                                                 <td></td>
-
                                                             }
-
+                                                            else if (SelectedVendor?.BusiType == "InterState")
+                                                            {
+                                                                <td></td>
+                                                            }
                                                         }
 
                                                         <td>@FormatDecimal(PurchaseQuoteVM.TotalLineBasicAmount)</td>
-                                                        <td colspan="5"></td>
+
+                                                        <td colspan="7"></td>
                                                     </tr>
                                                 </tfoot>
+
                                             }
 
                                         </table>
@@ -982,6 +984,7 @@ else
                                         {
                                             <input class="form-control form-control-sm rounded-3 text-end"
                                                    type="number"
+                                                   step="any"
                                                    @bind="PurchaseQuoteVM.DiscountAmount"
                                                    @bind:after='() => _calculationService.UpdateTotalsAsync(PurchaseQuoteVM)'
                                                    disabled="@(PurchaseQuoteVM.TotalLineDiscountAmount > 0)" />
@@ -991,6 +994,7 @@ else
                                         {
                                             <input class="form-control form-control-sm rounded-3 text-end"
                                                    type="number"
+                                                   step="any"
                                                    @bind="PurchaseQuoteVM.DiscountPercent"
                                                    @bind:after="OnDiscountPercentChanged"
                                                    disabled="@(PurchaseQuoteVM.TotalLineDiscountAmount > 0)" />
@@ -1008,6 +1012,7 @@ else
                                     <div class="col-7 col-md-8">
                                         <input class="form-control form-control-sm rounded-3 text-end bg-warning-subtle"
                                                type="number" 
+                                               step="any"
                                                value="@FormatDecimal(PurchaseQuoteVM.TotalBasicAmount)" 
                                                readonly />
                                     </div>
@@ -1019,6 +1024,7 @@ else
                                     <div class="col-7 col-md-8">
                                         <input class="form-control form-control-sm rounded-3 text-end"
                                                type="number" @bind="PurchaseQuoteVM.FreightCharges"
+                                               step="any"
                                                @bind:after='() => _calculationService.UpdateTotalsAsync(PurchaseQuoteVM)' />
                                         <ValidationMessage For="@(() => PurchaseQuoteVM.FreightCharges)" />
                                     </div>
@@ -1042,14 +1048,15 @@ else
                                         @if (PurchaseQuoteVM.PackingAmtOrPer)
                                         {
                                             <input class="form-control form-control-sm rounded-3 text-end"
-                                                   type="number" @bind="PurchaseQuoteVM.PackingCharges"
+                                                   type="number"
+                                                   step="any" @bind="PurchaseQuoteVM.PackingCharges"
                                                    @bind:after='() => _calculationService.UpdateTotalsAsync(PurchaseQuoteVM)' />
                                             <ValidationMessage For="@(() => PurchaseQuoteVM.PackingCharges)" />
                                         }
                                         else
                                         {
                                             <input class="form-control form-control-sm rounded-3 text-end"
-                                                   type="number" @bind="PurchaseQuoteVM.PackingPercent"
+                                                   type="number" step="any" @bind="PurchaseQuoteVM.PackingPercent"
                                                    @bind:after="() => OnPandFPercentChanged()" />
                                             <ValidationMessage For="@(() => PurchaseQuoteVM.PackingPercent)" />
                                             <small class="text-muted d-block text-end">Amt: @FormatDecimal(PurchaseQuoteVM.PackingCharges)</small>
@@ -1075,14 +1082,14 @@ else
                                         @if (PurchaseQuoteVM.InsuranceAmtOrPer)
                                         {
                                             <input class="form-control form-control-sm rounded-3 text-end"
-                                                   type="number" @bind="PurchaseQuoteVM.InsuranceCharges"
+                                                   type="number" step="any" @bind="PurchaseQuoteVM.InsuranceCharges"
                                                    @bind:after='() => _calculationService.UpdateTotalsAsync(PurchaseQuoteVM)' />
                                             <ValidationMessage For="@(() => PurchaseQuoteVM.InsuranceCharges)" />
                                         }
                                         else
                                         {
                                             <input class="form-control form-control-sm rounded-3 text-end"
-                                                   type="number" @bind="PurchaseQuoteVM.InsurancePercent"
+                                                   type="number" step="any" @bind="PurchaseQuoteVM.InsurancePercent"
                                                    @bind:after="() => OnInsurancePercentChanged()" />
                                             <ValidationMessage For="@(() => PurchaseQuoteVM.InsurancePercent)" />
                                             <small class="text-muted d-block text-end">Amt: @FormatDecimal(PurchaseQuoteVM.InsuranceCharges)</small>
@@ -1095,7 +1102,7 @@ else
                                     <label class="col-5 col-md-4 col-form-label text-dark"><small>Total Taxable</small></label>
                                     <div class="col-7 col-md-8">
                                         <input class="form-control form-control-sm rounded-3 text-end bg-warning-subtle"
-                                               value="@FormatDecimal(PurchaseQuoteVM.TotalTaxable)"
+                                               step="any" value="@FormatDecimal(PurchaseQuoteVM.TotalTaxable)"
                                                readonly />
                                     </div>
                                 </div>
@@ -1205,14 +1212,14 @@ else
                                         @if (PurchaseQuoteVM.TCSAmtOrPer)
                                         {
                                             <input class="form-control form-control-sm rounded-3 text-end"
-                                                   type="number" @bind="PurchaseQuoteVM.TCSAmount"
+                                                   type="number" step="any" @bind="PurchaseQuoteVM.TCSAmount"
                                                    @bind:after='() => _calculationService.UpdateTotalsAsync(PurchaseQuoteVM)' />
                                             <ValidationMessage For="@(() => PurchaseQuoteVM.TCSAmount)" />
                                         }
                                         else
                                         {
                                             <input class="form-control form-control-sm rounded-3 text-end"
-                                                   type="number" @bind="PurchaseQuoteVM.TCSPercent"
+                                                   type="number" step="any" @bind="PurchaseQuoteVM.TCSPercent"
                                                    @bind:after="() => OnTCSPercentChanged()" />
                                             <ValidationMessage For="@(() => PurchaseQuoteVM.TCSPercent)" />
                                             <small class="text-muted d-block text-end">Amt: @FormatDecimal(PurchaseQuoteVM.TCSAmount)</small>
@@ -1225,7 +1232,7 @@ else
                                     <label class="col-5 col-md-4 col-form-label text-dark"><small>Other Charges</small></label>
                                     <div class="col-7 col-md-8">
                                         <input class="form-control form-control-sm rounded-3 text-end"
-                                               type="number" @bind="PurchaseQuoteVM.OtherCharges"
+                                               type="number" step="any" @bind="PurchaseQuoteVM.OtherCharges"
                                                @bind:after='() => _calculationService.UpdateTotalsAsync(PurchaseQuoteVM)' />
                                         <ValidationMessage For="@(() => PurchaseQuoteVM.OtherCharges)" />
                                     </div>
@@ -1247,6 +1254,7 @@ else
                                     </div>
                                     <div class="col-7 col-md-8">
                                        <input class="form-control form-control-sm rounded-3 text-end"
+                                                step="any"
                                                value="@FormatDecimal(PurchaseQuoteVM.RoundOff)"
                                                readonly />
                                     </div>
@@ -1411,6 +1419,7 @@ else
             StateHasChanged();
         }
     }
+
     private async Task LoadExistingQuote(int quoteId)
     {
         try
@@ -1435,8 +1444,8 @@ else
                     await _purchQuotationService.GetCorrespondenceAttachmentsCountAsync(quoteSub.ItemId.Value, "Item");
             }
 
-            //Check Transaction Completed flag
-            IsSomeItemsTransMade =await CheckIsTransMade(quoteId);
+            //Check Transaction Completed -- Important
+            IsSomeItemsTransMade =await CheckIsTransMade();
         }
         catch (Exception ex)
         {
@@ -1453,7 +1462,6 @@ else
                 await ApplyVendorSelectionAsync(vendor);
 
             PurchaseQuoteVM.Suffix = FinancialYearHelper.GetFinancialYearSuffix(DateTime.Now);
-            // PurchaseQuoteVM.QuoteNo = await _purchQuotationService.GetQuotationNumberAsync(PurchaseQuoteVM.Suffix);
         }
         catch (Exception ex)
         {
@@ -1464,53 +1472,20 @@ else
     #endregion
 
     #region Vendor data, Currency And Tax  Handlers
-    private async Task<bool> CheckIsTransMade(int QuoteId)
+
+    private async Task<bool> CheckIsTransMade()
     {
         try
         {
-            var list = PurchaseQuoteVM?.PurchaseQuoteSubVM;
-            if (list == null || list.Count == 0)
+            if (!QuoteId.HasValue)
                 return false;
 
-            // 1️⃣ Compare Qty vs BalQty
-            decimal totalQty = 0m, totalBalQty = 0m;
-            foreach (var item in list)
-            {
-                totalQty += item.Qty ?? 0m;
-                totalBalQty += item.BalQty ?? 0m;
-            }
-
-            // If quantities differ → transaction already made → invalid
-            if (totalQty != totalBalQty)
-                return true;
-
-            // 2️⃣ Check main and sub cancel flags from DB
-            var quote = await _unitOfWork.PurchaseQuotes
-                .GetQueryable()
-                .Where(e => e.QuoteId == QuoteId)
-                .Select(e => new
-                {
-                    e.QuoteId,
-                    e.IsCancel,
-                    SubItems = e.PurchaseQuoteSub.Select(s => new
-                    {
-                        s.QuoteSubId
-
-                    }).ToList()
-                })
-                .FirstOrDefaultAsync();
-
-            if (quote == null)
-                return true; // Not found → invalid
-
-            if (quote.IsCancel)
-                return true; // Main quotation cancelled
-
-            return false;
+            return await _purchQuotationService.IsQuoteTransactionsMatchedAsync(QuoteId.Value, PurchaseQuoteVM);
         }
         catch (Exception ex)
         {
-            await LoggingService.LogDeveloperError(ex, "Error in CheckIsTransMadeAsync");
+            await _JS.ToastrError("Failed to check transaction exists.");
+            await LoggingService.LogDeveloperError(ex, "[CheckIsTransMade] failed");
             return false;
         }
     }
@@ -2060,12 +2035,6 @@ else
                 return;
             }
 
-            if (item.Qty.GetValueOrDefault() != item.BalQty.GetValueOrDefault())
-            {
-                await _JS.ToastrWarning("This row cannot be deleted because some transactions are done.");
-                return;
-            }
-
             if(item.ItemCancel)
             {
                 await _JS.ToastrWarning("This item has already been cancelled and cannot be removed.");
@@ -2076,6 +2045,12 @@ else
             {
                 await _JS.ToastrWarning("This quotation has been cancelled and cannot be modified.");
                 return;                
+            }
+
+            if (PurchaseQuoteVM.QuoteShortClose)
+            {
+                await _JS.ToastrError("This Quotation is already short closed. Row deletion is not allowed.");
+                return;
             }
 
             if (item.ItemId == 0)
@@ -2229,25 +2204,41 @@ else
     {
         try
         {
-            if(quote.QuoteShortClose)
+            if (!QuoteId.HasValue || QuoteId == 0)
             {
-                await _JS.ToastrError("This Quotation is already short-closed. You cannot cancel it again.");
-                return;
-            }
-
-            if (quote.PurchaseQuoteSubVM.Any(s => s.ItemCancel))
-            {
-                await _JS.ToastrWarning("Quotation cannot be cancelled — one or more items are already cancelled.");
+                await _JS.ToastrError("cancel is not allowed before saving the Purchase Quotation.");
                 return;
             }
 
             if(IsSomeItemsTransMade)
             {
-                await _JS.ToastrError("Some Items Transaction Are Made!.. You Can't Cancel the Complete Quoataion");
+                await _JS.ToastrError("Some Items Transaction Are Made!.. You Can't Cancel the Complete Quotation");
                 return;
             }
 
-            if (!PurchaseQuoteVM.IsCancel)
+            if (quote.QuoteShortClose)
+            {
+                await _JS.ToastrError("Quotation is already short closed. You can't cancel it.");
+                return;
+            }
+
+            if (quote.PurchaseQuoteSubVM?.Any(x => x.ItemCancel) == true)
+            {
+                await _JS.ToastrError("Some items are already cancelled. Complete Quotation cancellation is not allowed.");
+                return;
+            }
+
+            if (quote.IsCancel)
+            {
+                var subs = await _purchQuotationService.GetQuoteSubByQuoteIdAsync(quote.QuoteId); 
+
+                foreach (var sub in subs)
+                {
+                    await _purchQuotationService.ValidatePurchaseEnquiryBalanceBeforeRevertAsync(sub);
+                }
+            }
+
+            if (!quote.IsCancel)
             {
                 ModalTitle = "Are you sure you want to Cancel this Quotation?";
                 btnColor = "btn-danger";
@@ -2266,10 +2257,17 @@ else
 
             await _JS.InvokeVoidAsync("ShowConfirmationModal");
         }
+        catch (InvalidOperationException ex)
+        {
+            await LoadExistingQuote(QuoteId.Value);
+            await _JS.ToastrWarning(ex.Message);
+            await LoggingService.LogDeveloperError(ex, $"Qty miss-match While cancelling");
+        }
+
         catch (Exception ex)
         {
-            await _JS.ToastrError("An error occurred while processing the Purchase Quootation.Cancel method");
-            await LoggingService.LogDeveloperError(ex, "Error in Purchase Quotation Sales Cancel() method");
+            await _JS.ToastrError("An error occurred while processing the Quotation.Cancel method");
+            await LoggingService.LogDeveloperError(ex, "Error in Quotation Sales Cancel() method");
         }
         finally
         {
@@ -2281,27 +2279,32 @@ else
     {
         try
         {
-            if (subitem.Qty!= subitem.BalQty)
+            if (subitem.QuoteSubId == 0)
             {
-                await _JS.ToastrError("Item cannot be cancelled — some transactions have been made on it.");
+                await _JS.ToastrError("Kindly save the item before cancelling.");
                 return;
             }
 
-            if(subitem.ItemShortClose)
+            if (subitem.Qty.GetValueOrDefault() != subitem.BalQty.GetValueOrDefault())
             {
-                await _JS.ToastrError("Item cannot be cancelled — some transactions have been made on it.");
+                await _JS.ToastrError("Item cannot be cancelled — Purchase order transactions have been made on it.");
                 return;
             }
 
             if (PurchaseQuoteVM.IsCancel)
             {
-                await _JS.ToastrError("This quotation has already been cancelled. No further cancellation is required.");
+                await _JS.ToastrError("Quotation is already Cancel. You can't cancel Item.");
                 return;
             }
 
-            if (PurchaseQuoteVM.QuoteShortClose)
+             if(subitem.ItemCancel )
+                    await _purchQuotationService.ValidateBeforeRevertAsync(subitem.QuoteSubId);
+
+            var (CanItemCancel, message) = await _purchQuotationService.CanQuoteItemCancelCheckAsync(subitem);
+
+            if (!CanItemCancel)
             {
-                await _JS.ToastrError("This quotation has already been short closed. No further cancellation is required.");
+                await _JS.ToastrWarning(message);
                 return;
             }
 
@@ -2333,10 +2336,16 @@ else
                 return;
             }
         }
+        catch (InvalidOperationException ex)
+        {
+            await LoadExistingQuote(QuoteId.Value);
+            await _JS.ToastrWarning(ex.Message);
+            await LoggingService.LogDeveloperError(ex, $"Qty miss-match While cancelling Item");
+        }
         catch (Exception ex)
         {
             await _JS.ToastrError("An error occurred while processing the Item.Cancel method");
-            await LoggingService.LogDeveloperError(ex, "Error in Item Cancel in Purchase quote");
+            await LoggingService.LogDeveloperError(ex, "Error in Item Cancel in Purchase Quotation");
         }
         finally
         {
@@ -2379,7 +2388,7 @@ else
                     break;
 
                 case "ItemCancel":
-                    await CancelItem(rowToCancel);
+                    await CancelItem();
                     break;
                 case "Short-Close":
                     await ShortClose();
@@ -2441,8 +2450,9 @@ else
                 PurchaseQuoteVM.IsCancel = true;
                 PurchaseQuoteVM.CancelDate = DateTime.Now;
                 PurchaseQuoteVM.CancelReason = cancelReason;
+                PurchaseQuoteVM.CancelledBy = username;
 
-               await _purchQuotationService.UpdatedCancelStatusAndAddOrRevertQty(PurchaseQuoteVM);
+                await _purchQuotationService.UpdatedCancelStatusAndAddOrRevertQty(PurchaseQuoteVM);
 
                 await LoggingService.LogUserAction(
                     UserName: username,
@@ -2461,6 +2471,9 @@ else
                 PurchaseQuoteVM.IsCancel = false;
                 PurchaseQuoteVM.CancelDate = null;
                 PurchaseQuoteVM.CancelReason = string.Empty;
+                PurchaseQuoteVM.CancelledBy = string.Empty;
+
+
                 await _purchQuotationService.UpdatedCancelStatusAndAddOrRevertQty(PurchaseQuoteVM);
 
                 await LoggingService.LogUserAction(
@@ -2481,7 +2494,7 @@ else
         {
             await LoggingService.LogDeveloperError(ex, "[UpdatedCancelStatusAndAddOrRevertQty] Validation issue");
             await _JS.ToastrError(ex.Message);
-            
+
         }
         catch (Exception ex)
         {
@@ -2494,9 +2507,10 @@ else
         }
     }
 
-    private async Task CancelItem(PurchaseQuoteSubVM rowToCancel)
+    private async Task CancelItem()
     {
-        if (rowToCancel == null) return;
+        if (rowToCancel == null || isProcessing)
+            return;
 
         try
         {
@@ -2506,64 +2520,53 @@ else
             var machine = _userService.MachineName;
             var ip = _userService.IpAddress;
 
-            if (!rowToCancel.ItemCancel)
+            bool isCancelling = !rowToCancel.ItemCancel;
+
+            if (isCancelling && string.IsNullOrWhiteSpace(cancelReason))
             {
-                rowToCancel.ItemCancel = true;
-                rowToCancel.ItemCancelReason = cancelReason;
-
-                await _purchQuotationService.UpdateItemCancelAndAddorRevertAsync(rowToCancel);
-                await LoggingService.LogUserAction(
-                UserName: username,
-                Machine: machine,
-                IP_Address: ip,
-                screen: "Purchase Quote",
-                action: $"Cancelled Purchase Quote No:{PurchaseQuoteVM.QuoteNo} And ItemCode: {rowToCancel.ItemCode}",
-                additionalInfo: $"QuoteNo: {PurchaseQuoteVM.QuoteNo}");
-
-            }
-            else
-            {
-                rowToCancel.ItemCancel = false;
-                rowToCancel.ItemCancelReason = cancelReason;
-
-                await _purchQuotationService.UpdateItemCancelAndAddorRevertAsync(rowToCancel);
-
-                await LoggingService.LogUserAction(
-                username, machine, ip,
-                screen: "Purchase Quote",
-                action: $"Reverted Purchase Quote No: {PurchaseQuoteVM.QuoteNo} And ItemCode: {rowToCancel.ItemCode}",
-                additionalInfo: $"Reason: {cancelReason}");
+                await _JS.ToastrWarning("Cancel reason is required.");
+                return;
             }
 
-            PurchaseQuoteVM.PurchaseQuoteSubVM = await _purchQuotationService.GetQuoteSubByQuoteIdAsync(PurchaseQuoteVM.QuoteId);
+            rowToCancel.ItemCancel = isCancelling;
+            rowToCancel.ItemCancelReason = isCancelling ? cancelReason : string.Empty;
 
-            await ResetSlno();
+            await _purchQuotationService.UpdateItemCancelAndAddorRevertAsync(rowToCancel);
 
-            var toastMessage = rowToCancel.ItemCancel
-                ? "Item cancelled successfully."
-                : "Item has been reverted successfully.";
+            string actionText = isCancelling ? "Cancelled" : "Reverted";
 
-           await _JS.ToastrSuccess(toastMessage);
-            rowToCancel = null;
+            await LoggingService.LogUserAction(
+                username,
+                machine,
+                ip,
+                screen: "Purchase Quotation",
+                action: $"{actionText} Quotation No: {PurchaseQuoteVM.QuoteNo}, ItemCode: {rowToCancel.ItemCode}",
+                additionalInfo: isCancelling
+                    ? $"Reason: {cancelReason}"
+                    : "Item revert operation"
+            );
 
+            if(QuoteId.HasValue || QuoteId > 0)
+                await LoadExistingQuote(QuoteId.Value);
+
+            await _JS.ToastrSuccess($"Item has been {actionText.ToLower()} successfully.");
+
+            cancelReason = string.Empty;
             StateHasChanged();
         }
         catch (InvalidOperationException ex)
         {
-            PurchaseQuoteVM.PurchaseQuoteSubVM = await _purchQuotationService.GetQuoteSubByQuoteIdAsync(PurchaseQuoteVM.QuoteId);
-            rowToCancel = null;
-            await LoggingService.LogDeveloperError(ex, $"Item Cancel/Reverse failed for QuoteId: {PurchaseQuoteVM.QuoteId}");
-            await _JS.ToastrError(ex.Message);
+            await LoadExistingQuote(QuoteId.Value);
+            await _JS.ToastrWarning(ex.Message);
         }
         catch (Exception ex)
         {
-            rowToCancel = null;
-            await _JS.ToastrError("An error occurred while cancelling/reverting the Item.");
-            await LoggingService.LogDeveloperError(ex, $"Item Cancel/Reverse failed for QuoteId: {PurchaseQuoteVM.QuoteId}");
+            await _JS.ToastrError("An error occurred while cancelling/reverting the item.");
+            await LoggingService.LogDeveloperError(ex, $"Item Cancel/Revert failed for QuoteId: {PurchaseQuoteVM?.QuoteId}");
         }
         finally
         {
-            rowToCancel = null;
+            cancelReason= string.Empty;
             isProcessing = false;
         }
     }
@@ -2586,7 +2589,7 @@ else
             {
                 await _purchQuotationService.DeleteAndResequenceAsync(rowToDelete, PurchaseQuoteVM);
 
-                PurchaseQuoteVM.PurchaseQuoteSubVM = await _purchQuotationService.GetQuoteSubByQuoteIdAsync(PurchaseQuoteVM.QuoteId);
+                PurchaseQuoteVM = await _purchQuotationService.GetQuotationByQuoteIdAsync(PurchaseQuoteVM.QuoteId);
             }
             else
             {
@@ -2970,7 +2973,7 @@ else
             try
             {
                 isProcessing = true;
-                EnquiryData = await _purchQuotationService.GetEnquiryDetailsByVendorCode(PurchaseQuoteVM.VendorCode);
+                EnquiryData = await _purchQuotationService.GetEnquiryDetailsByVendorCode(PurchaseQuoteVM.VendorCode, PurchaseQuoteVM.PurchOrSub);
                 IsEnquiryModalVisible = true;
             }
             catch (Exception ex)
@@ -3025,8 +3028,15 @@ else
                     ItemName = item.ContainsKey("ItemName") ? item["ItemName"]?.ToString() : "",
                     MeasureUnit=item.ContainsKey("UOM")?item["UOM"]?.ToString():"",
                     HsnCode=item.ContainsKey("HsnCode")?item["HsnCode"]?.ToString():"",
-                    Qty = item.ContainsKey("BalQty") && item["BalQty"] != null ? Convert.ToInt32(item["BalQty"]) : 0,
-                    BalQty = item.ContainsKey("BalQty") && item["BalQty"] != null ? Convert.ToInt32(item["BalQty"]) : 0,
+
+                    Qty = item.ContainsKey("BalQty") && item["BalQty"] != null 
+                            ? Convert.ToDecimal(item["BalQty"]) 
+                            : 0m,
+
+                    BalQty = item.ContainsKey("BalQty") && item["BalQty"] != null 
+                            ? Convert.ToDecimal(item["BalQty"]) 
+                            : 0m,
+
                     UnitPrice = priceDict.TryGetValue(itemId, out var price) ? price : 0,
                     CostId = item.ContainsKey("CostCenterId") && item["CostCenterId"] != null
                             ? (Convert.ToInt32(item["CostCenterId"]) == 0 ? (int?)null : Convert.ToInt32(item["CostCenterId"]))

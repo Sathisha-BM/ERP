@@ -38,10 +38,6 @@ namespace IQSMART.Shared.ViewModels.OutSourcingViewModel.MaterialRequisitionView
 
         public string? CategoryName { get; set; }
 
-        // Quantity Requested
-        [Required(ErrorMessage = "Required quantity is mandatory.")]
-        [Range(0.001, double.MaxValue, ErrorMessage = "Quantity must be greater than zero.")]
-        public decimal? QtyReq { get; set; }
 
         [Required(ErrorMessage = "Purchase quantity is mandatory.")]
         [Range(0, double.MaxValue, ErrorMessage = "Purchase quantity cannot be negative.")]

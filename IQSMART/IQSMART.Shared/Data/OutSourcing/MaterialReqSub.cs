@@ -34,8 +34,6 @@ namespace IQSMART.Shared.Data.OutSourcing
         [ForeignKey(nameof(CustId))]
         public virtual Customer? Customer { get; set; }
 
-        [Precision(18, 3)]
-        public decimal QtyReq { get; set; }
 
         [Precision(18, 3)]
         public decimal PurchQty { get; set; }

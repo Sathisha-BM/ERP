@@ -11,7 +11,6 @@
 }
 else
 {
-
     <div class="container border rounded-3 shadow-lg bg-body my-5 mx-auto p-5" style="max-width: 1000px;">
 
         @if (!isOtherScreen)
@@ -118,7 +117,6 @@ else
                                     <td>@(item.ItemCode ?? "")</td>
                                     <td>@(item.ItemName ?? "")</td>
                                     <td class="text-center">@item.UOM</td>
-                                    <td class="text-end">@FormatDecimal(item.QtyReq)</td>
                                     <td class="text-end">@FormatDecimal(item.PurchQty)</td>
                                     <td class="text-end">@FormatDecimal(item.BalQty)</td>
                                     <td>@(item.VendorName)</td>

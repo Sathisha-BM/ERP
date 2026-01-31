@@ -383,7 +383,7 @@ else
                                                     </button>
                                             }
 
-                                            <!-- Short Close / Re-Open -->
+                                            <!-- Short Closed / Re-Open -->
                                             <button type="button"
                                                     class="btn btn-sm px-3 rounded-3 d-flex align-items-center
                                                            @(MfgPoVMs.ShortClose ? "btn-success" : "btn-warning")"
@@ -393,7 +393,7 @@ else
                                                 @if (!MfgPoVMs.ShortClose)
                                                 {
                                                     <i class="bi bi-box-seam me-1"></i>
-                                                    <span>Short Close</span>
+                                                    <span>Short Closed</span>
                                                 }
                                                 else
                                                 {
@@ -649,10 +649,12 @@ else
                                             <thead class="custom-blue">
                                                 <tr>
                                                     <th style="width:50px;">Sl.No</th>
+
                                                     @if(SelectedCustomer.islineId)
                                                     {
                                                         <th style="width:70px;">Line NO.</th>
                                                     }
+
                                                     <th style="width:200px;">Item Code</th>
                                                     <th style="width:170px;">Item Name</th>
                                                     <th style="width:60px;">UOM</th>
@@ -707,6 +709,7 @@ else
                                             </thead>
 
                                             <tbody class="custom-size">
+
                                                 @foreach (var subitem in MfgPoVMs.MfgPOSubVMs)
                                                 {
                                                     <tr @key="subitem" class="@(subitem.ItemCancel ? "table-danger text-danger fw-bold" : "")">
@@ -2469,7 +2472,7 @@ else
 
             if (!PoId.HasValue || PoId == 0)
             {
-                await _js.ToastrError("Short Close is not allowed before saving the Sales Order.");
+                await _js.ToastrError("Short Closed is not allowed before saving the Sales Order.");
                 return;
             }
 
@@ -2494,7 +2497,7 @@ else
             if (!mfgPoVM.ShortClose)
             {
                 ModalTitle = "Are you sure you want to Short-Close this Sales Order?";
-                btnText = "Short Close";
+                btnText = "Short Closed";
                 btnColor = "btn-danger";
                 confirmation = "ShortClose";
                 showCancelReasonBox = false;
@@ -2549,6 +2552,16 @@ else
                 return;
             }
 
+            if (MfgPoVMs.PoCancl)
+            {
+                var subs = await mfgPoService.GetPOSubByPoIdAsync(MfgPoVMs.PoId); 
+
+                foreach (var sub in subs)
+                {
+                    await mfgPoService.ValidateQuotationBalanceBeforeRevertAsync(sub);
+                }
+            }
+
             if (!MfgPoVMs.PoCancl)
             {
                 ModalTitle = "Are you sure you want to Cancel this Sales Order?";
@@ -2601,6 +2614,9 @@ else
                 return;
             }
 
+             if(subitem.ItemCancel)
+                await mfgPoService.ValidateBeforeRevertAsync(subitem.PoSubId);
+
             var (CanItemCancel, message) = await mfgPoService.CanSalesOrderItemCancelCheckAsync(subitem);
 
             if (!CanItemCancel)
@@ -2608,7 +2624,6 @@ else
                 await _js.ToastrWarning(message);
                 return;
             }
-
 
             if (subitem.ItemId.HasValue)
             {
@@ -2637,6 +2652,12 @@ else
                 await _js.ToastrError("ItemCode is missing or invalid.");
                 return;
             }
+        }
+        catch (InvalidOperationException ex)
+        {
+            await LoadExistingPo(PoId.Value);
+            await _js.ToastrWarning(ex.Message);
+            await LoggingService.LogDeveloperError(ex, $"Qty miss-match While cancelling Item in Sales Order");
         }
         catch (Exception ex)
         {
@@ -2927,7 +2948,7 @@ else
             {
                 await mfgPoService.DeleteAndResequenceAsync(rowToDelete, MfgPoVMs);
 
-                MfgPoVMs.MfgPOSubVMs = await mfgPoService.GetPOSubByPoIdAsync(MfgPoVMs.PoId);
+                MfgPoVMs = await mfgPoService.GetPoByPoIdAsync(MfgPoVMs.PoId);
             }
             else
             {
@@ -3250,7 +3271,7 @@ else
                 return false;
             }
 
-            
+
             if ( !MfgPoVMs.IsOpenPO &&  (!line.Qty.HasValue || line.Qty <= 0))
             {
                 await _js.ToastrError($"Item {line.ItemCode}: Quantity must be greater than 0.");
@@ -3263,11 +3284,12 @@ else
                 return false;
             }
 
-            if(SelectedCustomer.islineId)
+            if (SelectedCustomer?.islineId == true && (!line.LineNo.HasValue || line.LineNo == 0 ))
             {
-                await _js.ToastrError($"Item {line.ItemCode}: Line No is Required");
+                await _js.ToastrError($"Item {line.ItemCode}: Line No is required.");
                 return false;
             }
+
 
             // Qty vs Enquiry / Already Transacted validation
             if (line.PoSubId == 0 && line.RefQuoteSubId > 0)
@@ -3407,7 +3429,7 @@ else
             try
             {
                 isProcessing = true;
-                QuoteData = await mfgPoService.GetQuoteDetailsByCustId(MfgPoVMs.CustId);
+                QuoteData = await mfgPoService.GetQuoteDetailsByCustId(MfgPoVMs.CustId, MfgPoVMs.MfgORLab);
                 IsQuoteModalVisible = true;
             }
             catch (Exception ex)
@@ -3436,78 +3458,76 @@ else
                 .Select(i => Convert.ToInt32(i["ItemId"]))
                 .ToList();
 
-            //var priceDict = await MfgPoService.GetBulkLastUnitPricesAsync(itemIds, custId);
-
             foreach (var item in selectedItems)
             {
                 int itemId = item.ContainsKey("ItemId") && item["ItemId"] != null
                     ? Convert.ToInt32(item["ItemId"])
                     : 0;
 
-                int? QuoteSubId = item.ContainsKey("QuoteSubId") && item["QuoteSubId"] != null
+                int? quoteSubId = item.ContainsKey("QuoteSubId") && item["QuoteSubId"] != null
                     ? Convert.ToInt32(item["QuoteSubId"])
                     : (int?)null;
 
-                if (MfgPoVMs.MfgPOSubVMs.Any(x => x.ItemId == itemId && x.RefQuoteSubId == QuoteSubId))
+                if (MfgPoVMs.MfgPOSubVMs.Any(x => x.ItemId == itemId && x.RefQuoteSubId == quoteSubId))
                     continue;
+
+                decimal balQty = 0m;
+                if (item.ContainsKey("BalQty") && item["BalQty"] != null)
+                    decimal.TryParse(item["BalQty"].ToString(), out balQty);
 
                 var subVm = new MfgPoSubVM
                 {
-                    RefQuoteSubId = QuoteSubId,
+                    RefQuoteSubId = quoteSubId,
                     RefQuoteNo = item.ContainsKey("QuoteNo") ? item["QuoteNo"]?.ToString() : "",
 
                     RefQuoteDate = item.ContainsKey("QuoteDate") && item["QuoteDate"] != null
                         ? Convert.ToDateTime(item["QuoteDate"])
-                        : null,
+                        : (DateTime?)null,
+
                     ItemId = itemId,
                     ItemCode = item.ContainsKey("ItemCode") ? item["ItemCode"]?.ToString() : "",
                     ItemName = item.ContainsKey("ItemName") ? item["ItemName"]?.ToString() : "",
                     MeasureUnit = item.ContainsKey("UOM") ? item["UOM"]?.ToString() : "",
                     HSNCode = item.ContainsKey("HSNCode") ? item["HSNCode"]?.ToString() : "",
 
+                    Qty = balQty,
+                    BalQty = balQty,
+                    IndentBalQty = balQty,
+                    WOBalQty = balQty,
+                    PerformaBalQty = balQty,
+                    RouteCardBalQty = balQty,
+                    ProdCompBalQty = balQty,
 
-                    Qty = item.ContainsKey("BalQty") && item["BalQty"] != null ? Convert.ToInt32(item["BalQty"]) : 0,
-                    BalQty = item.ContainsKey("BalQty") && item["BalQty"] != null ? Convert.ToInt32(item["BalQty"]) : 0,
-
-                    IndentBalQty = item.ContainsKey("BalQty") && item["BalQty"] != null ? Convert.ToInt32(item["BalQty"]) : 0,
-                    WOBalQty = item.ContainsKey("BalQty") && item["BalQty"] != null ? Convert.ToInt32(item["BalQty"]) : 0,
-                    PerformaBalQty = item.ContainsKey("BalQty") && item["BalQty"] != null ? Convert.ToInt32(item["BalQty"]) : 0,
-                    RouteCardBalQty = item.ContainsKey("BalQty") && item["BalQty"] != null ? Convert.ToInt32(item["BalQty"]) : 0,
-                    ProdCompBalQty = item.ContainsKey("BalQty") && item["BalQty"] != null ? Convert.ToInt32(item["BalQty"]) : 0,
-
-
-                    //UnitPrice = priceDict.TryGetValue(itemId, out var price) ? price : 0,
                     UnitPrice = item.ContainsKey("UnitPrice") && item["UnitPrice"] != null
-                                ? Convert.ToDecimal(item["UnitPrice"])
-                                : 0m,
-                    CostId = item.ContainsKey("CostCenterId") && item["CostCenterId"] != null
-                            ? (Convert.ToInt32(item["CostCenterId"]) == 0 ? (int?)null : Convert.ToInt32(item["CostCenterId"]))
-                            : (int?)null,
-                    ProjectNo = item.ContainsKey("ProjectNo") ? item["ProjectNo"]?.ToString() : "",
+                        ? Convert.ToDecimal(item["UnitPrice"])
+                        : 0m,
 
-                    WoNO = await mfgPoService.GenerateNextWoNoAsync(
-                            MfgPoVMs?.MfgPOSubVMs
-                                .TakeWhile(x => !(x.ItemId == itemId && x.RefQuoteSubId == QuoteSubId))),
+                    CostId = item.ContainsKey("CostCenterId") && item["CostCenterId"] != null
+                        ? (Convert.ToInt32(item["CostCenterId"]) == 0 ? (int?)null : Convert.ToInt32(item["CostCenterId"]))
+                        : (int?)null,
+
+                    ProjectNo = item.ContainsKey("ProjectNo") ? item["ProjectNo"]?.ToString() : "",
 
                     IsEditable = true
                 };
 
+                subVm.WoNO = await mfgPoService.GenerateNextWoNoAsync(
+                    MfgPoVMs.MfgPOSubVMs
+                        .TakeWhile(x => !(x.ItemId == itemId && x.RefQuoteSubId == quoteSubId)));
+
                 MfgPoVMs.MfgPOSubVMs.Add(subVm);
+
                 await _calculationService.UpdateTotalsAsync(MfgPoVMs);
             }
 
-            int slNo = 1;
-            foreach (var row in MfgPoVMs.MfgPOSubVMs)
-            {
-                row.SlNo = slNo++;
-            }
+            await ResetSlno();
 
             StateHasChanged();
         }
         catch (Exception ex)
         {
-            await LoggingService.LogDeveloperError(ex, "OnEnquirySelectedAsync failed.");
-            await _js.ToastrError("Error processing selected enquiry items.");
+            await LoggingService.LogDeveloperError(ex, "OnQuoteSelectedAsync failed.");
+            await _js.ToastrError("Error processing selected quote items.");
         }
     }
 

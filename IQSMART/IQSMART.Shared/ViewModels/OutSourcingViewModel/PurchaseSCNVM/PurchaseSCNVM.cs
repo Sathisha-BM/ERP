@@ -41,23 +41,23 @@ namespace IQSMART.Shared.ViewModels.OutSourcingViewModel.PurchaseSCNVM
         [MaxLength(250, ErrorMessage = "Remark Length cannot be exceed 250 Characters")]
         public string? MainRemarks { get; set; }
 
-
         public int NoOfItems => PurchaseSCNSubVMs.Count;
-        public bool SCNCancel { get; set; } = false;
-        public bool SCNTally { get; set; } = false;
 
-        public string? CreatedBy { get; set; }
-        public DateTime? CreatedDate { get; set; } = DateTime.Now;
+        public bool SCNCancel { get; set; } = false;
+        public string? CancelReason { get; set; }
+        public DateTime? CancelDate { get; set; }
+        public  string? CancelBy { get; set; }
+
+
+        public bool SCNTally { get; set; } = false;
+        public bool ShortClose { get; set; }
+
+        public string CreatedBy { get; set; }
+        public DateTime CreatedDate { get; set; }
         public string? ModifiedBy { get; set; }
         public DateTime? ModifiedDate { get; set; }
 
-        public string? CancelReason { get; set; }
 
-        public DateTime? FromDate { get; set; }
-        public DateTime? ToDate { get; set; }
-
-
-        // Approval Fields
         public bool IsLevel1 { get; set; } = false;
         public bool IsLevel2 { get; set; } = false;
         public bool IsLevel3 { get; set; } = false;
@@ -68,9 +68,11 @@ namespace IQSMART.Shared.ViewModels.OutSourcingViewModel.PurchaseSCNVM
         public string? Level3Sign { get; set; }
         public string? Level4Sign { get; set; }
 
+
         public bool Authorized { get; set; } = false;
         public string? ApprovedBy { get; set; }
         public DateTime? ApprovalDate { get; set; }
+
 
         public bool IsRejected { get; set; } = false;
         public string? RejectReason { get; set; }
@@ -81,7 +83,6 @@ namespace IQSMART.Shared.ViewModels.OutSourcingViewModel.PurchaseSCNVM
         public decimal AverageUnitPrice => PurchaseSCNSubVMs != null && PurchaseSCNSubVMs.Count > 0
             ? PurchaseSCNSubVMs.Average(x => x.UnitPrice ?? 0m)
             : 0m;
-
 
         [MinLength(1, ErrorMessage = "At least one SCN item is required.")]
         [ValidateComplexType]

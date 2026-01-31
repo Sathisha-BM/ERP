@@ -350,7 +350,6 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.PlanningService
                         ItemId = itemId,
                         CustId = subItem.CustId,
                         SlNo = materialReq.MaterialReqSubs.Count + 1,
-                        QtyReq = qtyReq,
                         PurchQty = purchQty,
                         BalQty = purchQty,
                         UnitPrice = unitPrice,

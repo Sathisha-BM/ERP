@@ -13,6 +13,7 @@
         <img src="/_content/IQSMART.Shared/images/loading.gif" alt="Loading..." class="img-fluid" style="max-height: 100px;" />
     </div>
 }
+
 else
 {
     <div class="container border rounded-3 shadow-lg bg-body my-5 mx-auto p-5" style="max-width: 1000px;">
@@ -377,6 +378,8 @@ else
 
     protected override async Task OnInitializedAsync()
     {
+
+
         company = await _quoteService.GetCompanyDetailsAsync();
         await LoadQuotation();
         isProcessing = false;

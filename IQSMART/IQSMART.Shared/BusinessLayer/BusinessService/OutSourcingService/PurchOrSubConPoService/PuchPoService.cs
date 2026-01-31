@@ -16,6 +16,7 @@ using IQSMART.Shared.Repository.IRepository;
 using IQSMART.Shared.Services;
 using IQSMART.Shared.ViewModels;
 using IQSMART.Shared.ViewModels.MfgAndlabourViewModel.ManufacturingPoVM;
+using IQSMART.Shared.ViewModels.MfgAndlabourViewModel.SalesDCVM;
 using IQSMART.Shared.ViewModels.OutSourcingViewModel.PurchPoVM;
 using Microsoft.EntityFrameworkCore;
 using System.Linq;
@@ -23,7 +24,7 @@ using System.Text;
 
 namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.PurchOrSubConPoService
 {
-    public class PuchPoService : IPuchPoService
+    public class PuchPoService : IPurchPoService
     {
         private readonly IUnitOfWork _unitOfWork;
         private readonly ILoggingService _loggingService;
@@ -90,6 +91,73 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.PurchO
         #endregion
 
         #region Purchpo Operations 
+
+        public async Task<List<PurchPoSub>> GetPoSubByPoIdAsync(int poId)
+        {
+            try
+            {
+                var subs = await _unitOfWork.PurchPoSubs
+                    .GetQueryable()
+                    .Include(s => s.Item)
+                    .Where(s => s.PoId == poId)
+                    .OrderBy(s => s.SlNo)
+                    .ToListAsync();
+
+                return subs;
+            }
+            catch (Exception ex)
+            {
+                await _loggingService.LogDeveloperError(ex, $"Error fetching Purchase Order Sub items for POId: {poId}");
+                throw new InvalidOperationException("Failed to retrieve Purchase Order sub-items. Please try again.");
+            }
+        }
+
+        public async Task ValidateBeforeRevertAsync(int poSubId)
+        {
+            try
+            {
+                var sub = await _unitOfWork.PurchPoSubs.GetAsync(poSubId);
+
+                if (sub == null)
+                    throw new InvalidOperationException("Purchase PO Item not found.");
+
+                if (sub.RefQuoteSubId > 0)
+                    await ValidateQuotationBalanceBeforeRevertAsync(sub);
+
+                if (sub.RefMReqSubId > 0)
+                    await ValidateMreqBalanceBeforeRevertAsync(sub);
+
+            }
+            catch (InvalidOperationException)
+            {
+                throw;
+            }
+            catch (Exception ex)
+            {
+                await _loggingService.LogDeveloperError(ex, "[ValidateBeforeRevertAsync]");
+                throw new InvalidOperationException("Failed to validate item cancel/revert. Please contact support.");
+            }
+        }
+
+        public async Task<(bool CanItemCancel, string Message)> CanPoGRNItemCancelCheckAsync(PurchPoSubVM subItem)
+        {
+            try
+            {
+                bool hasGrn = await _unitOfWork.PurchaseGRNSubs
+                    .GetQueryable()
+                    .AnyAsync(qs => qs.RefPoSubId.HasValue && qs.RefPoSubId == subItem.PoSubId && !qs.ItemCancel);
+
+                if (hasGrn)
+                    return (false, "Cannot cancel this Item as a Purchase GRN transaction exists.");
+
+                return (true, "Item can be safely Cancell.");
+            }
+            catch (Exception ex)
+            {
+                await _loggingService.LogDeveloperError(ex, $"Error in CanPoGRNItemCancelCheckAsync for PoSubId: {subItem.PoSubId}");
+                throw new Exception("Error checking Purchase GRN Item cancel eligibility", ex);
+            }
+        }
 
         public async Task<bool> IsPoTransactionsMatchedAsync(int poId, PurchPoVM PurchPoVMs)
         {
@@ -253,31 +321,35 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.PurchO
 
                 if (!subItem.ItemCancel)
                 {
-                    await ValidateQuotationBalanceBeforeRevertAsync(subEntity);
+                    if(subItem.RefQuoteSubId.GetValueOrDefault() > 0)
+                        await ValidateQuotationBalanceBeforeRevertAsync(subEntity);
+
+                    if (subItem.RefMReqSubId.GetValueOrDefault() > 0)
+                        await ValidateMreqBalanceBeforeRevertAsync(subEntity);
                 }
 
                 subEntity.ItemCancel = subItem.ItemCancel;
                 subEntity.ItemCancelReason = subItem.ItemCancelReason;
+
                 await _unitOfWork.PurchPoSubs.UpdateAsync(subEntity);
                 await _unitOfWork.SaveAsync();
 
+
                 if (subItem.ItemCancel)
                 {
-                    await AdjustQuoteBalanceAsync(
-                        subEntity.RefQuoteSubId,
-                        subEntity.Qty,
-                        0,
-                        $"Purchase Po Item Cancel - {subItem.ItemCode}"
-                    );
+                    if (subItem.RefQuoteSubId.GetValueOrDefault() > 0)
+                        await AdjustQuoteBalanceAsync(subEntity.RefQuoteSubId, subEntity.Qty, 0, $"Purchase PO Item Cancel - {subItem.ItemCode}");
+
+                    if (subItem.RefMReqSubId.GetValueOrDefault() > 0)
+                        await AdjustMreqBalanceAsync(subEntity.RefMReqSubId, subEntity.Qty, 0, $"Purchase PO Item Cancel - {subItem.ItemCode}");
                 }
                 else
                 {
-                    await AdjustQuoteBalanceAsync(
-                        subEntity.RefQuoteSubId,
-                        0,
-                        subEntity.Qty,
-                        $"Purchase PO Item Revert Cancel - {subItem.ItemCode}"
-                    );
+                    if (subItem.RefQuoteSubId.GetValueOrDefault() > 0)
+                        await AdjustQuoteBalanceAsync(subEntity.RefQuoteSubId, 0, subEntity.Qty, $"Purchase Po Revert Item Cancel - {subItem.ItemCode}");
+
+                    if (subItem.RefMReqSubId.GetValueOrDefault() > 0)
+                        await AdjustMreqBalanceAsync(subEntity.RefMReqSubId, 0, subEntity.Qty, $"Purchase Po Revert Item Cancel - {subItem.ItemCode}");
                 }
 
                 await UpdatePoTallyStatusAsync(poId);
@@ -358,6 +430,9 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.PurchO
                 }
 
                 await _unitOfWork.SaveAsync();
+
+                await UpdatePoTallyStatusAsync(poVM.PoId);
+
                 await transaction.CommitAsync();
             }
             catch
@@ -403,6 +478,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.PurchO
                 throw new InvalidOperationException("Failed to retrieve Enquiry balance quantity.");
             }
         }
+
         public async Task<decimal> GetQuoteItemBalQtyFromPurchPoId(int QuoteSubId)
         {
             try
@@ -418,52 +494,54 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.PurchO
                 throw new InvalidOperationException("Failed to retrieve Purchase Quatation balance quantity.");
             }
         }
-        public async Task<PurchPoVM> RevisePODraftAsync(int poid, string poNo, string suffix)
+
+        public async Task<PurchPoVM> RevisePODraftAsync(int poId)
         {
             try
             {
-                var oldPo = await _unitOfWork.PurchPos
-                    .GetQueryable()
-                    .Include(p => p.PurchPoSubs)
-                    .FirstOrDefaultAsync(x => x.PONo == poNo && x.Suffix == suffix && x.PoId == poid);
+                var entity = await _unitOfWork.PurchPos.GetQueryable()
+                            .AsNoTracking()
+                            .Include(q => q.PurchPoSubs).ThenInclude(s => s.Item)
+                            .Include(q => q.PurchPoSubs).ThenInclude(s => s.CostCenter)
+                            .Include(q => q.PurchPoSubs).ThenInclude(s => s.PurchaseQuoteSub).ThenInclude(s => s.PurchaseQuote)
+                            .Include(q => q.PurchPoSubs).ThenInclude(s => s.MaterialReqSub).ThenInclude(s => s.MaterialReq)
+                            .Include(q => q.Vendor).ThenInclude(c => c.VendorContacts)
+                            .FirstOrDefaultAsync(q => q.PoId == poId);
 
-                if (oldPo == null)
-                    throw new Exception("PO not found.");
-
-                var newPo = _mapper.Map<PurchPo, PurchPo>(oldPo);
+                if (entity == null)
+                    throw new Exception("Purchase Order not found.");
 
                 var lastRev = await _unitOfWork.PurchPos.GetQueryable()
-                    .Where(x => x.PONo == poNo && x.Suffix == suffix && x.PoId == poid)
+                    .Where(x => x.RefRevisonPoid == poId || x.PoId == poId)
                     .MaxAsync(x => (int?)x.RevisionNo) ?? 0;
 
                 var newRev = lastRev + 1;
+
+                var newPo = _mapper.Map<PurchPo>(entity);
 
                 newPo.PoId = 0;
                 newPo.RevisionNo = newRev;
                 newPo.IsRevision = true;
                 newPo.PODate = DateTime.Now;
                 newPo.ApprovalDate = null;
-                newPo.RefRevisonPoid = oldPo.PoId;
-
+                newPo.RefRevisonPoid = poId;
 
                 foreach (var sub in newPo.PurchPoSubs)
                 {
-                    sub.PoId = 0;
                     sub.PoSubId = 0;
+                    sub.PoId = 0;
                 }
-
 
                 var vm = _mapper.Map<PurchPoVM>(newPo);
                 return vm;
-
             }
             catch (Exception ex)
             {
-
-                await _loggingService.LogDeveloperError(ex, $"Failed to upsert Purchase PO: {poNo}");
-                throw new InvalidOperationException("Failed to save Purchase PO. Please try again.");
+                await _loggingService.LogDeveloperError(ex, $"Failed to revise Purchase PO: {poId}");
+                throw new InvalidOperationException("Failed to revise Purchase Order. Please try again.");
             }
         }
+
         public async Task<PurchPoVM> UpsertPurchaseOrderShortCloseAsync(PurchPoVM Purchpo)
         {
             var now = DateTime.Now;
@@ -493,9 +571,11 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.PurchO
 
                 await _unitOfWork.PurchPos.UpdateAsync(entity);
 
+                await UpdatePoTallyStatusAsync(Purchpo.PoId);
+
                 await _unitOfWork.SaveAsync();
                 await transaction.CommitAsync();
-                await LogChangesAsync(changes, Purchpo.PoId == 0 ? "Short Close purchase Order Created" : "ReOpen the purchase Purchase Order");
+                await LogChangesAsync(changes, Purchpo.PoId == 0 ? "Short Closed purchase Order Created" : "ReOpen the purchase Purchase Order");
 
                 // Return updated entity
                 var savedEntity = await _unitOfWork.PurchPos
@@ -515,10 +595,10 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.PurchO
             }
 
         }
-        public async Task<PurchPoVM> UpsertPoAsync(PurchPoVM purchpoVM)
+        public async Task<PurchPoVM> UpsertPoAsync(PurchPoVM purchPoVM)
         {
-            if (purchpoVM == null)
-                throw new ArgumentNullException(nameof(purchpoVM));
+            if (purchPoVM == null)
+                throw new ArgumentNullException(nameof(purchPoVM));
 
             var now = DateTime.Now;
             var currentUser = await _currentUserService.GetUsernameAsync();
@@ -530,30 +610,49 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.PurchO
             {
                 PurchPo entity;
 
-                if (purchpoVM.PoId == 0)
+                if (purchPoVM.PoId == 0)
                 {
-                    entity = _mapper.Map<PurchPo>(purchpoVM);
-
-                    // 🔹 Get last number with locking from repository
-                    var NextNumber = await _unitOfWork.PurchPos.GetLastPONoAsync(entity.Suffix);
-                    entity.PONo = NextNumber;
+                    entity = _mapper.Map<PurchPo>(purchPoVM);
+                    
+                    if (!entity.IsRevision)
+                    {
+                        var nextPoNumber = await _unitOfWork.PurchPos.GetLastPONoAsync(entity.Suffix);
+                        entity.PONo = nextPoNumber;
+                    }
 
                     entity.CreatedBy = currentUser;
                     entity.CreatedDate = now;
 
-                    entity.PurchPoSubs = purchpoVM.PurchPoSubVMs.Select(s => _mapper.Map<PurchPoSub>(s)).ToList();
+                    entity.PurchPoSubs = purchPoVM.PurchPoSubVMs.Select(s => _mapper.Map<PurchPoSub>(s)).ToList();
 
-                    if (entity.IsRevision && (entity.RevisionNo > 0 && entity.RevisionNo != null && entity.RefRevisonPoid > 0))
+                    if (entity.IsRevision && entity.RevisionNo.HasValue && entity.RevisionNo > 0 && entity.RefRevisonPoid.HasValue)
                     {
-                        var oldpo = await _unitOfWork.PurchPos.GetQueryable()
-                            .Where(q => q.PONo == purchpoVM.PONo && q.Suffix == purchpoVM.Suffix && q.PoId == entity.RefRevisonPoid).FirstOrDefaultAsync();
-                        if (oldpo != null)
-                        {
-                            oldpo.PoShortClose = true;
+                        var previousPo = await _unitOfWork.PurchPos.GetQueryable()
+                                        .Include(p => p.PurchPoSubs)
+                                        .Where(x => x.PoId == entity.RefRevisonPoid.Value).FirstOrDefaultAsync();
 
+                        if (previousPo != null)
+                        {
+                            foreach (var sub in previousPo.PurchPoSubs)
+                            {
+                                if (sub.RefQuoteSubId.GetValueOrDefault() > 0)
+                                {
+                                    await AdjustQuoteBalanceAsync(sub.RefQuoteSubId.Value, sub.Qty, 0, $"PO Revised - {entity.PONo}");
+                                }
+
+                                if (sub.RefMReqSubId.GetValueOrDefault() > 0)
+                                {
+                                    await AdjustMreqBalanceAsync(sub.RefMReqSubId.Value, sub.Qty, 0, $"PO Revised - {entity.PONo}");
+                                }
+                            }
+
+                            previousPo.PoCancl = true;
+                            previousPo.CancelReason = $"Auto closed due to revision - {entity.PONo}{entity.RevisionNo}{entity.Suffix}";
+
+                            await _unitOfWork.PurchPos.UpdateAsync(previousPo);
+                            await _unitOfWork.SaveAsync();
                         }
-                        await _unitOfWork.PurchPos.UpdateAsync(oldpo);
-                        await _unitOfWork.SaveAsync();
+
                     }
 
                     await SetPoAuthorizationStatusAsync(entity, currentUser);
@@ -561,19 +660,21 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.PurchO
                     await _unitOfWork.PurchPos.CreateAsync(entity);
                     await _unitOfWork.SaveAsync();
 
-                    await LogChangesAsync(changes, purchpoVM.PoId == 0 ? "Purchase PO Created" : "Purchase PO  Updated");
+                    await LogChangesAsync(changes, "Purchase PO Created");
 
-                    if (!entity.IsRevision)
+
+                    foreach (var subVm in purchPoVM.PurchPoSubVMs)
                     {
-
-                        foreach (var subVM in purchpoVM.PurchPoSubVMs)
+                        if (subVm.RefQuoteSubId > 0)
                         {
-                            if (subVM.RefQuoteSubId > 0)
-                                await AdjustQuoteBalanceAsync(subVM.RefQuoteSubId, 0, subVM.Qty ?? 0, "PO Creation");
-                            else if (subVM.RefMReqSubId > 0)
-                                await AdjustMreqBalanceAsync(subVM.RefQuoteSubId, 0, subVM.Qty ?? 0, "PO Creation");
+                            await AdjustQuoteBalanceAsync(subVm.RefQuoteSubId, 0, subVm.Qty ?? 0, "PO Creation");
+                        }
+                        else if (subVm.RefMReqSubId > 0)
+                        {
+                            await AdjustMreqBalanceAsync(subVm.RefMReqSubId, 0, subVm.Qty ?? 0, "PO Creation");
                         }
                     }
+                    
 
                     changes.AppendLine("Purchase Order Created.");
                 }
@@ -581,30 +682,33 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.PurchO
                 {
                     entity = await _unitOfWork.PurchPos.GetQueryable()
                         .Include(q => q.PurchPoSubs)
-                        .FirstOrDefaultAsync(q => q.PoId == purchpoVM.PoId)
+                        .FirstOrDefaultAsync(q => q.PoId == purchPoVM.PoId)
                         ?? throw new InvalidOperationException("PO not found.");
 
-                    var parentChanges = GetPropertyChanges(entity, purchpoVM);
+                    var parentChanges = GetPropertyChanges(entity, purchPoVM);
+                    if (!string.IsNullOrEmpty(parentChanges))
+                        changes.AppendLine("Parent Changes:\n" + parentChanges);
 
-                    _mapper.Map(purchpoVM, entity);
+                    _mapper.Map(purchPoVM, entity);
+
                     entity.ModifiedBy = currentUser;
                     entity.ModifiedDate = now;
 
                     await SetPoAuthorizationStatusAsync(entity, currentUser);
 
-                    await HandleChildUpdatesAsync(entity, purchpoVM.PurchPoSubVMs, changes);
+                    await HandleChildUpdatesAsync(entity, purchPoVM.PurchPoSubVMs, changes);
 
                     changes.AppendLine("Purchase Order Updated.");
                 }
 
                 await _unitOfWork.SaveAsync();
 
-                await UpdatePoTallyStatusAsync(purchpoVM.PoId);
+                await UpdatePoTallyStatusAsync(purchPoVM.PoId);
 
                 await transaction.CommitAsync();
 
-                await LogChangesAsync(changes, purchpoVM.PoId == 0 ? "Purchase PO update" : "Purchase PO  Updated");
-
+                await LogChangesAsync(changes, purchPoVM.PoId == 0 ? "Purchase PO update" : "Purchase PO  Updated");
+                
                 var savedEntity = await _unitOfWork.PurchPos.GetQueryable()
                     .AsNoTracking()
                     .AsSplitQuery()
@@ -615,14 +719,12 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.PurchO
                     .FirstOrDefaultAsync(q => q.PoId == entity.PoId);
 
                 return _mapper.Map<PurchPoVM>(savedEntity!);
-
-
             }
             catch (Exception ex)
 
             {
                 await transaction.RollbackAsync();
-                await _loggingService.LogDeveloperError(ex, $"Failed to upsert Purchase PO: {purchpoVM.PONo}");
+                await _loggingService.LogDeveloperError(ex, $"Failed to upsert Purchase PO: {purchPoVM.PONo}");
                 throw new InvalidOperationException("Failed to save Purchase PO. Please try again.");
             }
         }
@@ -638,6 +740,9 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.PurchO
 
                 var po = await _unitOfWork.PurchPos.GetAsync(poId);
                 if (po == null)
+                    return;
+
+                if (po.PoShortClose || po.PoCancl)
                     return;
 
                 po.PoTally = (totalBalQty == 0);
@@ -700,59 +805,69 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.PurchO
                 // ============================
                 // STEP 3: Resolve Vendor Assignments
                 // ============================
-                var enqVendorAssign = await _unitOfWork.EnquiryPurchaseVendorAssigns
+                if (!quoteSub.RefEnqVendorAssignId.HasValue)
+                {
+                    return;
+                }
+                else
+                {
+                    var enqVendorAssign = await _unitOfWork.EnquiryPurchaseVendorAssigns
                     .GetAsync(quoteSub.RefEnqVendorAssignId.Value);
 
-                IQueryable<EnquiryPurchaseVendorAssign> vendorQuery =
-                    _unitOfWork.EnquiryPurchaseVendorAssigns
-                    .GetQueryable()
-                    .Where(x => x.EnquiryId == enqVendorAssign.EnquiryId &&
-                                x.EnquirySubId == enqVendorAssign.EnquirySubId);
+                    IQueryable<EnquiryPurchaseVendorAssign> vendorQuery =
+                        _unitOfWork.EnquiryPurchaseVendorAssigns
+                        .GetQueryable()
+                        .Where(x => x.EnquiryId == enqVendorAssign.EnquiryId &&
+                                    x.EnquirySubId == enqVendorAssign.EnquirySubId);
 
-                // ONLY FILTER IN UPDATE MODE
-                if (!isRevert)
-                {
-                    vendorQuery = vendorQuery.Where(x =>
-                        x.EnqPurchVendorId != enqVendorAssign.EnqPurchVendorId);
-                }
-
-                var relatedAssigns = await vendorQuery.ToListAsync();
-
-                // ============================
-                // STEP 4: Update/Revert Statuses
-                // ============================
-                foreach (var assign in relatedAssigns)
-                {
-                    var vendorQuoteSub = await _unitOfWork.PurchaseQuotesSubs.GetQueryable()
-                        .Where(x => x.RefEnqVendorAssignId == assign.EnqPurchVendorId)
-                        .FirstOrDefaultAsync();
-
-                    if (vendorQuoteSub == null)
-                        continue;
-
-                    if (isRevert)
+                    // ONLY FILTER IN UPDATE MODE
+                    if (!isRevert)
                     {
-                        if(quoteSub.BalQty == assign.Qty)
+                        vendorQuery = vendorQuery.Where(x =>
+                            x.EnqPurchVendorId != enqVendorAssign.EnqPurchVendorId);
+                    }
+
+                    var relatedAssigns = await vendorQuery.ToListAsync();
+
+                    // ============================
+                    // STEP 4: Update/Revert Statuses
+                    // ============================
+                    foreach (var assign in relatedAssigns)
+                    {
+                        var vendorQuoteSub = await _unitOfWork.PurchaseQuotesSubs.GetQueryable()
+                            .Where(x => x.RefEnqVendorAssignId == assign.EnqPurchVendorId)
+                            .FirstOrDefaultAsync();
+
+                        if (vendorQuoteSub == null)
+                            continue;
+
+                        if (isRevert)
                         {
-                            vendorQuoteSub.ItemShortClose = false;
-                            assign.ItemStatus = 0;
+                            if (quoteSub.BalQty == assign.Qty)
+                            {
+                                vendorQuoteSub.ItemShortClose = false;
+                                assign.ItemStatus = 0;
+                            }
+                            else
+                            {
+                                continue;
+                            }
                         }
                         else
                         {
-                            continue;
+                            // UPDATE MODE — short close others
+                            vendorQuoteSub.ItemShortClose = true;
+                            assign.ItemStatus = 4;
                         }
-                    }
-                    else
-                    {
-                        // UPDATE MODE — short close others
-                        vendorQuoteSub.ItemShortClose = true;
-                        assign.ItemStatus = 4;
-                    }
 
-                    await _unitOfWork.PurchaseQuotesSubs.UpdateAsync(vendorQuoteSub);
-                    await _unitOfWork.EnquiryPurchaseVendorAssigns.UpdateAsync(assign);
+                        await _unitOfWork.PurchaseQuotesSubs.UpdateAsync(vendorQuoteSub);
+                        await _unitOfWork.SaveAsync();
+
+                        await _unitOfWork.EnquiryPurchaseVendorAssigns.UpdateAsync(assign);
+                        await _unitOfWork.SaveAsync();
+
+                    }
                 }
-
                 await _unitOfWork.SaveAsync();
             }
             catch (Exception ex)
@@ -786,7 +901,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.PurchO
 
                 var totalBalQty = await _unitOfWork.MaterialReqSubs
                     .GetQueryable()
-                    .Where(e => e.MreqId == materialReqSub.MreqId && !materialReqSub.ItemCancel)
+                    .Where(e => e.MreqId == materialReqSub.MreqId && !e.ItemCancel)
                     .SumAsync(e => e.BalQty);
 
                 var materialReq = await _unitOfWork.MaterialReqs.GetAsync(materialReqSub.MreqId);
@@ -976,170 +1091,72 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.PurchO
             }
         }
 
-        public async Task UpdateMaterialReqSubBalQty(List<PurchPoSubVM> MatreqSubItems)
+
+        private async Task HandleChildUpdatesAsync(PurchPo existingPo, List<PurchPoSubVM> incomingSubVMs, StringBuilder changes)
         {
             try
             {
-                var matReqSubIds = MatreqSubItems
-             .Where(x => x.RefMReqSubId > 0)
-             .Select(x => x.RefMReqSubId)
-             .Distinct()
-             .ToList();
-
-                if (!matReqSubIds.Any())
-                    return;
-
-                var materialReqSubs = await _unitOfWork.MaterialReqSubs
-                     .GetQueryable()
-                     .Where(m => matReqSubIds.Contains(m.MreqSubId))
-                     .ToListAsync();
-
-                foreach (var sub in MatreqSubItems)
-                {
-                    var existing = materialReqSubs.FirstOrDefault(m => m.MreqSubId == sub.RefMReqSubId);
-
-                    if (existing != null)
-                    {
-                        existing.BalQty -= sub.Qty ?? 0;
-
-
-                        if (existing.BalQty < 0)
-                        {
-                            existing.BalQty = 0;
-                        }
-
-                        await _unitOfWork.MaterialReqSubs.UpdateAsync(existing);
-
-                        await _loggingService.LogUserAction(
-                        UserName: await _currentUserService.GetUsernameAsync(),
-                        Machine: _currentUserService.MachineName,
-                        IP_Address: _currentUserService.IpAddress,
-                        screen: "PurchasePo",
-                        action: $"Update MaterialReqSubBalQty PurchasePo: {existing.ItemId}",
-                        additionalInfo: $"Enquiry Id: {existing.MreqSubId}");
-                    }
-                }
-                await _unitOfWork.SaveAsync();
-
-                var MatReq = await _unitOfWork.MaterialReqs
-                 .GetQueryable()
-                 .Where(q => materialReqSubs.Select(s => s.MreqId).Contains(q.MreqId))
-                 .ToListAsync();
-
-                foreach (var matreq in MatReq)
-                {
-                    var totalBal = await _unitOfWork.MaterialReqSubs
-                      .GetQueryable()
-                      .Where(s => s.MreqId == matreq.MreqId)
-                      .SumAsync(s => s.BalQty);
-
-                    var materialReq = await _unitOfWork.MaterialReqs
-                        .FirstOrDefaultAsync(q => q.MreqId == matreq.MreqId);
-
-                    if (materialReq != null)
-                    {
-
-                        materialReq.PRTally = totalBal <= 0;
-                        await _unitOfWork.MaterialReqs.UpdateAsync(materialReq);
-
-                    }
-                }
-                await _unitOfWork.SaveAsync();
-
-
-            }
-            catch (Exception ex)
-            {
-                await _loggingService.LogDeveloperError(ex, "Error in Purchase PO UpdateMaterialReqSubBalQty()");
-
-            }
-
-
-        }
-
-        private async Task HandleChildUpdatesAsync(PurchPo existingEnquiry, List<PurchPoSubVM> incomingSubVMs, StringBuilder changes)
-        {
-            try
-            {
-                var existingSubIds = existingEnquiry.PurchPoSubs.Select(s => s.PoSubId).ToHashSet();
+                var existingSubIds = existingPo.PurchPoSubs.Select(s => s.PoSubId).ToHashSet();
                 var incomingSubIds = incomingSubVMs.Select(s => s.PoSubId).ToHashSet();
 
-                //if ((!existingEnquiry.IsRevision && existingEnquiry.PoCancl))
-                //{
-                //    await RestoreOldMaterialReqSubBalQty(existingEnquiry.PoId);
-                //    await RestoreOldQuoteSubBalQty(existingEnquiry.PoId);
-                //}
-                //if(!existingEnquiry.IsRevision && Topic != "Reverted" && !existingEnquiry.PoCancl)
-                //{
-                //    await RestoreOldMaterialReqSubBalQty(existingEnquiry.PoId);
-                //    await RestoreOldQuoteSubBalQty(existingEnquiry.PoId);
-
-                //}
-
-                // Delete removed children
-                foreach (var sub in existingEnquiry.PurchPoSubs.Where(s => !incomingSubIds.Contains(s.PoSubId)).ToList())
+                foreach (var sub in existingPo.PurchPoSubs.Where(s => !incomingSubIds.Contains(s.PoSubId)).ToList())
                 {
                     changes.AppendLine($"Child Deleted - EnquirySubId: {sub.PoSubId}, Item: {sub.Item?.ItemCode}");
                     await _unitOfWork.PurchPoSubs.DeleteAsync(sub.PoSubId);
                     await _unitOfWork.SaveAsync();
 
-                    if (!existingEnquiry.IsRevision)
-                    {
-                        if (sub.RefQuoteSubId.Value > 0)
-                            await AdjustQuoteBalanceAsync(sub.RefQuoteSubId.Value, sub.Qty, 0, "PO Item Deletion");
-                        else if (sub.RefMReqSubId.Value > 0)
-                            await AdjustMreqBalanceAsync(sub.RefMReqSubId.Value, sub.Qty, 0, "PO Item Deletion");
-                    }
+                    if (sub.RefQuoteSubId.GetValueOrDefault() > 0)
+                        await AdjustQuoteBalanceAsync(sub.RefQuoteSubId.Value, sub.Qty, 0, "PO Item Deletion");
+
+                    if (sub.RefMReqSubId.GetValueOrDefault() > 0)
+                        await AdjustMreqBalanceAsync(sub.RefMReqSubId.Value, sub.Qty, 0, "PO Item Deletion");
                 }
 
-                // Add or update children
                 foreach (var subVM in incomingSubVMs)
                 {
                     if (subVM.PoSubId == 0)
                     {
                         var newSub = _mapper.Map<PurchPoSub>(subVM);
-                        newSub.PoId = existingEnquiry.PoId;
+                        newSub.PoId = existingPo.PoId;
                         await _unitOfWork.PurchPoSubs.CreateAsync(newSub);
                         await _unitOfWork.SaveAsync();
 
                         changes.AppendLine($"Child Added - ItemCode: {subVM.ItemCode}, Qty: {subVM.Qty}");
 
-                        if (!existingEnquiry.IsRevision)
-                        {
-                            if (subVM.RefQuoteSubId > 0)
-                                await AdjustQuoteBalanceAsync(subVM.RefQuoteSubId, 0, subVM.Qty ?? 0, "PO Creation");
-                            else if (subVM.RefMReqSubId > 0)
-                                await AdjustMreqBalanceAsync(subVM.RefMReqSubId, 0, subVM.Qty ?? 0, "Po Creation");
-                        }
+                        if (subVM.RefQuoteSubId.GetValueOrDefault() > 0)
+                            await AdjustQuoteBalanceAsync(subVM.RefQuoteSubId, 0, subVM.Qty ?? 0, "PO Creation");
 
+                        else if (subVM.RefMReqSubId.GetValueOrDefault() > 0)
+                            await AdjustMreqBalanceAsync(subVM.RefMReqSubId, 0, subVM.Qty ?? 0, "Po Creation");
+                        
                     }
                     else
                     {
-                        var existingSub = existingEnquiry.PurchPoSubs.FirstOrDefault(s => s.PoSubId == subVM.PoSubId);
+                        var existingSub = existingPo.PurchPoSubs.FirstOrDefault(s => s.PoSubId == subVM.PoSubId);
                         if (existingSub != null)
                         {
-                            if (!existingEnquiry.IsRevision)
-                            {
-                                if (subVM.RefQuoteSubId > 0)
-                                    await AdjustQuoteBalanceAsync(subVM.RefQuoteSubId, existingSub.Qty, subVM.Qty ?? 0, "Po Update");
-                                else if (subVM.RefMReqSubId > 0)
-                                    await AdjustMreqBalanceAsync(subVM.RefMReqSubId, existingSub.Qty, subVM.Qty ?? 0, "PO Update");
-                            }
+
+                            if (subVM.RefQuoteSubId.GetValueOrDefault() > 0)
+                                await AdjustQuoteBalanceAsync(subVM.RefQuoteSubId, existingSub.Qty, subVM.Qty ?? 0, "Po Update");
+
+                            if (subVM.RefMReqSubId.GetValueOrDefault() > 0)
+                                await AdjustMreqBalanceAsync(subVM.RefMReqSubId, existingSub.Qty, subVM.Qty ?? 0, "PO Update");
 
                             var subChanges = GetPropertyChanges(existingSub, subVM);
                             if (!string.IsNullOrEmpty(subChanges))
                                 changes.AppendLine($"Child Updated - ItemCode {subVM.ItemCode}:\n{subChanges}");
                             _mapper.Map(subVM, existingSub);
 
+                            await _unitOfWork.PurchPoSubs.UpdateAsync(existingSub);
                         }
                     }
                 }
-
+                await _unitOfWork.SaveAsync();
             }
 
             catch (Exception ex)
             {
-                await _loggingService.LogDeveloperError(ex, $"Error HandleChildUpdatesAsync sub item detail for PoSubId: {existingEnquiry.PoId}");
+                await _loggingService.LogDeveloperError(ex, $"Error HandleChildUpdatesAsync sub item detail for PoId: {existingPo.PoId}");
                 throw new InvalidOperationException("Failed to HandleChildUpdatesAsync.");
             }
 
@@ -1209,16 +1226,12 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.PurchO
 
                 var changes = new StringBuilder();
 
-
-                if (!po.IsRevision)
+                foreach (var sub in po.PurchPoSubs)
                 {
-                    foreach (var sub in po.PurchPoSubs)
-                    {
-                        if (sub.RefQuoteSubId.Value > 0)
-                            await AdjustQuoteBalanceAsync(sub.RefQuoteSubId.Value, sub.Qty, 0, "PO Item Deletion");
-                        else if (sub.RefMReqSubId.Value > 0)
-                            await AdjustMreqBalanceAsync(sub.RefMReqSubId.Value, sub.Qty, 0, "PO Item Deletion");
-                    }
+                    if (sub.RefQuoteSubId.GetValueOrDefault() > 0)
+                        await AdjustQuoteBalanceAsync(sub.RefQuoteSubId.Value, sub.Qty, 0, "PO Item Deletion");
+                    else if (sub.RefMReqSubId.GetValueOrDefault() > 0)
+                        await AdjustMreqBalanceAsync(sub.RefMReqSubId.Value, sub.Qty, 0, "PO Item Deletion");
                 }
 
                 var deleted = await _unitOfWork.PurchPos.DeleteAsync(poId);
@@ -1254,6 +1267,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.PurchO
         {
             try
             {
+
                 var result = await (from e in _unitOfWork.MaterialReqs.GetQueryable()
                                     join es in _unitOfWork.MaterialReqSubs.GetQueryable()
                                         on e.MreqId equals es.MreqId
@@ -1262,38 +1276,38 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.PurchO
                                     from c in costGroup.DefaultIfEmpty()
                                     where es.BalQty > 0 &&
                                            e.PRTally == false &&
-                                           (es.ItemCancel == false || es.ItemCancel == null)
+                                           !e.MreqCancel && !e.ShortClose &&
+                                           !es.ItemCancel
                                     select new
                                     {
                                         es.MreqSubId,
                                         e.MReqNo,
+                                        e.Suffix,
                                         e.MreqDate,
                                         es.ItemId,
                                         es.Item.ItemCode,
                                         es.Item.ItemName,
                                         es.Item.MeasureUnit,
                                         es.Item.HSNCode,
-                                        es.QtyReq,
+                                        es.PurchQty,
                                         es.BalQty,
                                         es.DueDate,
                                         es.CostId,
                                         es.CostCenter.CostCenterName
-
-
                                     }).ToListAsync();
 
                 return result.Select(r => new Dictionary<string, object>
                 {
                     ["Selected"] = false,
                     ["MatReqSubId"] = r.MreqSubId,
-                    ["MreqNo"] = r.MReqNo,
+                    ["MreqNo"] = $"{r.MReqNo}{r.Suffix}",
                     ["MreqDate"] = r.MreqDate,
                     ["ItemId"] = r.ItemId,
                     ["ItemCode"] = r.ItemCode ?? string.Empty,
                     ["ItemName"] = r.ItemName ?? string.Empty,
                     ["UOM"] = r.MeasureUnit,
                     ["HSNCODE"] = r.HSNCode,
-                    ["Qty"] = r.QtyReq,
+                    ["Qty"] = r.PurchQty,
                     ["BalQty"] = r.BalQty,
                     ["Rate"] = null,
                     ["CostCenterId"] = r.CostId,
@@ -1338,8 +1352,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.PurchO
                 {
                     ["Selected"] = false,
                     ["QuoteSubId"] = r.QuoteSubId,
-                    ["QuoteNo"] = r.QuoteNo,
-                    ["Suffix"] = r.Suffix,
+                    ["QuoteNo"] = $"{r.QuoteNo}{r.Suffix}",
                     ["QuoteDate"] = r.QuoteDate,
                     ["ItemId"] = r.ItemId,
                     ["ItemCode"] = r.ItemCode ?? string.Empty,
@@ -1402,12 +1415,19 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.PurchO
                 {
                     foreach (var sub in subs)
                     {
-                        await ValidateQuotationBalanceBeforeRevertAsync(sub);
+                        if(sub.RefQuoteSubId.GetValueOrDefault()>0 )
+                            await ValidateQuotationBalanceBeforeRevertAsync(sub);
+                        if (sub.RefMReqSubId.GetValueOrDefault() > 0)
+                            await ValidateMreqBalanceBeforeRevertAsync(sub);
                     }
                 }
 
                 existingPo.PoCancl = poVM.PoCancl;
                 existingPo.CancelReason = poVM.CancelReason;
+                existingPo.CancelDate = poVM.CancelDate;
+                existingPo.CancelBy = poVM.CancelBy;
+
+
                 await _unitOfWork.PurchPos.UpdateAsync(existingPo);
                 await _unitOfWork.SaveAsync();
 
@@ -1424,6 +1444,17 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.PurchO
                                 $"Purchase PO Cancelled - {existingPo.PONo}"
                             );
                         }
+
+                        if (sub.RefMReqSubId.GetValueOrDefault() > 0)
+                        {
+                            await AdjustMreqBalanceAsync(
+                                sub.RefQuoteSubId.Value,
+                                sub.Qty,
+                                0,
+                                $"Purchase PO Cancelled - {existingPo.PONo}"
+                            );
+                        }
+
                     }
                     else
                     {
@@ -1431,6 +1462,16 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.PurchO
                         {
                             await AdjustQuoteBalanceAsync(
                                 sub.RefQuoteSubId.Value,
+                                0,
+                                sub.Qty,
+                                $"Purchase PO Reverted - {existingPo.PONo}"
+                            );
+                        }
+
+                        if (sub.RefMReqSubId.GetValueOrDefault() > 0)
+                        {
+                            await AdjustMreqBalanceAsync(
+                                sub.RefMReqSubId.Value,
                                 0,
                                 sub.Qty,
                                 $"Purchase PO Reverted - {existingPo.PONo}"
@@ -1471,6 +1512,22 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.PurchO
 
         }
 
+        private async Task ValidateMreqBalanceBeforeRevertAsync(PurchPoSub? sub)
+        {
+            if (sub.RefMReqSubId.GetValueOrDefault() <= 0)
+                return;
+
+            var entity = await _unitOfWork.MaterialReqSubs.GetAsync(sub.RefMReqSubId.Value);
+            if (entity == null)
+                throw new InvalidOperationException($"Material Requisition not found for RefMReqSubId: {sub.RefMReqSubId}");
+
+            if (entity.BalQty < sub.Qty)
+            {
+                throw new InvalidOperationException($"Cannot revert because Material Requisition balance ({entity.BalQty}) is less than required quantity ({sub.Qty}).");
+            }
+
+        }
+
         public async Task<(bool CanDelete, string Message)> CanDeletePurchaseOrderAsync(int poId)
         {
             try
@@ -1501,6 +1558,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.PurchO
 
                 bool isPoRevised = await _unitOfWork.PurchPos.GetQueryable()
                          .AnyAsync(qs => qs.RefRevisonPoid == poId);
+
                 if (isPoRevised)
                     return (false, "Cannot delete this Purchase Order as a revised PO already exists.");
 
@@ -1530,7 +1588,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.PurchO
                     return (false, "Some Purchase Order items are cancelled and cannot be deleted.");
 
                 if (PO.PoShortClose)
-                    return (false, "Some Purchase Order items are Short Close cannot be deleted.");
+                    return (false, "Some Purchase Order items are Short Closed cannot be deleted.");
 
                 if (PO.SubItems.Any())
                     return (true, "Purchase Order can be safely deleted (no sub-items).");
@@ -2250,7 +2308,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.PurchO
 
                 switch (field)
                 {
-                    case "PONo":
+                    case "PONumber":
                         {
                             var input = val.ToString()?.Trim();
                             if (string.IsNullOrEmpty(input))
@@ -2273,10 +2331,8 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.PurchO
                             );
                         }
 
-
                     case "VendorName":
                         return query.Where(x => x.Vendor.VendorName.Contains(val));
-
 
                     case "ItemName":
                         return query.Where(x => x.PurchPoSubs
@@ -2286,15 +2342,65 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.PurchO
                         return query.Where(x => x.PurchPoSubs
                             .Any(s => s.Item.ItemCode.Contains(val)));
 
+                    case "QuoteNo":
+                        {
+                            var input = val;
+                            string part1 = input;
+                            string part2 = "";
+
+                            int slashIndex = input.IndexOf('/');
+
+                            if (slashIndex > -1)
+                            {
+                                part1 = input.Substring(0, slashIndex).Trim();
+                                part2 = input.Substring(slashIndex + 1).Trim();
+                            }
+
+                            return query.Where(x =>
+                                x.PurchPoSubs.Any(s =>
+                                    (string.IsNullOrEmpty(part1) || s.PurchaseQuoteSub.PurchaseQuote.QuoteNo.StartsWith(part1)) &&
+                                    (string.IsNullOrEmpty(part2) || s.PurchaseQuoteSub.PurchaseQuote.Suffix.Contains(part2))
+                                ));
+                        }
+
+                    case "IndentNo":
+                        {
+                            var input = val;
+                            string part1 = input;
+                            string part2 = "";
+
+                            int slashIndex = input.IndexOf('/');
+
+                            if (slashIndex > -1)
+                            {
+                                part1 = input.Substring(0, slashIndex).Trim();
+                                part2 = input.Substring(slashIndex + 1).Trim();
+                            }
+
+                            return query.Where(x =>
+                                x.PurchPoSubs.Any(s =>
+                                    (string.IsNullOrEmpty(part1) || s.MaterialReqSub.MaterialReq.MReqNo.StartsWith(part1)) &&
+                                    (string.IsNullOrEmpty(part2) || s.MaterialReqSub.MaterialReq.Suffix.Contains(part2))
+                                ));
+                        }
+
+                    case "CreatedBy":
+                        return query.Where(x => x.CreatedBy.Contains(val));
+
+                    case "ModifiedBy":
+                        return query.Where(x => x.ModifiedBy.Contains(val));
+
                     case "FromDate":
                         return query.Where(x => x.PODate >= DateTime.Parse(value.ToString()));
 
                     case "ToDate":
                         return query.Where(x => x.PODate <= DateTime.Parse(value.ToString()));
 
-
                     case "Status":
                         return ApplyStatusFilter(query, val);
+
+                    case "ApprovalStatus":
+                        return ApplyApprovalStatusFilter(query, val);
                 }
 
                 return query;
@@ -2306,8 +2412,21 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.PurchO
                 return status switch
                 {
                     "Completed" => query.Where(x => x.PoTally == true),
-                    "Pending" => query.Where(x => x.PoTally == false && x.PoCancl == false),
+                    "Short Closed" => query.Where(x => x.PoShortClose == true),
                     "Cancelled" => query.Where(x => x.PoCancl == true),
+                    "Pending" => query.Where(x => x.PoTally == false && x.PoCancl == false && x.PoShortClose == false),
+                    _ => query
+                };
+            }
+
+            private static IQueryable<PurchPo> ApplyApprovalStatusFilter(
+                IQueryable<PurchPo> query, string status)
+            {
+                return status switch
+                {
+                    "Approved" => query.Where(x => x.Authorized == true),
+                    "Rejected" => query.Where(x => x.IsRejected == true),
+                    "Pending" => query.Where(x => x.Authorized == false && x.IsRejected == false),
                     _ => query
                 };
             }

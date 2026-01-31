@@ -1,6 +1,7 @@
 ﻿using IQSMART.Shared.Data.Master.Company_Module;
 using IQSMART.Shared.Data.Master.General_Module;
 using IQSMART.Shared.Data.Master.Inventory;
+using IQSMART.Shared.Data.OutSourcing.PurchaseSCN;
 using IQSMART.Shared.ViewModels;
 using IQSMART.Shared.ViewModels.OutSourcingViewModel.PurchaseSCNVM;
 using System;
@@ -19,69 +20,48 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSour
         Task<int> GetScreenCodeByScreenNameAsync(string screenName);
         // 🔹 Vendors
         Task<VendorVM?> GetVendorByIdAsync(int VendorCode);
-
         Task<IEnumerable<VendorVM>> SearchVendorsAsync(string searchText);
-
         Task<List<VendorContact>> GetContactPersonsVendorAsync(int Vendorcode);
         //Deci
         Task<int> GetDecimalPlacesAsync();
         //Item
         Task<IEnumerable<ItemVM>> SearchItemsAsync(string searchText);
-
         Task<ItemVM?> GetItemByItemIdAsync(int? itemId);
         //Correspond
         Task<int> GetCorrespondenceAttachmentsCountAsync(int refId, string refType);
-
         Task<IEnumerable<Store>> GetAllAddStoresAsync();
-
         Task<List<Store>> GetAllIssueStoresAsync();
-
         Task<(int StoreId, string StoreName)> GetMappedStoreForFormAsync(string formName);
-
         Task<decimal> GetStockQtyFromStockManager(int ItemId, int StoreId);
 
-
         //SCN Operation
+
+        Task ValidateBeforeRevertAsync(int scnSubId);
+        Task<bool> IsSCNTransactionsMatchedAsync(int ScnId, PurchaseSCNVM scnVMs);
+        Task<(bool CanDelete, string Message)> CanDeletePurchaseSCNAsync(int scnId);
+        Task UpsertSCNShortCloseAsync(PurchaseSCNVM purchaseSCNVM);
+        Task<(bool CanItemCancel, string Message)> CanSCNItemCancelCheckAsync(PurchaseSCNSubVM subItem);
+        Task<List<PurchaseSCNSub>> GetSCNSubBySCNIdAsync(int scnId);
+        Task ValidateGRNBalanceBeforeRevertAsync(PurchaseSCNSub sub);
         Task<(List<PurchaseSCNVM> scns, int totalCount)> GetPagedSCNAsync(int pageNumber, int pageSize, string search);
-
         Task<string> GetSCNNumberAsync(string suffix);
-
         Task<PurchaseSCNVM> GetPurchaseSCNByIdAsync(int SCNId);
-
-        Task<List<PurchaseSCNSubVM>> GetSCNSubBySCNIdAsync(int scnId);
-
         Task<IEnumerable<PurchaseSCNVM>> GetAllPurchaseSCNDetailsAsync();
-
         Task<int> GetPendingGRNCountAsync(int VendorCode);
-
         Task<List<Dictionary<string, object>>> GetGRNDetailsByVendorCode(int VendorCode, int StoreId);
-
         Task<decimal> GetGRNItemBalQtyFromGRNSubId(int GRNSubId);
-
         Task<PurchaseSCNSubVM?> GetSCNSubItemDetailBySCNSubIdAsync(int SCNSubId);
-
         Task<Dictionary<int, decimal>> GetBulkLastUnitPricesAsync(List<int> itemIds, int VendorCode);
-
         Task<PurchaseSCNVM> UpsertSCNAsync(PurchaseSCNVM purchscnVM, int screenCode);
-
         Task DeleteAndResequenceAsync(PurchaseSCNSubVM subitem, PurchaseSCNVM scnVM, int screenCode);
-
         Task<bool> HasAnyItemOrPurchaseSCNCancelAsync(int SCNId);
-
         Task<bool> DeletePurchaseSCNByIdAsync(int SCNId, int screenCode);
-
         Task<(bool CanDelete, string Message)> ToCheckStockQtyIssued(int SCNId, int screenCode, string refNo);
-
         Task<bool> GetPurchaseSCNByIdIsCancelAsync(int SCNId);
-
-        Task UpdateItemCancelAndAddorRevertAsync(PurchaseSCNSubVM subItem, int screenCode, string SCNNo, int AddStoreId, DateTime SCNDate);
-
+        Task UpdateItemCancelAndAddorRevertAsync(PurchaseSCNSubVM subItem, PurchaseSCNVM scnVM, int screenCode);
         Task UpdatedCancelStatusAndAddOrRevertQty(PurchaseSCNVM scnVM, int screenCode);
-
         Task<List<PurchaseSCNSubVM>> GetDistinctRefGRNBySCNIdAsync(int SCNId);
-
         Task<(List<PurchaseSCNVM> Scns, int TotalCount)> SearchWithDynamicFilterAsync(int pageNumber, int pageSize, Dictionary<string, object>? filters);
-
         Task<(bool CanDelete, string Message)> NeedTocheckRejection(int refGRNSubId, decimal rejQty);
 
     }

@@ -64,9 +64,10 @@ namespace IQSMART.Shared.Data.OutSourcing.Purchase_Invoice
 
         [MaxLength(200)]
         public string? CancelReason { get; set; }
-
-
         public DateTime? CancelDate { get; set; }
+        public string? CanceledBy { get; set; }
+        public bool ShortClose { get; set; }
+
 
         public string? EWayNo { get; set; }
         public DateTime? EWayDate { get; set; } 

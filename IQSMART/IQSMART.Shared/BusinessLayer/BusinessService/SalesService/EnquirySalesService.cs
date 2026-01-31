@@ -187,7 +187,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.SalesService
                     "Completed" => query.Where(x => x.EnquiryTally == true),
                     "Pending" => query.Where(x => x.EnquiryTally == false && x.Cancel == false && x.ShortClose == false),
                     "Cancelled" => query.Where(x => x.Cancel == true),
-                    "Short-Closed" => query.Where(x => x.ShortClose == true),
+                    "Short Closed" => query.Where(x => x.ShortClose == true),
                     _ => query
                 };
             }
@@ -282,9 +282,9 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.SalesService
                 if (hasQuotation)
                     return (false, "Cannot delete this Sales Enquiry as a Quotation transaction exists.");
 
-                // ===== Check if Enquiry is Cancelled or Short-Closed =====
+                // ===== Check if Enquiry is Cancelled or Short Closed =====
                 if (enquiry.Cancel || enquiry.ShortClose)
-                    return (false, "Cannot delete this Sales Enquiry as it is Cancelled or Short-Closed.");
+                    return (false, "Cannot delete this Sales Enquiry as it is Cancelled or Short Closed.");
 
 
                 // ===== Check if any Enquiry Sub Item is Cancelled =====
@@ -425,45 +425,54 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.SalesService
 
         private async Task HandleChildUpdatesAsync(EnquirySales existingEnquiry, List<EnquirySalesSubVM> incomingSubVMs, StringBuilder changes)
         {
-            var existingSubIds = existingEnquiry.EnquirySalesSub.Select(s => s.EnquirySubId).ToHashSet();
-            var incomingSubIds = incomingSubVMs.Select(s => s.EnquirySubId).ToHashSet();
-
-            foreach (var sub in existingEnquiry.EnquirySalesSub.Where(s => !incomingSubIds.Contains(s.EnquirySubId)).ToList())
+            try
             {
-                changes.AppendLine($"Child Deleted - EnquirySubId: {sub.EnquirySubId}, Item: {sub.Item?.ItemCode}");
-                await _unitOfWork.EnquirySalesSubs.DeleteAsync(sub.EnquirySubId);
-                await _unitOfWork.SaveAsync();
-                await UpdateCostCenterAssignmentAsync(sub.CostCenterId, false, changes);
-            }
+                var existingSubIds = existingEnquiry.EnquirySalesSub.Select(s => s.EnquirySubId).ToHashSet();
+                var incomingSubIds = incomingSubVMs.Select(s => s.EnquirySubId).ToHashSet();
 
-            foreach (var subVM in incomingSubVMs)
-            {
-                if (subVM.EnquirySubId == 0)
+                foreach (var sub in existingEnquiry.EnquirySalesSub.Where(s => !incomingSubIds.Contains(s.EnquirySubId)).ToList())
                 {
-                    var newSub = _mapper.Map<EnquirySalesSub>(subVM);
-                    newSub.EnquiryId = existingEnquiry.EnquiryId;
-                    await _unitOfWork.EnquirySalesSubs.CreateAsync(newSub);
+                    changes.AppendLine($"Child Deleted - EnquirySubId: {sub.EnquirySubId}, Item: {sub.Item?.ItemCode}");
+                    await _unitOfWork.EnquirySalesSubs.DeleteAsync(sub.EnquirySubId);
                     await _unitOfWork.SaveAsync();
-                    changes.AppendLine($"Child Added - ItemCode: {subVM.ItemCode}, Qty: {subVM.Qty}");
-                    await UpdateCostCenterAssignmentAsync(subVM.CostCenterId, true, changes);
+                    await UpdateCostCenterAssignmentAsync(sub.CostCenterId, false, changes);
                 }
-                else
-                {
-                    var existingSub = existingEnquiry.EnquirySalesSub.FirstOrDefault(s => s.EnquirySubId == subVM.EnquirySubId);
-                    if (existingSub != null)
-                    {
-                        if(existingSub.CostCenterId != subVM.CostCenterId)
-                        {
-                            await UpdateCostCenterAssignmentAsync(existingSub.CostCenterId, false, changes);
-                        }
 
-                        var subChanges = GetPropertyChanges(existingSub, subVM);
-                        if (!string.IsNullOrEmpty(subChanges))
-                            changes.AppendLine($"Child Updated - ItemCode {subVM.ItemCode}:\n{subChanges}");
-                        _mapper.Map(subVM, existingSub);
+                foreach (var subVM in incomingSubVMs)
+                {
+                    if (subVM.EnquirySubId == 0)
+                    {
+                        var newSub = _mapper.Map<EnquirySalesSub>(subVM);
+                        newSub.EnquiryId = existingEnquiry.EnquiryId;
+                        await _unitOfWork.EnquirySalesSubs.CreateAsync(newSub);
+                        await _unitOfWork.SaveAsync();
+                        changes.AppendLine($"Child Added - ItemCode: {subVM.ItemCode}, Qty: {subVM.Qty}");
                         await UpdateCostCenterAssignmentAsync(subVM.CostCenterId, true, changes);
                     }
+                    else
+                    {
+                        var existingSub = existingEnquiry.EnquirySalesSub.FirstOrDefault(s => s.EnquirySubId == subVM.EnquirySubId);
+                        if (existingSub != null)
+                        {
+                            if(existingSub.CostCenterId != subVM.CostCenterId)
+                            {
+                                await UpdateCostCenterAssignmentAsync(existingSub.CostCenterId, false, changes);
+                            }
+
+                            var subChanges = GetPropertyChanges(existingSub, subVM);
+                            if (!string.IsNullOrEmpty(subChanges))
+                                changes.AppendLine($"Child Updated - ItemCode {subVM.ItemCode}:\n{subChanges}");
+                            _mapper.Map(subVM, existingSub);
+                            await UpdateCostCenterAssignmentAsync(subVM.CostCenterId, true, changes);
+                        }
+                    }
                 }
+                await _unitOfWork.SaveAsync();
+            }
+            catch (Exception ex)
+            {
+                await _loggingService.LogDeveloperError(ex, "[HandleChildUpdatesAsync - Enquiry] Failed to update enquiry children");
+                throw new InvalidOperationException("Failed to update Enquiry details. Please contact support.");
             }
         }
 

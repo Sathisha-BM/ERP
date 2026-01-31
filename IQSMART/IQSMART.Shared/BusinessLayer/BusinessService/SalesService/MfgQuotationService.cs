@@ -330,7 +330,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.SalesService
                         "Cancelled" =>
                             query.Where(x => x.IsCancel),
 
-                        "Short-Closed" =>
+                        "Short Closed" =>
                             query.Where(x => x.ShortClose),
 
                         _ => query
@@ -340,6 +340,29 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.SalesService
                 {
                     return query;
                 }
+            }
+        }
+
+        public async Task ValidateBeforeRevertAsync(int quoteSubId)
+        {
+            try
+            {
+                var sub = await _unitOfWork.MfgQuoteSubs.GetAsync(quoteSubId);
+
+                if (sub == null)
+                    throw new InvalidOperationException("Sales Quotation Item not found.");
+
+                if (sub.RefEnqSubId > 0)
+                    await ValidateEnquiryBalanceBeforeRevertAsync(sub);
+            }
+            catch (InvalidOperationException)
+            {
+                throw;
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, "[ValidateBeforeRevertAsync]");
+                throw new InvalidOperationException("Failed to validate item cancel/revert. Please contact support.");
             }
         }
 
@@ -389,7 +412,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.SalesService
                     return (false, "Cannot delete this Sales Quotation as a Sales order transaction exists.");
 
                 if (quote.IsCancel || quote.ShortClose)
-                    return (false, "Cannot delete this Sales Quotation as it is Cancelled or Short-Closed.");
+                    return (false, "Cannot delete this Sales Quotation as it is Cancelled or Short Closed.");
 
 
                 if (quote.MfgQuoteSub.Any(es => es.ItemCancel))
@@ -578,66 +601,76 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.SalesService
 
         private async Task HandleChildUpdatesAsync(MfgQuote existingQuote, List<MfgQuoteSubVM> incomingSubVMs, StringBuilder changes)
         {
-            var existingSubIds = existingQuote.MfgQuoteSub.Select(s => s.QuoteSubId).ToHashSet();
-            var incomingSubIds = incomingSubVMs.Select(s => s.QuoteSubId).ToHashSet();
-
-            // DELETE removed children
-            foreach (var sub in existingQuote.MfgQuoteSub.Where(s => !incomingSubIds.Contains(s.QuoteSubId)).ToList())
+            try
             {
-                changes.AppendLine($"Child Deleted - QuoteSubId: {sub.QuoteSubId}, Item: {sub.Item?.ItemCode}");
-                await _unitOfWork.MfgQuoteSubs.DeleteAsync(sub.QuoteSubId);
-                await _unitOfWork.SaveAsync();
 
-                if (sub.RefEnqSubId > 0)
-                    await AdjustEnquiryBalanceAsync(sub.RefEnqSubId, sub.Qty, 0, "Quote Deletion");
-                else
-                    await UpdateCostCenterAsync(sub.CostId, false, changes);
-            }
+                var existingSubIds = existingQuote.MfgQuoteSub.Select(s => s.QuoteSubId).ToHashSet();
+                var incomingSubIds = incomingSubVMs.Select(s => s.QuoteSubId).ToHashSet();
 
-            // ADD or UPDATE children
-            foreach (var subVM in incomingSubVMs)
-            {
-                if (subVM.QuoteSubId == 0)
+                // DELETE removed children
+                foreach (var sub in existingQuote.MfgQuoteSub.Where(s => !incomingSubIds.Contains(s.QuoteSubId)).ToList())
                 {
-                    var newSub = _mapper.Map<MfgQuoteSub>(subVM);
-                    newSub.QuoteId = existingQuote.QuoteId;
-                    await _unitOfWork.MfgQuoteSubs.CreateAsync(newSub);
+                    changes.AppendLine($"Child Deleted - QuoteSubId: {sub.QuoteSubId}, Item: {sub.Item?.ItemCode}");
+                    await _unitOfWork.MfgQuoteSubs.DeleteAsync(sub.QuoteSubId);
                     await _unitOfWork.SaveAsync();
 
-                    changes.AppendLine($"Child Added - ItemCode: {subVM.ItemCode}, Qty: {subVM.Qty}");
-
-                    if (subVM.RefEnqSubId > 0)
-                        await AdjustEnquiryBalanceAsync(subVM.RefEnqSubId, 0, subVM.Qty ?? 0, "Quote Creation");
+                    if (sub.RefEnqSubId > 0)
+                        await AdjustEnquiryBalanceAsync(sub.RefEnqSubId, sub.Qty, 0, "Quote Deletion");
                     else
-                        await UpdateCostCenterAsync(subVM.CostId, true, changes);
+                        await UpdateCostCenterAsync(sub.CostId, false, changes);
                 }
-                else
+
+                // ADD or UPDATE children
+                foreach (var subVM in incomingSubVMs)
                 {
-                    var existingSub = existingQuote.MfgQuoteSub.FirstOrDefault(s => s.QuoteSubId == subVM.QuoteSubId);
-                    if (existingSub != null)
+                    if (subVM.QuoteSubId == 0)
                     {
-                        // Rollback old CostCenter if needed
-                        if ((existingSub.CostId != subVM.CostId) && (existingSub.RefEnqSubId == null || existingSub.RefEnqSubId == 0))
-                            await UpdateCostCenterAsync(existingSub.CostId, false, changes);
+                        var newSub = _mapper.Map<MfgQuoteSub>(subVM);
+                        newSub.QuoteId = existingQuote.QuoteId;
+                        await _unitOfWork.MfgQuoteSubs.CreateAsync(newSub);
+                        await _unitOfWork.SaveAsync();
 
-                        // Adjust Enquiry balance if RefEnqSubId > 0
+                        changes.AppendLine($"Child Added - ItemCode: {subVM.ItemCode}, Qty: {subVM.Qty}");
+
                         if (subVM.RefEnqSubId > 0)
-                            await AdjustEnquiryBalanceAsync(subVM.RefEnqSubId, existingSub.Qty, subVM.Qty ?? 0, "Quote Update");
-
-                        // Assign new CostCenter if needed
-                        if ((subVM.CostId > 0) && (subVM.RefEnqSubId == null || subVM.RefEnqSubId == 0))
+                            await AdjustEnquiryBalanceAsync(subVM.RefEnqSubId, 0, subVM.Qty ?? 0, "Quote Creation");
+                        else
                             await UpdateCostCenterAsync(subVM.CostId, true, changes);
+                    }
+                    else
+                    {
+                        var existingSub = existingQuote.MfgQuoteSub.FirstOrDefault(s => s.QuoteSubId == subVM.QuoteSubId);
+                        if (existingSub != null)
+                        {
+                            // Rollback old CostCenter if needed
+                            if ((existingSub.CostId != subVM.CostId) && (existingSub.RefEnqSubId == null || existingSub.RefEnqSubId == 0))
+                                await UpdateCostCenterAsync(existingSub.CostId, false, changes);
+
+                            // Adjust Enquiry balance if RefEnqSubId > 0
+                            if (subVM.RefEnqSubId > 0)
+                                await AdjustEnquiryBalanceAsync(subVM.RefEnqSubId, existingSub.Qty, subVM.Qty ?? 0, "Quote Update");
+
+                            // Assign new CostCenter if needed
+                            if ((subVM.CostId > 0) && (subVM.RefEnqSubId == null || subVM.RefEnqSubId == 0))
+                                await UpdateCostCenterAsync(subVM.CostId, true, changes);
 
 
 
 
-                        var subChanges = GetPropertyChanges(existingSub, subVM);
-                        if (!string.IsNullOrEmpty(subChanges))
-                            changes.AppendLine($"Child Updated - ItemCode {subVM.ItemCode}:\n{subChanges}");
+                            var subChanges = GetPropertyChanges(existingSub, subVM);
+                            if (!string.IsNullOrEmpty(subChanges))
+                                changes.AppendLine($"Child Updated - ItemCode {subVM.ItemCode}:\n{subChanges}");
 
-                        _mapper.Map(subVM, existingSub);
+                            _mapper.Map(subVM, existingSub);
+                        }
                     }
                 }
+                await _unitOfWork.SaveAsync();
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, "[HandleChildUpdatesAsync - Sales Quotation] Failed to update Quotation children");
+                throw new InvalidOperationException("Failed to update Quotation details. Please contact support.");
             }
         }
 
@@ -679,8 +712,9 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.SalesService
 
                 var totalBalQty = await _unitOfWork.EnquirySalesSubs
                     .GetQueryable()
-                    .Where(e => e.EnquiryId == enqSub.EnquiryId && !enqSub.ItemCancel)
+                    .Where(e => e.EnquiryId == enqSub.EnquiryId && !e.ItemCancel)
                     .SumAsync(e => e.BalQty);
+
 
                 var Enquiry = await _unitOfWork.EnquirySaless.GetAsync(enqSub.EnquiryId);
                 if (Enquiry != null)
@@ -900,7 +934,8 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.SalesService
                 throw;
             }
         }
-        public async Task<List<MfgQuoteSubVM>> GetQuoteSubByQuoteIdAsync(int quoteId)
+
+        public async Task<List<MfgQuoteSub>> GetQuoteSubByQuoteIdAsync(int quoteId)
         {
             try
             {
@@ -911,7 +946,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.SalesService
                     .OrderBy(s => s.SlNo)
                     .ToListAsync();
 
-                return _mapper.Map<List<MfgQuoteSubVM>>(subs);
+                return subs;
             }
             catch (Exception ex)
             {
@@ -919,14 +954,14 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.SalesService
                 throw new InvalidOperationException("Failed to retrieve quote sub-items. Please try again.");
             }
         }
-        public async Task<List<Dictionary<string, object>>> GetEnquiryDetailsByCustId(int custId)
+        public async Task<List<Dictionary<string, object>>> GetEnquiryDetailsByCustId(int custId, bool mfgOrLab)
         {
             try
             {
                 var result = await (from e in _unitOfWork.EnquirySaless.GetQueryable()
                                     join es in _unitOfWork.EnquirySalesSubs.GetQueryable()
                                         on e.EnquiryId equals es.EnquiryId
-                                    where e.CustId == custId && !e.EnquiryTally && !e.Cancel  && !e.ShortClose && es.BalQty > 0 && !es.ItemCancel
+                                    where e.CustId == custId && !e.EnquiryTally && !e.Cancel  && !e.ShortClose && es.BalQty > 0 && !es.ItemCancel && e.MfgORLab == mfgOrLab
                                     select new
                                     {
                                         es.EnquirySubId,
@@ -1267,7 +1302,6 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.SalesService
                 existingQuote.CancelReason = quoteVM.CancelReason;
                 existingQuote.CancelBy = quoteVM.CancelBy;
 
-
                 await _unitOfWork.MfgQuotes.UpdateAsync(existingQuote);
                 await _unitOfWork.SaveAsync();
 
@@ -1277,24 +1311,14 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.SalesService
                     {
                         if (sub.RefEnqSubId.GetValueOrDefault() > 0)
                         {
-                            await AdjustEnquiryBalanceAsync(
-                                sub.RefEnqSubId.Value,
-                                sub.Qty,
-                                0,
-                                $"Manufacturing Quotation Cancelled - {existingQuote.QuoteNo}"
-                            );
+                            await AdjustEnquiryBalanceAsync(sub.RefEnqSubId.Value, sub.Qty, 0, $"Manufacturing Quotation Cancelled - {existingQuote.QuoteNo}");
                         }
                     }
                     else
                     {
                         if (sub.RefEnqSubId.GetValueOrDefault() > 0)
                         {
-                            await AdjustEnquiryBalanceAsync(
-                                sub.RefEnqSubId.Value,
-                                0,
-                                sub.Qty,
-                                $"Manufacturing Quotation Reverted - {existingQuote.QuoteNo}"
-                            );
+                            await AdjustEnquiryBalanceAsync(sub.RefEnqSubId.Value, 0, sub.Qty, $"Manufacturing Quotation Reverted - {existingQuote.QuoteNo}");
                         }
                     }
                 }
@@ -1315,7 +1339,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.SalesService
             }
         }
 
-        private async Task ValidateEnquiryBalanceBeforeRevertAsync(MfgQuoteSub sub)
+        public async Task ValidateEnquiryBalanceBeforeRevertAsync(MfgQuoteSub sub)
         {
             if (sub.RefEnqSubId.GetValueOrDefault() <= 0)
                 return;

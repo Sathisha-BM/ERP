@@ -640,7 +640,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
                             await AdjustReturnAssyBalanceAsync(subVM.RefReturnSubId, existingQty, newQty, "Production SCN Assembly Update");
 
                             await _stockManagerService.IssueOrUpdateStockAsync(subVM.ItemId.Value , existingProdScn.IssueStoreId.Value, subVM.AccQty.GetValueOrDefault(), subVM.UnitPrice.GetValueOrDefault(), null,
-                           screenCode, subVM.SCNSubId, existingProdScn.SCNNo, existingProdScn.SCNDate,allowMultipleIssue : true);
+                                screenCode, subVM.SCNSubId, existingProdScn.SCNNo, existingProdScn.SCNDate,allowMultipleIssue : true);
 
                             await _stockManagerService.AddOrUpdateStockAsync(subVM.ItemId.Value, existingProdScn.AddStoreId.Value, subVM.AccQty.GetValueOrDefault(),
                                 subVM.UnitPrice.GetValueOrDefault(), null, screenCode, subVM.SCNSubId, existingProdScn.SCNNo, existingProdScn.SCNDate, subVM.Remark, allowMultipleAdd: true);

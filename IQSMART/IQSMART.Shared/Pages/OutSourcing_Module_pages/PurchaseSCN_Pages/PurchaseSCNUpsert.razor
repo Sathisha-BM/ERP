@@ -200,21 +200,49 @@ else
                                 <!-- Header -->
                                 <div class="card-header equal-card-header d-flex justify-content-between align-items-center bg-primary-subtle text-dark">
                                     <span class="fw-bold fs-6">Purchase SCN Details</span>
+
                                     @if (PurchaseSCNVMs.SCNId > 0)
                                     {
-                                        <button type="button"
-                                                class="btn btn-sm rounded-3 @(PurchaseSCNVMs.SCNCancel ? "btn-success" : "btn-danger")"
-                                                @onclick="Cancel">
+                                        <div class="d-flex gap-2">
 
-                                            @if (!PurchaseSCNVMs.SCNCancel)
+                                            @if (PurchaseSCNVMs.PurchaseSCNSubVMs == null ||
+                                                                                !PurchaseSCNVMs.PurchaseSCNSubVMs.Any(x => x.ItemCancel))
                                             {
-                                                <i class="bi bi-x-circle me-1"></i> <span>Cancel</span>
+                                                <button type="button"
+                                                        class="btn btn-sm rounded-3 @(PurchaseSCNVMs.SCNCancel ? "btn-success" : "btn-danger")"
+                                                        @onclick="Cancel">
+
+                                                    @if (!PurchaseSCNVMs.SCNCancel)
+                                                    {
+                                                        <i class="bi bi-x-circle me-1"></i>
+                                                        <span>Cancel</span>
+                                                    }
+                                                    else
+                                                    {
+                                                        <i class="bi bi-arrow-counterclockwise me-1"></i>
+                                                        <span>Revert</span>
+                                                    }
+                                                </button>
                                             }
-                                            else
-                                            {
-                                                <i class="bi bi-arrow-counterclockwise me-1"></i> <span>Revert</span>
-                                            }
-                                        </button>
+
+                                            <button type="button"
+                                                    class="btn btn-sm rounded-3 @(PurchaseSCNVMs.ShortClose ? "btn-success" : "btn-warning")"
+                                                    @onclick="() => AskToShortCloseAsync()"
+                                                    disabled="@PurchaseSCNVMs.SCNCancel">
+
+                                                @if (!PurchaseSCNVMs.ShortClose)
+                                                {
+                                                    <i class="bi bi-box-seam me-1"></i>
+                                                    <span>Short Closed</span>
+                                                }
+                                                else
+                                                {
+                                                    <i class="bi bi-arrow-counterclockwise me-1"></i>
+                                                    <span>Re-Open</span>
+                                                }
+                                            </button>
+
+                                        </div>
                                     }
                                 </div>
 
@@ -283,7 +311,7 @@ else
                                                     @onchange="OnStoreChanged"
                                                     class="form-select form-select-sm rounded-3 w-100"
                                                     id="Purchasescn"
-                                                    disabled="@(PurchaseSCNVMs.SCNId > 0)">
+                                                    disabled>
                                                 <option value="0">--Select Issue Store--</option>
                                                 @foreach (var storeid in IssStores)
                                                 {
@@ -395,18 +423,26 @@ else
                                                     <th style="width:120px;">Weight</th>
                                                     <th style="width:200px;">Remarks</th>
                                                     <th style="width:150px;">Cost-Center</th>
-                                                    <th style="width:150px;">Item Cancel</th>
+                                                    @if (!PurchaseSCNVMs.SCNCancel && (SCNId.HasValue || SCNId > 0))
+                                                    {
+                                                        <th style="width:150px;">Item Cancel</th>
+                                                        <th style="width:200px;">Cancel Reason</th>
+                                                    }
                                                     <th style="width:170px;">Specification</th>
                                                     <th style="width:170px;">Category</th>
 
-                                                    <th style="width:90px;" class="freeze-last-col text-end">Action</th>
+                                                    @if (!PurchaseSCNVMs.SCNCancel && !PurchaseSCNVMs.ShortClose)
+                                                    {
+                                                        <th style="width:90px;" class="freeze-last-col text-end">Action</th>
+                                                    }
                                                 </tr>
                                             </thead>
 
                                             <tbody class="custom-size">
                                                 @foreach (var subitem in PurchaseSCNVMs.PurchaseSCNSubVMs)
                                                 {
-                                                    <tr @key="subitem">
+                                                    <tr @key="subitem" class="@(subitem.ItemCancel ? "table-danger text-danger fw-bold" : "")">
+
                                                         <td>@subitem.SlNo</td>
 
                                                         <!-- Item Code + Attachments -->
@@ -434,6 +470,7 @@ else
                                                                         @subitem.ItemCode
                                                                     }
                                                                 </div>
+
                                                                 <div class="col-2 text-center">
                                                                     @if (subitem.ItemId is not null && subitem.ItemId > 0  && attachmentCounts.TryGetValue(subitem.ItemId.Value, out var count) && count > 0)
                                                                     {
@@ -458,7 +495,7 @@ else
                                                                 <input type="number"
                                                                        class="form-control form-control-sm"
                                                                        placeholder="AcceptQty"
-                                                                       step="0.001"
+                                                                       step="any"
                                                                        title="Enter AcceptQty"
                                                                        @bind="subitem.AcceptQty"
                                                                        @bind:event="oninput"
@@ -476,7 +513,7 @@ else
                                                                 <input type="number"
                                                                        class="form-control form-control-sm"
                                                                        placeholder="Reject Qty"
-                                                                       step="0.001"
+                                                                       step="any"
                                                                        title="Enter RejectQty"
                                                                        @bind="subitem.RejectQty"
                                                                        @bind:event="oninput"
@@ -495,7 +532,7 @@ else
                                                                 <input type="number"
                                                                        class="form-control form-control-sm"
                                                                        placeholder="Rework Qty"
-                                                                       step="0.001"
+                                                                       step="any"
                                                                        title="Enter ReworkQty"
                                                                        @bind="subitem.ReworkQty"
                                                                        @bind:event="oninput"
@@ -525,7 +562,7 @@ else
                                                                 <input type="number" 
                                                                     class="form-control form-control-sm" 
                                                                     placeholder="Price" 
-                                                                    step="0.001"
+                                                                    step="any"
                                                                     title="Enter Unit Price"
                                                                     @bind="subitem.UnitPrice" />
                                                                 <ValidationMessage For="@(() => subitem.UnitPrice)" />
@@ -645,46 +682,60 @@ else
                                                                 @subitem.ProjectNo
                                                             }
                                                         </td>
-                                                        <td class="text-center align-middle">
 
-                                                            <div class="form-check form-switch d-flex justify-content-center">
-                                                                <InputCheckbox 
-                                                                @bind-Value="subitem.ItemCancel"
-                                                                @bind-Value:event="onchange"
-                                                                ValueChanged="@(async (value) => await OnItemCancelChanged(subitem))"
-                                                                class="form-check-input border border-2 shadow-lg focus-ring focus-ring-primary p-2 fs-4 rounded-pill" />
-                                                            </div>
-                                                            <ValidationMessage For="@(() => subitem.ItemCancel)" 
-                                                                class="text-danger fw-semibold small mt-2 d-block" />
-                                                        </td>
+                                                        @if (!PurchaseSCNVMs.SCNCancel && (SCNId.HasValue || SCNId > 0))
+                                                        {
+                                                            <td class="text-center align-middle">
+
+                                                                <div class="form-check form-switch d-flex justify-content-center">
+                                                                    <InputCheckbox 
+                                                                    @bind-Value="subitem.ItemCancel"
+                                                                    @bind-Value:event="onchange"
+                                                                    ValueChanged="@(async (value) => await OnItemCancelChanged(subitem))"
+                                                                    class="form-check-input border border-2 shadow-lg focus-ring focus-ring-primary p-2 fs-4 rounded-pill" />
+                                                                </div>
+                                                                <ValidationMessage For="@(() => subitem.ItemCancel)" 
+                                                                    class="text-danger fw-semibold small mt-2 d-block" />
+                                                            </td>
+
+                                                            <td>
+                                                                @subitem.ItemCancelReason
+                                                            </td>
+                                                        }
+
                                                         <td>@subitem.Specification</td>
                                                         <td>@subitem.Category</td>
+
                                                         <!-- Action Buttons -->
-                                                        <td class="freeze-last-col text-end">
-                                                            
+                                                        @if (!PurchaseSCNVMs.SCNCancel && !PurchaseSCNVMs.ShortClose)
+                                                        {
+                                                            <td class="freeze-last-col text-end">
                                                                 @if (subitem.IsEditable)
                                                                 {
                                                                     <button type="button" class="btn btn-success btn-icon btn-sm" title="Save"
-                                                                            @onclick="async () => await SaveRow(subitem)">
+                                                                            @onclick="async () => await SaveRow(subitem)" disabled="@subitem.ItemCancel">
                                                                         <i class="bi bi-check-lg"></i>
                                                                     </button>
+
                                                                     <button type="button" class="btn btn-secondary btn-icon btn-sm" title="Cancel"
-                                                                            @onclick="async () => await CancelEdit(subitem, PurchaseSCNVMs)">
+                                                                            @onclick="async () => await CancelEdit(subitem, PurchaseSCNVMs)" disabled="@subitem.ItemCancel">
                                                                         <i class="bi bi-x-lg"></i>
                                                                     </button>
                                                                 }
                                                                 else
                                                                 {
                                                                     <button type="button" class="btn btn-primary btn-icon btn-sm" title="Edit"
-                                                                            @onclick="async () => await EditRowAsync(subitem)">
+                                                                            @onclick="async () => await EditRowAsync(subitem)" disabled="@subitem.ItemCancel">
                                                                         <i class="bi bi-pencil"></i>
                                                                     </button>
+
                                                                     <button type="button" class="btn btn-danger btn-icon btn-sm" title="Delete"
-                                                                            @onclick="async () => await RemoveRow(subitem)">
+                                                                            @onclick="async () => await RemoveRow(subitem)" disabled="@subitem.ItemCancel">
                                                                         <i class="bi bi-trash"></i>
                                                                     </button>
                                                                 }
-                                                        </td>
+                                                            </td>
+                                                        }
                                                     </tr>
                                                 }
                                             </tbody>
@@ -707,7 +758,7 @@ else
 
                                 <div class="col-6 col-md-3">
                                     <div class="form-floating">
-                                        <input class="form-control" id="CreatedDate" value="@PurchaseSCNVMs.CreatedDate?.ToString("dd/MM/yyyy hh:mm:ss")" disabled />
+                                        <input class="form-control" id="CreatedDate" value="@PurchaseSCNVMs.CreatedDate.ToString("dd/MM/yyyy hh:mm:ss")" disabled />
                                         <label for="CreatedDate">Created Date</label>
                                     </div>
                                 </div>
@@ -733,14 +784,13 @@ else
                             <!-- Action Buttons -->
                             @if (CanCreate || CanEdit)
                             {
-                                @if(!PurchaseSCNVMs.SCNCancel)
+                                @if(!PurchaseSCNVMs.SCNCancel && !PurchaseSCNVMs.ShortClose)
                                 {
                                     <div class="col-6 col-md-3 mt-3">
                                         <button type="submit" class="btn btn-primary w-100 rounded-3" disabled="@isProcessing">
                                             <i class="bi bi-floppy2-fill me-1"></i> @(PurchaseSCNVMs.SCNId > 0 ? "Update" : "Create")
                                         </button>
                                     </div>
-                                  
                                 }
                             }
 
@@ -828,7 +878,9 @@ else
         new PageHeader.BreadcrumbItem { Text = "PurchaseSCN", IsLast = true }
     };
 
+
     #region Initialization
+
     protected override async Task OnInitializedAsync()
     {
         try
@@ -899,43 +951,17 @@ else
     {
         try
         {
-            var list = PurchaseSCNVMs?.PurchaseSCNSubVMs;
-            if (list == null || list.Count == 0)
+            if (!SCNId.HasValue)
                 return false;
 
-            decimal totalQty = 0, totalBalQty = 0;
-
-            for (int i = 0; i < list.Count; i++)
-            {
-                totalQty += list[i].AcceptQty.GetValueOrDefault();
-                totalBalQty += list[i].BalQty.Value;
-            }
-
-            return totalQty != totalBalQty;
-
-            // 2️⃣ Check main and sub cancel flags from DB
-            bool scnCancel = await _scnService.GetPurchaseSCNByIdIsCancelAsync(SCNId.Value);
-
-            if (!scnCancel)
-                return true; // Not found → invalid
-
-            if (scnCancel)
-                return true; // Main quotation cancelled
-
-            if (scnCancel)
-                return true; // Some sub items cancelled
-
-            // ✅ All good → can delete safely
-            return false;
-
+            return await _scnService.IsSCNTransactionsMatchedAsync(SCNId.Value, PurchaseSCNVMs);
         }
         catch (Exception ex)
         {
-            await LoggingService.LogDeveloperError(ex, "CheckIsTransMade failed.");
+            await _JS.ToastrError("Failed to check transaction exists.");
+            await LoggingService.LogDeveloperError(ex, "[CheckIsTransMade] failed");
             return false;
         }
-
-
     }
 
     private async Task InitializeNewGRN(int vendorCode)
@@ -1565,34 +1591,40 @@ else
     {
         try
         {
-            if (PurchaseSCNVMs.PurchaseSCNSubVMs.Count == 1 && item.SCNSubId > 0)
+            if (PurchaseSCNVMs.PurchaseSCNSubVMs.Count == 1 && PurchaseSCNVMs.SCNId > 0)
             {
-                await _JS.ToastrWarning("At least 1 row item is required.");
+                await _JS.ToastrWarning("At least one item must be present in the Purchase SCN.");
                 return;
             }
 
-            if (item.AcceptQty.GetValueOrDefault() != item.BalQty)
+            if (PurchaseSCNVMs.SCNCancel)
             {
-                await _JS.ToastrWarning("This row cannot be deleted because some transactions are done.");
+                await _JS.ToastrError("This Purchase SCN is already cancelled. Row deletion is not allowed.");
                 return;
             }
 
-            if (IsSomeItemsTransMade)
+            if (PurchaseSCNVMs.ShortClose)
             {
-                await _JS.ToastrWarning("One or more items have associated transactions. Row deletion is not allowed to maintain transaction history.");
+                await _JS.ToastrError("This SCN is already short closed. Row deletion is not allowed.");
                 return;
             }
 
             if (item.ItemCancel)
             {
-                await _JS.ToastrWarning("This item has already been cancelled and cannot be removed.");
+                await _JS.ToastrError("This item is already cancelled and cannot be deleted.");
                 return;
             }
+
+            if (IsSomeItemsTransMade)
+            {
+                await _JS.ToastrWarning("One or more items have associated transactions. Row deletion is not allowed to maintain transaction integrity.");
+                return;
+            }
+
             if (item.ItemId == 0)
             {
                 PurchaseSCNVMs.PurchaseSCNSubVMs.Remove(item);
                 await _JS.ToastrSuccess("New item row removed successfully.");
-
 
                 if (!PurchaseSCNVMs.PurchaseSCNSubVMs.Any())
                     PurchaseSCNVMs.PurchaseSCNSubVMs = new List<PurchaseSCNSubVM>();
@@ -1607,14 +1639,13 @@ else
             btnColor = "btn-danger";
             btnText = "Yes! Delete";
             confirmation = "confirmDeleteRow_Click";
-
             showCancelReasonBox = false;
 
             await _JS.InvokeVoidAsync("ShowConfirmationModal");
         }
         catch (Exception ex)
         {
-            await LoggingService.LogDeveloperError(ex, $"RemoveRow failed for SCNSubId: {item?.SCNSubId}");
+            await LoggingService.LogDeveloperError(ex, $"RemoveRow failed for ScnSubId: {item?.SCNSubId}");
             await _JS.ToastrError("Failed to remove the row. Please try again.");
         }
     }
@@ -1682,26 +1713,105 @@ else
         }
     }
 
+    private async Task AskToShortCloseAsync()
+    {
+        try
+        {
+            if (PurchaseSCNVMs == null)
+            {
+                await _JS.ToastrError("Invalid Purchase SCN selected.");
+                return;
+            }
+
+            if (!SCNId.HasValue || SCNId == 0)
+            {
+                await _JS.ToastrError("Short Closed is not allowed before saving the Purchase SCN.");
+                return;
+            }
+
+            if (PurchaseSCNVMs.SCNTally)
+            {
+                await _JS.ToastrWarning("This Purchase SCN is already completed. Short-close or reopen action is not allowed.");
+                return;
+            }
+
+            if (PurchaseSCNVMs.SCNCancel)
+            {
+                await _JS.ToastrWarning("This Purchase SCN is already cancelled. Short-close or reopen action is not allowed.");
+                return;
+            }
+
+            if (!PurchaseSCNVMs.ShortClose)
+            {
+                ModalTitle = "Are you sure you want to Short-Close this Purchase SCN?";
+                btnText = "Short Closed";
+                btnColor = "btn-danger";
+                confirmation = "ShortClose";
+                showCancelReasonBox = false;
+            }
+            else
+            {
+                showCancelReasonBox = false;
+                ModalTitle = "Do you want to ReOpen this Purchase SCN?";
+                btnText = "Open";
+                btnColor = "btn-success";
+                confirmation = "ShortClose";
+            }
+
+            await _JS.InvokeVoidAsync("ShowConfirmationModal");
+        }
+        catch (Exception ex)
+        {
+            await _JS.ToastrError("An error occurred while AskToShortCloseAsync Purchase SCN.");
+            await LoggingService.LogDeveloperError(ex, "Error in AskToShortCloseAsync()");
+        }
+        finally
+        {
+            isProcessing = false;
+        }
+    }
+
 
     private async Task Cancel()
     {
         try
         {
-            if (IsSomeItemsTransMade)
+            if (!SCNId.HasValue || SCNId == 0)
             {
-                await _JS.ToastrError("Some Items Transaction Are Made!.. You Can't Cancel the Complete purchase SCN");
+                await _JS.ToastrError("SCN cancel is not allowed before saving the enquiry.");
                 return;
             }
-            // If ANY item is already cancelled → stop GRN cancel
-            if (PurchaseSCNVMs.PurchaseSCNSubVMs.Any(s => s.ItemCancel))
+
+            if (IsSomeItemsTransMade)
             {
-                await _JS.ToastrWarning("SCN cannot be cancelled — one or more items are already cancelled.");
+                await _JS.ToastrError("Some Items Transaction Are Made!.. You Can't Cancel the Complete Purchase SCN");
                 return;
+            }
+
+            if (PurchaseSCNVMs.ShortClose)
+            {
+                await _JS.ToastrError("Purchase SCN is already short closed. You can't cancel it.");
+                return;
+            }
+
+            if (PurchaseSCNVMs.PurchaseSCNSubVMs?.Any(x => x.ItemCancel) == true)
+            {
+                await _JS.ToastrError("Some items are already cancelled. Complete SCN cancellation is not allowed.");
+                return;
+            }
+
+            if (PurchaseSCNVMs.SCNCancel)
+            {
+                var subs = await _scnService.GetSCNSubBySCNIdAsync(PurchaseSCNVMs.SCNId);
+                foreach (var sub in subs)
+                {
+                    await _scnService.ValidateGRNBalanceBeforeRevertAsync(sub);
+                }
             }
 
             if (!PurchaseSCNVMs.SCNCancel)
             {
-                ModalTitle = "Are you sure you want to Cancel this SCN?";
+                ModalTitle = "Are you sure you want to Cancel this Purchse SCN?";
                 btnColor = "btn-danger";
                 btnText = "Yes! Cancel";
                 confirmation = "Cancel";
@@ -1709,19 +1819,24 @@ else
             }
             else
             {
-                ModalTitle = "Are you sure you want to Revert this SCN?";
+                ModalTitle = "Are you sure you want to Revert this Purchse SCN?";
                 btnColor = "btn-success";
                 btnText = "Yes! Revert";
                 confirmation = "Revert";
                 showCancelReasonBox = false;
             }
-
             await _JS.InvokeVoidAsync("ShowConfirmationModal");
+        }
+        catch (InvalidOperationException ex)
+        {
+            PurchaseSCNVMs = await _scnService.GetPurchaseSCNByIdAsync(PurchaseSCNVMs.SCNId);
+            await _JS.ToastrWarning(ex.Message);
+            await LoggingService.LogDeveloperError(ex, $"Qty miss-match While cancelling");
         }
         catch (Exception ex)
         {
-            await _JS.ToastrError("An error occurred while processing the purchase SCN.Cancel method");
-            await LoggingService.LogDeveloperError(ex, "Error in Purchase SCN  Cancel() method");
+            await _JS.ToastrError("An error occurred while processing the Purchse SCN.Cancel method");
+            await LoggingService.LogDeveloperError(ex, "Error in Purchse SCN Cancel() method");
         }
         finally
         {
@@ -1733,15 +1848,33 @@ else
     {
         try
         {
-            if (subitem.AcceptQty != subitem.BalQty)
+            if (subitem.SCNSubId == 0)
             {
-                await _JS.ToastrError("Item cannot be cancelled/Revert — some transactions have been made on it.");
+                await _JS.ToastrError("Kindly save the item before cancelling.");
+                return;
+            }
+
+            if (subitem.AcceptQty.GetValueOrDefault() != subitem.BalQty.GetValueOrDefault())
+            {
+                await _JS.ToastrError("Item cannot be cancelled — Purchase SCN transactions have been made on it.");
                 return;
             }
 
             if (PurchaseSCNVMs.SCNCancel)
             {
-                await _JS.ToastrWarning("Item cannot be cancelled — SCN is already cancelled.");
+                await _JS.ToastrError("Purchase SCN is already Cancel. You can't cancel Item.");
+                return;
+            }
+
+            if(subitem.ItemCancel)
+                await _scnService.ValidateBeforeRevertAsync(subitem.SCNSubId);
+
+
+            var (CanItemCancel, message) = await _scnService.CanSCNItemCancelCheckAsync(subitem);
+
+            if (!CanItemCancel)
+            {
+                await _JS.ToastrWarning(message);
                 return;
             }
 
@@ -1773,10 +1906,16 @@ else
                 return;
             }
         }
+        catch (InvalidOperationException ex)
+        {
+            PurchaseSCNVMs = await _scnService.GetPurchaseSCNByIdAsync(PurchaseSCNVMs.SCNId);
+            await _JS.ToastrWarning(ex.Message);
+            await LoggingService.LogDeveloperError(ex, $"Qty miss-match While cancelling Item in Purchase SCN");
+        }
         catch (Exception ex)
         {
             await _JS.ToastrError("An error occurred while processing the Item.Cancel method");
-            await LoggingService.LogDeveloperError(ex, "Error in Item Cancel in PO Purchase");
+            await LoggingService.LogDeveloperError(ex, "Error in Item Cancel in Purchase SCN");
         }
         finally
         {
@@ -1804,13 +1943,20 @@ else
                     if (AttachItemSelected != null)
                         await OpenModal("Attachments");
                     break;
+
                 case "Cancel":
                 case "Revert":
                     await CancelSCN();
                     break;
+
                 case "ItemCancel":
-                    await CancelItem(rowToCancel);
+                    await CancelItem();
                     break;
+
+                case "ShortClose":
+                    await ShortCloseQuotation();
+                    break;
+
                 default:
                     await _JS.ToastrWarning("Unknown confirmation action.");
                     break;
@@ -1821,13 +1967,42 @@ else
             await LoggingService.LogDeveloperError(ex, $"HandleModalConfirmation failed for action in PurchaseSCNUpsert: {confirmation}");
             await _JS.ToastrError("An error occurred while processing your action in PurchaseSCNUpsert. Please try again.");
         }
-
-
     }
 
-    private async Task CancelItem(PurchaseSCNSubVM rowToCancel)
+    private async Task ShortCloseQuotation()
     {
-        if (rowToCancel == null) return;
+        if (PurchaseSCNVMs == null)
+        {
+            await _JS.ToastrError("No Sales Quotation selected.");
+            return;
+        }
+        try
+        {
+            isProcessing = true;
+            PurchaseSCNVMs.ShortClose = !PurchaseSCNVMs.ShortClose;
+            await _scnService.UpsertSCNShortCloseAsync(PurchaseSCNVMs);
+            StateHasChanged();
+
+            string msg = PurchaseSCNVMs.ShortClose
+                 ? "Purchase SCN ShortClose Successfully!"
+                 : "Purchase SCN ReOpen Successfully!";
+            await _JS.ToastrSuccess(msg);
+        }
+        catch (Exception ex)
+        {
+            await _JS.ToastrError("An error occurred while updating ShortClose.Purchase SCN");
+            await LoggingService.LogDeveloperError(ex, "Error in ShortClose() Purchase SCN");
+        }
+        finally
+        {
+            isProcessing = false;
+        }
+    }
+
+    private async Task CancelItem()
+    {
+        if (rowToCancel == null || isProcessing)
+            return;
 
         try
         {
@@ -1837,56 +2012,55 @@ else
             var machine = _userService.MachineName;
             var ip = _userService.IpAddress;
 
-            if (!rowToCancel.ItemCancel)
+            bool isCancelling = !rowToCancel.ItemCancel;
+
+            if (isCancelling && string.IsNullOrWhiteSpace(cancelReason))
             {
-                rowToCancel.ItemCancel = true;
-                rowToCancel.CancelItemReason = cancelReason;
-
-                await _scnService.UpdateItemCancelAndAddorRevertAsync(rowToCancel, screenCode, PurchaseSCNVMs.SCNNo, PurchaseSCNVMs.AddStoreId.Value, PurchaseSCNVMs.SCNDate);
-                await LoggingService.LogUserAction(
-                UserName: username,
-                Machine: machine,
-                IP_Address: ip,
-                screen: "Purchase SCN",
-                action: $"Cancelled Purchase SCN No:{PurchaseSCNVMs.SCNNo} And ItemCode: {rowToCancel.ItemCode}",
-                additionalInfo: $"SCN No: {PurchaseSCNVMs.SCNNo}");
-
-            }
-            else
-            {
-                rowToCancel.ItemCancel = false;
-                rowToCancel.CancelItemReason = string.Empty; ;
-                await _scnService.UpdateItemCancelAndAddorRevertAsync(rowToCancel, screenCode, PurchaseSCNVMs.SCNNo, PurchaseSCNVMs.AddStoreId.Value, PurchaseSCNVMs.SCNDate);
-
-                await LoggingService.LogUserAction(
-                username, machine, ip,
-                screen: "Purchase SCN",
-                action: $"Reverted Purchase SCN No: {PurchaseSCNVMs.SCNNo} And ItemCode: {rowToCancel.ItemCode}",
-                additionalInfo: $"Reason: {cancelReason}");
+                await _JS.ToastrWarning("Cancel reason is required.");
+                return;
             }
 
-            PurchaseSCNVMs.PurchaseSCNSubVMs = await _scnService.GetSCNSubBySCNIdAsync(PurchaseSCNVMs.SCNId);
+            rowToCancel.ItemCancel = isCancelling;
+            rowToCancel.ItemCancelReason = isCancelling ? cancelReason : string.Empty;
+
+            await _scnService.UpdateItemCancelAndAddorRevertAsync(rowToCancel,PurchaseSCNVMs, screenCode);
+
+            string actionText = isCancelling ? "Cancelled" : "Reverted";
+
+            await LoggingService.LogUserAction(
+                username,
+                machine,
+                ip,
+                screen: "",
+                action: $"{actionText} SCN No: {PurchaseSCNVMs.SCNNo}, ItemCode: {rowToCancel.ItemCode}",
+                additionalInfo: isCancelling
+                    ? $"Reason: {cancelReason}"
+                    : "Item revert operation"
+            );
+
+            if(SCNId.HasValue && SCNId>0)
+                await LoadExistingSCN(SCNId.Value);
 
             await ResetSlno();
+            await _JS.ToastrSuccess($"Item has been {actionText.ToLower()} successfully.");
 
-            var toastMessage = rowToCancel.ItemCancel
-                ? "Item cancelled successfully."
-                : "Item has been reverted successfully.";
-
-            await _JS.ToastrSuccess(toastMessage);
-            rowToCancel = null;
-
+            cancelReason = string.Empty;
             StateHasChanged();
+        }
+        catch (InvalidOperationException ex)
+        {
+            await _JS.ToastrWarning(ex.Message);
+
+            if (SCNId.HasValue && SCNId > 0)
+                await LoadExistingSCN(SCNId.Value);
         }
         catch (Exception ex)
         {
-            rowToCancel = null;
-            await _JS.ToastrError("An error occurred while cancelling/reverting the Item.");
-            await LoggingService.LogDeveloperError(ex, $"Item Cancel/Reverse failed for SCNId: {PurchaseSCNVMs.SCNId}");
+            await _JS.ToastrError("An error occurred while cancelling/reverting the item.");
+            await LoggingService.LogDeveloperError(ex, $"Item Cancel/Revert failed for SCNId: {PurchaseSCNVMs?.SCNId}");
         }
         finally
         {
-            rowToCancel = null;
             isProcessing = false;
         }
     }
@@ -1904,7 +2078,10 @@ else
             if (!PurchaseSCNVMs.SCNCancel)
             {
                 PurchaseSCNVMs.SCNCancel = true;
+                PurchaseSCNVMs.CancelDate = DateTime.Now;
                 PurchaseSCNVMs.CancelReason = cancelReason;
+                PurchaseSCNVMs.CancelBy = username;
+
                 await _scnService.UpdatedCancelStatusAndAddOrRevertQty(PurchaseSCNVMs, screenCode);
 
                 await LoggingService.LogUserAction(
@@ -1912,24 +2089,27 @@ else
                     Machine: machine,
                     IP_Address: ip,
                     screen: "Purchase SCN",
-                    action: $"Cancelled Purchase SCN No: {PurchaseSCNVMs.SCNNo}",
+                    action: $"Cancelled SCN: {PurchaseSCNVMs.SCNNo}",
                     additionalInfo: $"SCN Id: {PurchaseSCNVMs.SCNId}"
                 );
 
-                await _JS.ToastrSuccess("SCN cancelled successfully.");
+                await _JS.ToastrSuccess("Quotation cancelled successfully.");
             }
             else
             {
                 PurchaseSCNVMs.SCNCancel = false;
+                PurchaseSCNVMs.CancelDate = null;
                 PurchaseSCNVMs.CancelReason = string.Empty;
-                await _scnService.UpdatedCancelStatusAndAddOrRevertQty(PurchaseSCNVMs, screenCode);
+                PurchaseSCNVMs.CancelBy = string.Empty;
+
+                await _scnService.UpdatedCancelStatusAndAddOrRevertQty(PurchaseSCNVMs,screenCode);
 
                 await LoggingService.LogUserAction(
                     UserName: username,
                     Machine: machine,
                     IP_Address: ip,
                     screen: "Purchase SCN",
-                    action: $"Reverted Purchase SCN No: {PurchaseSCNVMs.SCNNo}",
+                    action: $"Reverted SCN: {PurchaseSCNVMs.SCNNo}",
                     additionalInfo: $"SCN Id: {PurchaseSCNVMs.SCNId}"
                 );
 
@@ -1938,10 +2118,18 @@ else
 
             StateHasChanged();
         }
+        catch (InvalidOperationException ex)
+        {
+            if(SCNId.HasValue && SCNId>0)
+                await LoadExistingSCN(SCNId.Value);
+
+            await _JS.ToastrWarning(ex.Message);
+            await LoggingService.LogDeveloperError(ex, $"CancelSCN failed for SCNId: {PurchaseSCNVMs.SCNId}");
+        }
         catch (Exception ex)
         {
-            await _JS.ToastrError("An error occurred while cancelling/reverting the Purchase SCN.");
-            await LoggingService.LogDeveloperError(ex, $"Cancel Purchase SCN failed for SCNId: {PurchaseSCNVMs.SCNId}");
+            await _JS.ToastrError("An error occurred while cancelling/reverting the CN.");
+            await LoggingService.LogDeveloperError(ex, $"CancelSCN failed for SCNId: {PurchaseSCNVMs.SCNId}");
         }
         finally
         {
@@ -1965,9 +2153,10 @@ else
 
             if (rowToDelete.SCNSubId > 0)
             {
-                await _scnService.DeleteAndResequenceAsync(rowToDelete, PurchaseSCNVMs,screenCode);
+                await _scnService.DeleteAndResequenceAsync(rowToDelete, PurchaseSCNVMs, screenCode);
 
-                PurchaseSCNVMs.PurchaseSCNSubVMs = await _scnService.GetSCNSubBySCNIdAsync(PurchaseSCNVMs.SCNId);
+                if(SCNId.HasValue && SCNId>0)
+                    await LoadExistingSCN(SCNId.Value);
             }
             else
             {
@@ -1984,9 +2173,7 @@ else
                 }
                 else
                 {
-                    // Resequence remaining rows
-                    for (int i = 0; i < PurchaseSCNVMs.PurchaseSCNSubVMs.Count; i++)
-                        PurchaseSCNVMs.PurchaseSCNSubVMs[i].SlNo = i + 1;
+                    await ResetSlno();
                 }
             }
 
@@ -1994,12 +2181,12 @@ else
         }
         catch (Exception ex)
         {
-            await LoggingService.LogDeveloperError(ex, $"Error confirming deletion for SCNId:{PurchaseSCNVMs.SCNId} ");
+            await LoggingService.LogDeveloperError(ex, $"Error confirming deletion for SCNId: {PurchaseSCNVMs.SCNId}");
             await _JS.ToastrError("An error occurred during deletion. Please try again.");
         }
         finally
         {
-            // rowToDelete = null;
+            rowToDelete = null;
             StateHasChanged();
         }
     }
@@ -2042,6 +2229,7 @@ else
     #endregion
 
     #region CostCenter And terms
+
     private Task OnCostCenterChanged(ChangeEventArgs e, PurchaseSCNSubVM row)
     {
         if (e?.Value != null && int.TryParse(e.Value.ToString(), out int selectedId))

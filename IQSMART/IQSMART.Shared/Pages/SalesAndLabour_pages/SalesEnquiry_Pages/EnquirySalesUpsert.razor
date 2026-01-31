@@ -271,7 +271,7 @@ else
 
                                                 }
 
-                                                <!-- Short Close / Re-Open -->
+                                                <!-- Short Closed / Re-Open -->
                                                 <button type="button"
                                                         class="btn btn-sm rounded-3
                                                                     @(EnquirySalesVM.ShortClose ? "btn-success" : "btn-warning")"
@@ -281,7 +281,7 @@ else
                                                     @if (!EnquirySalesVM.ShortClose)
                                                     {
                                                         <i class="bi bi-box-seam me-1"></i>
-                                                        <span>Short Close</span>
+                                                        <span>Short Closed</span>
                                                     }
                                                     else
                                                     {
@@ -1796,7 +1796,7 @@ else
             if (!enqSalesVM.ShortClose)
             {
                 ModalTitle = "Are you sure you want to Short-Close this Sales Enquiry?";
-                btnText = "Short Close";
+                btnText = "Short Closed";
                 btnColor = "btn-danger";
                 confirmation = "ShortClose";
                 showCancelReasonBox = false;

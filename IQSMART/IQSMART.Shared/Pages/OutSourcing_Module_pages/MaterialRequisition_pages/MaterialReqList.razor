@@ -93,7 +93,7 @@ else
                             <option value="Completed">Completed</option>
                             <option value="Pending">Pending</option>
                             <option value="Cancelled">Cancelled</option>
-                            <option value="Short Close">Short Close</option>
+                            <option value="Short Closed">Short Closed</option>
 
                         </select>
                     </div>
@@ -126,7 +126,7 @@ else
                                             <PropertyColumn Title="Request ID" Property="@(c => c.MreqId)" Sortable="true" />
                                             break;
 
-                                       case "PurchORSubCon":
+                                        case "IsPurchOrSubCon":
                                             <TemplateColumn Title="Request Type" Context="c">
                                                 @if (c.IsPurchOrSubCon)
                                                 {
@@ -153,20 +153,16 @@ else
                                             break;
 
                                         case "MReqNo":
-                                            <PropertyColumn Title="Job No" Property="@(c => $"{c.MReqNo}{c.Suffix}")" Sortable="true" />
+                                            <PropertyColumn Title="MR/PR No." Property="@(c => $"{c.MReqNo}{c.Suffix}")" Sortable="true" />
                                             break;
 
                                         case "MreqDate":
                                             <PropertyColumn Title="MR/PR Date" Property="@(c => c.MreqDate)" Format="dd/MM/yyyy" Sortable="true" />
                                             break;
 
-                                       @*  case "CustId":
-                                            <PropertyColumn Title="Customer Code" Property="@(c => c.CustId)" Sortable="true" />
+                                        case "MreqDateNow":
+                                            <PropertyColumn Title="MR Date (System)" Property="@(c => c.MreqDateNow)" Format="dd/MM/yyyy" />
                                             break;
-
-                                        case "CustomerName":
-                                            <PropertyColumn Title="Customer Name" Property="@(c => c.CustomerName)" Sortable="true" />
-                                            break; *@
 
                                         case "NoOfItems":
                                             <PropertyColumn Title="No. of Items" Property="@(c => c.NoOfItems)" Sortable="true" />
@@ -176,31 +172,31 @@ else
                                             <PropertyColumn Title="Department" Property="@(c => c.Department)" Sortable="true" />
                                             break;
 
-                                        case "StoreName":
-                                            <PropertyColumn Title="Store Name" Property="@(c => c.StoreName)" Sortable="true" />
-                                            break;
-
-                                        case "CancelReason":
-                                            <PropertyColumn Title="Cancel Reason" Property="@(c => c.CancelReason)" />
-                                            break;
-
-                                        case "levelStatus":
+                                        case "LevelStatus":
                                             <TemplateColumn Title="Level Status" Context="c">
                                                 @{
-                                                    string levelText = "Pending";
-
-                                                    if (c.IsLevel3)
-                                                        levelText = "Level 3";
-                                                    else if (c.IsLevel2)
-                                                        levelText = "Level 2";
-                                                    else if (c.IsLevel1)
-                                                        levelText = "Level 1";
+                                                    string levelText = "-";
+                                                    if (c.IsLevel3) levelText = "Level 3";
+                                                    else if (c.IsLevel2) levelText = "Level 2";
+                                                    else if (c.IsLevel1) levelText = "Level 1";
                                                 }
                                                 <span class="badge bg-primary">@levelText</span>
                                             </TemplateColumn>
                                             break;
 
-                                        case "lastApproved":
+                                        case "Level1Sign":
+                                            <PropertyColumn Title="L1 Approved By" Property="@(c => c.Level1Sign)" />
+                                            break;
+
+                                        case "Level2Sign":
+                                            <PropertyColumn Title="L2 Approved By" Property="@(c => c.Level2Sign)" />
+                                            break;
+
+                                        case "Level3Sign":
+                                            <PropertyColumn Title="L3 Approved By" Property="@(c => c.Level3Sign)" />
+                                            break;
+
+                                        case "LastApproved":
                                             <PropertyColumn Title="Last Approved" Property="@(c => c.LastApproved)" />
                                             break;
 
@@ -209,21 +205,28 @@ else
                                             break;
 
                                         case "ApprovalStatus":
-                                            <TemplateColumn Title="Status" Context="c">
+                                            <TemplateColumn Title="Approval Status" Context="c">
                                                 @if (c.IsAuthorized)
                                                 {
-                                                    <span class="badge bg-success">Authorized</span>
+                                                    <span class="badge text-bg-success bg-gradient shadow-sm px-3 py-1 rounded-pill">
+                                                        <i class="bi bi-check-circle me-1"></i> Authorized
+                                                    </span>
                                                 }
                                                 else if (c.IsRejected)
                                                 {
-                                                    <span class="badge bg-danger">Rejected</span>
+                                                    <span class="badge text-bg-danger bg-gradient shadow-sm px-3 py-1 rounded-pill">
+                                                        <i class="bi bi-x-circle me-1"></i> Rejected
+                                                    </span>
                                                 }
                                                 else
                                                 {
-                                                    <span class="badge bg-warning text-dark">Pending</span>
+                                                    <span class="badge text-bg-warning bg-gradient shadow-sm px-3 py-1 rounded-pill">
+                                                        <i class="bi bi-hourglass-split me-1"></i> Pending
+                                                    </span>
                                                 }
                                             </TemplateColumn>
                                             break;
+
 
                                         case "RejectReason":
                                             <PropertyColumn Title="Reject Reason" Property="@(c => c.RejectReason)" />
@@ -237,34 +240,45 @@ else
                                             <PropertyColumn Title="Main Remark" Property="@(c => c.MainRemark)" />
                                             break;
 
-
                                         case "Status":
-                                            <TemplateColumn Title="Enquiry Status" Context="c">
-                                                @if (c.PRTally)
+                                            <TemplateColumn Title="PR Status" Context="c">
+                                                @if (c.MreqCancel)
                                                 {
-                                                    <span class="badge bg-success px-3 py-1">
-                                                        <i class="bi bi-check-circle me-1"></i> Completed
+                                                    <span class="badge text-bg-danger bg-gradient shadow-sm px-3 py-1 rounded-pill">
+                                                        <i class="bi bi-x-circle me-1"></i> Cancelled
                                                     </span>
                                                 }
-                                                // else if (c.EnquiryShortClose)
-                                                // {
-                                                //     <span class="badge bg-danger px-3 py-1">
-                                                //         <i class="bi bi-box-seam me-1"></i> Short Closed
-                                                //     </span>
-                                                // }
-                                                else if (c.MreqCancel)
+                                                else if (c.ShortClose)
                                                 {
-                                                    <span class="badge bg-dark px-3 py-1">
-                                                        <i class="bi bi-x-circle me-1"></i> Cancelled
+                                                    <span class="badge text-bg-secondary bg-gradient shadow-sm px-3 py-1 rounded-pill">
+                                                        <i class="bi bi-slash-circle me-1"></i> Short Closed
+                                                    </span>
+                                                }
+                                                else if (c.PRTally)
+                                                {
+                                                    <span class="badge text-bg-success bg-gradient shadow-sm px-3 py-1 rounded-pill">
+                                                        <i class="bi bi-check-circle me-1"></i> Completed
                                                     </span>
                                                 }
                                                 else
                                                 {
-                                                    <span class="badge bg-warning px-3 py-1">
+                                                    <span class="badge text-bg-warning bg-gradient shadow-sm px-3 py-1 rounded-pill">
                                                         <i class="bi bi-hourglass-split me-1"></i> Pending
                                                     </span>
                                                 }
                                             </TemplateColumn>
+                                            break;
+
+                                        case "CancelReason":
+                                            <PropertyColumn Title="Cancel Reason" Property="@(c => c.CancelReason)" />
+                                            break;
+
+                                        case "CancelDate":
+                                            <PropertyColumn Title="Cancel Date" Property="@(c => c.CancelDate)" Format="dd/MM/yyyy" />
+                                            break;
+
+                                        case "CancelBy":
+                                            <PropertyColumn Title="Cancel By" Property="@(c => c.CancelBy)" />
                                             break;
 
                                         case "CreatedBy":
@@ -283,8 +297,8 @@ else
                                             <PropertyColumn Title="Modified Date" Property="@(c => c.ModifiedDate)" Format="dd/MM/yyyy" />
                                             break;
                                     }
-
                                 }
+
                             }
 
                             <!-- Actions -->
@@ -448,40 +462,48 @@ else
             Columns = new List<GridColumn>
             {
                 new() { Title = "Request ID", Field = "MreqId", IsVisible = false },
+
                 new() { Title = "Request Type (Purchase/SubCon)", Field = "IsPurchOrSubCon", IsVisible = true },
                 new() { Title = "General Request", Field = "IsManual", IsVisible = false },
 
                 new() { Title = "MR/PR No.", Field = "MReqNo", IsVisible = true },
-                new() { Title = "MR/PR Date", Field = "MreqDate", IsVisible = true },
 
-                new() { Title = "Customer Code", Field = "CustId", IsVisible = false },
-                new() { Title = "Customer Name", Field = "CustomerName", IsVisible = true },
+                new() { Title = "MR/PR Date", Field = "MreqDate", IsVisible = true },
+                new() { Title = "MR Date (System)", Field = "MreqDateNow", IsVisible = false },
 
                 new() { Title = "No. of Items", Field = "NoOfItems", IsVisible = true },
 
-                new() { Title = "Department", Field = "Department", IsVisible = false },
-                new() { Title = "Store", Field = "StoreName", IsVisible = false },
+                new() { Title = "Department", Field = "Department", IsVisible = true },
 
-                new() { Title = "Cancel Reason", Field = "CancelReason", IsVisible = false },
+                new() { Title = "Level Status", Field = "LevelStatus", IsVisible = false },
 
-                new() { Title = "Level Status", Field = "levelStatus", IsVisible = false },
-                new() { Title = "Last Approved", Field = "lastApproved", IsVisible = false },
-                new() { Title = "Approved Date", Field = "ApprovedDate", IsVisible = false },
+                new() { Title = "L1 Approved By", Field = "Level1Sign", IsVisible = false },
+                new() { Title = "L2 Approved By", Field = "Level2Sign", IsVisible = false },
+                new() { Title = "L3 Approved By", Field = "Level3Sign", IsVisible = false },
 
-                new() { Title = "Approval Status", Field = "ApprovalStatus", IsVisible = false },
+
+                new() { Title = "Approval Status", Field = "ApprovalStatus", IsVisible = true },
                 new() { Title = "Reject Reason", Field = "RejectReason", IsVisible = false },
+
+                new() { Title = "Last Approved", Field = "LastApproved", IsVisible = false },
+                new() { Title = "Approved Date", Field = "ApprovedDate", IsVisible = false },
 
                 new() { Title = "Kind Attention", Field = "KindAttn", IsVisible = false },
 
                 new() { Title = "Main Remark", Field = "MainRemark", IsVisible = false },
 
-                new() { Title = "Status", Field = "Status", IsVisible = true },
+                new() { Title = "PR Status", Field = "Status", IsVisible = false },
+
+                new() { Title = "Cancel Reason", Field = "CancelReason", IsVisible = false },
+                new() { Title = "Cancel Date", Field = "CancelDate", IsVisible = false },
+                new() { Title = "Cancel By", Field = "CancelBy", IsVisible = false },
 
                 new() { Title = "Created By", Field = "CreatedBy", IsVisible = true },
                 new() { Title = "Created Date", Field = "CreatedDate", IsVisible = true },
                 new() { Title = "Modified By", Field = "ModifiedBy", IsVisible = false },
                 new() { Title = "Modified Date", Field = "ModifiedDate", IsVisible = false }
             };
+
 
             if (!Hidden)
             {

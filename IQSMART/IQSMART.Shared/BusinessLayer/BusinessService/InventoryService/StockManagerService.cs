@@ -168,7 +168,6 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.InventoryService
 
         #endregion
 
-
         #region FIFO Stock Tracking
         private async Task TrackStockUsageAsync(StockIssue stockIssue, decimal newIssueQty, int itemId, int storeId , int? rcSubId)
         {
@@ -237,7 +236,6 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.InventoryService
         }
 
         #endregion
-
 
         #region Delete Operations
 

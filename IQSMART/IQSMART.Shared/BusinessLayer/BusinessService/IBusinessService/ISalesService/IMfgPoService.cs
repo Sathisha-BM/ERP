@@ -46,7 +46,8 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.ISalesSe
 
 
         // 🔹 PO-specific logic
-
+        Task ValidateBeforeRevertAsync(int quoteSubId);
+        Task ValidateQuotationBalanceBeforeRevertAsync(MfgPoSub? sub);
         Task<bool> IsPoTransactionsMatchedAsync(int poId, MfgPoVM mfgPoVMs);
         Task UpsertSalesOrderShortCloseAsync(MfgPoVM mfgPoVM);
         Task<(List<MfgPoVM> mfgPoVMs, int TotalCount)> SearchWithDynamicFilterAsync(int pageNumber, int pageSize, Dictionary<string, object>? filters);
@@ -72,8 +73,8 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.ISalesSe
         Task<MfgPoSubVM?> GetPoSubItemDetailByPoSubIdAsync(int PoSubId);
         Task<MfgPoVM> UpsertPoAsync(MfgPoVM mfgPoVM);
         Task DeleteAndResequenceAsync(MfgPoSubVM subitem, MfgPoVM poVM);
-        Task<List<MfgPoSubVM>> GetPOSubByPoIdAsync(int poId);
-        Task<List<Dictionary<string, object>>> GetQuoteDetailsByCustId(int custId);
+        Task<List<MfgPoSub>> GetPOSubByPoIdAsync(int poId);
+        Task<List<Dictionary<string, object>>> GetQuoteDetailsByCustId(int custId, bool mfgOrLab);
         Task<string> GetNextSaleOrderNoAsync(int poTypeId);
         Task<string> GetNextOANumberAsync(string suffix);
         Task<string> GetLastOATermsAsync();

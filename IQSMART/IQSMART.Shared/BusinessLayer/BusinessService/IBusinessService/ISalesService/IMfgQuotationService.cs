@@ -42,6 +42,8 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.ISalesSe
 
         // 🔹 Quotation-specific logic
 
+        Task ValidateBeforeRevertAsync(int quoteSubId);
+        Task ValidateEnquiryBalanceBeforeRevertAsync(MfgQuoteSub sub);
         Task<(bool CanItemCancel, string Message)> CanQuoteItemCancelCheckAsync(MfgQuoteSubVM subItem);
         Task<bool> IsQuoteTransactionsMatchedAsync(int quoteId, MfgQuoteVM quoteVMs);
         Task UpsertSalesQuoteShortCloseAsync(MfgQuoteVM mfgQuoteVM);
@@ -56,9 +58,9 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.ISalesSe
 
         Task<bool> HasAnyPOTransactionMadeAsync(int quoteId);
         Task DeleteAndResequenceAsync(MfgQuoteSubVM subitem, MfgQuoteVM quote);
-        Task<List<MfgQuoteSubVM>> GetQuoteSubByQuoteIdAsync(int quoteId);
+        Task<List<MfgQuoteSub>> GetQuoteSubByQuoteIdAsync(int quoteId);
 
-        Task<List<Dictionary<string, object>>> GetEnquiryDetailsByCustId(int custId);
+        Task<List<Dictionary<string, object>>> GetEnquiryDetailsByCustId(int custId ,bool mfgOrLab);
 
         Task<Dictionary<int, decimal>> GetBulkLastUnitPricesAsync(List<int> itemIds, int custId);
         Task<string> GetPrefixFromDb();

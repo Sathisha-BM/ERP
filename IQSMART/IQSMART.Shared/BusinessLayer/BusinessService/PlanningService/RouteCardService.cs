@@ -230,22 +230,21 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.PlanningService
                     return new List<ItemVM>();
 
                 return await _unitOfWork.MfgPoSubs.GetQueryable()
-                    .AsNoTracking()
-                    .Include(m => m.Item)
-                    .Include(m => m.MfgPo)
-                    .Where(m =>
-                        m.PoId == poId.Value &&
-                        m.RouteCardBalQty > 0 &&
-                        !m.ItemCancel &&
-                        m.Item.CategoryCode == 2 &&
-                        !m.MfgPo.PoTally)
-                    .Select(m => new ItemVM
-                    {
-                        ItemId = m.Item.ItemId,
-                        ItemCode = m.Item.ItemCode
-                    })
-                    .DistinctBy(x => x.ItemId)
-                    .ToListAsync();
+                        .AsNoTracking()
+                        .Where(m =>
+                            m.PoId == poId.Value &&
+                            m.RouteCardBalQty > 0 &&
+                            !m.ItemCancel &&
+                            m.Item.CategoryCode == 2 &&
+                            !m.MfgPo.PoTally)
+                        .Select(m => new ItemVM
+                        {
+                            ItemId = m.Item.ItemId,
+                            ItemCode = m.Item.ItemCode
+                        })
+                        .GroupBy(x => x.ItemId)
+                        .Select(g => g.First())
+                        .ToListAsync();
             }
             catch (Exception ex)
             {

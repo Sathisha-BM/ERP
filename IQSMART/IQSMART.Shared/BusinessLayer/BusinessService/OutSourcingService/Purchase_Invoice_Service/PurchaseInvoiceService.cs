@@ -109,6 +109,54 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Purcha
         #endregion
 
         #region Invoice operation
+
+        public async Task<bool> IsInvTransactionsMatchedAsync(int invId, PurchaseInvoiceVM invoiceVMs)
+        {
+            try
+            {
+                //var quoteSubIds = await _unitOfWork.MfgQuoteSubs
+                //    .GetQueryable()
+                //    .Where(x => x.QuoteId == quoteId)
+                //    .Select(x => x.QuoteSubId)
+                //    .ToListAsync();
+
+                //bool hasQuote = quoteSubIds.Any();
+
+                //bool hasTransactions = false;
+
+                //if (hasQuote)
+                //{
+                //    // Check Manufacturing Quotation references
+                //    hasTransactions = await _unitOfWork.MfgPoSubs
+                //        .GetQueryable()
+                //        .AnyAsync(pqs =>
+                //            pqs.RefQuoteSubId.HasValue &&
+                //            quoteSubIds.Contains(pqs.RefQuoteSubId.Value));
+                //}
+
+                // Quantity mismatch check
+
+                bool rateMismatch = false;
+
+                var list = invoiceVMs;
+
+                if (list != null)
+                {
+                    decimal totalAmount = list.GrandTotal;
+                    decimal totalBalance = list.Balance;
+
+                    rateMismatch = totalAmount != totalBalance;
+                }
+
+                return rateMismatch;
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, $"Error while checking transactions for InvoiceId: {invId}");
+                throw new InvalidOperationException("Failed to verify Purchase Invoice transactions.", ex);
+            }
+        }
+
         public async Task<(List<PurchaseInvoiceVM> invs, int totalCount)> GetPagedInvoiceAsync(int pageNumber, int pageSize, string search)
         {
             try
@@ -427,29 +475,42 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Purcha
             }
         }
 
-        public async Task<PurchaseInvoiceVM> GetPurchaseInvoiceByIdAsync(int InvId)
+        public async Task<PurchaseInvoiceVM?> GetPurchaseInvoiceByIdAsync(int invId)
         {
             try
             {
-                var entity = await _unitOfWork.PurchaseInvoices.GetQueryable()
+                var entity = await _unitOfWork.PurchaseInvoices
+                    .GetQueryable()
                     .AsNoTracking()
                     .AsSplitQuery()
-                    .Include(q => q.PurchaseInvoiceSubs)
-                    .Include(q => q.PurchaseInvoiceSubs).ThenInclude(s => s.Item).ThenInclude(c => c.Category)
-                    .Include(q => q.Vendor)
-                    .Include(q => q.Currency)
-                    .FirstOrDefaultAsync(q => q.InvId == InvId);
 
-                return _mapper.Map<PurchaseInvoiceVM?>(entity);
+                    .Include(p => p.Vendor)
+                    .Include(p => p.Currency)
+
+                    .Include(p => p.PurchaseInvoiceSubs)
+                        .ThenInclude(s => s.Item)
+                            .ThenInclude(i => i.Category)
+
+                    .Include(p => p.PurchaseInvoiceSubs)
+                        .ThenInclude(s => s.PurchaseSCNSub)
+                            .ThenInclude(sc => sc.PurchaseSCN)
+
+                    .FirstOrDefaultAsync(p => p.InvId == invId);
+
+                if (entity == null)
+                    return null;
+
+                return _mapper.Map<PurchaseInvoiceVM>(entity);
             }
             catch (Exception ex)
             {
-                await _logs.LogDeveloperError(ex, $"GetPurchaseInvoiceByIdAsync({InvId})");
-                return null;
+                await _logs.LogDeveloperError(ex, $"GetPurchaseInvoiceByIdAsync({invId})");
+                throw;
             }
         }
 
-        public async Task<List<PurchaseInvoiceSubVM>> GetInvSubByInvIdAsync(int InvId)
+
+        public async Task<List<PurchaseInvoiceSub>> GetInvSubByInvIdAsync(int InvId)
         {
             try
             {
@@ -457,7 +518,6 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Purcha
                                 .GetQueryable()
                                 .Where(s => s.InvId == InvId)
                                 .OrderBy(s => s.SlNo)
-                                .ProjectTo<PurchaseInvoiceSubVM>(_mapper.ConfigurationProvider)
                                 .AsNoTracking()
                                 .ToListAsync();
 
@@ -495,7 +555,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Purcha
            
         }
 
-        public async Task<bool> DeletePurchaseInvoiceByIdAsync(int InvId, int screenCode)
+        public async Task<bool> DeletePurchaseInvoiceByIdAsync(int InvId)
         {
             using var transaction = await _unitOfWork.BeginTransactionAsync();
             try
@@ -518,8 +578,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Purcha
                     }
                 }
 
-                var deleted = await _unitOfWork.PurchaseInvoices.DeleteAsync(InvId);
-                if (!deleted) return false;
+                await _unitOfWork.PurchaseInvoices.DeleteAsync(invoice);
 
                 await _unitOfWork.SaveAsync();
                 await transaction.CommitAsync();
@@ -530,7 +589,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Purcha
                     IP_Address: _currentUserService.IpAddress,
                     screen: "Purchase Invoice",
                     action: $"Deleted Purchase Invoice: {invoice.InvNo}",
-                    additionalInfo: $"GRN Id: {invoice.InvId}\n{changes}"
+                    additionalInfo: $"Invoice Id: {invoice.InvId}\n{changes}"
                 );
 
                 return true;
@@ -815,6 +874,37 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Purcha
             }
         }
 
+        public async Task UpsertPurchaseInvShortCloseAsync(PurchaseInvoiceVM purchaseInvoiceVM)
+        {
+            using var transaction = await _unitOfWork.BeginTransactionAsync();
+
+            try
+            {
+                var existingInv = await _unitOfWork.PurchaseInvoices.GetAsync(purchaseInvoiceVM.InvId);
+                if (existingInv == null)
+                    throw new InvalidOperationException("Purchase Invoice not found.");
+
+                existingInv.ShortClose = purchaseInvoiceVM.ShortClose;
+
+                await _unitOfWork.PurchaseInvoices.UpdateAsync(existingInv);
+                await _unitOfWork.SaveAsync();
+
+                await transaction.CommitAsync();
+            }
+            catch (InvalidOperationException ex)
+            {
+                await transaction.RollbackAsync();
+                await _logs.LogDeveloperError(ex, "[UpsertPurchaseInvShortCloseAsync] Validation issue");
+                throw;
+            }
+            catch (Exception ex)
+            {
+                await transaction.RollbackAsync();
+                await _logs.LogDeveloperError(ex, "[UpsertPurchaseInvShortCloseAsync] Unexpected error");
+                throw new InvalidOperationException("Failed to update short-Close/re-open status. Please contact support.");
+            }
+        }
+
         public async Task UpdatedCancelStatusAndAddOrRevertQty(PurchaseInvoiceVM InvVM, int screenCode)
         {
             using var transaction = await _unitOfWork.BeginTransactionAsync();
@@ -878,7 +968,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Purcha
             }
         }
 
-        private async Task ValidatePurchaseSCNBalanceBeforeRevertAsync(PurchaseInvoiceSub sub)
+        public async Task ValidatePurchaseSCNBalanceBeforeRevertAsync(PurchaseInvoiceSub sub)
         {
             if (sub.RefSCNSubId.GetValueOrDefault() <= 0)
                 return;
@@ -901,27 +991,20 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Purcha
 
             try
             {
-                if (subitem.InvSubId > 0) // persisted subitem
+                if (subitem.InvSubId > 0)
                 {
                     var entity = await _unitOfWork.PurchaseInvoiceSubs.GetAsync(subitem.InvSubId);
                     if (entity == null)
                         throw new InvalidOperationException("Sub item not found.");
 
-                    // Restore balance qty
                     if (entity.RefSCNSubId > 0)
                     {
                         await AdjustSCNSubBalanceAsync(subitem.RefSCNSubId, entity.Qty, 0, "Invoice Deletion");
                     }
-                    //else
-                    //{
-                    //    await UpdateCostCenterAsync(subitem.CostId, false, changes);
-                    //}
 
-                    // Delete from DB
                     await _unitOfWork.PurchaseInvoiceSubs.DeleteAsync(entity.InvSubId);
                     await _unitOfWork.SaveAsync();
 
-                    // Log action
                     await _logs.LogUserAction(
                         await _currentUserService.GetUsernameAsync(),
                         _currentUserService.MachineName,
@@ -933,12 +1016,10 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Purcha
                 }
                 else
                 {
-                    // Not yet persisted → just remove from VM
                     InvVM.PurchaseInvoiceSubVMs.Remove(subitem);
                     return;
                 }
 
-                // Resequence persisted subitems
                 var remaining = await _unitOfWork.PurchaseInvoiceSubs
                     .GetQueryable()
                     .Where(x => x.InvId == InvVM.InvId)
@@ -1233,6 +1314,52 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Purcha
                         })
                         .ToListAsync();
         }
+
+        public async Task<(bool CanDelete, string Message)> CanDeletePurchaseInvAsync(int invId)
+        {
+            try
+            {
+                var invoice = await _unitOfWork.PurchaseInvoices
+                                .GetQueryable()
+                                .Include(e => e.PurchaseInvoiceSubs)
+                                .Where(e => e.InvId == invId).FirstOrDefaultAsync();
+
+                if(invoice.Balance != invoice.GrandTotal)
+                    return (false, "Cannot delete this Invoice as it is some transaction made.");
+
+                //var quote = await _unitOfWork.MfgQuotes
+                //                .GetQueryable()
+                //                .Include(e => e.MfgQuoteSub)
+                //                .Where(e => e.QuoteId == quoteId).FirstOrDefaultAsync();
+
+                //if (quote == null)
+                //    return (true, "Sales Quotation can be safely deleted.");
+
+                //var quoteSubIds = quote.MfgQuoteSub
+                //    .Select(es => es.QuoteSubId)
+                //    .ToList();
+
+                //bool hasPo = await _unitOfWork.MfgPoSubs
+                //    .GetQueryable()
+                //    .AnyAsync(qs =>
+                //        qs.RefQuoteSubId.HasValue &&
+                //        quoteSubIds.Contains(qs.RefQuoteSubId.Value));
+
+                //if (hasPo)
+                //    return (false, "Cannot delete this Sales Quotation as a Sales order transaction exists.");
+
+                if (invoice.InvCancel || invoice.ShortClose)
+                    return (false, "Cannot delete this Purchase Invoice as it is Cancelled or Short Closed.");
+
+                return (true, "purchase Invoice can be safely deleted.");
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, $"Error in CanDeletePurchaseInvAsync for InvId: {invId}");
+                throw new Exception("Error checking Purchase invoice delete eligibility", ex);
+            }
+        }
+
 
         public async Task<(List<PurchaseInvoiceVM> Invies, int TotalCount)>SearchWithDynamicFilterAsync(int pageNumber, int pageSize,Dictionary<string, object>? filters)
         {

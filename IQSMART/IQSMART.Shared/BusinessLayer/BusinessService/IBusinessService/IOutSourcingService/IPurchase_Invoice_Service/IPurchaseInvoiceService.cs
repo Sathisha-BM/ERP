@@ -54,6 +54,10 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSour
 
         #region Invoice Operation
 
+        Task<(bool CanDelete, string Message)> CanDeletePurchaseInvAsync(int invId);
+        Task<bool> IsInvTransactionsMatchedAsync(int invId, PurchaseInvoiceVM invoiceVMs);
+        Task<List<PurchaseInvoiceSub>> GetInvSubByInvIdAsync(int InvId);
+        Task ValidatePurchaseSCNBalanceBeforeRevertAsync(PurchaseInvoiceSub sub);
         Task LoadPOHeaderToInvoiceAsync(PurchaseInvoiceVM vm, int poId);
         Task<List<int>> GetPOIdsByPOSubIdsAsync(List<int> poSubIds);
         Task<bool> IsInvoiceExistsForVendorAsync(int vendorCode);
@@ -61,40 +65,26 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSour
         Task<(List<PurchaseInvoiceVM> invs, int totalCount)> GetPagedInvoiceAsync(int pageNumber, int pageSize, string search);
 
         // Task<List<Dictionary<string, object>>> GetSCNDetailsByVendorCode(int VendorCode);
+
         Task<List<Dictionary<string, object>>> GetSCNDetailsByVendorCode(int VendorCode, bool AcptRejRewQtRequired);
 
         Task<PurchaseInvoice?> GetLastInvAsync(int VendorCode);
 
+        Task UpsertPurchaseInvShortCloseAsync(PurchaseInvoiceVM purchaseInvoiceVM);
         Task<PurchaseInvoiceVM> GetPurchaseInvoiceByIdAsync(int InvId);
-
-        Task<List<PurchaseInvoiceSubVM>> GetInvSubByInvIdAsync(int InvId);
-
-        Task<bool> DeletePurchaseInvoiceByIdAsync(int InvId, int screenCode);
-
+        Task<bool> DeletePurchaseInvoiceByIdAsync(int InvId);
         Task DeleteAndResequenceAsync(PurchaseInvoiceSubVM subitem, PurchaseInvoiceVM InvVM);
-
         Task<int> GetPendingSCNCountAsync(int VendorCode);
-
         Task<List<PurchaseInvoiceSubVM>> GetInvoiceSubByInvIdAsync(int InvId);
-
         Task<bool> HasAnyItemOrPurchaseInvoiceCancelAsync(int InvId);
-
         Task<bool> GetPurchaseInvoiceByIdIsCancelAsync(int InvId);
-
         Task<decimal> GetSCNItemPerformaBalQtyFromSCNSubId(int SCNSubId);
-
         Task<decimal> GetExistingPurchInvoiceQtyByInvSubId(int InvSubId);
-
         Task<decimal> GetSCNItemInvoiceBalQtyFromSCNSubId(int SCNSubId);
-
         Task<PurchaseInvoiceSubVM?> GetInvSubItemDetailByInvSubIdAsync(int InvSubId);
-
         Task UpdateItemCancelAndAddorRevertAsync(PurchaseInvoiceSubVM subItem, int screenCode, string InvNo, DateTime InvDate);
-
         Task UpdatedCancelStatusAndAddOrRevertQty(PurchaseInvoiceVM InvVM, int screenCode);
-
         Task<bool> IsDuplicateInvoiceAsync(string InvNo, string suffix, int? currentInvId = null, int? VendorCode = null);
-
         Task<PurchaseInvoiceVM> UpsertPurchaseInvoice(PurchaseInvoiceVM purchgInvoiceVM, int screenCode);
 
         

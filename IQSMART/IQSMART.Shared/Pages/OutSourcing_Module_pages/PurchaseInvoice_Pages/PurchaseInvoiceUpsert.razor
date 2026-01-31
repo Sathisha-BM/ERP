@@ -279,30 +279,59 @@ else
                         <!-- =================== Purchase Invoice Detail =================== -->
                         <div class="col-12 col-lg-6 mb-2">
                             <div class="card h-100 shadow-sm">
+                            <!-- Header -->
+                            <div class="card-header d-flex justify-content-between align-items-center bg-primary-subtle text-dark">
+                                <span class="fw-bold fs-6">Purchase Invoice Details</span>
 
-                                <!-- Header -->
-                                <div class="card-header d-flex justify-content-between align-items-center bg-primary-subtle text-dark">
-                                    <span class="fw-bold fs-6">Purchase Invoice Details</span>
-                                    @if (PurchaseInvoiceVMs.InvId > 0)
-                                    {
+                                @if (PurchaseInvoiceVMs.InvId > 0)
+                                {
+                                    <div class="d-flex gap-2">
+
+                                        @* Cancel / Revert Button *@
+                                        @if (PurchaseInvoiceVMs.PurchaseInvoiceSubVMs == null ||
+                                             !PurchaseInvoiceVMs.PurchaseInvoiceSubVMs.Any(x => x.ItemCancel))
+                                        {
+                                            <button type="button"
+                                                    class="btn btn-sm rounded-3 @(PurchaseInvoiceVMs.InvCancel ? "btn-success" : "btn-danger")"
+                                                    @onclick="Cancel">
+
+                                                @if (!PurchaseInvoiceVMs.InvCancel)
+                                                {
+                                                    <i class="bi bi-x-circle me-1"></i>
+                                                    <span>Cancel</span>
+                                                }
+                                                else
+                                                {
+                                                    <i class="bi bi-arrow-counterclockwise me-1"></i>
+                                                    <span>Revert</span>
+                                                }
+                                            </button>
+                                        }
+
+                                        @* Short Closed / Re-Open Button *@
                                         <button type="button"
-                                                class="btn btn-sm rounded-3 @(PurchaseInvoiceVMs.InvCancel ? "btn-success" : "btn-danger")"
-                                                 @onclick="Cancel" style="display:none">
+                                                class="btn btn-sm rounded-3 @(PurchaseInvoiceVMs.ShortClose ? "btn-success" : "btn-warning")"
+                                                @onclick="() => AskToShortCloseAsync()"
+                                                disabled="@PurchaseInvoiceVMs.InvCancel">
 
-                                            @if (!PurchaseInvoiceVMs.InvCancel)
+                                            @if (!PurchaseInvoiceVMs.ShortClose)
                                             {
-                                                <i class="bi bi-x-circle me-1"></i> <span>Cancel</span>
+                                                <i class="bi bi-box-seam me-1"></i>
+                                                <span>Short Closed</span>
                                             }
                                             else
                                             {
-                                                <i class="bi bi-arrow-counterclockwise me-1"></i> <span>Revert</span>
+                                                <i class="bi bi-arrow-counterclockwise me-1"></i>
+                                                <span>Re-Open</span>
                                             }
                                         </button>
-                                    }
-                                </div>
+
+                                    </div>
+                                }
+                            </div>
+
 
                                 <div class="card-body">
-
                                     <!-- Purchase Invoice No. -->
                                     <div class="mb-2 row">
                                         <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
@@ -381,7 +410,7 @@ else
                                             <ValidationMessage For="@(() => PurchaseInvoiceVMs.MainRemarks)" />
                                         </div>
                                     </div>
-                                    @if (PurchaseInvoiceVMs.InvId>0)
+                                    @if (PurchaseInvoiceVMs.InvId > 0)
                                     {
                                          <div class="accordion mb-3" id="transportAccordion">
                                         <div class="accordion-item border-0 shadow-sm rounded-3">
@@ -433,11 +462,8 @@ else
                                             </div>
                                         </div>
                                     </div>
-                                    }
-                                   
-
-                                     <!-- Is Required ActQty+rejQty+RewQty -->
-
+                                }
+                                    <!-- Is Required ActQty+rejQty+RewQty -->
                                     <div class="mb-2 row">
                                         <label class="col-12 col-sm-3 col-form-label pt-1 text-danger">
                                             <small>Enable A/R/R Qty</small>
@@ -456,6 +482,8 @@ else
                                             <ValidationMessage For="@(() => PurchaseInvoiceVMs.IsAcptRejRewQtyRequired)" />
                                         </div>
                                     </div>
+
+
                                 </div>
                             </div>
                         </div>
@@ -545,6 +573,8 @@ else
                                                     <th style="width:150px;">Specification</th>
 
                                                     <th style="width:90px;" class="freeze-last-col text-center">Action</th>
+
+
                                                 </tr>
                                             </thead>
 
@@ -587,6 +617,7 @@ else
                                                                   <input type="number"
                                                                            class="form-control form-control-sm"
                                                                            placeholder="Qty"
+                                                                           step="any"
                                                                            title="Enter Quantity"
                                                                            @bind="subitem.Qty"
                                                                            @bind:event="oninput"
@@ -603,7 +634,9 @@ else
                                                         <td>
                                                             @if (subitem.IsEditable)
                                                             {
-                                                                <input type="number" class="form-control form-control-sm" placeholder="Price" title="Enter Unit Price"
+                                                                <input type="number" class="form-control form-control-sm" 
+                                                                        step="any"
+                                                                        placeholder="Price" title="Enter Unit Price"
                                                                         @bind="subitem.UnitPrice" @bind:event="oninput"
                                                                         @bind:after='() => _calculationService.UpdateTotalsAsync(PurchaseInvoiceVMs)' />
                                                                 <ValidationMessage For="@(() => subitem.UnitPrice)" />
@@ -623,7 +656,9 @@ else
                                                             <td>
                                                                 @if (subitem.IsEditable)
                                                                 {
-                                                                    <input type="number" class="form-control form-control-sm" placeholder="Disc %" title="Enter Discount %"
+                                                                    <input type="number" class="form-control form-control-sm" 
+                                                                            step="any"
+                                                                            placeholder="Disc %" title="Enter Discount %"
                                                                             @bind="subitem.LineDiscountPercent" @bind:event="oninput"
                                                                             @bind:after='() => OnLineDiscountPercentChanged(subitem)' />
                                                                     <ValidationMessage For="@(() => subitem.LineDiscountPercent)" />
@@ -640,7 +675,8 @@ else
                                                             <td>
                                                                 @if (subitem.IsEditable)
                                                                 {
-                                                                    <input type="number" class="form-control form-control-sm" placeholder="Disc Amt" title="Enter Discount Amount"
+                                                                    <input type="number" class="form-control form-control-sm" placeholder="Disc Amt" 
+                                                                            step="any" title="Enter Discount Amount"
                                                                             @bind="subitem.LineDiscountAmount" @bind:event="oninput"
                                                                             @bind:after='() => _calculationService.UpdateTotalsAsync(PurchaseInvoiceVMs)' />
                                                                     <ValidationMessage For="@(() => subitem.LineDiscountAmount)" />
@@ -757,7 +793,7 @@ else
 
                                                         <!-- Action Buttons -->
                                                         <td class="freeze-last-col text-end">
-                                                            @if (!PurchaseInvoiceVMs.InvCancel)
+                                                            @if (!PurchaseInvoiceVMs.InvCancel && !PurchaseInvoiceVMs.ShortClose)
                                                             {
                                                                 @if (subitem.IsEditable)
                                                                 {
@@ -862,6 +898,7 @@ else
                                         <input id="TotalGross"
                                                class="form-control form-control-sm rounded-3 text-end bg-warning-subtle"
                                                type="number"
+                                               step="any"
                                                value="@FormatDecimal(PurchaseInvoiceVMs.TotalGrossAmount)"
                                                readonly />
                                     </div>
@@ -893,7 +930,7 @@ else
                                         {
                                             <input class="form-control form-control-sm rounded-3 text-end"
                                                    type="number"
-                                                   step="0.001"
+                                                   step="any"
                                                    @bind="PurchaseInvoiceVMs.DiscountAmount"
                                                    @bind:after='() => _calculationService.UpdateTotalsAsync(PurchaseInvoiceVMs)'
                                                    disabled="@(PurchaseInvoiceVMs.TotalLineDiscountAmount > 0)" />
@@ -903,7 +940,7 @@ else
                                         {
                                             <input class="form-control form-control-sm rounded-3 text-end"
                                                    type="number"
-                                                   step="0.001"
+                                                   step="any"
                                                    @bind="PurchaseInvoiceVMs.DiscountPercent"
                                                    @bind:after="OnDiscountPercentChanged"
                                                    disabled="@(PurchaseInvoiceVMs.TotalLineDiscountAmount > 0)" />
@@ -921,6 +958,7 @@ else
                                     <div class="col-7 col-md-8">
                                         <input class="form-control form-control-sm rounded-3 text-end bg-warning-subtle"
                                                type="number" 
+                                               step="any"
                                                value="@FormatDecimal(PurchaseInvoiceVMs.TotalBasicAmount)" 
                                                readonly />
                                     </div>
@@ -931,6 +969,7 @@ else
                                     <label class="col-5 col-md-4 col-form-label text-dark"><small>Freight Charges</small></label>
                                     <div class="col-7 col-md-8">
                                         <input class="form-control form-control-sm rounded-3 text-end"
+                                                step="any"
                                                type="number" @bind="PurchaseInvoiceVMs.FreightCharges"
                                                @bind:after='() => _calculationService.UpdateTotalsAsync(PurchaseInvoiceVMs)' />
                                         <ValidationMessage For="@(() => PurchaseInvoiceVMs.FreightCharges)" />
@@ -955,14 +994,14 @@ else
                                         @if (PurchaseInvoiceVMs.PackingAmtOrPer)
                                         {
                                             <input class="form-control form-control-sm rounded-3 text-end"
-                                                   type="number" @bind="PurchaseInvoiceVMs.PackingCharges"
+                                                   type="number" step="any" @bind="PurchaseInvoiceVMs.PackingCharges"
                                                    @bind:after='() => _calculationService.UpdateTotalsAsync(PurchaseInvoiceVMs)' />
                                             <ValidationMessage For="@(() => PurchaseInvoiceVMs.PackingCharges)" />
                                         }
                                         else
                                         {
                                             <input class="form-control form-control-sm rounded-3 text-end"
-                                                   type="number" @bind="PurchaseInvoiceVMs.PackingPercent"
+                                                   type="number" step="any" @bind="PurchaseInvoiceVMs.PackingPercent"
                                                    @bind:after="() => OnPandFPercentChanged()" />
                                             <ValidationMessage For="@(() => PurchaseInvoiceVMs.PackingPercent)" />
                                             <small class="text-muted d-block text-end">Amt: @FormatDecimal(PurchaseInvoiceVMs.PackingCharges)</small>
@@ -988,14 +1027,14 @@ else
                                         @if (PurchaseInvoiceVMs.InsuranceAmtOrPer)
                                         {
                                             <input class="form-control form-control-sm rounded-3 text-end"
-                                                   type="number" @bind="PurchaseInvoiceVMs.InsuranceCharges"
+                                                   type="number" step="any" @bind="PurchaseInvoiceVMs.InsuranceCharges"
                                                    @bind:after='() => _calculationService.UpdateTotalsAsync(PurchaseInvoiceVMs)' />
                                             <ValidationMessage For="@(() => PurchaseInvoiceVMs.InsuranceCharges)" />
                                         }
                                         else
                                         {
                                             <input class="form-control form-control-sm rounded-3 text-end"
-                                                   type="number" @bind="PurchaseInvoiceVMs.InsurancePercent"
+                                                   type="number" step="any" @bind="PurchaseInvoiceVMs.InsurancePercent"
                                                    @bind:after="() => OnInsurancePercentChanged()" />
                                             <ValidationMessage For="@(() => PurchaseInvoiceVMs.InsurancePercent)" />
                                             <small class="text-muted d-block text-end">Amt: @FormatDecimal(PurchaseInvoiceVMs.InsuranceCharges)</small>
@@ -1118,14 +1157,14 @@ else
                                         @if (PurchaseInvoiceVMs.TCSAmtOrPer)
                                         {
                                             <input class="form-control form-control-sm rounded-3 text-end"
-                                                   type="number" @bind="PurchaseInvoiceVMs.TCSAmount"
+                                                   type="number" step="any" @bind="PurchaseInvoiceVMs.TCSAmount"
                                                    @bind:after='() => _calculationService.UpdateTotalsAsync(PurchaseInvoiceVMs)' />
                                             <ValidationMessage For="@(() => PurchaseInvoiceVMs.TCSAmount)" />
                                         }
                                         else
                                         {
                                             <input class="form-control form-control-sm rounded-3 text-end"
-                                                   type="number" @bind="PurchaseInvoiceVMs.TCSPercent"
+                                                   type="number" step="any" @bind="PurchaseInvoiceVMs.TCSPercent"
                                                    @bind:after="() => OnTCSPercentChanged()" />
                                             <ValidationMessage For="@(() => PurchaseInvoiceVMs.TCSPercent)" />
                                             <small class="text-muted d-block text-end">Amt: @FormatDecimal(PurchaseInvoiceVMs.TCSAmount)</small>
@@ -1138,7 +1177,7 @@ else
                                     <label class="col-5 col-md-4 col-form-label text-dark"><small>Other Charges</small></label>
                                     <div class="col-7 col-md-8">
                                         <input class="form-control form-control-sm rounded-3 text-end"
-                                               type="number" @bind="PurchaseInvoiceVMs.OtherCharges"
+                                               type="number"  step="any" @bind="PurchaseInvoiceVMs.OtherCharges"
                                                @bind:after='() => _calculationService.UpdateTotalsAsync(PurchaseInvoiceVMs)' />
                                         <ValidationMessage For="@(() => PurchaseInvoiceVMs.OtherCharges)" />
                                     </div>
@@ -1212,7 +1251,7 @@ else
                             <!-- Action Buttons -->
                             @if (CanCreate || CanEdit)
                             {
-                                @if(!PurchaseInvoiceVMs.InvCancel)
+                                @if (!PurchaseInvoiceVMs.InvCancel && !PurchaseInvoiceVMs.ShortClose)
                                 {
                                     <div class="col-6 col-md-3 mt-3">
                                         <button type="submit" class="btn btn-primary w-100 rounded-3" disabled="@isProcessing">
@@ -1356,7 +1395,7 @@ else
             PurchaseInvoiceVMs = await _invService.GetPurchaseInvoiceByIdAsync(InvId);
             if (PurchaseInvoiceVMs == null)
             {
-                await _JS.ToastrWarning("GRN not found.");
+                await _JS.ToastrWarning("Invoice not found.");
                 return;
             }
 
@@ -1388,47 +1427,17 @@ else
     {
         try
         {
-            var list = PurchaseInvoiceVMs?.PurchaseInvoiceSubVMs;
-            if (list == null || list.Count == 0)
+            if (!InvId.HasValue)
                 return false;
 
-            decimal totalQty = 0, totalBalQty = 0;
-
-            for (int i = 0; i < list.Count; i++)
-            {
-                totalQty += list[i].Qty.GetValueOrDefault();
-                totalBalQty += list[i].BalQty.Value;
-            }
-
-            return totalQty != totalBalQty;
-
-            return PurchaseInvoiceVMs.GrandTotal != PurchaseInvoiceVMs.Balance;
-
-            // 2️⃣ Check main and sub cancel flags from DB
-            bool InvCancel = await _invService.GetPurchaseInvoiceByIdIsCancelAsync(InvId.Value);
-
-            if (!InvCancel)
-                return true; // Not found → invalid
-
-            if (InvCancel)
-                return true; // Main quotation cancelled
-
-            if (InvCancel)
-                return true; // Some sub items cancelled
-
-            // ✅ All good → can delete safely
-            return false;
-
+            return await _invService.IsInvTransactionsMatchedAsync(InvId.Value, PurchaseInvoiceVMs);
         }
         catch (Exception ex)
         {
-
-            await LoggingService.LogDeveloperError(ex, "CheckIsTransMade failed.");
+            await _JS.ToastrError("Failed to check transaction exists.");
+            await LoggingService.LogDeveloperError(ex, "[CheckIsTransMade] failed");
             return false;
-
         }
-
-
     }
 
     private async Task InitializeNewGRN(int vendorCode)
@@ -1964,26 +1973,105 @@ else
         }
     }
 
+    private async Task AskToShortCloseAsync()
+    {
+        try
+        {
+            if (PurchaseInvoiceVMs == null)
+            {
+                await _JS.ToastrError("Invalid Purchase Invoice selected.");
+                return;
+            }
+
+            if (!InvId.HasValue || InvId == 0)
+            {
+                await _JS.ToastrError("Quotation Short Closed is not allowed before saving the Quotation.");
+                return;
+            }
+
+            if (PurchaseInvoiceVMs.InvTally)
+            {
+                await _JS.ToastrWarning("This Purchase Invoice is already completed. Short-close or reopen action is not allowed.");
+                return;
+            }
+
+            if (PurchaseInvoiceVMs.InvCancel)
+            {
+                await _JS.ToastrWarning("This Purchase Invoice is already cancelled. Short-close or reopen action is not allowed.");
+                return;
+            }
+
+            if (!PurchaseInvoiceVMs.ShortClose)
+            {
+                ModalTitle = "Are you sure you want to Short-Close this Purchase Invoice?";
+                btnText = "Short Closed";
+                btnColor = "btn-danger";
+                confirmation = "ShortClose";
+                showCancelReasonBox = false;
+            }
+            else
+            {
+                showCancelReasonBox = false;
+                ModalTitle = "Do you want to ReOpen this Purchase Invoice?";
+                btnText = "Open";
+                btnColor = "btn-success";
+                confirmation = "ShortClose";
+            }
+
+            await _JS.InvokeVoidAsync("ShowConfirmationModal");
+        }
+        catch (Exception ex)
+        {
+            await _JS.ToastrError("An error occurred while AskToShortCloseAsync Purchase Invoice.");
+            await LoggingService.LogDeveloperError(ex, "Error in AskToShortCloseAsync()");
+        }
+        finally
+        {
+            isProcessing = false;
+        }
+    }
+
     private async Task Cancel()
     {
         try
         {
-            if (IsSomeItemsTransMade)
+            if (!InvId.HasValue || InvId == 0)
             {
-                await _JS.ToastrWarning("Some Items Transaction Are Made!.. You Can't Cancel the Complete purchase Invoice");
+                await _JS.ToastrError("Invoice cancel is not allowed before saving the Purchase Invoice.");
                 return;
             }
 
-            // If ANY item is already cancelled → stop GRN cancel
-            if (PurchaseInvoiceVMs.PurchaseInvoiceSubVMs.Any(s => s.ItemCancel))
+            if(IsSomeItemsTransMade)
             {
-                await _JS.ToastrWarning("Invoice cannot be cancelled — one or more items are already cancelled.");
+                await _JS.ToastrError("Some Items Transaction Are Made!.. You Can't Cancel the Complete Purchase Invoice");
                 return;
+            }
+
+            if (PurchaseInvoiceVMs.ShortClose)
+            {
+                await _JS.ToastrError("Invoice is already short closed. You can't cancel it.");
+                return;
+            }
+
+            if (PurchaseInvoiceVMs.PurchaseInvoiceSubVMs?.Any(x => x.ItemCancel) == true)
+            {
+                await _JS.ToastrError("Some items are already cancelled. Complete Purchase Invoice cancellation is not allowed.");
+                return;
+            }
+
+            if (PurchaseInvoiceVMs.InvCancel)
+            {
+                var subs = await _invService.GetInvSubByInvIdAsync(PurchaseInvoiceVMs.InvId); 
+
+                foreach (var sub in subs)
+                {
+                    await _invService.ValidatePurchaseSCNBalanceBeforeRevertAsync(sub);
+                }
             }
 
             if (!PurchaseInvoiceVMs.InvCancel)
             {
-                ModalTitle = "Are you sure you want to Cancel this Invoice?";
+                ModalTitle = "Are you sure you want to Cancel this Purchase Invoice?";
                 btnColor = "btn-danger";
                 btnText = "Yes! Cancel";
                 confirmation = "Cancel";
@@ -1991,7 +2079,7 @@ else
             }
             else
             {
-                ModalTitle = "Are you sure you want to Revert this Invoice?";
+                ModalTitle = "Are you sure you want to Revert this Purchase Invoice?";
                 btnColor = "btn-success";
                 btnText = "Yes! Revert";
                 confirmation = "Revert";
@@ -2000,10 +2088,19 @@ else
 
             await _JS.InvokeVoidAsync("ShowConfirmationModal");
         }
+        catch (InvalidOperationException ex)
+        {
+            if (InvId.HasValue || InvId > 0)
+                await LoadExistingInvoice(InvId.Value);
+
+            await _JS.ToastrWarning(ex.Message);
+            await LoggingService.LogDeveloperError(ex, $"Qty miss-match While cancelling");
+        }
+
         catch (Exception ex)
         {
-            await _JS.ToastrError("An error occurred while processing the Purchase invoice.Cancel method");
-            await LoggingService.LogDeveloperError(ex, "Error in Purchase invoice Cancel() method");
+            await _JS.ToastrError("An error occurred while processing the Invoice.Cancel method");
+            await LoggingService.LogDeveloperError(ex, "Error in Purchase Invoice Cancel() method");
         }
         finally
         {
@@ -2031,16 +2128,20 @@ else
                     if (AttachItemSelected != null)
                         await OpenModal("Attachments");
                     break;
+
                 case "Cancel":
                 case "Revert":
                     await CancelInvoice();
                     break;
-                case "ItemCancel":
-                    await CancelItem(rowToCancel);
+
+                case "ShortClose":
+                    await ShortCloseInvoice();
                     break;
+
                 case "TDS":
                     await UpdateTDS();
                     break;
+
                 default:
                     await _JS.ToastrWarning("Unknown confirmation action.");
                     break;
@@ -2051,75 +2152,38 @@ else
             await LoggingService.LogDeveloperError(ex, $"HandleModalConfirmation failed for action in PurchaseGRNUpsert: {confirmation}");
             await _JS.ToastrError("An error occurred while processing your action in PurchaseGRNUpsert. Please try again.");
         }
-
-
     }
 
-    private async Task CancelItem(PurchaseInvoiceSubVM rowToCancel)
+    private async Task ShortCloseInvoice()
     {
-        if (rowToCancel == null) return;
-
+        if (PurchaseInvoiceVMs == null)
+        {
+            await _JS.ToastrError("No Purchase Invoice selected.");
+            return;
+        }
         try
         {
             isProcessing = true;
-
-            var username = await _userService.GetUsernameAsync();
-            var machine = _userService.MachineName;
-            var ip = _userService.IpAddress;
-
-            if (!rowToCancel.ItemCancel)
-            {
-                rowToCancel.ItemCancel = true;
-                rowToCancel.ItemCancelReason = cancelReason;
-
-                await _invService.UpdateItemCancelAndAddorRevertAsync(rowToCancel, screenCode, PurchaseInvoiceVMs.InvNo, PurchaseInvoiceVMs.InvDate);
-                await LoggingService.LogUserAction(
-                UserName: username,
-                Machine: machine,
-                IP_Address: ip,
-                screen: "Purchase Invoice",
-                action: $"Cancelled Purchase Invoice No:{PurchaseInvoiceVMs.InvNo} And ItemCode: {rowToCancel.ItemCode}",
-                additionalInfo: $"Invoice No: {PurchaseInvoiceVMs.InvNo}");
-
-            }
-            else
-            {
-                rowToCancel.ItemCancel = false;
-                rowToCancel.ItemCancelReason = string.Empty; ;
-                await _invService.UpdateItemCancelAndAddorRevertAsync(rowToCancel, screenCode, PurchaseInvoiceVMs.InvNo, PurchaseInvoiceVMs.InvDate);
-
-                await LoggingService.LogUserAction(
-                username, machine, ip,
-                screen: "Purchase GRN",
-                action: $"Reverted Purchase GRN No: {PurchaseInvoiceVMs.InvNo} And ItemCode: {rowToCancel.ItemCode}",
-                additionalInfo: $"Reason: {cancelReason}");
-            }
-
-            PurchaseInvoiceVMs.PurchaseInvoiceSubVMs = await _invService.GetInvoiceSubByInvIdAsync(PurchaseInvoiceVMs.InvId);
-
-            await ResetSlno();
-
-            var toastMessage = rowToCancel.ItemCancel
-                ? "Item cancelled successfully."
-                : "Item has been reverted successfully.";
-
-            await _JS.ToastrSuccess(toastMessage);
-            rowToCancel = null;
-
+            PurchaseInvoiceVMs.ShortClose = !PurchaseInvoiceVMs.ShortClose;
+            await _invService.UpsertPurchaseInvShortCloseAsync(PurchaseInvoiceVMs);
             StateHasChanged();
+
+            string msg = PurchaseInvoiceVMs.ShortClose
+                 ? "Purchase Invoice ShortClose Successfully!"
+                 : "Purchase Invoice ReOpen Successfully!";
+            await _JS.ToastrSuccess(msg);
         }
         catch (Exception ex)
         {
-            rowToCancel = null;
-            await _JS.ToastrError("An error occurred while cancelling/reverting the Item.");
-            await LoggingService.LogDeveloperError(ex, $"Item Cancel/Reverse failed for InvId: {PurchaseInvoiceVMs.InvId}");
+            await _JS.ToastrError("An error occurred while updating ShortClose.Purchase Invoice");
+            await LoggingService.LogDeveloperError(ex, "Error in ShortClose() Purchase Invoice");
         }
         finally
         {
-            rowToCancel = null;
             isProcessing = false;
         }
     }
+
 
     private async Task CancelInvoice()
     {
@@ -2194,9 +2258,8 @@ else
             if (rowToDelete.InvSubId > 0)
             {
                 await _invService.DeleteAndResequenceAsync(rowToDelete, PurchaseInvoiceVMs);
-
-                PurchaseInvoiceVMs.PurchaseInvoiceSubVMs = await _invService.GetInvSubByInvIdAsync(PurchaseInvoiceVMs.InvId);
-
+                if(InvId.HasValue || InvId > 0)
+                    await LoadExistingInvoice(InvId.Value);
             }
             else
             {
@@ -2213,9 +2276,7 @@ else
                 }
                 else
                 {
-                    // Resequence remaining rows
-                    for (int i = 0; i < PurchaseInvoiceVMs.PurchaseInvoiceSubVMs.Count; i++)
-                        PurchaseInvoiceVMs.PurchaseInvoiceSubVMs[i].SlNo = i + 1;
+                    await ResetSlno();
                 }
             }
 
@@ -2738,9 +2799,11 @@ else
     {
         return value?.ToString($"F{DecimalPlaces}") ?? (0m).ToString($"F{DecimalPlaces}");
     }
+
     #endregion
 
     #region TDS Deduct
+
     private async Task UpdateTDS()
     {
         if (PurchaseInvoiceVMs == null)

@@ -17,6 +17,19 @@ namespace IQSMART.Shared.Mappings.OutsourcingMapping.PurchOrSubComEnquiryMapping
             // ENTITY → VIEWMODEL
             // ------------------------------------------------------------
             CreateMap<EnquiryPurchaseSub, EnquiryPurchaseSubVM>()
+
+                .ForMember(dest => dest.RefMReqNo,
+                    opt => opt.MapFrom(src =>
+                        src.MaterialReqSub != null
+                            ? src.MaterialReqSub.MaterialReq.MReqNo + "" + src.MaterialReqSub.MaterialReq.Suffix
+                            : string.Empty))
+
+                .ForMember(dest => dest.RefMReqDate,
+                    opt => opt.MapFrom(src =>
+                        src.MaterialReqSub != null
+                            ? src.MaterialReqSub.MaterialReq.MreqDate
+                            : (DateTime?)null))
+
                 .ForMember(dest => dest.ItemCode,
                     opt => opt.MapFrom(src => src.Item != null ? src.Item.ItemCode : null))
                 .ForMember(dest => dest.ItemName,

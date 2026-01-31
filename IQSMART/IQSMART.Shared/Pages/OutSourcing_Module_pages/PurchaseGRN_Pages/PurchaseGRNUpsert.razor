@@ -85,6 +85,10 @@ else
             {
                 <div class="cancelWatermark">CANCELLED</div>
             }
+            else if (PurchaseGRNVMs.ShortClose)
+            {
+                <div class="cancelWatermark">SHORT CLOSED</div>
+            }
 
             <PageHeader TitleText="@(PurchaseGRNVMs.GRNId > 0 ? "Update Purchase GRN" : "Create Purchase GRN")"
                         TitleIcon="bi bi-tag"
@@ -194,6 +198,33 @@ else
                                                    value="@PurchaseGRNVMs?.VendorContactNo" readonly />
                                         </div>
                                     </div>
+
+                                    <div class="row g-2 mb-2">
+                                        
+                                        <div class="col-6 form-check form-switch">
+                                            <input class="form-check-input"
+                                                    type="checkbox"
+                                                    checked="@PurchaseGRNVMs.IsWithoutPoGRN"
+                                                    @onchange="e => ToggleGRN((bool)e.Value)"
+                                                    disabled="@PurchaseGRNVMs.PurchaseGRNSubVMs.Any(x => x.RefPoSubId > 0)">
+                                            <label class="form-check-label fw-semibold">
+                                                Without PO GRN
+                                            </label>
+                                        </div>
+                                        
+                                        <div class="col-6 form-check form-switch">
+                                            <input class="form-check-input"
+                                                    type="checkbox"
+                                                    checked="@PurchaseGRNVMs.IsWithoutInspection"
+                                                    @onchange="e => ToggleNoInspection((bool)e.Value)"
+                                                    disabled ="@IsSomeItemsTransMade">
+                                            <label class="form-check-label fw-semibold">
+                                                No Inspection
+                                            </label>
+                                        </div>
+                                        
+                                    </div>
+
                                 </div>
                             </div>
                         </div>
@@ -202,66 +233,58 @@ else
                         <div class="col-12 col-lg-6 mb-2">
                             <div class="card h-100 shadow-sm">
 
-                                <!-- Header -->
-                                <div class="card-header equal-card-header d-flex justify-content-between align-items-center bg-primary-subtle text-dark">
+                                <div class="card-header d-flex justify-content-between align-items-center bg-success-subtle text-dark">
                                     <span class="fw-bold fs-6">Purchase GRN Details</span>
-                                    @if (PurchaseGRNVMs.GRNId > 0 && 
-                                            !PurchaseGRNVMs.PurchaseGRNSubVMs.Any(x => x.ItemCancel))
+
+                                    @if (PurchaseGRNVMs.GRNId > 0)
                                     {
-                                        <button type="button"
-                                                class="btn btn-sm rounded-3 @(PurchaseGRNVMs.GRNCancel ? "btn-success" : "btn-danger")"
-                                                @onclick="Cancel">
+                                        <div class="d-flex gap-2">
 
-                                            @if (!PurchaseGRNVMs.GRNCancel)
+                                            @if (PurchaseGRNVMs.PurchaseGRNSubVMs == null ||
+                                                 !PurchaseGRNVMs.PurchaseGRNSubVMs.Any(x => x.ItemCancel))
                                             {
-                                                <i class="bi bi-x-circle me-1"></i> <span>Cancel</span>
+                                                <!-- Cancel / Revert -->
+                                                <button type="button"
+                                                        class="btn btn-sm rounded-3 @(PurchaseGRNVMs.GRNCancel ? "btn-success" : "btn-danger")"
+                                                        @onclick="Cancel"
+                                                        disabled="@PurchaseGRNVMs.ShortClose">
+
+                                                    @if (!PurchaseGRNVMs.GRNCancel)
+                                                    {
+                                                        <i class="bi bi-x-circle me-1"></i>
+                                                        <span>Cancel</span>
+                                                    }
+                                                    else
+                                                    {
+                                                        <i class="bi bi-arrow-counterclockwise me-1"></i>
+                                                        <span>Revert</span>
+                                                    }
+                                                </button>
                                             }
-                                            else
-                                            {
-                                                <i class="bi bi-arrow-counterclockwise me-1"></i> <span>Revert</span>
-                                            }
-                                        </button>
+
+                                            <!-- Short Closed / Re-Open -->
+                                            <button type="button"
+                                                    class="btn btn-sm rounded-3 @(PurchaseGRNVMs.ShortClose ? "btn-success" : "btn-warning")"
+                                                    @onclick="() => AskToShortCloseAsync()"
+                                                    disabled="@PurchaseGRNVMs.GRNCancel">
+
+                                                @if (!PurchaseGRNVMs.ShortClose)
+                                                {
+                                                    <i class="bi bi-box-seam me-1"></i>
+                                                    <span>Short Closed</span>
+                                                }
+                                                else
+                                                {
+                                                    <i class="bi bi-arrow-counterclockwise me-1"></i>
+                                                    <span>Re-Open</span>
+                                                }
+                                            </button>
+                                        </div>
                                     }
-
                                 </div>
 
+
                                 <div class="card-body">
-
-                                    <div class="row g-2 mb-2 align-items-stretch">
-
-                                        @if (!PurchaseGRNVMs.PurchaseGRNSubVMs.Any(x => x.RefPoSubId > 0))
-                                        {
-                                            <!-- WithoutPo DC -->
-                                            <div class="col-12 col-sm-6">
-                                                <div class="card shadow-sm border-2 @(PurchaseGRNVMs.IsWithoutPoGRN ? "border-success bg-success-subtle" : "border-light")"
-                                                     style="cursor:pointer; height:60px;"
-                                                     @onclick="() => ToggleGRN(true)">
-                                                    <div class="card-body d-flex align-items-center justify-content-center py-2 px-2">
-                                                        <i class="bi bi-check-circle-fill text-success me-2"></i>
-                                                        <span class="fw-semibold text-success">
-                                                            WithoutPo GRN
-                                                        </span>
-                                                    </div>
-                                                </div>
-                                            </div>
-                                        }
-
-                                        <!-- No Inspection -->
-                                        <div class="col-12 col-sm-6">
-                                            <div class="card shadow-sm border-2 @(PurchaseGRNVMs.IsWithoutInspection ? "border-danger bg-danger-subtle" : "border-light")"
-                                                 style="cursor:pointer; height:60px;"
-                                                 @onclick="() => ToggleNoInspection(true)">
-                                                <div class="card-body d-flex align-items-center justify-content-center py-2 px-2">
-                                                    <i class="bi bi-check-circle-fill text-dark me-2"></i>
-                                                    <span class="fw-semibold text-dark">
-                                                        No Inspection
-                                                    </span>
-                                                </div>
-                                            </div>
-                                        </div>
-
-                                    </div>
-
 
                                     <!-- Dc No -->
                                     <div class="mb-2 row">
@@ -294,6 +317,25 @@ else
                                         </div>
                                     </div>
 
+                                    <!-- Add to Store -->
+                                    <div class="mb-2 row">
+                                        <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
+                                            <small>Add To Store</small>
+                                        </label>
+                                        <div class="col-12 col-sm-9">
+                                            <select @bind="PurchaseGRNVMs.AddStoreId"
+                                                    class="form-select form-select-sm rounded-3 w-100"
+                                                    id="PurchaseGRN" disabled="@(PurchaseGRNVMs.GRNId>0)">
+                                                <option value="0">--Select Store--</option>
+                                                @foreach (var storeid in stores)
+                                                {
+                                                    <option value="@storeid.StoreId">@storeid.StoreName</option>
+                                                }
+                                            </select>
+                                            <ValidationMessage For="@(() => PurchaseGRNVMs.AddStoreId)" />
+                                        </div>
+                                    </div>
+
                                     <!-- PO Details -->
                                     @if (!PurchaseGRNVMs.IsWithoutPoGRN && poPendingCount > 0)
                                     {
@@ -311,24 +353,19 @@ else
                                         </div>
                                     }
 
-                                    <!-- Dc No -->
-                                    <div class="mb-2 row">
-                                        <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
+                                    <!-- DC No -->
+                                    <div class="mb-2 row align-items-center g-2">
+                                        <label class="col-12 col-md-3 col-form-label text-dark">
                                             <small>DC No.</small>
                                         </label>
-                                        <div class="col-12 col-sm-9">
+
+                                        <div class="col-12 col-md-5">
                                             <InputText class="form-control form-control-sm rounded-3 w-100"
                                                        @bind-Value="PurchaseGRNVMs.RefDcNo" />
                                             <ValidationMessage For="@(() => PurchaseGRNVMs.RefDcNo)" />
                                         </div>
-                                    </div>
 
-                                    <!-- RefDC Date -->
-                                    <div class="mb-2 row">
-                                        <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
-                                            <small>DC Date</small>
-                                        </label>
-                                        <div class="col-12 col-sm-9">
+                                        <div class="col-12 col-md-4">
                                             <InputDate class="form-control form-control-sm rounded-3 w-100"
                                                        @bind-Value="PurchaseGRNVMs.RefDcDate" />
                                             <ValidationMessage For="@(() => PurchaseGRNVMs.RefDcDate)" />
@@ -336,45 +373,19 @@ else
                                     </div>
 
                                     <!-- Invoice No -->
-                                    <div class="mb-2 row">
-                                        <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
+                                    <div class="mb-2 row align-items-center g-2">
+                                        <label class="col-12 col-md-3 col-form-label text-dark">
                                             <small>Invoice No.</small>
                                         </label>
-                                        <div class="col-12 col-sm-9">
+
+                                        <div class="col-12 col-md-5">
                                             <InputText class="form-control form-control-sm rounded-3 w-100"
                                                        @bind-Value="PurchaseGRNVMs.RefInvNo" />
-                                            <ValidationMessage For="@(() => PurchaseGRNVMs.RefInvNo)" />
                                         </div>
-                                    </div>
 
-                                    <!-- Invoice Date -->
-                                    <div class="mb-2 row">
-                                        <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
-                                            <small>Invoice Date</small>
-                                        </label>
-                                        <div class="col-12 col-sm-9">
+                                        <div class="col-12 col-md-4">
                                             <InputDate class="form-control form-control-sm rounded-3 w-100"
                                                        @bind-Value="PurchaseGRNVMs.RefInvDate" />
-                                            <ValidationMessage For="@(() => PurchaseGRNVMs.RefInvDate)" />
-                                        </div>
-                                    </div>
-
-                                    <!-- Add to Store -->
-                                    <div class="mb-2 row">
-                                        <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
-                                            <small>Add To Store</small>
-                                        </label>
-                                        <div class="col-12 col-sm-9">
-                                            <select @bind="PurchaseGRNVMs.AddStoreId"
-                                                    class="form-select form-select-sm rounded-3 w-100"
-                                                    id="PurchaseGRN" disabled="@(PurchaseGRNVMs.GRNId>0)">
-                                                <option value="0">--Select Store--</option>
-                                                @foreach (var storeid in stores)
-                                                {
-                                                    <option value="@storeid.StoreId">@storeid.StoreName</option>
-                                                }
-                                            </select>
-                                            <ValidationMessage For="@(() => PurchaseGRNVMs.AddStoreId)" />
                                         </div>
                                     </div>
 
@@ -463,7 +474,10 @@ else
                                                         <th style="width:150px;">Item Cancel</th>
                                                     }
 
-                                                    <th style="width:90px;" class="freeze-last-col text-end">Action</th>
+                                                    @if (!PurchaseGRNVMs.GRNCancel && !PurchaseGRNVMs.ShortClose)
+                                                    {
+                                                        <th style="width:90px;" class="freeze-last-col text-end">Action</th>
+                                                    }
                                                 </tr>
                                             </thead>
 
@@ -478,7 +492,7 @@ else
                                                             <div class="row g-1 align-items-center">
                                                                 <div class="col-10">
                                                                     @if (subitem.IsEditable && (subitem.RefPoSubId == 0 || subitem.RefPoSubId == null)
-                                                                                                                                && subitem.Qty.GetValueOrDefault() == subitem.BalQty)
+                                                                            && subitem.Qty.GetValueOrDefault() == subitem.BalQty.GetValueOrDefault())
                                                                     {
                                                                         <MudAutocomplete T="ItemVM"
                                                                                          Value="subitem.SelectedItem"
@@ -526,11 +540,9 @@ else
                                                                        class="form-control form-control-sm"
                                                                        placeholder="DN Qty"
                                                                        title="Enter DNQuantity"
-                                                                        tep="0.001"
                                                                        min="0"
-                                                                       @bind="subitem.DNQty"
-                                                                       @bind:event="oninput"
-                                                                       @onchange="@(e=>OnDNQtyChange(e,subitem))"/>
+                                                                       step="any"
+                                                                       @bind="subitem.DNQty" />
                                                                 <ValidationMessage For="@(() => subitem.DNQty)" />
                                                             }
                                                             else
@@ -548,7 +560,7 @@ else
                                                                        class="form-control form-control-sm"
                                                                        placeholder="Qty"
                                                                        title="Enter Quantity"
-                                                                       step="0.001"
+                                                                       step="any"
                                                                        min="0"
                                                                        @bind="subitem.Qty"
                                                                        @bind:event="oninput"
@@ -563,11 +575,13 @@ else
 
                                                         <td>@subitem.BalQty</td>
 
+
                                                         <td>
-                                                            @if (subitem.IsEditable)
+                                                            @if (subitem.IsEditable && PurchaseGRNVMs.IsWithoutPoGRN)
                                                             {
-                                                                <input type="number" class="form-control form-control-sm" placeholder="Price" title="Enter Unit Price"
-                                                                        step="0.001"
+                                                                <input type="number" class="form-control form-control-sm"
+                                                                        placeholder="Price" title="Enter Unit Price"
+                                                                        step="any"
                                                                         min="0"
                                                                        @bind="subitem.UnitPrice" />
                                                                 <ValidationMessage For="@(() => subitem.UnitPrice)" />
@@ -590,7 +604,7 @@ else
                                                                        class="form-control form-control-sm"
                                                                        placeholder="Extra Qty"
                                                                        title="Enter Extra Quantity"
-                                                                       step="0.001"
+                                                                       step="any"
                                                                        min="0"
                                                                        @bind="subitem.ExtraQty"
                                                                        @bind:event="oninput"
@@ -690,44 +704,47 @@ else
                                                             </td>
                                                         }
 
+
                                                         <!-- Action Buttons -->
-                                                        <td class="freeze-last-col text-end">
+                                                        @if (!PurchaseGRNVMs.GRNCancel && !PurchaseGRNVMs.ShortClose)
+                                                        {
+                                                            <td class="freeze-last-col text-end">
 
-                                                            @if (subitem.IsEditable)
-                                                            {
-                                                                <button type="button" class="btn btn-success btn-icon btn-sm"
-                                                                        title="Save"
-                                                                        disabled="@(subitem.ItemCancel || PurchaseGRNVMs.GRNCancel)"
-                                                                        @onclick="async () => await SaveRow(subitem)">
-                                                                    <i class="bi bi-check-lg"></i>
-                                                                </button>
+                                                                @if (subitem.IsEditable)
+                                                                {
+                                                                    <button type="button" class="btn btn-success btn-icon btn-sm"
+                                                                    title="Save"
+                                                                    disabled="@(subitem.ItemCancel || PurchaseGRNVMs.GRNCancel)"
+                                                                    @onclick="async () => await SaveRow(subitem)">
+                                                                        <i class="bi bi-check-lg"></i>
+                                                                    </button>
 
-                                                                <button type="button" class="btn btn-secondary btn-icon btn-sm"
-                                                                        title="Cancel"
-                                                                        disabled="@(subitem.ItemCancel || PurchaseGRNVMs.GRNCancel)"
-                                                                        @onclick="async () => await CancelEdit(subitem, PurchaseGRNVMs)">
-                                                                    <i class="bi bi-x-lg"></i>
-                                                                </button>
-                                                            }
-                                                            else
-                                                            {
-                                                                <button type="button" class="btn btn-primary btn-icon btn-sm"
-                                                                        title="Edit"
-                                                                        disabled="@(subitem.ItemCancel || PurchaseGRNVMs.GRNCancel)"
-                                                                        @onclick="async () => await EditRowAsync(subitem)">
-                                                                    <i class="bi bi-pencil"></i>
-                                                                </button>
+                                                                    <button type="button" class="btn btn-secondary btn-icon btn-sm"
+                                                                    title="Cancel"
+                                                                    disabled="@(subitem.ItemCancel || PurchaseGRNVMs.GRNCancel)"
+                                                                    @onclick="async () => await CancelEdit(subitem, PurchaseGRNVMs)">
+                                                                        <i class="bi bi-x-lg"></i>
+                                                                    </button>
+                                                                }
+                                                                else
+                                                                {
+                                                                    <button type="button" class="btn btn-primary btn-icon btn-sm"
+                                                                    title="Edit"
+                                                                    disabled="@(subitem.ItemCancel || PurchaseGRNVMs.GRNCancel)"
+                                                                    @onclick="async () => await EditRowAsync(subitem)">
+                                                                        <i class="bi bi-pencil"></i>
+                                                                    </button>
 
-                                                                <button type="button" class="btn btn-danger btn-icon btn-sm"
-                                                                        title="Delete"
-                                                                        disabled="@(subitem.ItemCancel || PurchaseGRNVMs.GRNCancel)"
-                                                                        @onclick="async () => await RemoveRow(subitem)">
-                                                                    <i class="bi bi-trash"></i>
-                                                                </button>
-                                                            }
+                                                                    <button type="button" class="btn btn-danger btn-icon btn-sm"
+                                                                    title="Delete"
+                                                                    disabled="@(subitem.ItemCancel || PurchaseGRNVMs.GRNCancel)"
+                                                                    @onclick="async () => await RemoveRow(subitem)">
+                                                                        <i class="bi bi-trash"></i>
+                                                                    </button>
+                                                                }
 
-                                                        </td>
-
+                                                            </td>
+                                                        }
                                                     </tr>
                                                 }
                                             </tbody>
@@ -753,7 +770,7 @@ else
                                         </table>
                                     </div>
 
-                                    @if (PurchaseGRNVMs.IsWithoutPoGRN)
+                                    @if (PurchaseGRNVMs.IsWithoutPoGRN && !PurchaseGRNVMs.GRNCancel && !PurchaseGRNVMs.ShortClose)
                                     {
                                         <div class="mt-2 text-start">
                                             <button type="button"
@@ -834,7 +851,7 @@ else
                             <!-- Action Buttons -->
                             @if (CanCreate || CanEdit)
                             {
-                                @if(!PurchaseGRNVMs.GRNCancel)
+                                @if(!PurchaseGRNVMs.GRNCancel && !PurchaseGRNVMs.ShortClose)
                                 {
                                     <div class="col-6 col-md-3 mt-3">
                                         <button type="submit" class="btn btn-primary w-100 rounded-3" disabled="@isProcessing">
@@ -1054,7 +1071,7 @@ else
     {
         try
         {
-            return await _grnService.IsGRNTransactionsMatchedAsync(GRNId.Value, PurchaseGRNVMs);
+            return await _grnService.IsGRNTransactionsMatchedAsync(GRNId.Value, PurchaseGRNVMs, screenCode);
 
         }
         catch (Exception ex)
@@ -1261,9 +1278,8 @@ else
     {
         try
         {
-            var isOpenPo = await _grnService.IsOpenPoAsync(SubVM.RefPoSubId.Value==null?0:SubVM.RefPoSubId.Value);
+            var isOpenPo = await _grnService.IsOpenPoAsync(SubVM.RefPoSubId.Value);
 
-            // Common validation: Qty must be positive
             if (!decimal.TryParse(e.Value?.ToString(), out var newQty) || newQty <= 0)
             {
                 SubVM.Qty = 0;
@@ -1282,19 +1298,16 @@ else
                     {
                         SubVM.Qty = newQty;
                         SubVM.BalQty = newQty;
-                        SubVM.DNQty = newQty;
                     }
                     else if (newQty <= poBalQty)
                     {
                         SubVM.Qty = newQty;
                         SubVM.BalQty = newQty;
-                        SubVM.DNQty = newQty;
                     }
                     else
                     {
                         SubVM.Qty = poBalQty;
                         SubVM.BalQty = poBalQty;
-                        SubVM.DNQty = poBalQty;
 
                         await _JS.ToastrWarning($"Qty can't be greater than PO Balance Qty ({poBalQty}).");
                     }
@@ -1303,7 +1316,6 @@ else
                 {
                     SubVM.Qty = newQty;
                     SubVM.BalQty = newQty;
-                    SubVM.DNQty = newQty;
                 }
             }
 
@@ -1384,7 +1396,7 @@ else
                 if (newQty < alreadyTransacted)
                 {
                     SubVM.Qty = alreadyTransacted;
-                    SubVM.BalQty = 0;
+                    SubVM.ExtraBalQty = 0;
                     await _JS.ToastrWarning($"Qty cannot be less than {alreadyTransacted} (already transacted).");
                     return;
                 }
@@ -1392,12 +1404,12 @@ else
                 if (SubVM.RefPoSubId > 0)
                 {
                     SubVM.Qty = newQty;
-                    SubVM.BalQty = newQty - alreadyTransacted;
+                    SubVM.ExtraBalQty = newQty - alreadyTransacted;
                 }
                 else
                 {
                     SubVM.Qty = newQty;
-                    SubVM.BalQty = newQty - alreadyTransacted;
+                    SubVM.ExtraBalQty = newQty - alreadyTransacted;
                 }
             }
         }
@@ -1405,31 +1417,6 @@ else
         {
             await LoggingService.LogDeveloperError(ex, $"OnExtraQtyChange failed for DcSubId: {SubVM?.GRNSubId}");
             await _JS.ToastrError("Failed to update extra quantity. Please try again.");
-        }
-    }
-
-    private async Task OnDNQtyChange(ChangeEventArgs e, PurchaseGRNSubVM SubVM)
-    {
-        try
-        {
-            if (!decimal.TryParse(e.Value?.ToString(), out var newQty) || newQty <= 0)
-            {
-                SubVM.DNQty = 0;
-                SubVM.Qty = 0;
-                SubVM.BalQty = 0;
-                await _JS.ToastrWarning("Qty must be a positive number.");
-                return;
-            }
-            if (SubVM.GRNSubId == 0)
-            {
-                SubVM.Qty = newQty;
-                SubVM.BalQty = newQty;
-            }
-        }
-        catch (Exception ex)
-        {
-
-            throw;
         }
     }
 
@@ -1592,30 +1579,40 @@ else
     {
         try
         {
-            if (PurchaseGRNVMs.PurchaseGRNSubVMs.Count == 1 && item.GRNSubId > 0)
+            if (PurchaseGRNVMs.PurchaseGRNSubVMs.Count == 1 && PurchaseGRNVMs.GRNId > 0)
             {
-                await _JS.ToastrWarning("At least 1 row item is required.");
+                await _JS.ToastrWarning("At least one item must be present in the GRN.");
                 return;
             }
 
-            if (item.Qty.GetValueOrDefault() != item.BalQty)
+            if (PurchaseGRNVMs.GRNCancel)
             {
-                await _JS.ToastrWarning("This row cannot be deleted because some transactions are done.");
+                await _JS.ToastrError("This GRN is already cancelled. Row deletion is not allowed.");
                 return;
             }
 
-
-
-            if(item.ItemCancel)
+            if (PurchaseGRNVMs.ShortClose)
             {
-                await _JS.ToastrWarning("This item has already been cancelled and cannot be removed.");
+                await _JS.ToastrError("This GRN is already short closed. Row deletion is not allowed.");
                 return;
             }
+
+            if (item.ItemCancel)
+            {
+                await _JS.ToastrError("This item is already cancelled and cannot be deleted.");
+                return;
+            }
+
+            if (IsSomeItemsTransMade)
+            {
+                await _JS.ToastrWarning("One or more items have associated transactions. Row deletion is not allowed to maintain transaction integrity.");
+                return;
+            }
+
             if (item.ItemId == 0)
             {
                 PurchaseGRNVMs.PurchaseGRNSubVMs.Remove(item);
                 await _JS.ToastrSuccess("New item row removed successfully.");
-
 
                 if (!PurchaseGRNVMs.PurchaseGRNSubVMs.Any())
                     PurchaseGRNVMs.PurchaseGRNSubVMs = new List<PurchaseGRNSubVM>();
@@ -1630,7 +1627,6 @@ else
             btnColor = "btn-danger";
             btnText = "Yes! Delete";
             confirmation = "confirmDeleteRow_Click";
-
             showCancelReasonBox = false;
 
             await _JS.InvokeVoidAsync("ShowConfirmationModal");
@@ -1754,15 +1750,32 @@ else
     {
         try
         {
-            if (subitem.Qty!= subitem.BalQty)
+            if (subitem.GRNSubId == 0)
             {
-                await _JS.ToastrWarning("Item cannot be cancelled/Revert — some transactions have been made on it.");
+                await _JS.ToastrError("Kindly save the item before cancelling.");
+                return;
+            }
+
+            if (subitem.Qty.GetValueOrDefault() != subitem.BalQty.GetValueOrDefault())
+            {
+                await _JS.ToastrError("Item cannot be cancelled — SCN transactions have been made on it.");
                 return;
             }
 
             if (PurchaseGRNVMs.GRNCancel)
             {
-                await _JS.ToastrWarning("Item cannot be cancelled — GRN is already cancelled.");
+                await _JS.ToastrError("GRN is already Cancel. You can't cancel Item.");
+                return;
+            }
+
+            if(subitem.ItemCancel)
+                await _grnService.ValidateBeforeRevertAsync(subitem.GRNSubId);
+
+            var (CanItemCancel, message) = await _grnService.CanGRNItemCancelCheckAsync(subitem);
+
+            if (!CanItemCancel)
+            {
+                await _JS.ToastrWarning(message);
                 return;
             }
 
@@ -1794,10 +1807,16 @@ else
                 return;
             }
         }
+        catch (InvalidOperationException ex)
+        {
+            await LoadExistingGRN(GRNId.Value);
+            await _JS.ToastrWarning(ex.Message);
+            await LoggingService.LogDeveloperError(ex, $"Qty miss-match While cancelling Item");
+        }
         catch (Exception ex)
         {
             await _JS.ToastrError("An error occurred while processing the Item.Cancel method");
-            await LoggingService.LogDeveloperError(ex, "Error in Item Cancel in PO Purchase");
+            await LoggingService.LogDeveloperError(ex, "Error in Item Cancel in Purchase GRN");
         }
         finally
         {
@@ -1829,9 +1848,16 @@ else
                 case "Revert":
                     await CancelGRN();
                     break;
+
                 case "ItemCancel":
-                    await CancelItem(rowToCancel);
+                    await CancelItem();
                     break;
+
+                    
+                case "ShortClose":
+                    await ShortCloseGRN();
+                    break;
+
                 default:
                     await _JS.ToastrWarning("Unknown confirmation action.");
                     break;
@@ -1842,13 +1868,42 @@ else
             await LoggingService.LogDeveloperError(ex, $"HandleModalConfirmation failed for action in PurchaseGRNUpsert: {confirmation}");
             await _JS.ToastrError("An error occurred while processing your action in PurchaseGRNUpsert. Please try again.");
         }
-
-
     }
 
-    private async Task CancelItem(PurchaseGRNSubVM rowToCancel)
+    private async Task ShortCloseGRN()
     {
-        if (rowToCancel == null) return;
+        if (PurchaseGRNVMs == null)
+        {
+            await _JS.ToastrError("No GRN selected.");
+            return;
+        }
+        try
+        {
+            isProcessing = true;
+            PurchaseGRNVMs.ShortClose = !PurchaseGRNVMs.ShortClose;
+            await _grnService.UpsertPurchGRNShortCloseAsync(PurchaseGRNVMs);
+            StateHasChanged();
+
+            string msg = PurchaseGRNVMs.ShortClose
+                 ? "Purchase GRN ShortClose Successfully!"
+                 : "Purchase GRN ReOpen Successfully!";
+            await _JS.ToastrSuccess(msg);
+        }
+        catch (Exception ex)
+        {
+            await _JS.ToastrError("An error occurred while updating ShortClose.Purchase GRN");
+            await LoggingService.LogDeveloperError(ex, "Error in ShortClose() Purchase GRN");
+        }
+        finally
+        {
+            isProcessing = false;
+        }
+    }
+
+    private async Task CancelItem()
+    {
+        if (rowToCancel == null || isProcessing)
+            return;
 
         try
         {
@@ -1858,56 +1913,55 @@ else
             var machine = _userService.MachineName;
             var ip = _userService.IpAddress;
 
-            if (!rowToCancel.ItemCancel)
+            bool isCancelling = !rowToCancel.ItemCancel;
+
+            if (isCancelling && string.IsNullOrWhiteSpace(cancelReason))
             {
-                rowToCancel.ItemCancel = true;
-                rowToCancel.ItemCancelReason = cancelReason;
-
-                await _grnService.UpdateItemCancelAndAddorRevertAsync(rowToCancel,PurchaseGRNVMs,screenCode);
-                await LoggingService.LogUserAction(
-                UserName: username,
-                Machine: machine,
-                IP_Address: ip,
-                screen: "Purchase GRN",
-                action: $"Cancelled Purchase GRN No:{PurchaseGRNVMs.GRNNo} And ItemCode: {rowToCancel.ItemCode}",
-                additionalInfo: $"GRN No: {PurchaseGRNVMs.GRNNo}");
-
-            }
-            else
-            {
-                rowToCancel.ItemCancel = false;
-                rowToCancel.ItemCancelReason = string.Empty;;
-                await _grnService.UpdateItemCancelAndAddorRevertAsync(rowToCancel,PurchaseGRNVMs,screenCode);
-
-                await LoggingService.LogUserAction(
-                username, machine, ip,
-                screen: "Purchase GRN",
-                action: $"Reverted Purchase GRN No: {PurchaseGRNVMs.GRNNo} And ItemCode: {rowToCancel.ItemCode}",
-                additionalInfo: $"Reason: {cancelReason}");
+                await _JS.ToastrWarning("Cancel reason is required.");
+                return;
             }
 
-            PurchaseGRNVMs.PurchaseGRNSubVMs = await _grnService.GetGRNSubByGRNIdAsync(PurchaseGRNVMs.GRNId);
+            rowToCancel.ItemCancel = isCancelling;
+            rowToCancel.ItemCancelReason = isCancelling ? cancelReason : string.Empty;
+
+            await _grnService.UpdateItemCancelAndAddorRevertAsync(rowToCancel,PurchaseGRNVMs,screenCode);
+
+            string actionText = isCancelling ? "Cancelled" : "Reverted";
+
+            await LoggingService.LogUserAction(
+                username,
+                machine,
+                ip,
+                screen: "Purchase GRN",
+                action: $"{actionText} GRN No: {PurchaseGRNVMs.GRNNo}, ItemCode: {rowToCancel.ItemCode}",
+                additionalInfo: isCancelling
+                    ? $"Reason: {cancelReason}"
+                    : "Item revert operation"
+            );
+
+            if(GRNId.Value > 0)
+                await LoadExistingGRN(GRNId.Value);
 
             await ResetSlno();
 
-            var toastMessage = rowToCancel.ItemCancel
-                ? "Item cancelled successfully."
-                : "Item has been reverted successfully.";
+            await _JS.ToastrSuccess($"Item has been {actionText.ToLower()} successfully.");
 
-            await _JS.ToastrSuccess(toastMessage);
-            rowToCancel = null;
-
+            cancelReason = string.Empty;
             StateHasChanged();
+        }
+        catch (InvalidOperationException ex)
+        {
+            await _JS.ToastrWarning(ex.Message);
+            await LoadExistingGRN(GRNId.Value);
+
         }
         catch (Exception ex)
         {
-            rowToCancel = null;
-            await _JS.ToastrError("An error occurred while cancelling/reverting the Item.");
-            await LoggingService.LogDeveloperError(ex, $"Item Cancel/Reverse failed for GRNId: {PurchaseGRNVMs.GRNId}");
+            await _JS.ToastrError("An error occurred while cancelling/reverting the item.");
+            await LoggingService.LogDeveloperError(ex, $"Item Cancel/Revert failed for GRNId: {PurchaseGRNVMs.GRNId}");
         }
         finally
         {
-            rowToCancel = null;
             isProcessing = false;
         }
     }
@@ -1924,9 +1978,10 @@ else
 
             if (!PurchaseGRNVMs.GRNCancel)
             {
-
                 PurchaseGRNVMs.GRNCancel = true;
+                PurchaseGRNVMs.CancelDate = DateTime.Now;
                 PurchaseGRNVMs.CancelReason = cancelReason;
+                PurchaseGRNVMs.CancelBy = username;
 
                 await _grnService.UpdatedCancelStatusAndAddOrRevertQty(PurchaseGRNVMs, screenCode);
 
@@ -1935,48 +1990,110 @@ else
                     Machine: machine,
                     IP_Address: ip,
                     screen: "Purchase GRN",
-                    action: $"Cancelled GRN No: {PurchaseGRNVMs.GRNNo}{PurchaseGRNVMs.Suffix}",
-                    additionalInfo: $"GRN Id: {PurchaseGRNVMs.GRNId}"
+                    action: $"Cancelled GRN: {PurchaseGRNVMs.GRNNo}",
+                    additionalInfo: $"HRN Id: {PurchaseGRNVMs.GRNId}"
                 );
 
-                await _JS.ToastrSuccess("Purchase GRN cancelled successfully.");
+                await _JS.ToastrSuccess("Quotation cancelled successfully.");
             }
             else
             {
-
                 PurchaseGRNVMs.GRNCancel = false;
+                PurchaseGRNVMs.CancelDate = null ;
                 PurchaseGRNVMs.CancelReason = string.Empty;
+                PurchaseGRNVMs.CancelBy = string.Empty;
 
-                await _grnService.UpdatedCancelStatusAndAddOrRevertQty(PurchaseGRNVMs, screenCode);
+                await _grnService.UpdatedCancelStatusAndAddOrRevertQty(PurchaseGRNVMs,screenCode);
 
                 await LoggingService.LogUserAction(
                     UserName: username,
                     Machine: machine,
                     IP_Address: ip,
                     screen: "Purchase GRN",
-                    action: $"Reverted GRN No: {PurchaseGRNVMs.GRNNo}{PurchaseGRNVMs.Suffix}",
+                    action: $"Reverted GRN: {PurchaseGRNVMs.GRNNo}",
                     additionalInfo: $"GRN Id: {PurchaseGRNVMs.GRNId}"
                 );
 
-                await _JS.ToastrSuccess("Purchase GRN has been reverted successfully.");
+                await _JS.ToastrSuccess("GRN has been reverted successfully.");
             }
 
             StateHasChanged();
         }
         catch (InvalidOperationException ex)
         {
-            await _JS.ToastrSuccess(ex.Message);
+            await LoadExistingGRN(GRNId.Value);
+            await _JS.ToastrWarning(ex.Message);
+            await LoggingService.LogDeveloperError(ex, $"CancelGRN failed for GRNId: {PurchaseGRNVMs.GRNId}");
         }
         catch (Exception ex)
         {
-            await _JS.ToastrError("An error occurred while cancelling/reverting the Purchase GRN.");
-            await LoggingService.LogDeveloperError(ex, $"CancelPO failed for GRNId: {PurchaseGRNVMs.GRNId}");
+            await _JS.ToastrError("An error occurred while cancelling/reverting the GRN.");
+            await LoggingService.LogDeveloperError(ex, $"CancelGRN failed for GRNId: {PurchaseGRNVMs.GRNId}");
         }
         finally
         {
             isProcessing = false;
         }
     }
+
+     private async Task AskToShortCloseAsync()
+    {
+        try
+        {
+            if (PurchaseGRNVMs == null)
+            {
+                await _JS.ToastrError("Invalid GRN selected.");
+                return;
+            }
+
+            if (!GRNId.HasValue || GRNId == 0)
+            {
+                await _JS.ToastrError("Short Closed is not allowed before saving the GRN.");
+                return;
+            }
+
+            if (PurchaseGRNVMs.GRNTally)
+            {
+                await _JS.ToastrWarning("This Purchase GRN is already completed. Short-close or reopen action is not allowed.");
+                return;
+            }
+
+            if (PurchaseGRNVMs.GRNCancel)
+            {
+                await _JS.ToastrWarning("This Purchase GRN is already cancelled. Short-close or reopen action is not allowed.");
+                return;
+            }
+
+            if (!PurchaseGRNVMs.ShortClose)
+            {
+                ModalTitle = "Are you sure you want to Short-Close this Purchase GRN?";
+                btnText = "Short Closed";
+                btnColor = "btn-danger";
+                confirmation = "ShortClose";
+                showCancelReasonBox = false;
+            }
+            else
+            {
+                showCancelReasonBox = false;
+                ModalTitle = "Do you want to ReOpen this Purchase GRN?";
+                btnText = "Open";
+                btnColor = "btn-success";
+                confirmation = "ShortClose";
+            }
+
+            await _JS.InvokeVoidAsync("ShowConfirmationModal");
+        }
+        catch (Exception ex)
+        {
+            await _JS.ToastrError("An error occurred while AskToShortCloseAsync Purchase GRN.");
+            await LoggingService.LogDeveloperError(ex, "Error in AskToShortCloseAsync()");
+        }
+        finally
+        {
+            isProcessing = false;
+        }
+    }
+
 
     private async Task confirmDeleteRow_Click(bool isConfirmed)
     {
@@ -1994,9 +2111,10 @@ else
 
             if (rowToDelete.GRNSubId > 0)
             {
-                await _grnService.DeleteAndResequenceAsync(rowToDelete, PurchaseGRNVMs);
+                await _grnService.DeleteAndResequenceAsync(rowToDelete, PurchaseGRNVMs, screenCode);
 
-                PurchaseGRNVMs.PurchaseGRNSubVMs = await _grnService.GetGRNSubByGRNIdAsync(PurchaseGRNVMs.GRNId);
+                if(GRNId > 0)
+                    await LoadExistingGRN(GRNId.Value);
             }
             else
             {
@@ -2018,16 +2136,17 @@ else
                         PurchaseGRNVMs.PurchaseGRNSubVMs[i].SlNo = i + 1;
                 }
             }
+
             await _JS.ToastrSuccess($"{deletedItemCode} deleted successfully.");
         }
         catch (Exception ex)
         {
-            await LoggingService.LogDeveloperError(ex, $"Error confirming deletion for GRNId:{PurchaseGRNVMs.GRNId} ");
+            await LoggingService.LogDeveloperError(ex, $"Error confirming deletion for GRNID: {PurchaseGRNVMs.GRNId}");
             await _JS.ToastrError("An error occurred during deletion. Please try again.");
         }
         finally
         {
-            // rowToDelete = null;
+            rowToDelete = null;
             StateHasChanged();
         }
     }
@@ -2088,7 +2207,6 @@ else
             row.ProjectNo = null;
         }
         return Task.CompletedTask;
-
     }
 
     #endregion
@@ -2374,10 +2492,7 @@ else
                 PurchaseGRNVMs.PurchaseGRNSubVMs.Add(subVm);
             }
 
-            // SL. NO ASSIGNMENT
-            int sl = 1;
-            foreach (var row in PurchaseGRNVMs.PurchaseGRNSubVMs)
-                row.SlNo = sl++;
+            await ResetSlno();
 
             StateHasChanged();
         }

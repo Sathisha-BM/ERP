@@ -80,9 +80,10 @@ namespace IQSMART.Shared.ViewModels.PurchAndSubConViewModel.Purch_QuotationVM
         public string? Remarks { get; set; }
 
 
-
-
         public bool IsEditable { get; set; } = false;
+        public bool CanEditItem => (Qty ?? 0) == (BalQty ?? 0) && (RefEnqVendorAssignId ?? 0) == 0 && !ItemCancel;
+
+
         // ===== Computed properties =====
         public decimal LineGross => (Qty ?? 0m) * (UnitPrice ?? 0m);
         public decimal LineBasicAmount => LineGross - (LineDiscountAmount ?? 0m);

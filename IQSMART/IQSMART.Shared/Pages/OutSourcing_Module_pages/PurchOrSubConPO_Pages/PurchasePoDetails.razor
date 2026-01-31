@@ -8,7 +8,7 @@
 @using IQSMART.Shared.ViewModels.MfgAndlabourViewModel.SalesEnquiryVM
 @using IQSMART.Shared.ViewModels.OutSourcingViewModel.PurchOrSubConEnquiryVM
 @using IQSMART.Shared.ViewModels.OutSourcingViewModel.PurchPoVM
-@inject IPuchPoService purchPoSevice
+@inject IPurchPoService purchPoSevice
 @inject IUserAuthorityRepository userAuthority
 @inject IJSRuntime _js
 
@@ -87,7 +87,7 @@ else
                                 </tr>
                                 <tr>
                                     <td class="text-secondary" style="width: 40%;"><strong>POC Name:</strong></td>
-                                    <td>@(!string.IsNullOrEmpty(PurchPoVMs?.CancellationRemarks) ? PurchPoVMs.CancellationRemarks : "N/A")</td>
+                                    <td>@(!string.IsNullOrEmpty(PurchPoVMs?.CancelReason) ? PurchPoVMs.CancelReason : "N/A")</td>
                                 </tr>
                                 <tr>
                                     <td class="text-secondary" style="width: 40%;"><strong>POC Contact:</strong></td>

@@ -50,10 +50,10 @@
                                                    @onchange="e => OnRowSelectionChanged(row, e)" />
                                         </td>
                                         @foreach (var field in ColumnFields.Where(f =>
-                                                                        {
-                                                                            var index = ColumnFields.IndexOf(f);
-                                                                            return HiddenColumns == null || !HiddenColumns.Contains(Columns[index]);
-                                                                        }))
+                                            {
+                                                var index = ColumnFields.IndexOf(f);
+                                                return HiddenColumns == null || !HiddenColumns.Contains(Columns[index]);
+                                            }))
                                         {
                                             <td style="@GetCellStyle(row.Data, field)">
                                                 @(row.Data.ContainsKey(field) ? row.Data[field] : "")
