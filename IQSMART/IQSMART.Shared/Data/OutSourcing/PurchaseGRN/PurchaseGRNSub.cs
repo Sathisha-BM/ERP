@@ -48,14 +48,16 @@ namespace IQSMART.Shared.Data.OutSourcing.PurchaseGRN
         [Precision(18, 3)]
         public decimal ExtraBalQty { get; set; }
 
+        [Precision(18, 3)]
+        public decimal SCNRejRevertedPOQty { get; set; }
+
 
         [Required(ErrorMessage = "UnitPrice is Required")]
         [Range(0.0001, double.MaxValue, ErrorMessage = "UnitPrice must be greater than 0.")]
         [Precision(18, 4)]
         public decimal UnitPrice { get; set; }
 
-        
-
+        public bool IsOpenPo { get; set; } = false;
         public int? RefPoSubId { get; set; }
         [ForeignKey(nameof(RefPoSubId))]
         public virtual PurchPoSub? PurchPoSub { get; set; }

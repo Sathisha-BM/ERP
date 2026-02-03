@@ -1,4 +1,6 @@
 ﻿
+using AutoMapper;
+using AutoMapper.QueryableExtensions;
 using DocumentFormat.OpenXml.InkML;
 using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService;
 using IQSMART.Shared.Data.GeneralSettingsMaster;
@@ -33,17 +35,20 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService
         private readonly IUnitOfWork _unitOfWork;
         private readonly CurrentUserService _userService;
         private readonly ILoggingService _loggingService;
+        private readonly IMapper _mapper;
 
         // Cache decimal places for performance
         private static int? _cachedDecimalPlaces;
 
         public CommonService(IUnitOfWork unitOfWork,
             CurrentUserService userService,
-            ILoggingService loggingService)
+            ILoggingService loggingService,
+            IMapper mapper)
         {
             _unitOfWork = unitOfWork;
             _userService = userService;
             _loggingService = loggingService;
+            _mapper = mapper; 
         }
 
         #region Users
@@ -687,24 +692,17 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService
         {
             if (string.IsNullOrWhiteSpace(searchText))
                 return Enumerable.Empty<VendorVM>();
+
             try
             {
                 searchText = searchText.Trim().ToLower();
-                var customers = await _unitOfWork.Vendors.GetQueryable()
-                    .Where(c => !c.Inactive &&
-                                (EF.Functions.Like(c.VendorName.ToLower(), $"%{searchText}%")))
-                    .Select(c => new VendorVM
-                    {
-                        VendorCode = c.VendorCode,
-                        VendorName = c.VendorName,
-                        VendorAddress = c.VendorAddress,
-                        ContactNo = c.ContactNo,
-                        GSTNo = c.GSTNo,
-                        BusiType = c.BusiType,
 
-                    })
+                var vendors = await _unitOfWork.Vendors.GetQueryable()
+                    .Where(c => !c.Inactive && EF.Functions.Like(c.VendorName.ToLower(), $"%{searchText}%"))
+                    .ProjectTo<VendorVM>(_mapper.ConfigurationProvider)
                     .ToListAsync();
-                return customers;
+
+                return vendors;
             }
             catch (Exception ex)
             {
@@ -713,28 +711,20 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService
             }
         }
 
-        public async Task<VendorVM?> GetVendorByVenerCodeAsync(int VendorCode)
+        public async Task<VendorVM?> GetVendorByVenerCodeAsync(int vendorCode)
         {
             try
             {
-                var cust = await _unitOfWork.Vendors.GetAsync(VendorCode);
-                if (cust == null) return null;
+                var vendor = await _unitOfWork.Vendors.GetQueryable()
+                    .Where(v => v.VendorCode == vendorCode)
+                    .ProjectTo<VendorVM>(_mapper.ConfigurationProvider)
+                    .FirstOrDefaultAsync();
 
-                return new VendorVM
-                {
-                    VendorCode = cust.VendorCode,
-                    VendorName = cust.VendorName,
-                    VendorAddress = cust.VendorAddress,
-                    ContactNo = cust.ContactNo,
-                    GSTNo = cust.GSTNo,
-                    BusiType = cust.BusiType,
-
-                    isRejAndRetrack = cust.RejectionRetract,
-                };
+                return vendor;
             }
             catch (Exception ex)
             {
-                await _loggingService.LogDeveloperError(ex, $"Error fetching customer details for VendorCode={VendorCode}.");
+                await _loggingService.LogDeveloperError(ex, $"Error fetching Vendor details for VendorCode={vendorCode}.");
                 return null;
             }
         }
@@ -743,27 +733,20 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService
         {
             try
             {
-                var vendors = await _unitOfWork.Vendors.FindAllProjectedAsync(
-                    c => !c.Inactive,
-                    c => new VendorVM
-                    {
-                        VendorCode = c.VendorCode,
-                        VendorName = c.VendorName,
-                        VendorAddress = c.VendorAddress,
-                        ContactNo = c.ContactNo,
-                        GSTNo = c.GSTNo,
-                        BusiType = c.BusiType,
+                var vendors = await _unitOfWork.Vendors.GetQueryable()
+                    .Where(v => !v.Inactive)
+                    .ProjectTo<VendorVM>(_mapper.ConfigurationProvider)
+                    .ToListAsync();
 
-                    });
-
-                return vendors.ToList();
+                return vendors;
             }
             catch (Exception ex)
             {
-                await _loggingService.LogDeveloperError(ex, "Error fetching active Vendors.");
+                await _loggingService.LogDeveloperError(ex, "Error fetching active vendors.");
                 return new List<VendorVM>();
             }
         }
+
         public async Task<VendorInDirect?> GetConsigneeByAltvendorCodeAsync(int AltVendorCode)
         {
             try

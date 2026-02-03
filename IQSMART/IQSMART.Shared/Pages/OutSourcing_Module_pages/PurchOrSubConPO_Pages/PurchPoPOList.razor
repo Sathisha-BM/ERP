@@ -137,16 +137,26 @@ else
                                                 <PropertyColumn Title="PO ID" Property="@(c => c.PoId)" />
                                                 break;
 
+
                                             case "Prefix":
                                                 <PropertyColumn Title="Prefix" Property="@(c => c.Prefix)" />
                                                 break;
 
                                             case "PONo":
-                                                <PropertyColumn Title="PO No" Property="@(c => $"{c.PONo}{c.Suffix}")" Sortable="true" />
+                                                <TemplateColumn Title="PO No" Sortable="true" Context="c">
+                                                        @if (c.RevisionNo > 0)
+                                                        {
+                                                            @($"{c.PONo}/R{c.RevisionNo}{c.Suffix}")
+                                                        }
+                                                        else
+                                                        {
+                                                            @($"{c.PONo}{c.Suffix}")
+                                                        }
+                                                </TemplateColumn>
                                                 break;
 
                                             case "RevisionNo":
-                                                <PropertyColumn Title="Revision No" Property="@(c => c.RevisionNo)" />
+                                                <PropertyColumn Title="Revision No" Property="@(c => $"/R{c.RevisionNo}")" />
                                                 break;
 
                                             case "IsRevision":

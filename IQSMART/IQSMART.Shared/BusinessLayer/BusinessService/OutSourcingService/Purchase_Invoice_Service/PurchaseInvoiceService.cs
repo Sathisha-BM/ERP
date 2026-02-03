@@ -12,6 +12,7 @@ using IQSMART.Shared.Data.Master.General;
 using IQSMART.Shared.Data.Master.General_Module;
 using IQSMART.Shared.Data.OutSourcing.Purchase_Invoice;
 using IQSMART.Shared.Data.OutSourcing.PurchaseGRN;
+using IQSMART.Shared.Data.OutSourcing.PurchaseSCN;
 using IQSMART.Shared.Data.PurchaseAndSubcontract.Purchase_Quote;
 using IQSMART.Shared.Data.SalesAndLabour.PerformaInvoice;
 using IQSMART.Shared.Repository.IRepository;
@@ -191,31 +192,29 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Purcha
             }
         }
 
-        public async Task<List<Dictionary<string, object>>> GetSCNDetailsByVendorCode(int VendorCode, bool AcptRejRewQtRequired)
+        public async Task<List<Dictionary<string, object>>> GetSCNDetailsByVendorCode(int VendorCode)
         {
             try
             {
-                var query =
-                    from p in _unitOfWork.PurchaseSCNs.GetQueryable()
-                        .Include(x => x.PurchaseSCNSubs)
-                            .ThenInclude(x => x.PurchPoSub)
-                        .Include(x => x.PurchaseSCNSubs)
-                            .ThenInclude(x => x.Item)
-                            .ThenInclude(x => x.Category)
-                    from ps in p.PurchaseSCNSubs
-                    where p.VendorCode == VendorCode
-                          && !p.SCNTally
-                          && p.Authorized
-                          && !p.SCNCancel
-                          && !ps.ItemCancel
-                          && ps.BalQty > 0
-                    select new
+                var query = _unitOfWork.PurchaseSCNSubs
+                    .GetQueryable()
+                    .Where(ps =>
+                        ps.PurchaseSCN.VendorCode == VendorCode &&
+                        !ps.PurchaseSCN.SCNTally &&
+                        ps.PurchaseSCN.Authorized &&
+                        !ps.PurchaseSCN.SCNCancel &&
+                        !ps.ItemCancel &&
+                        ps.BalQty > 0
+                    )
+                    .Select(ps => new
                     {
                         ps.RefPoSubId,
                         ps.SCNSubId,
-                        p.SCNNo,
-                        p.Suffix,
-                        p.SCNDate,
+
+                        ps.PurchaseSCN.SCNNo,
+                        ps.PurchaseSCN.Suffix,
+                        ps.PurchaseSCN.SCNDate,
+                        ps.PurchaseSCN.MainRemarks,
 
                         ps.ItemId,
                         ps.Item.ItemCode,
@@ -225,26 +224,38 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Purcha
                         ps.Item.HSNCode,
                         CategoryName = ps.Item.Category.CategoryName,
 
+                        ps.AcceptQty,
                         ps.BalQty,
-                        ps.UnitPrice,
                         ps.RejectQty,
                         ps.ReworkQty,
 
                         CostCenterId = ps.CostId == 0 ? (int?)null : ps.CostId,
-                        ProjectNo = ps.CostCenter.ProjectNo,
+                        ProjectNo = ps.CostCenter != null ? ps.CostCenter.ProjectNo : null,
 
-                        p.MainRemarks,
+                        PoUnitPrice = ps.RefPoSubId > 0 && ps.PurchPoSub != null
+                                    ? ps.PurchPoSub.UnitPrice
+                                    : ps.UnitPrice,
 
-                        // PurchPo Line Details
-                        PoUnitPrice = ps.PurchPoSub.UnitPrice,
-                        PoLineGross = ps.PurchPoSub.LineGross,
-                        PoLineDiscountPercent = ps.PurchPoSub.LineDiscountPercent,
-                        PoLineDiscountAmount = ps.PurchPoSub.LineDiscountAmount,
-                        PoLineBasicAmount = ps.PurchPoSub.LineBasicAmount,
-                        PoLineCGSTRate = ps.PurchPoSub.LineCGSTRate,
-                        PoLineSGSTRate = ps.PurchPoSub.LineSGSTRate,
-                        PoLineIGSTRate = ps.PurchPoSub.LineIGSTRate
-                    };
+                        PoLineDiscountPercent = ps.RefPoSubId > 0 && ps.PurchPoSub != null
+                                                ? ps.PurchPoSub.LineDiscountPercent
+                                                : 0m,
+
+                        PoLineDiscountAmount = ps.RefPoSubId > 0 && ps.PurchPoSub != null
+                                                ? ps.PurchPoSub.LineDiscountAmount
+                                                : 0m,
+
+                        PoLineCGSTRate = ps.RefPoSubId > 0 && ps.PurchPoSub != null
+                                        ? ps.PurchPoSub.LineCGSTRate
+                                        : 0m,
+
+                        PoLineSGSTRate = ps.RefPoSubId > 0 && ps.PurchPoSub != null
+                                        ? ps.PurchPoSub.LineSGSTRate
+                                        : 0m,
+
+                        PoLineIGSTRate = ps.RefPoSubId > 0 && ps.PurchPoSub != null
+                                        ? ps.PurchPoSub.LineIGSTRate
+                                        : 0m
+                    });
 
                 var result = await query.ToListAsync();
 
@@ -261,13 +272,15 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Purcha
                     ["ItemId"] = r.ItemId,
                     ["ItemCode"] = r.ItemCode ?? "",
                     ["ItemName"] = r.ItemName ?? "",
-                    ["Specification"] = r.ItemName ?? "",
+                    ["Specification"] = r.Specification ?? "",
                     ["UOM"] = r.MeasureUnit ?? "",
                     ["HSNCode"] = r.HSNCode ?? "",
                     ["CategoryName"] = r.CategoryName ?? "",
 
-                    ["Qty"] = AcptRejRewQtRequired ? (r.BalQty + r.RejectQty + r.ReworkQty) : r.BalQty,
-                    ["BalQty"] = AcptRejRewQtRequired ? (r.BalQty + r.RejectQty + r.ReworkQty) : r.BalQty,
+                    ["Qty"] = r.AcceptQty + r.RejectQty + r.ReworkQty,
+
+
+                    ["BalQty"] = r.BalQty,
 
                     ["RejectQty"] = r.RejectQty,
                     ["RewQty"] = r.ReworkQty,
@@ -276,13 +289,13 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Purcha
                     ["ProjectNo"] = r.ProjectNo ?? "",
                     ["Remark"] = r.MainRemarks ?? "",
 
-                    // PurchPo Line Values
+                    // PO Line Values
                     ["PoUnitPrice"] = r.PoUnitPrice,
                     ["PoLineDiscountPercent"] = r.PoLineDiscountPercent,
                     ["PoLineDiscountAmount"] = r.PoLineDiscountAmount,
                     ["PoLineCGSTRate"] = r.PoLineCGSTRate,
                     ["PoLineSGSTRate"] = r.PoLineSGSTRate,
-                    ["PoLineIGSTRate"] = r.PoLineIGSTRate,
+                    ["PoLineIGSTRate"] = r.PoLineIGSTRate
                 }).ToList();
             }
             catch (Exception ex)
@@ -292,11 +305,12 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Purcha
             }
         }
 
+
         public async Task<bool> IsInvoiceExistsForVendorAsync(int vendorCode)
         {
             try
             {
-                if (vendorCode <= 0) 
+                if (vendorCode <= 0)
                     return false;
 
                 return await _unitOfWork.PurchaseInvoices.GetQueryable()
@@ -304,7 +318,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Purcha
             }
             catch (Exception ex)
             {
-                await _logs.LogDeveloperError(ex,$"IsInvoiceExistsForVendorAsync(VendorCode: {vendorCode})");
+                await _logs.LogDeveloperError(ex, $"IsInvoiceExistsForVendorAsync(VendorCode: {vendorCode})");
                 return false;
             }
         }
@@ -313,7 +327,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Purcha
         {
             try
             {
-                if (vm == null || !vm.VendorCode.HasValue || vm.VendorCode.Value <= 0) 
+                if (vm == null || !vm.VendorCode.HasValue || vm.VendorCode.Value <= 0)
                     return;
 
                 var prevInv = await _unitOfWork.PurchaseInvoices
@@ -379,7 +393,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Purcha
             }
             catch (Exception ex)
             {
-                await _logs.LogDeveloperError(ex,$"LoadPreviousInvoiceHeaderAsync(VendorCode: {vm?.VendorCode}, InvId: {vm?.InvId})");
+                await _logs.LogDeveloperError(ex, $"LoadPreviousInvoiceHeaderAsync(VendorCode: {vm?.VendorCode}, InvId: {vm?.InvId})");
             }
         }
 
@@ -401,7 +415,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Purcha
             }
             catch (Exception ex)
             {
-                await _logs.LogDeveloperError(ex,$"GetPOIdsByPOSubIdsAsync(POSubIds: {string.Join(",", poSubIds ?? new List<int>())})");
+                await _logs.LogDeveloperError(ex, $"GetPOIdsByPOSubIdsAsync(POSubIds: {string.Join(",", poSubIds ?? new List<int>())})");
                 return new List<int>();
             }
         }
@@ -471,7 +485,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Purcha
             }
             catch (Exception ex)
             {
-                await _logs.LogDeveloperError(ex,$"LoadPOHeaderToInvoiceAsync(POId: {poId})");
+                await _logs.LogDeveloperError(ex, $"LoadPOHeaderToInvoiceAsync(POId: {poId})");
             }
         }
 
@@ -552,7 +566,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Purcha
                 .GetQueryable()
                 .Where(e => e.VendorCode == VendorCode && e.SCNTally == false)
                 .CountAsync();
-           
+
         }
 
         public async Task<bool> DeletePurchaseInvoiceByIdAsync(int InvId)
@@ -574,7 +588,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Purcha
                 {
                     if (sub.RefSCNSubId > 0)
                     {
-                        await AdjustSCNSubBalanceAsync(sub.RefSCNSubId, sub.Qty, 0, "Invoice Deletion");
+                        await AdjustSCNSubBalanceAsync(sub.RefSCNSubId, sub.Qty, 0, invoice.IsAcptRejRewQtyRequired, "Purchase Invoice Update");
                     }
                 }
 
@@ -602,55 +616,61 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Purcha
             }
         }
 
-        private async Task AdjustSCNSubBalanceAsync(int? refSCNSubId, decimal oldQty, decimal newQty, string context)
+        private async Task AdjustSCNSubBalanceAsync(int? refSCNSubId, decimal oldQty, decimal newQty, bool allowRejectRework, string context)
         {
             try
             {
-                if (!refSCNSubId.HasValue || refSCNSubId == 0) return;
+                if (!refSCNSubId.HasValue || refSCNSubId == 0)
+                    return;
 
+                var scnSub = await _unitOfWork.PurchaseSCNSubs.GetAsync(refSCNSubId.Value);
+                if (scnSub == null)
+                    return;
 
-                var SCNSub = await _unitOfWork.PurchaseSCNSubs.GetAsync(refSCNSubId.Value);
-                if (SCNSub == null) return;
+                decimal BalQty = scnSub.BalQty;
+                decimal RejectQty = scnSub.RejectQty;
+                decimal ReworkQty = scnSub.ReworkQty;
 
                 if (oldQty > 0)
-                    SCNSub.BalQty += oldQty;
+                {
+                    decimal restoreAccepted = Math.Min(oldQty, scnSub.AcceptQty);
+                    BalQty += restoreAccepted;
+                }
 
-                if (newQty > SCNSub.BalQty)
-                    throw new InvalidOperationException($"{context}: Qty cannot exceed Quote BalQty.");
+                decimal maxAllowedQty = allowRejectRework
+                                        ? BalQty + RejectQty + ReworkQty
+                                        : BalQty;
 
-                if (newQty > 0)
-                    SCNSub.BalQty -= newQty;
+                if (newQty > maxAllowedQty)
+                    throw new InvalidOperationException($"{context}: Qty exceeds SCN allowed quantity ({maxAllowedQty}).");
 
-                await _unitOfWork.PurchaseSCNSubs.UpdateAsync(SCNSub);
+                decimal acceptedConsumed = Math.Min(newQty, BalQty);
+                BalQty -= acceptedConsumed;
+
+                scnSub.BalQty = BalQty;
+                await _unitOfWork.PurchaseSCNSubs.UpdateAsync(scnSub);
                 await _unitOfWork.SaveAsync();
 
-                // ✅ Calculate total BalQty for the parent PO
                 var totalBalQty = await _unitOfWork.PurchaseSCNSubs
                     .GetQueryable()
-                    .Where(e => e.SCNId == SCNSub.SCNId)
-                    .SumAsync(e => e.BalQty);
+                    .Where(x => x.SCNId == scnSub.SCNId && !x.ItemCancel)
+                    .SumAsync(x => x.BalQty);
 
-                var scn = await _unitOfWork.PurchaseSCNs.GetAsync(SCNSub.SCNId);
+                var scn = await _unitOfWork.PurchaseSCNs.GetAsync(scnSub.SCNId);
                 if (scn != null)
                 {
-                    scn.SCNTally = (totalBalQty == 0); // Tally only if all BalQty consumed
+                    scn.SCNTally = (totalBalQty == 0);
                     await _unitOfWork.PurchaseSCNs.UpdateAsync(scn);
                     await _unitOfWork.SaveAsync();
                 }
-
-
-            }
-            catch (InvalidOperationException ex)
-            {
-                await _logs.LogDeveloperError(ex, $"[AdjustSCNBalance] Validation failed in {context}");
-                throw; // rethrow so UI/business logic can show proper error
             }
             catch (Exception ex)
             {
-                await _logs.LogDeveloperError(ex, $"[AdjustPoBalance] Unexpected error in {context}");
+                await _logs.LogDeveloperError(ex, $"[AdjustSCNSubBalanceAsync] Error in {context}");
                 throw new InvalidOperationException("Failed to adjust SCN balance. Please contact support.");
             }
         }
+
 
         private string GetPropertyChanges<TSource, TTarget>(TSource entity, TTarget vm)
         {
@@ -731,22 +751,29 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Purcha
                     e.PurchaseInvoiceSubs.Any(s => s.ItemCancel == true)
                 );
         }
-
-        public async Task<decimal> GetSCNItemPerformaBalQtyFromSCNSubId(int SCNSubId)
+        public async Task<PurchaseSCNSubVM> GetSCNQtyDetailsFromSCNSubId(int SCNSubId)
         {
             try
             {
-                return await _unitOfWork.PurchaseSCNSubs.GetQueryable()
+                return await _unitOfWork.PurchaseSCNSubs
+                    .GetQueryable()
                     .Where(e => e.SCNSubId == SCNSubId)
-                    .Select(e => e.BalQty)
-                    .FirstOrDefaultAsync();
+                    .Select(e => new PurchaseSCNSubVM
+                    {
+                        AcceptQty = e.AcceptQty,
+                        BalQty = e.BalQty,
+                        RejectQty = e.RejectQty,
+                        ReworkQty = e.ReworkQty
+                    })
+                    .FirstOrDefaultAsync() ?? new PurchaseSCNSubVM();
             }
             catch (Exception ex)
             {
-                await _logs.LogDeveloperError(ex, $"Error fetching PurchaseSCNBalQty for SCNSubId: {SCNSubId}");
-                throw new InvalidOperationException("Failed to retrieve SCN balance quantity.");
+                await _logs.LogDeveloperError(ex,$"Error fetching SCN Qty Details for SCNSubId: {SCNSubId}");
+                throw new InvalidOperationException("Failed to retrieve SCN quantity details.");
             }
         }
+
 
         public async Task<decimal> GetExistingPurchInvoiceQtyByInvSubId(int InvSubId)
         {
@@ -786,7 +813,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Purcha
                 throw new InvalidOperationException("Failed to retrieve Invoice sub-item details.");
             }
         }
-                                   
+
         public async Task<decimal> GetSCNItemInvoiceBalQtyFromSCNSubId(int SCNSubId)
         {
             try
@@ -803,56 +830,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Purcha
             }
         }
 
-        public async Task UpdateItemCancelAndAddorRevertAsync(PurchaseInvoiceSubVM subItem, int screenCode, string InvNo, DateTime InvDate)
-        {
-            await using var transaction = await _unitOfWork.BeginTransactionAsync();
-            try
-            {
-                var subEntity = await _unitOfWork.PurchaseInvoiceSubs.GetQueryable().Where
-                                (x => x.InvSubId == subItem.InvSubId).FirstOrDefaultAsync();
-
-                if (subEntity == null)
-                    throw new KeyNotFoundException($"Subitem with InvSubId {subItem.InvSubId} not found.");
-
-                if (!subItem.ItemCancel)
-                {
-                    await ValidatePurchaseSCNBalanceBeforeRevertAsync(subEntity);
-                } 
-
-                subEntity.ItemCancel = subItem.ItemCancel;
-                subEntity.CancelItemReason = subItem.ItemCancelReason;
-                await _unitOfWork.PurchaseInvoiceSubs.UpdateAsync(subEntity);
-                await _unitOfWork.SaveAsync();
-
-                if (subItem.ItemCancel)
-                {
-                     await AdjustSCNSubBalanceAsync(subEntity.RefSCNSubId, subEntity.Qty, 0, $"Purchase GRN Item Cancel - {subItem.ItemCode}");
-
-                }
-                else
-                {
-                    await AdjustSCNSubBalanceAsync(subEntity.RefSCNSubId, 0, subEntity.Qty, $"Purchase GRN Revert Cancel - {subItem.ItemCode}");
-                   
-                }
-
-              //  await UpdateSCNTallyStatusAsync(subItem.i);
-
-                await transaction.CommitAsync();
-            }
-            catch (InvalidOperationException ex)
-            {
-                await transaction.RollbackAsync();
-                await _logs.LogDeveloperError(ex, "[UpdateItemCancelAndAddorRevertAsync] Validation issue");
-                throw;
-            }
-            catch (Exception ex)
-            {
-                await transaction.RollbackAsync();
-                await _logs.LogDeveloperError(ex, $"Error in UpdateItemCancelAndAddorRevertAsync for ItemCode {subItem.ItemCode}");
-                throw new InvalidOperationException("Failed to update Item cancel/revert status. Please contact support.");
-            }
-        }
-
+       
         public async Task<List<PurchaseInvoiceSubVM>> GetInvoiceSubByInvIdAsync(int InvId)
         {
             try
@@ -938,17 +916,16 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Purcha
                     {
                         if (sub.RefSCNSubId.GetValueOrDefault() > 0)
                         {
-                            await AdjustSCNSubBalanceAsync(sub.RefSCNSubId.Value, sub.Qty, 0, $"Purchase Invoice Cancelled - {existingInv.InvNo}");
+                            await AdjustSCNSubBalanceAsync(sub.RefSCNSubId, sub.Qty, 0, existingInv.IsAcptRejRewQtyRequired, "Purchase Invoice Update");
                         }
                     }
                     else
                     {
                         if (sub.RefSCNSubId.GetValueOrDefault() > 0)
                         {
-                            await AdjustSCNSubBalanceAsync(sub.RefSCNSubId.Value, 0, sub.Qty, $"Purchase Invoice Reverted - {existingInv.InvNo}"
-                            );
+                            await AdjustSCNSubBalanceAsync(sub.RefSCNSubId,  0, sub.Qty, existingInv.IsAcptRejRewQtyRequired, "Purchase Invoice Update");
                         }
-                        
+
                     }
                 }
 
@@ -999,7 +976,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Purcha
 
                     if (entity.RefSCNSubId > 0)
                     {
-                        await AdjustSCNSubBalanceAsync(subitem.RefSCNSubId, entity.Qty, 0, "Invoice Deletion");
+                        await AdjustSCNSubBalanceAsync(subitem.RefSCNSubId, entity.Qty, 0, InvVM.IsAcptRejRewQtyRequired, "Purchase Invoice Delete");
                     }
 
                     await _unitOfWork.PurchaseInvoiceSubs.DeleteAsync(entity.InvSubId);
@@ -1068,7 +1045,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Purcha
         {
             try
             {
-                if (entity!=null)
+                if (entity != null)
                 {
                     foreach (var invsub in entity.PurchaseInvoiceSubs)
                     {
@@ -1120,7 +1097,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Purcha
             }
             catch (Exception ex)
             {
-               
+
                 await _logs.LogDeveloperError(ex, $"Failed to AdjustAcceptrejRewQty Purchase Invoice: {entity.InvNo}");
                 throw new InvalidOperationException("Failed to AdjustAcceptrejRewQty Purchase Invoice. Please try again.");
             }
@@ -1147,16 +1124,10 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Purcha
 
                     entity.CreatedBy = currentUser;
                     entity.CreatedDate = now;
-                    entity.NoOfItems = purchgInvoiceVM.PurchaseInvoiceSubVMs.Count();
                     entity.Balance = purchgInvoiceVM.GrandTotal;
 
                     entity.PurchaseInvoiceSubs = purchgInvoiceVM.PurchaseInvoiceSubVMs
                    .Select(s => _mapper.Map<PurchaseInvoiceSub>(s)).ToList();
-                    if (entity.IsAcptRejRewQtyRequired)
-                    {
-                        await AdjustAcceptrejRewQty(entity);
-                    }
-
 
                     await _unitOfWork.PurchaseInvoices.CreateAsync(entity);
                     await _unitOfWork.SaveAsync();
@@ -1165,11 +1136,10 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Purcha
                     {
                         if (sub.RefSCNSubId > 0)
                         {
-                            await AdjustSCNSubBalanceAsync(sub.RefSCNSubId, 0, sub.Qty, "Purchase Invoice Creation");
+                            await AdjustSCNSubBalanceAsync(sub.RefSCNSubId, 0, sub.Qty,entity.IsAcptRejRewQtyRequired,"Purchase Invoice Creation");
                         }
-                        
                     }
-                    
+
                     changes.AppendLine("Purchase Invoice Created.");
                 }
                 else
@@ -1186,28 +1156,25 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Purcha
                     _mapper.Map(purchgInvoiceVM, entity);
                     entity.ModifiedBy = currentUser;
                     entity.ModifiedDate = now;
-                    entity.NoOfItems = entity.PurchaseInvoiceSubs.Count();
-                    entity.Balance = purchgInvoiceVM.GrandTotal;
-
-                    if (entity.IsAcptRejRewQtyRequired)
-                    {
-                        await AdjustAcceptrejRewQty(entity);
-                    }
 
                     await HandleChildUpdatesAsync(entity, purchgInvoiceVM.PurchaseInvoiceSubVMs, changes, screenCode);
 
                     changes.AppendLine("Purchase Invoice Updated.");
                 }
 
+                await _unitOfWork.SaveAsync();
+
+                // ===== TDS Deduction =====
                 var tdsInfo = await _unitOfWork.Vendors.GetQueryable()
-                .Where(v => v.VendorCode == entity.VendorCode).Select(v => new {  v.TdsDeduct, }).FirstOrDefaultAsync();
-                if (tdsInfo.TdsDeduct)
+                    .Where(v => v.VendorCode == entity.VendorCode)
+                    .Select(v => new { v.TdsDeduct })
+                    .FirstOrDefaultAsync();
+
+                if (tdsInfo?.TdsDeduct == true)
                 {
                     await AutoDeductTDSForVendorAsync(entity);
                 }
 
-                await _unitOfWork.SaveAsync();
-               // await UpdateGRNTallyStatusAsync(purchgInvoiceVM.GRNId);
                 await transaction.CommitAsync();
 
                 await LogChangesAsync(changes, purchgInvoiceVM.InvId == 0 ? "Purchase Invoice Created" : "Purchase Invoice  Updated");
@@ -1243,9 +1210,8 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Purcha
 
                 if (sub.RefSCNSubId > 0)
                 {
-                    await AdjustSCNSubBalanceAsync(sub.RefSCNSubId, sub.Qty, 0, "Invoice Deletion");
+                    await AdjustSCNSubBalanceAsync(sub.RefSCNSubId, sub.Qty, 0, existingInvoice.IsAcptRejRewQtyRequired, "Purchase Invoice delete");
                 }
-
             }
 
             // ADD or UPDATE children
@@ -1262,24 +1228,19 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Purcha
                     changes.AppendLine($"Child Added - ItemCode: {subVM.ItemCode}, Qty: {subVM.Qty}");
                     if (subVM.RefSCNSubId > 0)
                     {
-                        await AdjustSCNSubBalanceAsync(subVM.RefSCNSubId, 0, subVM.Qty ?? 0, "GRN Creation");
+                        await AdjustSCNSubBalanceAsync(subVM.RefSCNSubId,  0, subVM.Qty.GetValueOrDefault(), existingInvoice.IsAcptRejRewQtyRequired, "Purchase Invoice Creation");
                     }
-
                 }
                 else
                 {
                     var existingSub = existingInvoice.PurchaseInvoiceSubs.FirstOrDefault(s => s.InvSubId == subVM.InvSubId);
                     if (existingSub != null)
                     {
-                        //if ((existingSub.CostId != subVM.CostId) && (existingSub.RefPoSubId == null || existingSub.RefPoSubId == 0))
-                        //    await UpdateCostCenterAsync(existingSub.CostId, false, changes);
-                        
 
                         if (subVM.RefSCNSubId > 0)
-                            await AdjustSCNSubBalanceAsync(subVM.RefSCNSubId, existingSub.Qty, subVM.Qty ?? 0, "Invoice Update");
-
-                        //if ((subVM.CostId > 0) && (subVM.RefPoSubId == null || subVM.RefPoSubId == 0))
-                        //    await UpdateCostCenterAsync(subVM.CostId, true, changes);
+                        {
+                            await AdjustSCNSubBalanceAsync(subVM.RefSCNSubId, existingSub.Qty, subVM.Qty.GetValueOrDefault(), existingInvoice.IsAcptRejRewQtyRequired, "Purchase Invoice Update");
+                        }
 
                         var subChanges = GetPropertyChanges(existingSub, subVM);
                         if (!string.IsNullOrEmpty(subChanges))
@@ -1324,29 +1285,8 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Purcha
                                 .Include(e => e.PurchaseInvoiceSubs)
                                 .Where(e => e.InvId == invId).FirstOrDefaultAsync();
 
-                if(invoice.Balance != invoice.GrandTotal)
+                if (invoice.Balance != invoice.GrandTotal)
                     return (false, "Cannot delete this Invoice as it is some transaction made.");
-
-                //var quote = await _unitOfWork.MfgQuotes
-                //                .GetQueryable()
-                //                .Include(e => e.MfgQuoteSub)
-                //                .Where(e => e.QuoteId == quoteId).FirstOrDefaultAsync();
-
-                //if (quote == null)
-                //    return (true, "Sales Quotation can be safely deleted.");
-
-                //var quoteSubIds = quote.MfgQuoteSub
-                //    .Select(es => es.QuoteSubId)
-                //    .ToList();
-
-                //bool hasPo = await _unitOfWork.MfgPoSubs
-                //    .GetQueryable()
-                //    .AnyAsync(qs =>
-                //        qs.RefQuoteSubId.HasValue &&
-                //        quoteSubIds.Contains(qs.RefQuoteSubId.Value));
-
-                //if (hasPo)
-                //    return (false, "Cannot delete this Sales Quotation as a Sales order transaction exists.");
 
                 if (invoice.InvCancel || invoice.ShortClose)
                     return (false, "Cannot delete this Purchase Invoice as it is Cancelled or Short Closed.");
@@ -1361,12 +1301,12 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Purcha
         }
 
 
-        public async Task<(List<PurchaseInvoiceVM> Invies, int TotalCount)>SearchWithDynamicFilterAsync(int pageNumber, int pageSize,Dictionary<string, object>? filters)
+        public async Task<(List<PurchaseInvoiceVM> Invies, int TotalCount)> SearchWithDynamicFilterAsync(int pageNumber, int pageSize, Dictionary<string, object>? filters)
         {
             var query = _unitOfWork.PurchaseInvoices.GetQueryable()
                 .Include(j => j.PurchaseInvoiceSubs).ThenInclude(s => s.Item)
-                .Include(j=>j.Vendor)
-                .Include(j=>j.Currency)
+                .Include(j => j.Vendor)
+                .Include(j => j.Currency)
                 .AsQueryable();
 
             if (filters != null)
@@ -1393,8 +1333,8 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Purcha
 
         #endregion
 
-        #region Auto TDS Deducts
 
+        #region Auto TDS Deducts
         //-------TDS----------------
         public async Task<bool> UpdateTDSAmountAsync(PurchaseInvoiceVM purchgInvoiceVM)
         {
@@ -1404,13 +1344,10 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Purcha
 
                 PurchaseInvoice entity;
 
-                entity = await _unitOfWork.PurchaseInvoices
-                                    .GetQueryable()
-                                    .FirstOrDefaultAsync(x => x.InvId == purchgInvoiceVM.InvId && x.InvNo == purchgInvoiceVM.InvNo && x.Suffix == purchgInvoiceVM.Suffix);
+                entity = await _unitOfWork.PurchaseInvoices.GetAsync(purchgInvoiceVM.InvId);
 
                 if (entity == null)
                     return false;
-
 
                 var parentChanges = GetPropertyChanges(entity, purchgInvoiceVM);
                 if (!string.IsNullOrEmpty(parentChanges))
@@ -1436,85 +1373,57 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Purcha
             }
         }
 
-        public async Task<bool> AutoDeductTDSForVendorAsync(PurchaseInvoice purchgInvoiceVM)
+        public async Task<bool> AutoDeductTDSForVendorAsync(PurchaseInvoice invoice)
         {
             try
             {
-
                 var vendor = await _unitOfWork.Vendors.GetQueryable()
-                                .FirstOrDefaultAsync(v => v.VendorCode == purchgInvoiceVM.VendorCode);
+                    .FirstOrDefaultAsync(v => v.VendorCode == invoice.VendorCode);
 
-                if (vendor == null || vendor.TdsDeduct == false)
+                if (vendor == null || !vendor.TdsDeduct)
                     return false;
 
-                decimal exemptAmt = (decimal)vendor.TDSExmptdAmt;
-                decimal tdsRate = (decimal)vendor.TDSDeductper;
-                decimal maxBill = (decimal)vendor.TDSBillval;
+                decimal exemptAmt = vendor.TDSExmptdAmt;
+                decimal tdsRate = vendor.TDSDeductper;
+                decimal maxBill = vendor.TDSBillval;
 
+                if (tdsRate <= 0)
+                    return false;
 
-                var invSubs = await _unitOfWork.PurchaseInvoiceSubs.GetQueryable()
-                                .Where(s => s.InvId == purchgInvoiceVM.InvId)
-                                .ToListAsync();
-
-
-                decimal totalAmount = invSubs.Sum(r =>
-                {
-                    decimal qty = r.Qty;
-                    decimal rate = r.UnitPrice;
-                    decimal disc = r.LineDiscountPercent ?? 0;
-
-                    return (qty * rate) - (qty * rate * disc / 100);
-                });
-
-
-                decimal tdsAmount = Math.Round((totalAmount * tdsRate / 100), 3);
-
-                decimal vendorTotalPurchase = await _unitOfWork.PurchaseInvoices
-                    .GetQueryable()
-                    .Where(x => x.VendorCode == purchgInvoiceVM.VendorCode)
-                    .SumAsync(x => x.GrandTotal);
-
-
-                bool hasPreviousTDS = await _unitOfWork.PurchaseInvoices
-                    .GetQueryable()
-                    .AnyAsync(x => x.VendorCode == purchgInvoiceVM.VendorCode && (x.TDSAmount) > 0);
+                // 🔹 Check if any previous invoice already deducted TDS
+                bool hasPreviousTDS = await _unitOfWork.PurchaseInvoices.GetQueryable()
+                    .AnyAsync(x => x.VendorCode == invoice.VendorCode && x.TDSAmount > 0);
 
                 if (hasPreviousTDS)
                 {
-                    await UpdateInvoiceTDS(purchgInvoiceVM.InvId, tdsAmount);
-                    return true;
-                }
-
-
-                if (vendorTotalPurchase >= exemptAmt || (maxBill > 0 && totalAmount >= maxBill))
-                {
-                    var invoices = await _unitOfWork.PurchaseInvoices
-                        .GetQueryable()
-                        .Where(x => x.VendorCode == purchgInvoiceVM.VendorCode)
-                        .ToListAsync();
-
-                    foreach (var inv in invoices)
-                    {
-
-                        decimal invTotal = (inv.GrandTotal);
-                        decimal invTds = invTotal * tdsRate / 100;
-
-                        inv.TDSAmount = invTds;
-                        inv.Balance = invTotal - invTds;
-
-                        if (inv.Balance < 0)
-                            inv.Balance = 0;
-
-                        await _unitOfWork.PurchaseInvoices.UpdateAsync(inv);
-                    }
-
+                    ApplyTDS(invoice, tdsRate);
+                    await _unitOfWork.PurchaseInvoices.UpdateAsync(invoice);
                     await _unitOfWork.SaveAsync();
                     return true;
                 }
 
+                // 🔹 Calculate total purchase INCLUDING current invoice
+                decimal totalPurchase = await _unitOfWork.PurchaseInvoices.GetQueryable()
+                    .Where(x => x.VendorCode == invoice.VendorCode)
+                    .SumAsync(x => x.TotalTaxable);
 
-                await UpdateInvoiceTDS(purchgInvoiceVM.InvId, tdsAmount);
+                bool thresholdCrossed = totalPurchase >= exemptAmt || (maxBill > 0 && invoice.TotalTaxable >= maxBill);
 
+                if (!thresholdCrossed)
+                    return true;
+
+                // 🔹 Apply TDS to ALL vendor invoices
+                var invoices = await _unitOfWork.PurchaseInvoices.GetQueryable()
+                    .Where(x => x.VendorCode == invoice.VendorCode)
+                    .ToListAsync();
+
+                foreach (var inv in invoices)
+                {
+                    ApplyTDS(inv, tdsRate);
+                    await _unitOfWork.PurchaseInvoices.UpdateAsync(inv);
+                }
+
+                await _unitOfWork.SaveAsync();
                 return true;
             }
             catch (Exception ex)
@@ -1524,25 +1433,18 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Purcha
             }
         }
 
-        private async Task UpdateInvoiceTDS(int invId, decimal tdsAmount)
+        private void ApplyTDS(PurchaseInvoice invoice, decimal tdsRate)
         {
-            var invoice = await _unitOfWork.PurchaseInvoices
-                .GetQueryable()
-                .FirstOrDefaultAsync(x => x.InvId == invId);
+            if (invoice == null || tdsRate <= 0)
+                return;
 
-            if (invoice == null) return;
-
-            decimal total = invoice.GrandTotal;
-
-            invoice.TDSAmount = tdsAmount;
-            invoice.Balance = total - tdsAmount;
+            invoice.TDSAmount = Math.Round(invoice.TotalTaxable * tdsRate / 100, 2);
+            invoice.Balance = invoice.GrandTotal - invoice.TDSAmount;
 
             if (invoice.Balance < 0)
                 invoice.Balance = 0;
-
-            await _unitOfWork.PurchaseInvoices.UpdateAsync(invoice);
-            await _unitOfWork.SaveAsync();
         }
+
 
         #endregion
 
@@ -1560,7 +1462,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Purcha
                     case "Vendor":
                         return query.Where(x => x.Vendor.VendorName.Contains(value.ToString()));
                     case "ItemCode":
-                        return query.Where(x => x.PurchaseInvoiceSubs.Any(s=>s.Item.ItemCode.Contains(value.ToString())));
+                        return query.Where(x => x.PurchaseInvoiceSubs.Any(s => s.Item.ItemCode.Contains(value.ToString())));
                     case "ItemName":
                         return query.Where(x => x.PurchaseInvoiceSubs.Any(s => s.Item.ItemName.Contains(value.ToString())));
                     case "CreatedBy":

@@ -1504,7 +1504,7 @@ else
             SubConInvVMs.VendorAddress = vendor?.VendorAddress;
             SubConInvVMs.VendorGSTNo = vendor?.GSTNo;
             SubConInvVMs.VendorContactNo = vendor?.ContactNo;
-            SubConInvVMs.IsAcptRejRewQtyRequired = vendor?.RejectRetrackSCN ?? false;
+            SubConInvVMs.IsAcptRejRewQtyRequired = vendor?.IsAllowAccRejRew ?? false;
 
             if (vendor == null)
             {

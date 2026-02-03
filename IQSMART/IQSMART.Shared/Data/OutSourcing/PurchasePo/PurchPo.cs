@@ -20,7 +20,7 @@ namespace IQSMART.Shared.Data.OutSourcing.PurchasePo
         public int PoId { get; set; }
 
         [Required]
-        public bool PurchORSubCon { get; set; } = false;
+        public bool PurchORSubCon { get; set; } = true;  // true - Purchase 
 
         [Required]
         public int? VendorCode { get; set; }

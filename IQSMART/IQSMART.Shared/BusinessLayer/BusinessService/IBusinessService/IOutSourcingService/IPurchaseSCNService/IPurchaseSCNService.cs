@@ -61,7 +61,9 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSour
         Task UpdateItemCancelAndAddorRevertAsync(PurchaseSCNSubVM subItem, PurchaseSCNVM scnVM, int screenCode);
         Task UpdatedCancelStatusAndAddOrRevertQty(PurchaseSCNVM scnVM, int screenCode);
         Task<List<PurchaseSCNSubVM>> GetDistinctRefGRNBySCNIdAsync(int SCNId);
-        Task<(List<PurchaseSCNVM> Scns, int TotalCount)> SearchWithDynamicFilterAsync(int pageNumber, int pageSize, Dictionary<string, object>? filters);
+
+        Task<(List<PurchaseSCNVM> scnVMs, int TotalCount)> SearchWithDynamicFilterAsync(int pageNumber, int pageSize, Dictionary<string, object>? filters);
+
         Task<(bool CanDelete, string Message)> NeedTocheckRejection(int refGRNSubId, decimal rejQty);
 
     }

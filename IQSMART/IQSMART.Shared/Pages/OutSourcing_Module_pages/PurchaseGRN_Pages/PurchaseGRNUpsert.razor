@@ -103,7 +103,7 @@ else
                         <!-- Correspondence Status -->
                         @if (PurchaseGRNVMs.GRNId > 0 && !string.IsNullOrWhiteSpace(PurchaseGRNVMs.GRNNo))
                         {
-                            <CorrespondenceStatus ReferenceType="Purchase-GRN"
+                            <CorrespondenceStatus ReferenceType="@ScreenName"
                                                   ReferenceId="@PurchaseGRNVMs.GRNId"
                                                   ReferenceTypeName="@PurchaseGRNVMs.GRNNo" />
                         }
@@ -337,7 +337,7 @@ else
                                     </div>
 
                                     <!-- PO Details -->
-                                    @if (!PurchaseGRNVMs.IsWithoutPoGRN && poPendingCount > 0)
+                                    @if (!PurchaseGRNVMs.IsWithoutPoGRN)
                                     {
                                         <div class="mb-2 row">
                                             <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
@@ -907,7 +907,7 @@ else
     private bool showCancelReasonBox = false;
     public string? cancelReason { get; set; }
 
-    private int poPendingCount = 0;
+    // private int poPendingCount = 0;
     private ItemVM? AttachItemSelected = null;
     private Dictionary<int, int> attachmentCounts = new();
 
@@ -1173,7 +1173,7 @@ else
             PurchaseGRNVMs.KindofAttention = contactPersons.Count == 1 ? contactPersons.First().ContactPerson : string.Empty;
 
             //Pending PoDetails
-            poPendingCount = await _grnService.GetPendingPoCountAsync(vendor.VendorCode);
+            //poPendingCount = await _grnService.GetPendingPoCountAsync(vendor.VendorCode);
             StateHasChanged();
         }
         catch (Exception ex)
@@ -1278,7 +1278,6 @@ else
     {
         try
         {
-            var isOpenPo = await _grnService.IsOpenPoAsync(SubVM.RefPoSubId.Value);
 
             if (!decimal.TryParse(e.Value?.ToString(), out var newQty) || newQty <= 0)
             {
@@ -1294,7 +1293,7 @@ else
                 if (SubVM.RefPoSubId > 0)
                 {
                     var poBalQty = await _grnService.GetPoItemBalQtyFromPoSubId(SubVM.RefPoSubId.Value);
-                    if (isOpenPo)
+                    if (SubVM.IsOpenPo)
                     {
                         SubVM.Qty = newQty;
                         SubVM.BalQty = newQty;
@@ -1853,7 +1852,7 @@ else
                     await CancelItem();
                     break;
 
-                    
+
                 case "ShortClose":
                     await ShortCloseGRN();
                     break;
@@ -1994,7 +1993,7 @@ else
                     additionalInfo: $"HRN Id: {PurchaseGRNVMs.GRNId}"
                 );
 
-                await _JS.ToastrSuccess("Quotation cancelled successfully.");
+                await _JS.ToastrSuccess("GRN cancelled successfully.");
             }
             else
             {
@@ -2036,7 +2035,7 @@ else
         }
     }
 
-     private async Task AskToShortCloseAsync()
+    private async Task AskToShortCloseAsync()
     {
         try
         {
@@ -2314,19 +2313,21 @@ else
 
 
             // Qty vs PO / Already Transacted validation
+
             if (line.GRNSubId == 0 && line.RefPoSubId > 0)
             {
-                var poBalQty = await _grnService.GetPoItemBalQtyFromPoSubId(line.RefPoSubId.Value);
-
-                if ((line.Qty > poBalQty))
+                if(!line.IsOpenPo)
                 {
-                    line.Qty = poBalQty;
-                    line.BalQty = poBalQty;
-                    await _JS.ToastrWarning($"Qty cannot exceed Po Balance Qty ({poBalQty}).");
-                    return false;
+                    var poBalQty = await _grnService.GetPoItemBalQtyFromPoSubId(line.RefPoSubId.Value);
+
+                    if ((line.Qty > poBalQty))
+                    {
+                        line.Qty = poBalQty;
+                        line.BalQty = poBalQty;
+                        await _JS.ToastrWarning($"Qty cannot exceed Po Balance Qty ({poBalQty}).");
+                        return false;
+                    }
                 }
-
-
             }
             else if (line.GRNSubId > 0)
             {
@@ -2362,6 +2363,7 @@ else
         }
     }
     #endregion
+
 
     #region Show PoDetails
 
@@ -2410,81 +2412,102 @@ else
             foreach (var item in selectedItems)
             {
                 decimal GetDecimal(string key) =>
-                    item.TryGetValue(key, out var val) && decimal.TryParse(val?.ToString(), out var parsed) ? parsed : 0;
+                    item.TryGetValue(key, out var val) &&
+                    decimal.TryParse(Convert.ToString(val), out var result)
+                        ? result
+                        : 0;
 
                 int? GetInt(string key) =>
-                    item.TryGetValue(key, out var val) && int.TryParse(val?.ToString(), out var parsed) ? parsed : (int?)null;
+                    item.TryGetValue(key, out var val) &&
+                    int.TryParse(Convert.ToString(val), out var result)
+                        ? result
+                        : (int?)null;
 
+                string GetString(string key) =>
+                    item.TryGetValue(key, out var val)
+                        ? Convert.ToString(val) ?? string.Empty
+                        : string.Empty;
+
+                DateTime? GetDate(string key) =>
+                    item.TryGetValue(key, out var val) &&
+                    DateTime.TryParse(Convert.ToString(val), out var result)
+                        ? result
+                        : (DateTime?)null;
+
+                bool GetBoolFromYesNo(string key)
+                {
+                    if (!item.TryGetValue(key, out var val) || val == null)
+                        return false;
+
+                    return Convert.ToString(val)
+                        .Trim()
+                        .Equals("YES", StringComparison.OrdinalIgnoreCase);
+                }
 
                 int itemId = GetInt("ItemId") ?? 0;
                 int? poSubId = GetInt("PoSubId");
 
                 decimal qty = GetDecimal("Qty");
                 decimal totalQty = GetDecimal("TotalQty");
-
                 decimal lineGross = GetDecimal("LineGross");
+
                 decimal subDiscPercent = GetDecimal("SubDiscPercent");
                 decimal subDiscAmt = GetDecimal("SubDiscAmt");
                 decimal mainDiscPercent = GetDecimal("MainDiscPercent");
                 decimal mainDiscAmt = GetDecimal("MainDiscAmt");
+
                 decimal packingPercent = GetDecimal("PackingPercent");
                 decimal packingAmt = GetDecimal("PackingAmt");
+
                 decimal insurancePercent = GetDecimal("InsurancePercent");
                 decimal insuranceAmt = GetDecimal("InsuranceAmt");
+
                 decimal freightAmt = GetDecimal("FreightAmt");
                 decimal totalBasicAmt = GetDecimal("TotalBasicAmt");
                 decimal todayVal = GetDecimal("TodayVal");
+                decimal unitPrice = GetDecimal("UnitPrice");
 
-                // CALCULATE LANDED COST INCLUDING CURRENCY
-                decimal stockValue = CalculateLandedStockPrice(
-                    qty,
-                    totalQty,
-                    lineGross,
-                    subDiscPercent,
-                    subDiscAmt,
-                    mainDiscPercent,
-                    mainDiscAmt,
-                    packingPercent,
-                    packingAmt,
-                    insurancePercent,
-                    insuranceAmt,
-                    freightAmt,
-                    totalBasicAmt,
-                    todayVal
-                );
+                bool isOpenPo = GetBoolFromYesNo("IsOpenPo");
 
-                // DUPLICATE CHECK
-                if (PurchaseGRNVMs.PurchaseGRNSubVMs.Any(x => x.ItemId == itemId && x.RefPoSubId == poSubId))
+                decimal stockValue = !isOpenPo
+                    ? CalculateLandedStockPrice(
+                        qty, totalQty, lineGross,
+                        subDiscPercent, subDiscAmt,
+                        mainDiscPercent, mainDiscAmt,
+                        packingPercent, packingAmt,
+                        insurancePercent, insuranceAmt,
+                        freightAmt, totalBasicAmt, todayVal)
+                    : unitPrice;
+
+
+                if (PurchaseGRNVMs.PurchaseGRNSubVMs
+                    .Any(x => x.ItemId == itemId && x.RefPoSubId == poSubId))
                     continue;
 
-                // CREATE ROW
                 var subVm = new PurchaseGRNSubVM
                 {
                     RefPoSubId = poSubId,
-                    RefPoNo = item.TryGetValue("PoNo", out var poNo) ? poNo?.ToString() : "",
-                    RefPoDate = item.TryGetValue("PoDate", out var poDate) &&
-                                DateTime.TryParse(poDate?.ToString(), out var date) ? date : (DateTime?)null,
+                    RefPoNo = GetString("PoNo"),
+                    RefPoDate = GetDate("PoDate"),
 
                     ItemId = itemId,
-                    ItemCode = item["ItemCode"]?.ToString() ?? "",
-                    ItemName = item["ItemName"]?.ToString() ?? "",
-                    MeasureUnit = item["UOM"]?.ToString() ?? "",
-                    HSNCode = item["HSNCode"]?.ToString() ?? "",
-                    Category = item["CategoryName"]?.ToString() ?? "",
+                    ItemCode = GetString("ItemCode"),
+                    ItemName = GetString("ItemName"),
+                    MeasureUnit = GetString("UOM"),
+                    HSNCode = GetString("HSNCode"),
+                    Category = GetString("CategoryName"),
 
                     DNQty = qty,
                     Qty = qty,
                     BalQty = qty,
+                    POBalQty = qty,
 
                     UnitPrice = stockValue,
+                    IsOpenPo = isOpenPo,
 
                     CostId = GetInt("CostCenterId"),
-                    ProjectNo = item.TryGetValue("ProjectNo", out var proj) ? proj?.ToString() : "",
-
-                    POBalQty = qty,
-                    PoDueDate = item.TryGetValue("PoDuedate", out var dued) &&
-                                 DateTime.TryParse(dued?.ToString(), out var dueDate)
-                                    ? dueDate : (DateTime?)null,
+                    ProjectNo = GetString("ProjectNo"),
+                    PoDueDate = GetDate("PoDuedate"),
 
                     IsEditable = true
                 };
@@ -2493,7 +2516,6 @@ else
             }
 
             await ResetSlno();
-
             StateHasChanged();
         }
         catch (Exception ex)
@@ -2502,6 +2524,7 @@ else
             await _JS.ToastrError("Error processing selected PO items.");
         }
     }
+
 
 
     private decimal CalculateLandedStockPrice(decimal qty, decimal totalQty, decimal itemBasicWithoutDisc,decimal subDiscPercent, 

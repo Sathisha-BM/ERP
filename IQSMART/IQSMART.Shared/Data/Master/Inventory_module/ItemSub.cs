@@ -6,7 +6,7 @@ using System.ComponentModel.DataAnnotations.Schema;
 
 namespace IQSMART.Shared.Data.Master.Inventory_module
 {
-    public class ItemSub : IValidatableObject
+    public class ItemSub 
     {
         public int Id { get; set; }
 
@@ -43,16 +43,5 @@ namespace IQSMART.Shared.Data.Master.Inventory_module
         public string? ModifiedBy { get; set; }
         public DateTime? ModifiedDate { get; set; }
 
-        public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
-        {
-            if (ClassId == 1 && CustomerId == null)
-                yield return new ValidationResult("Please select a Customer.", new[] { nameof(VendorId) });
-
-            if (ClassId == 2 && VendorId == null)
-                yield return new ValidationResult("Please select a Vendor.", new[] { nameof(CustomerId) });
-        }
     }
-
-
-
 }

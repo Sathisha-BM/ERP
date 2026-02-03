@@ -11,9 +11,8 @@ using System.Threading.Tasks;
 
 namespace IQSMART.Shared.ViewModels.OutSourcingViewModel.PurchaseSCNVM
 {
-    public class PurchaseSCNSubVM
+    public class PurchaseSCNSubVM : IValidatableObject
     {
-
         public int SCNSubId { get; set; }
 
         [Required(ErrorMessage = "SCNId is required.")]
@@ -36,9 +35,6 @@ namespace IQSMART.Shared.ViewModels.OutSourcingViewModel.PurchaseSCNVM
 
         public string? Category { get; set; }
         public string? CategoryName { get; set; }
-
-        [Required(ErrorMessage = "Accept Qty is Required")]
-        [Range(0.001, double.MaxValue, ErrorMessage = "Accept Qty must be greater than 0.")]
         public decimal? AcceptQty { get; set; }
         public decimal? RejectQty { get; set; }
         public decimal? StockQty { get; set; }
@@ -76,8 +72,30 @@ namespace IQSMART.Shared.ViewModels.OutSourcingViewModel.PurchaseSCNVM
         public string? HeatNo { get; set; }
 
         public decimal? BalQty { get; set; }
-        public decimal? QtyConvert { get; set; }
+        [Precision(18, 3)]
+
+        public decimal QtyConvert => Math.Round(UnitConvert.GetValueOrDefault() > 0
+                                               ? AcceptQty.GetValueOrDefault() * UnitConvert.GetValueOrDefault()
+                                               : AcceptQty.GetValueOrDefault(),
+                                               3,
+                                               MidpointRounding.AwayFromZero);
+
         public bool IsEditable { get; set; } = false;
+
+        public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
+        {
+            var acc = AcceptQty.GetValueOrDefault();
+            var rej = RejectQty.GetValueOrDefault();
+            var rew = ReworkQty.GetValueOrDefault();
+
+            if (acc + rej + rew <= 0)
+            {
+                yield return new ValidationResult(
+                    "Please enter Accepted, Rejected or Rework quantity. At least one quantity must be greater than 0.",
+                    new[] { nameof(AcceptQty), nameof(RejectQty), nameof(ReworkQty) }
+                );
+            }
+        }
 
     }
 }

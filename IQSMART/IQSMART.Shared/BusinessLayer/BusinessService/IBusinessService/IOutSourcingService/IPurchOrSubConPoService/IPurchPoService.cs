@@ -53,6 +53,8 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSour
 
         #region purchposub Subitem Operations
 
+        Task<PurchPoSubVM?> GetPurchPoSubItemDetailByPoSubIdAsync(int poSubid);
+        Task<decimal> GetQuoteItemBalQtyFromQuoteSubId(int QuoteSubId);
         Task<(bool CanItemCancel, string Message)> CanPoGRNItemCancelCheckAsync(PurchPoSubVM subItem);
         Task<List<PurchPoSub>> GetPoSubByPoIdAsync(int poId);
         Task ValidateBeforeRevertAsync(int poSubId);
@@ -76,10 +78,8 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSour
 
         Task<int> GetPendingQuoteCountAsync(int VendorCode);
         Task<List<Dictionary<string, object>>> GetQuoteDetailsByVendorCode(int VendorCode);
-        Task<decimal> GetmatReqItemBalQtyFromPurchPoId(int MatreqSubId);
+        Task<decimal> GetmatReqItemBalQtyFromMreqSubId(int MatreqSubId);
         Task<List<Dictionary<string, object>>> GetMaterialReqsByVendorCode(int VendorCode);
-        Task<decimal> GetQuoteItemBalQtyFromPurchPoId(int MatreqSubId);
-      
         Task UpdateOldMaterialReqSubBalQtyByID(int matReqSubId, decimal qtyToAdd);
         Task UpdateOldQuotationSubBalQtyByID(int Quotesubid, decimal qtyToAdd);
        Task<(List<PurchPoVM> purchPos, int TotalCount)> SearchWithDynamicFilterAsync(int pageNumber, int pageSize, Dictionary<string, object>? filters);

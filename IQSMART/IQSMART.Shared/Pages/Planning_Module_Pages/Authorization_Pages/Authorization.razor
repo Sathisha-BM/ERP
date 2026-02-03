@@ -1,5 +1,7 @@
 ﻿@page "/approval"
 @using IQSMART.Shared.Pages.OutSourcing_Module_pages.MaterialRequisition_pages
+@using IQSMART.Shared.Pages.OutSourcing_Module_pages.PurchOrSubConPO_Pages
+@using IQSMART.Shared.Pages.OutSourcing_Module_pages.PurchaseSCN_Pages
 @inject IApprovalService _approvalService
 @inject ICommonService _commonService
 @inject CurrentUserService _userService
@@ -35,6 +37,14 @@
                     else if(SelectedType =="Purchase Requisition")
                     {
                         <MaterialReqDetails MReqId="@SelectedRecord.ID" isOtherScreen="true" />
+                    }
+                    else if(SelectedType=="PO")
+                    {
+                        <PurchasePoDetails poid="@SelectedRecord.ID" isOtherScreen="true" />
+                    }
+                    else if (SelectedType=="PurchaseSCN")
+                    {
+                        <PurchaseSCNDetails SCNId="@SelectedRecord.ID" isOtherScreen="true" />
                     }
 
 
@@ -171,6 +181,14 @@ else
                                             <th>From</th>
                                             <th>To</th>
                                         }
+                                         else if (SelectedType == "PurchaseSCN")
+                                         {
+                                             <th>SCN No</th>
+                                             <th>SCN Date</th>
+                                             <th>Supplier</th>
+                                             <th>Total Amount</th>
+                                             <th>Requested By</th>
+                                         }
 
                                         <th>Status</th>
                                     </tr>
@@ -221,6 +239,14 @@ else
                                                 <td>@item.FromDate?.ToString("dd/MM/yyyy")</td>
                                                 <td>@item.ToDate?.ToString("dd/MM/yyyy")</td>
                                             }
+                                             else if (SelectedType == "PurchaseSCN")
+                                             {
+                                                 <td>@item.DocNo</td>
+                                                 <td>@item.DocDate?.ToString("dd/MM/yyyy")</td>
+                                                 <td>@item.Supplier</td>
+                                                 <td>@item.Amount</td>
+                                                 <td>@item.RequestedBy</td>
+                                             }
 
                                             <td><span class="badge bg-warning text-dark">Pending</span></td>
                                         </tr>
@@ -281,6 +307,13 @@ else
                                             <p><b>Department:</b> @item.Department</p>
                                             <p><b>Reason:</b> @item.Reason</p>
                                             <p><b>From:</b> @item.FromDate?.ToString("dd/MM/yyyy") → <b>To:</b> @item.ToDate?.ToString("dd/MM/yyyy")</p>
+                                        }
+                                        else if (SelectedType=="PurchaseSCN")
+                                        {
+                                            <p><b>SCN Date:</b> @item.DocDate?.ToString("dd/MM/yyyy")</p>
+                                            <p><b>Vendor:</b> @item.Supplier</p>
+                                            <p><b>Amount:</b> @item.Amount</p>
+                                            <p><b>Requested By:</b> @item.RequestedBy</p>
                                         }
 
                                         <span class="badge bg-warning text-dark mb-2">Pending</span>
@@ -352,6 +385,7 @@ else
                 if (UserAuthority.IsPO) AvailableApprovalTypes.Add("PO");
                 if (UserAuthority.IsPR) AvailableApprovalTypes.Add("Purchase Requisition");
                 if (UserAuthority.IsRc) AvailableApprovalTypes.Add("RouteCard");
+                if (UserAuthority.IsPurchSCN) AvailableApprovalTypes.Add("PurchaseSCN");
             }
         }
         catch (Exception ex)
@@ -411,6 +445,7 @@ else
         "PO" => UserAuthority?.IsPOLevel,
         "Purchase Requisition" => UserAuthority?.IsPRLevel,
         "RouteCard" => UserAuthority?.IsRcLevel,
+        "PurchaseSCN" => UserAuthority?.IsPurchSCNLevel,
         _ => null
     };
 

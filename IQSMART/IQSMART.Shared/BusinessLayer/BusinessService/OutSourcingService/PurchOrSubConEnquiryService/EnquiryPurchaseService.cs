@@ -139,30 +139,28 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.PurchO
 
 
 
-        public async Task<List<VendorVM>> GetAssignedVendorsByEnquiryIdAsync(int enquiryId)
+        public async Task<List<EnquiryPurchaseVendorAssignVM>> GetAssignedVendorsByEnquiryIdAsync(int enquiryId)
         {
             try
             {
-                // Step 1: Get vendor codes
-                var assignedVendors = await _unitOfWork.EnquiryPurchaseVendorAssigns
+                var assignedVendorCodes = await _unitOfWork.EnquiryPurchaseVendorAssigns
                     .GetQueryable()
                     .Where(ev => ev.EnquiryId == enquiryId)
                     .Select(ev => ev.VendorCode)
                     .ToListAsync();
 
-                if (!assignedVendors.Any())
-                    return new List<VendorVM>();
+                if (!assignedVendorCodes.Any())
+                    return new List<EnquiryPurchaseVendorAssignVM>();
 
-                // Step 2: Fetch vendor master details
                 var vendors = await _unitOfWork.Vendors
                     .GetQueryable()
-                    .Where(v => assignedVendors.Contains(v.VendorCode))
-                    .Select(v => new VendorVM
+                    .Where(v => assignedVendorCodes.Contains(v.VendorCode))
+                    .Select(v => new EnquiryPurchaseVendorAssignVM
                     {
                         VendorCode = v.VendorCode,
                         VendorName = v.VendorName,
-                        ContactNo = v.ContactNo,
-                        GSTNo = v.GSTNo,
+                        VendorPhoneNo = v.ContactNo,
+                        VendorGSTNo = v.GSTNo,
                         IsAssigned = true
                     })
                     .ToListAsync();
@@ -172,10 +170,11 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.PurchO
             catch (Exception ex)
             {
                 await _loggingService.LogDeveloperError(ex,
-                    $"Error while fetching assigned vendor list for EnquiryId: {enquiryId}");
+                    $"Error fetching assigned vendors for EnquiryId: {enquiryId}");
                 throw new InvalidOperationException("Failed to load assigned vendor details.");
             }
         }
+
 
 
         public async Task<EnquiryPurchaseVM?> GetEnquiryDetailsByEnqIdAsync(int enquiryId)

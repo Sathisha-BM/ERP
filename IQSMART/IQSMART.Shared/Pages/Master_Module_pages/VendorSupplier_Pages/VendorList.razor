@@ -280,7 +280,7 @@ else
                                                     break;
 
                                                 case "RejectRetrackSCN":
-                                                    <PropertyColumn Title="Reject Retrack SCN" Property="@(c => c.RejectRetrackSCN)" Sortable="true" />
+                                                    <PropertyColumn Title="Reject Retrack SCN" Property="@(c => c.IsAllowAccRejRew)" Sortable="true" />
                                                     break;
 
                                                 case "Distance":
@@ -817,24 +817,20 @@ else
                 VendorAddress=filters.ContainsKey("VendorAddress") ? filters["VendorAddress"] : null,
                 GSTNo=filters.ContainsKey("GSTNo") ? filters["GSTNo"] : null,
                 PANNo=filters.ContainsKey("PANNo") ? filters["PANNo"] : null,
-                Pincode=filters.ContainsKey("PinCode") ? filters["PinCode"] : null,
+                PinCode=filters.ContainsKey("PinCode") ? filters["PinCode"] : null,
                 BusiType=filters.ContainsKey("BusiType") ? filters["BusiType"] : null,
                 StateName=filters.ContainsKey("StateName") ? filters["StateName"] : null,
-                StateCode = filters.ContainsKey("StateId") ? Convert.ToInt32(filters["StateId"]) : null,
+                //StateCode = filters.ContainsKey("StateId") ? Convert.ToInt32(filters["StateId"]) : null,
                 Email = filters.ContainsKey("Email") ? filters["Email"]: null,
 
                 Location = filters.ContainsKey("Location") ? filters["Location"]: null,
                 Country = filters.ContainsKey("Country") ? filters["Country"]: null,
                
                 ContactNo = filters.ContainsKey("ContactNo") ? filters["ContactNo"]: null,
-                Status = filters.ContainsKey("Inactive") ? Convert.ToBoolean(filters["Inactive"]) : (bool?) null,
+                //Status = filters.ContainsKey("Inactive") ? Convert.ToBoolean(filters["Inactive"]) : (bool?) null,
                
                 CreatedBy = filters.ContainsKey("CreatedBy") ? filters["CreatedBy"] : null,
                 ModifiedBy = filters.ContainsKey("ModifiedBy") ? filters["ModifiedBy"] : null,
-
-
-                FromDate = filters.ContainsKey("FromDate") && DateTime.TryParse(filters["FromDate"], out var fd) ? fd : (DateTime?)null,
-                ToDate = filters.ContainsKey("ToDate") && DateTime.TryParse(filters["ToDate"], out var td) ? td : (DateTime?)null
 
             };
             filteredVendors = await _vendorService.InstantSearchVendorAsync(Search);

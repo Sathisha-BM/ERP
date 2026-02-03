@@ -4171,15 +4171,15 @@ namespace IQSMART.Shared.Migrations
                     b.Property<DateTime?>("CreatedDate")
                         .HasColumnType("datetime2");
 
-                    b.Property<int>("CurrId")
+                    b.Property<int?>("CurrId")
                         .HasColumnType("int");
 
                     b.Property<string>("CustomerCode")
                         .HasMaxLength(15)
                         .HasColumnType("nvarchar(15)");
 
-                    b.Property<float>("Distance")
-                        .HasColumnType("real");
+                    b.Property<double>("Distance")
+                        .HasColumnType("float");
 
                     b.Property<string>("Email")
                         .HasMaxLength(100)
@@ -4203,6 +4203,9 @@ namespace IQSMART.Shared.Migrations
 
                     b.Property<string>("InspectionFacility")
                         .HasColumnType("nvarchar(max)");
+
+                    b.Property<bool>("IsAllowAccRejRew")
+                        .HasColumnType("bit");
 
                     b.Property<bool>("IsitPurch")
                         .HasColumnType("bit");
@@ -4262,9 +4265,6 @@ namespace IQSMART.Shared.Migrations
                         .HasMaxLength(50)
                         .HasColumnType("nvarchar(50)");
 
-                    b.Property<bool>("RejectRetrackSCN")
-                        .HasColumnType("bit");
-
                     b.Property<bool>("RejectionRetract")
                         .HasColumnType("bit");
 
@@ -4291,17 +4291,17 @@ namespace IQSMART.Shared.Migrations
                         .HasMaxLength(50)
                         .HasColumnType("nvarchar(50)");
 
-                    b.Property<float?>("TDS")
-                        .HasColumnType("real");
+                    b.Property<double>("TDS")
+                        .HasColumnType("float");
 
-                    b.Property<float?>("TDSBillval")
-                        .HasColumnType("real");
+                    b.Property<double>("TDSBillval")
+                        .HasColumnType("float");
 
-                    b.Property<float?>("TDSDeductper")
-                        .HasColumnType("real");
+                    b.Property<double>("TDSDeductper")
+                        .HasColumnType("float");
 
-                    b.Property<float?>("TDSExmptdAmt")
-                        .HasColumnType("real");
+                    b.Property<double>("TDSExmptdAmt")
+                        .HasColumnType("float");
 
                     b.Property<bool>("TaxValidate")
                         .HasColumnType("bit");
@@ -4315,13 +4315,13 @@ namespace IQSMART.Shared.Migrations
 
                     b.Property<string>("VendorAddress")
                         .IsRequired()
-                        .HasMaxLength(250)
-                        .HasColumnType("nvarchar(250)");
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
 
                     b.Property<string>("VendorName")
                         .IsRequired()
-                        .HasMaxLength(100)
-                        .HasColumnType("nvarchar(100)");
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
 
                     b.Property<string>("YearOfEstd")
                         .HasMaxLength(50)
@@ -5623,11 +5623,28 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasKey("ItemId");
 
-                    b.HasIndex("CategoryCode");
+                    b.HasIndex("CategoryCode")
+                        .HasDatabaseName("IX_Item_CategoryCode");
+
+                    b.HasIndex("CreatedDate")
+                        .HasDatabaseName("IX_Item_CreatedDate");
+
+                    b.HasIndex("Hide")
+                        .HasDatabaseName("IX_Item_Hide");
+
+                    b.HasIndex("ItemCode")
+                        .HasDatabaseName("IX_Item_ItemCode");
+
+                    b.HasIndex("ItemName")
+                        .HasDatabaseName("IX_Item_ItemName");
 
                     b.HasIndex("MeasureUnit");
 
-                    b.HasIndex("RmId");
+                    b.HasIndex("RmId")
+                        .HasDatabaseName("IX_Item_RmId");
+
+                    b.HasIndex("Hide", "CreatedDate")
+                        .HasDatabaseName("IX_Item_Hide_CreatedDate");
 
                     b.ToTable("Item");
                 });
@@ -7888,6 +7905,9 @@ namespace IQSMART.Shared.Migrations
                     b.Property<string>("HeatNo")
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<bool>("IsOpenPo")
+                        .HasColumnType("bit");
+
                     b.Property<bool>("ItemCancel")
                         .HasColumnType("bit");
 
@@ -7906,6 +7926,10 @@ namespace IQSMART.Shared.Migrations
 
                     b.Property<string>("Remark")
                         .HasColumnType("nvarchar(max)");
+
+                    b.Property<decimal>("SCNRejRevertedPOQty")
+                        .HasPrecision(18, 3)
+                        .HasColumnType("decimal(18,3)");
 
                     b.Property<int>("SlNo")
                         .HasColumnType("int");
@@ -8479,7 +8503,7 @@ namespace IQSMART.Shared.Migrations
                         .HasMaxLength(50)
                         .HasColumnType("nvarchar(50)");
 
-                    b.Property<decimal?>("QtyConvert")
+                    b.Property<decimal>("QtyConvert")
                         .HasPrecision(18, 3)
                         .HasColumnType("decimal(18,3)");
 
@@ -8506,6 +8530,10 @@ namespace IQSMART.Shared.Migrations
 
                     b.Property<int>("SlNo")
                         .HasColumnType("int");
+
+                    b.Property<decimal>("UnitConvert")
+                        .HasPrecision(18, 3)
+                        .HasColumnType("decimal(18,3)");
 
                     b.Property<decimal>("UnitPrice")
                         .HasPrecision(18, 4)
@@ -14617,8 +14645,7 @@ namespace IQSMART.Shared.Migrations
                     b.HasOne("IQSMART.Shared.Data.Master.Accounts.Currency", "Currency")
                         .WithMany()
                         .HasForeignKey("CurrId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
+                        .OnDelete(DeleteBehavior.Restrict);
 
                     b.HasOne("IQSMART.Shared.Data.Master.General.State", "State")
                         .WithMany()

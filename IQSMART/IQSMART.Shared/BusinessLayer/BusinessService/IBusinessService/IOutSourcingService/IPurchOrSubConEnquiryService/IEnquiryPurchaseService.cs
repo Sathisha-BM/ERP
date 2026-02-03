@@ -32,6 +32,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSour
 
         #region Enquiry Operations
 
+        Task<List<EnquiryPurchaseVendorAssignVM>> GetAssignedVendorsByEnquiryIdAsync(int enquiryId);
         Task ValidateBeforeRevertAsync(int enqSubId);
         Task<EnquiryPurchaseSubVM?> GetEnqSubItemDetailByEnquirySubIdAsync(int enqSubId);
         Task<decimal> GetMreqBalQtyByMreqSubId(int mreqSubId);
@@ -40,7 +41,6 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSour
         Task<List<Dictionary<string, object>>> GetMreqDetails(bool isPurchOrSubCon);
         Task<string> GenerateEnquiryNumberAsync(string suffix);
         Task<EnquiryPurchaseVM?> GetEnquiryDetailsByEnqIdAsync(int enquiryId);
-        Task<List<VendorVM>> GetAssignedVendorsByEnquiryIdAsync(int enquiryId);
         Task<string> GetPrefixFromDbAsync();
         Task<EnquiryPurchaseVM> UpsertEnquiryPurchaseAsync(EnquiryPurchaseVM enquiryPurchaseVM);
         Task<EnquiryPurchaseVM> UpsertEnquiryPurchaseShortCloseAsync(EnquiryPurchaseVM enquiryPurchaseVM);

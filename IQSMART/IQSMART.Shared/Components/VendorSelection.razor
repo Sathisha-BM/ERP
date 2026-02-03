@@ -1,14 +1,13 @@
 ﻿@page "/Vendor/Select"
 @using IQSMART.Shared.Pages.Master_Module_pages.VendorSupplier_Pages
 @using MudBlazor
-@inject IUnitOfWork _unitOfWork
+
 @inject NavigationManager Navigation
 @inject ISnackbar Snackbar
 @inject ICommonService _commonService
 @inject IJSRuntime _js
 
-
-<PageTitle>Select Customer</PageTitle>
+<PageTitle>Select Vendor</PageTitle>
 
 <style>
     .centered-container {
@@ -20,235 +19,163 @@
     }
 
     .centered-card {
-        max-width: 550px; /* Slightly wider for better content spacing */
+        max-width: 600px;
         width: 100%;
     }
 </style>
 
-
 <!-- Shared Modal -->
-<MasterModal IsVisible="isModalVisible" Title="@MasterModalTitle" MaxWidth="800px" OnClose="CloseModal">
+<MasterModal IsVisible="isModalVisible"
+             Title="@MasterModalTitle"
+             MaxWidth="800px"
+             OnClose="CloseModal">
+
     @if (ActiveModal == "Vendor")
     {
-        <VendorUpsert isModelVisible=true OnClose="CloseModal" />
+        <VendorUpsert isModelVisible="true" OnClose="CloseModal" />
     }
+
 </MasterModal>
 
 <div class="centered-container">
-    <div class="card shadow-lg border-0 centered-card rounded-lg">
-        <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center rounded-top-lg">
-            <h5 class="mb-0">Select or Add Vendor/Supplier</h5>
+    <div class="card shadow-lg border-0 centered-card rounded-3">
+        <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center">
+            <h5 class="mb-0">Select or Add Vendor / Supplier</h5>
             <button class="btn btn-outline-light btn-sm" @onclick="Cancel">Cancel</button>
         </div>
 
         <div class="card-body">
-            <div class="d-flex align-items-center gap-3 mb-3">
-                <div class="flex-grow-1">
-                    <MudAutocomplete T="VendorVM"
-                                     Label="Choose an existing Vendor/Supplier"
-                                     @bind-Value="SelectedVendor"
-                                     ToStringFunc="@(c => c?.VendorName ?? string.Empty)"
-                                     SearchFunc="SearchVendors"
-                                     Clearable="true"
-                                     Dense="true"
-                                     Variant="Variant.Outlined"
-                                     Adornment="Adornment.Start"
-                                     AdornmentIcon="@Icons.Material.Filled.Person"
-                                     Placeholder="Search by name..." />
-                </div>
 
-                <button type="button" class="btn btn-sm btn-success rounded-3" @onclick='() => OpenModal("Vendor")'>
-                    <i class="bi bi-person-add me-1"></i> Add Vendor/Supplier
+            <!-- Vendor Search -->
+            <MudAutocomplete T="VendorVM"
+                             Label="Search Vendor / Supplier"
+                             Value="SelectedVendor"
+                             ValueChanged="OnVendorChanged"
+                             ToStringFunc="@(v => v?.VendorName ?? string.Empty)"
+                             SearchFunc="SearchVendors"
+                             Dense="true"
+                             Variant="Variant.Outlined"
+                             Placeholder="Type at least 3 characters..."
+                             Clearable="true"
+                             ResetValueOnEmptyText="true"
+                             MaxItems="50"
+                             Adornment="Adornment.Start"
+                             AdornmentIcon="@Icons.Material.Filled.Person"
+                             Class="w-100 mb-3"
+                             Required="true"
+                             AvoidSubmit="true" />
+
+            <!-- Actions -->
+            <div class="d-flex justify-content-between">
+                <button class="btn btn-success btn-sm"
+                        @onclick='() => OpenModal("Vendor")'>
+                    <i class="bi bi-person-add me-1"></i> Add Vendor
                 </button>
 
-            </div>
-
-            <div class="d-flex justify-content-end">
                 <MudButton OnClick="Proceed"
                            Disabled="@(SelectedVendor is null)"
                            Variant="Variant.Filled"
-                           Color="Color.Success"
-                           EndIcon="@Icons.Material.Filled.ArrowForwardIos"
-                           Style="min-width: 150px;">
+                           Color="Color.Primary"
+                           EndIcon="@Icons.Material.Filled.ArrowForwardIos">
                     Continue
                 </MudButton>
             </div>
+
         </div>
     </div>
 </div>
-@code
-{
+
+@code {
+
+    /* ================= Parameters ================= */
+
     [Parameter]
     [SupplyParameterFromQuery]
     public string? ReturnUrl { get; set; }
 
+    /* ================= State ================= */
 
-    private VendorVM? SelectedVendor { get; set; }
-    private List<VendorVM> Vendors = new();
+    private VendorVM? SelectedVendor;
 
-    private bool isModalVisible = false;
-    private string ActiveModal = "";
-    private string MasterModalTitle = "";
+    private bool isModalVisible;
+    private string ActiveModal = string.Empty;
+    private string MasterModalTitle = string.Empty;
 
-    protected override async Task OnInitializedAsync()
+    /* ================= Vendor Search ================= */
+
+    private async Task<IEnumerable<VendorVM>> SearchVendors(string value, CancellationToken token)
     {
+        if (string.IsNullOrWhiteSpace(value) || value.Length < 3)
+            return Enumerable.Empty<VendorVM>();
+
         try
         {
-            Vendors = await _commonService.GetAllActiveVendorsAsync();
+            var results = await _commonService.SearchVendorsAsync(value);
+            return results?.Take(50) ?? Enumerable.Empty<VendorVM>();
+        }
+        catch (OperationCanceledException)
+        {
+            return Enumerable.Empty<VendorVM>();
         }
         catch (Exception ex)
         {
-            Console.Error.WriteLine($"Error loading VendorSelection: {ex.Message}");
-            Snackbar.Add($"Error loading VendorSelection: {ex.Message}", Severity.Error);
+            await _js.ToastrError("Failed to search Vendors in PurchaseGRNUpsert. Please try again.");
+            return Enumerable.Empty<VendorVM>();
         }
     }
+
+    private async Task OnVendorChanged(VendorVM? vendor)
+    {
+        try
+        {
+            await ApplyVendorSelectionAsync(vendor);
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add("Error while selecting vendor.", Severity.Error);
+            Console.Error.WriteLine(ex);
+        }
+    }
+
+    private Task ApplyVendorSelectionAsync(VendorVM? vendor)
+    {
+        SelectedVendor = vendor;
+        return Task.CompletedTask;
+    }
+
+    /* ================= Modal ================= */
+
     private void OpenModal(string type)
     {
         ActiveModal = type;
-        MasterModalTitle = type switch
-        {
-            "Vendor" => "Add New Vendor/Supplier",
-            _ => "Modal"
-        };
+        MasterModalTitle = "Add New Vendor / Supplier";
         isModalVisible = true;
     }
+
     private async Task CloseModal()
     {
         isModalVisible = false;
-        ActiveModal = "";
-        Vendors = await _commonService.GetAllActiveVendorsAsync();
+        ActiveModal = string.Empty;
+        await Task.Delay(100); // allow UI refresh
     }
 
-    private Task<IEnumerable<VendorVM>> SearchVendors(string value, CancellationToken token)
-    {
-        if (string.IsNullOrWhiteSpace(value))
-            return Task.FromResult<IEnumerable<VendorVM>>(Vendors);
-
-        var result = Vendors.Where(c =>
-            c.VendorName.Contains(value, StringComparison.OrdinalIgnoreCase) ||
-            (c.GSTNo != null && c.GSTNo.Contains(value, StringComparison.OrdinalIgnoreCase)));
-
-        return Task.FromResult(result);
-    }
+    /* ================= Navigation ================= */
 
     private async Task Proceed()
     {
-        if (SelectedVendor == null)
+        if (SelectedVendor is null)
             return;
 
-        if (string.IsNullOrEmpty(ReturnUrl))
+        if (string.IsNullOrWhiteSpace(ReturnUrl))
         {
-            await _js.ToastrError("ReturnUrl is not specified.");
+            await _js.ToastrError("Return URL not specified.");
             return;
         }
 
-        // Validate fields one by one
-        if (SelectedVendor.IsitSubCon)
-        {
-            if (string.IsNullOrWhiteSpace(SelectedVendor.VendorName))
-            {
-                await _js.ToastrError("Vendor/Supplier Name is required.");
-                return;
-            }
-            if (string.IsNullOrWhiteSpace(SelectedVendor.VendorAddress))
-            {
-                await _js.ToastrError("Vendor/Supplier Address is  not exists in Vendor/Supplier");
-                return;
-            }
-            if (string.IsNullOrWhiteSpace(SelectedVendor.BusiType))
-            {
-                await _js.ToastrError("Business Type is not exists in Vendor/Supplier");
-                return;
-            }
-            if (SelectedVendor.CurrId == null || SelectedVendor.CurrId <= 0)
-            {
-                await _js.ToastrError("Currency is not exists in Venodr/Supplier");
-                return;
-            }
-
-            if (SelectedVendor.BusiType == "Local" || SelectedVendor.BusiType == "InterState")
-            {
-                if (string.IsNullOrWhiteSpace(SelectedVendor.GSTNo))
-                {
-                    await _js.ToastrError("GST Number is required for Local and InterState Vendor/Supplier.");
-                    return;
-                }
-
-                if (SelectedVendor.GSTNo.Length != 15)
-                {
-                    await _js.ToastrError("GST Number must be exactly 15 characters.");
-                    return;
-                }
-
-                // GST regex pattern (India)
-                var gstRegex = new System.Text.RegularExpressions.Regex(@"^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z]{1}[1-9A-Z]{1}Z[0-9A-Z]{1}$");
-
-                if (!gstRegex.IsMatch(SelectedVendor.GSTNo))
-                {
-                    await _js.ToastrError("Invalid GST Number format.");
-                    return;
-                }
-            }
-            else
-            {
-
-                if (string.IsNullOrWhiteSpace(SelectedVendor.GSTNo))
-                {
-                    await _js.ToastrError("GST Number is not exists in Vendor/Supplier");
-                    return;
-                }
-
-                var TodaysValue = await _commonService.GetLatestCurrencyValueAsync(SelectedVendor.CurrId.Value);
-
-                if (TodaysValue == null || TodaysValue == 0)
-                {
-                    await _js.ToastrError("For Export Customers, you need to allocate Today's Currency Value.");
-                    Navigation.NavigateTo("/currency_today");
-                    return;
-                }
-
-
-            }
-
-            if (string.IsNullOrWhiteSpace(SelectedVendor.State))
-            {
-                await _js.ToastrError("State is not exists in Vendor/Supplier");
-                return;
-            }
-            if (SelectedVendor.StateCode == null || SelectedVendor.StateCode <= 0)
-            {
-                await _js.ToastrError("State Code is not exists in Vendor/Supplier");
-                return;
-            }
-
-            if (string.IsNullOrWhiteSpace(SelectedVendor.Pincode))
-            {
-                await _js.ToastrError("Pincode is not exists in Vendor/Supplier");
-                return;
-            }
-
-            if (SelectedVendor.Distance == null || SelectedVendor.Distance <= 0)
-            {
-                await _js.ToastrError("Distance is  not exists in Vendor/Supplier");
-                return;
-            }
-            if (string.IsNullOrEmpty(SelectedVendor.Location))
-            {
-                await _js.ToastrError("Location is not exists in Vendor/Supplier");
-                return;
-            }
-
-        }
-        try
-        {
-            var targetUrl = ReturnUrl.Replace("{id}", SelectedVendor.VendorCode.ToString());
-            Navigation.NavigateTo(targetUrl);
-        }
-        catch (Exception ex)
-        {
-            Snackbar.Add($"Error while navigating: {ex.Message}", Severity.Error);
-        }
+        var targetUrl = ReturnUrl.Replace("{id}", SelectedVendor.VendorCode.ToString());
+        Navigation.NavigateTo(targetUrl);
     }
+
     private void Cancel()
     {
         Navigation.NavigateTo("/");

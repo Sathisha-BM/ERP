@@ -1,4 +1,5 @@
-﻿using IQSMART.Shared.Data.DataSeeder;
+﻿using IQSMART.Shared.Data.Configuration;
+using IQSMART.Shared.Data.DataSeeder;
 using IQSMART.Shared.Data.Enum;
 using IQSMART.Shared.Data.GeneralSettingsMaster;
 using IQSMART.Shared.Data.Inventory_Stock_;
@@ -279,8 +280,10 @@ namespace IQSMART.Shared.Data
 
         protected override void OnModelCreating(ModelBuilder builder)
         {
-            base.OnModelCreating(builder);
+            //Configurations
+            builder.ApplyConfiguration(new ItemConfiguration());
 
+            base.OnModelCreating(builder);
 
 
             //MfgInv

@@ -46,6 +46,8 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.PlanningService
                 {
                     "leave" => await GetPendingLeaveApprovalsAsync(currentLevel),
                     "purchase requisition" => await GetPendingPRApprovalsAsync(currentLevel),
+                    "po" => await GetPendingPOApprovalsAsync(currentLevel),
+                    "purchasescn" => await GetPendingPurchaseSCNApprovalsAsync(currentLevel),
 
                     _ => new List<ApprovalVM>()
                 };
@@ -56,6 +58,42 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.PlanningService
                 return new List<ApprovalVM>();
             }
         }
+
+        private async Task<List<ApprovalVM>> GetPendingPurchaseSCNApprovalsAsync(int level)
+        {
+            try
+            {
+                var query = _unitOfWork.PurchaseSCNs.GetQueryable()
+                     .Include(l => l.Vendor)
+                    .Where(l => l.Authorized == false && l.IsRejected == false && !l.SCNCancel && !l.SCNTally);
+                query = level switch
+                {
+                    1 => query.Where(l => !l.IsLevel1),
+                    2 => query.Where(l => l.IsLevel1 && !l.IsLevel2),
+                    3 => query.Where(l => l.IsLevel1 && l.IsLevel2 && !l.IsLevel3),
+                    _ => query
+                };
+
+                var list = await query.AsNoTracking().ToListAsync();
+                return list.Select(l => new ApprovalVM
+                {
+                    ID = l.SCNId,
+                    DocNo = l.SCNNo,
+                    DocDate = l.SCNDate,
+                    NoOfItems = l.NoOfItems,
+                    Supplier = l.Vendor.VendorName,
+                    Amount = 0,//l.GrandTotal,
+                    RequestedBy = l.CreatedBy,
+                    status = l.Authorized ? "Approved" : "Pending"
+                }).ToList();
+            }
+            catch (Exception ex)
+            {
+                await _loggingService.LogDeveloperError(ex, "Error while GetPendingPRApprovalsAsync()");
+                return new List<ApprovalVM>();
+            }
+        }
+
         private async Task<List<ApprovalVM>> GetPendingLeaveApprovalsAsync(int level)
         {
             try
@@ -125,6 +163,40 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.PlanningService
             }
         }
 
+        private async Task<List<ApprovalVM>> GetPendingPOApprovalsAsync(int level)
+        {
+            try
+            {
+                var query = _unitOfWork.PurchPos.GetQueryable()
+                     .Include(l => l.Vendor)
+                    .Where(l => l.Authorized == false && l.IsRejected == false && !l.PoCancl && !l.PoTally);
+                query = level switch
+                {
+                    1 => query.Where(l => !l.IsLevel1),
+                    2 => query.Where(l => l.IsLevel1 && !l.IsLevel2),
+                    3 => query.Where(l => l.IsLevel1 && l.IsLevel2 && !l.IsLevel3),
+                    _ => query
+                };
+
+                var list = await query.AsNoTracking().ToListAsync();
+                return list.Select(l => new ApprovalVM
+                {
+                    ID = l.PoId,
+                    DocNo = l.PONo,
+                    DocDate = l.PODate,
+                    NoOfItems = l.NoOfItems,
+                    Supplier = l.Vendor.VendorName,
+                    Amount = l.GrandTotal,
+                    RequestedBy = l.CreatedBy,
+                    status = l.Authorized ? "Approved" : "Pending"
+                }).ToList();
+            }
+            catch (Exception ex)
+            {
+                await _loggingService.LogDeveloperError(ex, "Error while GetPendingPRApprovalsAsync()");
+                return new List<ApprovalVM>();
+            }
+        }
         #endregion
 
 
@@ -144,6 +216,8 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.PlanningService
                 {
                     "leave" => await ApproveLeaveAsync(record.ID, currentLevel, maxAllowedLevel, userName),
                     "purchase requisition" => await ApproveIndentAsync(record.ID, currentLevel, maxAllowedLevel, userName),
+                    "po" => await ApprovePOAsync(record.ID, currentLevel, maxAllowedLevel, userName),
+                    "purchasescn" => await ApprovePurchaseSCNAsync(record.ID, currentLevel, maxAllowedLevel, userName),
 
                     _ => false
                 };
@@ -167,10 +241,44 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.PlanningService
             }
         }
 
+        private async Task<bool> ApprovePurchaseSCNAsync(int id, int currentLevel, int maxLevel, string userName)
+        {
+            try
+            {
+                var scn = await _unitOfWork.PurchaseSCNs.GetQueryable().Where(i => i.SCNId == id).FirstOrDefaultAsync();
+                if (scn == null) return false;
+
+                switch (currentLevel)
+                {
+                    case 1: scn.IsLevel1 = true; scn.Level1Sign = userName; break;
+                    case 2: scn.IsLevel2 = true; scn.Level2Sign = userName; break;
+                    case 3: scn.IsLevel3 = true; scn.Level3Sign = userName; break;
+                }
+
+                if (currentLevel == maxLevel)
+                {
+                    scn.Authorized = true;
+                    scn.ApprovedBy = userName;
+                    scn.ApprovalDate = DateTime.Now;
+
+                    scn.IsRejected = false;
+                    scn.RejectReason = string.Empty;
+                }
+
+                await _unitOfWork.PurchaseSCNs.UpdateAsync(scn);
+                await _unitOfWork.SaveAsync();
+                return true;
+            }
+            catch (Exception ex)
+            {
+                await _loggingService.LogDeveloperError(ex, "Error in ApprovePurchaseSCNAsync");
+                return false;
+            }
+        }
         private async Task<bool> ApproveLeaveAsync(int id, int currentLevel, int maxLevel, string userName)
         {
-            try 
-            { 
+            try
+            {
                 var leave = await _unitOfWork.LeaveApplications.FirstOrDefaultAsync(l => l.LeaveAppID == id);
                 if (leave == null) return false;
 
@@ -201,8 +309,8 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.PlanningService
 
         private async Task<bool> ApproveIndentAsync(int id, int currentLevel, int maxLevel, string userName)
         {
-            try 
-            { 
+            try
+            {
                 var indent = await _unitOfWork.MaterialReqs.GetQueryable().Where(i => i.MreqId == id).FirstOrDefaultAsync();
                 if (indent == null) return false;
 
@@ -233,7 +341,40 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.PlanningService
                 return false;
             }
         }
+        private async Task<bool> ApprovePOAsync(int id, int currentLevel, int maxLevel, string userName)
+        {
+            try
+            {
+                var indent = await _unitOfWork.PurchPos.GetQueryable().Where(i => i.PoId == id).FirstOrDefaultAsync();
+                if (indent == null) return false;
 
+                switch (currentLevel)
+                {
+                    case 1: indent.IsLevel1 = true; indent.Level1Sign = userName; break;
+                    case 2: indent.IsLevel2 = true; indent.Level2Sign = userName; break;
+                    case 3: indent.IsLevel3 = true; indent.Level3Sign = userName; break;
+                }
+
+                if (currentLevel == maxLevel)
+                {
+                    indent.Authorized = true;
+                    indent.ApprovedBy = userName;
+                    indent.ApprovalDate = DateTime.Now;
+
+                    indent.IsRejected = false;
+                    indent.RejectReason = string.Empty;
+                }
+
+                await _unitOfWork.PurchPos.UpdateAsync(indent);
+                await _unitOfWork.SaveAsync();
+                return true;
+            }
+            catch (Exception ex)
+            {
+                await _loggingService.LogDeveloperError(ex, "Error in ApproveIndentAsync");
+                return false;
+            }
+        }
         #endregion
 
 
@@ -250,7 +391,8 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.PlanningService
                 {
                     "leave" => await RejectLeaveAsync(record.ID, reason, userName),
                     "purchase requisition" => await RejectIndentAsync(record.ID, reason, userName),
-
+                    "po" => await RejectPOAsync(record.ID, reason, userName),
+                    "purchasescn" => await RejectPurchaseSCNAsync(record.ID, reason, userName),
                     _ => false
                 };
 
@@ -273,10 +415,33 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.PlanningService
             }
         }
 
+        private async Task<bool> RejectPurchaseSCNAsync(int id, string reason, string userName)
+        {
+            try
+            {
+                var scn = await _unitOfWork.PurchaseSCNs.FirstOrDefaultAsync(i => i.SCNId == id);
+                if (scn == null) return false;
+
+                scn.IsRejected = true;
+                scn.RejectReason = reason;
+                scn.ApprovedBy = userName;
+                scn.ApprovalDate = DateTime.Now;
+
+                await _unitOfWork.PurchaseSCNs.UpdateAsync(scn);
+                await _unitOfWork.SaveAsync();
+                return true;
+            }
+            catch (Exception ex)
+            {
+                await _loggingService.LogDeveloperError(ex, "Error in RejectPurchaseSCNAsync");
+                return false;
+            }
+        }
+
         private async Task<bool> RejectLeaveAsync(int id, string reason, string userName)
         {
-            try 
-            { 
+            try
+            {
                 var leave = await _unitOfWork.LeaveApplications.FirstOrDefaultAsync(l => l.LeaveAppID == id);
                 if (leave == null) return false;
 
@@ -289,7 +454,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.PlanningService
                 await _unitOfWork.LeaveApplications.UpdateAsync(leave);
 
                 var empBalance = await _unitOfWork.EmployeeLeaveBalances
-                    .FirstOrDefaultAsync(e => e.EmployeeID == leave.EmployeeID && e.LeaveType == leave.LeaveType  && e.Year == leave.FromDate.Year);
+                    .FirstOrDefaultAsync(e => e.EmployeeID == leave.EmployeeID && e.LeaveType == leave.LeaveType && e.Year == leave.FromDate.Year);
 
                 if (empBalance != null)
                 {
@@ -332,7 +497,28 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.PlanningService
                 return false;
             }
         }
+        private async Task<bool> RejectPOAsync(int id, string reason, string userName)
+        {
+            try
+            {
+                var indent = await _unitOfWork.PurchPos.FirstOrDefaultAsync(i => i.PoId == id);
+                if (indent == null) return false;
 
+                indent.IsRejected = true;
+                indent.RejectReason = reason;
+                indent.ApprovedBy = userName;
+                indent.ApprovalDate = DateTime.Now;
+
+                await _unitOfWork.PurchPos.UpdateAsync(indent);
+                await _unitOfWork.SaveAsync();
+                return true;
+            }
+            catch (Exception ex)
+            {
+                await _loggingService.LogDeveloperError(ex, "Error in RejectIndentAsync");
+                return false;
+            }
+        }
         #endregion
 
 
@@ -344,9 +530,9 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.PlanningService
                 foreach (var rec in records)
                 {
                     var ok = await ApproveAsync(rec, type, level, username, new UserAuthority());
-                    if (!ok) 
-                    {  
-                        return false; 
+                    if (!ok)
+                    {
+                        return false;
                     }
                 }
 
@@ -366,9 +552,9 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.PlanningService
                 foreach (var rec in records)
                 {
                     var ok = await RejectAsync(rec, type, level, reason, username);
-                    if (!ok) 
+                    if (!ok)
                     {
-                        return false; 
+                        return false;
                     }
                 }
                 return true;
@@ -416,6 +602,28 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.PlanningService
                         })
                         .DefaultIfEmpty(0)
                         .Max(),
+                    "po" => query
+                       .Where(u => !string.IsNullOrEmpty(u.IsPOLevel) && u.IsPOLevel.StartsWith("Level"))
+                       .AsEnumerable()
+                       .Select(u =>
+                       {
+                           int.TryParse(u.IsPOLevel.Replace("Level", ""), out int lvl);
+                           return lvl;
+                       })
+                       .DefaultIfEmpty(0)
+                       .Max(),
+
+                    "purchasescn" => query
+                        .Where(u => !string.IsNullOrEmpty(u.IsPurchSCNLevel) && u.IsPurchSCNLevel.StartsWith("Level"))
+                        .AsEnumerable()
+                        .Select(u =>
+                        {
+                         int.TryParse(u.IsPurchSCNLevel.Replace("Level", ""), out int lvl);
+                         return lvl;
+                        })
+                        .DefaultIfEmpty(0)
+                        .Max(),
+
 
                     _ => 0
                 };

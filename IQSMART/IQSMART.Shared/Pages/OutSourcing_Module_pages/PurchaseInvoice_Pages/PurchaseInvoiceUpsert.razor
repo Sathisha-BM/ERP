@@ -95,7 +95,7 @@ else
 
                         @if (PurchaseInvoiceVMs.InvId > 0 && !string.IsNullOrWhiteSpace(PurchaseInvoiceVMs.InvNo))
                         {
-                            <CorrespondenceStatus ReferenceType="Performa-Invoice"
+                            <CorrespondenceStatus ReferenceType=@ScreenName
                                                     ReferenceId="@PurchaseInvoiceVMs.InvId"
                                                     ReferenceTypeName="@PurchaseInvoiceVMs.InvNo" />
                         }
@@ -410,79 +410,88 @@ else
                                             <ValidationMessage For="@(() => PurchaseInvoiceVMs.MainRemarks)" />
                                         </div>
                                     </div>
+
                                     @if (PurchaseInvoiceVMs.InvId > 0)
                                     {
-                                         <div class="accordion mb-3" id="transportAccordion">
-                                        <div class="accordion-item border-0 shadow-sm rounded-3">
-                                            <h2 class="accordion-header" id="headingTransport">
-                                                <button class="accordion-button collapsed fw-semibold text-primary"
-                                                        type="button"
-                                                        data-bs-toggle="collapse"
-                                                        data-bs-target="#collapseTransport"
-                                                        aria-expanded="false"
-                                                        aria-controls="collapseTransport">
+                                        <div class="accordion mb-3" id="tdsAccordion">
+                                            <div class="accordion-item border-0 shadow-sm rounded-3">
+                                                <h2 class="accordion-header" id="headingTDS">
+                                                    <button class="accordion-button collapsed fw-semibold text-primary"
+                                                            type="button"
+                                                            data-bs-toggle="collapse"
+                                                            data-bs-target="#collapseTDS"
+                                                            aria-expanded="false"
+                                                            aria-controls="collapseTDS">
                                                         TDS Details
-                                                </button>
-                                            </h2>
-                                            <div id="collapseTransport"
-                                                 class="accordion-collapse collapse"
-                                                 aria-labelledby="headingTransport"
-                                                 data-bs-parent="#transportAccordion">
-                                                <div class="accordion-body">
+                                                    </button>
+                                                </h2>
 
-                                                     <!-- Transport ID -->
-                                                    <div class="mb-2 row">
-                                                        <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
-                                                            <small>TDS Amount (In ₹) </small>
-                                                        </label>
-                                                        <div class="col-12 col-sm-9">
-                                                           <div class="d-flex align-items-center">
-                                                                <input type="number"
-                                                                       class="form-control form-control-sm rounded-3"
-                                                                       @bind="PurchaseInvoiceVMs.TDSAmount" />
+                                                <div id="collapseTDS"
+                                                     class="accordion-collapse collapse"
+                                                     aria-labelledby="headingTDS"
+                                                     data-bs-parent="#tdsAccordion">
+                 
+                                                    <div class="accordion-body">
+
+                                                        <!-- TDS Amount Input -->
+                                                        <div class="mb-3 row align-items-center">
+                                                            <label class="col-12 col-sm-4 col-form-label fw-medium text-dark">
+                                                                TDS Amount (₹)
+                                                            </label>
+                                                            <div class="col-12 col-sm-8">
+                                                                <div class="input-group input-group-sm">
+                                                                    <span class="input-group-text bg-light border-1 rounded-start">₹</span>
+                                                                    <input type="number"
+                                                                           class="form-control rounded-end"
+                                                                           @bind="PurchaseInvoiceVMs.TDSAmount"
+                                                                           min="0"
+                                                                           step="0.01"
+                                                                           placeholder="Enter TDS Amount" />
+                                                                </div>
+                                                                <ValidationMessage For="@(() => PurchaseInvoiceVMs.TDSAmount)" />
                                                             </div>
-                                                            <ValidationMessage For="@(() => PurchaseInvoiceVMs.TDSAmount)" />
                                                         </div>
+
                                                     </div>
 
-                                                </div>
-                                                <div class="d-flex justify-content-between align-items-center mt-1">
-
-                                                    <!-- Center Button Wrapper -->
-                                                    <div class="flex-grow-1 d-flex justify-content-center">
-                                                        <button type="button" class="btn btn-sm fw-semibold"
-                                                                style="background-color:#ffca2c; color:black; border-radius:8px;" @onclick="TDS">
-                                                            <span class="me-2"> <i class="bi bi-currency-rupee"></i></span>
-                                                            <span class="me-2"> <i class="bi bi-dash-circle"></i> </span>
+                                                    <!-- Deduct TDS Button -->
+                                                    <div class="accordion-footer d-flex justify-content-center py-2 border-top">
+                                                        <button type="button" class="btn btn-warning btn-sm fw-semibold rounded-3 px-4"
+                                                                @onclick="TDS">
+                                                            <i class="bi bi-currency-rupee me-1"></i>
                                                             Deduct TDS
+                                                            <i class="bi bi-dash-circle ms-1"></i>
                                                         </button>
                                                     </div>
 
                                                 </div>
                                             </div>
                                         </div>
-                                    </div>
-                                }
-                                    <!-- Is Required ActQty+rejQty+RewQty -->
-                                    <div class="mb-2 row">
-                                        <label class="col-12 col-sm-3 col-form-label pt-1 text-danger">
-                                            <small>Enable A/R/R Qty</small>
-                                        </label>
-                                        <div class="col-12 col-sm-9">
-                                            <div class="input-group input-group-sm flex-wrap w-100 align-items-center">
-                                                <InputCheckbox 
-                                                    @bind-Value="PurchaseInvoiceVMs.IsAcptRejRewQtyRequired" 
-                                                    id="isRejectionReq" 
-                                                    class="form-check-input"
-                                                    disabled="@IsSomeItemsTransMade"
-                                                    title="Enable Accept, Rework and Reject quantity entry for this Invoice" />
+                                    }
 
-                                                <span class="ms-2 text-muted">(Accept · Rework · Reject)</span>
+
+                                    <div class="card shadow-sm mb-3">
+                                        <div class="card-body py-2">
+                                            <div class="d-flex justify-content-between align-items-center">
+
+                                                <div class="me-3">
+                                                    <div class="fw-semibold text-danger">
+                                                        Enable Accept / Rework / Reject Qty
+                                                    </div>
+                                                    <small class="text-muted">
+                                                        Allows entry of Accepted, Reworked and Rejected quantities
+                                                    </small>
+                                                </div>
+
+                                                <div class="form-check form-switch m-0">
+                                                    <InputCheckbox class="form-check-input"
+                                                                   style="width: 1.8rem; height: 1rem; border: 1px solid #999; "
+                                                                   @bind-Value="PurchaseInvoiceVMs.IsAcptRejRewQtyRequired"
+                                                                   disabled="@IsSomeItemsTransMade" />
+                                                </div>
                                             </div>
-                                            <ValidationMessage For="@(() => PurchaseInvoiceVMs.IsAcptRejRewQtyRequired)" />
                                         </div>
                                     </div>
-
 
                                 </div>
                             </div>
@@ -859,6 +868,7 @@ else
                                                         }
 
                                                         <td>@FormatDecimal(PurchaseInvoiceVMs.TotalLineBasicAmount)</td>
+                                                        <td colspan="7"></td>
 
                                                     </tr>
                                                 </tfoot>
@@ -1407,10 +1417,6 @@ else
             {
                 attachmentCounts[dcSub.ItemId.Value] =
                     await _invService.GetCorrespondenceAttachmentsCountAsync(dcSub.ItemId.Value, "Item");
-
-                //AccT+RejQt+RewQty
-                dcSub.Qty = PurchaseInvoiceVMs.IsAcptRejRewQtyRequired ? (dcSub.Qty + dcSub.RejectQty + dcSub.ReworkQty) : dcSub.Qty;
-
             }
 
             //Check Transaction Completed flag
@@ -1493,7 +1499,6 @@ else
             Console.Error.WriteLine($"Error in OnVendorChanged: {ex}");
             await LoggingService.LogDeveloperError(ex, "Error in OnVendorChanged");
             await _JS.ToastrError("Error while selecting");
-
         }
     }
 
@@ -1507,7 +1512,7 @@ else
             PurchaseInvoiceVMs.VendorAddress = vendor?.VendorAddress;
             PurchaseInvoiceVMs.VendorGstNo = vendor?.GSTNo;
             PurchaseInvoiceVMs.VendorContactNo = vendor?.ContactNo;
-            PurchaseInvoiceVMs.IsAcptRejRewQtyRequired = vendor?.RejectRetrackSCN ?? false;
+            PurchaseInvoiceVMs.IsAcptRejRewQtyRequired = vendor?.IsAllowAccRejRew ?? false;
 
             if (vendor == null)
             {
@@ -1614,8 +1619,7 @@ else
         }
         catch (Exception ex)
         {
-            await LoggingService.LogDeveloperError(ex,
-                $"Error while toggling shipping address for VendorCode={SelectedVendor?.VendorCode}");
+            await LoggingService.LogDeveloperError(ex,$"Error while toggling shipping address for VendorCode={SelectedVendor?.VendorCode}");
         }
     }
 
@@ -1663,7 +1667,6 @@ else
             await LoggingService.LogDeveloperError(ex, "Error in OnConsigneeChangedAsync");
         }
     }
-
     #endregion
 
     #region Quantity Handlers
@@ -1672,7 +1675,6 @@ else
     {
         try
         {
-            // Common validation: Qty must be positive
             if (!decimal.TryParse(e.Value?.ToString(), out var newQty) || newQty <= 0)
             {
                 SubVM.Qty = 0;
@@ -1680,65 +1682,65 @@ else
                 return;
             }
 
-            // NEW quote line
-            if (SubVM.InvSubId == 0)
-            {
-                if (SubVM.RefSCNSubId > 0)
-                {
-                    var SCNBalQty = await _invService.GetSCNItemPerformaBalQtyFromSCNSubId(SubVM.RefSCNSubId.Value);
+            decimal maxAllowedQty = 0;
 
-                    if (newQty <= SCNBalQty)
+            if (SubVM.RefSCNSubId > 0)
+            {
+                var scnQty = await _invService.GetSCNQtyDetailsFromSCNSubId(SubVM.RefSCNSubId.Value);
+
+                // ===== NEW Invoice line =====
+                if (SubVM.InvSubId == 0)
+                {
+                    if (PurchaseInvoiceVMs.IsAcptRejRewQtyRequired)
                     {
-                        SubVM.Qty = newQty;
+                        maxAllowedQty = scnQty.BalQty.GetValueOrDefault() + scnQty.RejectQty.GetValueOrDefault() + scnQty.ReworkQty.GetValueOrDefault();
                     }
                     else
                     {
-                        SubVM.Qty = SCNBalQty;
-                        await _JS.ToastrWarning($"Qty can't be greater than SCN Balance Qty ({SCNBalQty}).");
+                        maxAllowedQty = scnQty.AcceptQty.GetValueOrDefault();
                     }
+                }
+
+                // ==== EXISTING Invoice line ====
+                else
+                {
+                    var originalQty = await _invService.GetExistingPurchInvoiceQtyByInvSubId(SubVM.InvSubId);
+
+                    if (PurchaseInvoiceVMs.IsAcptRejRewQtyRequired)
+                    {
+                        maxAllowedQty = scnQty.BalQty.GetValueOrDefault() + scnQty.RejectQty.GetValueOrDefault() + scnQty.ReworkQty.GetValueOrDefault() + originalQty;
+                    }
+                    else
+                    {
+                        maxAllowedQty = scnQty.BalQty.GetValueOrDefault() + originalQty;
+                    }
+                }
+
+                if (newQty > maxAllowedQty)
+                {
+                    SubVM.Qty = maxAllowedQty;
+                    await _JS.ToastrWarning( $"Qty cannot be greater than SCN allowed Qty ({maxAllowedQty}).");
                 }
                 else
                 {
                     SubVM.Qty = newQty;
                 }
             }
-
-            // EXISTING Invoice line
             else
             {
-                if (SubVM.RefSCNSubId > 0)
-                {
-                    var performabalQty = await _invService.GetSCNItemPerformaBalQtyFromSCNSubId(SubVM.RefSCNSubId.Value);
-                    var OrginalQty = await _invService.GetExistingPurchInvoiceQtyByInvSubId(SubVM.InvSubId);
-
-
-                    var maxAllowedQty = performabalQty + OrginalQty;
-
-                    if (newQty > maxAllowedQty)
-                    {
-                        SubVM.Qty = maxAllowedQty;
-                        await _JS.ToastrWarning($"Qty cannot be greater than {maxAllowedQty}.");
-                    }
-                    else
-                    {
-                        SubVM.Qty = newQty;
-                    }
-                }
-                else
-                {
-                    SubVM.Qty = newQty;
-                }
+                // No SCN reference
+                SubVM.Qty = newQty;
             }
 
             await _calculationService.UpdateTotalsAsync(PurchaseInvoiceVMs);
-
         }
         catch (Exception ex)
         {
-            await LoggingService.LogDeveloperError(ex, $"OnQtyChange failed for SCNSubId: {SubVM?.InvSubId}");
+            await LoggingService.LogDeveloperError(ex,$"OnQtyChange failed for InvSubId: {SubVM?.InvSubId}");
             await _JS.ToastrError("Failed to update quantity. Please try again.");
         }
     }
+
 
     #endregion
 
@@ -1876,7 +1878,7 @@ else
                 return;
             }
 
-            if (PurchaseInvoiceVMs.InvTally || PurchaseInvoiceVMs.GrandTotal!=PurchaseInvoiceVMs.Balance)
+            if ((PurchaseInvoiceVMs.InvTally || PurchaseInvoiceVMs.GrandTotal!=PurchaseInvoiceVMs.Balance) && item.InvSubId > 0)
             {
                 await _JS.ToastrError("Deletion not allowed. Payments have already been processed for this Purchase Invoice.");
                 return;
@@ -2496,16 +2498,6 @@ else
             // Save
             var isNewInv = PurchaseInvoiceVMs.InvId == 0;
 
-            @if (isNewInv)
-            {
-                bool isDuplicate = await _invService.IsDuplicateInvoiceAsync(PurchaseInvoiceVMs.InvNo, PurchaseInvoiceVMs.Suffix, PurchaseInvoiceVMs.InvId, PurchaseInvoiceVMs.VendorCode);
-                if (isDuplicate)
-                {
-                    await _JS.ToastrError($"Purchase invoice No '{PurchaseInvoiceVMs.InvNo}' with Suffix '{PurchaseInvoiceVMs.Suffix}' already exists.");
-                    return;
-                }
-            }
-
             try
             {
                 await _invService.UpsertPurchaseInvoice(PurchaseInvoiceVMs, screenCode);
@@ -2577,15 +2569,16 @@ else
             }
 
 
-            // Qty vs Enquiry / Already Transacted validation
             if (line.InvSubId == 0 && line.RefSCNSubId > 0)
             {
-                var SCNSubBalQty = await _invService.GetSCNItemInvoiceBalQtyFromSCNSubId(line.RefSCNSubId.Value);
-                SCNSubBalQty = PurchaseInvoiceVMs.IsAcptRejRewQtyRequired ? (SCNSubBalQty+line.RejectQty+line.ReworkQty) : SCNSubBalQty;
-                if (line.Qty > SCNSubBalQty)
+                var purchaseSCNSub = await _invService.GetSCNQtyDetailsFromSCNSubId(line.RefSCNSubId.Value);
+
+                var SCNSubBalQty = PurchaseInvoiceVMs.IsAcptRejRewQtyRequired ? (purchaseSCNSub.BalQty + purchaseSCNSub.RejectQty + purchaseSCNSub.ReworkQty) : purchaseSCNSub.BalQty;
+
+                if (line.Qty > SCNSubBalQty.GetValueOrDefault())
                 {
                     line.Qty = SCNSubBalQty;
-                    await _JS.ToastrWarning($"Qty cannot exceed Purchase SCN Balance Qty ({SCNSubBalQty}).");
+                    await _JS.ToastrWarning($"Qty cannot exceed Purchase SCN Balance Qty ({SCNSubBalQty.GetValueOrDefault()}).");
                     return false;
                 }
             }
@@ -2628,6 +2621,7 @@ else
 
 
     #region Show SCNDetails
+
     private async Task ShowSCNDetails()
     {
         if (PurchaseInvoiceVMs?.VendorCode != 0)
@@ -2637,7 +2631,7 @@ else
                 isProcessing = true;
                 if (PurchaseInvoiceVMs.VendorCode > 0)
                 {
-                    SCNData = await _invService.GetSCNDetailsByVendorCode(PurchaseInvoiceVMs.VendorCode.Value,PurchaseInvoiceVMs.IsAcptRejRewQtyRequired);
+                    SCNData = await _invService.GetSCNDetailsByVendorCode(PurchaseInvoiceVMs.VendorCode.Value);
                 }
                 else
                 {
@@ -2685,8 +2679,7 @@ else
                 decimal poSgstRate = TryDecimal(item, "PoLineSGSTRate");
                 decimal poIgstRate = TryDecimal(item, "PoLineIGSTRate");
 
-
-                // 🔥 RECALCULATE DISCOUNT AMOUNT BASED ON CURRENT QTY
+                // RECALCULATE DISCOUNT AMOUNT BASED ON CURRENT QTY
                 var gross = balQty * poUnitPrice;
                 var recalculatedDiscount = (gross * poDiscPercent) / 100m;
 
@@ -2705,15 +2698,13 @@ else
                     HSNCode = GetString(item, "HSNCode"),
                     Category = GetString(item, "Category"),
 
-                    Qty = balQty,
-                    BalQty = balQty,
-                    RejectQty = PurchaseInvoiceVMs.IsAcptRejRewQtyRequired ? rejectQty : 0,
-                    ReworkQty = PurchaseInvoiceVMs.IsAcptRejRewQtyRequired ? reworkQty : 0,
+                    Qty = PurchaseInvoiceVMs.IsAcptRejRewQtyRequired ? balQty+ rejectQty + reworkQty : balQty,
+                    BalQty = PurchaseInvoiceVMs.IsAcptRejRewQtyRequired ? balQty+ rejectQty + reworkQty : balQty,
 
                     UnitPrice = poUnitPrice,
 
                     LineDiscountPercent = poDiscPercent,
-                    LineDiscountAmount = recalculatedDiscount,  // 🔥 Correct Recalculated Discount
+                    LineDiscountAmount = recalculatedDiscount,
 
                     LineCGSTRate = CommonConstants.GetGST(poCgstRate),
                     LineSGSTRate = CommonConstants.GetGST(poSgstRate),

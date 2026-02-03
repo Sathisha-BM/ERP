@@ -112,8 +112,8 @@ namespace IQSMART.Shared.Repository.MasterRepository.GeneralRepository
                 if (!string.IsNullOrWhiteSpace(search.PANNo))
                     query = query.Where(i => EF.Functions.Like(i.PANNo, $"%{search.PANNo}%"));
 
-                if (!string.IsNullOrWhiteSpace(search.Pincode))
-                    query = query.Where(i => EF.Functions.Like(i.PinCode, $"%{search.Pincode}%"));
+                if (!string.IsNullOrWhiteSpace(search.PinCode))
+                    query = query.Where(i => EF.Functions.Like(i.PinCode, $"%{search.PinCode}%"));
 
                 if (!string.IsNullOrWhiteSpace(search.BusiType))
                     query = query.Where(i => EF.Functions.Like(i.BusiType, $"%{search.BusiType}%"));
@@ -121,8 +121,8 @@ namespace IQSMART.Shared.Repository.MasterRepository.GeneralRepository
                 if (!string.IsNullOrWhiteSpace(search.StateName))
                     query = query.Where(i => EF.Functions.Like(i.StateName, $"%{search.StateName}%"));
 
-                if (search.StateCode.HasValue)
-                    query = query.Where(i => i.StateCode == search.StateCode.Value);
+                //if (search.StateName)
+                //    query = query.Where(i => i.StateCode == search.StateCode);
 
                 if (!string.IsNullOrWhiteSpace(search.Email))
                     query = query.Where(i => EF.Functions.Like(i.Email, $"%{search.Email}%"));
@@ -130,22 +130,16 @@ namespace IQSMART.Shared.Repository.MasterRepository.GeneralRepository
                 if (!string.IsNullOrWhiteSpace(search.ContactNo))
                     query = query.Where(i => EF.Functions.Like(i.ContactNo, $"%{search.ContactNo}%"));
 
-                if (search.Status.HasValue)
-                {
-                    query = query.Where(i => i.Inactive == search.Status.Value);
-                }
+                //if (search.Status.HasValue)
+                //{
+                //    query = query.Where(i => i.Inactive == search.Status.Value);
+                //}
 
                 if (!string.IsNullOrWhiteSpace(search.CreatedBy))
                     query = query.Where(i => EF.Functions.Like(i.CreatedBy, $"%{search.CreatedBy}%"));
 
                 if (!string.IsNullOrWhiteSpace(search.ModifiedBy))
                     query = query.Where(i => EF.Functions.Like(i.ModifiedBy, $"%{search.ModifiedBy}%"));
-
-                if (search.FromDate.HasValue)
-                    query = query.Where(i => i.CreatedDate >= search.FromDate.Value);
-
-                if (search.ToDate.HasValue)
-                    query = query.Where(i => i.CreatedDate <= search.ToDate.Value);
 
                 return await query
                     .OrderBy(i => i.VendorName)

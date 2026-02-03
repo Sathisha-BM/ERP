@@ -12,8 +12,8 @@ using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 namespace IQSMART.Shared.Migrations
 {
     [DbContext(typeof(ApplicationDbContext))]
-    [Migration("20260127104734_ChnagesUpdateToDb")]
-    partial class ChnagesUpdateToDb
+    [Migration("20260203032102_AddIsAloowRejRetrackToDb")]
+    partial class AddIsAloowRejRetrackToDb
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -4207,6 +4207,9 @@ namespace IQSMART.Shared.Migrations
                     b.Property<string>("InspectionFacility")
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<bool>("IsAllowAccRejRew")
+                        .HasColumnType("bit");
+
                     b.Property<bool>("IsitPurch")
                         .HasColumnType("bit");
 
@@ -4264,9 +4267,6 @@ namespace IQSMART.Shared.Migrations
                     b.Property<string>("ProdMfg")
                         .HasMaxLength(50)
                         .HasColumnType("nvarchar(50)");
-
-                    b.Property<bool>("RejectRetrackSCN")
-                        .HasColumnType("bit");
 
                     b.Property<bool>("RejectionRetract")
                         .HasColumnType("bit");
@@ -5626,11 +5626,28 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasKey("ItemId");
 
-                    b.HasIndex("CategoryCode");
+                    b.HasIndex("CategoryCode")
+                        .HasDatabaseName("IX_Item_CategoryCode");
+
+                    b.HasIndex("CreatedDate")
+                        .HasDatabaseName("IX_Item_CreatedDate");
+
+                    b.HasIndex("Hide")
+                        .HasDatabaseName("IX_Item_Hide");
+
+                    b.HasIndex("ItemCode")
+                        .HasDatabaseName("IX_Item_ItemCode");
+
+                    b.HasIndex("ItemName")
+                        .HasDatabaseName("IX_Item_ItemName");
 
                     b.HasIndex("MeasureUnit");
 
-                    b.HasIndex("RmId");
+                    b.HasIndex("RmId")
+                        .HasDatabaseName("IX_Item_RmId");
+
+                    b.HasIndex("Hide", "CreatedDate")
+                        .HasDatabaseName("IX_Item_Hide_CreatedDate");
 
                     b.ToTable("Item");
                 });
@@ -7509,10 +7526,6 @@ namespace IQSMART.Shared.Migrations
                         .HasPrecision(18, 3)
                         .HasColumnType("decimal(18,3)");
 
-                    b.Property<decimal>("QtyReq")
-                        .HasPrecision(18, 3)
-                        .HasColumnType("decimal(18,3)");
-
                     b.Property<int?>("RefBomId")
                         .HasColumnType("int");
 
@@ -7895,6 +7908,9 @@ namespace IQSMART.Shared.Migrations
                     b.Property<string>("HeatNo")
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<bool>("IsOpenPo")
+                        .HasColumnType("bit");
+
                     b.Property<bool>("ItemCancel")
                         .HasColumnType("bit");
 
@@ -7913,6 +7929,10 @@ namespace IQSMART.Shared.Migrations
 
                     b.Property<string>("Remark")
                         .HasColumnType("nvarchar(max)");
+
+                    b.Property<decimal>("SCNRejRevertedPOQty")
+                        .HasPrecision(18, 3)
+                        .HasColumnType("decimal(18,3)");
 
                     b.Property<int>("SlNo")
                         .HasColumnType("int");
@@ -7978,10 +7998,6 @@ namespace IQSMART.Shared.Migrations
 
                     b.Property<string>("CancelReason")
                         .HasColumnType("nvarchar(max)");
-
-                    b.Property<string>("CancellationRemarks")
-                        .HasMaxLength(500)
-                        .HasColumnType("nvarchar(500)");
 
                     b.Property<string>("CreatedBy")
                         .IsRequired()
@@ -8129,9 +8145,6 @@ namespace IQSMART.Shared.Migrations
                     b.Property<bool>("PoTally")
                         .HasColumnType("bit");
 
-                    b.Property<int?>("PoTypeId")
-                        .HasColumnType("int");
-
                     b.Property<string>("Prefix")
                         .HasMaxLength(10)
                         .HasColumnType("nvarchar(10)");
@@ -8219,8 +8232,6 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasIndex("CurrId");
 
-                    b.HasIndex("PoTypeId");
-
                     b.HasIndex("ShipAddrsId");
 
                     b.HasIndex("TermsId");
@@ -8247,9 +8258,6 @@ namespace IQSMART.Shared.Migrations
 
                     b.Property<DateTime>("DueDate")
                         .HasColumnType("datetime2");
-
-                    b.Property<bool>("IsAnnexure")
-                        .HasColumnType("bit");
 
                     b.Property<bool>("ItemCancel")
                         .HasColumnType("bit");
@@ -8347,6 +8355,12 @@ namespace IQSMART.Shared.Migrations
                     b.Property<bool>("Authorized")
                         .HasColumnType("bit");
 
+                    b.Property<string>("CancelBy")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime?>("CancelDate")
+                        .HasColumnType("datetime2");
+
                     b.Property<string>("CancelReason")
                         .HasMaxLength(250)
                         .HasColumnType("nvarchar(250)");
@@ -8423,6 +8437,9 @@ namespace IQSMART.Shared.Migrations
                     b.Property<bool>("SCNTally")
                         .HasColumnType("bit");
 
+                    b.Property<bool>("ShortClose")
+                        .HasColumnType("bit");
+
                     b.Property<int>("StoreIssId")
                         .HasColumnType("int");
 
@@ -8464,10 +8481,6 @@ namespace IQSMART.Shared.Migrations
                         .HasMaxLength(30)
                         .HasColumnType("nvarchar(30)");
 
-                    b.Property<string>("CancelItemReason")
-                        .HasMaxLength(250)
-                        .HasColumnType("nvarchar(250)");
-
                     b.Property<int?>("CostId")
                         .HasColumnType("int");
 
@@ -8482,6 +8495,10 @@ namespace IQSMART.Shared.Migrations
                     b.Property<bool>("ItemCancel")
                         .HasColumnType("bit");
 
+                    b.Property<string>("ItemCancelReason")
+                        .HasMaxLength(250)
+                        .HasColumnType("nvarchar(250)");
+
                     b.Property<int>("ItemId")
                         .HasColumnType("int");
 
@@ -8489,7 +8506,7 @@ namespace IQSMART.Shared.Migrations
                         .HasMaxLength(50)
                         .HasColumnType("nvarchar(50)");
 
-                    b.Property<decimal?>("QtyConvert")
+                    b.Property<decimal>("QtyConvert")
                         .HasPrecision(18, 3)
                         .HasColumnType("decimal(18,3)");
 
@@ -8516,6 +8533,10 @@ namespace IQSMART.Shared.Migrations
 
                     b.Property<int>("SlNo")
                         .HasColumnType("int");
+
+                    b.Property<decimal>("UnitConvert")
+                        .HasPrecision(18, 3)
+                        .HasColumnType("decimal(18,3)");
 
                     b.Property<decimal>("UnitPrice")
                         .HasPrecision(18, 4)
@@ -15149,11 +15170,6 @@ namespace IQSMART.Shared.Migrations
                         .HasForeignKey("CurrId")
                         .OnDelete(DeleteBehavior.Restrict);
 
-                    b.HasOne("IQSMART.Shared.Data.SalesAndLabour.SalesPo.PoType", "PoType")
-                        .WithMany()
-                        .HasForeignKey("PoTypeId")
-                        .OnDelete(DeleteBehavior.Restrict);
-
                     b.HasOne("IQSMART.Shared.Data.Master.General_Module.VendorInDirect", "Consinee")
                         .WithMany()
                         .HasForeignKey("ShipAddrsId")
@@ -15173,8 +15189,6 @@ namespace IQSMART.Shared.Migrations
                     b.Navigation("Consinee");
 
                     b.Navigation("Currency");
-
-                    b.Navigation("PoType");
 
                     b.Navigation("TermsAndConditions");
 

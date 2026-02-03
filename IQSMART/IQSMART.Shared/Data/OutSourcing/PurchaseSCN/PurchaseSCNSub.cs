@@ -31,6 +31,9 @@ namespace IQSMART.Shared.Data.OutSourcing.PurchaseSCN
         [ForeignKey(nameof(ItemId))]
         public Item? Item { get; set; }
 
+        [Precision(18,3)]
+        public decimal UnitConvert { get; set; }
+
         [Required(ErrorMessage = "Accept Qty is Required")]
         [Range(0.001, double.MaxValue, ErrorMessage = "Accept Qty must be greater than 0.")]
         [Precision(18, 3)]
@@ -77,7 +80,7 @@ namespace IQSMART.Shared.Data.OutSourcing.PurchaseSCN
 
 
         [Precision(18, 3)]
-        public decimal? QtyConvert { get; set; }
+        public decimal QtyConvert { get; set; }
 
         [MaxLength(30)]
         public string? HeatNo { get; set; }

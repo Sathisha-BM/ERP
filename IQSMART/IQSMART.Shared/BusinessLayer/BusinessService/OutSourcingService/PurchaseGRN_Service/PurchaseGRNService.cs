@@ -150,7 +150,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Purcha
             }
             catch (Exception ex)
             {
-                await _logs.LogDeveloperError(ex,$"Error while checking transactions for GrnId: {grnId}");
+                await _logs.LogDeveloperError(ex, $"Error while checking transactions for GrnId: {grnId}");
                 throw new InvalidOperationException("Failed to verify GRN transactions.");
             }
         }
@@ -191,9 +191,9 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Purcha
                         .AsNoTracking()
                         .AsSplitQuery()
                         .Include(q => q.Vendor)
-                        .Include(q => q.PurchaseGRNSubs).ThenInclude(p => p.PurchPoSub).ThenInclude(s=>s.PurchPo)
+                        .Include(q => q.PurchaseGRNSubs).ThenInclude(p => p.PurchPoSub).ThenInclude(s => s.PurchPo)
                         .Include(q => q.Store);
-                        
+
             // ✅ Get total count (fast, SQL COUNT(*))
             int totalCount = await query.CountAsync();
 
@@ -267,25 +267,25 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Purcha
         }
 
 
-        public async Task<int> GetPendingPoCountAsync(int VendorCode)
-        {
-            return await _unitOfWork.PurchPos
-                         .GetQueryable()
-                         .Where(p =>
-                             p.VendorCode == VendorCode &&
-                             p.PoTally == false &&
-                             (p.PoCancl == false || p.PoCancl == null) &&
-                             p.Authorized == true &&
-                             p.PurchORSubCon == true &&
-                             p.IsOpenPO == false && p.PoShortClose==false &&
-                             p.PurchPoSubs.Any(ps =>
-                                 (ps.ItemCancel == false || ps.ItemCancel == null) &&
-                                 ps.BalQty > 0
-                             )
-                         )
-                         .CountAsync();
+        //public async Task<int> GetPendingPoCountAsync(int VendorCode)
+        //{
+        //    return await _unitOfWork.PurchPos
+        //                 .GetQueryable()
+        //                 .Where(p =>
+        //                     p.VendorCode == VendorCode &&
+        //                     p.PoTally == false &&
+        //                     (p.PoCancl == false || p.PoCancl == null) &&
+        //                     p.Authorized == true &&
+        //                     p.PurchORSubCon == true &&
+        //                     p.IsOpenPO == false && p.PoShortClose==false &&
+        //                     p.PurchPoSubs.Any(ps =>
+        //                         (ps.ItemCancel == false || ps.ItemCancel == null) &&
+        //                         ps.BalQty > 0
+        //                     )
+        //                 )
+        //                 .CountAsync();
 
-        }
+        //}
 
         public async Task<decimal> GetPoItemBalQtyFromPoSubId(int poSubId)
         {
@@ -295,7 +295,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Purcha
                     .Where(e => e.PoSubId == poSubId)
                     .Select(e => e.BalQty)
                     .FirstOrDefaultAsync();
-                
+
             }
             catch (Exception ex)
             {
@@ -408,23 +408,23 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Purcha
                 {
                     if (existingGrn.GRNCancel)
                     {
-                        if (sub.RefPoSubId.Value > 0)
+                        if (sub.RefPoSubId.GetValueOrDefault() > 0 && !sub.IsOpenPo)
                         {
-                            await AdjustPoSubBalanceAsync(sub.RefPoSubId.Value,sub.Qty,0,$"Purchase GRN Cancelled - {existingGrn.GRNNo}{existingGrn.Suffix}");
+                            await AdjustPoSubBalanceAsync(sub.RefPoSubId.Value, sub.Qty, 0, $"Purchase GRN Cancelled - {existingGrn.GRNNo}{existingGrn.Suffix}");
                         }
 
                         await DeleteStockAddAsync(sub.GRNSubId, screenCode);
                     }
                     else
                     {
-                        if (sub.RefPoSubId.GetValueOrDefault() > 0)
+                        if (sub.RefPoSubId.GetValueOrDefault() > 0 && !sub.IsOpenPo)
                         {
-                            await AdjustPoSubBalanceAsync(sub.RefPoSubId.Value,0,sub.Qty,$"Purchase GRN Reverted - {existingGrn.GRNNo}{existingGrn.Suffix}");
+                            await AdjustPoSubBalanceAsync(sub.RefPoSubId.Value, 0, sub.Qty, $"Purchase GRN Reverted - {existingGrn.GRNNo}{existingGrn.Suffix}");
                         }
 
                         decimal StockAddQty = sub.Qty + sub.ExtraQty;
                         await _stockManagerService.AddOrUpdateStockAsync(sub.ItemId, purchaseGRNVM.AddStoreId.Value, sub.Qty, sub.UnitPrice,
-                                                                       sub.BatchNo, screenCode, sub.GRNSubId, purchaseGRNVM.GRNNo, purchaseGRNVM.GRNDate, sub.Remark);
+                            sub.BatchNo, screenCode, sub.GRNSubId, purchaseGRNVM.GRNNo, purchaseGRNVM.GRNDate, sub.Remark);
 
                     }
                 }
@@ -540,8 +540,10 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Purcha
                                           && !p.PoCancl
                                           && !p.PoShortClose
                                           && !ps.ItemCancel
-                                          && ps.BalQty >0
-                                          && p.Authorized 
+                                          && p.Authorized
+                                          && p.PurchORSubCon == true
+                                          &&((!p.IsOpenPO && ps.BalQty> 0) || (p.IsOpenPO))
+
                                     select new
                                     {
 
@@ -640,19 +642,13 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Purcha
             }
         }
 
-
         public async Task<bool> IsOpenPoAsync(int poSubId)
         {
             return await _unitOfWork.PurchPoSubs
                 .GetQueryable()
-                .Where(s => s.PoSubId == poSubId)
-                .Join(_unitOfWork.MfgPos.GetQueryable(),
-                      sub => sub.PoId,
-                      po => po.PoId,
-                      (sub, po) => po.IsOpenPO)
-                .FirstOrDefaultAsync();
-            return false;
+                .AnyAsync(x => x.PoSubId == poSubId && x.PurchPo.IsOpenPO);
         }
+
 
         public async Task<PurchaseGRNVM> UpsertGRNAsync(PurchaseGRNVM purchgrnVM, int screenCode)
         {
@@ -687,7 +683,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Purcha
 
                     foreach (var sub in entity.PurchaseGRNSubs)
                     {
-                        if (sub.RefPoSubId.GetValueOrDefault() > 0)
+                        if (sub.RefPoSubId.GetValueOrDefault() > 0 && !sub.IsOpenPo)
                         {
                             await AdjustPoSubBalanceAsync(sub.RefPoSubId, 0, sub.Qty, "Purchase GRN Creation");
                         }
@@ -698,7 +694,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Purcha
                     {
                         await CreateSCNFromGRNAsync(entity);
                     }
-                    
+
 
                     changes.AppendLine("Purchase GRN Created.");
                 }
@@ -762,7 +758,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Purcha
                 await _unitOfWork.PurchaseGRNSubs.DeleteAsync(sub.GRNSubId);
                 await _unitOfWork.SaveAsync();
 
-                if (sub.RefPoSubId > 0)
+                if (sub.RefPoSubId.GetValueOrDefault() > 0 && !sub.IsOpenPo)
                 {
                     await AdjustPoSubBalanceAsync(sub.RefPoSubId, sub.Qty, 0, "GRN Deletion");
                 }
@@ -782,7 +778,8 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Purcha
                     await _unitOfWork.SaveAsync();
 
                     changes.AppendLine($"Child Added - ItemCode: {subVM.ItemCode}, Qty: {subVM.Qty}");
-                    if (subVM.RefPoSubId > 0)
+
+                    if (subVM.RefPoSubId.GetValueOrDefault() > 0 && !subVM.IsOpenPo)
                     {
                         await AdjustPoSubBalanceAsync(subVM.RefPoSubId, 0, subVM.Qty ?? 0, "GRN Creation");
                     }
@@ -797,9 +794,9 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Purcha
                     {
 
                         await _stockManagerService.AddOrUpdateStockAsync(subVM.ItemId.Value, existingGRN.AddStoreId.Value, qty,
-                           subVM.UnitPrice.GetValueOrDefault(),subVM.BatchNo, screenCode, subVM.GRNSubId, existingGRN.GRNNo, existingGRN.GRNDate, null);
+                           subVM.UnitPrice.GetValueOrDefault(), subVM.BatchNo, screenCode, subVM.GRNSubId, existingGRN.GRNNo, existingGRN.GRNDate, null);
 
-                        if (subVM.RefPoSubId > 0)
+                        if (subVM.RefPoSubId > 0 && !subVM.IsOpenPo)
                             await AdjustPoSubBalanceAsync(subVM.RefPoSubId, existingSub.Qty, subVM.Qty ?? 0, "GRN Update");
 
                         var subChanges = GetPropertyChanges(existingSub, subVM);
@@ -820,18 +817,19 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Purcha
                 decimal totalBalQty = await _unitOfWork.PurchaseGRNSubs
                     .GetQueryable()
                     .Where(x => x.GRNId == grnId && !x.ItemCancel)
-                    .SumAsync(x => (decimal?)x.BalQty) ?? 0;
+                    .SumAsync(x => (decimal?)(x.BalQty + x.ExtraBalQty)) ?? 0;
 
-                var quotation = await _unitOfWork.PurchaseGRNs.GetAsync(grnId);
-                if (quotation == null)
+                var purchaseGRN = await _unitOfWork.PurchaseGRNs.GetAsync(grnId);
+
+                if (purchaseGRN == null)
                     return;
 
-                if (quotation.ShortClose || quotation.GRNCancel)
+                if (purchaseGRN.ShortClose || purchaseGRN.GRNCancel)
                     return;
 
-                quotation.GRNTally = (totalBalQty == 0);
+                purchaseGRN.GRNTally = (totalBalQty == 0);
 
-                await _unitOfWork.PurchaseGRNs.UpdateAsync(quotation);
+                await _unitOfWork.PurchaseGRNs.UpdateAsync(purchaseGRN);
                 await _unitOfWork.SaveAsync();
             }
             catch (Exception ex)
@@ -847,47 +845,34 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Purcha
             {
                 if (!refPoSubId.HasValue || refPoSubId == 0) return;
 
-                var isOpenPo = await _unitOfWork.PurchPoSubs
-                                .GetQueryable()
-                                .Where(s => s.PoSubId == refPoSubId)
-                                .Join(_unitOfWork.PurchPos.GetQueryable(),
-                                        sub => sub.PoId,
-                                        po => po.PoId,
-                                        (sub, po) => po.IsOpenPO)
-                                .FirstOrDefaultAsync();
+                var poSub = await _unitOfWork.PurchPoSubs.GetAsync(refPoSubId.Value);
+                if (poSub == null) return;
 
-                if (!isOpenPo)
+                if (oldQty > 0)
+                    poSub.BalQty += oldQty;
+
+                if (newQty > poSub.BalQty)
+                    throw new InvalidOperationException($"{context}: Qty cannot exceed PO BalQty.");
+
+                if (newQty > 0)
+                    poSub.BalQty -= newQty;
+
+                await _unitOfWork.PurchPoSubs.UpdateAsync(poSub);
+                await _unitOfWork.SaveAsync();
+
+                var totalBalQty = await _unitOfWork.PurchPoSubs
+                    .GetQueryable()
+                    .Where(e => e.PoId == poSub.PoId && !e.ItemCancel)
+                    .SumAsync(e => e.BalQty);
+
+                var po = await _unitOfWork.PurchPos.GetAsync(poSub.PoId);
+                if (po != null)
                 {
-                    var poSub = await _unitOfWork.PurchPoSubs.GetAsync(refPoSubId.Value);
-                    if (poSub == null) return;
-
-                    if (oldQty > 0)
-                        poSub.BalQty += oldQty;
-
-                    if (newQty > poSub.BalQty)
-                        throw new InvalidOperationException($"{context}: Qty cannot exceed Quote BalQty.");
-
-                    if (newQty > 0)
-                        poSub.BalQty -= newQty;
-
-                    await _unitOfWork.PurchPoSubs.UpdateAsync(poSub);
+                    po.PoTally = (totalBalQty == 0);
+                    await _unitOfWork.PurchPos.UpdateAsync(po);
                     await _unitOfWork.SaveAsync();
-
-                    // ✅ Calculate total BalQty for the parent PO
-                    var totalBalQty = await _unitOfWork.PurchPoSubs
-                        .GetQueryable()
-                        .Where(e => e.PoId == poSub.PoId)
-                        .SumAsync(e => e.BalQty);
-
-                    var po = await _unitOfWork.PurchPos.GetAsync(poSub.PoId);
-                    if (po != null)
-                    {
-                        po.PoTally = (totalBalQty == 0); // Tally only if all BalQty consumed
-                        await _unitOfWork.PurchPos.UpdateAsync(po);
-                        await _unitOfWork.SaveAsync();
-                    }
                 }
-
+                
             }
             catch (InvalidOperationException ex)
             {
@@ -900,6 +885,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Purcha
                 throw new InvalidOperationException("Failed to adjust Po balance. Please contact support.");
             }
         }
+
         // Get property changes for logging
         private string GetPropertyChanges<TSource, TTarget>(TSource entity, TTarget vm)
         {
@@ -1024,7 +1010,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Purcha
 
                 foreach (var sub in grn.PurchaseGRNSubs)
                 {
-                    if (sub.RefPoSubId > 0)
+                    if (sub.RefPoSubId.GetValueOrDefault() > 0 && !sub.IsOpenPo)
                     {
                         await AdjustPoSubBalanceAsync(sub.RefPoSubId, sub.Qty, 0, "GRN Deletion");
                     }
@@ -1164,23 +1150,23 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Purcha
 
                 if (subItem.ItemCancel)
                 {
-                    if(subEntity.RefPoSubId.GetValueOrDefault() > 0 )
+                    if (subEntity.RefPoSubId.GetValueOrDefault() > 0 && !subEntity.IsOpenPo)
                     {
                         await AdjustPoSubBalanceAsync(subEntity.RefPoSubId, subEntity.Qty, 0, $"Purchase GRN Item Cancel - {subItem.ItemCode}");
                     }
 
-                    await DeleteStockAddAsync(subItem.GRNSubId,screenCode);
+                    await DeleteStockAddAsync(subItem.GRNSubId, screenCode);
                 }
                 else
                 {
-                    if (subEntity.RefPoSubId.GetValueOrDefault() > 0)
+                    if (subEntity.RefPoSubId.GetValueOrDefault() > 0 && !subEntity.IsOpenPo)
                     {
                         await AdjustPoSubBalanceAsync(subEntity.RefPoSubId, 0, subEntity.Qty, $"Purchase GRN Revert Cancel - {subItem.ItemCode}");
                     }
 
                     decimal stockAddQty = subEntity.Qty + subEntity.ExtraQty;
-                    await _stockManagerService.AddOrUpdateStockAsync(subItem.ItemId.Value, purchaseGRNVM.AddStoreId.Value, stockAddQty, 
-                            subItem.UnitPrice.GetValueOrDefault(),subItem.BatchNo, screenCode, subItem.GRNSubId, purchaseGRNVM.GRNNo, purchaseGRNVM.GRNDate, subItem.Remark);
+                    await _stockManagerService.AddOrUpdateStockAsync(subItem.ItemId.Value, purchaseGRNVM.AddStoreId.Value, stockAddQty,
+                            subItem.UnitPrice.GetValueOrDefault(), subItem.BatchNo, screenCode, subItem.GRNSubId, purchaseGRNVM.GRNNo, purchaseGRNVM.GRNDate, subItem.Remark);
                 }
 
                 await UpdateGRNTallyStatusAsync(subItem.GRNId);
@@ -1201,7 +1187,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Purcha
             }
         }
 
-       
+
         public async Task ValidatePurchasePoBalanceBeforeRevertAsync(PurchaseGRNSub sub)
         {
             if (sub.RefPoSubId.GetValueOrDefault() <= 0)
@@ -1249,7 +1235,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Purcha
                     if (entity == null)
                         throw new InvalidOperationException("Sub item not found.");
 
-                    if (entity.RefPoSubId > 0)
+                    if (entity.RefPoSubId.GetValueOrDefault() > 0 && !entity.IsOpenPo)
                     {
                         await AdjustPoSubBalanceAsync(subitem.RefPoSubId, entity.Qty, 0, "GRN Deletion");
                     }
@@ -1312,7 +1298,6 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Purcha
         }
 
         //Auot Generated Purchase SCN
-
         private async Task CreateSCNFromGRNAsync(PurchaseGRN grn)
         {
             var changes = new StringBuilder();
@@ -1340,6 +1325,8 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Purcha
                     PurchaseSCNSubs = new List<PurchaseSCNSub>()
                 };
 
+                await SetSCNAuthorizationStatusAsync(scn, grn.CreatedBy);
+
                 // ---------- SCN Subs ----------
                 foreach (var s in grn.PurchaseGRNSubs)
                 {
@@ -1364,9 +1351,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Purcha
                         HeatNo = s.HeatNo,
                         BatchNo = s.BatchNo,
                         UnitPrice = unitPrice,
-                        CostId = s.CostId,
-
-                        QtyConvert = item.UnitConvert
+                        CostId = s.CostId
                     });
                 }
 
@@ -1375,13 +1360,11 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Purcha
 
                 changes.AppendLine($"SCN Created : {scn.SCNNo}");
 
-                // ---------- GRN & Stock ----------
                 foreach (var sub in scn.PurchaseSCNSubs)
                 {
 
                     await AdjustGRNSubBalanceAsync(sub.RefGRNSubId, 0, (sub.AcceptQty + sub.RejectQty + sub.ReworkQty), "Purchase SCN Creation");
 
-                    // ---------- Issue Stock ----------
                     await _stockManagerService.IssueOrUpdateStockAsync(
                         sub.ItemId,
                         grn.AddStoreId.Value,
@@ -1393,18 +1376,10 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Purcha
                         scn.SCNNo,
                         scn.SCNDate);
 
-                    // ---------- Add Stock (Converted Qty) ----------
-                    var addQty = sub.AcceptQty;
-
-                    if (sub.QtyConvert.HasValue && sub.QtyConvert.Value > 0)
-                    {
-                        addQty = sub.AcceptQty * sub.QtyConvert.Value;
-                    }
-
                     await _stockManagerService.AddOrUpdateStockAsync(
                         sub.ItemId,
                         addStore,
-                        addQty,
+                        sub.QtyConvert, // for Adding to SCN store, use QtyConvert which is in base UOM  == %%% Important %% ==
                         sub.UnitPrice,
                         sub.BatchNo,
                         screenCode,
@@ -1422,6 +1397,37 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Purcha
                 await LogChangesAsync(changes, "Purchase SCN Creation Failed");
                 throw;
             }
+        }
+
+        private async Task SetSCNAuthorizationStatusAsync(PurchaseSCN entity, string currentUser)
+        {
+            var SCNAuthorityExists = await _unitOfWork.UserAuthorities
+                .AnyAsync(x => x.IsPurchSCN == true);
+
+            if (!SCNAuthorityExists)
+            {
+                entity.Authorized = true;
+                entity.ApprovedBy = currentUser;
+                entity.ApprovalDate = DateTime.Now;
+            }
+            else
+            {
+
+                entity.Authorized = false;
+                entity.ApprovedBy = null;
+                entity.ApprovalDate = null;
+
+                entity.IsLevel1 = false;
+                entity.IsLevel2 = false;
+                entity.IsLevel3 = false;
+
+                entity.Level1Sign = null;
+                entity.Level2Sign = null;
+                entity.Level3Sign = null;
+            }
+
+            entity.IsRejected = false;
+            entity.RejectReason = string.Empty;
         }
 
         private async Task AdjustGRNSubBalanceAsync(int? refGRNSubId, decimal oldQty, decimal newQty, string context)
@@ -1507,7 +1513,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Purcha
 
 
 
-        public async Task<(bool CanDelete, string Message)> CanDeleteGRNAsync(int grnId , int screenCode)
+        public async Task<(bool CanDelete, string Message)> CanDeleteGRNAsync(int grnId, int screenCode)
         {
             try
             {
@@ -1563,20 +1569,25 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Purcha
 
 
 
-        public async Task<(List<PurchaseGRNVM> Grns, int TotalCount)> SearchWithDynamicFilterAsync(int pageNumber, int pageSize, Dictionary<string, object>? filters)
+        public async Task<(List<PurchaseGRNVM> grnVMs, int TotalCount)> SearchWithDynamicFilterAsync(int pageNumber, int pageSize, Dictionary<string, object>? filters)
         {
-            var query = _unitOfWork.PurchaseGRNs.GetQueryable()
-                .AsNoTracking()
-                .Include(j => j.PurchaseGRNSubs).ThenInclude(s => s.Item)
-                .Include(j => j.Vendor)
-                .Include(j => j.Store)
-                .AsQueryable();
+            var query = _unitOfWork.PurchaseGRNs
+                         .GetQueryable()
+                         .AsSplitQuery()
+                         .Include(e => e.Vendor)
+                        .Include(e => e.PurchaseGRNSubs)
+                             .ThenInclude(s => s.Item)
+                         .Include(e => e.PurchaseGRNSubs)
+                             .ThenInclude(s => s.CostCenter)
+                         .AsQueryable();
 
+            string? status = null;
+            // Apply Dynamic Filters
             if (filters != null)
             {
                 foreach (var f in filters)
                 {
-                    query = DynamicWhereBuilder.ApplyFilter(query, f.Key, f.Value);
+                    query = PurchaseGRNFilterBuilder.ApplyFilter(query, f.Key, f.Value);
                 }
             }
 
@@ -1595,39 +1606,173 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Purcha
         }
 
 
-        public static class DynamicWhereBuilder
+        public static class PurchaseGRNFilterBuilder
         {
-            public static IQueryable<PurchaseGRN> ApplyFilter(IQueryable<PurchaseGRN> query, string field, object value)
+            public static IQueryable<PurchaseGRN> ApplyFilter(
+                IQueryable<PurchaseGRN> query, string field, object value)
             {
-                if (value == null) return query;
+                if (value == null || string.IsNullOrWhiteSpace(value.ToString()))
+                    return query;
+
+                string val = value.ToString().Trim();
 
                 switch (field)
                 {
                     case "GRNNo":
-                        return query.Where(x => x.GRNNo.Contains(value.ToString()));
+                        {
+                            var input = val.ToString()?.Trim();
+                            if (string.IsNullOrEmpty(input))
+                                return query;
+
+                            string part1 = input;
+                            string part2 = "";
+
+                            int slashIndex = input.IndexOf('/');
+
+                            if (slashIndex > -1)
+                            {
+                                part1 = input.Substring(0, slashIndex).Trim();
+                                part2 = input.Substring(slashIndex).Trim();
+                            }
+
+                            return query.Where(x =>
+                                (string.IsNullOrEmpty(part1) || x.GRNNo.StartsWith(part1)) &&
+                                (string.IsNullOrEmpty(part2) || x.Suffix.Contains(part2))
+                            );
+                        }
 
                     case "Vendor":
-                        return query.Where(x => x.Vendor.VendorName.Contains(value.ToString()));
-
-                    case "ItemCode":
-                        return query.Where(x => x.PurchaseGRNSubs.Any(s => s.Item.ItemCode.Contains(value.ToString())));
+                        return query.Where(x => x.Vendor.VendorName.Contains(val));
 
                     case "ItemName":
-                        return query.Where(x => x.PurchaseGRNSubs.Any(s => s.Item.ItemName.Contains(value.ToString())));
+                        return query.Where(x => x.PurchaseGRNSubs
+                            .Any(s => s.Item.ItemName.Contains(val)));
+
+                    case "ItemCode":
+                        return query.Where(x => x.PurchaseGRNSubs
+                            .Any(s => s.Item.ItemCode.Contains(val)));
+
+                    case "PONo":
+                        {
+                            var input = val;
+                            string part1 = input;
+                            string part2 = "";
+
+                            int slashIndex = input.IndexOf('/');
+
+                            if (slashIndex > -1)
+                            {
+                                part1 = input.Substring(0, slashIndex).Trim();
+                                part2 = input.Substring(slashIndex + 1).Trim();
+                            }
+
+                            return query.Where(x =>
+                                x.PurchaseGRNSubs.Any(s =>
+                                    (string.IsNullOrEmpty(part1) || s.PurchPoSub.PurchPo.PONo.StartsWith(part1)) &&
+                                    (string.IsNullOrEmpty(part2) || s.PurchPoSub.PurchPo.Suffix.Contains(part2))
+                                ));
+                        }
 
                     case "CreatedBy":
-                        return query.Where(x => x.CreatedBy.Contains(value.ToString()));
+                        return query.Where(x => x.CreatedBy.Contains(val));
+
+                    case "ModifiedBy":
+                        return query.Where(x => x.ModifiedBy.Contains(val));
 
                     case "FromDate":
-                        return query.Where(x => x.CreatedDate >= DateTime.Parse(value.ToString()));
+                        return query.Where(x => x.GRNDateNow >= DateTime.Parse(value.ToString()));
 
                     case "ToDate":
-                        return query.Where(x => x.CreatedDate <= DateTime.Parse(value.ToString()));
+                        return query.Where(x => x.GRNDateNow <= DateTime.Parse(value.ToString()));
+
+                    case "Status":
+                        return ApplyStatusFilter(query, val);
+
                 }
 
                 return query;
             }
+
+            private static IQueryable<PurchaseGRN> ApplyStatusFilter(
+                IQueryable<PurchaseGRN> query, string status)
+            {
+                return status switch
+                {
+                    "Completed" => query.Where(x => x.GRNTally == true),
+                    "Short Closed" => query.Where(x => x.ShortClose == true),
+                    "Cancelled" => query.Where(x => x.GRNCancel == true),
+                    "Pending" => query.Where(x => x.GRNTally == false && x.GRNCancel == false && x.ShortClose == false),
+                    _ => query
+                };
+            }
         }
+
+
+        //public async Task<(List<PurchaseGRNVM> Grns, int TotalCount)> SearchWithDynamicFilterAsync(int pageNumber, int pageSize, Dictionary<string, object>? filters)
+        //{
+        //    var query = _unitOfWork.PurchaseGRNs.GetQueryable()
+        //        .AsNoTracking()
+        //        .Include(j => j.PurchaseGRNSubs).ThenInclude(s => s.Item)
+        //        .Include(j => j.Vendor)
+        //        .Include(j => j.Store)
+        //        .AsQueryable();
+
+        //    if (filters != null)
+        //    {
+        //        foreach (var f in filters)
+        //        {
+        //            query = DynamicWhereBuilder.ApplyFilter(query, f.Key, f.Value);
+        //        }
+        //    }
+
+        //    var total = await query.CountAsync();
+
+        //    var list = await query
+        //        .OrderByDescending(x => x.GRNId)
+        //        .Skip((pageNumber - 1) * pageSize)
+        //        .Take(pageSize)
+        //        .ToListAsync();
+
+        //    // Use AutoMapper
+        //    var vmList = _mapper.Map<List<PurchaseGRNVM>>(list);
+
+        //    return (vmList, total);
+        //}
+
+
+        //public static class DynamicWhereBuilder
+        //{
+        //    public static IQueryable<PurchaseGRN> ApplyFilter(IQueryable<PurchaseGRN> query, string field, object value)
+        //    {
+        //        if (value == null) return query;
+
+        //        switch (field)
+        //        {
+        //            case "GRNNo":
+        //                return query.Where(x => x.GRNNo.Contains(value.ToString()));
+
+        //            case "Vendor":
+        //                return query.Where(x => x.Vendor.VendorName.Contains(value.ToString()));
+
+        //            case "ItemCode":
+        //                return query.Where(x => x.PurchaseGRNSubs.Any(s => s.Item.ItemCode.Contains(value.ToString())));
+
+        //            case "ItemName":
+        //                return query.Where(x => x.PurchaseGRNSubs.Any(s => s.Item.ItemName.Contains(value.ToString())));
+
+        //            case "CreatedBy":
+        //                return query.Where(x => x.CreatedBy.Contains(value.ToString()));
+
+        //            case "FromDate":
+        //                return query.Where(x => x.CreatedDate >= DateTime.Parse(value.ToString()));
+
+        //            case "ToDate":
+        //                return query.Where(x => x.CreatedDate <= DateTime.Parse(value.ToString()));
+        //        }
+
+        //        return query;
+        //    }
+        //}
 
     }
 }

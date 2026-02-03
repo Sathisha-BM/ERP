@@ -146,21 +146,23 @@ else
                                                                 Sortable="true" />
                                                 break;
 
-                                            case "Suffix":
-                                                <PropertyColumn Title="Suffix" Property="@(c => c.Suffix)" />
+                                            case "GRNDateNow":
+                                                <PropertyColumn Title="GRN Date (Now)"
+                                                                Property="@(c => c.GRNDateNow)"
+                                                                Format="dd/MM/yyyy" />
                                                 break;
 
                                             case "IsWithoutPoGRN":
                                                 <TemplateColumn Title="Without PO" Context="c">
                                                     @if (c.IsWithoutPoGRN)
                                                     {
-                                                        <span class="badge text-bg-success bg-gradient shadow-sm px-3 py-1 rounded-pill">
+                                                        <span class="badge text-bg-success rounded-pill px-3 py-1">
                                                             <i class="bi bi-check-circle me-1"></i> Yes
                                                         </span>
                                                     }
                                                     else
                                                     {
-                                                        <span class="badge text-bg-secondary bg-gradient shadow-sm px-3 py-1 rounded-pill">
+                                                        <span class="badge text-bg-secondary rounded-pill px-3 py-1">
                                                             <i class="bi bi-x-circle me-1"></i> No
                                                         </span>
                                                     }
@@ -168,16 +170,16 @@ else
                                                 break;
 
                                             case "IsWithoutInspection":
-                                                <TemplateColumn Title="Without Inspection">
-                                                    @if (context.IsWithoutInspection)
+                                                <TemplateColumn Title="Without Inspection" Context="c">
+                                                    @if (c.IsWithoutInspection)
                                                     {
-                                                        <span class="badge text-bg-warning bg-gradient shadow-sm px-3 py-1 rounded-pill">
+                                                        <span class="badge text-bg-warning rounded-pill px-3 py-1">
                                                             <i class="bi bi-exclamation-triangle me-1"></i> Without Inspection
                                                         </span>
                                                     }
                                                     else
                                                     {
-                                                        <span class="badge text-bg-success bg-gradient shadow-sm px-3 py-1 rounded-pill">
+                                                        <span class="badge text-bg-success rounded-pill px-3 py-1">
                                                             <i class="bi bi-check-circle me-1"></i> Inspected
                                                         </span>
                                                     }
@@ -208,12 +210,12 @@ else
                                                 <PropertyColumn Title="Kind Of Attention" Property="@(c => c.KindofAttention)" />
                                                 break;
 
-                                            case "StoreName":
-                                                <PropertyColumn Title="Store Name" Property="@(c => c.StoreName)" />
-                                                break;
-
                                             case "AddStoreId":
                                                 <PropertyColumn Title="Store ID" Property="@(c => c.AddStoreId)" />
+                                                break;
+
+                                            case "StoreName":
+                                                <PropertyColumn Title="Store Name" Property="@(c => c.StoreName)" />
                                                 break;
 
                                             case "RefDcNo":
@@ -241,27 +243,20 @@ else
                                                 break;
 
                                             case "TotalQty":
-                                                <PropertyColumn Title="Total Qty"
-                                                                Property="@(c => c.TotalQty)"
-                                                                Format="N2" />
+                                                <PropertyColumn Title="Total Qty" Property="@(c => c.TotalQty)" Format="N2" />
                                                 break;
 
                                             case "TotalBalQty":
-                                                <PropertyColumn Title="Total Bal Qty"
-                                                                Property="@(c => c.TotalBalQty)"
-                                                                Format="N2" />
+                                                <PropertyColumn Title="Total Balance Qty" Property="@(c => c.TotalBalQty)" Format="N2" />
                                                 break;
 
                                             case "AverageUnitPrice":
-                                                <PropertyColumn Title="Avg Unit Price"
-                                                                Property="@(c => c.AverageUnitPrice)"
-                                                                Format="N2" />
+                                                <PropertyColumn Title="Avg Unit Price" Property="@(c => c.AverageUnitPrice)" Format="N2" />
                                                 break;
 
                                             case "MainRemarks":
                                                 <PropertyColumn Title="Remarks" Property="@(c => c.MainRemarks)" />
                                                 break;
-
 
                                             case "Status":
                                                 <TemplateColumn Title="GRN Status" Context="c">
@@ -273,8 +268,8 @@ else
                                                     }
                                                     else if (c.ShortClose)
                                                     {
-                                                        <span class="badge text-bg-success bg-gradient shadow-sm px-3 py-1 rounded-pill">
-                                                            <i class="bi bi-check-circle me-1"></i> Completed
+                                                        <span class="badge text-bg-secondary bg-gradient shadow-sm px-3 py-1 rounded-pill">
+                                                            <i class="bi bi-slash-circle me-1"></i> Short Closed
                                                         </span>
                                                     }
                                                     else if (c.GRNTally)
@@ -292,11 +287,8 @@ else
                                                 </TemplateColumn>
                                                 break;
 
-
                                             case "CancelDate":
-                                                <PropertyColumn Title="Cancel Date"
-                                                                Property="@(c => c.CancelDate)"
-                                                                Format="dd/MM/yyyy" />
+                                                <PropertyColumn Title="Cancel Date" Property="@(c => c.CancelDate)" Format="dd/MM/yyyy" />
                                                 break;
 
                                             case "CancelReason":
@@ -307,17 +299,12 @@ else
                                                 <PropertyColumn Title="Cancel By" Property="@(c => c.CancelBy)" />
                                                 break;
 
-
-                                            // ===== AUDIT FIELDS =====
-
                                             case "CreatedBy":
                                                 <PropertyColumn Title="Created By" Property="@(c => c.CreatedBy)" />
                                                 break;
 
                                             case "CreatedDate":
-                                                <PropertyColumn Title="Created Date"
-                                                                Property="@(c => c.CreatedDate)"
-                                                                Format="dd/MM/yyyy" />
+                                                <PropertyColumn Title="Created Date" Property="@(c => c.CreatedDate)" Format="dd/MM/yyyy" />
                                                 break;
 
                                             case "ModifiedBy":
@@ -325,14 +312,11 @@ else
                                                 break;
 
                                             case "ModifiedDate":
-                                                <PropertyColumn Title="Modified Date"
-                                                                Property="@(c => c.ModifiedDate)"
-                                                                Format="dd/MM/yyyy" />
+                                                <PropertyColumn Title="Modified Date" Property="@(c => c.ModifiedDate)" Format="dd/MM/yyyy" />
                                                 break;
                                         }
                                     </div>
                                 }
-
                             }
 
                             <!-- Actions -->
@@ -511,7 +495,7 @@ else
                 filters: SearchFilters
             );
 
-            PurchaseGRNVMs = result.Grns;
+            PurchaseGRNVMs = result.grnVMs;
             totalItems = result.TotalCount;
         }
         catch (Exception ex)
@@ -537,14 +521,13 @@ else
     {
         try
         {
-
             Columns = new List<GridColumn>
             {
                 new() { Title = "GRN ID", Field = "GRNId", IsVisible = false },
 
                 new() { Title = "GRN No", Field = "GRNNo", IsVisible = true },
                 new() { Title = "GRN Date", Field = "GRNDate", IsVisible = true },
-                new() { Title = "Suffix", Field = "Suffix", IsVisible = false },
+                new() { Title = "GRN Date (Now)", Field = "GRNDateNow", IsVisible = false },
 
                 new() { Title = "Without PO", Field = "IsWithoutPoGRN", IsVisible = false },
                 new() { Title = "Without Inspection", Field = "IsWithoutInspection", IsVisible = false },
@@ -556,8 +539,8 @@ else
                 new() { Title = "Contact No", Field = "VendorContactNo", IsVisible = false },
                 new() { Title = "Kind Of Attention", Field = "KindofAttention", IsVisible = false },
 
-                new() { Title = "Store Name", Field = "StoreName", IsVisible = true },
                 new() { Title = "Store ID", Field = "AddStoreId", IsVisible = false },
+                new() { Title = "Store Name", Field = "StoreName", IsVisible = true },
 
                 new() { Title = "Ref DC No", Field = "RefDcNo", IsVisible = false },
                 new() { Title = "Ref DC Date", Field = "RefDcDate", IsVisible = false },
@@ -567,20 +550,22 @@ else
 
                 new() { Title = "No Of Items", Field = "NoOfItems", IsVisible = true },
                 new() { Title = "Total Qty", Field = "TotalQty", IsVisible = false },
-                new() { Title = "Total Bal Qty", Field = "TotalBalQty", IsVisible = false },
+                new() { Title = "Total Balance Qty", Field = "TotalBalQty", IsVisible = false },
                 new() { Title = "Avg Unit Price", Field = "AverageUnitPrice", IsVisible = false },
 
                 new() { Title = "Remarks", Field = "MainRemarks", IsVisible = false },
 
-                new() { Title = "GRN Status", Field = "Status", IsVisible = true },
+                new() { Title = "GRN Status", Field = "Status", IsVisible = false },
+
                 new() { Title = "Cancel Date", Field = "CancelDate", IsVisible = false },
                 new() { Title = "Cancel Reason", Field = "CancelReason", IsVisible = false },
                 new() { Title = "Cancel By", Field = "CancelBy", IsVisible = false },
 
+                
                 new() { Title = "Created By", Field = "CreatedBy", IsVisible = true },
                 new() { Title = "Created Date", Field = "CreatedDate", IsVisible = true },
                 new() { Title = "Modified By", Field = "ModifiedBy", IsVisible = false },
-                new() { Title = "Modified Date", Field = "ModifiedDate", IsVisible = false }
+                new() { Title = "Modified Date", Field = "ModifiedDate", IsVisible = false },
             };
 
             if (!Hidden)

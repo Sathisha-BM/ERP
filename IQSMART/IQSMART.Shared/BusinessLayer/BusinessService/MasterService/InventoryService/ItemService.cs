@@ -2,6 +2,7 @@
 
 
 using AutoMapper;
+using AutoMapper.QueryableExtensions;
 using DocumentFormat.OpenXml.Drawing;
 using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService;
 using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IMasterServices.IInventoryService;
@@ -1048,87 +1049,98 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.MasterService.InventorySe
             );
         }
 
-        public async Task<(List<ItemVM> itemVMs, int TotalCount)>SearchWithDynamicFilterAsync(int pageNumber, int pageSize, Dictionary<string, object>? filters)
-        {
-            var query = _unitOfWork.ItemRepositories.GetQueryable().AsQueryable(); // IQueryable<Item>
-
-            // Apply Filters
-            if (filters != null)
-            {
-                foreach (var f in filters)
+        public async Task<(List<ItemVM> Items, int TotalCount)>SearchWithDynamicFilterAsync(
+            int pageNumber,
+            int pageSize,
+            Dictionary<string, object>? filters)
                 {
-                    query = DynamicWhereBuilder.ApplyFilter(query, f.Key, f.Value);
-                }
-            }
+                    var query = _unitOfWork.ItemRepositories
+                        .GetQueryable()
+                        .AsNoTracking();
 
-            var total = await query.CountAsync();
+                    if (filters != null)
+                    {
+                        foreach (var filter in filters)
+                        {
+                            query = DynamicWhereBuilder.ApplyFilter(
+                                query,
+                                filter.Key,
+                                filter.Value
+                            );
+                        }
+                    }
 
-            // Fetch Data
-            var items = await query
-                .OrderByDescending(x => x.ItemId)
-                .Skip((pageNumber - 1) * pageSize)
-                .Take(pageSize)
-                .ToListAsync();
+                    var totalCount = await query.CountAsync();
 
-            // Convert Entity → VM
-            var itemVMs = _mapper.Map<List<ItemVM>>(items);
+                    var items = await query
+                        .OrderByDescending(x => x.ItemId)
+                        .Skip((pageNumber - 1) * pageSize)
+                        .Take(pageSize)
+                        .ProjectTo<ItemVM>(_mapper.ConfigurationProvider)
+                        .ToListAsync();
 
-            return (itemVMs, total);
+                    return (items, totalCount);
         }
-
 
         public static class DynamicWhereBuilder
         {
-            public static IQueryable<Item> ApplyFilter(IQueryable<Item> query, string field, object value)
+            public static IQueryable<Item> ApplyFilter(
+                IQueryable<Item> query,
+                string field,
+                object value)
             {
-                if (value == null)
-                    return query;
+                if (value == null) return query;
 
-                string val = value.ToString()?.Trim();
-                if (string.IsNullOrEmpty(val))
-                    return query;
+                var val = value.ToString()?.Trim();
+                if (string.IsNullOrEmpty(val)) return query;
 
                 switch (field)
                 {
                     case "ItemCode":
-                        return query.Where(x => x.ItemCode.Contains(val));
+                        return query.Where(x =>
+                            EF.Functions.Like(x.ItemCode, val + "%"));
 
                     case "ItemName":
-                        return query.Where(x => x.ItemName.Contains(val));
+                        return query.Where(x =>
+                            EF.Functions.Like(x.ItemName, val + "%"));
 
                     case "CategoryName":
-                        return query.Where(x => x.Category.CategoryName.Contains(val));
+                        return query.Where(x =>
+                            EF.Functions.Like(x.Category.CategoryName, val + "%"));
 
                     case "ActiveStatus":
                         return ApplyStatusFilter(query, val);
 
                     case "CreatedBy":
-                        return query.Where(x => x.CreatedBy.Contains(val));
+                        return query.Where(x =>
+                            EF.Functions.Like(x.CreatedBy, val + "%"));
 
                     case "FromDate":
-                        if (DateTime.TryParse(val, out DateTime fromDate))
-                            return query.Where(x => x.CreatedDate >= fromDate);
+                        if (DateTime.TryParse(val, out var from))
+                            return query.Where(x => x.CreatedDate >= from);
                         break;
 
                     case "ToDate":
-                        if (DateTime.TryParse(val, out DateTime toDate))
-                            return query.Where(x => x.CreatedDate <= toDate);
+                        if (DateTime.TryParse(val, out var to))
+                            return query.Where(x => x.CreatedDate <= to);
                         break;
                 }
 
                 return query;
             }
 
-            private static IQueryable<Item> ApplyStatusFilter(IQueryable<Item> query, string status)
+            private static IQueryable<Item> ApplyStatusFilter(
+                IQueryable<Item> query, string status)
             {
                 return status switch
                 {
-                    "Active" => query.Where(x => x.Hide == false),
-                    "InActive" => query.Where(x => x.Hide == true),
+                    "Active" => query.Where(x => !x.Hide),
+                    "InActive" => query.Where(x => x.Hide),
                     _ => query
                 };
             }
         }
+
 
 
         public async Task<ItemVM?> GetItemByItemIdAsync(int itemId)

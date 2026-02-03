@@ -158,42 +158,28 @@ else
 
                                             <div class="card-body">
 
-                                                <input type="text"
-                                                       class="form-control mb-3"
-                                                       placeholder="Search vendors..."
-                                                       value="@SearchText"
-                                                       @oninput="OnSearchChanged"
-                                                       disabled="@IsSomeItemsTransMade" />
+                                             <MudAutocomplete T="VendorVM"
+                                                    Value="SearchVendor"
+                                                    ValueChanged="OnVendorSelected"
+                                                    ToStringFunc="@(v => v?.VendorName ?? string.Empty)"
+                                                    SearchFunc="SearchVendors"
+                                                    Dense="true"
+                                                    Variant="Variant.Outlined"
+                                                    Placeholder="Search Vendor (min 3 letters)"
+                                                    Clearable="true"
+                                                    Disabled="IsSomeItemsTransMade"
+                                                    Class="w-100" />
 
-
-                                                @if (FilteredVendor?.Any() == true)
-                                                {
-                                                    @foreach (var vendor in FilteredVendor)
+                                                <MudChipSet T="VendorVM" MultiSelection="true" Class="mt-2">
+                                                    @foreach (var vendor in EnquiryPurchaseVM.SelectedVendors)
                                                     {
-                                                        var isSelected = EnquiryPurchaseVM.SelectedVendors
-                                                            .Any(v => v.VendorCode == vendor.VendorCode);
-
-                                                        <div class="border rounded p-2 mb-2 d-flex justify-content-between align-items-center"
-                                                             style="cursor:@(IsSomeItemsTransMade ? "not-allowed" : "pointer");
-                                                                    opacity:@(IsSomeItemsTransMade ? "0.5" : "1");
-                                                                    pointer-events:@(IsSomeItemsTransMade ? "none" : "auto");"
-                                                             @onclick="@(IsSomeItemsTransMade ? null : (() => ToggleVendor(vendor)))">
-
-                                                            <div>
-                                                                <div class="fw-bold">@vendor.VendorName</div>
-                                                                <small class="text-muted">@vendor.ContactNo</small>
-                                                            </div>
-
-                                                            <div>
-                                                                <i class="@(isSelected ? "bi bi-check-circle-fill text-success" : "bi bi-circle")"></i>
-                                                            </div>
-                                                        </div>
+                                                        <MudChip T="VendorVM"
+                                                                    Closeable="!IsSomeItemsTransMade"
+                                                                    OnClose="() => RemoveVendor(vendor)">
+                                                            @vendor.VendorName
+                                                        </MudChip>
                                                     }
-                                                }
-                                                else
-                                                {
-                                                    <div class="text-secondary">No vendors found</div>
-                                                }
+                                                </MudChipSet>
 
 
 
@@ -805,11 +791,13 @@ else
     protected override string ScreenName => "Enquiry Purchase";
 
     [Parameter]public int? EnquiryId { get; set; }
-    [Parameter] public int? VendorCode { get; set; }
+    [Parameter] public int? VendorCode { get; set; } 
+
+    private VendorVM? SearchVendor;
 
     private ItemVM? AttachItemSelected = null;
     private bool isProcessing = true;
-    private List<VendorVM> Vendors = new();
+
     private List<VendorContact> VendorContacts { get; set; } = new List<VendorContact>();
     private VendorVM? SelectedVendor;
     private Dictionary<int, int> attachmentCounts = new();
@@ -822,11 +810,6 @@ else
     private List<Vendor> vendors = new();
     private bool IsAssignVendor { get; set; }
     public EnquiryPurchaseSubVM? rowToDelete { get; set; } = null;
-
-    private IEnumerable<VendorVM> FilteredVendor =>
-        string.IsNullOrWhiteSpace(SearchText)
-       ? Vendors.Where(v => v.IsAssigned)
-       : Vendors.Where(v => v.VendorName.Contains(SearchText, StringComparison.OrdinalIgnoreCase));
 
 
     private string ModalTitle = "Are You Want To Sure";
@@ -880,7 +863,6 @@ else
             }
 
             DecimalPlaces = await enquiryService.GetDecimalPlacesAsync();
-            Vendors=await _commonService.GetAllActiveVendorsAsync();
 
             if (EnquiryId.HasValue)
             {
@@ -908,34 +890,44 @@ else
         {
             EnquiryPurchaseVM = await enquiryService.GetEnquiryDetailsByEnqIdAsync(enquiryId);
 
-            if (EnquiryPurchaseVM != null)
+            if (EnquiryPurchaseVM == null)
             {
-                var assignedVendors = (await enquiryService.GetAssignedVendorsByEnquiryIdAsync(EnquiryPurchaseVM.EnquiryId)).ToList();
-
-                foreach (var vendor in Vendors)
-                {
-                    var assigned = assignedVendors.FirstOrDefault(av => av.VendorCode == vendor.VendorCode);
-                    vendor.IsAssigned = assigned != null;
-                    vendor.IsSelected = vendor.IsAssigned;
-                }
-
-                EnquiryPurchaseVM.SelectedVendors = Vendors.Where(v => v.IsAssigned).ToList();
-
-                foreach (var enq in EnquiryPurchaseVM.EnquiryPurchaseSubVMs)
-                {
-                    if (enq.ItemId.HasValue && enq.ItemId > 0)
-                        attachmentCounts[enq.ItemId.Value] = await enquiryService.GetCorrespondenceAttachmentsCountAsync(enq.ItemId.Value, "Item");
-                }
-
-                var enquirySubIds = EnquiryPurchaseVM.EnquiryPurchaseSubVMs
-                 .Where(x => x.EnquirySubId > 0)
-                 .Select(x => x.EnquirySubId)
-                 .ToList();
-
+                await _JS.ToastrError("Enquiry not found.");
+                return;
             }
-            
-            //important check if any items transactions made
+
+            var assignedVendors = await enquiryService.GetAssignedVendorsByEnquiryIdAsync(enquiryId);
+
+            EnquiryPurchaseVM.SelectedVendors = assignedVendors.Select(v => new VendorVM
+                                                {
+                                                    VendorCode = v.VendorCode,
+                                                    VendorName = v.VendorName,
+                                                    ContactNo = v.VendorPhoneNo,
+                                                    GSTNo = v.VendorGSTNo
+                                                }).ToList();
+
+            if (EnquiryPurchaseVM.SelectedVendors.Any())
+            {
+                await ApplyVendorSelectionAsync(EnquiryPurchaseVM.SelectedVendors.First());
+            }
+
+            foreach (var sub in EnquiryPurchaseVM.EnquiryPurchaseSubVMs)
+            {
+                if (sub.ItemId.HasValue && sub.ItemId.Value > 0)
+                {
+                    attachmentCounts[sub.ItemId.Value] =
+                        await enquiryService.GetCorrespondenceAttachmentsCountAsync(sub.ItemId.Value, "Item");
+                }
+            }
+
+            var enquirySubIds = EnquiryPurchaseVM.EnquiryPurchaseSubVMs
+                                 .Where(x => x.EnquirySubId > 0)
+                                 .Select(x => x.EnquirySubId)
+                                 .ToList();
+
             IsSomeItemsTransMade = await CheckIsTransMade();
+
+            StateHasChanged();
         }
         catch (Exception ex)
         {
@@ -943,6 +935,8 @@ else
             await _JS.ToastrError("Failed to load existing Enquiry details.");
         }
     }
+
+
 
     private async Task OnEnquirySelectedAsync(List<Dictionary<string, object>> selectedItems)
     {
@@ -1054,36 +1048,21 @@ else
         return await enquiryService.IsEnquiryTransactionsMatchedAsync(EnquiryId.Value,EnquiryPurchaseVM);
     }
 
-    private async Task LoadNewEnquiry(int VendorCode)
+    private async Task LoadNewEnquiry(int vendorCode)
     {
         try
         {
-            var vendor = Vendors?.FirstOrDefault(v => v.VendorCode == VendorCode)
-                    ?? await enquiryService.GetVendorByIdAsync(VendorCode);
+            var vendor = await enquiryService.GetVendorByIdAsync(vendorCode);
 
             if (vendor == null)
             {
-                await _JS.ToastrError("Vendor not found.");
+                await _JS.ToastrError("Selected Vendor not found.");
                 return;
             }
 
-
-            Vendors ??= new List<VendorVM>();
-            Vendors.ForEach(v =>
-            {
-                v.IsSelected = false;
-                v.IsAssigned = false;
-            });
-
-            vendor.IsSelected = vendor.IsAssigned = true;
-            if (!Vendors.Any(v => v.VendorCode == vendor.VendorCode))
-                Vendors.Add(vendor);
-
-            EnquiryPurchaseVM.SelectedVendors = new() { vendor };
-
+            EnquiryPurchaseVM.SelectedVendors = new List<VendorVM> { vendor };
 
             await ApplyVendorSelectionAsync(vendor);
-
 
             EnquiryPurchaseVM.Prefix = await enquiryService.GetPrefixFromDbAsync();
             EnquiryPurchaseVM.Suffix = FinancialYearHelper.GetFinancialYearSuffix(DateTime.Now);
@@ -1097,6 +1076,7 @@ else
             await _JS.ToastrError("Failed to initialize new Enquiry.");
         }
     }
+
 
 
     private async Task ApplyVendorSelectionAsync(VendorVM? vendor)
@@ -1183,6 +1163,60 @@ else
     #endregion
 
 
+    #region Vendor Selection
+
+    private async Task<IEnumerable<VendorVM>> SearchVendors(string value, CancellationToken token)
+    {
+        if (string.IsNullOrWhiteSpace(value) || value.Length < 3)
+            return Enumerable.Empty<VendorVM>();
+
+        try
+        {
+            var vendors = await _commonService.SearchVendorsAsync(value);
+            return vendors?.Where(v => !EnquiryPurchaseVM.SelectedVendors.Any(sv => sv.VendorCode == v.VendorCode))
+                           .Take(50) 
+                   ?? Enumerable.Empty<VendorVM>();
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, $"SearchVendors failed for value: {value}");
+            await _JS.ToastrError("Failed to search vendors. Please try again.");
+            return Enumerable.Empty<VendorVM>();
+        }
+    }
+
+
+    private async Task OnVendorSelected(VendorVM? vendor)
+    {
+        if (vendor == null || EnquiryPurchaseVM.SelectedVendors.Any(v => v.VendorCode == vendor.VendorCode))
+            return;
+
+        EnquiryPurchaseVM.SelectedVendors.Add(vendor);
+
+        await ApplyVendorSelectionAsync(vendor);
+
+        SearchVendor = null;
+
+        StateHasChanged();
+    }
+
+    private void RemoveVendor(VendorVM vendor)
+    {
+        if (IsSomeItemsTransMade)
+            return;
+
+        EnquiryPurchaseVM.SelectedVendors.Remove(vendor);
+
+        // Optionally, clear fields if this vendor was applied
+        if (SearchVendor?.VendorCode == vendor.VendorCode)
+            SearchVendor = null;
+
+        StateHasChanged();
+    }
+
+
+    #endregion 
+
     private string GetRowClass(EnquiryPurchaseSubVM subitem)
     {
         if (subitem.ItemCancel)
@@ -1261,19 +1295,6 @@ else
         {
             isProcessing = false;
         }
-    }
-
-
-    private void OnSearchChanged(ChangeEventArgs e)
-    {
-        SearchText = e.Value?.ToString() ?? "";
-
-        if (string.IsNullOrWhiteSpace(SearchText))
-            Vendors = Vendors.Where(v => v.IsAssigned || v.IsSelected).ToList();
-        else
-            Vendors = Vendors
-                .Where(v => v.VendorName.Contains(SearchText, StringComparison.OrdinalIgnoreCase))
-                .ToList();
     }
 
     private async Task ToggleVendor(VendorVM vendor)
@@ -1406,14 +1427,6 @@ else
             if (ActiveModal == "Attachments")
                 AttachItemSelected = null;
 
-            if(ActiveModal == "Vendor")
-            {
-                Vendors = await _commonService.GetAllActiveVendorsAsync();
-            }
-            if (ActiveModal == "Item")
-            {
-                items = await _commonService.GetAllActiveItemsAsync();
-            }
             isModalVisible = false;
             ActiveModal = "";
 

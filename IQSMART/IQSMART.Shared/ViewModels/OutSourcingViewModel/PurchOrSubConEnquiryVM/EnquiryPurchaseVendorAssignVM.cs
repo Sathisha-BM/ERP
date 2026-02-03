@@ -8,6 +8,8 @@ namespace IQSMART.Shared.ViewModels.OutSourcingViewModel.PurchOrSubConEnquiryVM
 {
     public class EnquiryPurchaseVendorAssignVM
     {
+        public bool IsSelected { get; set; }
+
         public int SubId { get; set; }  // PK
         public int EnquiryId { get; set; }
         public int VendorCode { get; set; }
@@ -17,7 +19,7 @@ namespace IQSMART.Shared.ViewModels.OutSourcingViewModel.PurchOrSubConEnquiryVM
         public string? VendorAddress { get; set; }
         public string? VendorPhoneNo { get; set; }
         public string? VendorGSTNo { get; set; }
-
+        public bool IsAssigned { get; set; }
 
         public int EnquirySubId { get; set; } 
         public decimal? Qty { get; set; }

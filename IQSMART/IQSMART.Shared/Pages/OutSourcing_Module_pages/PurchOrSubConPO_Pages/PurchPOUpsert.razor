@@ -1680,7 +1680,7 @@ else
             {
                 await InitializeNewPo(VendorCode);
 
-                PurchPoVMs.isRejTrackReq = SelectedVendor.isRejAndRetrack;
+                PurchPoVMs.isRejTrackReq = SelectedVendor.RejectionRetract;
 
                 var selectedItems = PoSelection.SelectedItems;
                 if (selectedItems?.Any() == true)
@@ -2334,83 +2334,118 @@ else
     #endregion
 
     #region Quantity Handlers
+
     private async Task OnQtyChange(ChangeEventArgs e, PurchPoSubVM SubVM)
     {
         try
         {
+            // Common validation: Qty must be positive
             if (!decimal.TryParse(e.Value?.ToString(), out var newQty) || newQty <= 0)
             {
-                UpdateQuantities(SubVM, 0);
-                await _js.ToastrWarning("Quantity must be a positive number.");
+                SubVM.Qty = 0;
+                SubVM.BalQty = 0;
+                await _js.ToastrWarning("Qty must be a positive number.");
                 return;
             }
 
+            // NEW quote line
             if (SubVM.PoSubId == 0)
             {
-                if (SubVM.RefQuoteSubId > 0)
+                if (SubVM.RefQuoteSubId.GetValueOrDefault() > 0)
                 {
-                    var quoteBalQty = await purchPoSevice.GetQuoteItemBalQtyFromPurchPoId(SubVM.RefQuoteSubId.Value);
-                    if (newQty > quoteBalQty)
-                    {
-                        newQty = quoteBalQty;
-                        await _js.ToastrWarning($"Quantity cannot be greater than Quotation Balance Qty ({quoteBalQty}).");
-                    }
-                }
-                if (SubVM.RefMReqSubId > 0)
-                {
-                    var MatReqBalQty = await purchPoSevice.GetmatReqItemBalQtyFromPurchPoId(SubVM.RefMReqSubId.Value);
-                    if (newQty > MatReqBalQty)
-                    {
-                        newQty = MatReqBalQty;
-                        await _js.ToastrWarning($"Quantity cannot be greater than Material Requisition Balance Qty ({MatReqBalQty}).");
-                    }
+                    var quotebalQty = await purchPoSevice.GetQuoteItemBalQtyFromQuoteSubId(SubVM.RefQuoteSubId.Value);
 
+                    if (newQty <= quotebalQty)
+                    {
+                        SubVM.Qty = newQty;
+                        SubVM.BalQty = newQty;
+                    }
+                    else
+                    {
+                        SubVM.Qty = quotebalQty;
+                        SubVM.BalQty = quotebalQty;
+                        await _js.ToastrWarning($"Qty can't be greater than Quotation Balance Qty ({quotebalQty}).");
+                    }
                 }
-                UpdateQuantities(SubVM, newQty);
+                else if (SubVM.RefMReqSubId.GetValueOrDefault() > 0)
+                {
+                    var mreqBalQty = await purchPoSevice.GetmatReqItemBalQtyFromMreqSubId(SubVM.RefMReqSubId.Value);
+
+                    if (newQty <= mreqBalQty)
+                    {
+                        SubVM.Qty = newQty;
+                        SubVM.BalQty = newQty;
+                    }
+                    else
+                    {
+                        SubVM.Qty = mreqBalQty;
+                        SubVM.BalQty = mreqBalQty;
+                        await _js.ToastrWarning($"Qty can't be greater than PR/Indent Balance Qty ({mreqBalQty}).");
+                    }
+                }
+                else
+                {
+                    SubVM.Qty = newQty;
+                    SubVM.BalQty = newQty;
+                }
             }
+            // EXISTING quote line
             else
             {
-                var original = await purchPoSevice.GetPoSubItemDetailByPoSubIdAsync(SubVM.PoSubId);
+                var original = await purchPoSevice.GetPurchPoSubItemDetailByPoSubIdAsync(SubVM.PoSubId);
                 if (original == null) return;
 
                 var alreadyTransacted = original.Qty - original.BalQty;
 
+                // Cannot decrease below transacted quantity
                 if (newQty < alreadyTransacted)
                 {
-                    UpdateQuantities(SubVM, alreadyTransacted.GetValueOrDefault(), alreadyTransacted);
-                    await _js.ToastrWarning($"Quantity cannot be less than {alreadyTransacted} (already transacted).");
+                    SubVM.Qty = alreadyTransacted;
+                    SubVM.BalQty = 0;
+                    await _js.ToastrWarning($"Qty cannot be less than {alreadyTransacted} (already transacted).");
                     return;
                 }
 
                 if (SubVM.RefQuoteSubId > 0)
                 {
-                    var quoteBalQty = await purchPoSevice.GetQuoteItemBalQtyFromPurchPoId(SubVM.RefQuoteSubId.Value);
-                    var maxAllowedQty = original.Qty + quoteBalQty;
+                    var QuoteBalQty = await purchPoSevice.GetQuoteItemBalQtyFromQuoteSubId(SubVM.RefQuoteSubId.Value);
+                    var maxAllowedQty = original.Qty + QuoteBalQty;
 
                     if (newQty > maxAllowedQty)
                     {
-                        newQty = maxAllowedQty.GetValueOrDefault();
-                        await _js.ToastrWarning($"Quantity cannot be greater than {maxAllowedQty}.");
+                        SubVM.Qty = maxAllowedQty;
+                        SubVM.BalQty = maxAllowedQty - alreadyTransacted;
+                        await _js.ToastrWarning($"Qty cannot be greater than {maxAllowedQty}.");
                     }
-                    UpdateQuantities(SubVM, newQty, alreadyTransacted);
+                    else
+                    {
+                        SubVM.Qty = newQty;
+                        SubVM.BalQty = newQty - alreadyTransacted;
+                    }
                 }
-                if(SubVM.RefMReqSubId > 0)
+                else if (SubVM.RefMReqSubId > 0)
                 {
-                    var MatReqBalQty = await purchPoSevice.GetmatReqItemBalQtyFromPurchPoId(SubVM.RefMReqSubId.Value);
-                    var maxAllowedQty = original.Qty + MatReqBalQty;
+                    var MreqBalQty = await purchPoSevice.GetmatReqItemBalQtyFromMreqSubId(SubVM.RefMReqSubId.Value);
+                    var maxAllowedQty = original.Qty + MreqBalQty;
 
                     if (newQty > maxAllowedQty)
                     {
-                        newQty = maxAllowedQty.GetValueOrDefault();
-                        await _js.ToastrWarning($"Quantity cannot be greater than {maxAllowedQty}.");
+                        SubVM.Qty = maxAllowedQty;
+                        SubVM.BalQty = maxAllowedQty - alreadyTransacted;
+                        await _js.ToastrWarning($"Qty cannot be greater than {maxAllowedQty}.");
                     }
-                    UpdateQuantities(SubVM, newQty, alreadyTransacted);
-
+                    else
+                    {
+                        SubVM.Qty = newQty;
+                        SubVM.BalQty = newQty - alreadyTransacted;
+                    }
                 }
-
-                // UpdateQuantities(SubVM, newQty, alreadyTransacted);
+                else
+                {
+                    SubVM.Qty = newQty;
+                    SubVM.BalQty = newQty - alreadyTransacted;
+                }
             }
-
             await _calculationService.UpdateTotalsAsync(PurchPoVMs);
         }
         catch (Exception ex)
@@ -3654,22 +3689,22 @@ else
             // Qty vs Enquiry / Already Transacted validation
             if (line.PoSubId == 0 && line.RefQuoteSubId > 0)
             {
-                var enqBalQty = await purchPoSevice.GetQuoteItemBalQtyFromPurchPoId(line.RefQuoteSubId.Value);
-                if (line.Qty > enqBalQty)
+                var QuoteBalQty = await purchPoSevice.GetQuoteItemBalQtyFromQuoteSubId(line.RefQuoteSubId.Value);
+                if (line.Qty > QuoteBalQty)
                 {
-                    line.Qty = enqBalQty;
-                    line.BalQty = enqBalQty;
-                    await _js.ToastrWarning($"Qty cannot exceed Enquiry Balance Qty ({enqBalQty}).");
+                    line.Qty = QuoteBalQty;
+                    line.BalQty = QuoteBalQty;
+                    await _js.ToastrWarning($"Qty cannot exceed Quotation Balance Qty ({QuoteBalQty}).");
                 }
             }
             if (line.PoSubId == 0 && line.RefMReqSubId > 0)
             {
-                var enqBalQty = await  purchPoSevice.GetmatReqItemBalQtyFromPurchPoId(line.RefMReqSubId.Value);
-                if (line.Qty > enqBalQty)
+                var mreqBalQty = await  purchPoSevice.GetmatReqItemBalQtyFromMreqSubId(line.RefMReqSubId.Value);
+                if (line.Qty > mreqBalQty)
                 {
-                    line.Qty = enqBalQty;
-                    line.BalQty = enqBalQty;
-                    await _js.ToastrWarning($"Qty cannot exceed Enquiry Balance Qty ({enqBalQty}).");
+                    line.Qty = mreqBalQty;
+                    line.BalQty = mreqBalQty;
+                    await _js.ToastrWarning($"Qty cannot exceed Material Requisition Balance Qty ({mreqBalQty}).");
                 }
             }
              

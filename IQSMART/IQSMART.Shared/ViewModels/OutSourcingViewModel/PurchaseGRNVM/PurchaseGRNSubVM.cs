@@ -33,6 +33,9 @@ namespace IQSMART.Shared.ViewModels.OutSourcingViewModel.PurchaseGRNVM
 
         public string? Category { get; set; }
 
+
+        public bool IsOpenPo { get; set; } = false;
+
         [Required(ErrorMessage = "Qty is Required")]
         [Range(0.001, double.MaxValue, ErrorMessage = "Quantity must be greater than 0.")]
         public decimal? Qty { get; set; }

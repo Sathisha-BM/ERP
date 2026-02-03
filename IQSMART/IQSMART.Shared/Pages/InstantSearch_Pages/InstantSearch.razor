@@ -512,8 +512,10 @@ else
                  new("Vendor", "Vendor", "text"),
                  new("ItemCode", "Item Code", "text"),
                  new("ItemName", "Item Name", "text"),
+                 new("PONo","Purchase Order No.","text"),
                  new("Status", "Status", "dropdown", new() { "Completed", "Pending", "Cancelled","Short Closed" }),
                  new("CreatedBy", "Created By", "text"),
+                 new("ModifieBy", "Modified By", "text"),
                  new("FromDate", "From Date", "date"),
                  new("ToDate", "To Date", "date")
             },
@@ -524,8 +526,10 @@ else
                  new("Vendor", "Vendor", "text"),
                  new("ItemCode", "Item Code", "text"),
                  new("ItemName", "Item Name", "text"),
+                 new("GRNNo","GRN No.","text"),
                  new("Status", "Status", "dropdown", new() { "Completed", "Pending", "Cancelled","Short Closed" }),
                  new("CreatedBy", "Created By", "text"),
+                 new("ModifieBy", "Modified By", "text"),
                  new("FromDate", "From Date", "date"),
                  new("ToDate", "To Date", "date")
             },
@@ -536,11 +540,12 @@ else
                  new("Vendor", "Vendor", "text"),
                  new("ItemCode", "Item Code", "text"),
                  new("ItemName", "Item Name", "text"),
+                 new("Status", "Status", "dropdown", new() { "Completed", "Pending", "Cancelled","Short Closed" }),
                  new("CreatedBy", "Created By", "text"),
+                 new("ModifieBy", "Modified By", "text"),
                  new("FromDate", "From Date", "date"),
                  new("ToDate", "To Date", "date")
             },
-
 
             _ => new()
         };

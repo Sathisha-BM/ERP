@@ -30,6 +30,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSour
 
 
         // 🔹 GRN-specific logic
+        Task<(List<PurchaseGRNVM> grnVMs, int TotalCount)> SearchWithDynamicFilterAsync(int pageNumber, int pageSize, Dictionary<string, object>? filters);
         Task ValidateBeforeRevertAsync(int grnSubId);
         Task<(bool CanDelete, string Message)> CanDeleteGRNAsync(int grnId, int screenCode);
         Task UpsertPurchGRNShortCloseAsync(PurchaseGRNVM purchaseGRNVM);
@@ -41,7 +42,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSour
         Task<string> GetGRNnNumberAsync(string suffix);
         Task<IEnumerable<PurchaseGRNVM>> GetAllPurchaseGRNDetailsAsync();
         Task<PurchaseGRNVM> GetPurchaseGRNByIdAsync(int GRNId);
-        Task<int> GetPendingPoCountAsync(int VendorCode);
+        //Task<int> GetPendingPoCountAsync(int VendorCode);
         Task<decimal> GetPoItemBalQtyFromPoSubId(int poSubId);
         Task<PurchaseGRNSubVM?> GetGRNSubItemDetailByGRNSubIdAsync(int GRNSubI);
         Task UpdateItemCancelAsync(PurchaseGRNSubVM subItem);
@@ -58,6 +59,5 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSour
         Task<bool> HasAnyItemOrPurchaseGRNCancelAsync(int GRNId);
         Task DeleteAndResequenceAsync(PurchaseGRNSubVM subitem, PurchaseGRNVM grnVM, int screenCode);
         Task<bool> GetPurchaseGRNByIdIsCancelAsync(int GRNId);
-        Task<(List<PurchaseGRNVM> Grns, int TotalCount)> SearchWithDynamicFilterAsync(int pageNumber, int pageSize, Dictionary<string, object>? filters);
     }
 }

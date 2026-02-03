@@ -375,14 +375,6 @@ else
             if (purchaseInv != null)
             {
                 PurchaseInvoiceVMVMs = purchaseInv;
-
-                foreach (var dcSub in PurchaseInvoiceVMVMs.PurchaseInvoiceSubVMs.Where(q => q.ItemId > 0))
-                {
-                    
-                    //AccT+RejQt+RewQty
-                    dcSub.Qty = PurchaseInvoiceVMVMs.IsAcptRejRewQtyRequired ? (dcSub.Qty + dcSub.RejectQty + dcSub.ReworkQty) : dcSub.Qty;
-
-                }
             }
 
             Decimalplaces = await _invService.GetDecimalPlacesAsync();

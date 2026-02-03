@@ -58,7 +58,10 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IMasterS
         Task<ScreenManagement?> GetWeightConfigAsync();
         Task<bool> CheckItemExistsAsync(string itemCode);
         Task<ItemVM?> GetItemByItemIdAsync(int itemId);
-        Task<(List<ItemVM> itemVMs, int TotalCount)> SearchWithDynamicFilterAsync(int pageNumber, int pageSize, Dictionary<string, object>? filters);
+        Task<(List<ItemVM> Items, int TotalCount)> SearchWithDynamicFilterAsync(
+            int pageNumber,
+            int pageSize,
+            Dictionary<string, object>? filters);
         Task<(bool CanDelete, string Message)> CanDeleteItemAsync(int itemId);
         Task DeleteItemAsync(int itemId);
         Task<(List<Item> Items, int TotalCount)> GetPagedItemsAsync(int pageNumber, int pageSize, string searchTerm);

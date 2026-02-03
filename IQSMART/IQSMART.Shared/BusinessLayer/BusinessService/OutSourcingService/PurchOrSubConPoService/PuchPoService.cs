@@ -463,7 +463,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.PurchO
                 throw new InvalidOperationException("Failed to retrieve Sales Order sub-items. Please try again.");
             }
         }
-        public async Task<decimal> GetmatReqItemBalQtyFromPurchPoId(int MatreqSubId)
+        public async Task<decimal> GetmatReqItemBalQtyFromMreqSubId(int MatreqSubId)
         {
             try
             {
@@ -479,7 +479,29 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.PurchO
             }
         }
 
-        public async Task<decimal> GetQuoteItemBalQtyFromPurchPoId(int QuoteSubId)
+        public async Task<PurchPoSubVM?> GetPurchPoSubItemDetailByPoSubIdAsync(int poSubid)
+        {
+            try
+            {
+                return await _unitOfWork.PurchPoSubs
+                    .GetQueryable()
+                    .Where(q => q.PoSubId == poSubid)
+                    .Select(q => new PurchPoSubVM
+                    {
+                        Qty = q.Qty,
+                        BalQty = q.BalQty
+                    })
+                    .FirstOrDefaultAsync();
+            }
+            catch (Exception ex)
+            {
+                await _loggingService.LogDeveloperError(ex, $"Error fetching Purchase Po sub item detail for poSubId: {poSubid}");
+                throw new InvalidOperationException("Failed to retrieve Po sub-item details.");
+            }
+        }
+
+
+        public async Task<decimal> GetQuoteItemBalQtyFromQuoteSubId(int QuoteSubId)
         {
             try
             {
@@ -1278,6 +1300,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.PurchO
                                            e.PRTally == false &&
                                            !e.MreqCancel && !e.ShortClose &&
                                            !es.ItemCancel
+                                           && e.IsAuthorized
                                     select new
                                     {
                                         es.MreqSubId,

@@ -15,16 +15,14 @@ namespace IQSMART.Shared.Data.Master.General_Module
         [ForeignKey(nameof(VendorCode))]
         public Vendor? Vendor { get; set; }
 
-        [StringLength(100, ErrorMessage = "Contact Person Name cannot exceed 100 characters.")]
+        [StringLength(100)]
         public string? ContactPerson { get; set; }
 
-        [RegularExpression(@"^\d+$", ErrorMessage = "Contact Number must contain digits only.")]
-        [StringLength(15, ErrorMessage = "Contact Number cannot exceed 15 digits.")]
+        [StringLength(15)]
         public string? ContactNo { get; set; }
 
-
-        [StringLength(100, ErrorMessage = "Email address cannot exceed 100 characters.")]
-        [EmailAddress(ErrorMessage = "Enter a valid email address.")]
+        [StringLength(100)]
+        [EmailAddress]
         public string? Email { get; set; }
     }
 }

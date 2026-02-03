@@ -138,7 +138,7 @@ else
 
                                             case "SCNNo":
                                                 <PropertyColumn Title="SCN No"
-                                                                Property="@(c => $"{c.SCNNo}{c.Suffix ?? string.Empty}")"
+                                                                Property="@(c => c.SCNNo)"
                                                                 Sortable="true" />
                                                 break;
 
@@ -147,10 +147,6 @@ else
                                                                 Property="@(c => c.SCNDate)"
                                                                 Format="dd/MM/yyyy"
                                                                 Sortable="true" />
-                                                break;
-
-                                            case "Suffix":
-                                                <PropertyColumn Title="Suffix" Property="@(c => c.Suffix)" />
                                                 break;
 
                                             // ===== VENDOR DETAILS =====
@@ -216,50 +212,51 @@ else
                                                 <PropertyColumn Title="Remarks" Property="@(c => c.MainRemarks)" />
                                                 break;
 
-                                            // ===== SCN STATUS BADGE =====
-                                            case "Status":
-                                                <TemplateColumn Title="SCN Status" Context="c">
-                                                    @if (c.SCNCancel)
+                                            // ===== LEVEL STATUS =====
+                                            case "LevelStatus":
+                                                <TemplateColumn Title="Level Status" Context="c">
+                                                    @if (c.IsLevel3)
                                                     {
-                                                        <span class="badge text-bg-danger bg-gradient shadow-sm px-3 py-1 rounded-pill">
-                                                            <i class="bi bi-x-circle me-1"></i> Cancelled
+                                                        <span class="badge text-bg-success rounded-pill px-3 py-1">
+                                                            <i class="bi bi-3-circle me-1"></i> Level 3
                                                         </span>
                                                     }
-                                                    else if (c.ShortClose)
+                                                    else if (c.IsLevel2)
                                                     {
-                                                        <span class="badge text-bg-danger bg-gradient shadow-sm px-3 py-1 rounded-pill">
-                                                            <i class="bi bi-x-octagon me-1"></i> Short Closed
+                                                        <span class="badge text-bg-info rounded-pill px-3 py-1">
+                                                            <i class="bi bi-2-circle me-1"></i> Level 2
                                                         </span>
                                                     }
-                                                    else if (c.SCNTally)
+                                                    else if (c.IsLevel1)
                                                     {
-                                                        <span class="badge text-bg-success bg-gradient shadow-sm px-3 py-1 rounded-pill">
-                                                            <i class="bi bi-check-circle me-1"></i> Completed
+                                                        <span class="badge text-bg-warning rounded-pill px-3 py-1">
+                                                            <i class="bi bi-1-circle me-1"></i> Level 1
                                                         </span>
                                                     }
                                                     else
                                                     {
-                                                        <span class="badge text-bg-warning bg-gradient shadow-sm px-3 py-1 rounded-pill">
-                                                            <i class="bi bi-hourglass-split me-1"></i> Pending
+                                                        <span class="badge text-bg-secondary rounded-pill px-3 py-1">
+                                                            -
                                                         </span>
                                                     }
                                                 </TemplateColumn>
                                                 break;
 
-                                            // ===== CANCEL / REJECT =====
-                                            case "CancelDate":
-                                                <PropertyColumn Title="Cancel Date"
-                                                                Property="@(c => c.CancelDate)"
-                                                                Format="dd/MM/yyyy" />
-                                                break;
+                                                // ===== LEVEL APPROVAL DETAILS =====
+                                                case "Level1Sign":
+                                                    <PropertyColumn Title="L1 Approved By"
+                                                                    Property="@(c => c.Level1Sign)" />
+                                                    break;
 
-                                            case "CancelReason":
-                                                <PropertyColumn Title="Cancel Reason" Property="@(c => c.CancelReason)" />
-                                                break;
+                                                case "Level2Sign":
+                                                    <PropertyColumn Title="L2 Approved By"
+                                                                    Property="@(c => c.Level2Sign)" />
+                                                    break;
 
-                                            case "CancelBy":
-                                                <PropertyColumn Title="Cancel By" Property="@(c => c.CancelBy)" />
-                                                break;
+                                                case "Level3Sign":
+                                                    <PropertyColumn Title="L3 Approved By"
+                                                                    Property="@(c => c.Level3Sign)" />
+                                                    break;
 
 
                                             // ===== APPROVAL STATUS =====
@@ -267,17 +264,27 @@ else
                                                 <TemplateColumn Title="Approval Status" Context="c">
                                                     @if (c.Authorized)
                                                     {
-                                                        <span class="badge text-bg-success bg-gradient shadow-sm px-3 py-1 rounded-pill">
+                                                        <span class="badge text-bg-success rounded-pill px-3 py-1">
                                                             <i class="bi bi-check-circle me-1"></i> Authorized
                                                         </span>
                                                     }
-                                                    else if(c.IsRejected)
+                                                    else if (c.IsRejected)
                                                     {
-                                                        <span class="badge text-bg-danger bg-gradient shadow-sm px-3 py-1 rounded-pill">
+                                                        <span class="badge text-bg-danger rounded-pill px-3 py-1">
                                                             <i class="bi bi-x-octagon me-1"></i> Rejected
                                                         </span>
                                                     }
+                                                    else
+                                                    {
+                                                        <span class="badge text-bg-warning rounded-pill px-3 py-1">
+                                                            <i class="bi bi-hourglass-split me-1"></i> Pending
+                                                        </span>
+                                                    }
                                                 </TemplateColumn>
+                                                break;
+
+                                            case "ApprovedBy":
+                                                <PropertyColumn Title="Approved By" Property="@(c => c.ApprovedBy)" />
                                                 break;
 
                                             case "ApprovalDate":
@@ -286,16 +293,56 @@ else
                                                                 Format="dd/MM/yyyy" />
                                                 break;
 
-                                            case "ApprovedBy":
-                                                <PropertyColumn Title="Approve By" Property="@(c => c.ApprovedBy)" />
-                                                break;
-                                                
                                             case "RejectReason":
                                                 <PropertyColumn Title="Reject Reason" Property="@(c => c.RejectReason)" />
                                                 break;
 
+                                            // ===== SCN STATUS =====
+                                            case "Status":
+                                                <TemplateColumn Title="PR Status" Context="c">
+                                                @if (c.SCNCancel)
+                                                {
+                                                    <span class="badge text-bg-danger bg-gradient shadow-sm px-3 py-1 rounded-pill">
+                                                        <i class="bi bi-x-circle me-1"></i> Cancelled
+                                                    </span>
+                                                }
+                                                else if (c.ShortClose)
+                                                {
+                                                    <span class="badge text-bg-secondary bg-gradient shadow-sm px-3 py-1 rounded-pill">
+                                                        <i class="bi bi-slash-circle me-1"></i> Short Closed
+                                                    </span>
+                                                }
+                                                else if (c.SCNTally)
+                                                {
+                                                    <span class="badge text-bg-success bg-gradient shadow-sm px-3 py-1 rounded-pill">
+                                                        <i class="bi bi-check-circle me-1"></i> Completed
+                                                    </span>
+                                                }
+                                                else
+                                                {
+                                                    <span class="badge text-bg-warning bg-gradient shadow-sm px-3 py-1 rounded-pill">
+                                                        <i class="bi bi-hourglass-split me-1"></i> Pending
+                                                    </span>
+                                                }
+                                            </TemplateColumn>
+                                            break;
 
-                                            // ===== AUDIT FIELDS =====
+                                            // ===== CANCEL =====
+                                            case "CancelReason":
+                                                <PropertyColumn Title="Cancel Reason" Property="@(c => c.CancelReason)" />
+                                                break;
+
+                                            case "CancelDate":
+                                                <PropertyColumn Title="Cancel Date"
+                                                                Property="@(c => c.CancelDate)"
+                                                                Format="dd/MM/yyyy" />
+                                                break;
+
+                                            case "CancelBy":
+                                                <PropertyColumn Title="Cancel By" Property="@(c => c.CancelBy)" />
+                                                break;
+
+                                            // ===== AUDIT =====
                                             case "CreatedBy":
                                                 <PropertyColumn Title="Created By" Property="@(c => c.CreatedBy)" />
                                                 break;
@@ -318,8 +365,8 @@ else
                                         }
                                     </div>
                                 }
-                            }
 
+                            }
 
                             <!-- Actions -->
                             <TemplateColumn Title="Actions" Context="c">
@@ -496,7 +543,7 @@ else
                 filters: SearchFilters
             );
 
-            PurchaseSCNVMs = result.Scns;
+            PurchaseSCNVMs = result.scnVMs;
             totalItems = result.TotalCount;
         }
         catch (Exception ex)
@@ -545,16 +592,11 @@ else
                 new() { Title = "Total Qty", Field = "TotalQty", IsVisible = false },
                 new() { Title = "Avg Unit Price", Field = "AverageUnitPrice", IsVisible = false },
 
+                new() { Title = "Level Status", Field = "LevelStatus", IsVisible = false },
 
-                new() { Title = "Level 1 Approved", Field = "IsLevel1", IsVisible = false },
-                new() { Title = "Level 2 Approved", Field = "IsLevel2", IsVisible = false },
-                new() { Title = "Level 3 Approved", Field = "IsLevel3", IsVisible = false },
-                new() { Title = "Level 4 Approved", Field = "IsLevel4", IsVisible = false },
-
-                new() { Title = "Level 1 Sign", Field = "Level1Sign", IsVisible = false },
-                new() { Title = "Level 2 Sign", Field = "Level2Sign", IsVisible = false },
-                new() { Title = "Level 3 Sign", Field = "Level3Sign", IsVisible = false },
-                new() { Title = "Level 4 Sign", Field = "Level4Sign", IsVisible = false },
+                new() { Title = "L1 Approved By", Field = "Level1Sign", IsVisible = false },
+                new() { Title = "L2 Approved By", Field = "Level2Sign", IsVisible = false },
+                new() { Title = "L3 Approved By", Field = "Level3Sign", IsVisible = false },
 
                 new() { Title = "Approval Status", Field = "ApprovalStatus", IsVisible = true },
                 new() { Title = "Approved By", Field = "ApprovedBy", IsVisible = false },

@@ -1,11 +1,13 @@
 ﻿@page "/purchaseSCN/create/{VendorCode:int}"
 @page "/purchaseSCN/update/{SCNId:int}"
+
 @using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSourcingService.IPurchaseSCNService
 @using IQSMART.Shared.Pages.Master_Module_pages.VendorSupplier_Pages
 @using IQSMART.Shared.ViewModels.OutSourcingViewModel.PurchaseSCNVM
 @using MudBlazor
 
 @inherits BaseUserRightsComponent
+
 @inject ILoggingService LoggingService
 @inject CurrentUserService CurrentUserService
 @inject IJSRuntime _JS
@@ -59,8 +61,8 @@
         background-color: #f8f9fa;
         z-index: 10;
     }
-
 </style>
+
 @if (isProcessing)
 {
     <div class="position-fixed top-50 start-50 translate-middle d-flex align-items-center justify-content-center"
@@ -94,7 +96,7 @@ else
                         <!-- Correspondence Status -->
                         @if (PurchaseSCNVMs.SCNId > 0 && !string.IsNullOrWhiteSpace(PurchaseSCNVMs.SCNNo))
                         {
-                            <CorrespondenceStatus ReferenceType="Purchase-SCN"
+                            <CorrespondenceStatus ReferenceType="@ScreenName"
                                                   ReferenceId="@PurchaseSCNVMs.SCNId"
                                                   ReferenceTypeName="@PurchaseSCNVMs.SCNNo" />
                         }
@@ -300,13 +302,6 @@ else
                                         <label class="col-12 col-sm-3 col-form-label pt-1 text-dark"> 
                                         <small>Issue from Store</small> </label> 
                                         <div class="col-12 col-sm-9"> 
-                                            @* <select @bind="PurchaseSCNVMs.StoreIssId" class="form-select form-select-sm rounded-3 w-100" id="Purchasescn" disabled="@(PurchaseSCNVMs.SCNId>0)"> 
-                                                <option value="0">--Select Issue Store--</option> 
-                                                @foreach (var storeid in IssStores) 
-                                                { 
-                                                    <option value="@storeid.StoreId">@storeid.StoreName</option> 
-                                                } 
-                                            </select>  *@
                                             <select value="@PurchaseSCNVMs.StoreIssId"
                                                     @onchange="OnStoreChanged"
                                                     class="form-select form-select-sm rounded-3 w-100"
@@ -1185,6 +1180,7 @@ else
     #endregion
 
     #region Quantity Handlers
+
     private async Task OnQtyChange(ChangeEventArgs e, PurchaseSCNSubVM SubVM)
     {
         try
@@ -1332,53 +1328,14 @@ else
             {
                 subVM.AcceptQty = accp;
                 subVM.BalQty = accp;
-                subVM.QtyConvert = subVM.UnitConvert > 0 ? (subVM.AcceptQty * subVM.UnitConvert) : 0;
-            }
 
+            }
         }
         catch (Exception ex)
         {
             await LoggingService.LogDeveloperError(ex, "OnAccpQtyChange failed");
             await _JS.ToastrError("Failed to update Accepted Qty.");
         }
-    }
-
-    private async Task<bool> ValidateAndAdjustAsync(PurchaseSCNSubVM subVM,decimal newAccp,decimal newRej,decimal newRew,string fieldName)
-    {
-        var grnBalQty = await _scnService.GetGRNItemBalQtyFromGRNSubId(subVM.RefGRNSubId.Value);
-
-        var original = await _scnService.GetSCNSubItemDetailBySCNSubIdAsync(subVM.SCNSubId);
-
-        decimal originalAccp = original?.AcceptQty ?? 0;
-        decimal originalRej = original?.RejectQty ?? 0;
-        decimal originalRew = original?.ReworkQty ?? 0;
-
-        var originalTotal = originalAccp + originalRej + originalRew;
-
-        var maxAllowed = grnBalQty + originalTotal;
-        var total = newAccp + newRej + newRew;
-
-        if (total > maxAllowed)
-        {
-            await _JS.ToastrWarning(
-                $"{fieldName} change exceeded limit. Max allowed total is {maxAllowed}. Auto-adjusted.");
-
-            if (fieldName == "Accepted")
-            {
-                subVM.AcceptQty = maxAllowed - (newRej + newRew);
-
-            }
-
-            else if (fieldName == "Rejected")
-                subVM.RejectQty = maxAllowed - (newAccp + newRew);
-
-            else if (fieldName == "Rework")
-                subVM.ReworkQty = maxAllowed - (newAccp + newRej);
-
-            return false;
-        }
-
-        return true;
     }
 
     private async Task OnRejQtyChange(decimal? newValue, PurchaseSCNSubVM subVM)
@@ -1431,6 +1388,91 @@ else
         }
     }
 
+    private async Task<bool> ValidateAndAdjustAsync(PurchaseSCNSubVM subVM,decimal newAccp,decimal newRej,decimal newRew,string fieldName)
+    {
+        if(subVM.RefGRNSubId == null || subVM.RefGRNSubId <= 0)
+        {
+            await _JS.ToastrWarning("Please select valid GRN Item for quantity adjustment.");
+            return true;
+        }
+
+        decimal grnBalQty = await _scnService .GetGRNItemBalQtyFromGRNSubId(subVM.RefGRNSubId.Value);
+
+        var original = subVM.SCNSubId > 0 ? await _scnService.GetSCNSubItemDetailBySCNSubIdAsync(subVM.SCNSubId) : null;
+
+        decimal originalAccept = original?.AcceptQty ?? 0m;
+        decimal originalReject = original?.RejectQty ?? 0m;
+        decimal originalRework = original?.ReworkQty ?? 0m;
+
+        decimal originalBalQty = (original?.BalQty ?? 0m) + originalReject + originalRework;
+
+        decimal originalTotal = originalAccept + originalReject + originalRework;
+
+        decimal maxAllowed = grnBalQty + originalTotal;
+
+        decimal total = newAccp + newRej + newRew;
+
+        // For existing SCN line, ensure not less than already transacted
+        decimal alreadyTransacted = originalTotal - originalBalQty;
+
+        if (subVM.SCNSubId > 0 && total < alreadyTransacted)
+        {
+            AdjustQty(subVM, fieldName, alreadyTransacted, newAccp, newRej, newRew);
+            subVM.BalQty = 0m;
+
+            await _JS.ToastrWarning($"Total Qty cannot be less than {alreadyTransacted} (already transacted).");
+            return false;
+        }
+
+        // Ensure not exceeding max allowed
+        if (total > maxAllowed)
+        {
+            AdjustQty(subVM, fieldName, maxAllowed, newAccp, newRej, newRew);
+            RecalculateBalQty(subVM, original);
+
+            await _JS.ToastrWarning($"{fieldName} change exceeded limit. Max allowed total is {maxAllowed}.");
+
+            return false;
+        }
+
+        RecalculateBalQty(subVM, original);
+        return true;
+    }
+
+    private void AdjustQty(PurchaseSCNSubVM subVM, string field, decimal max, decimal accp, decimal rej, decimal rew)
+    {
+        switch (field)
+        {
+            case "Accepted":
+                subVM.AcceptQty = Math.Max(0m, max - (rej + rew));
+                break;
+
+            case "Rejected":
+                subVM.RejectQty = Math.Max(0m, max - (accp + rew));
+                break;
+
+            case "Rework":
+                subVM.ReworkQty = Math.Max(0m, max - (accp + rej));
+                break;
+        }
+    }
+
+
+    private void RecalculateBalQty(PurchaseSCNSubVM subVM, PurchaseSCNSubVM? original)
+    {
+        if (original != null)
+        {
+            decimal diff = subVM.AcceptQty.GetValueOrDefault() - original.AcceptQty.GetValueOrDefault();
+
+            subVM.BalQty = Math.Max(0m, original.BalQty.GetValueOrDefault() + diff);
+        }
+        else
+        {
+            subVM.BalQty = subVM.AcceptQty.GetValueOrDefault();
+        }
+    }
+
+
     #endregion
 
     #region Row Operations
@@ -1444,8 +1486,8 @@ else
             if (row.ItemId == null)
                 errors.Add("Please select an Item.");
 
-            if (row.AcceptQty <= 0)
-                errors.Add("Quantity must be greater than 0.");
+            if ((row.AcceptQty.GetValueOrDefault()+ row.RejectQty.GetValueOrDefault()+ row.ReworkQty.GetValueOrDefault()) <=0 )
+                errors.Add("Accecpt + Reject + Re-work must be greater than 0.");
 
             if (row.UnitPrice <= 0)
                 errors.Add("Unit Price must be greater than 0.");
@@ -1493,12 +1535,6 @@ else
         {
             if (!await ValidateLastRowAsync()) return;
 
-            PurchaseSCNVMs.PurchaseSCNSubVMs.Add(new PurchaseSCNSubVM
-            {
-                SCNId = PurchaseSCNVMs.SCNId,
-                IsEditable = true
-            });
-
             await ResetSlno();
             StateHasChanged();
         }
@@ -1523,11 +1559,11 @@ else
 
             if (!PurchaseSCNVMs.PurchaseSCNSubVMs.Any(x => x.IsEditable))
             {
-                // PurchaseSCNVMs.PurchaseSCNSubVMs.Add(new PurchaseSCNSubVM
-                // {
-                //     SCNId = PurchaseSCNVMs.SCNId,
-                //     IsEditable = true
-                // });
+                PurchaseSCNVMs.PurchaseSCNSubVMs.Add(new PurchaseSCNSubVM
+                {
+                    SCNId = PurchaseSCNVMs.SCNId,
+                    IsEditable = true
+                });
             }
 
             await ResetSlno();
@@ -1671,6 +1707,7 @@ else
 
 
     #region Modal Handlers
+
     private async Task OpenModal(string type)
     {
         try
@@ -2340,21 +2377,10 @@ else
 
             if (enteredTotal>(totalEnteredForSameItem+stockQty))
             {
-                await _JS.ToastrWarning(
-                    $"Total issued quantity for Item {line.ItemCode} ({totalEnteredForSameItem}) " +
-                    $"cannot exceed Available Stock ({stockQty})."
-                );
+                await _JS.ToastrWarning($"Total issued quantity for Item {line.ItemCode} ({totalEnteredForSameItem}) " +
+                    $"cannot exceed Available Stock ({stockQty}).");
                 return false;
             }
-
-
-
-
-            // if ((line.AcceptQty+line.RejectQty+line.ReworkQty)>line.QtyReceived)
-            // {
-            //     await _JS.ToastrWarning($"AcceptQty+RejectQty+ReworkQty Quantity should not be greater than Qty Received.");
-            //     return false;
-            // }
 
             if (!line.UnitPrice.HasValue || line.UnitPrice <= 0)
             {
@@ -2367,8 +2393,6 @@ else
                 await _JS.ToastrWarning($"Add Store and Issue Store should not be the same.");
                 return false;
             }
-
-
 
             // Qty vs PO / Already Transacted validation
             if (line.SCNSubId == 0 && line.RefGRNSubId > 0)
@@ -2383,8 +2407,6 @@ else
                     await _JS.ToastrWarning($"Qty cannot exceed SCN Balance Qty ({grnBalQty}).");
                     return false;
                 }
-
-
             }
             else if (line.SCNSubId > 0)
             {
@@ -2469,7 +2491,8 @@ else
 
                 decimal balQty = GetDecimal(item, "BalQty");
                 decimal stockQty = GetDecimal(item, "StockQty");
-                decimal unitConvert = GetDecimal(item, "UnitConvert");
+                decimal unitConvert = Math.Max(GetDecimal(item, "UnitConvert"), 1);
+
                 decimal unitPrice = GetDecimal(item, "UnitPrice");
                 decimal altRate = GetDecimal(item, "AltRate");
                 
@@ -2510,7 +2533,6 @@ else
 
                     UnitPrice = unitPrice,
                     UnitConvert = unitConvert,
-                    QtyConvert = qtyConvert,
 
                     BatchNo = GetString(item, "BatchNo"),
                     HeatNo = GetString(item, "HeatNo"),

@@ -41,10 +41,6 @@ namespace IQSMART.Shared.ViewModels.OutSourcingViewModel.PurchaseInvoiceVM
         [Range(0, double.MaxValue, ErrorMessage = "BalQty cannot be negative.")]
         public decimal? BalQty { get; set; }
 
-        public decimal RejectQty { get; set; }
-
-        public decimal ReworkQty { get; set; }
-
         [Required(ErrorMessage = "Unit price is required.")]
         [Range(0.0001, double.MaxValue, ErrorMessage = "Unit price must be non-negative.")]
         public decimal? UnitPrice { get; set; }
