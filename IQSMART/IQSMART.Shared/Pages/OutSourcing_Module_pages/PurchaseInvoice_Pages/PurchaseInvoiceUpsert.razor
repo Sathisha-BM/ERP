@@ -78,9 +78,14 @@ else
         <div class="card shadow-sm border-1">
 
             <!-- Cancelled Watermark -->
-            @if (PurchaseInvoiceVMs.InvCancel)
+            @if (PurchaseInvoiceVMs.InvCancel && !PurchaseInvoiceVMs.InvTally)
             {
                 <div class="cancelWatermark">CANCELLED</div>
+            }
+
+            @if (PurchaseInvoiceVMs.ShortClose && !PurchaseInvoiceVMs.InvTally)
+            {
+                <div class="cancelWatermark">SHORT-CLOSED</div>
             }
 
             <PageHeader TitleText="@(PurchaseInvoiceVMs.InvId > 0 ? "Update Purchase Invoice" : "Create Purchase Invoice")"
@@ -147,7 +152,7 @@ else
                                         </label>
                                         <div class="col-12 col-sm-9">
                                             <textarea class="form-control form-control-sm rounded-3 w-100"
-                                                      rows="1" readonly>@PurchaseInvoiceVMs?.VendorAddress</textarea>
+                                                rows="1" readonly>@PurchaseInvoiceVMs?.VendorAddress</textarea>
                                         </div>
                                     </div>
 
@@ -2338,7 +2343,7 @@ else
     {
         try
         {
-           
+
             if (PurchaseInvoiceVMs.InvCancel)
             {
                 await _JS.ToastrWarning("You cannot be update TDS amount, This Invoice is already cancelled.");
@@ -2349,7 +2354,7 @@ else
             btnColor = "btn-success";
             btnText = "Yes! Update";
             confirmation = "TDS";
-               
+
             await _JS.InvokeVoidAsync("ShowConfirmationModal");
         }
         catch (Exception ex)
@@ -2497,6 +2502,17 @@ else
 
             // Save
             var isNewInv = PurchaseInvoiceVMs.InvId == 0;
+
+            if(isNewInv)
+            {
+                var isduplicate = await _invService.IsDuplicateInvoiceAsync(PurchaseInvoiceVMs.InvNo, PurchaseInvoiceVMs.Suffix, PurchaseInvoiceVMs.InvId, PurchaseInvoiceVMs.VendorCode);
+
+                if (isduplicate)
+                {
+                    await _JS.ToastrWarning("This invoice number already exists for the selected vendor. Please verify and try again.");
+                    return;
+                }
+            }
 
             try
             {

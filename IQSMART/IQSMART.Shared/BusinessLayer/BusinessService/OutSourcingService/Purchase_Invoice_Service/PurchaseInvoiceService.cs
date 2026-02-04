@@ -1300,20 +1300,26 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Purcha
             }
         }
 
-
-        public async Task<(List<PurchaseInvoiceVM> Invies, int TotalCount)> SearchWithDynamicFilterAsync(int pageNumber, int pageSize, Dictionary<string, object>? filters)
+        public async Task<(List<PurchaseInvoiceVM> invVms, int TotalCount)> SearchWithDynamicFilterAsync(int pageNumber, int pageSize, Dictionary<string, object>? filters)
         {
-            var query = _unitOfWork.PurchaseInvoices.GetQueryable()
-                .Include(j => j.PurchaseInvoiceSubs).ThenInclude(s => s.Item)
-                .Include(j => j.Vendor)
-                .Include(j => j.Currency)
+            var query = _unitOfWork.PurchaseInvoices
+                .GetQueryable()
+                .AsSplitQuery()
+                .Include(e => e.Vendor)
+                .Include(e => e.PurchaseInvoiceSubs)
+                    .ThenInclude(s => s.Item)
+                .Include(e => e.PurchaseInvoiceSubs)
+                    .ThenInclude(s => s.PurchaseSCNSub)
+                        .ThenInclude(g => g.PurchaseSCN)
+                .Include(e => e.PurchaseInvoiceSubs)
+                    .ThenInclude(s => s.CostCenter)
                 .AsQueryable();
 
-            if (filters != null)
+            if (filters != null && filters.Any())
             {
-                foreach (var f in filters)
+                foreach (var filter in filters)
                 {
-                    query = DynamicWhereBuilder.ApplyFilter(query, f.Key, f.Value);
+                    query = PurchaseInvFilterBuilder.ApplyFilter(query, filter.Key, filter.Value);
                 }
             }
 
@@ -1325,10 +1331,121 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Purcha
                 .Take(pageSize)
                 .ToListAsync();
 
-            // Use AutoMapper
             var vmList = _mapper.Map<List<PurchaseInvoiceVM>>(list);
 
             return (vmList, total);
+        }
+
+
+        public static class PurchaseInvFilterBuilder
+        {
+            public static IQueryable<PurchaseInvoice> ApplyFilter(
+                IQueryable<PurchaseInvoice> query, string field, object value)
+            {
+                if (value == null || string.IsNullOrWhiteSpace(value.ToString()))
+                    return query;
+
+                string val = value.ToString().Trim();
+
+                //new("InvNo", "Invoice No", "text"),
+                // new("Vendor", "Vendor", "text"),
+                // new("ItemCode", "Item Code", "text"),
+                // new("ItemName", "Item Name", "text"),
+                // new("SCNNo", "SCN No.", "text"),
+                // new("Status", "Status", "dropdown", new() { "Completed", "Pending", "Cancelled", "Short Closed" }),
+                // new("CreatedBy", "Created By", "text"),
+                // new("ModifieBy", "Modified By", "text"),
+                // new("FromDate", "From Date", "date"),
+                // new("ToDate", "To Date", "date")
+
+                switch (field)
+                {
+                    case "InvNo":
+                        {
+                            var input = val.ToString()?.Trim();
+                            if (string.IsNullOrEmpty(input))
+                                return query;
+
+                            string part1 = input;
+                            string part2 = "";
+
+                            int slashIndex = input.IndexOf('/');
+
+                            if (slashIndex > -1)
+                            {
+                                part1 = input.Substring(0, slashIndex).Trim();
+                                part2 = input.Substring(slashIndex).Trim();
+                            }
+
+                            return query.Where(x =>
+                                (string.IsNullOrEmpty(part1) || x.InvNo.StartsWith(part1)) &&
+                                (string.IsNullOrEmpty(part2) || x.Suffix.Contains(part2))
+                            );
+                        }
+
+                    case "Vendor":
+                        return query.Where(x => x.Vendor.VendorName.Contains(val));
+
+                    case "ItemName":
+                        return query.Where(x => x.PurchaseInvoiceSubs
+                            .Any(s => s.Item.ItemName.Contains(val)));
+
+                    case "ItemCode":
+                        return query.Where(x => x.PurchaseInvoiceSubs
+                            .Any(s => s.Item.ItemCode.Contains(val)));
+
+                    case "SCNNo":
+                        {
+                            var input = val;
+                            string part1 = input;
+                            string part2 = "";
+
+                            int slashIndex = input.IndexOf('/');
+
+                            if (slashIndex > -1)
+                            {
+                                part1 = input.Substring(0, slashIndex).Trim();
+                                part2 = input.Substring(slashIndex + 1).Trim();
+                            }
+
+                            return query.Where(x =>
+                                x.PurchaseInvoiceSubs.Any(s =>
+                                    (string.IsNullOrEmpty(part1) || s.PurchaseSCNSub.PurchaseSCN.SCNNo.StartsWith(part1)) &&
+                                    (string.IsNullOrEmpty(part2) || s.PurchaseSCNSub.PurchaseSCN.Suffix.Contains(part2))
+                                ));
+                        }
+
+                    case "CreatedBy":
+                        return query.Where(x => x.CreatedBy.Contains(val));
+
+                    case "ModifiedBy":
+                        return query.Where(x => x.ModifiedBy.Contains(val));
+
+                    case "FromDate":
+                        return query.Where(x => x.InvDateNow >= DateTime.Parse(value.ToString()));
+
+                    case "ToDate":
+                        return query.Where(x => x.InvDateNow <= DateTime.Parse(value.ToString()));
+
+                    case "Status":
+                        return ApplyStatusFilter(query, val);
+                }
+
+                return query;
+            }
+
+            private static IQueryable<PurchaseInvoice> ApplyStatusFilter(
+                IQueryable<PurchaseInvoice> query, string status)
+            {
+                return status switch
+                {
+                    "Completed" => query.Where(x => x.InvTally == true),
+                    "Short Closed" => query.Where(x => x.ShortClose == true),
+                    "Cancelled" => query.Where(x => x.InvCancel == true),
+                    "Pending" => query.Where(x => x.InvTally == false && x.InvCancel == false && x.ShortClose == false),
+                    _ => query
+                };
+            }
         }
 
         #endregion
@@ -1448,36 +1565,6 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Purcha
 
         #endregion
 
-
-        public static class DynamicWhereBuilder
-        {
-            public static IQueryable<PurchaseInvoice> ApplyFilter(IQueryable<PurchaseInvoice> query, string field, object value)
-            {
-                if (value == null) return query;
-
-                switch (field)
-                {
-                    case "InvNo":
-                        return query.Where(x => x.InvNo.Contains(value.ToString()));
-                    case "Vendor":
-                        return query.Where(x => x.Vendor.VendorName.Contains(value.ToString()));
-                    case "ItemCode":
-                        return query.Where(x => x.PurchaseInvoiceSubs.Any(s => s.Item.ItemCode.Contains(value.ToString())));
-                    case "ItemName":
-                        return query.Where(x => x.PurchaseInvoiceSubs.Any(s => s.Item.ItemName.Contains(value.ToString())));
-                    case "CreatedBy":
-                        return query.Where(x => x.CreatedBy.Contains(value.ToString()));
-
-                    case "FromDate":
-                        return query.Where(x => x.CreatedDate >= DateTime.Parse(value.ToString()));
-
-                    case "ToDate":
-                        return query.Where(x => x.CreatedDate <= DateTime.Parse(value.ToString()));
-                }
-
-                return query;
-            }
-        }
 
     }
 }

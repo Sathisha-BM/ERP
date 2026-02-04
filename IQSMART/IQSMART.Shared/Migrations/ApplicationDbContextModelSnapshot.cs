@@ -4291,17 +4291,21 @@ namespace IQSMART.Shared.Migrations
                         .HasMaxLength(50)
                         .HasColumnType("nvarchar(50)");
 
-                    b.Property<double>("TDS")
-                        .HasColumnType("float");
+                    b.Property<decimal>("TDS")
+                        .HasPrecision(18, 3)
+                        .HasColumnType("decimal(18,3)");
 
-                    b.Property<double>("TDSBillval")
-                        .HasColumnType("float");
+                    b.Property<decimal>("TDSBillval")
+                        .HasPrecision(18, 3)
+                        .HasColumnType("decimal(18,3)");
 
-                    b.Property<double>("TDSDeductper")
-                        .HasColumnType("float");
+                    b.Property<decimal>("TDSDeductper")
+                        .HasPrecision(18, 3)
+                        .HasColumnType("decimal(18,3)");
 
-                    b.Property<double>("TDSExmptdAmt")
-                        .HasColumnType("float");
+                    b.Property<decimal>("TDSExmptdAmt")
+                        .HasPrecision(18, 3)
+                        .HasColumnType("decimal(18,3)");
 
                     b.Property<bool>("TaxValidate")
                         .HasColumnType("bit");

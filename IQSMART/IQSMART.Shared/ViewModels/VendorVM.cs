@@ -59,11 +59,11 @@ namespace IQSMART.Shared.ViewModels
         public bool TdsDeduct { get; set; }
 
         [Range(0, 100, ErrorMessage = "TDS percentage must be between 0 and 100")]
-        public double TDS { get; set; }
+        public decimal TDS { get; set; }
 
-        public double TDSExmptdAmt { get; set; }
-        public double TDSBillval { get; set; }
-        public double TDSDeductper { get; set; }
+        public decimal TDSExmptdAmt { get; set; }
+        public decimal TDSBillval { get; set; }
+        public decimal TDSDeductper { get; set; }
 
         public int? CurrId { get; set; }
         public string? CurrencyName { get; set; } 

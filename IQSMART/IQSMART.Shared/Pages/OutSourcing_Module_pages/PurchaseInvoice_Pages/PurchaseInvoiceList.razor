@@ -290,18 +290,31 @@ else
                                             // ===== STATUS BADGE =====
                                             case "Status":
                                                 <TemplateColumn Title="Invoice Status" Context="c">
-                                                    @if (c.InvCancel)
-                                                    {
-                                                        <span class="badge text-bg-danger bg-gradient shadow-sm px-3 py-1 rounded-pill">
-                                                            <i class="bi bi-x-circle me-1"></i> Cancelled
-                                                        </span>
-                                                    }
-                                                    else
-                                                    {
-                                                        <span>-</span>
-                                                    }
-
-                                                </TemplateColumn>
+                                                @if (c.InvCancel)
+                                                {
+                                                    <span class="badge text-bg-danger bg-gradient shadow-sm px-3 py-1 rounded-pill">
+                                                        <i class="bi bi-x-circle me-1"></i> Cancelled
+                                                    </span>
+                                                }
+                                                else if (c.ShortClose)
+                                                {
+                                                    <span class="badge text-bg-secondary bg-gradient shadow-sm px-3 py-1 rounded-pill">
+                                                        <i class="bi bi-slash-circle me-1"></i> Short Closed
+                                                    </span>
+                                                }
+                                                else if (c.InvTally)
+                                                {
+                                                    <span class="badge text-bg-success bg-gradient shadow-sm px-3 py-1 rounded-pill">
+                                                        <i class="bi bi-check-circle me-1"></i> Completed
+                                                    </span>
+                                                }
+                                                else
+                                                {
+                                                    <span class="badge text-bg-warning bg-gradient shadow-sm px-3 py-1 rounded-pill">
+                                                        <i class="bi bi-hourglass-split me-1"></i> Pending
+                                                    </span>
+                                                }
+                                            </TemplateColumn>
                                                 break;
 
                                             // ===== CANCEL DETAILS =====
@@ -342,9 +355,7 @@ else
                                         }
                                     </div>
                                 }
-
                             }
-
 
                             <!-- Actions -->
                             <TemplateColumn Title="Actions" Context="c">
@@ -518,7 +529,7 @@ else
                 filters: SearchFilters
             );
 
-            PurchaseInvoiceVMs = result.Invies;
+            PurchaseInvoiceVMs = result.invVms;
             totalItems = result.TotalCount;
         }
         catch (Exception ex)
