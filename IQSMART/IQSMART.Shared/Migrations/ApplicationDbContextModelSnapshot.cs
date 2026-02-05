@@ -8943,6 +8943,12 @@ namespace IQSMART.Shared.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
 
+                    b.Property<bool>("IsManualMaterialOut")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsPurchaseRework")
+                        .HasColumnType("bit");
+
                     b.Property<bool>("IsSameAsShipping")
                         .HasColumnType("bit");
 

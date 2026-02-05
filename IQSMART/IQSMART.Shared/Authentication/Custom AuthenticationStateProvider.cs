@@ -18,10 +18,10 @@ namespace IQSMART.Shared.Authentication
         {
             var identity = new ClaimsIdentity(new[]
             {
-        new Claim(ClaimTypes.Name, userName),
-        new Claim("UserId", userId.ToString()),
-        new Claim(ClaimTypes.Role, role)
-    }, "apiauth_type");
+                new Claim(ClaimTypes.Name, userName),
+                new Claim("UserId", userId.ToString()),
+                new Claim(ClaimTypes.Role, role)
+            }, "apiauth_type");
 
             _currentUser = new ClaimsPrincipal(identity);
             NotifyAuthenticationStateChanged(GetAuthenticationStateAsync());

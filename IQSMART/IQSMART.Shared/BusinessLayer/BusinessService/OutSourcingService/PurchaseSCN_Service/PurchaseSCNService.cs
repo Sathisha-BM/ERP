@@ -1713,8 +1713,6 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Purcha
             return (true, string.Empty);
         }
 
-
-
         public async Task<(bool CanDelete, string Message)> CanDeletePurchaseSCNAsync(int scnId)
         {
             try

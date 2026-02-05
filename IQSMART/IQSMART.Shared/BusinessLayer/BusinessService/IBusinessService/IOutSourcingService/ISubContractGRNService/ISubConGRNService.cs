@@ -44,6 +44,8 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSour
 
         // 🔹 Production Component - specific logic
 
+        Task<decimal> GetPossibleAssemblyQtyAsync(int itemId, Dictionary<int, decimal?> issuedLookup, decimal balQty);
+        Task<decimal> GetPossibleComponentQtyAsync(int itemId, Dictionary<int, decimal?> issuedLookup, decimal balQty);
         Task<RouteCardSub?> GetRcDetailsByRcSubIdAsync(int rcSubId);
         Task<List<Dictionary<string, object>>> GetAllOpenRcDetailsAsync(int? custId);
         Task<SubConGRNVM> UpsertProductionReturnAsync(SubConGRNVM prodReturnCompVM, int screenCode);

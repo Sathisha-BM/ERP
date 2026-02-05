@@ -409,7 +409,7 @@ else
                                                                 <div class="d-flex justify-content-between align-items-center">
                                                                     <span>@subitem.ItemCode</span>
                                                                     @if (subitem.ItemId is not null && subitem.ItemId > 0 &&
-                                                                                                                            attachmentCounts.TryGetValue(subitem.ItemId.Value, out var count) && count > 0)
+                                                                        attachmentCounts.TryGetValue(subitem.ItemId.Value, out var count) && count > 0)
                                                                     {
                                                                         <MudIconButton Icon="@Icons.Material.Filled.AttachFile"
                                                                                        Size="Size.Small"

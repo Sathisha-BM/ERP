@@ -1,6 +1,6 @@
 ﻿
 @page "/DcSubConOutgoing/create/{VendorCode:int}"
-@page "/DcSubConOutgoing/update/{IssueId:int}"
+@page "/DcSubConOutgoing/update/{DcId:int}"
 
 @using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSourcingService.ISubContractDcOutservice
 @using IQSMART.Shared.Pages.Master_Module_pages.VendorSupplier_Pages
@@ -38,7 +38,7 @@
               OnSelectedItems="OnPoSelectedAsync">
 </DetailsModal>
 
-<DetailsModal Title="Job Order Details"
+<DetailsModal Title="Rout Card Details"
               Columns="@RcColumns"
               ColumnFields="@RcFields"
               HiddenColumns="@RcHiddenColumns"
@@ -178,143 +178,25 @@ else
                                         </div>
                                     </div>
 
-                                    <!-- Address -->
-                                    <div class="mb-2 row">
-                                        <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
-                                            <small>Address</small>
-                                        </label>
-                                        <div class="col-12 col-sm-9">
-                                            <textarea class="form-control form-control-sm rounded-3 w-100"
-                                                      rows="1" readonly>@SubConDcOutVMs?.VendorAddress</textarea>
-                                        </div>
-                                    </div>
-
-                                    <!-- Phone -->
-                                    <div class="mb-2 row">
-                                        <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
-                                            <small>Phone No</small>
-                                        </label>
-                                        <div class="col-12 col-sm-9">
-                                            <input type="text" class="form-control form-control-sm rounded-3 w-100"
-                                                   value="@SubConDcOutVMs?.VendorContactNo" readonly />
-                                        </div>
-                                    </div>
-
-                                    <!-- GSTIN -->
-                                    <div class="mb-2 row">
-                                        <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
-                                            <small>GSTIN</small>
-                                        </label>
-                                        <div class="col-12 col-sm-9">
-                                            <input type="text" class="form-control form-control-sm rounded-3 w-100"
-                                                   value="@SubConDcOutVMs?.VendorGstNo" readonly />
-                                        </div>
-                                    </div>
-
-                                    <!-- Contact Person -->
-                                    <div class="mb-2 row">
-                                        <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
-                                            <small>Contact Person</small>
-                                        </label>
-                                        <div class="col-12 col-sm-9">
-                                            <select class="form-select form-select-sm rounded-3 w-100"
-                                                    @bind="@SubConDcOutVMs.ContactPerson">
-                                                <option disabled value="">Select Contact Person</option>
-                                                @foreach (var cp in contactPersons)
-                                                {
-                                                    <option value="@cp.ContactPerson">@cp.ContactPerson</option>
-                                                }
-                                            </select>
-                                            <ValidationMessage For="@(() => SubConDcOutVMs.ContactPerson)" />
-                                        </div>
-                                    </div>
-
-                                    <!-- Shipping Address -->
-                                    <div class="mb-2 row">
-                                        <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
-                                            <small>Shipping Address</small>
-                                        </label>
-                                        <div class="col-12 col-sm-9">
-                                            <div class="form-check form-switch d-flex align-items-center">
-                                                <input class="form-check-input" type="checkbox" id="SameAsShipping"
-                                                       checked="@SubConDcOutVMs.IsSameAsShipping"
-                                                       @onchange="OnShippingChange" />
-                                                <label class="form-check-label ms-2 fw-semibold" for="SameAsShipping">
-                                                    Same as Shipping
-                                                </label>
-                                            </div>
-                                        </div>
-                                    </div>
-
-                                    @if (!SubConDcOutVMs.IsSameAsShipping)
-                                    {
-                                        <!-- Shipping To -->
-                                        <div class="mb-2 row">
-                                            <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
-                                                <small>Shipping To</small>
-                                            </label>
-                                            <div class="col-12 col-sm-9">
-                                                <select value="@SubConDcOutVMs.ShipAddrsId"
-                                                        class="form-select form-select-sm rounded-3 w-100"
-                                                        @onchange="OnConsigneeChangedAsync">
-                                                    <option value="">Select Shipping Address</option>
-                                                      @foreach (var consine in consineeAddress)
-                                                     {
-                                                         <option value="@consine.AltVendorCode">@consine.AltVendorCode</option>
-                                                     }
-                                                </select>
-                                            </div>
-                                        </div>
-
-                                        @if (SubConDcOutVMs.ShipAddrsId > 0)
-                                        {
-                                            <div class="mb-2 row">
-                                                <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
-                                                    <small>Address</small>
-                                                </label>
-                                                <div class="col-12 col-lg-9">
-                                                    <input type="text" class="form-control form-control-sm rounded-3 w-100"
-                                                           value="@SubConDcOutVMs.ShippingAddress" readonly />
-                                                </div>
-                                            </div>
-
-                                            <div class="mb-2 row">
-                                                <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
-                                                    <small>Contact No</small>
-                                                </label>
-                                                <div class="col-12 col-sm-9">
-                                                    <input type="text" class="form-control form-control-sm rounded-3 w-100"
-                                                           value="@SubConDcOutVMs.ShippingAddress" readonly />
-                                                </div>
-                                            </div>
-
-                                            <div class="mb-2 row">
-                                                <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
-                                                    <small>GSTIN</small>
-                                                </label>
-                                                <div class="col-12 col-sm-9">
-                                                    <input type="text" class="form-control form-control-sm rounded-3 w-100"
-                                                           value="@SubConDcOutVMs.ShippingGstin" readonly />
-                                                </div>
-                                            </div>
-                                        }
-                                    }
-
                                     <!-- Mode Of Transport -->
                                     <div class="mb-2 row">
                                         <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
                                             <small>Mode Of Transport</small>
                                         </label>
                                         <div class="col-12 col-sm-9">
-                                            <select @bind="SubConDcOutVMs.ModeOfTransportId"
-                                                    class="form-select form-select-sm rounded-3 w-100">
+                                            <InputSelect @bind-Value="SubConDcOutVMs.ModeOfTransportId"
+                                                         class="form-select form-select-sm rounded-3 w-100">
+
                                                 <option value="">--Select Mode Of Transport--</option>
                                                 <option value="1">By Road</option>
                                                 <option value="2">By Railway</option>
                                                 <option value="3">By Airway</option>
                                                 <option value="4">By Seaway</option>
-                                            </select>
+
+                                            </InputSelect>
+
                                             <ValidationMessage For="@(() => SubConDcOutVMs.ModeOfTransportId)" />
+
                                         </div>
                                     </div>
 
@@ -353,6 +235,130 @@ else
                                         </div>
                                     </div>
 
+                                                         
+                                    <!-- Sub Supply Type -->
+                                    <div class="mb-2 row">
+                                        <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
+                                            <small>Sub Supply Type</small>
+                                        </label>
+                                        <div class="col-12 col-sm-9">
+                                            <InputSelect @bind-Value="SubConDcOutVMs.SubSupplyType"
+                                                         class="form-select form-select-sm rounded-3 w-100">
+                                                <option value="0">-- Select Sub Supply Type --</option>
+                                                <option value="4">JobWork</option>
+                                                <option value="5">ForOwnUse</option>
+                                                <option value="8">Others</option>
+                                            </InputSelect>
+                                            <ValidationMessage For="@(() => SubConDcOutVMs.SubSupplyType)" />
+
+                                        </div>
+                                    </div>
+
+                                @if (SubConDcOutVMs.SubSupplyType == 8)
+                                {
+                                    <div class="mb-2 row">
+                                        <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
+                                            <small>Description for Others*</small>
+                                        </label>
+                                        <div class="col-12 col-sm-9">
+                                            <textarea class="form-control form-control-sm rounded-3 w-100"
+                                                        rows="2"
+                                                        @bind="SubConDcOutVMs.SubSupplyDesc"
+                                                        placeholder="Please specify the sub supply type..."></textarea>
+                                            <ValidationMessage For="@(() => SubConDcOutVMs.SubSupplyDesc)" class="text-danger small" />
+                                        </div>
+                                    </div>
+                                }
+
+                                <div class="accordion mb-3" id="transportAccordion">
+                                    <div class="accordion-item border-0 shadow-sm rounded-3">
+
+                                        <!-- Accordion Header -->
+                                        <h2 class="accordion-header" id="headingTransport">
+                                            <button class="accordion-button collapsed fw-semibold"
+                                                    type="button"
+                                                    data-bs-toggle="collapse"
+                                                    data-bs-target="#collapseTransport"
+                                                    aria-expanded="false"
+                                                    aria-controls="collapseTransport">
+                                                Transport And E-Way Bill Details
+                                            </button>
+                                        </h2>
+
+                                        <!-- Accordion Body -->
+                                        <div id="collapseTransport"
+                                             class="accordion-collapse collapse"
+                                             aria-labelledby="headingTransport"
+                                             data-bs-parent="#transportAccordion">
+
+                                            <div class="accordion-body p-3">
+
+                                                <!-- Transport ID -->
+                                                <div class="mb-2 row">
+                                                    <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
+                                                        <small>Transport ID</small>
+                                                    </label>
+                                                    <div class="col-12 col-sm-9">
+                                                        <InputText class="form-control form-control-sm rounded-3 w-100"
+                                                                   @bind-Value="SubConDcOutVMs.EwayTransId" />
+                                                        <ValidationMessage For="@(() => SubConDcOutVMs.EwayTransId)" />
+                                                    </div>
+                                                </div>
+
+                                                <!-- Transport Doc No -->
+                                                <div class="mb-2 row">
+                                                    <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
+                                                        <small>Transport Doc No.</small>
+                                                    </label>
+                                                    <div class="col-12 col-sm-9">
+                                                        <InputText class="form-control form-control-sm rounded-3 w-100"
+                                                                   @bind-Value="SubConDcOutVMs.EwayTransDocNo" />
+                                                        <ValidationMessage For="@(() => SubConDcOutVMs.EwayTransDocNo)" />
+                                                    </div>
+                                                </div>
+
+                                                <!-- Transport Name -->
+                                                <div class="mb-2 row">
+                                                    <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
+                                                        <small>Transport Name</small>
+                                                    </label>
+                                                    <div class="col-12 col-sm-9">
+                                                        <InputText class="form-control form-control-sm rounded-3 w-100"
+                                                                   @bind-Value="SubConDcOutVMs.EwayTransName" />
+                                                        <ValidationMessage For="@(() => SubConDcOutVMs.EwayTransName)" />
+                                                    </div>
+                                                </div>
+
+                                                <!-- E-Way Bill No -->
+                                                <div class="mb-2 row">
+                                                    <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
+                                                        <small>E-Way Bill No</small>
+                                                    </label>
+                                                    <div class="col-12 col-sm-9">
+                                                        <input type="text"
+                                                               class="form-control form-control-sm rounded-3 w-100"
+                                                               @bind="SubConDcOutVMs.EwayBillNumber"
+                                                               readonly />
+                                                    </div>
+                                                </div>
+
+                                                <!-- E-Way Bill Date -->
+                                                <div class="mb-2 row">
+                                                    <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
+                                                        <small>E-Way Bill Date</small>
+                                                    </label>
+                                                    <div class="col-12 col-sm-9">
+                                                        <InputDate class="form-control form-control-sm rounded-3 w-100"
+                                                                   @bind-Value="SubConDcOutVMs.EwayBillDate"
+                                                                   readonly />
+                                                    </div>
+                                                </div>
+
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
                                 </div>
                             </div>
                         </div>
@@ -385,23 +391,64 @@ else
                             </div>
 
                             <div class="card-body">
-                                 <div class="mb-2 row">
-                                            <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
-                                                <small>Dc Type</small>
-                                            </label>
-                                            <div class="col-12 col-sm-9">
-                                                <div class="form-check form-switch d-flex align-items-center">
-                                                    <input class="form-check-input" type="checkbox" id="IsWithoutPoDc"
-                                                           checked="@SubConDcOutVMs.IsWithoutPoDc"
-                                                           @onchange="ToggleDc"   disabled="@(SubConDcOutVMs.DcId > 0)"/>
-                                                    <label class="form-check-label ms-2 fw-semibold" for="IsWithoutPoDc">
-                                                       With Out Purchase Order
-                                                    </label>
-                                                </div>
-                                            </div>
-                                 </div>
 
-                      <!-- Dc No -->
+                                <div class="mb-2 row g-2">
+
+                                    @if (SubConDcOutVMs.SubConDcOutSubVMs.Any(x => x.RefPoSubId.HasValue))
+                                    {
+                                          <!-- Manual Material Out -->
+                                        <div class="col-12 col-sm-6 col-md-4">
+                                            <div class="form-check form-switch d-flex align-items-center">
+                                                <input class="form-check-input"
+                                                       type="checkbox"
+                                                       id="IsManualMaterialOut"
+                                                       checked="@SubConDcOutVMs.IsManualMaterialOut"
+                                                       @onchange="ToggleManualMaterialOut"
+                                                       disabled="@(SubConDcOutVMs.IsManualMaterialOut 
+                                                                    && (SubConDcOutVMs.DcId > 0 
+                                                                    || SubConDcOutVMs.SubConDcOutSubVMs?.Any(x => x.ItemId.HasValue) == true))"/>
+                                                <label class="form-check-label ms-2 fw-semibold" for="IsManualMaterialOut">
+                                                    Manual Material Out
+                                                </label>
+                                            </div>
+                                        </div>
+                                    }
+                                    else
+                                    {
+                                        <!-- Without PO DC -->
+                                        <div class="col-12 col-sm-6 col-md-4">
+                                            <div class="form-check form-switch d-flex align-items-center">
+                                                <input class="form-check-input"
+                                                       type="checkbox"
+                                                       id="IsWithoutPoDc"
+                                                       checked="@SubConDcOutVMs.IsWithoutPoDc"
+                                                       @onchange="ToggleDc"
+                                                       disabled="@(SubConDcOutVMs.DcId > 0)" />
+                                                <label class="form-check-label ms-2 fw-semibold" for="IsWithoutPoDc">
+                                                    Without Purchase Order
+                                                </label>
+                                            </div>
+                                        </div>
+
+                                        <!-- Purchase Rework -->
+                                        <div class="col-12 col-sm-6 col-md-4">
+                                            <div class="form-check form-switch d-flex align-items-center">
+                                                <input class="form-check-input"
+                                                       type="checkbox"
+                                                       id="IsPurchaseRework"
+                                                       checked="@SubConDcOutVMs.IsPurchaseRework"
+                                                       @onchange="TogglePurchRework"
+                                                       disabled="@(SubConDcOutVMs.DcId > 0)" />
+                                                <label class="form-check-label ms-2 fw-semibold" for="IsPurchaseRework">
+                                                    Is Purchase Rework
+                                                </label>
+                                            </div>
+                                        </div>
+                                    }
+                                </div>
+
+
+                                <!-- Dc No -->
                                 <div class="mb-2 row">
                                     <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
                                         <small>Dc No.</small>
@@ -434,150 +481,92 @@ else
                                     </label>
                                     <div class="col-12 col-sm-9">
                                         <InputDate class="form-control form-control-sm rounded-3"
-                                                   @bind-Value="@SubConDcOutVMs.DcDate" />
+                                            @bind-Value="@SubConDcOutVMs.DcDate" />
                                         <ValidationMessage For="@(() => SubConDcOutVMs.DcDate)" />
                                     </div>
                                 </div>
 
-                               @if ((poPendingCount > 0 && !SubConDcOutVMs.IsWithoutPoDc) || rcPendingCount > 0)
+                                @if (!SubConDcOutVMs.IsWithoutPoDc)
                                 {
-                                    <div class="mb-2 row">
-                                        <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
+                                    <div class="mb-2 row align-items-center g-2">
+
+                                        <!-- Label -->
+                                        <label class="col-12 col-md-3 col-form-label text-dark">
                                             <small>References</small>
                                         </label>
-                                        <div class="col-12 col-sm-9 d-flex gap-2">
 
-                                            @if (poPendingCount > 0 && !SubConDcOutVMs.IsWithoutPoDc)
-                                            {
-                                                <button type="button" class="btn btn-sm rounded-3"
-                                                        style="background-color:#000080; color:white;"
-                                                        @onclick="ShowPoDetails">
-                                                    PO Details
-                                                </button>
-                                            }
+                                        <div class="col-12 col-md-9">
+                                            <div class="row g-2">
 
-                                            @if (rcPendingCount > 0)
-                                            {
-                                                <button type="button" class="btn btn-sm btn-warning"
-                                                        @onclick="ShowRcDetails">
-                                                    <i class="bi bi-list-ul me-1"></i> Route Card Details
-                                                </button>
-                                            }
+                                                @* ===== Normal Flow ===== *@
+                                                @if (!SubConDcOutVMs.IsPurchaseRework)
+                                                {
+                                                    @if (poPendingCount > 0)
+                                                    {
+                                                        <div class="col-12 col-sm-6">
+                                                            <button type="button"
+                                                                    class="btn btn-sm btn-primary w-100 d-flex align-items-center justify-content-center rounded-3"
+                                                                    @onclick="ShowPoDetails">
+                                                                <i class="bi bi-list-ul me-1"></i> PO Details
+                                                            </button>
+                                                        </div>
+                                                    }
 
+                                                    @if (rcPendingCount > 0)
+                                                    {
+                                                        <div class="col-12 col-sm-6">
+                                                            <button type="button"
+                                                                    class="btn btn-sm btn-primary w-100 d-flex align-items-center justify-content-center rounded-3"
+                                                                    @onclick="ShowRcDetails">
+                                                                <i class="bi bi-list-ul me-1"></i> Route Card Details
+                                                            </button>
+                                                        </div>
+                                                    }
+                                                }
+
+                                                @* ===== Purchase Rework Flow ===== *@
+                                                else if (poPendingCount > 0)
+                                                {
+                                                    <div class="col-12 col-sm-6">
+                                                        <button type="button"
+                                                                class="btn btn-sm btn-primary w-100 d-flex align-items-center justify-content-center rounded-3"
+                                                                @onclick="ShowPurchaseReworkDetails">
+                                                            <i class="bi bi-list-ul me-1"></i> Purchase Rework Details
+                                                        </button>
+                                                    </div>
+                                                }
+
+                                            </div>
                                         </div>
                                     </div>
                                 }
+
 
                                 <!-- Issue From Store -->
                                 <div class="mb-2 row">
                                     <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
                                         <small>Issue From Store</small>
                                     </label>
+
                                     <div class="col-12 col-sm-9">
                                         <select @bind="SubConDcOutVMs.StoreIssId"
                                                 class="form-select form-select-sm rounded-3 w-100"
-                                                id="SubConDcOut">
+                                                id="SubConDcOut"
+                                                disabled="@(DcId.GetValueOrDefault() > 0)">
+            
                                             <option value="0">--Select Store--</option>
+
                                             @foreach (var storeid in stores)
                                             {
                                                 <option value="@storeid.StoreId">@storeid.StoreName</option>
                                             }
                                         </select>
+
                                         <ValidationMessage For="@(() => SubConDcOutVMs.StoreIssId)" />
                                     </div>
                                 </div>
 
-                                <!-- Sub Supply Type -->
-                                <div class="mb-2 row">
-                                    <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
-                                        <small>Sub Supply Type</small>
-                                    </label>
-                                        <div class="col-12 col-sm-9">
-                                             <select @bind="SelectedSubSupplyType"
-                                                class="form-select form-select-sm border-secondary">
-                                                <option value="0">-- Select Sub Supply Type --</option>
-                                                <option value="4">JobWork</option>
-                                                <option value="5">ForOwnUse</option>
-                                                <option value="8">Others</option>
-                                            </select>
-                                          <ValidationMessage For="@(() => SubConDcOutVMs.SubSupplyType)" class="text-danger small" />
-                                    </div>
-                                </div>
-                                @if (SubConDcOutVMs.SubSupplyType == 8)
-                                {
-                                    <div class="mb-2 row">
-                                        <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
-                                            <small>Description for Others*</small>
-                                        </label>
-                                        <div class="col-12 col-sm-9">
-                                            <textarea class="form-control form-control-sm rounded-3 w-100"
-                                                        rows="2"
-                                                        @bind="SubConDcOutVMs.SubSupplyDesc"
-                                                        placeholder="Please specify the sub supply type..."></textarea>
-                                            <ValidationMessage For="@(() => SubConDcOutVMs.SubSupplyDesc)" class="text-danger small" />
-                                        </div>
-                                    </div>
-                                }
 
-                               <!-- Transport ID -->
-                                <div class="mb-2 row">
-                                    <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
-                                        <small>Transport ID</small>
-                                    </label>
-                                    <div class="col-12 col-sm-9">
-                                        <InputText class="form-control form-control-sm rounded-3 w-100"
-                                                    @bind-Value="SubConDcOutVMs.EwayTransId" />
-                                        <ValidationMessage For="@(() => SubConDcOutVMs.EwayTransId)" />
-                                    </div>
-                                </div>
-
-                                <!-- Transport Doc No. -->
-                                <div class="mb-2 row">
-                                    <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
-                                        <small>Transport Doc No.</small>
-                                    </label>
-                                    <div class="col-12 col-sm-9">
-                                        <InputText class="form-control form-control-sm rounded-3 w-100"
-                                                    @bind-Value="SubConDcOutVMs.EwayTransDocNo" />
-                                        <ValidationMessage For="@(() => SubConDcOutVMs.EwayTransDocNo)" />
-                                    </div>
-                                </div>
-
-                                <!-- Transport Name -->
-                                <div class="mb-2 row">
-                                    <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
-                                        <small>Transport Name</small>
-                                    </label>
-                                    <div class="col-12 col-sm-9">
-                                        <InputText class="form-control form-control-sm rounded-3 w-100"
-                                                    @bind-Value="SubConDcOutVMs.EwayTransName" />
-                                        <ValidationMessage For="@(() => SubConDcOutVMs.EwayTransName)" />
-                                    </div>
-                                </div>
-
-                                <!-- E-Way Bill No -->
-                                <div class="mb-2 row">
-                                    <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
-                                        <small>E-Way Bill No</small>
-                                    </label>
-                                    <div class="col-12 col-sm-9">
-                                        <input type="text"
-                                               class="form-control form-control-sm rounded-3 w-100"
-                                               @bind="SubConDcOutVMs.EwayBillNumber" readonly/>
-                                    </div>
-                                </div>
-
-                                <!-- E-Way Bill Date -->
-                                <div class="mb-2 row">
-                                    <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
-                                        <small>E-Way Bill Date</small>
-                                    </label>
-                                    <div class="col-12 col-sm-9">
-                                        <InputDate class="form-control form-control-sm rounded-3 w-100"
-                                                   @bind-Value="SubConDcOutVMs.EwayBillDate" readonly/>
-                                    </div>
-                                </div>
-                                
                                 <!-- Remarks -->
                                 <div class="mb-2 row">
                                     <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
@@ -591,191 +580,10 @@ else
                                     </div>
                                 </div>
 
-
                             </div>
                         </div>
                     </div>
 
-
-
-                        <!-- =================== Vendor & DC Information Card =================== -->
-                        @* <div class="col-12 col-lg-6 mb-2">
-                            <div class="card h-100 shadow-sm">
-
-                                <!-- Header -->
-                                <div class="card-header d-flex justify-content-between align-items-center bg-primary-subtle text-dark">
-                                    <span class="fw-bold fs-6">Customer Information</span>
-                                    <button type="button" class="btn btn-sm btn-success rounded-3"
-                                            @onclick='() => OpenModal("Customer")'>
-                                        <i class="bi bi-person-add me-1"></i> Add Customer
-                                    </button>
-                                </div>
-
-                                <div class="card-body">
-                                    <!-- Customer Autocomplete -->
-                                    <div class="mb-2 row">
-                                        <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
-                                            <small>M/S.*</small>
-                                        </label>
-
-                                        @if (!IssueId.HasValue || IssueId == 0)
-                                        {
-                                            <div class="col-12 col-sm-9">
-                                                <MudAutocomplete T="CustomerVM"
-                                                            Value="SelectedCustomer"
-                                                            ValueChanged="@(async c => await OnCustomerChanged(c))"
-                                                            ToStringFunc="@(c => c?.CustName ?? string.Empty)"
-                                                            SearchFunc="SearchCustomers"
-                                                            Dense="true"
-                                                            Variant="Variant.Outlined"
-                                                            Placeholder="Search Customer"
-                                                            Title="Search at least 3 letters in Customer"
-                                                            Class="w-100 autocomplete-sm"
-                                                            MaxItems="50"
-                                                            Clearable="true"
-                                                            ResetValueOnEmptyText="true" />
-                                            </div>
-                                        }
-                                        else
-                                        {
-                                            <div class="col-12 col-sm-9">
-                                                <input type="text"
-                                                        class="form-control form-control-sm rounded-3"
-                                                        @bind="SubConDcOutVMs.CustName"
-                                                        readonly />
-                                            </div>
-                                        }
-
-                                    </div>
-
-
-                                    <!-- PO Details -->
-                                    <div class="mb-2 row">
-                                        <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
-                                            <small>Ref. PO</small>
-                                        </label>
-                                        <div class="col-12 col-sm-9 position-relative">
-                                            <button type="button"
-                                                    class="btn btn-sm btn-primary w-100 d-flex align-items-center justify-content-center"
-                                                    @onclick="ShowPoDetails">
-                                                <i class="bi bi-list-ul me-1"></i> PO Details
-                                            </button>
-                                        </div>
-                                    </div>
-
-                                    <!-- Job No -->
-                                    @if (rcPendingCount > 0)
-                                    {
-                                        <div class="mb-2 row">
-                                            <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
-                                                <small>Route Card</small>
-                                            </label>
-                                            <div class="col-12 col-sm-9 position-relative">
-                                                <button type="button"
-                                                        class="btn btn-sm btn-warning w-100 d-flex align-items-center justify-content-center"
-                                                        @onclick="ShowRcDetails">
-                                                    <i class="bi bi-list-ul me-1"></i> Route Card Details
-                                                </button>
-                                            </div>
-                                        </div>
-                                    }
-
-                                </div>
-                            </div>
-                        </div>
-
-
-                        <!-- =================== Dc Detail =================== -->
-                        <div class="col-12 col-lg-6 mb-2">
-                            <div class="card h-100 shadow-sm">
-
-                                <!-- Header -->
-                                <div class="card-header d-flex justify-content-between align-items-center bg-primary-subtle text-dark">
-                                    <span class="fw-bold fs-6">Material Issue Details</span>
-                                </div>
-
-                                <div class="card-body">
-
-                                    <!-- Issue No -->
-                                    <div class="mb-2 row">
-                                        <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
-                                            <small>Issue No.</small>
-                                        </label>
-                                        <div class="col-12 col-sm-9">
-                                            <div class="input-group input-group-sm flex-wrap w-100">
-                                                <input type="text"
-                                                       class="form-control form-control-sm"
-                                                       placeholder="Issue No."
-                                                       @bind="SubConDcOutVMs.IssueNo" />
-                                                <span class="input-group-text rounded-end">@SubConDcOutVMs.Suffix</span>
-                                            </div>
-                                            <ValidationMessage For="@(() => SubConDcOutVMs.IssueNo)" />
-                                            <ValidationMessage For="@(() => SubConDcOutVMs.Suffix)" />
-                                        </div>
-                                    </div>
-
-                                    <!-- Issue Date -->
-                                    <div class="mb-2 row">
-                                        <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
-                                            <small>Issue Date</small>
-                                        </label>
-                                        <div class="col-12 col-sm-9">
-                                            <InputDate class="form-control form-control-sm rounded-3"
-                                                       @bind-Value="@SubConDcOutVMs.IssueDate" />
-                                            <ValidationMessage For="@(() => SubConDcOutVMs.IssueDate)" />
-                                        </div>
-                                    </div>
-
-                                    <!-- Issue From Store -->
-                                    <div class="mb-2 row">
-                                        <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
-                                            <small>Issue From Store</small>
-                                        </label>
-                                        <div class="col-12 col-sm-9">
-                                            <select @bind="SubConDcOutVMs.StoreIssId"
-                                                    class="form-select form-select-sm rounded-3 w-100"
-                                                    id="SubConDcOut">
-                                                <option value="0">--Select Store--</option>
-                                                @foreach (var storeid in stores)
-                                                {
-                                                    <option value="@storeid.StoreId">@storeid.StoreName</option>
-                                                }
-                                            </select>
-                                            <ValidationMessage For="@(() => SubConDcOutVMs.StoreIssId)" />
-                                        </div>
-                                    </div>
-
-                                    <!-- Issue To Whom -->
-                                    <div class="mb-2 row">
-                                        <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
-                                            <small>Issued To Whom </small>
-                                        </label>
-                                        <div class="col-12 col-sm-9">
-                                            <input type="text" class="form-control form-control-sm rounded-3 w-100"
-                                                   placeholder="Issue to whom."
-                                                   @bind="SubConDcOutVMs.IssueToWhom" />
-                                            <ValidationMessage For="@(() => SubConDcOutVMs.IssueToWhom)" />
-                                        </div>
-                                    </div>
-
-                                    <!-- Remarks -->
-                                    <div class="mb-2 row">
-                                        <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
-                                            <small>Remarks</small>
-                                        </label>
-                                        <div class="col-12 col-sm-9">
-                                            <textarea class="form-control form-control-sm rounded-3 w-100"
-                                                      rows="1"
-                                                      placeholder="Remarks"
-                                                      @bind="SubConDcOutVMs.MainRemark"></textarea>
-                                            <ValidationMessage For="@(() => SubConDcOutVMs.MainRemark)" />
-                                        </div>
-                                    </div>
-
-                                </div>
-                            </div>
-                        </div>
- *@
 
                         <!-- =================== Item Details =================== -->
                         <div class="col-12">
@@ -789,31 +597,31 @@ else
                                 <div class="card-body p-2">
                                     <div class="table-responsive" style="overflow-x:auto;">
                                         <table class="table table-bordered table-sm align-middle text-center mb-0"
-                                               style="table-layout: fixed; min-width: 1700px;">
+                                               style="table-layout: fixed; min-width: 1200px;">
                                             <thead class="custom-blue">
                                                 <tr>
                                                     <th style="width:50px;">Sl.No</th>
-                                                    <th style="width:80px;">Trans Type</th>
+                                                    <th style="width:100px;">Trans Type</th>
                                                     <th style="width:200px;">Item-Code</th>
-                                                    <th style="width:140px;">Item Name</th>
-                                                    <th style="width:200px;">UOM</th>
-                                                    <th style="width:170px;">Qty</th>
-                                                    <th style="width:120px;">Unit Price</th>
-                                                    <th style="width:120px;">Bal Qty</th>
-                                                    <th style="width:130px;">Stock Qty</th>
+                                                    <th style="width:200px;">Item Name</th>
+                                                    <th style="width:70px;">UOM</th>
+                                                    <th style="width:130px;">Qty</th>
+                                                    <th style="width:130px;">Unit Price</th>
+                                                    <th style="width:90px;">Bal Qty</th>
+                                                    <th style="width:90px;">Stock Qty</th>
 
-                                                    <th style="width:130px;">Batch No</th>
-                                                    <th style="width:130px;">Heat No</th>
+                                                    <th style="width:120px;">Batch No</th>
+                                                    <th style="width:120px;">Heat No</th>
 
                                                     @if(SubConDcOutVMs.SubConDcOutSubVMs.Any(x => x.RefPoSubId > 0))
                                                     {
-                                                        <th style="width:130px;">Ref. PO No</th>
-                                                        <th style="width:130px;">Ref. PO Dt.</th>
+                                                        <th style="width:90px;">Ref. PO No</th>
+                                                        <th style="width:90px;">Ref. PO Dt.</th>
                                                     }
                                                     else if(SubConDcOutVMs.SubConDcOutSubVMs.Any(x => x.RcSubId > 0))
                                                     {
-                                                        <th style="width:130px;">RC No.</th>
-                                                        <th style="width:130px;">RC Dt.</th>
+                                                        <th style="width:90px;">RC No.</th>
+                                                        <th style="width:90px;">RC Dt.</th>
                                                         <th style="width:130px;">Process</th>
                                                         <th style="width:130px;">Machine Name</th>
                                                     }
@@ -836,12 +644,11 @@ else
 
                                                             <td>@subitem.SlNo</td>
 
-                                                            @if (subitem.RcSubId.GetValueOrDefault() == 0)
+                                                            @if (subitem.IsEditable && SubConDcOutVMs.IsWithoutPoDc)
                                                             {
                                                                 <td style="width:120px;">
                                                                     <select class="form-select form-select-sm"
-                                                                            @bind="subitem.TransType"
-                                                                            disabled="@(!subitem.IsEditable && (!IssueId.HasValue || IssueId == 0) )">
+                                                                            @bind="subitem.TransType">
                                                                         <option value="In">In</option>
                                                                         <option value="Out">Out</option>
                                                                     </select>
@@ -860,20 +667,20 @@ else
                                                                         @if (subitem.IsEditable
                                                                             && subitem.RefPoSubId == null
                                                                             && subitem.RcSubId == null
-                                                                            && subitem.Qty == subitem.BalQty)
+                                                                            && subitem.Qty == subitem.BalQty
+                                                                            && ( SubConDcOutVMs.IsWithoutPoDc || SubConDcOutVMs.IsManualMaterialOut))
                                                                         {
                                                                             <MudAutocomplete T="ItemVM"
-                                                                                             Value="subitem.SelectedItem"
-                                                                                             ValueChanged="@(async item => await OnItemChanged(subitem, item))"
-                                                                                             ToStringFunc="@(item => item?.ItemCode ?? string.Empty)"
-                                                                                             SearchFunc="SearchItems"
-                                                                                             Dense="true"
-                                                                                             Variant="Variant.Outlined"
-                                                                                             Placeholder="Search Item Code"
-                                                                                             Title="Search at least 3 letters in Item Code"
-                                                                                             Class="w-100 autocomplete-sm"
-                                                                                             MaxItems="50" />
-
+                                                                                Value="subitem.SelectedItem"
+                                                                                ValueChanged="@(async item => await OnItemChanged(subitem, item))"
+                                                                                ToStringFunc="@(item => item?.ItemCode ?? string.Empty)"
+                                                                                SearchFunc="SearchItems"
+                                                                                Dense="true"
+                                                                                Variant="Variant.Outlined"
+                                                                                Placeholder="Search Item Code"
+                                                                                Title="Search at least 3 letters in Item Code"
+                                                                                Class="w-100 autocomplete-sm"
+                                                                                MaxItems="50" />
                                                                             <ValidationMessage For="@(() => subitem.ItemId)" />
                                                                         }
                                                                         else
@@ -909,6 +716,7 @@ else
                                                                            class="form-control form-control-sm"
                                                                            placeholder="Qty"
                                                                            title="Enter Quantity"
+                                                                           step="any"
                                                                            @bind="subitem.Qty"
                                                                            @bind:event="oninput"
                                                                            @onchange="@(e => OnQtyChange(e, subitem))" />
@@ -926,6 +734,7 @@ else
                                                                     <input type="number"
                                                                            class="form-control form-control-sm"
                                                                            placeholder="Unit Price"
+                                                                           step="any"
                                                                            title="Enter Unit Price"
                                                                            @bind="subitem.UnitPrice" />
                                                                     <ValidationMessage For="@(() => subitem.UnitPrice)" />
@@ -974,7 +783,7 @@ else
                                                                     @subitem.RefPoNo
                                                                 </td>
                                                                 <td>
-                                                                    @subitem.RefPoDate
+                                                                    @(subitem.RefPoDate?.ToString("dd/MM/yyyy") ?? "-")
                                                                 </td>
                                                             }
                                                             else if(SubConDcOutVMs.SubConDcOutSubVMs.Any(x => x.RcSubId > 0))
@@ -984,7 +793,7 @@ else
                                                                 </td>
 
                                                                 <td>
-                                                                    @subitem.RefRcDate
+                                                                    @(subitem.RefRcDate?.ToString("dd/MM/yyyy") ?? "-")
                                                                 </td>
 
                                                                 <td>
@@ -1100,19 +909,18 @@ else
                                         </table>
                                     </div>
 
-
-                                    <div class="mt-2 text-start">
-                                        
-                                        <button type="button" class="btn btn-success btn-sm" @onclick="AddRow">
-                                            <i class="bi bi-plus-circle me-1"></i> Add Item
-                                        </button>
-                                            
-                                    </div>
+                                    @if(SubConDcOutVMs.IsWithoutPoDc || SubConDcOutVMs.IsManualMaterialOut)
+                                    {
+                                        <div class="mt-2 text-start">
+                                            <button type="button" class="btn btn-success btn-sm" @onclick="AddRow">
+                                                <i class="bi bi-plus-circle me-1"></i> Add Item
+                                            </button>
+                                        </div>
+                                    }
 
                                 </div>
                             </div>
                         </div>
-
 
                         @if (SubConDcOutVMs.DcId > 0)
                         {
@@ -1184,7 +992,7 @@ else
                             }
 
                             <div class="col-6 col-md-3 mt-3">
-                                <a href="/DcSubConOutgoingList" class="btn btn-secondary w-100 rounded-3" disabled="@isProcessing">
+                                <a href="/subConDcOutList" class="btn btn-secondary w-100 rounded-3" disabled="@isProcessing">
                                     <i class="bi bi-arrow-bar-left me-1"></i> Back To List
                                 </a>
                             </div>
@@ -1207,7 +1015,7 @@ else
 
     protected override string ScreenName => "Sub-Contract DC-Out";
 
-    [Parameter] public int? IssueId { get; set; }
+    [Parameter] public int? DcId { get; set; }
     [Parameter] public int VendorCode { get; set; }
 
     private bool isProcessing = false;
@@ -1217,6 +1025,7 @@ else
     private SubConDcOutSubVM? rowToDelete;
     private SubConDcOutSubVM? rowToCancel;
 
+    private const int QTY_DECIMAL = 3;
     private int rcPendingCount = 0;
 
     private VendorVM? SelectedVendor;
@@ -1248,7 +1057,7 @@ else
     private Dictionary<int, int> attachmentCountsOut = new Dictionary<int, int>();
 
     private HashSet<int> StockErrorSlNos = new();
-
+    private int poPendingCount = 0;
 
     #region PO-Model
 
@@ -1275,7 +1084,6 @@ else
     #region Route-Card Model
 
     private string SelectedOption = "Stock";
-
     private bool IsRcModalVisible = false;
     private List<Dictionary<string, object>> RcData = new();
     private List<Dictionary<string, object>> AllRcData = new();
@@ -1291,6 +1099,7 @@ else
     private List<string> RcHiddenColumns = new() { "RcId", "RcSubId", "ItemIdIn", "ItemIdOut","ProcessId", "MachineId","CostCenterId" };
 
     #endregion
+
 
     private List<PageHeader.BreadcrumbItem> DuSubContractDcOutgoing = new()
     {
@@ -1332,9 +1141,9 @@ else
             screenCode = await subConDcOutService.GetScreenCodeByScreenNameAsync(ScreenName);
             stores = await subConDcOutService.GetAllActiveStoresAsync();
 
-            if (IssueId.HasValue)
+            if (DcId.HasValue)
             {
-                await LoadExistingProductionIssue(IssueId.Value);
+                await LoadExistingProductionIssue(DcId.Value);
             }
             else
             {
@@ -1381,7 +1190,7 @@ else
         catch (Exception ex)
         {
             await _JS.ToastrError("Failed to load existing production Issue Component.");
-            await LoggingService.LogDeveloperError(ex, $"LoadExistingProductionIssue failed for IssueId: {issueId}");
+            await LoggingService.LogDeveloperError(ex, $"LoadExistingProductionIssue failed for DcId: {issueId}");
         }
     }
 
@@ -1495,9 +1304,6 @@ else
             SelectedCustomer = customerVM;
             SubConDcOutVMs.VendorCode = customerVM?.CustId ?? 0;
             SubConDcOutVMs.VendorName = customerVM?.CustName;
-            // SubConDcOutVMs.CustAdd = customerVM?.CustAddress;
-            // SubConDcOutVMs.VendorGstNo = customerVM?.GSTNo;
-            // SubConDcOutVMs.VendorContactNo = customerVM?.ContactNo;
 
             if (customerVM == null)
             {
@@ -1594,98 +1400,11 @@ else
                         return;
                     }
 
-                  
+
                     // ✅ Increase allowed
                     SubVM.Qty = newQty;
                     SubVM.BalQty = newQty - alreadyTransacted;
                 }
-
-            
-                //     var isOpenPo = await subConDcOutService.IsOpenPoAsync(SubVM.RefPoSubId??0);
-
-                // // Common validation: Qty must be positive
-                // if (!decimal.TryParse(e.Value?.ToString(), out var newQty) || newQty <= 0)
-                // {
-                //     SubVM.Qty = 0;
-                //     SubVM.BalQty = 0;
-                //     await _JS.ToastrWarning("Qty must be a positive number.");
-                //     return;
-                // }
-
-                // // NEW Po line
-                // if (SubVM.DcSubConId == 0)
-                // {
-                //     if (SubVM.RefPoSubId > 0)
-                //     {
-                //         var poBalQty = await subConDcOutService.GetPoItemBalQtyFromPoSubId(SubVM.RefPoSubId??0);
-                //         if (isOpenPo)
-                //         {
-                //             SubVM.Qty = newQty;
-                //             SubVM.BalQty = newQty;
-
-                //         }
-                //         else if (newQty <= poBalQty)
-                //         {
-                //             SubVM.Qty = newQty;
-                //             SubVM.BalQty = newQty;
-
-                //         }
-                //         else
-                //         {
-                //             SubVM.Qty = poBalQty;
-                //             SubVM.BalQty = poBalQty;
-
-
-                //             await _JS.ToastrWarning($"Qty can't be greater than PO Balance Qty ({poBalQty}).");
-                //         }
-                //     }
-                //     else
-                //     {
-                //         SubVM.Qty = newQty;
-                //         SubVM.BalQty = newQty;
-
-                //     }
-                // }
-
-                // // EXISTING DC line
-                // else
-                // {
-                //     var original = await subConDcOutService.GetSubItemDetailBysubConDCSubIdAsync(SubVM.DcSubConId);
-                //     if (original == null) return;
-
-                //     var alreadyTransacted = original.Qty - original.BalQty;
-
-                //     // Cannot decrease below transacted quantity
-                //     if (newQty < alreadyTransacted)
-                //     {
-                //         SubVM.Qty = alreadyTransacted??0;
-                //         SubVM.BalQty = 0;
-                //         await _JS.ToastrWarning($"Qty cannot be less than {alreadyTransacted} (already transacted).");
-                //         return;
-                //     }
-
-                //     if (SubVM.DcSubConId > 0)
-                //     {
-                //         var poBalQty = await subConDcOutService.GetPoItemBalQtyFromPoSubId(SubVM.RefPoSubId??0);
-                //         var maxAllowedQty = original.Qty + poBalQty;
-
-                //         if (newQty > maxAllowedQty)
-                //         {
-                //             SubVM.Qty = maxAllowedQty;
-                //             SubVM.BalQty = maxAllowedQty - alreadyTransacted;
-                //             await _JS.ToastrWarning($"Qty cannot be greater than {maxAllowedQty}.");
-                //         }
-                //         else
-                //         {
-                //             SubVM.Qty = newQty;
-                //             SubVM.BalQty = newQty - alreadyTransacted;
-                //         }
-                //     }
-                //     else
-                //     {
-                //         SubVM.Qty = newQty;
-                //         SubVM.BalQty = newQty - alreadyTransacted;
-                //     }
             }
             else
             {
@@ -1998,7 +1717,7 @@ else
                 await _JS.ToastrWarning("This row cannot be deleted because some transactions are done.");
                 return;
             }
-          
+
 
             var (canDelete, message) = await subConDcOutService.CanRemoveSubConDcOutAsync(item.DcId.Value,item.DcSubId);
             if (!canDelete)
@@ -2306,7 +2025,7 @@ else
             {
                 await subConDcOutService.DeleteAndResequenceAsync(rowToDelete, SubConDcOutVMs,screenCode);
 
-                 
+
                 SubConDcOutVMs.SubConDcOutSubVMs = await subConDcOutService.GetSubConDcOutSubsByDcIdAsync(SubConDcOutVMs.DcId);
             }
             else
@@ -2686,7 +2405,7 @@ else
 
             await _JS.ToastrSuccess( isNew ? "Production Issue Component saved successfully." : "Production Issue Component updated successfully.");
 
-            _navigation.NavigateTo("/DcSubConOutgoingList");
+            _navigation.NavigateTo("/subConDcOutList");
         }
         catch (Exception ex)
         {
@@ -2811,6 +2530,7 @@ else
         }
     }
 
+
     private async Task OnPoSelectedAsync(List<Dictionary<string, object>> selectedItems)
     {
         if (SubConDcOutVMs.SubConDcOutSubVMs == null)
@@ -2820,133 +2540,161 @@ else
         {
             foreach (var item in selectedItems)
             {
-                if (!item.ContainsKey("ItemId") || item["ItemId"] == null)
+                if (!item.TryGetValue("ItemId", out var itemObj) || itemObj == null)
                     continue;
 
-                int itemId = Convert.ToInt32(item["ItemId"]);
-                int poSubId = item.ContainsKey("PoSubId") && item["PoSubId"] != null
-                                ? Convert.ToInt32(item["PoSubId"])
-                                : 0;
+                int itemId = Convert.ToInt32(itemObj);
 
-                int CategoryCode = item.ContainsKey("CategoryCode") && item["CategoryCode"] != null ? Convert.ToInt32(item["CategoryCode"]) : 0;
-                string categoryName = item.ContainsKey("CategoryName") ? item["CategoryName"]?.ToString() ?? "" : "";
+                int poSubId = item.TryGetValue("PoSubId", out var ps) && ps != null
+                    ? Convert.ToInt32(ps)
+                    : 0;
 
-                // 🔒 Prevent duplicate PO Sub selection
+                string categoryName = item.TryGetValue("CategoryName", out var cn)
+                    ? cn?.ToString() ?? ""
+                    : "";
+
+                decimal qty = item.TryGetValue("BalQty", out var bq) &&
+                              decimal.TryParse(bq?.ToString(), out var q)
+                    ? q
+                    : 0m;
+
+                // Prevent duplicate selection
                 if (SubConDcOutVMs.SubConDcOutSubVMs
                     .Any(x => x.ItemId == itemId && x.RefPoSubId == poSubId))
                     continue;
-                decimal qty = item.TryGetValue("BalQty", out var bq) && decimal.TryParse(bq?.ToString(), out var q) ? q : 0m;
 
+                // ================= IN ITEM =================
                 var subVm = new SubConDcOutSubVM
                 {
-                    // Transaction
-                    TransType = item.ContainsKey("TransType") ? item["TransType"]?.ToString() ?? "In" : "In",
+                    TransType = item.TryGetValue("TransType", out var tt) ? tt?.ToString() ?? "In" : "In",
 
-                    // Item
                     ItemId = itemId,
-                    ItemCode = item.ContainsKey("ItemCode") ? item["ItemCode"]?.ToString() : null,
-                    ItemName = item.ContainsKey("ItemName") ? item["ItemName"]?.ToString() : null,
-                    MeasureUnit = item.ContainsKey("UOM") ? item["UOM"]?.ToString() : null,
+                    ItemCode = item.TryGetValue("ItemCode", out var ic) ? ic?.ToString() : null,
+                    ItemName = item.TryGetValue("ItemName", out var iname) ? iname?.ToString() : null,
+                    MeasureUnit = item.TryGetValue("UOM", out var uom) ? uom?.ToString() : null,
 
-                    // Qty
-                    Qty = item.ContainsKey("Qty") && item["Qty"] != null
-                            ? Convert.ToDecimal(item["Qty"])
-                            : 0m,
+                    Qty = item.TryGetValue("Qty", out var qtyObj) && qtyObj != null
+                        ? Math.Round(Convert.ToDecimal(qtyObj), QTY_DECIMAL)
+                        : 0m,
 
-                    BalQty = item.ContainsKey("BalQty") && item["BalQty"] != null
-                            ? Convert.ToDecimal(item["BalQty"])
-                            : 0m,
+                    BalQty = Math.Round(qty, QTY_DECIMAL),
 
-                    UnitPrice = item.ContainsKey("UnitPrice") && item["UnitPrice"] != null
-                            ? Convert.ToDecimal(item["UnitPrice"])
-                            : 0m,
+                    UnitPrice = item.TryGetValue("UnitPrice", out var up) && up != null
+                        ? Convert.ToDecimal(up)
+                        : 0m,
 
-                    // PO References
                     RefPoSubId = poSubId,
-                    RefPoNo = item.ContainsKey("PoNo") ? item["PoNo"]?.ToString() : null,
-                    RefPoDate = item.ContainsKey("PoDate") && item["PoDate"] != null
-                            ? Convert.ToDateTime(item["PoDate"])
-                            : null,
+                    RefPoNo = item.TryGetValue("PoNo", out var pno) ? pno?.ToString() : null,
+                    RefPoDate = item.TryGetValue("PoDate", out var pd) && pd != null
+                        ? Convert.ToDateTime(pd)
+                        : null,
 
-                    StockQty = item.ContainsKey("StockQty") && item["StockQty"] != null
-                            ? Convert.ToDecimal(item["StockQty"])
-                            : 0m,
+                    StockQty = item.TryGetValue("StockQty", out var sq) && sq != null
+                        ? Convert.ToDecimal(sq)
+                        : 0m,
 
-                    // Cost / Project
-                    CostId = item.ContainsKey("CostCenterId") && item["CostCenterId"] != null
-                            ? Convert.ToInt32(item["CostCenterId"])
-                            : (int?)null,
+                    CostId = item.TryGetValue("CostCenterId", out var cc) && cc != null
+                        ? Convert.ToInt32(cc)
+                        : (int?)null,
 
-                    ProjectNo = item.ContainsKey("ProjectNo") ? item["ProjectNo"]?.ToString() : null,
+                    ProjectNo = item.TryGetValue("ProjectNo", out var pj) ? pj?.ToString() : null,
 
-                    // Remarks
-                    Remark = item.ContainsKey("Remark") ? item["Remark"]?.ToString() : null,
+                    Remark = item.TryGetValue("Remark", out var rm) ? rm?.ToString() : null,
 
                     IsEditable = true
                 };
 
                 SubConDcOutVMs.SubConDcOutSubVMs.Add(subVm);
 
+                // ================= ASSEMBLY / SUB-ASSEMBLY =================
                 if (categoryName == "ASSEMBLY" || categoryName == "SUB-ASSEMBLY")
                 {
-                    var AssemblyItems=await subConDcOutService.GetAssemblyItemsAsync(itemId);
+                    var assemblyItems = await subConDcOutService.GetAssemblyItemsAsync(itemId);
 
-                    decimal? minPossible = null;
-
-                    foreach (var Assembly in AssemblyItems)
+                    foreach (var assembly in assemblyItems)
                     {
-                        decimal stock = await subConDcOutService.GetStockForItemsAsync(Assembly.ItemId.Value, SubConDcOutVMs.StoreIssId.Value);
-                        decimal Unitrate = 0;
-                        var rates = await subConDcOutService
-                        .GetBulkLastUnitPricesAsync(
-                            new List<int> { Assembly.ItemId.Value },
+                        if (!assembly.ItemId.HasValue) continue;
+
+                        decimal stock = await subConDcOutService.GetStockForItemsAsync(
+                            assembly.ItemId.Value,
+                            SubConDcOutVMs.StoreIssId ?? 0);
+
+                        var rates = await subConDcOutService.GetBulkLastUnitPricesAsync(
+                            new List<int> { assembly.ItemId.Value },
                             SubConDcOutVMs?.VendorCode);
 
-                            if (rates.TryGetValue(Assembly.ItemId.Value, out var rate))
-                            {
-                                Unitrate = rate;
-                            }
-                            else
-                            {
-                                Unitrate = 0;
-                            }
-                        
-                        var asmVm = new SubConDcOutSubVM
-                            {
-                            // Transaction
-                                TransType = "Out",
+                        decimal unitRate = rates.TryGetValue(assembly.ItemId.Value, out var rate)
+                            ? rate
+                            : 0;
 
-                            // Item
-                                ItemId = Assembly.ItemId,
-                                ItemCode = Assembly.PartItemCode,
-                                ItemName = Assembly.PartItemName,
-                                MeasureUnit = Assembly.UOM,
-                                Qty = Assembly.UtilQty * qty,
-                                BalQty=Assembly.UtilQty * qty,
-                                StockQty=stock,
-                                UnitPrice=Unitrate,
-                                IsEditable = false,
+                        SubConDcOutVMs.SubConDcOutSubVMs.Add(new SubConDcOutSubVM
+                        {
+                            TransType = "Out",
 
-                        };
-                        SubConDcOutVMs.SubConDcOutSubVMs.Add(asmVm);
+                            SelectedItem = await subConDcOutService
+                                .GetItemByItemIdAsync(assembly.ItemId.Value),
+
+                            ItemId = assembly.ItemId,
+                            ItemCode = assembly.PartItemCode,
+                            ItemName = assembly.PartItemName,
+                            MeasureUnit = assembly.UOM,
+
+                            Qty = Math.Round(assembly.UtilQty.GetValueOrDefault() * qty, QTY_DECIMAL),
+                            BalQty = Math.Round(assembly.UtilQty.GetValueOrDefault() * qty, QTY_DECIMAL),
+
+                            StockQty = stock,
+                            UnitPrice = unitRate,
+
+                            IsEditable = true
+                        });
                     }
-
-                    
                 }
+
+                // ================= COMPONENT =================
                 else if (categoryName == "COMPONENT")
                 {
+                    var compRM = await subConDcOutService.GetDefaultRawMaterialItemAsync(itemId);
 
-                   
+                    if (compRM != null && compRM.RMId.HasValue)
+                    {
+                        decimal stock = await subConDcOutService.GetStockForItemsAsync(
+                            compRM.RMId.Value,
+                            SubConDcOutVMs.StoreIssId ?? 0);
+
+                        var rates = await subConDcOutService.GetBulkLastUnitPricesAsync(
+                            new List<int> { compRM.RMId.Value },
+                            SubConDcOutVMs?.VendorCode);
+
+                        decimal unitRate = rates.TryGetValue(compRM.RMId.Value, out var rate)
+                            ? rate
+                            : 0;
+
+                        SubConDcOutVMs.SubConDcOutSubVMs.Add(new SubConDcOutSubVM
+                        {
+                            TransType = "Out",
+
+                            SelectedItem = await subConDcOutService
+                                .GetItemByItemIdAsync(compRM.RMId.Value),
+
+                            ItemId = compRM.RMId.Value,
+                            ItemCode = compRM.RMCode,
+                            ItemName = compRM.RMName,
+                            MeasureUnit = compRM.MeasureUnit,
+
+                            Qty = Math.Round(compRM.Weight * qty, QTY_DECIMAL),
+                            BalQty = Math.Round(compRM.Weight * qty, QTY_DECIMAL),
+
+                            StockQty = stock,
+                            UnitPrice = unitRate,
+
+                            IsEditable = true
+                        });
+                    }
                 }
-
-
-                
             }
 
-            // 🔢 Reset SlNo
-            int slNo = 1;
-            foreach (var row in SubConDcOutVMs.SubConDcOutSubVMs)
-                row.SlNo = slNo++;
+            // ===== Reset Serial Numbers =====
+            await ResetSlno();
 
             StateHasChanged();
         }
@@ -2958,8 +2706,10 @@ else
     }
 
 
+
+
     #endregion
-      private async Task OnShippingChange(ChangeEventArgs e)
+    private async Task OnShippingChange(ChangeEventArgs e)
     {
         try
         {
@@ -3080,8 +2830,8 @@ else
 
         }
     }
-        private int poPendingCount = 0;
-      private async Task ApplyVendorSelectionAsync(VendorVM? vendor) 
+
+    private async Task ApplyVendorSelectionAsync(VendorVM? vendor) 
     {
         try
         {
@@ -3098,8 +2848,6 @@ else
                 return;
             }
             contactPersons = await subConDcOutService.GetContactPersonsVendorAsync(vendor.VendorCode);
-
-
             SubConDcOutVMs.ContactPerson = contactPersons.Count == 1 ? contactPersons.First().ContactPerson : string.Empty;
 
             //Pending PoDetails
@@ -3150,24 +2898,59 @@ else
             return Enumerable.Empty<VendorVM>();
         }
     }
-     #region  ToggleDc
+
+    #region ToggleDc
 
     private async Task ToggleDc(ChangeEventArgs e)
     {
         try
         {
-            SubConDcOutVMs.IsWithoutPoDc = (bool)e.Value;
-            SubConDcOutVMs.SubConDcOutSubVMs?.Clear();
-            StateHasChanged();
+            if (e?.Value is bool value)
+            {
+                SubConDcOutVMs.IsWithoutPoDc = value;
+                SubConDcOutVMs.SubConDcOutSubVMs?.Clear();
+            }
         }
         catch (Exception ex)
         {
-            await LoggingService.LogDeveloperError(ex, $"Error while toggling ToggleDc  for Supplier Code={SelectedVendor?.VendorCode}");
+            await LoggingService.LogDeveloperError(ex,$"Error while toggling Without PO DC for Supplier Code={SelectedVendor?.VendorCode}");
+        }
+    }
+
+    private async Task TogglePurchRework(ChangeEventArgs e)
+    {
+        try
+        {
+            if (e?.Value is bool value)
+            {
+                SubConDcOutVMs.IsPurchaseRework = value;
+                SubConDcOutVMs.SubConDcOutSubVMs?.Clear();
+            }
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex,$"Error while toggling Purchase Rework for Supplier Code={SelectedVendor?.VendorCode}");
+        }
+    }
+
+    private async Task ToggleManualMaterialOut(ChangeEventArgs e)
+    {
+        try
+        {
+            if (e?.Value is bool value)
+            {
+                SubConDcOutVMs.IsManualMaterialOut = value;
+            }
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex,$"Error while toggling Purchase Rework for Supplier Code={SelectedVendor?.VendorCode}");
         }
     }
 
     #endregion
-     private async Task Cancel()
+
+    private async Task Cancel()
     {
         try
         {
@@ -3176,13 +2959,6 @@ else
                 await _JS.ToastrWarning("Some Items Transaction Are Made!.. You Can't Cancel the Complete DcSubConOutgoing");
                 return;
             }
-
-            // // If ANY item is already cancelled → stop DcSubConOutgoing cancel
-            // if (SubConDcOutVMs.SubConDcOutSubVMs.Any(s => s.ItemCancel))
-            // {
-            //     await _JS.ToastrWarning("DcSubConOutgoing cannot be cancelled — one or more items are already cancelled.");
-            //     return;
-            // }
 
             if (!SubConDcOutVMs.Cancel)
             {
@@ -3213,11 +2989,44 @@ else
             isProcessing = false;
         }
     }
+
     #region Formatting
-    // Common decimal formatter
+
     private string FormatDecimal(decimal? value)
     {
         return value?.ToString($"F{DecimalPlaces}") ?? (0m).ToString($"F{DecimalPlaces}");
     }
+
     #endregion
+
+
+    #region Show Purchase Rework Details 
+
+    private async Task ShowPurchaseReworkDetails()
+    {
+        try
+        {
+            isProcessing = true;
+            if (!SubConDcOutVMs.StoreIssId.HasValue)
+            {
+                await _JS.ToastrInfo("Select the Issue From Store first");
+                return;
+            }
+            AllRcData = await subConDcOutService.GetAllOpenRcAsync(SubConDcOutVMs.StoreIssId.Value);
+            await ApplyRcFilter();
+            IsRcModalVisible = true;
+            await _JS.ToastrSuccess(RcData.Any() ? "Route Card data loaded successfully." : "No open Route Card found.");
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "ShowRcDetails failed.");
+            await _JS.ToastrError("Error fetching Route Card Details list.");
+        }
+        finally
+        {
+            isProcessing = false;
+        }
+    }
+
+    #endregion 
 }

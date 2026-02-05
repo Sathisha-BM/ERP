@@ -378,8 +378,8 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
             {
                 return await _unitOfWork.SubConDCOutSubs
                     .GetQueryable()
-                    .Where(x => x.RefPoSubId == poSubId && x.DcId.HasValue && x.BalQty > 0)
-                    .Select(x => x.DcId.Value)
+                    .Where(x => x.RefPoSubId == poSubId && x.DcId>0 && x.BalQty > 0)
+                    .Select(x => x.DcId)
                     .Distinct()
                     .ToListAsync();
             }
@@ -396,8 +396,8 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
             {
                 return await _unitOfWork.SubConDCOutSubs
                     .GetQueryable()
-                    .Where(x => x.DcSubId == DcSubId && x.DcId.HasValue)
-                    .Select(x => x.DcId.Value)
+                    .Where(x => x.DcSubId == DcSubId)
+                    .Select(x => x.DcId)
                     .Distinct()
                     .ToListAsync();
             }
@@ -413,8 +413,8 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
             {
                 return await _unitOfWork.SubConDCOutSubs
                     .GetQueryable()
-                    .Where(x => x.RcSubId == rcSubId && x.DcId.HasValue)
-                    .Select(x => x.DcId.Value)
+                    .Where(x => x.RcSubId == rcSubId)
+                    .Select(x => x.DcId)
                     .Distinct()
                     .ToListAsync();
             }
@@ -435,13 +435,12 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
                 return await _unitOfWork.SubConDCOutSubs
                     .GetQueryable()
                     .Include(x => x.Item)
-                    .Where(x => x.DcId.HasValue
-                             && issueIds.Contains(x.DcId.Value)
+                    .Where(x => issueIds.Contains(x.DcId)
                              && x.TransType == "Out" && x.BalQty > 0)
                     .Select(x => new SubConDcOutSubVM
                     {
                         DcSubId = x.DcSubId,
-                        DcId = x.DcId ?? 0,
+                        DcId = x.DcId,
                         ItemId = x.ItemId,
                         ItemCode = x.Item.ItemName,
                         ItemName = x.Item.ItemName,
@@ -462,6 +461,118 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
                 throw new InvalidOperationException("Failed to retrieve outgoing DC issue details.", ex);
             }
         }
+
+        public async Task<decimal> GetPossibleAssemblyQtyAsync(int itemId, Dictionary<int, decimal?> issuedLookup, decimal balQty)
+        {
+            try
+            {
+                if (itemId <= 0 || balQty <= 0 || issuedLookup == null)
+                    return 0;
+
+                var bomData = await _unitOfWork.AssmblyDefs
+                    .GetQueryable()
+                    .Where(x => x.AssmblyID == itemId)
+                    .Select(x => new
+                    {
+                        x.ItemId,
+                        x.UtilQty
+                    })
+                    .ToListAsync();
+
+                if (!bomData.Any())
+                    return 0;
+
+                decimal? minPossible = null;
+
+                foreach (var bom in bomData)
+                {
+                    if (bom.ItemId <= 0)
+                        continue;
+
+                    decimal issuedQty =
+                        issuedLookup.TryGetValue(bom.ItemId, out var v)
+                        ? (v ?? 0m)
+                        : 0m;
+
+                    if (bom.UtilQty > 0)
+                    {
+                        var possible = issuedQty / bom.UtilQty;
+
+                        if (minPossible == null || possible < minPossible)
+                            minPossible = possible;
+                    }
+                }
+
+                return Math.Min(minPossible ?? 0, balQty);
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex,$"Error calculating possible assembly qty for ItemId: {itemId}");
+                throw new InvalidOperationException("Failed to calculate possible assembly quantity.", ex);
+            }
+        }
+
+
+        public async Task<decimal> GetPossibleComponentQtyAsync(int itemId, Dictionary<int, decimal?> issuedLookup, decimal balQty)
+        {
+            try
+            {
+                if (itemId <= 0 || balQty <= 0 || issuedLookup == null)
+                    return 0;
+
+                var compMasterQuery = _unitOfWork.CompMasters
+                    .GetQueryable()
+                    .Where(x => x.CompItemId == itemId);
+
+                var compMasterData = await compMasterQuery
+                    .Where(x => x.IsDefaultRM)
+                    .Select(x => new { x.RMId, x.Weight })
+                    .ToListAsync();
+
+                if (!compMasterData.Any())
+                {
+                    compMasterData = await compMasterQuery
+                        .OrderByDescending(x => x.Id)
+                        .Take(1)
+                        .Select(x => new { x.RMId, x.Weight })
+                        .ToListAsync();
+                }
+
+                if (!compMasterData.Any())
+                    return 0;
+
+                decimal? minPossible = null;
+
+                foreach (var comp in compMasterData)
+                {
+                    if (!comp.RMId.HasValue)
+                        continue;
+
+                    decimal issuedQty =
+                        issuedLookup.TryGetValue(comp.RMId.Value, out var v)
+                        ? (v ?? 0m)
+                        : 0m;
+
+                    if (comp.Weight > 0)
+                    {
+                        var possible = issuedQty / comp.Weight;
+
+                        if (minPossible == null || possible < minPossible)
+                            minPossible = possible;
+                    }
+                }
+
+                return Math.Min(minPossible ?? 0, balQty);
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex,$"Error calculating component possible qty for ItemId: {itemId}");
+                throw new InvalidOperationException("Failed to calculate component quantity.", ex);
+            }
+        }
+
+
+
 
         //public async Task<List<SubConDcOutSubVM>> GetIssuedQtyByIssueIdsAsync(List<int> issueIds)
         //{
@@ -1953,7 +2064,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
 
                         await _unitOfWork.SubConDCOutSubs.UpdateAsync(issueSub);
 
-                        if (!issueSub.DcId.HasValue)
+                        if (issueSub.DcId > 0)
                         {
                             await _logs.LogDeveloperInfo($"[RollbackTracksAddIssueQtyAsync] IssueId missing. IssueSubId={issueSub.DcSubId}");
                             continue;
@@ -1962,12 +2073,12 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
                         var totalBalQty = await _unitOfWork.SubConDCOutSubs
                             .GetQueryable()
                             .Where(x =>
-                                x.DcId == issueSub.DcId.Value &&
+                                x.DcId == issueSub.DcId &&
                                 x.TransType == "Out")
                             .SumAsync(x => x.BalQty);
 
                         var issueComp = await _unitOfWork.SubConDCOuts
-                            .GetAsync(issueSub.DcId.Value);
+                            .GetAsync(issueSub.DcId);
 
                         if (issueComp != null)
                         {
@@ -2029,8 +2140,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
 
                         var issueSubs = await _unitOfWork.SubConDCOutSubs
                             .GetQueryable()
-                            .Where(x => x.DcId.HasValue
-                                     && issueIds.Contains(x.DcId.Value)
+                            .Where(x => issueIds.Contains(x.DcId)
                                      && x.ItemId == bom.ComponentItemId
                                      && x.BalQty > 0)
                             .OrderBy(x => x.DcSubId)
@@ -2075,7 +2185,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
                         }
 
                         // 🔹 Update IssueTally per IssueId
-                        foreach (var issueId in issueSubs.Select(x => x.DcId!.Value).Distinct())
+                        foreach (var issueId in issueSubs.Select(x => x.DcId).Distinct())
                         {
                             var totalBalQty = await _unitOfWork.SubConDCOutSubs
                                 .GetQueryable()
@@ -2111,8 +2221,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
 
                     var issueSubs = await _unitOfWork.SubConDCOutSubs
                         .GetQueryable()
-                        .Where(x => x.DcId.HasValue
-                                 && issueIds.Contains(x.DcId.Value)
+                        .Where(x => issueIds.Contains(x.DcId)
                                  && x.ItemId == compData.RawMaterialItemId
                                  && x.BalQty > 0)
                         .OrderBy(x => x.DcSubId)
@@ -2156,7 +2265,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
                     }
 
                     // 🔹 Update IssueTally
-                    foreach (var issueId in issueSubs.Select(x => x.DcId!.Value).Distinct())
+                    foreach (var issueId in issueSubs.Select(x => x.DcId).Distinct())
                     {
                         var totalBalQty = await _unitOfWork.SubConDCOutSubs
                             .GetQueryable()
@@ -2292,8 +2401,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
 
                         var issueSubs = await _unitOfWork.SubConDCOutSubs
                             .GetQueryable()
-                            .Where(x => x.DcId.HasValue
-                                     && issueIds.Contains(x.DcId.Value)
+                            .Where(x => issueIds.Contains(x.DcId)
                                      && x.ItemId == bom.ComponentItemId
                                      && x.BalQty > 0)
                             .OrderBy(x => x.DcSubId)
@@ -2338,7 +2446,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
                         }
 
                         // 🔹 Update IssueTally per IssueId
-                        foreach (var issueId in issueSubs.Select(x => x.DcId!.Value).Distinct())
+                        foreach (var issueId in issueSubs.Select(x => x.DcId).Distinct())
                         {
                             var totalBalQty = await _unitOfWork.SubConDCOutSubs
                                 .GetQueryable()
@@ -2374,8 +2482,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
 
                     var issueSubs = await _unitOfWork.SubConDCOutSubs
                         .GetQueryable()
-                        .Where(x => x.DcId.HasValue
-                                 && issueIds.Contains(x.DcId.Value)
+                        .Where(x => issueIds.Contains(x.DcId)
                                  && x.ItemId == compData.RawMaterialItemId
                                  && x.BalQty > 0)
                         .OrderBy(x => x.DcSubId)
@@ -2419,7 +2526,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
                     }
 
                     // 🔹 Update IssueTally
-                    foreach (var issueId in issueSubs.Select(x => x.DcId!.Value).Distinct())
+                    foreach (var issueId in issueSubs.Select(x => x.DcId).Distinct())
                     {
                         var totalBalQty = await _unitOfWork.SubConDCOutSubs
                             .GetQueryable()
@@ -2541,9 +2648,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
 
             var issueSubs = await _unitOfWork.SubConDCOutSubs
                 .GetQueryable()
-                .Where(x =>
-                    x.DcId.HasValue &&
-                    issueIds.Contains(x.DcId.Value) &&
+                .Where(x => issueIds.Contains(x.DcId) &&
                     x.ItemId == RcSubData.ItemIdOut &&
                     (x.BalQty ?? 0) > 0
                     && x.TransType == "Out")
@@ -2591,7 +2696,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
             }
 
             var affectedIssueIds = issueSubs
-                .Select(x => x.DcId!.Value)
+                .Select(x => x.DcId)
                 .Distinct()
                 .ToList();
 
@@ -2692,7 +2797,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
                                         .Where(e => e.DcId == compIssueSub.DcId)
                                         .SumAsync(e => e.BalQty);
 
-                var compIssue = await _unitOfWork.SubConDCOuts.GetAsync(compIssueSub.DcId.Value);
+                var compIssue = await _unitOfWork.SubConDCOuts.GetAsync(compIssueSub.DcId);
                 if (compIssue != null)
                 {
                     compIssue.DcTally = (totalBalQty == 0);
@@ -2953,7 +3058,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
                     .Where(q => q.DcSubId == IssueSubId)
                     .Select(q => new SubConGRNSubVM
                     {
-                        Qty = q.Qty.GetValueOrDefault(),
+                        Qty = q.Qty,
                         BalQty = q.BalQty.GetValueOrDefault()
                     })
                     .FirstOrDefaultAsync();

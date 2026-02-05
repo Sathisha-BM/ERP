@@ -149,7 +149,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
                     .Where(q => q.DcSubId == dcSubId)
                     .Select(q => new SubConDcOutSubVM
                     {
-                        Qty = q.Qty.GetValueOrDefault(),
+                        Qty = q.Qty,
                         BalQty = q.BalQty
                     })
                     .FirstOrDefaultAsync();
@@ -167,7 +167,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
             {
                 var entity = await _unitOfWork.SubConDCOuts.GetQueryable()
                     .Include(q => q.StoreIssue)
-                    .Include(q => q.vendor)
+                    .Include(q => q.Vendor)
                     .Include(q => q.SubConDcOutSubs)
                     .ThenInclude(s => s.Item)
                     .Include(q => q.SubConDcOutSubs)
@@ -551,9 +551,6 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
             {
                 SubConDcOut entity;
 
-                // =====================================================
-                // CREATE
-                // =====================================================
                 if (subConDcVM.DcId == 0)
                 {
                     entity = _mapper.Map<SubConDcOut>(subConDcVM);
@@ -580,20 +577,16 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
                         if (sub.RcSubId > 0)
                         {
                             await IssueStockBySeqLogicAsync(sub, entity, screenCode);
-                            await AdjustRcBalanceAsync(sub.RcSubId, 0, sub.Qty ?? 0, "DcSubConOut Creation");
+                            await AdjustRcBalanceAsync(sub.RcSubId, 0, sub.Qty, "DcSubConOut Creation");
                         }
                         else
                         {
-                            await _stockManagerService.IssueOrUpdateStockAsync(sub.ItemId.Value, entity.StoreIssId, (sub.Qty ?? 0), sub.UnitPrice,
+                            await _stockManagerService.IssueOrUpdateStockAsync(sub.ItemId, entity.StoreIssId, sub.Qty, sub.UnitPrice,
                                 sub.BatchNo, screenCode, sub.DcSubId, entity.DcNo, entity.DcDate, null, false);
                         }
                     }
                     changes.AppendLine("Production Issue Component Created.");
                 }
-
-                // =====================================================
-                // UPDATE
-                // =====================================================
                 else
                 {
                     entity = await _unitOfWork.SubConDCOuts.GetQueryable()
@@ -657,15 +650,15 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
             // =====================================================
             foreach (var sub in existingSubs.Where(x => !incomingIds.Contains(x.DcSubId)))
             {
-                await DeleteStockIssueAndTrackAsync(sub.DcSubId, sub.ItemId.Value, screenCode);
+                await DeleteStockIssueAndTrackAsync(sub.DcSubId, sub.ItemId, screenCode);
 
                 if (sub.RcSubId > 0)
                 {
-                    await AdjustRcBalanceAsync(sub.RcSubId, sub.Qty ?? 0, 0, "Production Issue Component Delete");
+                    await AdjustRcBalanceAsync(sub.RcSubId, sub.Qty, 0, "Production Issue Component Delete");
                 }
                 else
                 {
-                    await _stockManagerService.IssueOrUpdateStockAsync(sub.ItemId.Value, existingIssue.StoreIssId, (sub.Qty ?? 0), sub.UnitPrice,
+                    await _stockManagerService.IssueOrUpdateStockAsync(sub.ItemId, existingIssue.StoreIssId, sub.Qty, sub.UnitPrice,
                             sub.BatchNo, screenCode, sub.DcSubId, existingIssue.DcNo, existingIssue.DcDate, null, false);
                 }
 
@@ -700,12 +693,12 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
                             await AdjustRcBalanceAsync(
                                     newSub.RcSubId,
                                     0,
-                                    newSub.Qty ?? 0,
+                                    newSub.Qty,
                                     "Production Issue Component Creation");
                         }
                         else
                         {
-                            await _stockManagerService.IssueOrUpdateStockAsync(subVM.ItemId.Value, existingIssue.StoreIssId, (newSub.Qty ?? 0), newSub.UnitPrice,
+                            await _stockManagerService.IssueOrUpdateStockAsync(subVM.ItemId.Value, existingIssue.StoreIssId, newSub.Qty, newSub.UnitPrice,
                                     newSub.BatchNo, screenCode, subVM.DcId, existingIssue.DcNo, existingIssue.DcDate, null, false);
 
                         }
@@ -724,7 +717,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
                     if (existingSub == null)
                         continue;
 
-                    var oldQty = existingSub.Qty ?? 0;
+                    var oldQty = existingSub.Qty;
 
                     _mapper.Map(subVM, existingSub);
                     await _unitOfWork.SaveAsync();
@@ -732,20 +725,16 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
                     if (existingSub.TransType == "Out")
                     {
 
-                        await _stockManagerService.IssueOrUpdateStockAsync(subVM.ItemId.Value, existingIssue.StoreIssId, (existingSub.Qty ?? 0), existingSub.UnitPrice,
-                                                              subVM.BatchNo, screenCode, subVM.DcSubId, existingIssue.DcNo, existingIssue.DcDate, null, false);
+                        await _stockManagerService.IssueOrUpdateStockAsync(subVM.ItemId.Value, existingIssue.StoreIssId, existingSub.Qty , existingSub.UnitPrice,
+                            subVM.BatchNo, screenCode, subVM.DcSubId, existingIssue.DcNo, existingIssue.DcDate, null, false);
 
                         if (existingSub.RcSubId > 0)
                         {
                             await IssueStockBySeqLogicAsync(existingSub, existingIssue, screenCode);
-                            await AdjustRcBalanceAsync(
-                                    existingSub.RcSubId,
-                                    oldQty,
-                                    existingSub.Qty ?? 0,
-                                    "Production Issue Component Update");
+                            await AdjustRcBalanceAsync(existingSub.RcSubId, oldQty, existingSub.Qty, "Production Issue Component Update");
                         }
                         if (subVM.RefPoSubId > 0)
-                            await AdjustPoSubBalanceAsync(subVM.RefPoSubId, existingSub.Qty ?? 0, subVM.Qty.GetValueOrDefault(), "DcSubConOut Update");
+                            await AdjustPoSubBalanceAsync(subVM.RefPoSubId, existingSub.Qty, subVM.Qty.GetValueOrDefault(), "DcSubConOut Update");
                     }
 
                     changes.AppendLine($"Child Updated - Item: {existingSub.ItemId}");
@@ -814,7 +803,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
         }
         private async Task IssueStockBySeqLogicAsync(SubConDcOutSub sub, SubConDcOut parent, int screenCode)
         {
-            decimal remainingQty = sub.Qty ?? 0;
+            decimal remainingQty = sub.Qty;
             if (remainingQty <= 0)
                 return;
 
@@ -824,7 +813,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
             if (sub.ComponentRouteCardSub.SeqNo == 1)
             {
                 await _stockManagerService.IssueOrUpdateStockAsync(
-                    sub.ItemId.Value,
+                    sub.ItemId,
                     parent.StoreIssId,
                     remainingQty,
                     sub.UnitPrice,
@@ -865,7 +854,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
                     break;
 
                 var available = await GetAvailableStockByItemIdAndRcAndScreenAsync(
-                    sub.ItemId.Value,
+                    sub.ItemId,
                     parent.StoreIssId,
                     rcSubId);
 
@@ -875,7 +864,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
                 var issueQty = Math.Min(available, remainingQty);
 
                 await _stockManagerService.IssueOrUpdateStockAsync(
-                    sub.ItemId.Value,
+                    sub.ItemId,
                     parent.StoreIssId,
                     issueQty,
                     sub.UnitPrice,
@@ -999,7 +988,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
                     .ThenInclude(s => s.ComponentRouteCardSub)
                 .Include(j => j.SubConDcOutSubs)
                     .ThenInclude(s => s.CostCenter)
-                .Include(j => j.vendor)
+                .Include(j => j.Vendor)
                 .AsQueryable();
 
             // Apply Dynamic Filters
@@ -1094,7 +1083,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
                         return query.Where(x => x.SubConDcOutSubs
                             .Any(s => s.Item.ItemName.Contains(val)));
                     case "Vendor":
-                        return query.Where(x => x.vendor.VendorName.Contains(value.ToString()));
+                        return query.Where(x => x.Vendor.VendorName.Contains(value.ToString()));
 
                     case "Status":
                         return ApplyStatusFilter(query, val);
@@ -1153,7 +1142,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
 
                     if (sub.TransType == "Out" && sub.Qty > 0)
                     {
-                        await DeleteStockIssueAndTrackAsync(sub.DcSubId, sub.ItemId ?? 0, screenCode);
+                        await DeleteStockIssueAndTrackAsync(sub.DcSubId, sub.ItemId, screenCode);
                     }
                 }
 
@@ -1183,8 +1172,6 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
         }
 
 
-
-
         public async Task<SubConDcOutVM?> GetDcSubConByIdAsync(int issueId)
         {
             try
@@ -1205,25 +1192,29 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
             }
         }
 
-        public async Task<int> GetPendingPoCountAsync(int VendorCode)
+
+        public async Task<int> GetPendingPoCountAsync(int vendorCode)
         {
-            return await _unitOfWork.PurchPos
-                      .GetQueryable()
-                      .Where(p =>
-                          p.VendorCode == VendorCode &&
-                          p.PoTally == false &&
-                          (p.PoCancl == false || p.PoCancl == null) &&
-                          p.Authorized == true &&
-                          p.PurchORSubCon == false &&
-                          p.IsOpenPO == false && p.PoShortClose == false &&
-                          p.PurchPoSubs.Any(ps =>
-                              (ps.ItemCancel == false || ps.ItemCancel == null) &&
-                              ps.BalQty > 0
-                          )
-                      )
-                      .CountAsync();
-
-
+            try
+            {
+                return await _unitOfWork.PurchPos
+                    .GetQueryable()
+                    .Where(p =>
+                        p.VendorCode == vendorCode &&
+                        !p.PoTally &&
+                        !p.PoCancl &&
+                        p.Authorized &&
+                        p.PurchORSubCon == false &&
+                        !p.PoShortClose &&
+                        p.PurchPoSubs.Any(ps => !ps.ItemCancel && ps.BalQty > 0)
+                    )
+                    .CountAsync();
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex,$"Error while fetching Pending PO Count for VendorCode = {vendorCode}");
+                return 0;
+            }
         }
 
         public async Task<decimal> GetPoItemBalQtyFromPoSubId(int poSubId)
@@ -1256,7 +1247,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
                     .Where(q => q.DcSubId == issueSubId)
                     .Select(q => new SubConDcOutSubVM
                     {
-                        Qty = q.Qty.GetValueOrDefault(),
+                        Qty = q.Qty,
                         BalQty = q.BalQty
                     })
                     .FirstOrDefaultAsync();
@@ -1834,6 +1825,41 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
             ).ToListAsync();
         }
 
+        public async Task<CompMasterVM?> GetDefaultRawMaterialItemAsync(int compItemId)
+        {
+            try
+            {
+                var rawMaterial = await _unitOfWork.CompMasters
+                    .GetQueryable()
+                    .Include(c => c.RawMaterial)
+                    .Where(x => x.CompItemId == compItemId)
+                    .OrderByDescending(x => x.IsDefaultRM)
+                    .Select(x => x.RawMaterial)
+                    .FirstOrDefaultAsync();
+
+                if (rawMaterial == null)
+                    return null;
+
+                return new CompMasterVM
+                {
+                    RMId = rawMaterial.ItemId,
+                    RMCode = rawMaterial.ItemCode,
+                    RMName = rawMaterial.ItemName,
+                    MeasureUnit = rawMaterial.MeasureUnit,
+                    Weight = rawMaterial.Weight
+                };
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, "Error while fetching Default RM Item");
+                return null;
+            }
+        }
+
+
+
+
+
         //public async Task<int> GetPendingPoCountAsync(int VendorCode)
         //{
         //    return await _unitOfWork.PurchPos
@@ -2206,7 +2232,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
                     .GetQueryable()
                     .Include(e => e.SubConDcOutSubs).ThenInclude(s => s.Item)
                     .Include(e => e.SubConDcOutSubs).ThenInclude(s => s.CostCenter)
-                    .Include(e => e.vendor)
+                    .Include(e => e.Vendor)
                     .FirstOrDefaultAsync(e => e.DcId == entity.DcId);
 
                 return _mapper.Map<SubConDcOut>(savedEntity!);

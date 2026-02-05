@@ -494,7 +494,7 @@ else
                                                                 <div class="d-flex justify-content-between align-items-center">
                                                                     <span>@subitem.ItemCode</span>
                                                                     @if (subitem.ItemId is not null && subitem.ItemId > 0 &&
-                                                                                                                            attachmentCounts.TryGetValue(subitem.ItemId.Value, out var count) && count > 0)
+                                                                        attachmentCounts.TryGetValue(subitem.ItemId.Value, out var count) && count > 0)
                                                                     {
                                                                         <MudIconButton Icon="@Icons.Material.Filled.AttachFile"
                                                                                        Size="Size.Small"
@@ -689,7 +689,7 @@ else
                         }
 
                         <div class="col-6 col-md-3 mt-3">
-                            <a href="/DcSubConIncomingList" class="btn btn-secondary w-100 rounded-3" disabled="@isProcessing">
+                            <a href="/subConGrnList" class="btn btn-secondary w-100 rounded-3" disabled="@isProcessing">
                                 <i class="bi bi-arrow-bar-left me-1"></i> Back To List
                             </a>
                         </div>
@@ -2085,7 +2085,7 @@ else
     private async Task OnPoSelectedAsync(List<Dictionary<string, object>> selectedItems)
     {
         if (SubConGRNVMs.SubConGRNSubVMs == null)
-            SubConGRNVMs.SubConGRNSubVMs = new List<SubConGRNSubVM>();
+            SubConGRNVMs.SubConGRNSubVMs = new();
 
         if (SubConDcOutVMs.SubConDcOutSubVMs == null)
             SubConDcOutVMs.SubConDcOutSubVMs = new();
@@ -2098,154 +2098,116 @@ else
                     continue;
 
                 int itemId = Convert.ToInt32(item["ItemId"]);
-                int poSubId = item.ContainsKey("PoSubId") && item["PoSubId"] != null ? Convert.ToInt32(item["PoSubId"]) : 0;
-                int IssueSubId = item.ContainsKey("IssueSubId") && item["IssueSubId"] != null ? Convert.ToInt32(item["IssueSubId"]) : 0;
-                decimal balQty = item.ContainsKey("BalQty") && item["BalQty"] != null ? Convert.ToDecimal(item["BalQty"]) : 0m;
+                int poSubId = item.TryGetValue("PoSubId", out var poVal) && poVal != null ? Convert.ToInt32(poVal) : 0;
+                decimal balQty = item.TryGetValue("BalQty", out var balVal) && balVal != null ? Convert.ToDecimal(balVal) : 0m;
 
-                int CategoryCode = item.ContainsKey("CategoryCode") && item["CategoryCode"] != null ? Convert.ToInt32(item["CategoryCode"]) : 0;
-                string categoryName = item.ContainsKey("Category") ? item["Category"]?.ToString() ?? "" : "";
+                int categoryCode = item.TryGetValue("CategoryCode", out var catCodeVal) && catCodeVal != null ? Convert.ToInt32(catCodeVal) : 0;
+                string categoryName = item.TryGetValue("Category", out var catVal) ? catVal?.ToString() ?? "" : "";
 
                 if (SubConGRNVMs.SubConGRNSubVMs
                     .Any(x => x.ItemId == itemId && x.RefPoSubId == poSubId))
                     continue;
 
+                // ===== Fetch Issued Qty =====
                 var issueIds = await subConGRNService.GetIssueIdsByPoSubIdAsync(poSubId);
-             
-                var issuedData = issueIds.Any() ? await subConGRNService.GetIssuedQtyByIssueIdsAsync(issueIds) : new List<SubConDcOutSubVM>();
 
-                //var issuedLookup = issuedData.ToDictionary(x => x.ItemId, x => x.BalQty);
+                var issuedData = issueIds.Any()
+                    ? await subConGRNService.GetIssuedQtyByIssueIdsAsync(issueIds)
+                    : new List<SubConDcOutSubVM>();
+
                 var issuedLookup = issuedData
-                          .GroupBy(x => x.ItemId)
-                          .ToDictionary(g => g.Key, g => Math.Truncate(g.Sum(x => x.BalQty??0m) * 100) / 100m);
-
+                    .Where(x => x.ItemId.HasValue)
+                    .GroupBy(x => x.ItemId.Value)
+                    .ToDictionary(
+                        g => g.Key,
+                        g => (decimal?)g.Sum(x => x.BalQty ?? 0m)
+                    );
 
                 decimal possibleQty = 0;
-                if(!SubConGRNVMs.ManualSelection)
-                {
 
+                if (!SubConGRNVMs.ManualSelection)
+                {
                     if (categoryName == "ASSEMBLY" || categoryName == "SUB-ASSEMBLY")
                     {
-                        var bomData = await _unitOfWork.AssmblyDefs.GetQueryable()
-                            .Where(x => x.AssmblyID == itemId)
-                            .Select(x => new
-                            {
-                                x.ItemId,
-                                x.UtilQty
-                            })
-                            .ToListAsync();
-
-                        decimal? minPossible = null;
-
-                        foreach (var bom in bomData)
-                        {
-                            //issuedLookup.TryGetValue(bom.ItemId, out decimal? issuedQty??0m);
-                            decimal issuedQty = issuedLookup.TryGetValue(bom.ItemId, out var v) ? v : 0m;
-
-
-                            if (bom.UtilQty > 0)
-                            {
-                                var possible = issuedQty / bom.UtilQty;
-                                if (minPossible == null || possible < minPossible)
-                                    minPossible = possible;
-                            }
-                        }
-
-                        possibleQty = Math.Min(minPossible ?? 0, balQty);
+                        possibleQty = await subConGRNService.GetPossibleAssemblyQtyAsync(itemId, issuedLookup, balQty);
                     }
                     else if (categoryName == "COMPONENT")
                     {
-                        // issuedLookup.TryGetValue(itemId, out decimal? issuedQty);
-
-                        decimal issuedQty = issuedLookup.TryGetValue(itemId, out var v) ? v : 0m;
-                        /// possibleQty = Math.Min(issuedQty.GetValueOrDefault(), balQty);
-                        possibleQty = Math.Min(issuedQty, balQty);
+                        possibleQty = await subConGRNService.GetPossibleComponentQtyAsync(itemId, issuedLookup, balQty);
                     }
                 }
                 else
                 {
-                    decimal issuedQty = issuedLookup.TryGetValue(itemId, out var v) ? v : 0m;
                     possibleQty = balQty;
-
                 }
 
+                // ===== Add GRN Row =====
                 var subVm = new SubConGRNSubVM
                 {
-                    TransType = item.ContainsKey("TransType")
-                                    ? item["TransType"]?.ToString() ?? "In"
-                                    : "In",
-
+                    TransType = "In",
                     ItemId = itemId,
-                    ItemCode = item.ContainsKey("ItemCode") ? item["ItemCode"]?.ToString() : null,
-                    ItemName = item.ContainsKey("ItemName") ? item["ItemName"]?.ToString() : null,
-                    MeasureUnit = item.ContainsKey("UOM") ? item["UOM"]?.ToString() : null,
-                    CategoryCode = CategoryCode,
+                    ItemCode = item.TryGetValue("ItemCode", out var codeVal) ? codeVal?.ToString() : null,
+                    ItemName = item.TryGetValue("ItemName", out var nameVal) ? nameVal?.ToString() : null,
+                    MeasureUnit = item.TryGetValue("UOM", out var uomVal) ? uomVal?.ToString() : null,
+                    CategoryCode = categoryCode,
 
-                    Qty = Math.Truncate(possibleQty * 100) /100,
-                    BalQty =Math.Truncate( balQty*100)/100,
-                    PossibleQty =Math.Truncate( possibleQty*100)/100,
-                    UnitPrice = item.ContainsKey("UnitPrice") && item["UnitPrice"] != null
-                                    ? Convert.ToDecimal(item["UnitPrice"])
-                                    : 0m,
+                    Qty = Math.Truncate(possibleQty * 100) / 100,
+                    BalQty = Math.Truncate(balQty * 100) / 100,
+                    PossibleQty = Math.Truncate(possibleQty * 100) / 100,
+
+                    UnitPrice = item.TryGetValue("UnitPrice", out var priceVal) && priceVal != null
+                        ? Convert.ToDecimal(priceVal)
+                        : 0m,
 
                     RefPoSubId = poSubId,
-                    RefPoNo = item.ContainsKey("PoNo") ? item["PoNo"]?.ToString() : null,
-                    RefPoDate = item.ContainsKey("PoDate") && item["PoDate"] != null
-                                    ? Convert.ToDateTime(item["PoDate"])
-                                    : null,
+                    RefPoNo = item.TryGetValue("PoNo", out var poNoVal) ? poNoVal?.ToString() : null,
+                    RefPoDate = item.TryGetValue("PoDate", out var poDateVal) && poDateVal != null
+                        ? Convert.ToDateTime(poDateVal)
+                        : null,
 
-                    CostId = item.ContainsKey("CostCenterId") && item["CostCenterId"] != null
-                                    ? Convert.ToInt32(item["CostCenterId"])
-                                    : (int?)null,
+                    CostId = item.TryGetValue("CostCenterId", out var costVal) && costVal != null
+                        ? Convert.ToInt32(costVal)
+                        : (int?)null,
 
-                    ProjectNo = item.ContainsKey("ProjectNo")
-                                    ? item["ProjectNo"]?.ToString()
-                                    : null,
-
-                    Remarks = item.ContainsKey("Remark")
-                                    ? item["Remark"]?.ToString()
-                                    : null,
+                    ProjectNo = item.TryGetValue("ProjectNo", out var projVal) ? projVal?.ToString() : null,
+                    Remarks = item.TryGetValue("Remark", out var remVal) ? remVal?.ToString() : null,
 
                     IsEditable = true
                 };
 
                 SubConGRNVMs.SubConGRNSubVMs.Add(subVm);
 
-                if (SubConGRNVMs.ManualSelection)
+                // ===== Map OUT records for Manual =====
+                if (SubConGRNVMs.ManualSelection && issuedData.Any())
                 {
-                    // ---- MAP OUTGOING NEXT ----
-                    if (issuedData.Any())
+                    foreach (var outItem in issuedData)
                     {
-                        foreach (var outItem in issuedData)
+                        if (!outItem.ItemId.HasValue)
+                            continue;
+
+                        if (SubConGRNVMs.SubConGRNSubVMs
+                            .Any(x => x.ItemId == outItem.ItemId && x.RefPoSubId == outItem.RefPoSubId))
+                            continue;
+
+                        SubConGRNVMs.SubConGRNSubVMs.Add(new SubConGRNSubVM
                         {
-                            if (SubConDcOutVMs.SubConDcOutSubVMs
-                                .Any(x => x.ItemId == outItem.ItemId && x.RefPoSubId == outItem.RefPoSubId))
-                                continue;
-
-                            var outVm = new SubConGRNSubVM
-                                {
-                                    RefDcSubId = outItem.DcSubId,
-                                    ItemId = outItem.ItemId,
-                                    ItemCode = outItem.ItemCode,
-                                    ItemName = outItem.ItemName,
-                                    MeasureUnit = outItem.MeasureUnit,
-                                    Qty = outItem.Qty,
-                                    PossibleQty=outItem.BalQty,
-                                    ProjectNo = outItem.ProjectNo,
-                                    Remarks = outItem.Remark,
-                                    TransType = "Out",
-                                    IsEditable = false
-                                };
-
-                            SubConGRNVMs.SubConGRNSubVMs.Add(outVm);
-                        }
-
+                            RefDcSubId = outItem.DcSubId,
+                            ItemId = outItem.ItemId.Value,
+                            ItemCode = outItem.ItemCode,
+                            ItemName = outItem.ItemName,
+                            MeasureUnit = outItem.MeasureUnit,
+                            Qty = outItem.Qty,
+                            PossibleQty = outItem.BalQty ?? 0,
+                            ProjectNo = outItem.ProjectNo,
+                            Remarks = outItem.Remark,
+                            TransType = "Out",
+                            IsEditable = false
+                        });
                     }
                 }
-
             }
 
             await ResetSlno();
-
             StateHasChanged();
         }
         catch (Exception ex)
@@ -2254,6 +2216,7 @@ else
             await _js.ToastrError("Error processing selected PO items.");
         }
     }
+
 
     #endregion
 
@@ -2352,10 +2315,6 @@ else
                 await _js.ToastrWarning(message);
                 return;
             }
-
-
-
-
 
             if (rowToDelete.GRNSubId > 0)
             {
@@ -2476,7 +2435,7 @@ else
             else
                 await _js.ToastrSuccess("Production Return Component updated successfully.");
 
-            _navigationManager.NavigateTo("/DcSubConIncomingList");
+            _navigationManager.NavigateTo("/subConGrnList");
         }
         catch (Exception ex)
         {

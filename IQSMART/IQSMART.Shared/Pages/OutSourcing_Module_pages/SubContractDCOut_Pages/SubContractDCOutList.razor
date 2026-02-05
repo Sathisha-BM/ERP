@@ -187,7 +187,7 @@ else
                                                 break;
 
                                             case "MainRemark":
-                                                <PropertyColumn Title="Main Remarks" Property="@(c => c.MainRemark)" />
+                                                <PropertyColumn Title="Main Remarks" Property="@(c => c.MainRemarks)" />
                                                 break;
 
                                             case "CreatedBy":
@@ -217,7 +217,7 @@ else
                                 <PropertyColumn Title="Vendor Name" Property="@(c => c.VendorName)" Sortable="true" />
                                 <PropertyColumn Title="Issued To Whom" Property="@(c => c.ContactPerson)" />
                                 <PropertyColumn Title="No. of Items" Property="@(c => c.NoOfItems)" />
-                                <PropertyColumn Title="Main Remarks" Property="@(c => c.MainRemark)" />
+                                <PropertyColumn Title="Main Remarks" Property="@(c => c.MainRemarks)" />
                             }
 
                             <TemplateColumn Title="Actions" Context="c">
@@ -251,7 +251,6 @@ else
 
                         </QuickGrid>
                     </div>
-
 
                     <div class="pagination-fixed bg-white shadow-sm py-2 border-top">
                         <div class="d-flex align-items-center gap-2 justify-content-center">

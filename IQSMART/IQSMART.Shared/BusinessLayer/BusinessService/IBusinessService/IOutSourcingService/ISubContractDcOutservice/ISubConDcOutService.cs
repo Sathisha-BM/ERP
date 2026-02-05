@@ -41,6 +41,9 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSour
 
         /////////////
 
+        Task<CompMasterVM?> GetDefaultRawMaterialItemAsync(int compItemId);
+
+
         Task<List<SubConDcOutSubVM>> GetSubConDcOutSubsByDcIdAsync(int dcId);
         Task<SubConDcOutSubVM?> GetProductionIssueSubItemDetailByIssueSubIdAsync(int issueSubId);
         Task<decimal> GetRcItemBalQtyFromRcSubId(int rcSubId);
