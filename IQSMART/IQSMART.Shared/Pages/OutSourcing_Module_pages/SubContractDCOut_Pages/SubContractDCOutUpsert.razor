@@ -124,7 +124,7 @@ else
                         Breadcrumbs="@DuSubContractDcOutgoing" />
 
             <div class="card-body bg-light">
-                <EditForm Model="SubConDcOutVMs" OnValidSubmit="UpsertProductionIssueComp">
+                <EditForm Model="SubConDcOutVMs" OnValidSubmit="UpsertSubConDcOut">
                     <ObjectGraphDataAnnotationsValidator />
                     <ValidationSummary />
 
@@ -1361,51 +1361,94 @@ else
     {
         try
         {
+            //TransType ======== IN  =================
             if (SubVM.TransType == "In")
             {
-                if (SubConDcOutVMs.IsWithoutPoDc == true)
+                // 1. Validate input qty
+                if (!decimal.TryParse(e.Value?.ToString(), out var newQty) || newQty <= 0)
                 {
-                    if (!decimal.TryParse(e.Value?.ToString(), out var newQty) || newQty <= 0)
+                    await _JS.ToastrWarning("Qty must be a positive number.");
+                    return;
+                }
+
+                if (SubVM.DcSubId == 0)
+                {
+                    decimal maxAllowedQty = newQty;
+
+                    if (SubVM.RefPoSubId > 0)
                     {
-                        SubVM.Qty = SubVM.Qty; // keep old value
-                        await _JS.ToastrWarning("Qty must be a positive number.");
-                        return;
+                        maxAllowedQty = await subConDcOutService.GetPurchPoItemBalQtyFromPoSubId(SubVM.RefPoSubId.Value);
+
+                        if (newQty > maxAllowedQty)
+                        {
+                            await _JS.ToastrWarning($"Qty can't be greater than Purchase PO Balance Qty ({maxAllowedQty}).");
+                            newQty = maxAllowedQty;
+                        }
+                    }
+                    else if (SubVM.RcSubId > 0)
+                    {
+                        maxAllowedQty = await subConDcOutService.GetRouteCardSubBalQtyFromRcSubId(SubVM.RcSubId.Value);
+
+                        if (newQty > maxAllowedQty)
+                        {
+                            await _JS.ToastrWarning($"Qty can't be greater than RouteCard Process Balance Qty ({maxAllowedQty}).");
+                            newQty = maxAllowedQty;
+                        }
                     }
 
-                    // New record → free entry
-                    if (SubVM.DcSubId == 0)
-                    {
-                        SubVM.Qty = newQty;
-                        SubVM.BalQty = newQty;
-                        return;
-                    }
+                    SubVM.Qty = newQty;
+                    SubVM.BalQty = newQty;
+                    return;
+                }
 
-                    var original = await subConDcOutService
-                        .GetProductionIssueSubItemDetailByIssueSubIdAsync(SubVM.DcSubId);
+                // =========================
+                // EXISTING RECORD
+                // =========================
+                var original = await subConDcOutService
+                    .GetSubConDcOutDetailsByDcSubIdAsync(SubVM.DcSubId);
 
-                    if (original == null) return;
+                if (original == null) return;
 
-                    decimal alreadyTransacted = original.Qty.Value - original.BalQty.Value;
-                    decimal maxAllowedQty = original.Qty.Value ;
+                var alreadyTransacted = original.Qty - original.BalQty;
 
-                    // ❌ Decrease NOT allowed
-                    if (newQty < original.Qty)
-                    {
-                        SubVM.Qty = original.Qty;
-                        SubVM.BalQty = original.BalQty;
+                // Cannot reduce below already transacted
+                if (newQty < alreadyTransacted)
+                {
+                    SubVM.Qty = alreadyTransacted;
+                    SubVM.BalQty = 0;
 
-                        await _JS.ToastrWarning(
-                            $"Qty cannot be decreased below {original.Qty}."
-                        );
-                        return;
-                    }
+                    await _JS.ToastrWarning($"Qty cannot be less than {alreadyTransacted} (already transacted).");
+                    return;
+                }
 
+                decimal extraAllowedQty = 0;
 
-                    // ✅ Increase allowed
+                if (SubVM.RefPoSubId > 0)
+                {
+                    extraAllowedQty = await subConDcOutService.GetPoItemBalQtyFromPoSubId(SubVM.RefPoSubId.Value);
+                }
+                else if (SubVM.RcSubId > 0)
+                {
+                    extraAllowedQty = await subConDcOutService.GetRcItemBalQtyFromRcSubId(SubVM.RcSubId.Value);
+                }
+
+                var maxAllowedQtyExisting = original.Qty + extraAllowedQty;
+
+                if (newQty > maxAllowedQtyExisting)
+                {
+                    SubVM.Qty = maxAllowedQtyExisting;
+                    SubVM.BalQty = maxAllowedQtyExisting - alreadyTransacted;
+
+                    await _JS.ToastrWarning($"Qty cannot be greater than {maxAllowedQtyExisting}.");
+                }
+                else
+                {
                     SubVM.Qty = newQty;
                     SubVM.BalQty = newQty - alreadyTransacted;
                 }
             }
+
+            //TransType ======== OUT  =================
             else
             {
                 if (!decimal.TryParse(e.Value?.ToString(), out var newQty) || newQty <= 0)
@@ -1445,9 +1488,7 @@ else
                             SubVM.Qty = allowedQty;
                             SubVM.BalQty = allowedQty;
 
-                            await _JS.ToastrWarning(
-                                $"Issue Qty cannot exceed Route Card Qty ({RcItemBalQty}) OR Stock Qty ({stockQty})."
-                            );
+                            await _JS.ToastrWarning($"Issue Qty cannot exceed Route Card Qty ({RcItemBalQty}) OR Stock Qty ({stockQty}).");
                         }
                     }
                     else
@@ -1467,8 +1508,7 @@ else
                 }
                 else
                 {
-                    var original = await subConDcOutService
-                        .GetProductionIssueSubItemDetailByIssueSubIdAsync(SubVM.DcSubId);
+                    var original = await subConDcOutService.GetSubConDcOutDetailsByDcSubIdAsync(SubVM.DcSubId);
                     if (original == null) return;
 
                     var alreadyTransacted = original.Qty - original.BalQty;
@@ -1807,9 +1847,7 @@ else
 
                 foreach (var row in editedRows)
                 {
-                    var original =
-                        await subConDcOutService
-                            .GetProductionIssueSubItemDetailByIssueSubIdAsync(row.DcSubId);
+                    var original =await subConDcOutService.GetSubConDcOutDetailsByDcSubIdAsync(row.DcSubId);
 
                     if (original != null)
                     {
@@ -2354,7 +2392,7 @@ else
 
     #region Upsert Production Issue Component
 
-    private async Task UpsertProductionIssueComp()
+    private async Task UpsertSubConDcOut()
     {
         try
         {
@@ -2370,7 +2408,7 @@ else
 
             if (!SubConDcOutVMs.SubConDcOutSubVMs.Any())
             {
-                await _JS.ToastrError("Cannot save Production Issue without valid items.");
+                await _JS.ToastrError("Cannot save SubContract Dc-Out without valid items.");
                 return;
             }
 
@@ -2392,7 +2430,6 @@ else
                 return;
             }
 
-
             foreach (var line in SubConDcOutVMs.SubConDcOutSubVMs)
             {
                 bool isValid = await ValidateRowAsync(line);
@@ -2401,16 +2438,16 @@ else
 
             bool isNew = SubConDcOutVMs.DcId == 0;
 
-            await subConDcOutService.UpsertProdIssueComp(SubConDcOutVMs, screenCode);
+            await subConDcOutService.UpsertDeliveryChallan(SubConDcOutVMs, screenCode);
 
-            await _JS.ToastrSuccess( isNew ? "Production Issue Component saved successfully." : "Production Issue Component updated successfully.");
+            await _JS.ToastrSuccess( isNew ? "Delivery Challan saved successfully." : "Delivery Challan updated successfully.");
 
             _navigation.NavigateTo("/subConDcOutList");
         }
         catch (Exception ex)
         {
-            await LoggingService.LogDeveloperError(ex, "Upsert Production Issue Component failed.");
-            await _JS.ToastrError("Error saving Production Issue Component.");
+            await LoggingService.LogDeveloperError(ex, "Upsert SubContract DC failed.");
+            await _JS.ToastrError("Error saving Delivery Challan.");
         }
         finally
         {

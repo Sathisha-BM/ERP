@@ -2581,6 +2581,14 @@ else
 
             await _js.InvokeVoidAsync("ShowConfirmationModal");
         }
+
+        catch (InvalidOperationException ex)
+        {
+            MfgPoVMs= await mfgPoService.GetPoByPoIdAsync(MfgPoVMs.PoId);
+            await _js.ToastrWarning(ex.Message);
+            await LoggingService.LogDeveloperError(ex, $"Qty miss-match While cancelling");
+        }
+
         catch (Exception ex)
         {
             await _js.ToastrError("An error occurred while processing the Sales Order.Cancel method");

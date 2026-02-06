@@ -29,8 +29,6 @@ namespace IQSMART.Shared.Mappings.OutsourcingMapping.PurchaseSCNMapping
             .ForMember(dest => dest.RefInvDate, opt => opt.MapFrom(src =>src.PurchaseGRNSub != null && src.PurchaseGRNSub.PurchaseGRN != null 
              && !string.IsNullOrEmpty(src.PurchaseGRNSub.PurchaseGRN.RefInvNo) ? (DateTime?)src.PurchaseGRNSub.PurchaseGRN.RefInvDate : null ))
 
-
-
             .ForMember(dest => dest.ItemCode, opt => opt.MapFrom(src => src.Item != null ? src.Item.ItemCode : string.Empty))
             .ForMember(dest => dest.ItemName, opt => opt.MapFrom(src => src.Item != null ? src.Item.ItemName : string.Empty))
             .ForMember(dest => dest.Specification, opt => opt.MapFrom(src => src.Item != null ? src.Item.Specification : string.Empty))

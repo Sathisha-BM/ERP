@@ -1229,7 +1229,7 @@ else
                             }
 
                             <div class="col-6 col-md-3 mt-3">
-                                <a href="/DcSubConIncomingInvoiceList" class="btn btn-secondary w-100 rounded-3" disabled="@isProcessing">
+                                <a href="/subConInvList" class="btn btn-secondary w-100 rounded-3" disabled="@isProcessing">
                                     <i class="bi bi-arrow-bar-left me-1"></i> Back To List
                                 </a>
                             </div>
@@ -2465,7 +2465,7 @@ else
             else
                 await _JS.ToastrSuccess("SubContract Invoice updated successfully.");
 
-            _navigation.NavigateTo("/DcSubConIncomingInvoiceList");
+            _navigation.NavigateTo("/subConInvList");
         }
         catch (Exception ex)
         {

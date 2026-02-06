@@ -15,7 +15,7 @@ namespace IQSMART.Shared.Data.OutSourcing.SubContractInvoice
     public class SubConInvSub
     {
         [Key]
-        public int InvSubId { get; set; }                       // PK
+        public int InvSubId { get; set; } 
 
         [Required]
         public int InvId { get; set; }
@@ -36,7 +36,7 @@ namespace IQSMART.Shared.Data.OutSourcing.SubContractInvoice
 
         public int? CostId { get; set; }
         [ForeignKey(nameof(CostId))]
-        public CostCenter? CostCenter { get; set; }
+        public virtual CostCenter CostCenter { get; set; }
 
         // -------- Quantities --------
 

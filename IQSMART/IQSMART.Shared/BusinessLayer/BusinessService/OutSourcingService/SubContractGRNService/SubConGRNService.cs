@@ -1,4 +1,5 @@
 ﻿using AutoMapper;
+using ExcelDataReader.Log;
 using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService;
 using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IInventoryService;
 using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSourcingService.ISubContractGRNService;
@@ -372,13 +373,13 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
         }
 
 
-        public async Task<List<int>> GetIssueIdsByPoSubIdAsync(int poSubId)
+        public async Task<List<int>> GetSubConDcOutIdsByPoSubIdAsync(int poSubId)
         {
             try
             {
                 return await _unitOfWork.SubConDCOutSubs
                     .GetQueryable()
-                    .Where(x => x.RefPoSubId == poSubId && x.DcId>0 && x.BalQty > 0)
+                    .Where(x => x.RefPoSubId == poSubId && x.DcId>0 && x.BalQty > 0 && !x.ItemCancel)
                     .Select(x => x.DcId)
                     .Distinct()
                     .ToListAsync();
@@ -571,6 +572,170 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
             }
         }
 
+        public async Task<List<SubConDcOutSubVM>> GetSubConDcOutItemsByPoSubAsync(int itemId, int poSubId)
+        {
+            if (itemId <= 0 || poSubId <= 0)
+                return new List<SubConDcOutSubVM>();
+
+            return await _unitOfWork.SubConDCOutSubs.GetQueryable()
+                .Where(x =>
+                    x.ItemId != itemId &&
+                    x.RefPoSubId == poSubId &&
+                    !x.ItemCancel
+                )
+                .Select(x => new SubConDcOutSubVM
+                {
+                    DcSubId = x.DcSubId,
+                    ItemId = x.ItemId,
+                    ItemCode = x.Item.ItemCode,
+                    ItemName = x.Item.ItemName,
+                    MeasureUnit = x.Item.MeasureUnit,
+                    Qty = x.Qty,
+                    BalQty = x.BalQty,
+                    CostId = x.CostId,
+                    ProjectNo = x.CostCenter != null ? x.CostCenter.ProjectNo : null,
+                    Remark = x.Remark,
+                    RefPoSubId = x.RefPoSubId
+                })
+                .ToListAsync();
+        }
+
+        public async Task<List<int>> GetDistinctDcIdsByPoSubIdsAsync(List<int> poSubIds)
+        {
+            try
+            {
+                if (poSubIds == null || poSubIds.Count == 0)
+                    return new List<int>();
+
+                return await _unitOfWork.SubConDCOutSubs.GetQueryable()
+                    .Where(x =>
+                        poSubIds.Contains(x.RefPoSubId.Value) &&
+                        !x.ItemCancel 
+                    )
+                    .Select(x => x.DcId)
+                    .Distinct()
+                    .ToListAsync();
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex,"GetDistinctDcIdsByPoSubIdsAsync failed.");
+                return new List<int>();
+            }
+        }
+
+        public async Task<List<SubConGRNSubVM>> GetSubConDcOutDataByDcIdsAsync(List<int> dcIds)
+        {
+            try
+            {
+                if (dcIds == null || dcIds.Count == 0)
+                    return new List<SubConGRNSubVM>();
+
+                return await _unitOfWork.SubConDCOutSubs
+                    .GetQueryable()
+                    .Where(x =>
+                        dcIds.Contains(x.DcId) &&
+                        x.TransType == "Out" &&
+                        !x.ItemCancel 
+                    )
+                    .OrderByDescending(x => x.DcId)
+                    .Take(8)
+                    .Select(x => new SubConGRNSubVM
+                    {
+                        RefDcSubId = x.DcSubId,
+                        RefDcNo = $"{x.SubConDcOut.DcNo}{x.SubConDcOut.Suffix}",
+                        RefDCDate = x.SubConDcOut.DcDate,
+
+                        RefPoSubId = x.RefPoSubId,
+
+                        ItemId = x.ItemId,
+                        ItemCode = x.Item.ItemCode,
+                        ItemName = x.Item.ItemName,
+                        MeasureUnit = x.Item.MeasureUnit,
+
+                        Qty = x.Qty,
+                        BalQty = x.BalQty,
+                        UnitPrice = x.UnitPrice,
+                        CostId = x.CostId ,
+                        ProjectNo = x.CostCenter.ProjectNo,
+                        Remarks = x.Remark
+                    })
+                    .ToListAsync();
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex,"GetSubConDcOutDataByDcIdsAsync failed.");
+                return new List<SubConGRNSubVM>();
+            }
+        }
+
+        public async Task<int?> GetDefaultRawMaterialItemIdAsync(int compItemId)
+        {
+            try
+            {
+                if (compItemId <= 0)
+                    return null;
+
+                return await _unitOfWork.CompMasters
+                    .GetQueryable()
+                    .Where(x => x.CompItemId == compItemId)
+                    .OrderByDescending(x => x.IsDefaultRM)   // default RM first
+                    .Select(x => (int?)x.RawMaterial.ItemId)
+                    .FirstOrDefaultAsync();
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex,"Error while fetching Default RM ItemId");
+                return null;
+            }
+        }
+
+        public async Task<List<SubConGRNSubVM>> GetSubConDcOutDataByDcIdAndRmIdAsync(List<int> dcIds,int rmItemId)
+        {
+            try
+            {
+                if (dcIds == null || dcIds.Count == 0 || rmItemId <= 0)
+                    return new List<SubConGRNSubVM>();
+
+                return await _unitOfWork.SubConDCOutSubs
+                    .GetQueryable()
+                    .Where(x =>
+                        dcIds.Contains(x.DcId) &&
+                        x.ItemId == rmItemId &&
+                        x.TransType == "Out" &&
+                        !x.ItemCancel
+                    )
+                    .OrderBy(x => x.DcId)
+                    .ThenBy(x => x.DcSubId)
+                    .Select(x => new SubConGRNSubVM
+                    {
+                        RefDcSubId = x.DcSubId,
+                        RefPoSubId = x.RefPoSubId,
+
+                        RefDcNo = $"{x.SubConDcOut.DcNo}{x.SubConDcOut.Suffix}",
+                        RefDCDate = x.SubConDcOut.DcDate,
+
+                        ItemId = x.ItemId,
+                        ItemCode = x.Item.ItemCode,
+                        ItemName = x.Item.ItemName,
+                        MeasureUnit = x.Item.MeasureUnit,
+
+                        Qty = x.Qty,
+                        BalQty = x.BalQty,
+                        UnitPrice = x.UnitPrice,
+
+                        ProjectNo = x.CostCenter.ProjectNo,
+                        Remarks = x.Remark,
+
+                        TransType = x.TransType
+                    })
+                    .ToListAsync();
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex,"GetSubConDcOutDataByDcIdAndRmIdAsync failed.");
+                return new List<SubConGRNSubVM>();
+            }
+        }
 
 
 
@@ -1404,7 +1569,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
             catch (Exception ex)
             {
                 await _logs.LogDeveloperError(ex, $"Error generating Production Return number for suffix: {suffix}");
-                throw new InvalidOperationException("Failed to generate Production Return number.");
+                throw new InvalidOperationException(ex.Message);
             }
         }
 
@@ -1536,7 +1701,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
         }
 
 
-        public async Task<SubConGRNVM> UpsertProductionReturnAsync(SubConGRNVM prodReturnCompVM, int screenCode)
+        public async Task<SubConGRNVM> UpsertSubConGRNAsync(SubConGRNVM prodReturnCompVM, int screenCode)
         {
             if (prodReturnCompVM == null)
                 throw new ArgumentNullException(nameof(prodReturnCompVM));
@@ -1567,6 +1732,17 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
                     await _unitOfWork.SubConGRNs.CreateAsync(entity);
                     await _unitOfWork.SaveAsync();
 
+
+                    if(entity.IsManual)
+                    {
+                        foreach (var sub in entity.SubConGRNSubs)
+                        {
+
+                        }
+                    }
+
+
+
                     foreach (var sub in entity.SubConGRNSubs)
                     {
                         if (!entity.Rejection && !entity.Return)
@@ -1574,7 +1750,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
                             if (sub.RefPoSubId.HasValue && sub.RefPoSubId > 0)
                             {
                                 await CreateTracksForSubsAndReduceIssueAndUpdateIssueTallyAsync(sub.GRNSubId , sub.RefPoSubId.Value,
-                                    sub.ItemId.Value, sub.Qty.GetValueOrDefault(), screenCode, currentUser, now, entity.ManualSelection, prodReturnCompVM.SubConGRNSubVMs);
+                                    sub.ItemId.Value, sub.Qty.GetValueOrDefault(), screenCode, currentUser, now, entity.IsManual, prodReturnCompVM.SubConGRNSubVMs);
 
                                 await AdjustMfgPoSubItemBalanceAsync(sub.RefPoSubId.Value, sub.ItemId.Value, 0, sub.Qty ?? 0, "Production return Component Create");
 
@@ -1589,7 +1765,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
                             else if (sub.TransType == "In")
                             {
                                 await CreateTracksForSubsAndReduceIssueAndUpdateIssueTallyDcoutgoingAsync(sub.GRNSubId, sub.RefDcSubId.Value,
-                                    sub.ItemId.Value, sub.Qty.GetValueOrDefault(), screenCode, currentUser, now, entity.ManualSelection, prodReturnCompVM.SubConGRNSubVMs);
+                                    sub.ItemId.Value, sub.Qty.GetValueOrDefault(), screenCode, currentUser, now, entity.IsManual, prodReturnCompVM.SubConGRNSubVMs);
 
                                 await UpsertDCOutgoingIssuedQtyAsync(sub.RefDcSubId.Value, sub.ItemId.Value, 0, sub.Qty ?? 0, "SubContract Dc Incoming  Create");
 
@@ -1738,7 +1914,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
                         if (newSub.RefPoSubId.HasValue && newSub.RefPoSubId > 0)
                         {
                             await CreateTracksForSubsAndReduceIssueAndUpdateIssueTallyAsync(newSub.GRNSubId, newSub.RefPoSubId.Value,
-                                newSub.ItemId.Value, newSub.Qty.GetValueOrDefault(), screenCode, currentUser, now, existingProdReturnComp.ManualSelection, incomingSubVMs);
+                                newSub.ItemId.Value, newSub.Qty.GetValueOrDefault(), screenCode, currentUser, now, existingProdReturnComp.IsManual, incomingSubVMs);
 
                             await AdjustMfgPoSubItemBalanceAsync(newSub.RefPoSubId.Value, newSub.ItemId.Value, newSub.Qty.GetValueOrDefault(), 0, "Production return Component Create");
                         }
@@ -1790,7 +1966,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
                             if (subVM.RefPoSubId.HasValue && subVM.RefPoSubId > 0)
                             {
                                 await CreateTracksForSubsAndReduceIssueAndUpdateIssueTallyAsync(subVM.GRNSubId, subVM.RefPoSubId.Value,
-                                    subVM.ItemId.Value, subVM.Qty.GetValueOrDefault(), screenCode, currentUser, now, existingProdReturnComp.ManualSelection, incomingSubVMs);
+                                    subVM.ItemId.Value, subVM.Qty.GetValueOrDefault(), screenCode, currentUser, now, existingProdReturnComp.IsManual, incomingSubVMs);
 
                                 await AdjustMfgPoSubItemBalanceAsync(subVM.RefPoSubId.Value, subVM.ItemId.Value, existingSub.Qty.GetValueOrDefault(), subVM.Qty.GetValueOrDefault(), "Production return Component Create");
                             }
@@ -1804,7 +1980,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
                             else if (subVM.TransType == "In")
                             {
                                 await CreateTracksForSubsAndReduceIssueAndUpdateIssueTallyDcoutgoingAsync(subVM.GRNSubId, subVM.RefDcSubId.Value,
-                                    subVM.ItemId.Value, subVM.Qty.GetValueOrDefault(), screenCode, currentUser, now, existingProdReturnComp.ManualSelection, incomingSubVMs);
+                                    subVM.ItemId.Value, subVM.Qty.GetValueOrDefault(), screenCode, currentUser, now, existingProdReturnComp.IsManual, incomingSubVMs);
                                 await UpsertDCOutgoingIssuedQtyAsync(subVM.RefDcSubId.Value, subVM.ItemId.Value, existingSub.Qty.GetValueOrDefault(), subVM.Qty.GetValueOrDefault(), "SubContract Dc Incoming  create   ");
                             }
                         }
@@ -2377,9 +2553,10 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
                 string currentUser,
                 DateTime now, bool isManulSelection, List<SubConGRNSubVM> incomingSubVMs)
         {
-            var issueIds = await GetIssueIdsByPoSubIdAsync(refPoSubId);
+            var issueIds = await GetSubConDcOutIdsByPoSubIdAsync(refPoSubId);
             if (issueIds == null || !issueIds.Any())
                 return;
+
             if (!isManulSelection)
             {
                 var categoryCode = await _commonService.GetItemCategoryCodeByItemIdAsync(itemId);
@@ -2420,8 +2597,10 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
                             // 🔹 Create Track
                             var track = new SubConGRNTrack
                             {
+
                                 RefGRNSubId = returnSubId,
                                 RefDCSubId = issue.DcSubId,
+                                RefPoSubId = refPoSubId,
 
                                 // Incoming → Assembly
                                 ItemIdIn = itemId,
@@ -2495,6 +2674,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
 
                         decimal availableQty = issue.BalQty ?? 0;
                         decimal takeQty = Math.Min(availableQty, componentNeeded);
+
                         if (takeQty <= 0)
                             continue;
 
@@ -2502,12 +2682,11 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
                         {
                             RefGRNSubId = returnSubId,
                             RefDCSubId = issue.DcSubId,
+                            RefPoSubId = refPoSubId,
 
-                            // Incoming → Component
                             ItemIdIn = itemId,
                             QtyIn = qtyReturned,
 
-                            // Outgoing → Raw Material
                             ItemIdOut = compData.RawMaterialItemId,
                             QtyOut = takeQty,
 

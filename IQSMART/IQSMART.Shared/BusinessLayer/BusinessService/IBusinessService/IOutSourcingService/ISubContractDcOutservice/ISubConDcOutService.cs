@@ -41,18 +41,18 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSour
 
         /////////////
 
+        Task<decimal> GetRouteCardSubBalQtyFromRcSubId(int rcSubId);
+        Task<decimal> GetPurchPoItemBalQtyFromPoSubId(int poSubId);
         Task<CompMasterVM?> GetDefaultRawMaterialItemAsync(int compItemId);
-
-
+        Task<SubConDcOutSubVM?> GetSubConDcOutDetailsByDcSubIdAsync(int dcSubId);
         Task<List<SubConDcOutSubVM>> GetSubConDcOutSubsByDcIdAsync(int dcId);
-        Task<SubConDcOutSubVM?> GetProductionIssueSubItemDetailByIssueSubIdAsync(int issueSubId);
         Task<decimal> GetRcItemBalQtyFromRcSubId(int rcSubId);
         Task<SubConDcOutSubVM?> GetSubItemDetailByIssueIdAsync(int issueSubId);
         Task<SubConDcOutVM?> GetProductionByIssueIdAsync(int issueId);
         Task<bool> DeleteProdCompIssueByIssueIdAsync(int issueId, int screenCode);
         Task<(List<SubConDcOutVM> issueCompVMs, int TotalCount)> SearchWithDynamicFilterAsync(int pageNumber, int pageSize,
                     Dictionary<string, object>? filters);
-        Task<SubConDcOutVM> UpsertProdIssueComp(SubConDcOutVM issueVM, int screenCode);
+        Task<SubConDcOutVM> UpsertDeliveryChallan(SubConDcOutVM issueVM, int screenCode);
         Task<List<Dictionary<string, object>>> GetPoDetailsByCustId(int custId, int? storeId);
         Task<Dictionary<int, decimal>> GetBulkLastUnitPricesAsync(List<int> itemIds, int? custId);
         Task<List<AssemblyDefVM>> GetAssemblyItemsAsync(int assemblyId);

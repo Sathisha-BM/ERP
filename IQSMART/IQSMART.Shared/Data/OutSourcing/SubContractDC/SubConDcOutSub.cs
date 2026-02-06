@@ -76,7 +76,16 @@ namespace IQSMART.Shared.Data.OutSourcing.SubContractDC
         [ForeignKey(nameof(CostId))]
         public virtual CostCenter? CostCenter { get; set; }
 
+
         // ===== Additional =====
+
+        public bool ItemCancel { get; set; } = false;
+
+        [StringLength(300)]
+        public string? ItemCancelReason { get; set; }
+
+
+
         [MaxLength(300)]
         public string? Remark { get; set; }
 

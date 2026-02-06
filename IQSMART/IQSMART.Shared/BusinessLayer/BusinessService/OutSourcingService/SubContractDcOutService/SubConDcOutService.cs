@@ -122,7 +122,39 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
         }
 
 
-        //Material Issue Operations
+        //SubContract DC-OUT Operations
+
+        public async Task<decimal> GetPurchPoItemBalQtyFromPoSubId(int poSubId)
+        {
+            try
+            {
+                return await _unitOfWork.PurchPoSubs.GetQueryable()
+                    .Where(e => e.PoSubId == poSubId)
+                    .Select(e => e.BalQty)
+                    .FirstOrDefaultAsync();
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, $"Error fetching BalQty for PoSubId: {poSubId}");
+                throw new InvalidOperationException("Failed to retrieve Purchase Po balance quantity.");
+            }
+        }
+
+        public async Task<decimal> GetRouteCardSubBalQtyFromRcSubId(int rcSubId)
+        {
+            try
+            {
+                return await _unitOfWork.RouteCardSubs.GetQueryable()
+                    .Where(e => e.RCSubId == rcSubId)
+                    .Select(e => e.BalQty)
+                    .FirstOrDefaultAsync();
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, $"Error fetching BalQty for RCSubId: {rcSubId}");
+                throw new InvalidOperationException("Failed to retrieve Routecard Sub balance quantity.");
+            }
+        }
 
         public async Task<decimal> GetRcItemBalQtyFromRcSubId(int rcSubId)
         {
@@ -140,7 +172,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
             }
         }
 
-        public async Task<SubConDcOutSubVM?> GetProductionIssueSubItemDetailByIssueSubIdAsync(int dcSubId)
+        public async Task<SubConDcOutSubVM?> GetSubConDcOutDetailsByDcSubIdAsync(int dcSubId)
         {
             try
             {
@@ -156,8 +188,8 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
             }
             catch (Exception ex)
             {
-                await _logs.LogDeveloperError(ex, $"Error fetching production sub item detail for DcSubId: {dcSubId}");
-                throw new InvalidOperationException("Failed to retrieve production sub-item details.");
+                await _logs.LogDeveloperError(ex, $"Error fetching Subcontract DC Sub item detail for DcSubId: {dcSubId}");
+                throw new InvalidOperationException("Failed to retrieve SubContract DC sub-item details.");
             }
         }
 
@@ -536,7 +568,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
         }
 
 
-        public async Task<SubConDcOutVM> UpsertProdIssueComp(SubConDcOutVM subConDcVM, int screenCode)
+        public async Task<SubConDcOutVM> UpsertDeliveryChallan(SubConDcOutVM subConDcVM, int screenCode)
         {
             if (subConDcVM == null)
                 throw new ArgumentNullException(nameof(subConDcVM));
@@ -577,7 +609,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
                         if (sub.RcSubId > 0)
                         {
                             await IssueStockBySeqLogicAsync(sub, entity, screenCode);
-                            await AdjustRcBalanceAsync(sub.RcSubId, 0, sub.Qty, "DcSubConOut Creation");
+                            await AdjustRcBalanceAsync(sub.RcSubId, 0, sub.Qty, "Subcontract DC Creation");
                         }
                         else
                         {
@@ -585,7 +617,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
                                 sub.BatchNo, screenCode, sub.DcSubId, entity.DcNo, entity.DcDate, null, false);
                         }
                     }
-                    changes.AppendLine("Production Issue Component Created.");
+                    changes.AppendLine("Subcontract DC Created.");
                 }
                 else
                 {
@@ -593,7 +625,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
                         .Include(x => x.SubConDcOutSubs)
                         .ThenInclude(x => x.ComponentRouteCardSub)
                         .FirstOrDefaultAsync(x => x.DcId == subConDcVM.DcId)
-                        ?? throw new InvalidOperationException("Production Issue Component not found.");
+                        ?? throw new InvalidOperationException("Subcontract DC not found.");
 
                     var parentChanges = GetPropertyChanges(entity, subConDcVM);
                     if (!string.IsNullOrEmpty(parentChanges))
@@ -605,20 +637,16 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
 
                     await _unitOfWork.SaveAsync();
 
-                    await HandleChildUpdatesAsync(
-                        entity,
-                        subConDcVM.SubConDcOutSubVMs,
-                        changes,
-                        screenCode);
+                    await HandleChildUpdatesAsync(entity,subConDcVM.SubConDcOutSubVMs,changes,screenCode);
 
-                    changes.AppendLine("Production Issue Component Updated.");
+                    changes.AppendLine("Subcontract DC Updated.");
                 }
 
                 await LogChangesAsync(
                     changes,
                     subConDcVM.DcId == 0
-                        ? "Production Issue Component Created"
-                        : "Production Issue Component Updated");
+                        ? "Subcontract DC Created"
+                        : "Subcontract DC Updated");
 
                 await transaction.CommitAsync();
 
@@ -633,7 +661,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
             catch (Exception ex)
             {
                 await transaction.RollbackAsync();
-                await _logs.LogDeveloperError(ex, "Failed to upsert Production Issue Component");
+                await _logs.LogDeveloperError(ex, "Failed to Upsert Subcontract Delivery Challan");
                 throw;
             }
         }
@@ -880,8 +908,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
             }
 
             if (remainingQty > 0)
-                throw new InvalidOperationException(
-                    $"Insufficient RC stock after adjustment. Remaining Qty: {remainingQty}");
+                throw new InvalidOperationException($"Insufficient RC stock after adjustment. Remaining Qty: {remainingQty}");
         }
 
 
@@ -1829,24 +1856,28 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
         {
             try
             {
-                var rawMaterial = await _unitOfWork.CompMasters
+                var data = await _unitOfWork.CompMasters
                     .GetQueryable()
-                    .Include(c => c.RawMaterial)
+                    .Include(x => x.RawMaterial)
                     .Where(x => x.CompItemId == compItemId)
                     .OrderByDescending(x => x.IsDefaultRM)
-                    .Select(x => x.RawMaterial)
+                    .Select(x => new
+                    {
+                        CompWeight = x.Weight,
+                        RM = x.RawMaterial
+                    })
                     .FirstOrDefaultAsync();
 
-                if (rawMaterial == null)
+                if (data == null || data.RM == null)
                     return null;
 
                 return new CompMasterVM
                 {
-                    RMId = rawMaterial.ItemId,
-                    RMCode = rawMaterial.ItemCode,
-                    RMName = rawMaterial.ItemName,
-                    MeasureUnit = rawMaterial.MeasureUnit,
-                    Weight = rawMaterial.Weight
+                    RMId = data.RM.ItemId,
+                    RMCode = data.RM.ItemCode,
+                    RMName = data.RM.ItemName,
+                    MeasureUnit = data.RM.MeasureUnit,
+                    Weight = data.CompWeight
                 };
             }
             catch (Exception ex)
@@ -1855,6 +1886,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
                 return null;
             }
         }
+
 
 
 

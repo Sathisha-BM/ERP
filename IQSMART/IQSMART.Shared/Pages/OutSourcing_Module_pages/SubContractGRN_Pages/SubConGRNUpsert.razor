@@ -38,6 +38,7 @@
               IsVisibleChanged="@((val) => IsPoModalVisible = val)"
               OnSelectedItems="OnPoSelectedAsync">
 </DetailsModal>
+
 <!--Do Detail Model-->
 <DetailsModal Title="Dc Details"
               Columns="@DcColumns"
@@ -106,7 +107,7 @@ else
                         Breadcrumbs="@returnGRNBreadcrumbs" />
             
             <div class="card-body bg-light">
-                <EditForm Model="SubConGRNVMs" OnValidSubmit="UpsertProdReturnComp">
+                <EditForm Model="SubConGRNVMs" OnValidSubmit="UpsertSubConGRN">
                     <ObjectGraphDataAnnotationsValidator />
                     <ValidationSummary />
 
@@ -151,7 +152,7 @@ else
                                                     Class="w-100 autocomplete-sm"
                                                     MaxItems="50"
                                                     Clearable="true"
-                                                    ResetValueOnEmptyText="true"   Disabled="@(SubConGRNVMs.GRNId>0)"/>
+                                                    ResetValueOnEmptyText="true" />
                                             </div>
 
                                     </div>
@@ -295,7 +296,7 @@ else
 
                                           <div class="col-12 col-sm-6">
                                                 <div class="card shadow-sm border-2
-                                                     @(SubConGRNVMs.ManualSelection
+                                                     @(SubConGRNVMs.IsManual
                                                        ? "border-success bg-success-subtle selected-card"
                                                        : "border-light")
                                                      @(SubConGRNVMs.GRNId > 0 ? "disabled-card" : "")"
@@ -304,12 +305,12 @@ else
 
                                                     <div class="card-body d-flex align-items-center justify-content-center py-2 px-2">
                                                         <i class="bi 
-                                                            @(SubConGRNVMs.ManualSelection 
+                                                            @(SubConGRNVMs.IsManual 
                                                                 ? "bi-check-circle-fill text-success" 
                                                                 : "bi-circle text-muted") me-2"></i>
 
                                                         <span class="fw-semibold 
-                                                            @(SubConGRNVMs.ManualSelection 
+                                                            @(SubConGRNVMs.IsManual 
                                                                 ? "text-success" 
                                                                 : "text-dark")">
                                                             Manual Selection
@@ -339,10 +340,43 @@ else
 
                                         </div>
 
+                                        
+                                    <!-- Party DC Details -->
+                                    <div class="mb-2 row">
+                                        <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
+                                            <small>Party DC</small>
+                                        </label>
+
+                                        <div class="col-12 col-sm-9">
+                                            <div class="row">
+                                                <!-- Party DC No -->
+                                                <div class="col-12 col-sm-6 mb-1">
+                                                    <div class="input-group input-group-sm">
+                                                        <InputText class="form-control form-control-sm rounded-3"
+                                                                    placeholder="Party DC No."
+                                                                    maxlength="30"
+                                                                    @bind-Value="SubConGRNVMs.PartyDC" />
+                                                    </div>
+                                                    <ValidationMessage For="@(() => SubConGRNVMs.PartyDC)" />
+                                                </div>
+
+                                                <!-- Party DC Date -->
+                                                <div class="col-12 col-sm-6 mb-1">
+                                                    <div class="input-group input-group-sm">
+                                                        <InputDate class="form-control form-control-sm rounded-3"
+                                                                    @bind-Value="SubConGRNVMs.PartyDCDate" />
+                                                    </div>
+                                                    <ValidationMessage For="@(() => SubConGRNVMs.PartyDCDate)" />
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+
+
                                     <!-- Material Return No -->
                                     <div class="mb-2 row">
                                         <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
-                                            <small>Material Return No.</small>
+                                            <small>GRN No.</small>
                                         </label>
                                         <div class="col-12 col-sm-9">
                                             <div class="input-group input-group-sm w-100 rounded-3">
@@ -362,7 +396,7 @@ else
                                     <!-- Material Return Date -->
                                     <div class="mb-2 row">
                                         <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
-                                            <small>Material Return Date</small>
+                                            <small>GRN Date</small>
                                         </label>
                                         <div class="col-12 col-sm-9">
                                             <InputDate class="form-control form-control-sm rounded-3"
@@ -389,18 +423,6 @@ else
                                                 }
                                             </select>
 
-                                        </div>
-                                    </div>
-
-                                      <!-- Issue To Whom -->
-                                    <div class="mb-2 row">
-                                        <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
-                                            <small>Return To </small>
-                                        </label>
-                                        <div class="col-12 col-sm-9">
-                                            <input type="text" class="form-control form-control-sm rounded-3 w-100"
-                                                   @bind="SubConGRNVMs.ReturnBy"/>
-                                            <ValidationMessage For="@(() => SubConGRNVMs.ReturnBy)" />
                                         </div>
                                     </div>
 
@@ -452,18 +474,17 @@ else
                                                         <th style="width:130px;">Ref. PO No</th>
                                                         <th style="width:130px;">Ref. PO Dt.</th>
                                                     }
-                                                    else if(SubConGRNVMs.SubConGRNSubVMs.Any(x => x.RefRcSubId > 0))
+                                                    @if(SubConGRNVMs.SubConGRNSubVMs.Any(x => x.RefRcSubId > 0))
                                                     {
                                                         <th style="width:130px;">RC No.</th>
                                                         <th style="width:130px;">RC Dt.</th>
                                                         <th style="width:130px;">Process</th>
                                                         <th style="width:130px;">Machine Name</th>
                                                     }
-
-                                                    @if (SubConGRNVMs.IsReturn || SubConGRNVMs.Rejection)
+                                                    @if(SubConGRNVMs.IsManual)
                                                     {
-                                                        <th style="width:130px;">Issue No.</th>
-                                                        <th style="width:130px;">Issue Dt.</th>
+                                                        <th style="width:130px;">Ref. DC No</th>
+                                                        <th style="width:130px;">Ref. DC Dt.</th>
                                                     }
 
                                                     <th style="width:120px;">Cost Center</th>
@@ -481,20 +502,15 @@ else
                                                         <tr @key="subitem">
                                                             <td>@subitem.SlNo</td>
 
-                                                            <td style="width:120px;">
-                                                                <select class="form-select form-select-sm"
-                                                                        @bind="subitem.TransType"
-                                                                        disabled="@(!subitem.IsEditable && (!ReturnId.HasValue || ReturnId == 0) )">
-                                                                    <option value="In">In</option>
-                                                                    <option value="Out">Out</option>
-                                                                </select>
+                                                            <td>
+                                                                @subitem.TransType
                                                             </td>
 
                                                             <td>
                                                                 <div class="d-flex justify-content-between align-items-center">
                                                                     <span>@subitem.ItemCode</span>
                                                                     @if (subitem.ItemId is not null && subitem.ItemId > 0 &&
-                                                                        attachmentCounts.TryGetValue(subitem.ItemId.Value, out var count) && count > 0)
+                                                                            attachmentCounts.TryGetValue(subitem.ItemId.Value, out var count) && count > 0)
                                                                     {
                                                                         <MudIconButton Icon="@Icons.Material.Filled.AttachFile"
                                                                                        Size="Size.Small"
@@ -548,12 +564,13 @@ else
                                                             @if(SubConGRNVMs.SubConGRNSubVMs.Any(x => x.RefPoSubId > 0))
                                                             {
                                                                 <td>@subitem.RefPoNo</td>
-                                                                <td>@subitem.RefPoDate</td>
+                                                                <td>@subitem.RefPoDate?.ToString("dd/MM/yyyy")</td>
                                                             }
-                                                            else if(SubConGRNVMs.SubConGRNSubVMs.Any(x => x.RefRcSubId > 0))
+
+                                                            @if(SubConGRNVMs.SubConGRNSubVMs.Any(x => x.RefRcSubId > 0))
                                                             {
                                                                 <td>@subitem.RefRCNo</td>
-                                                                <td>@subitem.RefRcDate</td>
+                                                                <td>@subitem.RefRcDate?.ToString("dd/MM/yyyy")</td>
                                                                 <td>@subitem.ProcessName</td>
 
                                                                 <td>
@@ -579,16 +596,18 @@ else
                                                                 </td>
                                                             }
 
-                                                            @if (SubConGRNVMs.IsReturn || SubConGRNVMs.Rejection)
+                                                            
+                                                            @if (SubConGRNVMs.IsManual)
                                                             {
                                                                 <td>
                                                                     @subitem.RefDcNo
                                                                 </td>
 
                                                                 <td>
-                                                                    @subitem.RefDCDate
+                                                                    @subitem.RefDCDate?.ToString("dd/MM/yyyy")
                                                                 </td>
                                                             }
+
 
                                                             <td>@subitem.ProjectNo</td>
 
@@ -831,20 +850,20 @@ else
     {
         if (ManualSelection)
         {
-            if (SubConGRNVMs.ManualSelection)
+            if (SubConGRNVMs.IsManual)
             {
-                SubConGRNVMs.ManualSelection = false;
+                SubConGRNVMs.IsManual = false;
                 SubConGRNVMs.SubConGRNSubVMs.Clear();
             }
             else
             {
-                SubConGRNVMs.ManualSelection = true;
+                SubConGRNVMs.IsManual = true;
                 SubConGRNVMs.SubConGRNSubVMs.Clear();
             }
         }
         else
         {
-            SubConGRNVMs.ManualSelection = false;
+            SubConGRNVMs.IsManual = false;
             SubConGRNVMs.SubConGRNSubVMs.Clear();
         }
     }
@@ -897,8 +916,7 @@ else
     {
         try
         {
-            SubConGRNVMs =
-                await subConGRNService.GetProductionByReturnIdAsync(returnId);
+            SubConGRNVMs = await subConGRNService.GetProductionByReturnIdAsync(returnId);
 
             if (SubConGRNVMs == null)
             {
@@ -924,7 +942,7 @@ else
                 if (!isReturnOrRejection && sub.RefPoSubId.HasValue && sub.RefPoSubId > 0)
                 {
                     var issueIds =
-                        await subConGRNService.GetIssueIdsByPoSubIdAsync(sub.RefPoSubId.Value);
+                        await subConGRNService.GetSubConDcOutIdsByPoSubIdAsync(sub.RefPoSubId.Value);
 
                     var issuedData = issueIds.Any()
                         ? await subConGRNService.GetIssuedQtyByIssueIdsAsync(issueIds)
@@ -1090,6 +1108,10 @@ else
                 SubConGRNVMs.AddStoreId = null;
                 SubConGRNVMs.StoreName = null;
             }
+        }
+        catch(InvalidOperationException ex)
+        {
+            await _js.ToastrError(ex.Message);
         }
         catch (Exception ex)
         {
@@ -1914,7 +1936,7 @@ else
 
 
                 decimal possibleQty = 0;
-                if(!SubConGRNVMs.ManualSelection)
+                if(!SubConGRNVMs.IsManual)
                 {
 
                     if (categoryName == "ASSEMBLY" || categoryName == "SUB-ASSEMBLY")
@@ -2003,7 +2025,7 @@ else
 
                 SubConGRNVMs.SubConGRNSubVMs.Add(subVm);
 
-                if (SubConGRNVMs.ManualSelection)
+                if (SubConGRNVMs.IsManual)
                 {
                     // ---- MAP OUTGOING NEXT ----
                     if (issuedData.Any())
@@ -2087,9 +2109,6 @@ else
         if (SubConGRNVMs.SubConGRNSubVMs == null)
             SubConGRNVMs.SubConGRNSubVMs = new();
 
-        if (SubConDcOutVMs.SubConDcOutSubVMs == null)
-            SubConDcOutVMs.SubConDcOutSubVMs = new();
-
         try
         {
             foreach (var item in selectedItems)
@@ -2109,7 +2128,7 @@ else
                     continue;
 
                 // ===== Fetch Issued Qty =====
-                var issueIds = await subConGRNService.GetIssueIdsByPoSubIdAsync(poSubId);
+                var issueIds = await subConGRNService.GetSubConDcOutIdsByPoSubIdAsync(poSubId);
 
                 var issuedData = issueIds.Any()
                     ? await subConGRNService.GetIssuedQtyByIssueIdsAsync(issueIds)
@@ -2125,7 +2144,7 @@ else
 
                 decimal possibleQty = 0;
 
-                if (!SubConGRNVMs.ManualSelection)
+                if (!SubConGRNVMs.IsManual)
                 {
                     if (categoryName == "ASSEMBLY" || categoryName == "SUB-ASSEMBLY")
                     {
@@ -2177,33 +2196,149 @@ else
 
                 SubConGRNVMs.SubConGRNSubVMs.Add(subVm);
 
-                // ===== Map OUT records for Manual =====
-                if (SubConGRNVMs.ManualSelection && issuedData.Any())
+                if (SubConGRNVMs.IsManual)
                 {
-                    foreach (var outItem in issuedData)
+                    // ================= ASSEMBLY / SUB-ASSEMBLY =================
+                    if (categoryName == "ASSEMBLY" || categoryName == "SUB-ASSEMBLY")
                     {
-                        if (!outItem.ItemId.HasValue)
-                            continue;
+                        // var assemblyItems = await subConDcOutService.GetAssemblyItemsAsync(itemId);
 
-                        if (SubConGRNVMs.SubConGRNSubVMs
-                            .Any(x => x.ItemId == outItem.ItemId && x.RefPoSubId == outItem.RefPoSubId))
-                            continue;
+                        // foreach (var assembly in assemblyItems)
+                        // {
+                        //     if (!assembly.ItemId.HasValue) continue;
 
-                        SubConGRNVMs.SubConGRNSubVMs.Add(new SubConGRNSubVM
-                        {
-                            RefDcSubId = outItem.DcSubId,
-                            ItemId = outItem.ItemId.Value,
-                            ItemCode = outItem.ItemCode,
-                            ItemName = outItem.ItemName,
-                            MeasureUnit = outItem.MeasureUnit,
-                            Qty = outItem.Qty,
-                            PossibleQty = outItem.BalQty ?? 0,
-                            ProjectNo = outItem.ProjectNo,
-                            Remarks = outItem.Remark,
-                            TransType = "Out",
-                            IsEditable = false
-                        });
+                        //     decimal stock = await subConDcOutService.GetStockForItemsAsync(
+                        //         assembly.ItemId.Value,
+                        //         SubConDcOutVMs.StoreIssId ?? 0);
+
+                        //     var rates = await subConDcOutService.GetBulkLastUnitPricesAsync(
+                        //         new List<int> { assembly.ItemId.Value },
+                        //         SubConDcOutVMs?.VendorCode);
+
+                        //     decimal unitRate = rates.TryGetValue(assembly.ItemId.Value, out var rate)
+                        //         ? rate
+                        //         : 0;
+
+                        //     SubConDcOutVMs.SubConDcOutSubVMs.Add(new SubConDcOutSubVM
+                        //     {
+                        //         TransType = "Out",
+
+                        //         SelectedItem = await subConDcOutService
+                        //             .GetItemByItemIdAsync(assembly.ItemId.Value),
+
+                        //         ItemId = assembly.ItemId,
+                        //         ItemCode = assembly.PartItemCode,
+                        //         ItemName = assembly.PartItemName,
+                        //         MeasureUnit = assembly.UOM,
+
+                        //         Qty = Math.Round(assembly.UtilQty.GetValueOrDefault() * qty, QTY_DECIMAL),
+                        //         BalQty = Math.Round(assembly.UtilQty.GetValueOrDefault() * qty, QTY_DECIMAL),
+
+                        //         StockQty = stock,
+                        //         UnitPrice = unitRate,
+
+                        //         IsEditable = true
+                        //     });
+                        // }
                     }
+
+                    // ================= COMPONENT =================
+                    else if (categoryName == "COMPONENT")
+                    {
+                        var RMId = await subConGRNService.GetDefaultRawMaterialItemIdAsync(itemId);
+
+                        if (RMId.HasValue || RMId > 0)
+                        {
+                            var dcIds = await subConGRNService
+                                .GetDistinctDcIdsByPoSubIdsAsync(new List<int> { poSubId });
+
+                            var subConOutData = await subConGRNService.GetSubConDcOutDataByDcIdAndRmIdAsync(dcIds, RMId.Value);
+
+                            if(!subConOutData.Any())
+                            {
+                                await _js.ToastrInfo("No related outgoing records found for the selected PO items.");
+                                return;
+                            }
+
+                            foreach (var outItem in subConOutData)
+                            {
+                                if (!outItem.ItemId.HasValue)
+                                    continue;
+
+                                if (SubConGRNVMs.SubConGRNSubVMs.Any(x => x.ItemId == outItem.ItemId && x.RefPoSubId == outItem.RefPoSubId))
+                                    continue;
+
+                                SubConGRNVMs.SubConGRNSubVMs.Add(new SubConGRNSubVM
+                                {
+                                    RefDcSubId = outItem.RefDcSubId,
+                                    RefDcNo= outItem.RefDcNo,
+                                    RefDCDate = outItem.RefDCDate,
+                                    ItemId = outItem.ItemId.Value,
+                                    ItemCode = outItem.ItemCode,
+                                    ItemName = outItem.ItemName,
+                                    MeasureUnit = outItem.MeasureUnit,
+                                    Qty = outItem.Qty,
+                                    UnitPrice = outItem.UnitPrice,
+                                    PossibleQty = outItem.BalQty ?? 0,
+                                    CostId = outItem.CostId,
+                                    ProjectNo = outItem.ProjectNo,
+                                    Remarks = outItem.Remarks,
+                                    TransType = "Out",
+                                    IsEditable = true
+                                });
+                            }
+                        }
+                    }
+                }
+            }
+
+            // ===== Map OUT records for Manual =====
+            if (SubConGRNVMs.IsManual)
+            {
+                var PoSubIds = selectedItems
+                    .Where(x => x.ContainsKey("PoSubId") && x["PoSubId"] != null)
+                    .Select(x => Convert.ToInt32(x["PoSubId"]))
+                    .ToList();
+
+                var dcIds = await subConGRNService.GetDistinctDcIdsByPoSubIdsAsync(PoSubIds);
+
+                var subConOutData = await subConGRNService.GetSubConDcOutDataByDcIdsAsync(dcIds);
+
+                if(!subConOutData.Any())
+                {
+                    await _js.ToastrInfo("No related outgoing records found for the selected PO items.");
+                    return;
+                }
+
+                foreach (var outItem in subConOutData)
+                {
+                    if (!outItem.ItemId.HasValue)
+                        continue;
+
+                    if (SubConGRNVMs.SubConGRNSubVMs
+                        .Any(x => x.ItemId == outItem.ItemId && x.RefPoSubId == outItem.RefPoSubId))
+                        continue;
+
+                    SubConGRNVMs.SubConGRNSubVMs.Add(new SubConGRNSubVM
+                    {
+                        RefDcSubId = outItem.RefDcSubId,
+                        RefDcNo = outItem.RefDcNo,
+                        RefDCDate = outItem.RefDCDate,
+
+                        ItemId = outItem.ItemId.Value,
+                        ItemCode = outItem.ItemCode,
+                        ItemName = outItem.ItemName,
+                        MeasureUnit = outItem.MeasureUnit,
+
+                        Qty = outItem.Qty,
+                        UnitPrice =outItem.UnitPrice,
+                        PossibleQty = outItem.BalQty ?? 0,
+                        Remarks = outItem.Remarks,
+                        CostId = outItem.CostId,
+                        ProjectNo = outItem.ProjectNo,
+                        TransType = "Out",
+                        IsEditable = true
+                    });
                 }
             }
 
@@ -2341,7 +2476,6 @@ else
                 }
             }
 
-
             await _js.ToastrSuccess($"{deletedItemCode} deleted successfully.");
         }
         catch (Exception ex)
@@ -2395,9 +2529,9 @@ else
     #endregion
 
 
-    #region Production Issue Assembly Operations
+    #region SubContract GRN Operations
 
-    private async Task UpsertProdReturnComp()
+    private async Task UpsertSubConGRN()
     {
         try
         {
@@ -2407,7 +2541,7 @@ else
 
             if (!SubConGRNVMs.SubConGRNSubVMs.Any())
             {
-                await _js.ToastrError("Cannot save a Job Order without valid items.");
+                await _js.ToastrError("Cannot save a SubContract GRN without valid items.");
                 return;
             }
 
@@ -2422,7 +2556,7 @@ else
 
             try
             {
-                await subConGRNService.UpsertProductionReturnAsync(SubConGRNVMs, screenCode);
+                await subConGRNService.UpsertSubConGRNAsync(SubConGRNVMs, screenCode);
             }
             catch (Exception ex)
             {
@@ -2431,16 +2565,16 @@ else
             }
 
             if (isNewProdIsssue)
-                await _js.ToastrSuccess("Production Return Component saved successfully.");
+                await _js.ToastrSuccess("SubContract GRN saved successfully.");
             else
-                await _js.ToastrSuccess("Production Return Component updated successfully.");
+                await _js.ToastrSuccess("SubContract GRN updated successfully.");
 
             _navigationManager.NavigateTo("/subConGrnList");
         }
         catch (Exception ex)
         {
-            await logs.LogDeveloperError(ex, "UpsertProdReturnComp failed.");
-            await _js.ToastrError("Error saving Production Return Component.");
+            await logs.LogDeveloperError(ex, "UpsertSubConGRN failed.");
+            await _js.ToastrError("Error saving SubContract GRN.");
         }
         finally
         {

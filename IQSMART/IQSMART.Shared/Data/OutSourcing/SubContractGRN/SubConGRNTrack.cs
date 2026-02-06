@@ -1,4 +1,5 @@
 ﻿using IQSMART.Shared.Data.Master.Inventory;
+using IQSMART.Shared.Data.OutSourcing.PurchasePo;
 using IQSMART.Shared.Data.OutSourcing.SubContractDC;
 using IQSMART.Shared.Data.Planning.ComponentRouteCard;
 using System;
@@ -28,6 +29,9 @@ namespace IQSMART.Shared.Data.OutSourcing.SubContractGRN
         [ForeignKey(nameof(RefDCSubId))]
         public virtual SubConDcOutSub? SubConDcOutSub { get; set; }
 
+        public int? RefPoSubId { get; set; }
+        [ForeignKey(nameof(RefPoSubId))]
+        public virtual PurchPoSub? PurchPoSub { get; set; }
 
         public int? ItemIdIn { get; set; }
         [ForeignKey(nameof(ItemIdIn))]

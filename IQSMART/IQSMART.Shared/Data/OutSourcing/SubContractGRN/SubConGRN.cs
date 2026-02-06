@@ -18,7 +18,7 @@ namespace IQSMART.Shared.Data.OutSourcing.SubContractGRN
 
         public bool IsWithoutPoDc { get; set; }
         public bool IsNoInspection { get; set; } = false;
-        public bool ManualSelection { get; set; } = false;
+        public bool IsManual { get; set; } = false;
         public bool Rejection { get; set; } = false;
         public bool Return { get; set; } = false;
 
@@ -40,10 +40,20 @@ namespace IQSMART.Shared.Data.OutSourcing.SubContractGRN
         [ForeignKey(nameof(VendorCode))]
         public virtual Vendor? vendor { get; set; }
 
+        public int NoOfItems { get; set; }
+
         [MaxLength(250)]
         public string? MainRemark { get; set; }
 
-        public string ReturnBy { get; set; } = string.Empty;
+
+        [Required]
+        public string? PartyDC { get; set; }
+
+        [Required]
+        public DateTime? PartyDCDate { get; set; }
+
+
+
         public int? AddStoreId { get; set; }
         [ForeignKey(nameof(AddStoreId))]
         public virtual Store? AddStore { get; set; }

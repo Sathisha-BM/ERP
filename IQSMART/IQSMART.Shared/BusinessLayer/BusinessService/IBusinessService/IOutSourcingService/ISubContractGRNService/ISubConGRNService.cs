@@ -44,13 +44,18 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSour
 
         // 🔹 Production Component - specific logic
 
+        Task<List<SubConGRNSubVM>> GetSubConDcOutDataByDcIdsAsync(List<int> dcIds);
+        Task<List<SubConGRNSubVM>> GetSubConDcOutDataByDcIdAndRmIdAsync(List<int> dcIds, int rmItemId);
+        Task<int?> GetDefaultRawMaterialItemIdAsync(int compItemId);
+        Task<List<int>> GetDistinctDcIdsByPoSubIdsAsync(List<int> poSubIds);
+        Task<List<SubConDcOutSubVM>> GetSubConDcOutItemsByPoSubAsync(int itemId, int poSubId);
         Task<decimal> GetPossibleAssemblyQtyAsync(int itemId, Dictionary<int, decimal?> issuedLookup, decimal balQty);
         Task<decimal> GetPossibleComponentQtyAsync(int itemId, Dictionary<int, decimal?> issuedLookup, decimal balQty);
         Task<RouteCardSub?> GetRcDetailsByRcSubIdAsync(int rcSubId);
         Task<List<Dictionary<string, object>>> GetAllOpenRcDetailsAsync(int? custId);
-        Task<SubConGRNVM> UpsertProductionReturnAsync(SubConGRNVM prodReturnCompVM, int screenCode);
+        Task<SubConGRNVM> UpsertSubConGRNAsync(SubConGRNVM prodReturnCompVM, int screenCode);
         Task<List<SubConDcOutSubVM>> GetIssuedQtyByIssueIdsAsync(List<int> issueIds);
-        Task<List<int>> GetIssueIdsByPoSubIdAsync(int poSubId);
+        Task<List<int>> GetSubConDcOutIdsByPoSubIdAsync(int poSubId);
         Task<List<Dictionary<string, object>>> GetPoDetailsByCustId(int custId);
         Task<SubConGRNVM?> GetProductionByReturnIdAsync(int returnId);
         Task<List<int>> GetIssueIdsByRcSubIdAsync(int rcSubId);

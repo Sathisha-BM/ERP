@@ -165,9 +165,7 @@ else
                                                 </TemplateColumn>
                                                 break;
 
-                                            case "ReturnBy":
-                                                <PropertyColumn Title="Returned By" Property="@(c => c.ReturnBy)" Sortable="true" />
-                                                break;
+
 
                                             case "AddStoreName":
                                                 <PropertyColumn Title="Add Store" Property="@(c => c.StoreName)" Sortable="true" />
@@ -202,7 +200,6 @@ else
                                 <PropertyColumn Title="Suffix" Property="@(c => c.Suffix)" />
                                 <PropertyColumn Title="Return Date" Property="@(c => c.GRNDate)" Format="dd/MM/yyyy" />
                                 <PropertyColumn Title="Vendor Name" Property="@(c => c.VendorName)" Sortable="true" />
-                                <PropertyColumn Title="Returned By" Property="@(c => c.ReturnBy)" />
                                 <PropertyColumn Title="Add Store" Property="@(c => c.StoreName)" />
                                 <TemplateColumn Title="Status" Context="c">
                                     @if (c.GRNTally == true)

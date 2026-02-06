@@ -10,9 +10,8 @@ namespace IQSMART.Shared.ViewModels.OutSourcingViewModel.SubContractViewModel
     public class SubConGRNVM
     {
         public int GRNId { get; set; }
-
         public bool IsNoInspection { get; set; }
-        public bool ManualSelection { get; set; }
+        public bool IsManual { get; set; }
         public bool Rejection { get; set; }
         public bool IsReturn { get; set; }
 
@@ -42,7 +41,14 @@ namespace IQSMART.Shared.ViewModels.OutSourcingViewModel.SubContractViewModel
         public string? MainRemark { get; set; }
 
         [StringLength(50, ErrorMessage = "Return by name cannot exceed 50 characters.")]
-        public string? ReturnBy { get; set; }
+
+        [Required(ErrorMessage = "Party DC No. is required.")]
+        public string PartyDC { get; set; } = string.Empty;
+
+        [Required(ErrorMessage = "Party DC Date is required.")]
+        [DataType(DataType.Date)]
+        public DateTime? PartyDCDate { get; set; }
+
 
         public bool GRNTally { get; set; }
 
