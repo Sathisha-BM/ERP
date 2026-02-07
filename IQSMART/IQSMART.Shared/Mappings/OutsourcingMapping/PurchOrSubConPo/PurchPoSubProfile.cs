@@ -25,11 +25,11 @@ namespace IQSMART.Shared.Mappings.OutsourcingMapping.PurchOrSubConPo
                 .ForMember(dest => dest.MeasureUnit, opt => opt.MapFrom(src => src.Item != null ? src.Item.MeasureUnit : string.Empty))
                 .ForMember(dest => dest.ProjectNo, opt => opt.MapFrom(src => src.CostCenter != null ? src.CostCenter.ProjectNo : string.Empty))
 
-             .ForMember(dest => dest.RefMReqNo,
-                    opt => opt.MapFrom(src =>
-                        src.MaterialReqSub != null
-                            ? src.MaterialReqSub.MaterialReq.MReqNo + "" + src.MaterialReqSub.MaterialReq.Suffix
-                            : string.Empty))
+                 .ForMember(dest => dest.RefMReqNo,
+                        opt => opt.MapFrom(src =>
+                            src.MaterialReqSub != null
+                                ? src.MaterialReqSub.MaterialReq.MReqNo + "" + src.MaterialReqSub.MaterialReq.Suffix
+                                : string.Empty))
 
                 .ForMember(dest => dest.RefMReqDate,
                     opt => opt.MapFrom(src =>
@@ -48,7 +48,6 @@ namespace IQSMART.Shared.Mappings.OutsourcingMapping.PurchOrSubConPo
                         src.PurchaseQuoteSub != null
                             ? src.PurchaseQuoteSub.PurchaseQuote.QuoteDate
                             : (DateTime?)null));
-
 
             // VM -> Entity
             CreateMap<PurchPoSubVM, PurchPoSub>()

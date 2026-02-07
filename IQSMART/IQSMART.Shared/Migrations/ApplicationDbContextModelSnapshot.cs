@@ -8300,6 +8300,9 @@ namespace IQSMART.Shared.Migrations
                     b.Property<int>("PoId")
                         .HasColumnType("int");
 
+                    b.Property<int?>("ProcessId")
+                        .HasColumnType("int");
+
                     b.Property<decimal>("Qty")
                         .HasPrecision(18, 3)
                         .HasColumnType("decimal(18,3)");
@@ -8328,6 +8331,8 @@ namespace IQSMART.Shared.Migrations
                     b.HasIndex("ItemId");
 
                     b.HasIndex("PoId");
+
+                    b.HasIndex("ProcessId");
 
                     b.HasIndex("RefMReqSubId");
 
@@ -15240,6 +15245,11 @@ namespace IQSMART.Shared.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
+                    b.HasOne("IQSMART.Shared.Data.Master.Inventory.Process", "Process")
+                        .WithMany()
+                        .HasForeignKey("ProcessId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("IQSMART.Shared.Data.OutSourcing.MaterialReqSub", "MaterialReqSub")
                         .WithMany()
                         .HasForeignKey("RefMReqSubId")
@@ -15255,6 +15265,8 @@ namespace IQSMART.Shared.Migrations
                     b.Navigation("Item");
 
                     b.Navigation("MaterialReqSub");
+
+                    b.Navigation("Process");
 
                     b.Navigation("PurchPo");
 

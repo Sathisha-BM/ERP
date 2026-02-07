@@ -38,6 +38,9 @@ namespace IQSMART.Shared.ViewModels.OutSourcingViewModel.PurchPoVM
         public string? RefMReqNo { get; set; }
         public DateTime? RefMReqDate { get; set; }
 
+        public int? ProcessId { get; set; }
+        public string? ProcessName { get; set; }
+
         [Precision(18, 3)]
         public decimal? Qty { get; set; }
 
@@ -86,6 +89,8 @@ namespace IQSMART.Shared.ViewModels.OutSourcingViewModel.PurchPoVM
         public string? Remark { get; set; }
 
         public bool IsEditable { get; set; } = false;
+
+        public bool CanEditItem => (Qty ?? 0) == (BalQty ?? 0) && (RefMReqSubId ?? 0) == 0 && (RefQuoteSubId ?? 0) == 0 && !ItemCancel;
 
         // ===== COMPUTED VALUES =====
         public decimal LineGross => (Qty ?? 0m) * (UnitPrice ?? 0m);

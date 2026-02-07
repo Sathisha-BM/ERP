@@ -569,9 +569,6 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
                         if (sub.TransType != "Out" || sub.Qty <= 0)
                             continue;
 
-
-                        
-
                         if (sub.RcSubId > 0)
                         {
                             await IssueStockBySeqLogicAsync(sub, entity, screenCode);

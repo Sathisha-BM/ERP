@@ -354,6 +354,7 @@ else
                                                 <label class="form-label text-dark mb-0"><small>PO No.</small></label>
                                             </div>
                                             <div class="col-md-9">
+
                                                 <div class="input-group input-group-sm w-100">
                                                     <!-- Prefix -->
                                                     <input type="text"
@@ -371,7 +372,7 @@ else
                                                             style="flex: 1;" readonly />
 
                                                     <!-- Revision Number -->
-                                                        @if ( PurchPoVMs.RevisionNo > 0)
+                                                    @if ( PurchPoVMs.RevisionNo > 0)
                                                     {
                                                         <span class="input-group-text text-dark"
                                                                 style="min-width: 70px; text-align: center;">
@@ -407,35 +408,44 @@ else
                                             </div>
                                         </div>
 
-                                        @if(!PurchPoVMs.PoShortClose && !PurchPoVMs.PoCancl)
+                                        @if (!PurchPoVMs.PoShortClose && !PurchPoVMs.PoCancl)
                                         {
-                                            <div class="mb-2 row">
-                                                <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
-                                                    <small>Ref. PR/MR</small>
-                                                </label>
-                                                <div class="col-12 col-sm-9 position-relative">
-                                                    <button type="button"
-                                                            class="btn btn-sm btn-primary w-100 d-flex align-items-center justify-content-center"
-                                                            @onclick="ShowPRNModal">
-                                                        <i class="bi bi-list-ul me-1"></i> PRN Details
-                                                    </button>
+                                            <div class="card shadow-sm mb-3">
+                                                <div class="card-header py-2 bg-light">
+                                                    <strong>
+                                                        <i class="bi bi-link-45deg me-1"></i>
+                                                        References
+                                                    </strong>
                                                 </div>
-                                            </div>
-                                        }
 
-                                        @if(quotePendingCount > 0 && !PurchPoVMs.IsOpenPO && !PurchPoVMs.PoShortClose && !PurchPoVMs.PoCancl)
-                                        {
-                                            <div class="mb-2 row">
-                                                <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
-                                                    <small>Ref.Quotation</small>
-                                                </label>
-                                                <div class="col-12 col-sm-9 position-relative">
-                                                    <button type="button"
-                                                            class="btn btn-sm btn-primary w-100 d-flex align-items-center justify-content-center"
-                                                            @onclick="ShowQuotationDetails">
-                                                        <i class="bi bi-list-ul me-1"></i> Quotation Details
-                                                    </button>
+                                                <div class="card-body p-2">
+                                                    <div class="row g-2">
+
+                                                        <!-- PR / MR -->
+                                                        <div class="col-12 col-sm-6">
+                                                            <button class="btn btn-sm btn-primary w-100 h-100"
+                                                                    @onclick="ShowPRNModal">
+                                                                <i class="bi bi-list-ul me-1"></i>
+                                                                View PR / MR Details
+                                                            </button>
+                                                        </div>
+
+                                                        <!-- Quotation -->
+                                                        @if (quotePendingCount > 0 && !PurchPoVMs.IsOpenPO)
+                                                        {
+                                                            <div class="col-12 col-sm-6">
+                                                                <button class="btn btn-sm btn-primary w-100 h-100"
+                                                                        @onclick="ShowQuotationDetails">
+                                                                    <i class="bi bi-list-ul me-1"></i>
+                                                                    View Quotation Details
+                                                                </button>
+                                                            </div>
+                                                        }
+
+                                                    </div>
                                                 </div>
+
+
                                             </div>
                                         }
 
@@ -624,12 +634,21 @@ else
                                                  
                                                         <th style="width:130px;"> Due Date</th>
                                                         <th style="width:200px;">Remarks</th>
-                                                        <th style="width:110px;">Indent No.</th>
-                                                        <th style="width:110px;" >Indent Date</th>
-                                                        <th style="width:110px;">Ref Quote No.</th>
-                                                        <th style="width:110px;">Ref Quote Dt.</th>
+
+                                                        @if(PurchPoVMs.PurchPoSubVMs.Any( x=> x.RefMReqSubId.GetValueOrDefault() > 0))
+                                                        {
+                                                            <th style="width:110px;">Indent No.</th>
+                                                            <th style="width:110px;" >Indent Date</th>
+                                                        }
+
+                                                        @if(PurchPoVMs.PurchPoSubVMs.Any( x=> x.RefQuoteSubId.GetValueOrDefault() > 0))
+                                                        {
+                                                            <th style="width:110px;">Ref Quote No.</th>
+                                                            <th style="width:110px;">Ref Quote Dt.</th>
+                                                        }
 
                                                         <th style="width:150px;">Cost-Center</th>
+
                                                         @if(!PurchPoVMs.PoCancl)
                                                         {
                                                             <th style="width:130px;">Item Cancel</th>
@@ -656,22 +675,20 @@ else
                                                             <td>
                                                                 <div class="row g-1 align-items-center">
                                                                     <div class="col-10">
-                                                                        @if (subitem.IsEditable  && ((subitem.RefMReqSubId == 0 || subitem.RefMReqSubId == null) && ( subitem.RefQuoteSubId == 0 || subitem.RefQuoteSubId ==  null)) && subitem.Qty == subitem.BalQty)
+                                                                        @if (subitem.IsEditable && subitem.CanEditItem)
                                                                         {
-                                                                                <MudAutocomplete T="ItemVM"
-                                                                                                    Value="subitem.SelectedItem"
-                                                                                                    ValueChanged="@(async item => await OnItemChanged(subitem, item))"
-                                                                                                    ToStringFunc="@(item => item?.ItemCode ?? string.Empty)"
-                                                                                                    SearchFunc="SearchItems"
-                                                                                                    Dense="true"
-                                                                                                    Variant="Variant.Outlined"
-                                                                                                    Placeholder="Search Item Code"
-                                                                                                    Title="Search Atleast 3 Letters in Item-Code"
-                                                                                                    Class="w-100 autocomplete-sm"
-                                                                                                    MaxItems="50" />
-                                                                                <ValidationMessage For="@(() => subitem.ItemId)" />
-                                                                        
-
+                                                                            <MudAutocomplete T="ItemVM"
+                                                                                                Value="subitem.SelectedItem"
+                                                                                                ValueChanged="@(async item => await OnItemChanged(subitem, item))"
+                                                                                                ToStringFunc="@(item => item?.ItemCode ?? string.Empty)"
+                                                                                                SearchFunc="SearchItems"
+                                                                                                Dense="true"
+                                                                                                Variant="Variant.Outlined"
+                                                                                                Placeholder="Search Item Code"
+                                                                                                Title="Search Atleast 3 Letters in Item-Code"
+                                                                                                Class="w-100 autocomplete-sm"
+                                                                                                MaxItems="50" />
+                                                                            <ValidationMessage For="@(() => subitem.ItemId)" />
                                                                         }
                                                                         else
                                                                         {
@@ -877,12 +894,16 @@ else
                                                                 }
                                                             </td>
 
-                                                            <!-- Ref Enquiry -->
-                                                            <td>@subitem.RefMReqNo</td>
-                                                            <td>@subitem.RefMReqDate?.ToString("dd/MM/yyyy")</td>
-
-                                                            <td>@subitem.RefQuoteNo</td>
-                                                            <td>@subitem.RefQuoteDate?.ToString("dd/MM/yyyy")</td>
+                                                            @if(PurchPoVMs.PurchPoSubVMs.Any(x=> x.RefMReqSubId> 0))
+                                                            {
+                                                                <td>@subitem.RefMReqNo</td>
+                                                                <td>@subitem.RefMReqDate?.ToString("dd/MM/yyyy")</td>
+                                                            }
+                                                            @if(PurchPoVMs.PurchPoSubVMs.Any(x=> x.RefQuoteSubId> 0))
+                                                            {
+                                                                <td>@subitem.RefQuoteNo</td>
+                                                                <td>@subitem.RefQuoteDate?.ToString("dd/MM/yyyy")</td>
+                                                            }
 
                                                             <!-- Cost Center -->
                                                             <td>
@@ -907,9 +928,8 @@ else
                                                             </td>
 
                                                             <td>
-                                                                    @if (!PurchPoVMs.PoCancl)
-                                                                    {
-                                                                         
+                                                                @if (!PurchPoVMs.PoCancl)
+                                                                {
                                                                     <div class="text-center align-middle">
 
                                                                         <div class="form-check form-switch d-flex justify-content-center mb-2">
@@ -920,7 +940,7 @@ else
                                                                                 class="form-check-input border border-2 shadow-lg focus-ring focus-ring-primary p-2 fs-4 rounded-pill" />
                                                                         </div>
                                                                     </div>
-                                                                    }
+                                                                }
                                                             </td>
 
                                                             <td>
@@ -1599,26 +1619,13 @@ else
     private bool showCancelReasonBox = false;
     public string? cancelReason { get; set; }
     private int quotePendingCount = 0;
- 
-    private List<Dictionary<string, object>>? QuoteData;
+
+    private int rcPendingCount = 0;
+
     private ItemVM? AttachItemSelected = null;
     private Dictionary<int, int> attachmentCounts = new();
 
-    private List<string> QuoteColumns = new() { "QuoteSub Id","Quote No", "Quote Date","Item Id", "Item Code", "Item Name","UOM", "HSNCODE" ,
-                                                "Qty","Bal Qty.","UnitPrice", "Cost-Center Id","CostCenterName" };
-
-    private List<string> QuoteFields = new() { "QuoteSubId","QuoteNo","QuoteDate","ItemId" ,"ItemCode", "ItemName","UOM", "HSNCODE",
-                                                "Qty", "BalQty","UnitPrice","CostCenterId" ,"CostCenterName"};
-
-    private List<string> QuoteHiddenColumns = new() { "QuoteSub Id", "Item Id", "Cost-Center Id" };
-
-    private List<string> MaterialReqsColumns = new() { "Ref MatReqSub Id","MreqNo No","MreqNo Date","Item Id", "Item Code", "Item Name","UOM","HSNCODE",
-                                                        "Qty","Bal Qty.","DueDate","Cost-Center Id","CostCenterName"};
-
-    private List<string> MaterialReqsFields = new() { "MatReqSubId","MreqNo","MreqDate","ItemId" ,"ItemCode", "ItemName","UOM","HSNCODE", 
-                                                        "Qty", "BalQty","DueDate","CostCenterId","CostCenterName"};
-
-    private List<string> MaterialReqsHiddenColumns = new() { "Ref MatReqSub Id", "Item Id", "Cost-Center Id" };
+    private List<Dictionary<string, object>>? ModalData;
 
     private List<string> ModalColumns =new ();
     private List<string> ModalFields =new ();
@@ -1627,8 +1634,20 @@ else
     private bool IsModalVisible = false;
     private string CurrentModalType = "";
 
-    private List<Dictionary<string, object>>? MaterialReqsData;
-    private List<Dictionary<string, object>>? ModalData;
+    private List<string> QuoteColumns = new() { "QuoteSub Id","Quote No", "Quote Date","Item Id", "Item Code", "Item Name","UOM", "HSNCODE" ,
+                                                "Qty","Bal Qty.","UnitPrice", "Cost-Center Id","CostCenterName" };
+    private List<string> QuoteFields = new() { "QuoteSubId","QuoteNo","QuoteDate","ItemId" ,"ItemCode", "ItemName","UOM", "HSNCODE",
+                                                "Qty", "BalQty","UnitPrice","CostCenterId" ,"CostCenterName"};
+    private List<string> QuoteHiddenColumns = new() { "QuoteSub Id", "Item Id", "Cost-Center Id" };
+
+
+    private List<string> MaterialReqsColumns = new() { "Ref MatReqSub Id","MreqNo No","MreqNo Date","Item Id", "Item Code", "Item Name","UOM","HSNCODE",
+                                                        "Qty","Bal Qty.","DueDate","Cost-Center Id","CostCenterName"};
+    private List<string> MaterialReqsFields = new() { "MatReqSubId","MreqNo","MreqDate","ItemId" ,"ItemCode", "ItemName","UOM","HSNCODE", 
+                                                        "Qty", "BalQty","DueDate","CostCenterId","CostCenterName"};
+    private List<string> MaterialReqsHiddenColumns = new() { "Ref MatReqSub Id", "Item Id", "Cost-Center Id" };
+
+
     private string itemName = string.Empty;
 
     private List<RateComparisonVM> selectedPoItems = new();
@@ -1825,7 +1844,7 @@ else
             btnColor = "btn-primary";
             btnText = "Yes! Revise";
             confirmation = "Revise";
-            
+
 
             await _js.InvokeVoidAsync("ShowConfirmationModal");
         }
@@ -2007,12 +2026,10 @@ else
         if (cp != null)
         {
             PurchPoVMs.CustContactNo = cp.ContactNo;
-
         }
         else
         {
             PurchPoVMs.CustContactNo = "";
-
         }
 
         StateHasChanged();
@@ -2098,6 +2115,9 @@ else
 
             //Pending QuotationDetails
             quotePendingCount = await purchPoSevice.GetPendingQuoteCountAsync(vendor.VendorCode);
+
+            //Pending RouteCard
+            rcPendingCount = await purchPoSevice.GetPendingRcCount();
 
             // Update totals
             await _calculationService.UpdateTotalsAsync(PurchPoVMs);
@@ -2500,36 +2520,45 @@ else
         }
     }
 
-    private async Task  ShowPRNModal()
+    private async Task ShowPRNModal()
     {
-        if (PurchPoVMs?.VendorCode != 0)
+        if (PurchPoVMs?.VendorCode <= 0)
         {
-            try
-            {
-                isProcessing = true;
-                MaterialReqsData = await purchPoSevice.GetMaterialReqsByVendorCode(PurchPoVMs.VendorCode);
-
-                ModalTitle = "Material Requisition Details";
-                ModalColumns = MaterialReqsColumns;
-                ModalFields = MaterialReqsFields;
-                ModalHiddenColumns = MaterialReqsHiddenColumns;
-                ModalData = MaterialReqsData;
-                CurrentModalType = "MaterialReqs";
-                IsModalVisible = true;
-
-            }
-            catch (Exception ex)
-            {
-                await LoggingService.LogDeveloperError(ex, "ShowEnquiryDetails failed.");
-                await _js.ToastrError("Error fetching enquiry details.");
-            }
-            finally
-            {
-                isProcessing = false;
-            }
+            await _js.ToastrWarning("Please select a Vendor first.");
+            return;
         }
 
+        try
+        {
+            isProcessing = true;
+
+            ModalData = await purchPoSevice.GetMaterialReqsByVendorCode(PurchPoVMs.VendorCode);
+
+            if (ModalData == null || !ModalData.Any())
+            {
+                await _js.ToastrWarning("No Material Requisition details found for this vendor.");
+                return;
+            }
+
+            ModalTitle = "Material Requisition Details";
+            ModalColumns = MaterialReqsColumns;
+            ModalFields = MaterialReqsFields;
+            ModalHiddenColumns = MaterialReqsHiddenColumns;
+            CurrentModalType = "MaterialReqs";
+
+            IsModalVisible = true;
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "ShowPRNModal failed.");
+            await _js.ToastrError("Failed to load Material Requisition details.");
+        }
+        finally
+        {
+            isProcessing = false;
+        }
     }
+
 
     private async Task OnMaterialReqsSelectedAsync(List<Dictionary<string, object>> selectedItems)
     {
@@ -3038,7 +3067,7 @@ else
         catch (InvalidOperationException ex)
         {
             if(PoId.HasValue || PoId > 0 )
-            await LoadExistingPo(PoId.Value);
+                await LoadExistingPo(PoId.Value);
             await _js.ToastrWarning(ex.Message);
             await LoggingService.LogDeveloperError(ex, $"Qty miss-match While cancelling");
         }
@@ -3620,7 +3649,7 @@ else
         {
             isProcessing = true;
 
-             await AdvanceCalculate();
+            await AdvanceCalculate();
 
             PurchPoVMs.PurchPoSubVMs.RemoveAll(x =>
                 !x.ItemId.HasValue &&
@@ -3673,7 +3702,6 @@ else
                 return false;
             }
 
-            
             if ( !PurchPoVMs.IsOpenPO &&  (!line.Qty.HasValue || line.Qty <= 0))
             {
                 await _js.ToastrError($"Item {line.ItemCode}: Quantity must be greater than 0.");
@@ -3707,7 +3735,7 @@ else
                     await _js.ToastrWarning($"Qty cannot exceed Material Requisition Balance Qty ({mreqBalQty}).");
                 }
             }
-             
+
             else if (line.PoSubId > 0)
             {
                 var original = await purchPoSevice.GetPoSubItemDetailByPoSubIdAsync(line.PoSubId);
@@ -3742,7 +3770,8 @@ else
     }
 
     #endregion
-     private async Task OnModalSelectedAsync(List<Dictionary<string, object>> selectedItems)
+
+    private async Task OnModalSelectedAsync(List<Dictionary<string, object>> selectedItems)
     {
         if (CurrentModalType == "Quotation")
         {
@@ -3758,32 +3787,43 @@ else
 
     private async Task ShowQuotationDetails()
     {
-        if (PurchPoVMs?.VendorCode != 0)
+        if (PurchPoVMs?.VendorCode <= 0)
         {
-            try
-            {
-                isProcessing = true;
-                QuoteData = await purchPoSevice.GetQuoteDetailsByVendorCode(PurchPoVMs.VendorCode);
+            await _js.ToastrWarning("Please select a Vendor first.");
+            return;
+        }
 
-                ModalTitle = "Quotation Details";
-                ModalColumns = QuoteColumns;
-                ModalFields = QuoteFields;
-                ModalHiddenColumns = QuoteHiddenColumns;
-                ModalData = QuoteData;
-                CurrentModalType = "Quotation";
-                IsModalVisible = true;
-            }
-            catch (Exception ex)
+        try
+        {
+            isProcessing = true;
+
+            ModalData = await purchPoSevice.GetQuoteDetailsByVendorCode(PurchPoVMs.VendorCode);
+
+            if (ModalData == null || !ModalData.Any())
             {
-                await LoggingService.LogDeveloperError(ex, "ShowQuotationDetails failed.");
-                await _js.ToastrError("Error fetching Quotation details.");
+                await _js.ToastrWarning("No quotation details found for this vendor.");
+                return;
             }
-            finally
-            {
-                isProcessing = false;
-            }
+
+            ModalTitle = "Quotation Details";
+            ModalColumns = QuoteColumns;
+            ModalFields = QuoteFields;
+            ModalHiddenColumns = QuoteHiddenColumns;
+            CurrentModalType = "Quotation";
+
+            IsModalVisible = true;
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "ShowQuotationDetails failed.");
+            await _js.ToastrError("Failed to load quotation details.");
+        }
+        finally
+        {
+            isProcessing = false;
         }
     }
+
 
     private async Task OnQuoteSelectedAsync(List<Dictionary<string, object>> selectedItems)
     {
@@ -3896,7 +3936,6 @@ else
     }
 
     #endregion
-
 
     #region Formatting
 

@@ -1,5 +1,6 @@
 ﻿using IQSMART.Shared.Data.Master.Accounts_Module;
 using IQSMART.Shared.Data.Master.Inventory;
+using IQSMART.Shared.Data.Planning.ComponentRouteCard;
 using IQSMART.Shared.Data.PurchaseAndSubcontract.Purchase_Quote;
 using IQSMART.Shared.Data.SalesAndLabour.SalesPo;
 using IQSMART.Shared.Data.SalesAndLabour_Module.SalesQuotation;
@@ -38,13 +39,15 @@ namespace IQSMART.Shared.Data.OutSourcing.PurchasePo
 
         public int? RefQuoteSubId { get; set; }
         [ForeignKey(nameof(RefQuoteSubId))]
-        public virtual PurchaseQuoteSub PurchaseQuoteSub { get; set; }
+        public virtual PurchaseQuoteSub? PurchaseQuoteSub { get; set; }
 
         public int? RefMReqSubId { get; set; }
-
         [ForeignKey(nameof(RefMReqSubId))]
-        public virtual MaterialReqSub MaterialReqSub { get; set; }
+        public virtual MaterialReqSub? MaterialReqSub { get; set; }
 
+        public int? ProcessId { get; set; }
+        [ForeignKey(nameof(ProcessId))]
+        public virtual Process? Process { get; set; }
 
 
         [Precision(18, 3)]

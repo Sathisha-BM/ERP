@@ -1841,6 +1841,7 @@ else
             //Pending QuotationDetails
             quotePendingCount = await mfgPoService.GetPendingQuoteCountAsync(customer.CustId);
 
+
             // Update totals
             await _calculationService.UpdateTotalsAsync(MfgPoVMs);
 

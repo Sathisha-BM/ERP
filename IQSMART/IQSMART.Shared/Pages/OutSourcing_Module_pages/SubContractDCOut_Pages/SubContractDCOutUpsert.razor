@@ -623,7 +623,6 @@ else
                                                         <th style="width:90px;">RC No.</th>
                                                         <th style="width:90px;">RC Dt.</th>
                                                         <th style="width:130px;">Process</th>
-                                                        <th style="width:130px;">Machine Name</th>
                                                     }
 
                                                     <th style="width:200px;">Remarks</th>
@@ -798,28 +797,6 @@ else
 
                                                                 <td>
                                                                     @subitem.ProcessName
-                                                                </td>
-
-                                                                <td>
-                                                                    @if (subitem.IsEditable)
-                                                                    {
-                                                                        <select class="form-select form-select-sm"
-                                                                                value="@subitem.MachineId"
-                                                                                @onchange="e => OnMachineChanged(e, subitem)">
-                                                                            <option value="">-- Select Machine --</option>
-
-                                                                            @foreach (var machine in MachineList)
-                                                                            {
-                                                                                <option value="@machine.MachineId">
-                                                                                    @machine.MachineName
-                                                                                </option>
-                                                                            }
-                                                                        </select>
-                                                                    }
-                                                                    else
-                                                                    {
-                                                                        @subitem.MachineName
-                                                                    }
                                                                 </td>
 
                                                             }
@@ -1036,8 +1013,6 @@ else
 
     private CustomerVM? SelectedCustomer;
     private List<Store> stores = new();
-    public List<Machine> MachineList { get; set; } = new();
-
 
     // Modal properties
     private string ModalTitle = string.Empty;
@@ -1080,7 +1055,6 @@ else
 
     #endregion
 
-
     #region Route-Card Model
 
     private string SelectedOption = "Stock";
@@ -1088,15 +1062,39 @@ else
     private List<Dictionary<string, object>> RcData = new();
     private List<Dictionary<string, object>> AllRcData = new();
 
-    private List<string> RcColumns = new() { "RcId","RcSubId", "Ref RC No", "Ref RC Date", "ItemIdIn", "Item Code In",
-        "Item Name In", "MeasureUnit","Qty In", "ItemIdOut" ,"Item Code Out", "Item Name Out", "MeasureUnit","StockQty","Unit Price","ProcessId", "Process Name",
-        "MachineId","Machine Name", "Qty Qut","Process Cost", "CostCenterId", "Cost Center"};
+    private List<string> RcColumns = new()
+    {
+        "PoSubId","Has Po","PO NO.","PO Date",
+        "RcId","RcSubId","Ref RC No","Ref RC Date",
+        "ItemIdIn","Item Code In","Item Name In","MeasureUnit","Qty In",
+        "ItemIdOut","Item Code Out","Item Name Out","MeasureUnit",
+        "StockQty","Unit Price",
+        "ProcessId","Process Name",
+        "Qty Out","Process Cost",
+        "CostCenterId","Cost Center"
+    };
 
-    private List<string> RcFields = new() { "RcId","RcSubId", "RefRCNo", "RefRCDate", "ItemIdIn", "ItemCodeIn",
-        "ItemNameIn", "MeasureUnitIn", "QtyIn","ItemIdOut" ,"ItemCodeOut", "ItemNameOut", "MeasureUnitOut","StockQty","UnitPrice","ProcessId", "ProcessName",
-        "MachineId","MachineName", "QtyOut","ProcessCost", "CostCenterId", "CostCenter" };
+    private List<string> RcFields = new()
+    {
+        "PoSubId","HasPo","PoNo","PoDate",
+        "RcId","RcSubId","RefRCNo","RefRCDate",
+        "ItemIdIn","ItemCodeIn","ItemNameIn","MeasureUnitIn","QtyIn",
+        "ItemIdOut","ItemCodeOut","ItemNameOut","MeasureUnitOut",
+        "StockQty","UnitPrice",
+        "ProcessId","ProcessName",
+        "QtyOut","ProcessCost",
+        "CostCenterId","CostCenter"
+    };
 
-    private List<string> RcHiddenColumns = new() { "RcId", "RcSubId", "ItemIdIn", "ItemIdOut","ProcessId", "MachineId","CostCenterId" };
+    private List<string> RcHiddenColumns = new()
+    {
+        "PoSubId",
+        "RcId","RcSubId",
+        "ItemIdIn","ItemIdOut",
+        "ProcessId",
+        "CostCenterId"
+    };
+
 
     #endregion
 
@@ -1165,8 +1163,6 @@ else
     {
         try
         {
-            MachineList = await subConDcOutService.GetAllActiveMachinesAsync();
-
             SubConDcOutVMs = await subConDcOutService.GetProductionByIssueIdAsync(issueId);
 
             if (SubConDcOutVMs == null)
@@ -2140,26 +2136,7 @@ else
     #endregion
 
 
-    #region On Machine Changed
-
-    private void OnMachineChanged(ChangeEventArgs e, SubConDcOutSubVM row)
-    {
-        if (e.Value == null)
-            return;
-
-        int machineId = Convert.ToInt32(e.Value);
-
-        var machine = MachineList.FirstOrDefault(x => x.MachineId == machineId);
-
-        row.MachineId = machineId;
-        row.MachineName = machine?.MachineName;
-    }
-
-
-    #endregion
-
     #region Job Order Details
-
 
     private async Task OnStockFilterChanged(ChangeEventArgs e)
     {
@@ -2193,8 +2170,6 @@ else
                 await _JS.ToastrInfo("Select the Issue From Store first");
                 return;
             }
-
-            MachineList = await subConDcOutService.GetAllActiveMachinesAsync();
 
             AllRcData = await subConDcOutService.GetAllOpenRcAsync(SubConDcOutVMs.StoreIssId.Value);
 

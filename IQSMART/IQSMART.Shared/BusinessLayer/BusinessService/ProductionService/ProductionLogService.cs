@@ -618,7 +618,6 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
             if (currentSeq == null)
                 return new List<Process>();
 
-
             while (currentSeq != null)
             {
                 var currentSeqProcesses = list
