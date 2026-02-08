@@ -1183,8 +1183,8 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
                             }
                         }
 
-                        await _stockManagerService.AddOrUpdateStockAsync(sub.ItemId.Value, entity.AddStoreId.Value, sub.Qty.GetValueOrDefault(),
-                                sub.UnitPrice, null, screenCode, sub.ReturnSubId, entity.ReturnNo, entity.ReturnDate ,null, sub.RefRcSubId.Value);
+                        await _stockManagerService.AddOrUpdateStockAsync(sub.ItemId.GetValueOrDefault(), entity.AddStoreId.GetValueOrDefault(), sub.Qty.GetValueOrDefault(),
+                                sub.UnitPrice, null, screenCode, sub.ReturnSubId, entity.ReturnNo, entity.ReturnDate ,null, sub.RefRcSubId);
                     }
 
                     if (entity.IsNoInspection)
