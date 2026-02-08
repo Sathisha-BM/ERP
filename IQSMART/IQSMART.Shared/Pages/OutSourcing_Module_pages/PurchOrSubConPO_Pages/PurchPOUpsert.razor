@@ -1620,8 +1620,6 @@ else
     public string? cancelReason { get; set; }
     private int quotePendingCount = 0;
 
-    private int rcPendingCount = 0;
-
     private ItemVM? AttachItemSelected = null;
     private Dictionary<int, int> attachmentCounts = new();
 
@@ -2115,9 +2113,6 @@ else
 
             //Pending QuotationDetails
             quotePendingCount = await purchPoSevice.GetPendingQuoteCountAsync(vendor.VendorCode);
-
-            //Pending RouteCard
-            rcPendingCount = await purchPoSevice.GetPendingRcCount();
 
             // Update totals
             await _calculationService.UpdateTotalsAsync(PurchPoVMs);

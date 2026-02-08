@@ -82,6 +82,65 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.PlanningService
 
         // 🔹 Route Card operations
 
+        public async Task<(bool CanDelete, string Message)> CanDeleteRoutecardAsync(int rcId)
+        {
+            try
+            {
+                var routeCard = await _unitOfWork.RouteCards
+                                .GetQueryable()
+                                .Include(e => e.RouteCardSubs)
+                                .Where(e => e.RCId == rcId).FirstOrDefaultAsync();
+
+                if (routeCard == null)
+                    return (true, "Route Card can be safely deleted.");
+
+                var rcSubIds = routeCard.RouteCardSubs
+                    .Select(es => es.RCSubId)
+                    .ToList();
+
+                bool hasDailyLog = await _unitOfWork.ProductionLogs
+                    .GetQueryable()
+                    .AnyAsync(qs =>
+                        qs.RCProcessId.HasValue &&
+                        rcSubIds.Contains(qs.RCProcessId.Value));
+
+                if (hasDailyLog)
+                    return (false, "Cannot delete this Route Card as a Daily Production Log transaction exists.");
+
+
+                bool hasProductionComp = await _unitOfWork.ProductionIssueCompSubs
+                    .GetQueryable()
+                    .AnyAsync(qs =>
+                        qs.RcSubId.HasValue &&
+                        rcSubIds.Contains(qs.RcSubId.Value));
+
+                if (hasProductionComp)
+                    return (false, "Cannot delete this Route Card as a Prouction Component transaction exists.");
+
+
+                bool hasSubcon = await _unitOfWork.SubConDCOutSubs
+                    .GetQueryable()
+                    .AnyAsync(qs =>
+                        qs.RcSubId.HasValue &&
+                        rcSubIds.Contains(qs.RcSubId.Value));
+
+                if (hasSubcon)
+                    return (false, "Cannot delete this Route Card as a Sub- Contract transaction exists.");
+
+                if (routeCard.RcStatus > 0)
+                    return (false, "Cannot delete this Route Card because transactions already exist or the Route Card is cancelled.");
+
+                return (true, "Route card can be safely deleted.");
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, $"Error in CanDeleteRoutecardAsync for RcId: {rcId}");
+                throw new Exception("Error checking Route card delete eligibility", ex);
+            }
+        }
+
+
+
         public async Task<bool> HasAnyRcTransactionMadeAsync(int rcId)
         {
             try
@@ -108,6 +167,9 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.PlanningService
 
                 if (hasIssueComp)
                     return true;
+
+
+
 
                 return false;
             }
@@ -153,10 +215,9 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.PlanningService
                 
                 if (routeCard.RefPoId > 0 && routeCard.AssyId > 0)
                 {
-                    await AdjustAssemblyPoComponentTrackerAsync(routeCard.RefPoId, routeCard.AssyId,
-                                                                routeCard.CompItemId, routeCard.RcQty, 0, "Route Card Delete");
+                    await AdjustAssemblyPoComponentTrackerAsync(routeCard.RefPoId, routeCard.AssyId,routeCard.CompItemId, routeCard.RcQty, 0, "Route Card Delete");
                 }
-                else
+                else if(routeCard.RefPoId > 0 && routeCard.CompItemId > 0)
                 {
                     await AdjustPoRouteCardBalanceAsync(routeCard.RefPoId, routeCard.CompItemId, routeCard.RcQty, 0, "Route Card Deletion");
                 }
@@ -194,7 +255,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.PlanningService
             {
                 if (!poId.HasValue || poId.Value <= 0)
                     return new List<ItemVM>();
-
+            
                 var tempList = await _unitOfWork.AssyPOCompTrackers.GetQueryable()
                     .AsNoTracking()
                     .Include(x => x.Assembly)
@@ -205,12 +266,12 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.PlanningService
                         ItemCode = x.Assembly.ItemCode
                     })
                     .ToListAsync();
-
+                       
                 var distinctList = tempList
                     .DistinctBy(x => x.ItemId)
                     .OrderBy(x => x.ItemCode)
                     .ToList();
-
+            
                 return distinctList;
             }
             catch (Exception ex)
@@ -219,8 +280,6 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.PlanningService
                 return new List<ItemVM>();
             }
         }
-
-
 
         public async Task<List<ItemVM>> GetComponentItemsByPO(int? poId)
         {

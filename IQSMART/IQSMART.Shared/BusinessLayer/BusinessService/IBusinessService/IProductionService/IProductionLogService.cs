@@ -31,11 +31,13 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IProduct
         Task<decimal> GetAvailableStockByItemIdAndRcAndScreenAsync(int itemId, int? storeId, int rcSubId);
 
         Task<List<Machine>> GetAllActiveMachinesAsync();
-
+        Task<List<string>> GetAllUsersAsync();
 
         // 🔹 Production Logs logic
 
-        Task<ProductionLogVM?> GetProductionLogByLogIdAsync(int logId, int screenCode);
+        Task<(bool CanDelete, string Message)> CanDeleteProductionLog(long logId);
+        Task<bool> DeleteProductionLogByLogId(long logId, int screenCode);
+        Task<ProductionLogVM?> GetProductionLogByLogIdAsync(long logId, int screenCode);
         Task<List<ProductionLogSubVM>> GetProductionLogSubByLogId(long logId, int ScreenCode);
         Task<ProductionLogVM?> GetActiveProductionLogAsync(int rcId, int processId, int screenCode);
         Task<ProductionLogVM> GetRCProcessDetailsByRcIdAndProcessId(int rcId, int processId, int issueStoreid, int screenCode);

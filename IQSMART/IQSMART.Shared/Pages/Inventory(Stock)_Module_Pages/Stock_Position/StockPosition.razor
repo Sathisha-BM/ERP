@@ -368,22 +368,23 @@ else
                                                     <td>@subitem.Specification</td>
                                                     <td>@subitem.MeasureUnit</td>
                                                     <td>@subitem.HSNCode</td>
-                                                    @if (rolmolVisible||rolVisible||molVisible)
-                                                    {
-                                                        var colors = GetQtyColors(subitem.BalQty, subitem.ROL.Value, subitem.MOL.Value);
 
-                                                        <td style="background-color:@colors.bg; color:@colors.fg; padding:4px;">
+                                                    @if (rolmolVisible || rolVisible || molVisible)
+                                                    {
+                                                        var textClass = GetQtyTextClass(subitem.BalQty, subitem.ROL.Value, subitem.MOL.Value);
+
+                                                        <td class="@textClass">
                                                             @subitem.BalQty
                                                         </td>
 
                                                         <td>
-                                                            @subitem.UnitPrice
+                                                            @subitem.UnitPrice.ToString("N2")
                                                         </td>
                                                     }
                                                     else
                                                     {
-                                                        <td style="background-color: #d4edda; padding:4px;">@subitem.BalQty</td>
-                                                        <td style="background-color: #d4edda; padding:4px;">@subitem.UnitPrice.ToString("N2")</td>
+                                                        <td class="text-success fw-bold">@subitem.BalQty</td>
+                                                        <td class="text-success fw-bold">@subitem.UnitPrice.ToString("N2")</td>
                                                     }
                                                     
                                                     <td class="text-end">@((subitem.BalQty * subitem.UnitPrice).ToString("N2"))</td>
@@ -1135,24 +1136,24 @@ else
         }
     }
 
-    private (string bg, string fg) GetQtyColors(decimal balQty, decimal rol, decimal mol)
+    private string GetQtyTextClass(decimal balQty, decimal rol, decimal mol)
     {
         decimal qty = Math.Floor(balQty);
 
         // Out of stock
         if (qty <= 0)
-            return ("black", "white");
+            return "text-dark fw-bold";
 
         // Critical: below ROL
         if (qty < rol)
-            return ("red", "white");
+            return "text-danger fw-bold";
 
         // Warning: below MOL
         if (qty < mol)
-            return ("orange", "white");
+            return "text-warning fw-bold";
 
         // Safe stock
-        return ("green", "white");
+        return "text-success fw-bold";
     }
 
     #endregion

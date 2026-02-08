@@ -10346,6 +10346,7 @@ namespace IQSMART.Shared.Migrations
                         .HasColumnType("decimal(18,2)");
 
                     b.Property<string>("Operator")
+                        .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
                     b.Property<decimal>("Possible")

@@ -90,7 +90,7 @@ namespace IQSMART.Shared.ViewModels.ProductionViewModel.ProductionLogViewModel
         public string? MachineName { get; set; }
 
         [Required(ErrorMessage = "Operator name is required")]
-        public string OperatorName { get; set; } = string.Empty;
+        public string? Operator { get; set; }
 
         // =========================
         // CUSTOMER
@@ -163,6 +163,8 @@ namespace IQSMART.Shared.ViewModels.ProductionViewModel.ProductionLogViewModel
         // =========================
         // QUALITY CONTROL
         // =========================
+
+        public bool IsBOM { get; set; }
         public bool IsQcRequired { get; set; }
         public string? InsNo { get; set; }
 

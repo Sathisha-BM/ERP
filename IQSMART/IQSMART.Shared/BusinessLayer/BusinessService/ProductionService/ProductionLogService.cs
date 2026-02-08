@@ -1,11 +1,13 @@
 ﻿using AutoMapper;
 using DocumentFormat.OpenXml.InkML;
 using DocumentFormat.OpenXml.VariantTypes;
+using DocumentFormat.OpenXml.Vml.Office;
 using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService;
 using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IInventoryService;
 using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IProductionService;
 using IQSMART.Shared.Data.GeneralSettingsMaster;
 using IQSMART.Shared.Data.Inventory_Stock_;
+using IQSMART.Shared.Data.Master.Admin;
 using IQSMART.Shared.Data.Master.Company_Module;
 using IQSMART.Shared.Data.Master.HumanResourceMaster_Module;
 using IQSMART.Shared.Data.Master.Inventory;
@@ -65,6 +67,10 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
 
         public async Task<Companydetails?> GetCompanyDetailsAsync()
             => await _commonService.GetCompanyDetailsAsync();
+
+        //Users
+        public async Task<List<string>> GetAllUsersAsync()
+            => await _commonService.GetAllActiveUserNamesAsync();
 
         //Stock
         public async Task<Dictionary<int, decimal>> GetStockForItemsAsync(IEnumerable<int> itemIds, int storeId)
@@ -153,6 +159,187 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
             {
                 await _logs.LogDeveloperError(ex,$"Error in GetActiveProductionLogAsync | RCId: {rcId}, ProcessId: {processId}");
                 throw new Exception("Error retrieving active Production Log. Please try again later.", ex);
+            }
+        }
+
+
+        public async Task<(bool CanDelete, string Message)> CanDeleteProductionLog(long logId)
+        {
+            try
+            {
+                var prodLog = await _unitOfWork.ProductionLogs
+                    .GetQueryable()
+                    .FirstOrDefaultAsync(e => e.LogId == logId);
+
+                if (prodLog == null)
+                    return (true, "Production Log can be safely deleted.");
+
+                var currentProcess = await _unitOfWork.RouteCardSubs
+                    .GetQueryable()
+                    .FirstOrDefaultAsync(x => x.RCSubId == prodLog.RCProcessId);
+
+                if (currentProcess == null)
+                    return (true, "Route Card process not found. Allow delete.");
+
+                var nextProcess = await _unitOfWork.RouteCardSubs
+                    .GetQueryable()
+                    .Where(x => x.RCId == currentProcess.RCId &&
+                    x.SeqNo > currentProcess.SeqNo &&
+                    !x.IsProcessSkip)
+                    .OrderBy(x => x.SeqNo)
+                    .FirstOrDefaultAsync();
+
+                if (nextProcess == null)
+                    return (true, "Last process. Safe to delete.");
+
+                if (nextProcess.BalQty == nextProcess.TotalQty)
+                {
+                    return (true, "Next process not started. Safe to delete.");
+                }
+
+                return (false, "Qty already issued to next process. You cannot delete this log.");
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, "Error validating Production Log delete");
+                return (false, "Validation failed while deleting Production Log.");
+            }
+        }
+
+        public async Task<bool> DeleteProductionLogByLogId(long logId, int screenCode)
+        {
+            try
+            {
+                var prodLog = await _unitOfWork.ProductionLogs
+                    .GetQueryable()
+                    .FirstOrDefaultAsync(x => x.LogId == logId);
+
+                if (prodLog == null)
+                    return false;
+
+                var (canDelete, message) = await CanDeleteProductionLog(logId);
+                if (!canDelete)
+                    throw new Exception(message);
+
+                if (!prodLog.RCProcessId.HasValue)
+                    return true;
+
+                var rcProcess = await _unitOfWork.RouteCardSubs
+                    .GetQueryable()
+                    .Include(x => x.RouteCard)
+                    .FirstOrDefaultAsync(x => x.RCSubId == prodLog.RCProcessId.Value);
+
+                if (rcProcess == null)
+                    return true;
+
+                bool hasOutput = (prodLog.AccQty + prodLog.RejQty + prodLog.RewQty + prodLog.ReturnQty) > 0;
+
+                // ----------------------------
+                // REVERSE PROCESS QTY
+                // ----------------------------
+
+                if (hasOutput)
+                {
+                    rcProcess.AccQty = Math.Max(0, rcProcess.AccQty - prodLog.AccQty);
+                    rcProcess.RejQty = Math.Max(0, rcProcess.RejQty - prodLog.RejQty);
+                    rcProcess.RewQty = Math.Max(0, rcProcess.RewQty - prodLog.RewQty);
+
+                    rcProcess.NextProcessQty = Math.Max(0, rcProcess.NextProcessQty - prodLog.AccQty);
+
+                    if (prodLog.ReturnQty > 0)
+                    {
+                        rcProcess.IssuedQty += prodLog.ReturnQty;
+                        rcProcess.BalQty = Math.Max(0, rcProcess.BalQty - prodLog.ReturnQty);
+                    }
+
+                    // Reset log qty
+                    prodLog.AccQty = 0;
+                    prodLog.RejQty = 0;
+                    prodLog.RewQty = 0;
+                    prodLog.ReturnQty = 0;
+
+                    await _unitOfWork.ProductionLogs.UpdateAsync(prodLog);
+                    await _unitOfWork.SaveAsync();
+                }
+                else
+                {
+                    // Reverse only issue
+                    rcProcess.IssuedQty = Math.Max(0, rcProcess.IssuedQty - prodLog.InputQty);
+                    rcProcess.BalQty += prodLog.InputQty;
+
+                    await _unitOfWork.ProductionLogs.DeleteAsync(prodLog);
+                    await _unitOfWork.SaveAsync();
+                }
+
+                // ----------------------------
+                // PROCESS STATUS RECALC
+                // ----------------------------
+
+                rcProcess.ProcessStatus = await GetProcessStatusAsync(rcProcess);
+                await _unitOfWork.RouteCardSubs.UpdateAsync(rcProcess);
+                await _unitOfWork.SaveAsync();
+
+                // ----------------------------
+                // ROUTE CARD STATUS RECALC
+                // ----------------------------
+
+                if (prodLog.RCId.HasValue && prodLog.RCId > 0)
+                {
+                    var rc = await _unitOfWork.RouteCards.GetAsync(prodLog.RCId.Value);
+
+                    if (rc != null)
+                    {
+                        bool isCompleted =
+                            rcProcess.IsFinalProcess &&
+                            rcProcess.IssuedQty ==
+                            (rcProcess.AccQty + rcProcess.RejQty + rcProcess.RewQty) &&
+                            rcProcess.BalQty == 0;
+
+                        bool isStarted =
+                            rcProcess.IssuedQty > 0 ||
+                            rcProcess.AccQty > 0 ||
+                            rcProcess.RejQty > 0 ||
+                            rcProcess.RewQty > 0;
+
+                        rc.RcStatus = isCompleted
+                            ? (byte)2          // Completed
+                            : isStarted
+                                ? (byte)1      // In Progress
+                                : (byte)0;     // Pending
+
+                        await _unitOfWork.RouteCards.UpdateAsync(rc);
+                        await _unitOfWork.SaveAsync();
+                    }
+                }
+
+                // ----------------------------
+                // STOCK REVERSAL
+                // ----------------------------
+
+                var stockAdds = await _unitOfWork.StockAdds
+                    .GetQueryable()
+                    .Where(x => x.SubItemRefID == prodLog.LogId)
+                    .ToListAsync();
+
+                foreach (var add in stockAdds)
+                    await _stockManagerService.DeleteStockAddAsync(add.AddId);
+
+                var stockIssues = await _unitOfWork.StockIssues
+                    .GetQueryable()
+                    .Where(x => x.SubItemRefID == prodLog.LogId)
+                    .ToListAsync();
+
+                foreach (var issue in stockIssues)
+                    await _stockManagerService.DeleteStockIssueAsync(issue.IssueId);
+
+                await _unitOfWork.SaveAsync();
+
+                return true;
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, $"Error deleting Production Log {logId}");
+                throw;
             }
         }
 
@@ -390,7 +577,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
         }
 
 
-        public async Task<ProductionLogVM?> GetProductionLogByLogIdAsync(int logId, int screenCode)
+        public async Task<ProductionLogVM?> GetProductionLogByLogIdAsync(long logId, int screenCode)
         {
             try
             {
@@ -748,6 +935,11 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
 
             return new ProductionLogVM
             {
+                IsBOM = data.IsBOM,
+
+                //Inspection
+                IsQcRequired = data.IsInspection,
+
                 RCId = data.RCId,
                 RCQty = data.RouteCard?.RcQty ?? 0,
 
@@ -759,7 +951,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
                 MachineId = data.MachineId,
                 MachineName = data.Machine?.MachineName ?? string.Empty,
 
-                OperatorName = await _currentUserService.GetUsernameAsync(),
+                Operator = await _currentUserService.GetUsernameAsync(),
 
                 CustId = data.RouteCard?.CustId,
                 CustomerName = data.RouteCard?.Customer?.CustName ?? string.Empty,
@@ -1024,30 +1216,10 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
                     await _unitOfWork.ProductionLogs.UpdateAsync(entity);
                     await _unitOfWork.SaveAsync();
 
-                    var routeCardProcess = await _unitOfWork.RouteCardSubs
-                        .GetQueryable()
-                        .Include(x => x.RouteCard)
-                        .FirstOrDefaultAsync(x => x.RCSubId == entity.RCProcessId!.Value)
-                        ?? throw new Exception("Route Card Process not found");
+                    // RC-Process -Status Update
+                    await UpdateRouteCardProcessQtyAsync(entity);
 
-                    routeCardProcess.AccQty += entity.AccQty;
-                    routeCardProcess.RejQty += entity.RejQty;
-                    routeCardProcess.RewQty += entity.RewQty;
-                    routeCardProcess.NextProcessQty += entity.AccQty;
 
-                    if (entity.ReturnQty > 0)
-                    {
-                        routeCardProcess.IssuedQty =
-                            Math.Max(0, routeCardProcess.IssuedQty - entity.ReturnQty);
-
-                        routeCardProcess.BalQty += entity.ReturnQty;
-                    }
-
-                    routeCardProcess.ProcessStatus =
-                        await GetProcessStatusAsync(routeCardProcess);
-
-                    await _unitOfWork.RouteCardSubs.UpdateAsync(routeCardProcess);
-                    await _unitOfWork.SaveAsync();
 
                     if (entity.AccQty > 0)
                         await _stockManagerService.AddOrUpdateStockAsync(
@@ -1195,6 +1367,72 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
                 throw new InvalidOperationException("Failed to save Production Log. Please try again.");
             }
         }
+
+
+        public async Task UpdateRouteCardProcessQtyAsync(ProductionLog entity)
+        {
+            if (entity == null)
+                throw new ArgumentNullException(nameof(entity));
+
+            if (!entity.RCProcessId.HasValue)
+                throw new Exception("RC Process Id is missing.");
+
+            var routeCardProcess = await _unitOfWork.RouteCardSubs
+                .GetQueryable()
+                .Include(x => x.RouteCard)
+                .FirstOrDefaultAsync(x => x.RCSubId == entity.RCProcessId.Value)
+                ?? throw new Exception("Route Card Process not found");
+
+            // -------------------------------
+            // Accumulate Production Quantities
+            // -------------------------------
+
+            routeCardProcess.AccQty += entity.AccQty;
+            routeCardProcess.RejQty += entity.RejQty;
+            routeCardProcess.RewQty += entity.RewQty;
+
+            // Next process flow
+            routeCardProcess.NextProcessQty += entity.AccQty;
+
+            if (entity.ReturnQty > 0)
+            {
+                routeCardProcess.IssuedQty = Math.Max(0, routeCardProcess.IssuedQty - entity.ReturnQty);
+                routeCardProcess.BalQty += entity.ReturnQty;
+            }
+
+            // -------------------------------
+            // Process Status Update
+            // -------------------------------
+
+            routeCardProcess.ProcessStatus = await GetProcessStatusAsync(routeCardProcess);
+
+            await _unitOfWork.RouteCardSubs.UpdateAsync(routeCardProcess);
+            await _unitOfWork.SaveAsync();
+
+            // -------------------------------
+            // Route Card Status Update
+            // -------------------------------
+
+            if (entity.RCId.HasValue && entity.RCId > 0)
+            {
+                var rc = await _unitOfWork.RouteCards.GetAsync(entity.RCId.Value);
+
+                if (rc != null)
+                {
+                    bool isProcessCompleted =
+                        routeCardProcess.IsFinalProcess &&
+                        routeCardProcess.IssuedQty <=
+                        (routeCardProcess.AccQty + routeCardProcess.RejQty + routeCardProcess.RewQty) &&
+                        routeCardProcess.BalQty == 0;
+
+                    rc.RcStatus = isProcessCompleted ? (byte)2 : (byte)1; // 2 completed  // 1 inProgress
+
+                    await _unitOfWork.RouteCards.UpdateAsync(rc);
+                    await _unitOfWork.SaveAsync();
+                }
+            }
+        }
+
 
 
         private async Task<List<int>> GetIssueSourceRCSubIdsAsync(int rcId,int seqNo,int currentRcSubId)

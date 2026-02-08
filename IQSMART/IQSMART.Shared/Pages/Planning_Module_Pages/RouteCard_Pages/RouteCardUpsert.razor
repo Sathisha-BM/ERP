@@ -529,12 +529,13 @@ else
 
                                                         <div class="col-sm-9">
                                                             <input type="number"
-                                                                    class="form-control form-control-sm"
-                                                                    min="0"
-                                                                    step="any"
-                                                                    value="@RouteCardVMs.RcQty"
-                                                                    @onchange="OnRcQtyChanged" />
-
+                                                                class="form-control form-control-sm"
+                                                                placeholder="Qty"
+                                                                step="any"
+                                                                title="Enter Quantity"
+                                                                @bind="RouteCardVMs.RcQty"
+                                                                @bind:event="oninput"
+                                                                @onchange="@(e => OnRcQtyChanged(e, RouteCardVMs))" />
                                                             <ValidationMessage For="@(() => RouteCardVMs.RcQty)" />
                                                         </div>
                                                     </div>
@@ -590,11 +591,12 @@ else
                                                 <div class="col-sm-9">
                                                     <input type="number"
                                                             class="form-control form-control-sm"
-                                                            min="0"
+                                                            placeholder="Qty"
                                                             step="any"
-                                                            value="@RouteCardVMs.RcQty"
-                                                            @onchange="OnManualRcQtyChanged" />
-
+                                                            title="Enter Quantity"
+                                                            @bind="RouteCardVMs.RcQty"
+                                                            @bind:event="oninput"
+                                                            @onchange="@(e => OnManualRcQtyChanged(e, RouteCardVMs))" />
                                                     <ValidationMessage For="@(() => RouteCardVMs.RcQty)" />
                                                 </div>
                                             </div>
@@ -737,10 +739,13 @@ else
                                         </thead>
 
                                         <tbody class="custom-size">
-                                            @foreach (var sub in RouteCardVMs.RouteCardSubVMs)
+
+                                            @for (int i = 0; i < RouteCardVMs.RouteCardSubVMs.Count; i++)
                                             {
-                                                bool isManualEditable = sub.IsEditable && RouteCardVMs.RcType == 2;
-                                                bool isProcessLocked = (sub.IssuedQty + sub.IssuedQty + sub.AccQty + sub.RejQty + sub.RewQty) > 0;
+                                               var sub = RouteCardVMs.RouteCardSubVMs[i];
+
+                                                bool isManualEditable = IsManualEditable(RouteCardVMs, sub);
+                                                bool isRowLocked = IsRowLocked(RouteCardVMs, RouteCardVMs.RouteCardSubVMs, i);
 
                                                 <tr @key="sub">
 
@@ -750,12 +755,12 @@ else
                                                         @if (RouteCardVMs.RcType == 2)
                                                         {
                                                             <div class="form-check form-switch d-flex justify-content-center">
-                                                                <InputCheckbox class="form-check-input border border-2 shadow-lg 
-                                                                               focus-ring focus-ring-primary p-2 fs-4 rounded-pill"
+                                                                <InputCheckbox class="form-check-input border border-2 shadow-lg
+                                                                                      focus-ring focus-ring-primary p-2 fs-4 rounded-pill"
                                                                                @bind-Value="sub.UseSameSeq"
                                                                                @bind-Value:event="onchange"
                                                                                ValueChanged="@(value => OnUseSameSubProcessChanged(sub, value))"
-                                                                               disabled="@(sub.SeqNo == 1)" />
+                                                                               disabled="@(sub.SeqNo == 1 || isRowLocked)" />
                                                             </div>
                                                         }
                                                         else
@@ -766,9 +771,9 @@ else
 
                                                     <td>@sub.SeqNo</td>
 
-                                                    <td>
-                                                        <div class="d-flex align-items-center justify-content-between gap-2">
-
+                                                   <td class="align-middle">
+                                                        <div class="d-flex align-items-center gap-2">
+                                                            <!-- LEFT : Process -->
                                                             <div class="flex-grow-1">
                                                                 @if (isManualEditable)
                                                                 {
@@ -786,21 +791,24 @@ else
                                                                 {
                                                                     <span class="fw-semibold">@sub.ProcessName</span>
                                                                 }
+
                                                                 <ValidationMessage For="@(() => sub.ProcessId)" class="text-danger small" />
                                                             </div>
 
-                                                            <div class="text-center">
+                                                            <!-- RIGHT : Eye Button -->
+                                                            <div class="d-flex justify-content-center align-items-center">
                                                                 <span class="d-inline-flex align-items-center justify-content-center
-                                                                             bg-primary bg-opacity-10 text-primary rounded-3"
-                                                                      style="width:32px;height:32px; cursor:pointer;"
-                                                                      title="View Process Log"
-                                                                      @onclick="() => OpenProcessLog(sub)">
+                                                                                bg-primary bg-opacity-10 text-primary rounded-3"
+                                                                        style="width:32px;height:32px; cursor:pointer;"
+                                                                        title="View Process Log"
+                                                                        @onclick="() => OpenProcessLog(sub)">
                                                                     <i class="bi bi-eye-fill"></i>
                                                                 </span>
                                                             </div>
 
                                                         </div>
                                                     </td>
+
 
                                                     <td class="@((sub.TotalQty == 0 ? "text-dark" : "text-primary")) fw-bold">
                                                         @sub.TotalQty
@@ -823,7 +831,7 @@ else
                                                     </td>
 
                                                     <td>
-                                                        @if (isManualEditable)
+                                                        @if (isManualEditable && !isRowLocked)
                                                         {
                                                             <select class="form-select form-select-sm rounded-3"
                                                                     value="@sub.MachineId"
@@ -839,11 +847,10 @@ else
                                                         {
                                                             <span>@sub.MachineName</span>
                                                         }
-                                                        <ValidationMessage For="@(() => sub.MachineId)" class="text-danger small" />
                                                     </td>
 
                                                     <td>
-                                                        @if (isManualEditable)
+                                                        @if (isManualEditable && !isRowLocked)
                                                         {
                                                             <select class="form-select form-select-sm rounded-3"
                                                                     value="@sub.VendorId"
@@ -859,29 +866,25 @@ else
                                                         {
                                                             <span>@sub.VendorName</span>
                                                         }
-                                                        <ValidationMessage For="@(() => sub.VendorId)" class="text-danger small" />
                                                     </td>
 
                                                     <td>
-                                                        @if (isManualEditable)
+                                                        @if (isManualEditable && !isRowLocked)
                                                         {
                                                             <InputText class="form-control form-control-sm"
-                                                                        placeholder="HH:MM or Min"
-                                                                        @bind-Value="sub.CycleTimeText" />
+                                                                       @bind-Value="sub.CycleTimeText" />
                                                         }
                                                         else
                                                         {
                                                             <span>@sub.CycleTime?.ToString(@"hh\:mm")</span>
                                                         }
-                                                         <ValidationMessage For="@(() => sub.CycleTime)" class="text-danger small" />
                                                     </td>
 
                                                     <td>
-                                                        @if (isManualEditable)
+                                                        @if (isManualEditable && !isRowLocked)
                                                         {
                                                             <InputText class="form-control form-control-sm"
-                                                                        placeholder="HH:MM or Min"
-                                                                        @bind-Value="sub.SettingTimeText" />
+                                                                       @bind-Value="sub.SettingTimeText" />
                                                         }
                                                         else
                                                         {
@@ -889,154 +892,104 @@ else
                                                         }
                                                     </td>
 
-                                                    @if(RouteCardVMs.RCId > 0)
-                                                    {
-                                                        <td class="text-center align-middle">
-                                                            <div class="form-check form-switch d-flex justify-content-center">
-                                                                <InputCheckbox @bind-Value="sub.IsProcessSkip" @bind-Value:event="onchange"
-                                                                ValueChanged="@(async (value) => await OnProcessSkipChanged(sub))"
-                                                                class="form-check-input border border-2 shadow-lg focus-ring 
-                                                                       focus-ring-primary p-2 fs-4 rounded-pill"
-                                                                disabled="@isProcessLocked"/>
-                                                            </div>
-                                                            <ValidationMessage For="@(() => sub.IsProcessSkip)" 
-                                                                class="text-danger fw-semibold small mt-2 d-block" />
-                                                        </td>
+                                                    <td class="text-center align-middle">
+                                                        <div class="form-check form-switch d-flex justify-content-center">
+                                                            <InputCheckbox
+                                                                @bind-Value="sub.IsProcessSkip"
+                                                                @bind-Value:event="onchange"
+                                                                ValueChanged="@(async (value) => { if(RouteCardVMs.RCId > 0) await OnProcessSkipChanged(sub); })"
+                                                                class="form-check-input border border-2 shadow-lg focus-ring focus-ring-primary p-2 fs-4 rounded-pill"
+                                                                disabled="@isRowLocked" />
+                                                        </div>
+                                                    </td>
 
-                                                        <td class="text-center align-middle">
-                                                            <div class="form-check form-switch d-flex justify-content-center">
-                                                                <InputCheckbox @bind-Value="sub.IsBOM" @bind-Value:event="onchange"
-                                                                ValueChanged="@(async (value) => await OnBOMTrackChangedChanged(sub))"
-                                                                class="form-check-input border border-2 shadow-lg focus-ring 
-                                                                       focus-ring-primary p-2 fs-4 rounded-pill"
-                                                                disabled="@isProcessLocked"/>
-                                                            </div>
-                                                            <ValidationMessage For="@(() => sub.IsBOM)" 
-                                                                class="text-danger fw-semibold small mt-2 d-block" />
-                                                        </td>
+                                                    <td class="text-center align-middle">
+                                                        <div class="form-check form-switch d-flex justify-content-center">
+                                                            <InputCheckbox
+                                                                @bind-Value="sub.IsBOM"
+                                                                @bind-Value:event="onchange"
+                                                                ValueChanged="@(async (value) => { if(RouteCardVMs.RCId > 0) await OnBOMTrackChangedChanged(sub); })"
+                                                                class="form-check-input border border-2 shadow-lg focus-ring focus-ring-primary p-2 fs-4 rounded-pill"
+                                                                disabled="@isRowLocked" />
+                                                        </div>
+                                                    </td>
 
-                                                        <td class="text-center align-middle">
-                                                            <div class="form-check form-switch d-flex justify-content-center">
-                                                                <InputCheckbox @bind-Value="sub.IsInspection" @bind-Value:event="onchange"
-                                                                ValueChanged="@(async (value) => await OnQualityReqChanged(sub))"
-                                                                class="form-check-input border border-2 shadow-lg focus-ring 
-                                                                       focus-ring-primary p-2 fs-4 rounded-pill" 
-                                                                disabled="@isProcessLocked"/>
-                                                            </div>
-                                                            <ValidationMessage For="@(() => sub.IsInspection)" 
-                                                                class="text-danger fw-semibold small mt-2 d-block" />
-                                                        </td>
-                                                    }
-                                                    else
-                                                    {
-                                                        <td class="text-center">
-                                                            <div class="form-check d-flex justify-content-center">
-                                                                <InputCheckbox @bind-Value="sub.IsProcessSkip"
-                                                                            class="form-check-input border border-3 p-2"
-                                                                            style="transform: scale(1);"
-                                                                            disabled="@isProcessLocked"  />
-                                                            </div>
-                                                        </td>
-
-                                                        <td class="text-center">
-                                                            <div class="form-check d-flex justify-content-center">
-                                                                <InputCheckbox @bind-Value="sub.IsBOM"
-                                                                            class="form-check-input border border-3 p-2"
-                                                                            style="transform: scale(1);"
-                                                                            disabled="@isProcessLocked"  />
-                                                            </div>
-                                                        </td>
-
-                                                        <td class="text-center">
-                                                            <div class="form-check d-flex justify-content-center">
-                                                                <InputCheckbox @bind-Value="sub.IsInspection"
-                                                                            class="form-check-input border border-3 p-2"
-                                                                            style="transform: scale(1);"
-                                                                            disabled="@isProcessLocked"  />
-                                                            </div>
-                                                        </td>
-                                                    }
+                                                    <td class="text-center align-middle">
+                                                        <div class="form-check form-switch d-flex justify-content-center">
+                                                            <InputCheckbox
+                                                                @bind-Value="sub.IsInspection"
+                                                                @bind-Value:event="onchange"
+                                                                ValueChanged="@(async (value) => { if(RouteCardVMs.RCId > 0) await OnQualityReqChanged(sub); })"
+                                                                class="form-check-input border border-2 shadow-lg focus-ring focus-ring-primary p-2 fs-4 rounded-pill"
+                                                                disabled="@isRowLocked" />
+                                                        </div>
+                                                    </td>
 
                                                     <td class="text-center">
                                                         <div class="form-check d-flex justify-content-center">
-                                                            <InputCheckbox @bind-Value="sub.IsFinalProcess"
-                                                                        class="form-check-input border border-3 p-2"
-                                                                        style="transform: scale(1);"
-                                                                        disabled="@( !isManualEditable || @isProcessLocked )"  />
+                                                            <InputCheckbox
+                                                                @bind-Value="sub.IsFinalProcess"
+                                                                class="form-check-input border border-3 p-2"
+                                                                style="transform: scale(1);"
+                                                                disabled="@(!isManualEditable || isRowLocked)" />
                                                         </div>
                                                     </td>
 
                                                     <td>
-                                                        @if (isManualEditable)
+                                                        @if (isManualEditable && !isRowLocked)
                                                         {
-                                                            <input type="number" class="form-control form-control-sm rounded-3 text-end"
-                                                                    min="0" step="any" @bind="sub.ProcessCost" />
+                                                            <input type="number" class="form-control form-control-sm text-end"
+                                                                   min="0" step="any" @bind="sub.ProcessCost" />
                                                         }
                                                         else
                                                         {
                                                             <span class="float-end">@sub.ProcessCost</span>
                                                         }
-                                                        <ValidationMessage For="@(() => sub.ProcessCost)" class="text-danger small" />
                                                     </td>
 
-                                                    <td class="text-center align-middle">
-                                                        <div class="d-flex justify-content-center align-items-center">
-                                                            @switch (sub.ProcessStatus)
-                                                            {
-                                                                case 0:
-                                                                    <span class="badge bg-secondary">
-                                                                        <i class="bi bi-hourglass-split me-1"></i> Pending
-                                                                    </span>
-                                                                    break;
-
-                                                                case 1:
-                                                                    <span class="badge bg-info text-dark">
-                                                                        <i class="bi bi-arrow-repeat me-1"></i> In Progress
-                                                                    </span>
-                                                                    break;
-
-                                                                case 2:
-                                                                    <span class="badge bg-warning text-dark">
-                                                                        <i class="bi bi-exclamation-triangle me-1"></i> Partially Completed
-                                                                    </span>
-                                                                    break;
-
-                                                                default:
-                                                                    <span class="badge bg-success">
-                                                                        <i class="bi bi-check-circle me-1"></i> Completed
-                                                                    </span>
-                                                                    break;
-                                                            }
-                                                        </div>
-                                                    </td>
-                                                    
-                                                    <td class="freeze-last-col text-end">
-                                                        @if (isManualEditable)
+                                                    <td class="text-center">
+                                                        @switch (sub.ProcessStatus)
                                                         {
-                                                            <button type="button" class="btn btn-success btn-icon btn-sm" title="Save" 
-                                                                    @onclick="async () => await SaveRow(sub)">
+                                                            case 0:
+                                                                <span class="badge bg-secondary">Pending</span>
+                                                                break;
+                                                            case 1:
+                                                                <span class="badge bg-info text-dark">In Progress</span>
+                                                                break;
+                                                            case 2:
+                                                                <span class="badge bg-warning text-dark">Partial</span>
+                                                                break;
+                                                            default:
+                                                                <span class="badge bg-success">Completed</span>
+                                                                break;
+                                                        }
+                                                    </td>
+
+                                                    <td class="text-end">
+                                                        @if (isManualEditable && !isRowLocked)
+                                                        {
+                                                            <button type="button" class="btn btn-success btn-sm" @onclick="async () => await SaveRow(sub)">
                                                                 <i class="bi bi-check-lg"></i>
                                                             </button>
-                                                            <button type="button" class="btn btn-secondary btn-icon btn-sm" title="Cancel" 
-                                                                    @onclick="async () => await CancelEdit(sub, RouteCardVMs)">
+                                                            <button type="button" class="btn btn-secondary btn-sm" @onclick="async () => await CancelEdit(sub, RouteCardVMs)">
                                                                 <i class="bi bi-x-lg"></i>
                                                             </button>
                                                         }
                                                         else
                                                         {
-                                                            <button type="button" class="btn btn-primary btn-icon btn-sm" title="Edit" 
-                                                                    @onclick="async () => await EditRowAsync(sub)">
+                                                            <button type="button" class="btn btn-primary btn-sm" @onclick="async () => await EditRowAsync(sub)" disabled="@isRowLocked">
                                                                 <i class="bi bi-pencil"></i>
                                                             </button>
-                                                            <button type="button" class="btn btn-danger btn-icon btn-sm" title="Delete" 
-                                                                    @onclick="async () => await RemoveRow(sub)">
+                                                            <button type="button" class="btn btn-danger btn-sm" @onclick="async () => await RemoveRow(sub)" disabled="@isRowLocked">
                                                                 <i class="bi bi-trash"></i>
                                                             </button>
                                                         }
                                                     </td>
+
                                                 </tr>
                                             }
-                                        </tbody>
+                                            </tbody>
+
                                     </table>
                                 </div>
 
@@ -1140,6 +1093,43 @@ else
     private bool isModalVisible = false;
     private string ActiveModal = "";
     private string MasterModalTitle = "";
+
+    #endregion
+
+
+    #region  Row Lock Logic
+
+    public bool IsManualEditable(RouteCardVM main, RouteCardSubVM sub)
+        {
+            return sub.IsEditable && main.RcType == 2;
+        }
+
+        public bool IsProcessLocked(RouteCardSubVM sub)
+        {
+            return (sub.IssuedQty + sub.AccQty + sub.RejQty + sub.RewQty) > 0
+                   || sub.ProcessStatus >= 1;
+        }
+
+        public bool IsNextProcessStarted(List<RouteCardSubVM> list, int index)
+        {
+            if (index >= list.Count - 1)
+                return false;
+
+            var next = list[index + 1];
+
+            return (next.IssuedQty > 0)
+                || (next.AccQty > 0)
+                || (next.RejQty > 0)
+                || (next.RewQty > 0)
+                || (next.WipQty > 0);
+        }
+
+        public bool IsRowLocked(RouteCardVM main, List<RouteCardSubVM> list, int index)
+        {
+            var sub = list[index];
+
+            return IsProcessLocked(sub) || IsNextProcessStarted(list, index);
+        }
 
     #endregion
 
@@ -2141,7 +2131,7 @@ else
 
     #region RCQty Changed
 
-    private async Task OnRcQtyChanged(ChangeEventArgs e)
+    private async Task OnRcQtyChanged(ChangeEventArgs e, RouteCardVM RouteCardVMs)
     {
         try
         {
@@ -2243,11 +2233,11 @@ else
         }
     }
 
-    private async Task OnManualRcQtyChanged(ChangeEventArgs e)
-    {                                       
+    private async Task OnManualRcQtyChanged(ChangeEventArgs e, RouteCardVM RouteCardVMs)
+    {
         try
         {
-            if (!decimal.TryParse(e.Value?.ToString(), out var newQty))
+            if (!decimal.TryParse(Convert.ToString(e.Value), out decimal newQty))
             {
                 await _js.ToastrWarning("Invalid quantity entered.");
                 return;
@@ -2255,30 +2245,29 @@ else
 
             if (newQty < 0)
             {
-                RouteCardVMs.RcQty = 0;
-                RouteCardVMs.RMReqQty = 0;
+                newQty = 0;
                 await _js.ToastrWarning("RC Quantity cannot be negative.");
-                return;
             }
 
+            // Assign once
             RouteCardVMs.RcQty = newQty;
             RouteCardVMs.RMReqQty = RouteCardVMs.RcQty * RouteCardVMs.RMWeight;
 
+            // New RC
             if (RouteCardVMs.RCId == 0)
             {
-                foreach (var row in RouteCardVMs.RouteCardSubVMs)
+                foreach (var row in RouteCardVMs.RouteCardSubVMs ?? Enumerable.Empty<RouteCardSubVM>())
                 {
                     row.TotalQty = RouteCardVMs.RcQty;
-                    row.BalQty = row.TotalQty - (row.IssuedQty > 0 ? row.IssuedQty : 0);
-
-                    if (row.BalQty < 0)
-                        row.BalQty = 0;
+                    row.BalQty = Math.Max(0, row.TotalQty.GetValueOrDefault() - row.IssuedQty);
                 }
-
                 return;
             }
 
-            var seq1 = RouteCardVMs.RouteCardSubVMs.FirstOrDefault(x => x.SeqNo == 1);
+            // Already processed validation
+            var seq1 = RouteCardVMs.RouteCardSubVMs?
+                            .FirstOrDefault(x => x.SeqNo == 1);
+
             var alreadyProcessedQty = seq1?.IssuedQty ?? 0;
 
             if (newQty < alreadyProcessedQty)
@@ -2286,20 +2275,21 @@ else
                 RouteCardVMs.RcQty = alreadyProcessedQty;
                 RouteCardVMs.RMReqQty = alreadyProcessedQty * RouteCardVMs.RMWeight;
 
+                foreach (var row in RouteCardVMs.RouteCardSubVMs ?? Enumerable.Empty<RouteCardSubVM>())
+                {
+                    row.TotalQty = RouteCardVMs.RcQty;
+                    row.BalQty = Math.Max(0, row.TotalQty.GetValueOrDefault() - row.IssuedQty);
+                }
+
                 await _js.ToastrWarning($"RC Qty cannot be lower than already processed qty: {alreadyProcessedQty}");
                 return;
             }
 
-            var existingBalQty = await rcService.GetRcSubProcessBalQtyByRcId(RouteCardVMs.RCId);
-            existingBalQty ??= 0;
-
-            foreach (var row in RouteCardVMs.RouteCardSubVMs)
+            // Existing RC normal update
+            foreach (var row in RouteCardVMs.RouteCardSubVMs ?? Enumerable.Empty<RouteCardSubVM>())
             {
                 row.TotalQty = RouteCardVMs.RcQty;
-                row.BalQty = row.TotalQty - row.IssuedQty;
-
-                if (row.BalQty < 0)
-                    row.BalQty = 0;
+                row.BalQty = Math.Max(0, row.TotalQty.GetValueOrDefault() - row.IssuedQty);
             }
         }
         catch (Exception ex)
@@ -2307,11 +2297,8 @@ else
             await LoggingService.LogDeveloperError(ex,$"Error in OnManualRcQtyChanged for Item: {RouteCardVMs?.CompItemCode}");
             await _js.ToastrError("Something went wrong while updating RC Quantity.");
         }
-        finally
-        {
-            StateHasChanged();
-        }
     }
+
 
     #endregion
 

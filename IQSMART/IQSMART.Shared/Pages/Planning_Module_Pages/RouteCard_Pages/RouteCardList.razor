@@ -749,21 +749,13 @@ else
     {
         try
         {
-            bool hasRcTrans = await rcService.HasAnyRcTransactionMadeAsync(rcId);
+            var (canDelete, message) = await rcService.CanDeleteRoutecardAsync(rcId);
 
-            if (hasRcTrans)
+            if (!canDelete)
             {
-                await _JS.ToastrWarning("Cannot delete this Route Card because transactions already exist.");
+                await _JS.ToastrWarning(message);
                 return;
             }
-
-            bool hasAnyRCCancel = await rcService.HasAnyRCCancelAsync(rcId);
-            if (hasAnyRCCancel)
-            {
-                await _JS.ToastrWarning("This Route Card cannot be deleted because it has already been cancelled.");
-                return;
-            }
-
 
             DeleteRCId = rcId;
 

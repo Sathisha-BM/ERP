@@ -86,7 +86,8 @@ namespace IQSMART.Shared.Data.Production.DailyProductionLog
         [ForeignKey(nameof(MachineId))]
         public virtual Machine? Machine { get; set; }
 
-        public string? Operator { get; set; }
+        [Required]
+        public string Operator { get; set; }
 
 
         // =========================
@@ -202,8 +203,7 @@ namespace IQSMART.Shared.Data.Production.DailyProductionLog
         [StringLength(300, ErrorMessage = "Remark cannot exceed 300 characters")]
         public string Remark { get; set; } = string.Empty;
 
-        public virtual ICollection<ProductionLogSub> ProductionLogSubs { get; set; }
-            = new List<ProductionLogSub>();
+        public virtual ICollection<ProductionLogSub> ProductionLogSubs { get; set; }= new List<ProductionLogSub>();
 
 
         // =========================

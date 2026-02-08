@@ -190,7 +190,7 @@ else
 
                                         case "OperatorName":
                                             <PropertyColumn Title="Operator"
-                                                            Property="@(c => c.OperatorName)" />
+                                                            Property="@(c => c.Operator)" />
                                             break;
 
                                         case "CustomerName":
@@ -275,7 +275,7 @@ else
                                 <PropertyColumn Title="Log Date" Property="@(c => c.LogDate)" Format="dd/MM/yyyy" />
                                 <PropertyColumn Title="RC No" Property="@(c => c.RCNo)" />
                                 <PropertyColumn Title="Process" Property="@(c => c.ProcessName)" />
-                                <PropertyColumn Title="Operator" Property="@(c => c.OperatorName)" />
+                                <PropertyColumn Title="Operator" Property="@(c => c.Operator)" />
                                 <PropertyColumn Title="Expected Qty" Property="@(c => c.ExpectedQty)" />
                             }
 
@@ -773,20 +773,22 @@ else
     {
         try
         {
-            // bool hasProdReturnTransMade = await productionLogService.HasAnyProdReturnAssyTransactionMadeAsync(issueId);
-            // if (hasProdReturnTransMade)
-            // {
-            //     await _JS.ToastrWarning("Cannot delete this Production as a Production Return Assy transaction exists.");
-            //     return;
-            // }
+            var (canDelete, message) = await productionLogService.CanDeleteProductionLog(logId);
 
-            ModalTitle = "Are you sure you want to delete this Production Assembly?";
+            if (!canDelete)
+            {
+                await _JS.ToastrWarning(message);
+                return;
+            }
+
+            ModalTitle = "Are you sure you want to delete this Production Log?";
             btnColor = "btn-danger";
             btnText = "Yes, Delete";
             confirmation = "Delete";
             showCancelReasonBox = false;
 
             DeleteLogId = logId;
+
             await _JS.InvokeVoidAsync("ShowConfirmationModal");
         }
         catch (Exception ex)
@@ -805,17 +807,17 @@ else
 
             if (!isConfirmed) return;
 
-            // var deleted = await productionLogService.DeleteProdAssyIssueByIssueIdAsync(DeleteIssueId, screenCode);
-            // if (deleted)
-            // {
-            //     await _JS.ToastrSuccess("Production Issue Assembly deleted successfully.");
-            //     await LoadAllProuctionAssyIssues();
-            //     await InvokeAsync(StateHasChanged);
-            // }
-            // else
-            // {
-            //     await _JS.ToastrWarning("Tool Crib Issue could not be deleted. It may not exist or has dependencies.");
-            // }
+            var deleted = await productionLogService.DeleteProductionLogByLogId(DeleteLogId, screenCode);
+            if (deleted)
+            {
+                await _JS.ToastrSuccess("Production Log deleted successfully.");
+                await LoadAllProuctionLogs();
+                await InvokeAsync(StateHasChanged);
+            }
+            else
+            {
+                await _JS.ToastrWarning("Production log could not be deleted. It may not exist or has dependencies.");
+            }
         }
         catch (Exception ex)
         {

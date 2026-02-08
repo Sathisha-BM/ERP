@@ -294,13 +294,23 @@ else
 
                                     <div class="mb-2 row">
                                         <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
-                                            <small>Operator Name</small>
+                                            <small>Operator Name <span class="text-danger">*</span></small>
                                         </label>
+
                                         <div class="col-12 col-sm-9">
-                                            <div class="input-group input-group-sm w-100 rounded-3">
-                                                <input type="text" class="form-control form-control-sm rounded-3 w-100"
-                                                       @bind="ProductionLogVMs.OperatorName" />
-                                            </div>
+                                            <select class="form-select form-select-sm"
+                                                    value="@ProductionLogVMs.Operator"
+                                                    @onchange="e => OnUserChanged(e, ProductionLogVMs)"
+                                                    required>
+                                                <option value="">-- Select Operator --</option>
+
+                                                @foreach (var user in Users)
+                                                {
+                                                    <option value="@user">@user</option>
+                                                }
+                                            </select>
+
+                                            <ValidationMessage For="@(() => ProductionLogVMs.Operator)" />
                                         </div>
                                     </div>
 
@@ -362,8 +372,7 @@ else
                                             }
                                             else
                                             {
-                                                <input type="text"
-                                                       class="form-control form-control-sm rounded-3"
+                                                <input type="text" class="form-control form-control-sm rounded-3"
                                                        value="@ProductionLogVMs.ShiftName" readonly />
                                             }
                                         </div>
@@ -631,8 +640,8 @@ else
 
                                                 <div class="col-md-2">
                                                     <input type="text"
-                                                           class="form-control form-control-sm fw-bold"
-                                                           @bind="ProductionLogVMs.RewProcessName" />
+                                                        class="form-control form-control-sm fw-bold"
+                                                        @bind="ProductionLogVMs.RewProcessName" />
                                                 </div>
 
                                                 <label class="col-md-2 col-form-label small fw-semibold">
@@ -641,8 +650,8 @@ else
 
                                                 <div class="col-md-2">
                                                     <InputTextArea class="form-control form-control-sm fw-bold"
-                                                                   rows="1"
-                                                                   @bind-Value="ProductionLogVMs.RewReason" />
+                                                        rows="1"
+                                                        @bind-Value="ProductionLogVMs.RewReason" />
                                                 </div>
                                             </div>
 
@@ -653,8 +662,8 @@ else
 
                                                 <div class="col-md-2">
                                                     <input type="number"
-                                                           class="form-control form-control-sm fw-bold text-success"
-                                                           @bind="ProductionLogVMs.ReturnQty" readonly/>
+                                                        class="form-control form-control-sm fw-bold text-success"
+                                                        @bind="ProductionLogVMs.ReturnQty" readonly/>
                                                 </div>
 
                                                 <label class="col-md-2 col-form-label small fw-semibold">
@@ -663,13 +672,11 @@ else
 
                                                 <div class="col-md-2">
                                                     <InputTextArea class="form-control form-control-sm fw-bold"
-                                                                   rows="1"
-                                                                   @bind-Value="ProductionLogVMs.ReturnReason" />
+                                                        rows="1"
+                                                        @bind-Value="ProductionLogVMs.ReturnReason" />
                                                 </div>
                                             </div>
                                         }
-
-
                                     </div>
                                 </div>
                             </div>
@@ -678,12 +685,19 @@ else
                         <!--Action Buttons -->
                         @if (CanCreate || CanEdit)
                         {
-                            <div class="col-6 col-md-3 mt-3">
-                                <button type="submit" class="btn btn-primary w-100 rounded-3" disabled="@isProcessing">
-                                    <i class="bi bi-floppy2-fill me-1"></i> @(ProductionLogVMs.LogId > 0 ? "Update" : "Create")
-                                </button>
-                            </div>
+                            @if (ExistingTxnQty == 0m)
+                            {
+                                <div class="col-6 col-md-3 mt-3">
+                                    <button type="submit"
+                                            class="btn btn-primary w-100 rounded-3"
+                                            disabled="@isProcessing">
+                                        <i class="bi @(ProductionLogVMs.LogId > 0 ? "bi-stop-fill" : "bi-play-fill") me-1"></i>
+                                        @(ProductionLogVMs.LogId > 0 ? "End" : "Start")
+                                    </button>
+                                </div>
+                            }
                         }
+
 
                         <div class="col-6 col-md-3 mt-3">
                             <a href="/productionLogList" class="btn btn-secondary w-100 rounded-3" disabled="@isProcessing">
@@ -719,12 +733,13 @@ else
     private List<RouteCardVM> routeCardVMs = new();
     private List<Process> processes = new();
     private List<ShiftAllocation> shifts = new();
-
+    public List<string> Users { get; set; } = new();
     private List<ProductionLogSetting> productionLogSettings { get; set; }
 
     private List<Store> IssueStores = new();
     private List<Store> AddStores = new();
 
+    private decimal ExistingTxnQty = 0m;
     private int prodReturnPendingCount = 0;
 
     private bool IsSomeItemsTransMade { get; set; } = false;
@@ -767,15 +782,18 @@ else
         {
             isProcessing = true;
             await LoadRightsAsync();
+
             if (!CanView)
             {
                 _navigationManager.NavigateTo("/access-denied");
                 return;
             }
 
+            Users = await productionLogService.GetAllUsersAsync();
             screenCode = await productionLogService.GetScreenCodeByScreenNameAsync(ScreenName);
             IssueStores = await productionLogService.GetAllIssueStoresAsync();
             AddStores = await productionLogService.GetAllAddStoresAsync();
+            MachineList = await productionLogService.GetAllActiveMachinesAsync();
             prodReturnPendingCount= await productionLogService.GetReturnPendingCountAsync();
 
             if (LogId.HasValue)
@@ -786,6 +804,9 @@ else
             {
                 await InitializeNewProductionLog();
             }
+
+            // Consider this as important Flag before changes
+            ExistingTxnQty = ProductionLogVMs.AccQty + ProductionLogVMs.RejQty + ProductionLogVMs.RewQty + ProductionLogVMs.ReturnQty ;
         }
         catch (Exception ex)
         {
@@ -1066,6 +1087,19 @@ else
         {
             isProcessing = true;
 
+            var existinglogDetails = await productionLogService.GetProductionLogByLogIdAsync(ProductionLogVMs.LogId, screenCode);
+
+            if (existinglogDetails != null)
+            {
+                var totalTxnQty = existinglogDetails.AccQty + existinglogDetails.RejQty + existinglogDetails.RewQty;
+
+                if (totalTxnQty > 0)
+                {
+                    await _js.ToastrWarning("Some transactions have already been made for this log. Changes are not allowed.");
+                    return;
+                }
+            }
+
             // Save
             var isNewProdLog = ProductionLogVMs.LogId == 0;
 
@@ -1119,6 +1153,7 @@ else
                     line.RewQty = 0;
                     line.BalQty = returnBalQty;
                     await _js.ToastrWarning($"Qty cannot exceed Production Return Balance Qty ({returnBalQty}).");
+                    return false;
                 }
             }
             else if (line.SCNSubId > 0)
@@ -1135,6 +1170,7 @@ else
                         line.AccQty = alreadyTransacted;
                         line.BalQty = 0m;
                         await _js.ToastrWarning($"AccQty cannot be less than {alreadyTransacted} (already transacted).");
+                        return false;
                     }
                     else
                     {
@@ -1181,8 +1217,18 @@ else
         row.MachineName = machine?.MachineName;
     }
 
-
     #endregion
+
+    #region On User Changed
+    private void OnUserChanged(ChangeEventArgs e, ProductionLogVM row)
+    {
+        if (e?.Value == null)
+            return;
+
+        row.Operator = e.Value.ToString();
+    }
+
+    #endregion 
 
 
     #region Add / Remove / Auto Update Production Stopage
@@ -1260,17 +1306,18 @@ else
     }
 
 
-    private void ResetRcProcessFields()
+    private async Task ResetRcProcessFields()
     {
         ProductionLogVMs.RCId = null;
         ProductionLogVMs.ProcessId = null;
         ProductionLogVMs.RCProcessId = null;
 
-        ResetProcessOnlyFields();
+        await ResetProcessOnlyFields();
     }
 
-    private void ResetProcessOnlyFields()
+    private async Task ResetProcessOnlyFields()
     {
+        ProductionLogVMs.ProcessId = null;
         ProductionLogVMs.ProcessName = null;
 
         ProductionLogVMs.ItemIdIn = null;
@@ -1320,7 +1367,7 @@ else
             // =====================================================
             // RESET PROCESS-SPECIFIC FIELDS ONLY
             // =====================================================
-            ResetProcessOnlyFields();
+            await ResetProcessOnlyFields();
 
             ProductionLogVMs.ProcessId = processId;
 
@@ -1328,10 +1375,7 @@ else
         }
         catch (Exception ex)
         {
-            await logs.LogDeveloperError(
-                ex,
-                $"Error in OnProcessChanged | RCId: {ProductionLogVMs.RCId}, ProcessId: {processId}");
-
+            await logs.LogDeveloperError(ex,$"Error in OnProcessChanged | RCId: {ProductionLogVMs.RCId}, ProcessId: {processId}");
             await _js.ToastrError("Failed to load process data.");
         }
     }
@@ -1370,6 +1414,13 @@ else
         if (rcData == null)
             return;
 
+        if (rcData.IsBOM)
+        {
+            await _js.ToastrWarning("This process is allocated as BOM. Please perform this operation in Production Component, not in Daily Production Log.");
+            await ResetProcessOnlyFields();
+            return;
+        }
+
         // =============================
         // BASIC MAPPING
         // =============================
@@ -1383,7 +1434,7 @@ else
         ProductionLogVMs.MachineId = rcData.MachineId;
         ProductionLogVMs.MachineName = rcData.MachineName;
 
-        ProductionLogVMs.OperatorName = rcData.OperatorName;
+        ProductionLogVMs.Operator = rcData.Operator;
 
         ProductionLogVMs.CustId = rcData.CustId;
         ProductionLogVMs.CustomerName = rcData.CustomerName;
