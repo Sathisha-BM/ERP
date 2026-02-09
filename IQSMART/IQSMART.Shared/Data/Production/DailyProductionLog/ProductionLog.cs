@@ -12,11 +12,13 @@ using System.ComponentModel.DataAnnotations.Schema;
 
 namespace IQSMART.Shared.Data.Production.DailyProductionLog
 {
+    using IQSMART.Shared.Data.Inspection.FinalInspection;
+    using IQSMART.Shared.Data.Inspection.IncomingInspection;
+    using Microsoft.EntityFrameworkCore;
     using System;
     using System.Collections.Generic;
     using System.ComponentModel.DataAnnotations;
     using System.ComponentModel.DataAnnotations.Schema;
-    using Microsoft.EntityFrameworkCore;
 
     public class ProductionLog
     {
@@ -178,8 +180,10 @@ namespace IQSMART.Shared.Data.Production.DailyProductionLog
         // QUALITY CONTROL
         // =========================
         public bool IsQcRequired { get; set; }
-        public string? InsNo { get; set; }
 
+        public int? InspectId { get; set; }
+        [ForeignKey(nameof(InspectId))]
+        public virtual IncomingInspection? IncomingInspection { get; set; }
 
         // =========================
         // PRODUCTION PERFORMANCE
@@ -202,6 +206,7 @@ namespace IQSMART.Shared.Data.Production.DailyProductionLog
 
         [StringLength(300, ErrorMessage = "Remark cannot exceed 300 characters")]
         public string Remark { get; set; } = string.Empty;
+
 
         public virtual ICollection<ProductionLogSub> ProductionLogSubs { get; set; }= new List<ProductionLogSub>();
 

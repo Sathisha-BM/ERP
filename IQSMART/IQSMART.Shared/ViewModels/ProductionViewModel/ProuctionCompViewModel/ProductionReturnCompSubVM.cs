@@ -72,6 +72,10 @@ namespace IQSMART.Shared.ViewModels.ProductionViewModel.ProuctionCompViewModel
         [MaxLength(250, ErrorMessage = "Remark cannot exceed 250 characters.")]
         public string? Remark { get; set; }
 
+        public int? InspectId { get; set; }
+        public string? InspectNo { get; set; }
+        public DateTime? InspectDate { get; set; }
+
 
         // UI-only fields
         public bool IsEditable { get; set; } = false;

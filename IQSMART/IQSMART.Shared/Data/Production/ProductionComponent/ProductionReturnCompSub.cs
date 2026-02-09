@@ -1,4 +1,5 @@
-﻿using IQSMART.Shared.Data.Master.Accounts_Module;
+﻿using IQSMART.Shared.Data.Inspection.IncomingInspection;
+using IQSMART.Shared.Data.Master.Accounts_Module;
 using IQSMART.Shared.Data.Master.Inventory;
 using IQSMART.Shared.Data.Planning.AssyJobOrder;
 using IQSMART.Shared.Data.Planning.ComponentRouteCard;
@@ -80,5 +81,12 @@ namespace IQSMART.Shared.Data.Production.ProductionComponent
 
         [MaxLength(250)]
         public string? Remarks { get; set; }
+
+
+        public int? InspectId { get; set; }
+        [ForeignKey(nameof(InspectId))]
+        public virtual IncomingInspection? IncomingInspection { get; set; }
+
+
     }
 }

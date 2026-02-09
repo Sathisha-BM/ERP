@@ -560,6 +560,429 @@ namespace IQSMART.Shared.Migrations
                         });
                 });
 
+            modelBuilder.Entity("IQSMART.Shared.Data.Inspection.FinalInspection.FinalInspection", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<decimal?>("AcceptQty")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal?>("BalQty")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("BatchNo")
+                        .HasMaxLength(250)
+                        .HasColumnType("nvarchar(250)");
+
+                    b.Property<string>("CostCenter")
+                        .HasMaxLength(250)
+                        .HasColumnType("nvarchar(250)");
+
+                    b.Property<string>("CreatedBy")
+                        .HasMaxLength(40)
+                        .HasColumnType("nvarchar(40)");
+
+                    b.Property<DateTime?>("CreatedDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("CustId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("DCNo")
+                        .HasMaxLength(250)
+                        .HasColumnType("nvarchar(250)");
+
+                    b.Property<DateTime>("DcDate")
+                        .HasMaxLength(250)
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("DcType")
+                        .HasMaxLength(250)
+                        .HasColumnType("nvarchar(250)");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(250)
+                        .HasColumnType("nvarchar(250)");
+
+                    b.Property<DateTime?>("InsDateNow")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("InspectBy")
+                        .HasMaxLength(250)
+                        .HasColumnType("nvarchar(250)");
+
+                    b.Property<string>("InspectData")
+                        .HasColumnType("NVARCHAR(MAX)");
+
+                    b.Property<DateTime>("InspectDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("InspectNo")
+                        .IsRequired()
+                        .HasMaxLength(250)
+                        .HasColumnType("nvarchar(250)");
+
+                    b.Property<bool>("IsRandom")
+                        .HasColumnType("bit");
+
+                    b.Property<int>("ItemId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("ModifiedBy")
+                        .HasMaxLength(40)
+                        .HasColumnType("nvarchar(40)");
+
+                    b.Property<DateTime?>("ModifiedDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("NCRNo")
+                        .IsRequired()
+                        .HasMaxLength(250)
+                        .HasColumnType("nvarchar(250)");
+
+                    b.Property<decimal?>("NCRQty")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<DateTime?>("NCrDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("PONo")
+                        .HasMaxLength(250)
+                        .HasColumnType("nvarchar(250)");
+
+                    b.Property<decimal>("Qty")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal?>("ReWork")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("RefLabDcID")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int?>("RefMfgDcSubID")
+                        .HasColumnType("int");
+
+                    b.Property<decimal?>("RejQty")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("Remarks")
+                        .HasMaxLength(250)
+                        .HasColumnType("nvarchar(250)");
+
+                    b.Property<int>("SheetSlNo")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Suffix")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int?>("TotRows")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CustId");
+
+                    b.HasIndex("ItemId");
+
+                    b.HasIndex("RefMfgDcSubID");
+
+                    b.ToTable("FinalInspection");
+                });
+
+            modelBuilder.Entity("IQSMART.Shared.Data.Inspection.FinalInspection.FinalInspectionRef", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("InsRefData")
+                        .HasColumnType("NVARCHAR(MAX)");
+
+                    b.Property<int>("ItemID")
+                        .HasColumnType("int");
+
+                    b.Property<short>("TotRows")
+                        .HasColumnType("smallint");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ItemID");
+
+                    b.ToTable("FinalInspectionRef");
+                });
+
+            modelBuilder.Entity("IQSMART.Shared.Data.Inspection.IncomingInspection.IncomingInspection", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<decimal?>("AcceptQty")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal?>("BalQty")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("BatchNo")
+                        .HasMaxLength(250)
+                        .HasColumnType("nvarchar(250)");
+
+                    b.Property<string>("CostCenter")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("CreatedBy")
+                        .HasMaxLength(40)
+                        .HasColumnType("nvarchar(40)");
+
+                    b.Property<DateTime?>("CreatedDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("DCNo")
+                        .HasMaxLength(250)
+                        .HasColumnType("nvarchar(250)");
+
+                    b.Property<DateTime?>("DcDate")
+                        .HasMaxLength(50)
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("DcType")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Grnno")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime?>("InsDateNow")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("InspectBy")
+                        .HasMaxLength(250)
+                        .HasColumnType("nvarchar(250)");
+
+                    b.Property<DateTime?>("InspectDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("InspectNo")
+                        .HasMaxLength(250)
+                        .HasColumnType("nvarchar(250)");
+
+                    b.Property<string>("InspectionData")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<bool>("IsRandom")
+                        .HasColumnType("bit");
+
+                    b.Property<int>("ItemId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("ModifiedBy")
+                        .HasMaxLength(40)
+                        .HasColumnType("nvarchar(40)");
+
+                    b.Property<DateTime?>("ModifiedDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("NCRNo")
+                        .HasMaxLength(250)
+                        .HasColumnType("nvarchar(250)");
+
+                    b.Property<decimal>("NCRQty")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<DateTime?>("NCrDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<bool>("NoDimensionEntry")
+                        .HasColumnType("bit");
+
+                    b.Property<int?>("ProcessId")
+                        .HasColumnType("int");
+
+                    b.Property<long?>("ProductionLogId")
+                        .HasColumnType("bigint");
+
+                    b.Property<decimal?>("Qty")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal?>("ReWorkQty")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<int?>("RefProductionAssyGRNSubId")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("RefProductionCompGRNSubId")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("RefPurchaseGRNSubId")
+                        .HasColumnType("int");
+
+                    b.Property<decimal?>("RejQty")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("Remarks")
+                        .HasMaxLength(250)
+                        .HasColumnType("nvarchar(250)");
+
+                    b.Property<int?>("SheetSlNo")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Suffix")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int?>("SuppId")
+                        .HasMaxLength(250)
+                        .HasColumnType("int");
+
+                    b.Property<int>("TotRows")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ItemId");
+
+                    b.HasIndex("ProcessId");
+
+                    b.HasIndex("ProductionLogId");
+
+                    b.HasIndex("RefProductionAssyGRNSubId");
+
+                    b.HasIndex("RefProductionCompGRNSubId");
+
+                    b.HasIndex("RefPurchaseGRNSubId");
+
+                    b.ToTable("IncomingInspections");
+                });
+
+            modelBuilder.Entity("IQSMART.Shared.Data.Inspection.IncomingInspection.IncomingInspectionRef", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("InsRefData")
+                        .HasColumnType("NVARCHAR(MAX)");
+
+                    b.Property<int>("ItemID")
+                        .HasColumnType("int");
+
+                    b.Property<int>("ProcessId")
+                        .HasColumnType("int");
+
+                    b.Property<short>("TotRows")
+                        .HasColumnType("smallint");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ItemID");
+
+                    b.ToTable("IncomingInspectionRef");
+                });
+
+            modelBuilder.Entity("IQSMART.Shared.Data.Inspection.MasterInspection.InspectionRef", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("InsRefData")
+                        .HasColumnType("NVARCHAR(MAX)");
+
+                    b.Property<int>("ItemID")
+                        .HasColumnType("int");
+
+                    b.Property<int>("ProcessId")
+                        .HasColumnType("int");
+
+                    b.Property<short>("TotRows")
+                        .HasColumnType("smallint");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ItemID");
+
+                    b.ToTable("InspectionRef");
+                });
+
+            modelBuilder.Entity("IQSMART.Shared.Data.Inspection.MasterInspection.MasterInspection", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("CreatedBy")
+                        .HasMaxLength(40)
+                        .HasColumnType("nvarchar(40)");
+
+                    b.Property<DateTime?>("CreatedDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("InspectData")
+                        .HasColumnType("NVARCHAR(MAX)");
+
+                    b.Property<DateTime?>("InspectDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("InspectNo")
+                        .IsRequired()
+                        .HasMaxLength(250)
+                        .HasColumnType("nvarchar(250)");
+
+                    b.Property<int>("ItemId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("ModifiedBy")
+                        .HasMaxLength(40)
+                        .HasColumnType("nvarchar(40)");
+
+                    b.Property<DateTime?>("ModifiedDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("ProcessId")
+                        .HasColumnType("int");
+
+                    b.Property<float>("Qty")
+                        .HasColumnType("real");
+
+                    b.Property<string>("Remarks")
+                        .HasMaxLength(250)
+                        .HasColumnType("nvarchar(250)");
+
+                    b.Property<string>("StaffName")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Suffix")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int>("TotRows")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ItemId");
+
+                    b.HasIndex("ProcessId");
+
+                    b.ToTable("MasterInspection");
+                });
+
             modelBuilder.Entity("IQSMART.Shared.Data.Inventory_Stock_.InterStoreTransfer.StoreInterTrans", b =>
                 {
                     b.Property<int>("ISTId")
@@ -3219,6 +3642,61 @@ namespace IQSMART.Shared.Migrations
                             CanView = true,
                             IsHide = false,
                             ScreenCode = 85,
+                            UserId = 1
+                        },
+                        new
+                        {
+                            Id = 86,
+                            CanCreate = true,
+                            CanDelete = true,
+                            CanEdit = true,
+                            CanView = true,
+                            IsHide = false,
+                            ScreenCode = 86,
+                            UserId = 1
+                        },
+                        new
+                        {
+                            Id = 87,
+                            CanCreate = true,
+                            CanDelete = true,
+                            CanEdit = true,
+                            CanView = true,
+                            IsHide = false,
+                            ScreenCode = 87,
+                            UserId = 1
+                        },
+                        new
+                        {
+                            Id = 88,
+                            CanCreate = true,
+                            CanDelete = true,
+                            CanEdit = true,
+                            CanView = true,
+                            IsHide = false,
+                            ScreenCode = 88,
+                            UserId = 1
+                        },
+                        new
+                        {
+                            Id = 89,
+                            CanCreate = true,
+                            CanDelete = true,
+                            CanEdit = true,
+                            CanView = true,
+                            IsHide = false,
+                            ScreenCode = 89,
+                            UserId = 1
+                        },
+                        new
+                        {
+                            Id = 90,
+                            CanCreate = true,
+                            CanDelete = true,
+                            CanEdit = true,
+                            CanView = true,
+                            IsHide = false,
+                            ScreenCode = 90,
                             UserId = 1
                         });
                 });
@@ -6478,6 +6956,42 @@ namespace IQSMART.Shared.Migrations
                     b.ToTable("CompMaster");
                 });
 
+            modelBuilder.Entity("IQSMART.Shared.Data.Master.Inventory_module.DefectInfo", b =>
+                {
+                    b.Property<int>("DefectCode")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("DefectCode"));
+
+                    b.Property<string>("CreatedBy")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime?>("CreatedDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("DefectDesc")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("DefectName")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<int>("DefectNo")
+                        .HasColumnType("int");
+
+                    b.Property<string>("ModifiedBy")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime?>("ModifiedDate")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("DefectCode");
+
+                    b.ToTable("DefectInfo");
+                });
+
             modelBuilder.Entity("IQSMART.Shared.Data.Master.Inventory_module.ItemSub", b =>
                 {
                     b.Property<int>("Id")
@@ -7308,6 +7822,41 @@ namespace IQSMART.Shared.Migrations
                             IsPrintRequired = false,
                             ScreenCode = 85,
                             ScreenName = "Export Invoice"
+                        },
+                        new
+                        {
+                            Id = 86,
+                            IsPrintRequired = false,
+                            ScreenCode = 86,
+                            ScreenName = "MasterInspection"
+                        },
+                        new
+                        {
+                            Id = 87,
+                            IsPrintRequired = false,
+                            ScreenCode = 87,
+                            ScreenName = "FinalInspection"
+                        },
+                        new
+                        {
+                            Id = 88,
+                            IsPrintRequired = false,
+                            ScreenCode = 88,
+                            ScreenName = "IncomingInspection"
+                        },
+                        new
+                        {
+                            Id = 89,
+                            IsPrintRequired = false,
+                            ScreenCode = 89,
+                            ScreenName = "InspectionSettings"
+                        },
+                        new
+                        {
+                            Id = 90,
+                            IsPrintRequired = false,
+                            ScreenCode = 90,
+                            ScreenName = "DefectInfo"
                         });
                 });
 
@@ -7331,6 +7880,25 @@ namespace IQSMART.Shared.Migrations
                     b.HasKey("Id");
 
                     b.ToTable("UserPreferences");
+                });
+
+            modelBuilder.Entity("IQSMART.Shared.Data.Master.MasterScreeenManagement_Module.InspectionSettings", b =>
+                {
+                    b.Property<int>("id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("id"));
+
+                    b.Property<int>("SamplesPerSheet")
+                        .HasColumnType("int");
+
+                    b.Property<string>("settingname")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.HasKey("id");
+
+                    b.ToTable("InspectionSettings");
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.Master.MasterScreeenManagement_Module.TermsAndConditions", b =>
@@ -7918,6 +8486,9 @@ namespace IQSMART.Shared.Migrations
                     b.Property<string>("HeatNo")
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<int?>("InspectId")
+                        .HasColumnType("int");
+
                     b.Property<bool>("IsOpenPo")
                         .HasColumnType("bit");
 
@@ -7956,6 +8527,8 @@ namespace IQSMART.Shared.Migrations
                     b.HasIndex("CostId");
 
                     b.HasIndex("GRNId");
+
+                    b.HasIndex("InspectId");
 
                     b.HasIndex("ItemId");
 
@@ -10318,8 +10891,8 @@ namespace IQSMART.Shared.Migrations
                         .HasPrecision(18, 3)
                         .HasColumnType("decimal(18,3)");
 
-                    b.Property<string>("InsNo")
-                        .HasColumnType("nvarchar(max)");
+                    b.Property<int?>("InspectId")
+                        .HasColumnType("int");
 
                     b.Property<bool>("IsQcRequired")
                         .HasColumnType("bit");
@@ -10454,6 +11027,10 @@ namespace IQSMART.Shared.Migrations
                     b.HasIndex("CostId");
 
                     b.HasIndex("CustId");
+
+                    b.HasIndex("InspectId")
+                        .IsUnique()
+                        .HasFilter("[InspectId] IS NOT NULL");
 
                     b.HasIndex("IssueStoreId");
 
@@ -10750,6 +11327,9 @@ namespace IQSMART.Shared.Migrations
                     b.Property<int?>("CostId")
                         .HasColumnType("int");
 
+                    b.Property<int?>("InspectId")
+                        .HasColumnType("int");
+
                     b.Property<int?>("ItemId")
                         .HasColumnType("int");
 
@@ -10793,6 +11373,8 @@ namespace IQSMART.Shared.Migrations
                     b.HasKey("ReturnSubId");
 
                     b.HasIndex("CostId");
+
+                    b.HasIndex("InspectId");
 
                     b.HasIndex("ItemId");
 
@@ -11222,6 +11804,9 @@ namespace IQSMART.Shared.Migrations
                     b.Property<int?>("CostId")
                         .HasColumnType("int");
 
+                    b.Property<int?>("InspectId")
+                        .HasColumnType("int");
+
                     b.Property<int?>("ItemId")
                         .HasColumnType("int");
 
@@ -11252,6 +11837,8 @@ namespace IQSMART.Shared.Migrations
                     b.HasKey("ReturnSubId");
 
                     b.HasIndex("CostId");
+
+                    b.HasIndex("InspectId");
 
                     b.HasIndex("ItemId");
 
@@ -12881,6 +13468,9 @@ namespace IQSMART.Shared.Migrations
                     b.Property<int>("DcId")
                         .HasColumnType("int");
 
+                    b.Property<int?>("InspectId")
+                        .HasColumnType("int");
+
                     b.Property<bool>("ItemCancel")
                         .HasColumnType("bit");
 
@@ -12925,6 +13515,8 @@ namespace IQSMART.Shared.Migrations
                     b.HasIndex("CostId");
 
                     b.HasIndex("DcId");
+
+                    b.HasIndex("InspectId");
 
                     b.HasIndex("ItemId");
 
@@ -14169,6 +14761,129 @@ namespace IQSMART.Shared.Migrations
                     b.Navigation("Store");
                 });
 
+            modelBuilder.Entity("IQSMART.Shared.Data.Inspection.FinalInspection.FinalInspection", b =>
+                {
+                    b.HasOne("IQSMART.Shared.Data.Master.General.Customer", "Customer")
+                        .WithMany()
+                        .HasForeignKey("CustId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("IQSMART.Shared.Data.Master.Inventory.Item", "Item")
+                        .WithMany()
+                        .HasForeignKey("ItemId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("IQSMART.Shared.Data.SalesAndLabour.SalesDC.MfgDcSub", "MfgDcSub")
+                        .WithMany()
+                        .HasForeignKey("RefMfgDcSubID")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("Customer");
+
+                    b.Navigation("Item");
+
+                    b.Navigation("MfgDcSub");
+                });
+
+            modelBuilder.Entity("IQSMART.Shared.Data.Inspection.FinalInspection.FinalInspectionRef", b =>
+                {
+                    b.HasOne("IQSMART.Shared.Data.Master.Inventory.Item", "Item")
+                        .WithMany()
+                        .HasForeignKey("ItemID")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Item");
+                });
+
+            modelBuilder.Entity("IQSMART.Shared.Data.Inspection.IncomingInspection.IncomingInspection", b =>
+                {
+                    b.HasOne("IQSMART.Shared.Data.Master.Inventory.Item", "Item")
+                        .WithMany()
+                        .HasForeignKey("ItemId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("IQSMART.Shared.Data.Master.Inventory.Process", "process")
+                        .WithMany()
+                        .HasForeignKey("ProcessId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("IQSMART.Shared.Data.Production.DailyProductionLog.ProductionLog", "ProductionLog")
+                        .WithMany()
+                        .HasForeignKey("ProductionLogId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("IQSMART.Shared.Data.Production.ProductionReturnGrnAssy.ProductionReturnAssySub", "ProductionReturnSub")
+                        .WithMany()
+                        .HasForeignKey("RefProductionAssyGRNSubId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("IQSMART.Shared.Data.Production.ProductionComponent.ProductionReturnCompSub", "ProductionReturnCompSub")
+                        .WithMany()
+                        .HasForeignKey("RefProductionCompGRNSubId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("IQSMART.Shared.Data.OutSourcing.PurchaseGRN.PurchaseGRNSub", "PurchaseGRNSub")
+                        .WithMany()
+                        .HasForeignKey("RefPurchaseGRNSubId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("Item");
+
+                    b.Navigation("ProductionLog");
+
+                    b.Navigation("ProductionReturnCompSub");
+
+                    b.Navigation("ProductionReturnSub");
+
+                    b.Navigation("PurchaseGRNSub");
+
+                    b.Navigation("process");
+                });
+
+            modelBuilder.Entity("IQSMART.Shared.Data.Inspection.IncomingInspection.IncomingInspectionRef", b =>
+                {
+                    b.HasOne("IQSMART.Shared.Data.Master.Inventory.Item", "Item")
+                        .WithMany()
+                        .HasForeignKey("ItemID")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Item");
+                });
+
+            modelBuilder.Entity("IQSMART.Shared.Data.Inspection.MasterInspection.InspectionRef", b =>
+                {
+                    b.HasOne("IQSMART.Shared.Data.Master.Inventory.Item", "Item")
+                        .WithMany()
+                        .HasForeignKey("ItemID")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Item");
+                });
+
+            modelBuilder.Entity("IQSMART.Shared.Data.Inspection.MasterInspection.MasterInspection", b =>
+                {
+                    b.HasOne("IQSMART.Shared.Data.Master.Inventory.Item", "Item")
+                        .WithMany()
+                        .HasForeignKey("ItemId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("IQSMART.Shared.Data.Master.Inventory.Process", "Process")
+                        .WithMany()
+                        .HasForeignKey("ProcessId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("Item");
+
+                    b.Navigation("Process");
+                });
+
             modelBuilder.Entity("IQSMART.Shared.Data.Inventory_Stock_.InterStoreTransfer.StoreInterTrans", b =>
                 {
                     b.HasOne("IQSMART.Shared.Data.Master.Accounts_Module.CostCenter", "CostCenter")
@@ -15184,6 +15899,11 @@ namespace IQSMART.Shared.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
+                    b.HasOne("IQSMART.Shared.Data.Inspection.IncomingInspection.IncomingInspection", "IncomingInspection")
+                        .WithMany()
+                        .HasForeignKey("InspectId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("IQSMART.Shared.Data.Master.Inventory.Item", "Item")
                         .WithMany()
                         .HasForeignKey("ItemId")
@@ -15196,6 +15916,8 @@ namespace IQSMART.Shared.Migrations
                         .OnDelete(DeleteBehavior.Restrict);
 
                     b.Navigation("CostCenter");
+
+                    b.Navigation("IncomingInspection");
 
                     b.Navigation("Item");
 
@@ -15962,6 +16684,11 @@ namespace IQSMART.Shared.Migrations
                         .HasForeignKey("CustId")
                         .OnDelete(DeleteBehavior.Restrict);
 
+                    b.HasOne("IQSMART.Shared.Data.Inspection.IncomingInspection.IncomingInspection", "IncomingInspection")
+                        .WithOne()
+                        .HasForeignKey("IQSMART.Shared.Data.Production.DailyProductionLog.ProductionLog", "InspectId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("IQSMART.Shared.Data.Master.Inventory.Store", "IssueStore")
                         .WithMany()
                         .HasForeignKey("IssueStoreId")
@@ -16012,6 +16739,8 @@ namespace IQSMART.Shared.Migrations
                     b.Navigation("CostCenter");
 
                     b.Navigation("Customer");
+
+                    b.Navigation("IncomingInspection");
 
                     b.Navigation("IssueStore");
 
@@ -16146,6 +16875,11 @@ namespace IQSMART.Shared.Migrations
                         .HasForeignKey("CostId")
                         .OnDelete(DeleteBehavior.Restrict);
 
+                    b.HasOne("IQSMART.Shared.Data.Inspection.IncomingInspection.IncomingInspection", "IncomingInspection")
+                        .WithMany()
+                        .HasForeignKey("InspectId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("IQSMART.Shared.Data.Master.Inventory.Item", "Item")
                         .WithMany()
                         .HasForeignKey("ItemId")
@@ -16183,6 +16917,8 @@ namespace IQSMART.Shared.Migrations
                         .IsRequired();
 
                     b.Navigation("CostCenter");
+
+                    b.Navigation("IncomingInspection");
 
                     b.Navigation("Item");
 
@@ -16384,6 +17120,11 @@ namespace IQSMART.Shared.Migrations
                         .HasForeignKey("CostId")
                         .OnDelete(DeleteBehavior.Restrict);
 
+                    b.HasOne("IQSMART.Shared.Data.Inspection.IncomingInspection.IncomingInspection", "IncomingInspection")
+                        .WithMany()
+                        .HasForeignKey("InspectId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("IQSMART.Shared.Data.Master.Inventory.Item", "Item")
                         .WithMany()
                         .HasForeignKey("ItemId")
@@ -16406,6 +17147,8 @@ namespace IQSMART.Shared.Migrations
                         .IsRequired();
 
                     b.Navigation("CostCenter");
+
+                    b.Navigation("IncomingInspection");
 
                     b.Navigation("Item");
 
@@ -16838,6 +17581,11 @@ namespace IQSMART.Shared.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
+                    b.HasOne("IQSMART.Shared.Data.Inspection.FinalInspection.FinalInspection", "FinalInspection")
+                        .WithMany()
+                        .HasForeignKey("InspectId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("IQSMART.Shared.Data.Master.Inventory.Item", "Item")
                         .WithMany()
                         .HasForeignKey("ItemId")
@@ -16850,6 +17598,8 @@ namespace IQSMART.Shared.Migrations
                         .OnDelete(DeleteBehavior.Restrict);
 
                     b.Navigation("CostCenter");
+
+                    b.Navigation("FinalInspection");
 
                     b.Navigation("Item");
 

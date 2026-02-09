@@ -48,7 +48,19 @@ namespace IQSMART.Shared.Mappings.OutsourcingMapping.PurchaseGRNMapping
                             ? src.PurchPoSub.DueDate
                             : (DateTime?)null))
 
-            .ForMember(dest => dest.POBalQty, opt => opt.MapFrom(src => src.PurchPoSub != null ? src.PurchPoSub.BalQty : (decimal?)null));
+            .ForMember(dest => dest.POBalQty, opt => opt.MapFrom(src => src.PurchPoSub != null ? src.PurchPoSub.BalQty : (decimal?)null))
+
+
+                .ForMember(dest => dest.InspectNo,
+                    opt => opt.MapFrom(src =>
+                        src.IncomingInspection != null
+                            ? $"{src.IncomingInspection.InspectNo}{src.IncomingInspection.Suffix}"
+                            : string.Empty))
+
+                .ForMember(dest => dest.InspectDate,
+                    opt => opt.MapFrom(src => src.IncomingInspection != null
+                        ? src.IncomingInspection.InspectDate
+                        : (DateTime?)null));
 
 
             CreateMap<PurchaseGRNSubVM, PurchaseGRNSub>()

@@ -166,7 +166,11 @@ namespace IQSMART.Shared.ViewModels.ProductionViewModel.ProductionLogViewModel
 
         public bool IsBOM { get; set; }
         public bool IsQcRequired { get; set; }
-        public string? InsNo { get; set; }
+
+        public int? InspectId { get; set; }
+        public string? InspectNo { get; set; }
+        public DateTime? InspectDate { get; set; }
+
 
         // =========================
         // PERFORMANCE (Calculated)

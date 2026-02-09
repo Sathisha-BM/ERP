@@ -3,6 +3,7 @@ using IQSMART.Services;
 using IQSMART.Shared.Authentication;
 using IQSMART.Shared.BusinessLayer.BusinessService;
 using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService;
+using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IInspectionService;
 using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IInventoryService;
 using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.ILeadservice;
 using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IMaintenanceService;
@@ -28,6 +29,7 @@ using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.ISalesServic
 using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.ISalesService.IEnquiryFesibility;
 using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.ISettingsService;
 using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IStockAddIss_Position;
+using IQSMART.Shared.BusinessLayer.BusinessService.InspectionService;
 using IQSMART.Shared.BusinessLayer.BusinessService.InventoryService;
 using IQSMART.Shared.BusinessLayer.BusinessService.InventoryService.StockAddIss_Position;
 using IQSMART.Shared.BusinessLayer.BusinessService.LeadService;
@@ -419,6 +421,16 @@ namespace IQSMART
             builder.Services.AddScoped<IMaintenanceProcessService, MaintenanceProcessService>();
             builder.Services.AddScoped<IBreakdownMaintenanceService, BreakdownMaintenanceService>();
             builder.Services.AddScoped<ICalibrationHistoryAndMaintenanceService, CalibrationHistoryAndMaintenanceService>();
+
+
+            //Inspection Services
+            builder.Services.AddScoped<IMasterInspectionService, MasterInspectionService>();
+            builder.Services.AddScoped<IFinalInspectionService, FinalInspectionService>();
+            builder.Services.AddScoped<IIncomingInspectionService, IncomingInspectionService>();
+            builder.Services.AddScoped<IDefectInfoService, DefectInfoService>();
+
+            builder.Services.AddScoped<IInspectionSettingsService, InspectionSettingsService>();
+
 
             // =========================
             // Blazor / UI

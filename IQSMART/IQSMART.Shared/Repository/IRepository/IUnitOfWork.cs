@@ -1,4 +1,7 @@
 ﻿using IQSMART.Shared.Data.Planning;
+using IQSMART.Shared.Repository.IRepository.IInspectionRepository.IFinalInspection;
+using IQSMART.Shared.Repository.IRepository.IInspectionRepository.IIncomingInspectionRepository;
+using IQSMART.Shared.Repository.IRepository.IInspectionRepository.IMasterInspection;
 using IQSMART.Shared.Repository.IRepository.IInventoryStockRepository;
 using IQSMART.Shared.Repository.IRepository.IInventoryStockRepository.IMaterialIssueNoteRepository;
 using IQSMART.Shared.Repository.IRepository.IInventoryStockRepository.IStockAdditionRepository;
@@ -70,7 +73,7 @@ namespace IQSMART.Shared.Repository.IRepository
         ITermsAndConditionsRepository TermsAndConditions { get; }
         IStoreMapRepository StoreMaps { get; }
         IProductionLogSettingRepository ProductionLogSettings { get; }
-
+        IInspectionSettingsRepository InspectSettings { get; }
 
         //Utilities
         ICorrespondanceRepository Correspondances { get; }
@@ -263,5 +266,19 @@ namespace IQSMART.Shared.Repository.IRepository
         IBreakdownMaintenanceRepository BreakdownMaintenances { get; }
         IInstrumentDetailsRepository AllInstrumentDetails { get; }
         ICalibrationHistoryRepository CalibrationHistories { get; }
+
+
+        //Inspection and Quality
+        IDefectInfoRepository DefectInfos { get; }
+        IMasterInspectionRepository MasterInspections { get; }
+        IInspectionRefRepository InspectionRefs { get; }
+
+        IFinalInspectionRepository FinalInspections { get; }
+        IFinalInspectionRefRepository FinalInspectionRefs { get; }
+
+        IIncomingInspectionRepository IncomingInspections { get; }
+        IIncomingInspectionRefRepository IncomingInspectionRefs { get; }
+
+
     }
 }

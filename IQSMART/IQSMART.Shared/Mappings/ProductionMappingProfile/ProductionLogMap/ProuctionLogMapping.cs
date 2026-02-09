@@ -22,6 +22,19 @@ namespace IQSMART.Shared.Mappings.ProductionMappingProfile.ProductionLogMap
                             ? $"{src.RouteCard.RCNo} {src.RouteCard.Suffix}"
                             : string.Empty))
 
+                .ForMember(dest => dest.InspectNo,
+                    opt => opt.MapFrom(src =>
+                        src.IncomingInspection != null
+                            ? $"{src.IncomingInspection.InspectNo}{src.IncomingInspection.Suffix}"
+                            : string.Empty))
+
+                .ForMember(dest => dest.InspectDate,
+                    opt => opt.MapFrom(src => src.IncomingInspection != null
+                        ? src.IncomingInspection.InspectDate
+                        : (DateTime?)null))
+
+
+
                 .ForMember(dest => dest.ProcessName, opt => opt.MapFrom(src => src.Process != null ? src.Process.ProcessName : string.Empty))
 
                 .ForMember(dest => dest.ShiftName, opt => opt.MapFrom(src => src.Shift != null ? src.Shift.ShiftName : string.Empty))

@@ -5,6 +5,9 @@ using IQSMART.Shared.Data.GeneralSettingsMaster;
 using IQSMART.Shared.Data.Master.Admin;
 using IQSMART.Shared.Data.Planning;
 using IQSMART.Shared.Data.Utilities;
+using IQSMART.Shared.Repository.InspectionRepository.FinalInspectionRepository;
+using IQSMART.Shared.Repository.InspectionRepository.IncominInspectionRepository;
+using IQSMART.Shared.Repository.InspectionRepository.MasterInspectionRepository;
 using IQSMART.Shared.Repository.InventoryStockRepository;
 using IQSMART.Shared.Repository.InventoryStockRepository.MaterialIssueNoteRepository;
 using IQSMART.Shared.Repository.InventoryStockRepository.StockAdditionRepository;
@@ -12,6 +15,9 @@ using IQSMART.Shared.Repository.InventoryStockRepository.StoreInterTransferRepos
 using IQSMART.Shared.Repository.InventoryStockRepository.TooCribIssueRepo;
 using IQSMART.Shared.Repository.InventoryStockRepository.ToolCribReturnRepo;
 using IQSMART.Shared.Repository.IRepository;
+using IQSMART.Shared.Repository.IRepository.IInspectionRepository.IFinalInspection;
+using IQSMART.Shared.Repository.IRepository.IInspectionRepository.IIncomingInspectionRepository;
+using IQSMART.Shared.Repository.IRepository.IInspectionRepository.IMasterInspection;
 using IQSMART.Shared.Repository.IRepository.IInventoryStockRepository;
 using IQSMART.Shared.Repository.IRepository.IInventoryStockRepository.IMaterialIssueNoteRepository;
 using IQSMART.Shared.Repository.IRepository.IInventoryStockRepository.IStockAdditionRepository;
@@ -135,7 +141,7 @@ namespace IQSMART.Shared.Repository
         public ITermsAndConditionsRepository TermsAndConditions { get; private set; }
         public IStoreMapRepository StoreMaps { get; private set; }
         public IProductionLogSettingRepository ProductionLogSettings { get; private set; }
-
+        public IInspectionSettingsRepository InspectSettings { get; private set; }
 
         //Correspondence
         public ICorrespondanceRepository Correspondances { get; private set; }
@@ -337,6 +343,14 @@ namespace IQSMART.Shared.Repository
         public IInstrumentDetailsRepository AllInstrumentDetails { get; private set; }
         public ICalibrationHistoryRepository CalibrationHistories { get; private set; }
 
+        //Inspection
+        public IDefectInfoRepository DefectInfos { get; private set; }
+        public IMasterInspectionRepository MasterInspections { get; private set; }
+        public IInspectionRefRepository InspectionRefs { get; private set; }
+        public IFinalInspectionRepository FinalInspections { get; private set; }
+        public IFinalInspectionRefRepository FinalInspectionRefs { get; private set; }
+        public IIncomingInspectionRepository IncomingInspections { get; private set; }
+        public IIncomingInspectionRefRepository IncomingInspectionRefs { get; private set; }
 
         public UnitOfWork(ITenantDbContextFactory dbFactory, IPasswordHasher<User> passwordHasher, ILoggingService loggingService,
                             CurrentUserService currentUserService)
@@ -407,6 +421,8 @@ namespace IQSMART.Shared.Repository
             StoreMaps = new StoreMapRepository(_db, loggingService, currentUserService);
             PrintSettings = new PrintSettingRepository(_db, loggingService, currentUserService);
             ProductionLogSettings = new ProductionLogSettingsRepository(_db, loggingService, currentUserService);
+            InspectSettings = new InspectionSettingsRepository(_db, loggingService, currentUserService);
+
 
             //Manufacturing
             Leads = new LeadsRepository(_db, loggingService, currentUserService);
@@ -537,6 +553,17 @@ namespace IQSMART.Shared.Repository
             AllInstrumentDetails = new InstrumentDetailsRepository(_db, loggingService, currentUserService);
             CalibrationHistories = new CalibrationHistoryRepository(_db, loggingService, currentUserService);
 
+            //Inspection
+            MasterInspections = new MasterInspectionRepository(_db, loggingService, currentUserService);
+            InspectionRefs = new InspectionRefRepository(_db, loggingService, currentUserService);
+
+            FinalInspections = new FinalInspectionRepository(_db, loggingService, currentUserService);
+            FinalInspectionRefs = new FinalInspectionRefRepository(_db, loggingService, currentUserService);
+
+            IncomingInspections = new IncomingInspectionRepository(_db, loggingService, currentUserService);
+            IncomingInspectionRefs = new IncomingInspectionRefRepository(_db, loggingService, currentUserService);
+
+            DefectInfos = new DefectInfoRepository(_db, loggingService, currentUserService);
 
             //Correspondence
             Correspondances = new CorrespondanceRepository(_db, loggingService, currentUserService);

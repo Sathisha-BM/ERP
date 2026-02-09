@@ -55,6 +55,8 @@ namespace IQSMART.Shared.ViewModels.ProductionViewModel.ProductionReturnAssyView
         public DateTime? ModifiedDate { get; set; }
 
 
+
+
         [MinLength(1, ErrorMessage = "At least one Production Return item is required.")]
         [ValidateComplexType]
         public List<ProductionReturnAssySubVM> ProductionReturnAssySubVMs { get; set; } = new();

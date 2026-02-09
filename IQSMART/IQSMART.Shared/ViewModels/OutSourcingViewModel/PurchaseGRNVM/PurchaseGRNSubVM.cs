@@ -75,6 +75,9 @@ namespace IQSMART.Shared.ViewModels.OutSourcingViewModel.PurchaseGRNVM
         public bool IsEditable { get; set; } = false;
         public string? ItemCancelReason { get; set; }
 
+        public int? InspectId { get; set; }
+        public string? InspectNo { get; set; }
+        public DateTime? InspectDate { get; set; }
 
         public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
         {

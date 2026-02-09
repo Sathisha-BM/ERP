@@ -1,4 +1,5 @@
-﻿using IQSMART.Shared.Data.Master.Accounts_Module;
+﻿using IQSMART.Shared.Data.Inspection.FinalInspection;
+using IQSMART.Shared.Data.Master.Accounts_Module;
 using IQSMART.Shared.Data.Master.Inventory;
 using IQSMART.Shared.Data.SalesAndLabour.SalesPo;
 using Microsoft.EntityFrameworkCore;
@@ -65,6 +66,10 @@ namespace IQSMART.Shared.Data.SalesAndLabour.SalesDC
         public int? CostId { get; set; }
         [ForeignKey(nameof(CostId))]
         public CostCenter? CostCenter { get; set; }
+
+        public int? InspectId { get; set; }
+        [ForeignKey(nameof(InspectId))]
+        public virtual FinalInspection? FinalInspection { get; set; }
     }
 
 }

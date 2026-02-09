@@ -12,7 +12,9 @@ using IQSMART.Shared.Data.Master.Company_Module;
 using IQSMART.Shared.Data.Master.General;
 using IQSMART.Shared.Data.Master.General_Module;
 using IQSMART.Shared.Data.Master.HumanResourceMaster_Module;
+using IQSMART.Shared.Data.Master.HumanResourceMaster_Module.IQSMART.Shared.Data.Master.HumanResourceMaster_Module;
 using IQSMART.Shared.Data.Master.Inventory;
+using IQSMART.Shared.Data.Master.Inventory_module;
 using IQSMART.Shared.Data.Master.MasterScreeenManagement;
 using IQSMART.Shared.Data.Master.MasterScreeenManagement_Module;
 using IQSMART.Shared.Data.SalesAndLabour_Module.SalesQuotation;
@@ -20,11 +22,13 @@ using IQSMART.Shared.Data.Utilities;
 using IQSMART.Shared.Repository.IRepository;
 using IQSMART.Shared.Services;
 using IQSMART.Shared.ViewModels;
+using IQSMART.Shared.ViewModels.InspectionViewModel.MasterInspectionVM;
 using Microsoft.EntityFrameworkCore;
 using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
+using System.Text.Json;
 using System.Threading.Tasks;
 using static MudBlazor.Icons;
 
@@ -553,6 +557,40 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService
 
 
         #endregion
+
+        #region Staff
+        public async Task<List<Staff>> GetAllStaffAsync()
+        {
+            try
+            {
+                var staffs = await _unitOfWork.Staffs.GetAllAsync();
+                return staffs.ToList();
+            }
+            catch (Exception ex)
+            {
+                await _loggingService.LogDeveloperError(ex, $"Error fetching All Staffs.");
+                return new List<Staff>();
+            }
+        }
+        #endregion
+
+
+        #region Defects
+        public async Task<List<DefectInfo>> GetAllActiveDefectsAsync()
+        {
+            try
+            {
+                var defects = await _unitOfWork.DefectInfos.GetAllAsync();
+                return defects.ToList();
+            }
+            catch (Exception ex)
+            {
+                await _loggingService.LogDeveloperError(ex, "Error Occured in GetAllActiveDefectsAsync()");
+                return new List<DefectInfo>();
+            }
+        }
+        #endregion
+
 
         #region Customer
 
@@ -1286,6 +1324,89 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService
             }
         }
 
+        #endregion
+
+        #region Inspection
+        public async Task<List<InspectionRowVM>> GetInspectionRowVMsAsync(int ItemId, int ProcessId)
+        {
+            try
+            {
+                var json = await _unitOfWork.InspectionRefs.GetQueryable()
+                                            .Where(i => i.ItemID == ItemId && i.ProcessId == ProcessId)
+                                            .Select(i => i.InsRefData)
+                                            .FirstOrDefaultAsync();
+
+                List<InspectionRowVM> inspectionRows = string.IsNullOrWhiteSpace(json)
+                    ? new List<InspectionRowVM>()
+                    : JsonSerializer.Deserialize<List<InspectionRowVM>>(json)
+                        ?? new List<InspectionRowVM>();
+                return inspectionRows;
+            }
+            catch (Exception ex)
+            {
+                await _loggingService.LogDeveloperError(ex, "Error while getting the previous InspectionData in CommonService");
+                return new List<InspectionRowVM>();
+            }
+        }
+
+        public async Task<List<InspectionRowVM>> GetFinalInspectionRowVMsAsync(int ItemId)
+        {
+            try
+            {
+                var json = await _unitOfWork.FinalInspectionRefs.GetQueryable()
+                                            .Where(i => i.ItemID == ItemId)
+                                            .Select(i => i.InsRefData)
+                                            .FirstOrDefaultAsync();
+
+                List<InspectionRowVM> inspectionRows = string.IsNullOrWhiteSpace(json)
+                    ? new List<InspectionRowVM>()
+                    : JsonSerializer.Deserialize<List<InspectionRowVM>>(json)
+                        ?? new List<InspectionRowVM>();
+                return inspectionRows;
+            }
+            catch (Exception ex)
+            {
+                await _loggingService.LogDeveloperError(ex, "Error while getting the previous InspectionData in CommonService");
+                return new List<InspectionRowVM>();
+            }
+        }
+
+        public async Task<List<InspectionRowVM>> GetIncomingInspectionRowVMsAsync(int ItemId, int ProcessId)
+        {
+            try
+            {
+                var json = await _unitOfWork.IncomingInspectionRefs.GetQueryable()
+                                            .Where(i => i.ItemID == ItemId && i.ProcessId == ProcessId)
+                                            .Select(i => i.InsRefData)
+                                            .FirstOrDefaultAsync();
+
+                List<InspectionRowVM> inspectionRows = string.IsNullOrWhiteSpace(json)
+                    ? new List<InspectionRowVM>()
+                    : JsonSerializer.Deserialize<List<InspectionRowVM>>(json)
+                        ?? new List<InspectionRowVM>();
+                return inspectionRows;
+            }
+            catch (Exception ex)
+            {
+                await _loggingService.LogDeveloperError(ex, "Error while getting the previous InspectionData in CommonService");
+                return new List<InspectionRowVM>();
+            }
+        }
+
+        public async Task<int> GetNoOfSamples()
+        {
+            try
+            {
+                return await _unitOfWork.InspectSettings.GetQueryable()
+                                 .Select(i => i.SamplesPerSheet)
+                                 .FirstOrDefaultAsync();
+            }
+            catch (Exception ex)
+            {
+                await _loggingService.LogDeveloperError(ex, "Error while getting the previous InspectionData in CommonService");
+                return 0;
+            }
+        }
         #endregion
 
     }

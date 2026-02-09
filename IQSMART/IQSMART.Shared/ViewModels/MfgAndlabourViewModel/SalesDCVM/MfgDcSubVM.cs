@@ -1,7 +1,9 @@
-﻿using IQSMART.Shared.ViewModels.MfgAndlabourViewModel.ManufacturingPoVM;
+﻿using IQSMART.Shared.Data.Inspection.FinalInspection;
+using IQSMART.Shared.ViewModels.MfgAndlabourViewModel.ManufacturingPoVM;
 using System;
 using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations.Schema;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
@@ -56,8 +58,12 @@ namespace IQSMART.Shared.ViewModels.MfgAndlabourViewModel.SalesDCVM
 
         public int? CostId { get; set; }
         public string? ProjectNo { get; set; }
-
         public bool IsEditable { get; set; }= false;
+
+
+        public int? InspectId { get; set; }
+        public string? InspectNo { get; set; }
+        public DateTime? InspectDate { get; set; }
 
        
         public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)

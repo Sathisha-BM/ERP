@@ -56,6 +56,18 @@ namespace IQSMART.Shared.Mappings.ProductionMappingProfile.ProductionReturnCompM
                             ? src.RouteCardSubs.RouteCard.RCDate
                             : (DateTime?)null))
 
+                .ForMember(dest => dest.InspectNo,
+                    opt => opt.MapFrom(src =>
+                        src.IncomingInspection != null
+                            ? $"{src.IncomingInspection.InspectNo}{src.IncomingInspection.Suffix}"
+                            : string.Empty))
+
+                .ForMember(dest => dest.InspectDate,
+                    opt => opt.MapFrom(src => src.IncomingInspection != null
+                        ? src.IncomingInspection.InspectDate
+                        : (DateTime?)null))
+
+
                 .ForMember(dest => dest.ItemCode, opt => opt.MapFrom(src => src.Item != null ? src.Item.ItemCode : string.Empty))
                 .ForMember(dest => dest.ItemName, opt => opt.MapFrom(src => src.Item != null ? src.Item.ItemName : string.Empty))
                 .ForMember(dest => dest.MeasureUnit, opt => opt.MapFrom(src => src.Item != null ? src.Item.MeasureUnit : string.Empty))

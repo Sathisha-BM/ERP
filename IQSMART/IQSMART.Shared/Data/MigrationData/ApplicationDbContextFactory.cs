@@ -8,7 +8,7 @@ namespace IQSMART.Shared.Data.MigrationData
         public ApplicationDbContext CreateDbContext(string[] args)
         {
             // Change this to any tenant DB connection string temporarily
-            //var connectionString = "Server=154.61.76.112,1533;Database=SMARTBSPL_DB-2025-26;User Id=bspl;Password=U^b1p7j61;TrustServerCertificate=True;MultipleActiveResultSets=true";
+            //var connectionString = "Server=154.61.76.112,1533;Database=SNSIQ_DB_2025-26;User Id=bspl;Password=U^b1p7j61;TrustServerCertificate=True;MultipleActiveResultSets=true";
             var connectionString = "Server=DESKTOP-47PUCC7;Database=IQSmartDb_2025-26;User Id=sa;Password=aDMIN@123;TrustServerCertificate=True;MultipleActiveResultSets=true";
 
             var optionsBuilder = new DbContextOptionsBuilder<ApplicationDbContext>();

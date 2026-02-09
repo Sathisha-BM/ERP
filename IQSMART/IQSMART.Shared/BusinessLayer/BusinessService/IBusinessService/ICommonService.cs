@@ -6,10 +6,13 @@ using IQSMART.Shared.Data.Master.Company_Module;
 using IQSMART.Shared.Data.Master.General;
 using IQSMART.Shared.Data.Master.General_Module;
 using IQSMART.Shared.Data.Master.HumanResourceMaster_Module;
+using IQSMART.Shared.Data.Master.HumanResourceMaster_Module.IQSMART.Shared.Data.Master.HumanResourceMaster_Module;
 using IQSMART.Shared.Data.Master.Inventory;
+using IQSMART.Shared.Data.Master.Inventory_module;
 using IQSMART.Shared.Data.Master.MasterScreeenManagement;
 using IQSMART.Shared.Data.Master.MasterScreeenManagement_Module;
 using IQSMART.Shared.ViewModels;
+using IQSMART.Shared.ViewModels.InspectionViewModel.MasterInspectionVM;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -22,6 +25,10 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService
     {
         #region Users
         Task<List<string>> GetAllActiveUserNamesAsync();
+        #endregion
+
+        #region Defects
+        Task<List<DefectInfo>> GetAllActiveDefectsAsync();
         #endregion
 
 
@@ -69,6 +76,9 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService
         Task<List<VendorInDirect>> GetConsigneeAddressesVendorAsync(int VendorCode);
         #endregion
 
+        #region staff
+        Task<List<Staff>> GetAllStaffAsync();
+        #endregion
 
         #region Categories
         Task<List<Category>> GetAllActiveCategoriesAsync();
@@ -192,6 +202,15 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService
         #region Screen Management
         Task<bool> GetScreenPermissionsAsync(string screenName, string displayName);
 
+        #endregion
+
+        #region  Inspection
+        Task<List<InspectionRowVM>> GetInspectionRowVMsAsync(int ItemId, int ProcessId);
+
+        Task<List<InspectionRowVM>> GetFinalInspectionRowVMsAsync(int ItemId);
+        Task<List<InspectionRowVM>> GetIncomingInspectionRowVMsAsync(int ItemId, int ProcessId);
+
+        Task<int> GetNoOfSamples();
         #endregion
     }
 }

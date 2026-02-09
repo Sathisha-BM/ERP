@@ -1,4 +1,5 @@
 ﻿using DocumentFormat.OpenXml.Bibliography;
+using IQSMART.Shared.Data.Inspection.IncomingInspection;
 using IQSMART.Shared.Data.Master.Accounts_Module;
 using IQSMART.Shared.Data.Master.Inventory;
 using IQSMART.Shared.Data.OutSourcing.PurchasePo;
@@ -77,6 +78,10 @@ namespace IQSMART.Shared.Data.OutSourcing.PurchaseGRN
 
         public string? ItemCancelReason { get; set; }
 
+
+        public int? InspectId { get; set; }
+        [ForeignKey(nameof(InspectId))]
+        public virtual IncomingInspection? IncomingInspection { get; set; }
 
     }
 }
