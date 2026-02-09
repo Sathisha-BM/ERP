@@ -4,7 +4,6 @@
 
 @inject CurrentUserService currentUserService
 @inject ILoggingService LoggingService
-@inject IUnitOfWork _unitOfWork
 @inject IJSRuntime _js
 @inject NavigationManager _navigation
 @inject AuthenticationStateProvider AuthenticationStateProvider
@@ -17,9 +16,7 @@
 
 @if (isProcessing)
 {
-    <div class="position-fixed top-0 start-0 w-100 h-100 d-flex flex-column align-items-center bg-white justify-content-center" style="z-index: 9999;">
-        <img src="/_content/IQSMART.Shared/images/loading.gif" alt="loading.." />
-    </div>
+    <ProcessingOverlay Visible="@isProcessing" Message="Please wait..." />
 }
 else if (!CanView)
 {

@@ -1,19 +1,14 @@
 ﻿@using MudBlazor
 @inherits LayoutComponentBase
 
-
-@* Required: Do not remove this block.   or   Don't touch this*@
-@* These providers are essential for certain pages or components (e.g., Item BOM, etc.). Removing them will affect functionality. *@
-@* /==================================/ *@
 <MudThemeProvider Theme="@MyTheme" />
 <MudPopoverProvider />
 <MudDialogProvider />
 <MudSnackbarProvider />
-@* /==================================/ *@
-@* Required: Do not remove this block. *@
 
-    <MudLayout>
-    <MudAppBar Elevation="1" Style="min-height:25px; padding:0 8px;">
+<MudLayout>
+
+    <MudAppBar Elevation="1" Dense="true">
         <MudIconButton Icon="@Icons.Material.Filled.Menu"
                        Size="Size.Small"
                        Color="Color.Inherit"
@@ -38,38 +33,68 @@
                        Edge="Edge.End" />
     </MudAppBar>
 
+    <!-- Left-edge hover zone -->
+    <div style="position:fixed; top:0; left:0; width:15px; height:100vh; z-index:1000;"
+         @onmouseover="EdgeMouseOver">
+    </div>
 
-        <MudDrawer @bind-Open="_drawerOpen" ClipMode="DrawerClipMode.Always" Elevation="2">
-            <NavMenu />
-        </MudDrawer>
+    <MudDrawer @bind-Open="_drawerOpen" ClipMode="DrawerClipMode.Always" Elevation="2"
+               @onmouseover="DrawerMouseOver"
+               @onmouseout="DrawerMouseOut">
+        <NavMenu />
+    </MudDrawer>
 
-        <MudMainContent>
-            @Body
-        </MudMainContent>
-    </MudLayout>
-
+    <MudMainContent>
+        @Body
+    </MudMainContent>
+</MudLayout>
 
 @code {
-    private bool _drawerOpen = true;
+    private bool _drawerOpen = false;
+    private bool _mouseOverDrawer = false;
+
+    private MudTheme MyTheme = new MudTheme()
+    {
+        PaletteLight = new PaletteLight()
+        {
+            Primary = "#009ca6",
+            Secondary = "#800080",
+            AppbarBackground = "#009ca6",
+            AppbarText = "#ffffff",
+            DrawerBackground = "#0f172a",
+            DrawerText = "#ffffff",
+            Surface = "#f5f5f5",
+            Background = "#f8f9fa",
+            TextPrimary = "#1f2937"
+        }
+    };
 
     private void DrawerToggle()
     {
         _drawerOpen = !_drawerOpen;
     }
 
-    private MudTheme MyTheme = new MudTheme()
+    private async void DrawerMouseOver()
     {
-        PaletteLight = new PaletteLight()
+        _mouseOverDrawer = true;
+        _drawerOpen = true; // open immediately
+        await InvokeAsync(StateHasChanged);
+    }
+
+    private async void DrawerMouseOut()
+    {
+        _mouseOverDrawer = false;
+        // small delay to prevent flicker
+        await Task.Delay(300);
+        if (!_mouseOverDrawer)
         {
-            Primary = "#009ca6",           // Teal-ish
-            Secondary = "#800080",         // Purple
-            AppbarBackground = "#009ca6",  // Matches header
-            AppbarText = "#ffffff",
-            DrawerBackground = "#0f172a",  // Very dark blue  0f172a
-            DrawerText = "#ffffff",
-            Surface = "#f5f5f5",           // Page background
-            Background = "#f8f9fa",
-            TextPrimary = "#1f2937"        // Dark grey text
+            _drawerOpen = false;
+            await InvokeAsync(StateHasChanged);
         }
-    };
+    }
+
+    private void EdgeMouseOver()
+    {
+        _drawerOpen = true;
+    }
 }

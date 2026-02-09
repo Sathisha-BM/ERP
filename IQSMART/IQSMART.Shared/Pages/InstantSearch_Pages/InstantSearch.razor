@@ -13,9 +13,7 @@
 
 @if (isProcessing)
 {
-    <div class="position-absolute w-75 h-75 d-flex flex-column align-items-center bg-white justify-content-center">
-        <img src="/_content/IQSMART.Shared/images/loading.gif" />
-    </div>
+    <ProcessingOverlay Visible="@isProcessing" Message="Please wait..." />
 }
 else
 {

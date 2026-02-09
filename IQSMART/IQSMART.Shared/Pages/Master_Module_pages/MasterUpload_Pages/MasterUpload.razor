@@ -46,9 +46,7 @@
 
 @if (isProcessing)
 {
-    <div class="position-fixed top-0 start-0 w-100 h-100 bg-dark bg-opacity-50 d-flex align-items-center justify-content-center z-3">
-        <div class="spinner-border text-light" role="status"></div>
-    </div>
+    <ProcessingOverlay Visible="@isProcessing" Message="Please wait..." />
 
 }
 else if (!CanView)
