@@ -1,4 +1,4 @@
-﻿using IQSMART.Shared.Data.Maintanence;
+﻿using Microsoft.Identity.Client;
 using System;
 using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
@@ -13,9 +13,7 @@ namespace IQSMART.Shared.Data.Maintenance.CalibrationHistoryAndMaintenance
     {
         public int? CalibrateId { get; set; }
 
-        public int Id { get; set; }
-        [ForeignKey(nameof(Id))]
-        public virtual InstrumentDetails? Instrument { get; set; }
+        public int InstrumentId { get; set; }
 
         public DateTime? PrevDate { get; set; }
 
@@ -24,7 +22,11 @@ namespace IQSMART.Shared.Data.Maintenance.CalibrationHistoryAndMaintenance
         public string? CalibrateNo { get; set; }
 
         [StringLength(250)]
-        public string? CalibrateStat { get; set; }
+        public string? CalibrateStatus { get; set; }
+
+        public bool CalibrateCancl { get; set; } = false;
+        public DateTime? CancelDate { get; set; }
+        public string? CancelReason { get; set; }
 
         [StringLength(250)]
         public string? Authorised { get; set; }
@@ -43,5 +45,13 @@ namespace IQSMART.Shared.Data.Maintenance.CalibrationHistoryAndMaintenance
         public string? ModifiedBy { get; set; }
 
         public DateTime? ModifiedDate { get; set; }
+
+        //For Display Purpose
+        public string? InstrumentName { get; set; }
+
+        public string? UniqueId { get; set; }
+        public string? Frequency { get; set; }
+        public string? Range { get; set; }
+        public string? LeastCount { get; set; }
     }
 }

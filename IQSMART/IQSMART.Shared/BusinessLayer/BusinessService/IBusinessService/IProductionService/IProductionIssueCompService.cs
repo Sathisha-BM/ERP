@@ -35,6 +35,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IProduct
 
         /////////////
 
+        Task<List<ProductionIssueCompSubVM>> GetDistinctRefRouteCardByIssueIdAsync(int issueId);
         Task<ProductionIssueCompSubVM?> GetProductionIssueSubItemDetailByIssueSubIdAsync(int issueSubId);
         Task<decimal> GetRcItemBalQtyFromRcSubId(int rcSubId);
         Task<ProductionIssueCompSubVM?> GetSubItemDetailByIssueIdAsync(int issueSubId);

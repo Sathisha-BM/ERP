@@ -1,8 +1,11 @@
 ﻿@page "/mfgPO/details/{PoId:int}"
 
+@inherits BaseUserRightsComponent
 
+@inject NavigationManager _navigationManager
 @inject IMfgPoService _mfgPoService
 @inject IJSRuntime _js
+@inject ILoggingService LoggingService
 
 @if (isProcessing)
 {
@@ -10,23 +13,31 @@
 }
 else
 {
-    <div class="container border rounded-3 shadow-lg bg-body my-5 mx-auto p-5" style="max-width: 1000px;">
+    @if (!CanView)
+    {
+        <RedirectToLogin />
+    }
+    else
+    {
+        <div class="container border rounded-3 shadow-lg bg-body my-5 mx-auto p-5" style="max-width: 1000px;">
 
-        <!-- Company Details Section -->
-        <div class="row align-items-center mb-4 g-4">
-            <div class="col-12 col-lg-3 text-center">
-                @if (!string.IsNullOrEmpty(company?.LogoUrl))
-                {
-                    <img src="@company.LogoUrl" alt="Company Logo" class="img-fluid rounded-3" style="max-height:120px;" />
-                }
-            </div>
-            <div class="col-12 col-lg-9 text-lg-start text-center">
-                <h2 class="text-primary fw-bold mb-1">@company?.CompanyName</h2>
-                <p class="text-muted mb-1">@company?.RegisteredAddress</p>
-                <p class="text-muted mb-0"><strong>GST No:</strong> @(company?.GSTIN ?? "N/A")</p>
-            </div>
+           <!-- Company Details Section -->
+            <MyCompanyDetails/>
+
+            <!-- Cancelled Watermark -->
+            @if (MfgPoVMs.PoCancl)
+            {
+                <div class="cancelWatermark ms-20 mt-10">CANCELLED</div>
+            }
+            else if (MfgPoVMs.ShortClose)
+            {
+                <div class="cancelWatermark ms-20 mt-10">SHORT CLOSED</div>
+            }
+
+        <hr class="border-2 border-primary-subtle mb-4" />
+        <div class="text-center">
+            <h4 class="fw-semibold mt-3">Purchase Order Details</h4>
         </div>
-
         <hr class="border-2 border-primary-subtle mb-4" />
 
         <div class="row g-3 mb-4">
@@ -58,11 +69,15 @@ else
                         <table class="table table-sm table-borderless mb-0">
                             <tbody>
                                 <tr>
-                                    <td class="text-secondary" style="width: 40%;"><strong>MfgPO No</strong></td>
+                                    <td class="text-secondary" style="width: 40%;"><strong>Document Type</strong></td>
+                                    <td>@(MfgPoVMs.MfgORLab?"Manufacturing":"Labour")</td>
+                                </tr>
+                                <tr>
+                                    <td class="text-secondary" style="width: 40%;"><strong>PO No</strong></td>
                                     <td>@(MfgPoVMs != null ? $"{MfgPoVMs.PONo}{MfgPoVMs.Suffix}" : "N/A")</td>
                                 </tr>
                                 <tr>
-                                    <td class="text-secondary" style="width: 40%;"><strong>MfgPO Date</strong></td>
+                                    <td class="text-secondary" style="width: 40%;"><strong>PO Date</strong></td>
                                     <td>@(MfgPoVMs?.PODate.ToString("dd/MM/yyyy") ?? "N/A")</td>
                                 </tr>
                                 <tr>
@@ -328,9 +343,13 @@ else
             </button>
         </div>
     </div>
+    }
 }
 
 @code {
+
+    protected override string ScreenName => "Sales Order";
+
     [Parameter]
     public int PoId { get; set; }
 
@@ -346,40 +365,72 @@ else
 
     private string FormatDecimal(decimal? value)
     {
-        if (value == null) return "0";
-        return Math.Round(value.Value, Decimalplaces).ToString($"N{Decimalplaces}");
+        try
+        {
+            if (value == null) return "0";
+            return Math.Round(value.Value, Decimalplaces).ToString($"N{Decimalplaces}");
+        }
+        catch(Exception ex)
+        {
+            _js.ToastrError("Error while Loading FormatDecimal in MfgPODetails()");
+            LoggingService.LogDeveloperError(ex, "Error while Loading FormatDecimal in MfgPODetails()");
+            return "";
+        }
     }
-
 
     protected override async Task OnInitializedAsync()
     {
-        company = await _mfgPoService.GetCompanyDetailsAsync();
-        await LoadManufacturingPo();
-        isProcessing = false;
+        try
+        {
+            await LoadRightsAsync();
+            if (!CanView)
+            {
+                _navigationManager.NavigateTo("/access-denied");
+                return;
+            }
+            else
+            {
+                company = await _mfgPoService.GetCompanyDetailsAsync();
+                await LoadManufacturingPo();
+                isProcessing = false;
+            }
+        }
+        catch(Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "Error while Loading OnInitializedAsync() in MfgPODetails()");
+        }
     }
 
     private async Task LoadManufacturingPo()
     {
-        if (PoId > 0)
+        try
         {
-            var po = await _mfgPoService.GetPoByPoIdAsync(PoId);
-            if (po != null)
+            if (PoId > 0)
             {
-                MfgPoVMs = po;
-            }
+                var po = await _mfgPoService.GetPoByPoIdAsync(PoId);
+                if (po != null)
+                {
+                    MfgPoVMs = po;
+                }
 
-            Decimalplaces = await _mfgPoService.GetDecimalPlacesAsync();
-            CustomerVMs = await _mfgPoService.GetCustomerByIdAsync(MfgPoVMs.CustId);
-            refQuotations = await _mfgPoService.GetDistinctRefQuoteByPoIdAsync(MfgPoVMs.PoId);
+                Decimalplaces = await _mfgPoService.GetDecimalPlacesAsync();
+                CustomerVMs = await _mfgPoService.GetCustomerByIdAsync(MfgPoVMs.CustId);
+                refQuotations = await _mfgPoService.GetDistinctRefQuoteByPoIdAsync(MfgPoVMs.PoId);
 
-            if (refQuotations.Any())
-            {
-                // Only join the existing items, no extra commas
-                refQuoteNosDisplay = string.Join(", ", refQuotations.Select(e => e.RefQuoteNo).Where(n => !string.IsNullOrEmpty(n)));
-                refQuoteDatesDisplay = string.Join(", ", refQuotations
-                    .Select(e => e.RefQuoteDate.HasValue ? e.RefQuoteDate.Value.ToString("dd/MM/yyyy") : null)
-                    .Where(d => !string.IsNullOrEmpty(d)));
+                if (refQuotations.Any())
+                {
+                    // Only join the existing items, no extra commas
+                    refQuoteNosDisplay = string.Join(", ", refQuotations.Select(e => e.RefQuoteNo).Where(n => !string.IsNullOrEmpty(n)));
+                    refQuoteDatesDisplay = string.Join(", ", refQuotations
+                        .Select(e => e.RefQuoteDate.HasValue ? e.RefQuoteDate.Value.ToString("dd/MM/yyyy") : null)
+                        .Where(d => !string.IsNullOrEmpty(d)));
+                }
             }
+        }
+        catch(Exception ex)
+        {
+            await _js.ToastrError("Error while Loading LoadManufacturingPo() in MfgPODetails()");
+            await LoggingService.LogDeveloperError(ex, "Error while Loading LoadManufacturingPo() in MfgPODetails()");
         }
     }
 }

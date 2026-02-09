@@ -151,6 +151,29 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
             }
         }
 
+        public async Task<List<ProductionIssueCompSubVM>> GetDistinctRefRouteCardByIssueIdAsync(int issueId)
+        {
+            try
+            {
+                return await _unitOfWork.ProductionIssueCompSubs
+                    .GetQueryable()
+                    .Where(s => s.IssueId == issueId && s.ComponentRouteCardSub != null)
+                    .Select(s => s.ComponentRouteCardSub.RouteCard)
+                    .Where(rc => rc != null)
+                    .GroupBy(rc => new { rc.RCNo, rc.Suffix, rc.RCDate })
+                    .Select(g => new ProductionIssueCompSubVM
+                    {
+                        RcNo = g.Key.RCNo + g.Key.Suffix,
+                        RcDate = g.Key.RCDate
+                    })
+                    .ToListAsync();
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, "Error Occured in GetDistinctRefRouteCardByIssueIdAsync()");
+                return new List<ProductionIssueCompSubVM>();
+            }
+        }
         public async Task<ProductionIssueCompVM?> GetProductionByIssueIdAsync(int issueId)
         {
             try

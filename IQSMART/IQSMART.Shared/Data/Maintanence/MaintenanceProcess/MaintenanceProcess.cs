@@ -1,4 +1,5 @@
-﻿using System;
+﻿using Microsoft.EntityFrameworkCore.Metadata.Internal;
+using System;
 using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
@@ -6,7 +7,7 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 
-namespace IQSMART.Shared.Data.Maintanence
+namespace IQSMART.Shared.Data.Maintenance.Maintenance_Process
 {
     public class MaintenanceProcess
     {
@@ -36,20 +37,15 @@ namespace IQSMART.Shared.Data.Maintanence
         [StringLength(40)]
         public string? CreatedBy { get; set; }
 
-        public DateTime? CreatedDate { get; set; } = DateTime.Now;
+        public DateTime? CreatedDate { get; set; }=DateTime.Now;
 
         [StringLength(40)]
         public string? ModifiedBy { get; set; }
 
-        public DateTime? ModifiedDate { get; set; } = DateTime.Now;
+        public DateTime? ModifiedDate { get; set; }= DateTime.Now;
 
         // Local use only (not mapped to DB)
         [NotMapped]
         public bool IsEditable { get; set; } = false;
-    }
-    public class SelectedListItemTemp
-    {
-        public int Id { get; set; }
-        public string Name { get; set; }
     }
 }

@@ -1,5 +1,5 @@
 ﻿using IQSMART.Shared.Data;
-using IQSMART.Shared.Data.Maintanence;
+using IQSMART.Shared.Data.Maintenance.CalibrationHistoryAndMaintenance;
 using IQSMART.Shared.Repository.IRepository.IMaintenanceRepository.ICalibrationHistoryAndMaintenance;
 using IQSMART.Shared.Services;
 using Microsoft.EntityFrameworkCore;
@@ -22,18 +22,6 @@ namespace IQSMART.Shared.Repository.MaintenanceRepository.CalibrationHistoryAndM
             _db = db;
             _currentUserService = currentUserService;
             _loggingService = loggingService;
-        }
-        public async Task<List<CalibrationHistory>> GetAllCalibrationHistories()
-        {
-            try
-            {
-                return await _db.CalibrationHistory.Include(c => c.Instrument).ToListAsync();
-            }
-            catch (Exception ex)
-            {
-                _loggingService.LogDeveloperError(ex, "Error retrieving calibration history records");
-                return new List<CalibrationHistory>();
-            }
         }
     }
 }

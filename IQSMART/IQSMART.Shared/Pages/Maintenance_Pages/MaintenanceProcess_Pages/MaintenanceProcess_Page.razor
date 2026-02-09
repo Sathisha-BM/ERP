@@ -1,14 +1,30 @@
 ﻿@page "/MaintenanceProcess"
 @using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IMaintenanceService
 @using IQSMART.Shared.BusinessLayer.BusinessService.MaintenanceService
-@using IQSMART.Shared.Data.Maintanence
+@using IQSMART.Shared.Data.Maintenance.MaintenanceSchedule
+@using IQSMART.Shared.Data.Maintenance.Maintenance_Process
+@using IQSMART.Shared.ViewModels.MaintenanceViewModel.MaintenanceScheduleVM
 @using Microsoft.EntityFrameworkCore.Metadata.Internal
+
 @inherits BaseUserRightsComponent
 @inject ILoggingService LoggingService
 @inject CurrentUserService _userService
-@inject MaintenanceProcessService _maintenanceProcessService
+@inject IUnitOfWork _unitOfWork
+@inject IMaintenanceProcessService _maintenanceProcessService
 @inject NavigationManager _navigationManager
 @inject IJSRuntime _js
+
+<MasterModal IsVisible="isModalVisible"
+             Title="Maintenance Process Details"
+             MaxWidth="400px"
+             OnClose="CloseModal">
+
+    <MaintenanceProcessDetails IsModelVisible="true" list=@MaintenanceSchedule
+                                                     SelectedDate=@(SelectedDate.HasValue?SelectedDate.Value:DateTime.Now)
+                                                     
+                                                     OnClose="CloseModal" />
+                                       
+    </MasterModal>
 
 @if (isProcessing)
 {
@@ -70,7 +86,7 @@ else
                                                 <tr>
                                                     <!-- Prevent wrapping for Machine Name -->
                                                     <td>
-                                                        @row.Machine?.MachineName
+                                                        @row.MachineName
                                                     </td>
 
                                                     <!-- Description -->
@@ -109,7 +125,7 @@ else
                                                     <!-- Details Button -->
                                                     <td class="text-center">
                                                         <button class="btn btn-sm btn-outline-info"
-                                                                @onclick="(() => GoToMaintenanceDetails(row))">
+                                                                @onclick="()=>OpenModal(row)">
                                                             <i class="bi bi-eye"></i>
                                                         </button>
                                                     </td>
@@ -147,6 +163,8 @@ else
 }
 
 @code {
+
+    #region Declaration And Properties
     protected override string ScreenName => "MaintenanceProcess";
     private bool isProcessing = true;
     private bool IsChecked { get; set; } = false;
@@ -156,7 +174,8 @@ else
     // Add a dictionary to cache process status for each schedule
     private Dictionary<(int MachineId, int ScheduleId, DateTime SelectedDate), List<MaintenanceProcess>> maintenanceProcessStatus =
         new Dictionary<(int MachineId, int ScheduleId, DateTime SelectedDate), List<MaintenanceProcess>>();
-    private List<MaintenanceSchedule> MaintenanceScheduleList = new();
+    private List<MaintenanceScheduleVM> MaintenanceScheduleList = new();
+    private MaintenanceScheduleVM MaintenanceSchedule = new();
     private List<PageHeader.BreadcrumbItem> MaintenanceProcessBreadcrumbs = new()
     {
         new PageHeader.BreadcrumbItem { Text = "Maintenance" },
@@ -164,34 +183,19 @@ else
 
     };
     public DateTime? SelectedDate { get; set; } = DateTime.Now;
+    private List<ScheduleNameVM> MaintenancetypeList = MaintenanceTypeHelper.GetMaintenanceTypes().ToList();
 
+    //Model State
+    private bool isModalVisible = false;
+    #endregion
 
-    private List<SelectedListItemTemp> MaintenancetypeList = new()
-    {
-        new SelectedListItemTemp { Id = 1, Name = "Daily" },
-        new SelectedListItemTemp { Id = 2, Name = "Weekly" },
-        new SelectedListItemTemp { Id = 3, Name = "Fortnightly" },
-        new SelectedListItemTemp { Id = 4, Name = "Monthly" },
-        new SelectedListItemTemp { Id = 5, Name = "Quarterly" },
-        new SelectedListItemTemp { Id = 6, Name = "Bi-Annual" },
-        new SelectedListItemTemp { Id = 7, Name = "Annual" }
-    };
-
+    #region Initialization
     protected override async Task OnInitializedAsync()
     {
         try
         {
             await InvokeAsync(StateHasChanged);
             await LoadRightsAsync();
-            if (!_maintenanceProcessService.IsReturningFromSubPage)
-            {
-                SelectedDate = DateTime.Now;
-            }
-            else
-            {
-                SelectedDate = _maintenanceProcessService.TempSelectedDate;
-                _maintenanceProcessService.IsReturningFromSubPage = false;  
-            }
             await LoadMaintenanceProcessList(SelectedDate);
         }
         catch (Exception ex)
@@ -204,7 +208,9 @@ else
             isProcessing = false;
         }
     }
+    #endregion
 
+    #region LoadMaintenanceProcessList
     private async Task LoadMaintenanceProcessList(DateTime? selectedDate)
     {
         if (selectedDate == null)
@@ -214,14 +220,13 @@ else
         }
         try
         {
-            MaintenanceScheduleList=new List<MaintenanceSchedule>();
+            MaintenanceScheduleList=new List<MaintenanceScheduleVM>();
             StateHasChanged();
-            _maintenanceProcessService.IsRepeating = true;
             MaintenanceScheduleList = await _maintenanceProcessService.ShowMaintenanceProcessList(selectedDate.Value);
 
             // Clear and repopulate the status dictionary
-             maintenanceProcessStatus =
-               new Dictionary<(int MachineId, int ScheduleId, DateTime SelectedDate), List<MaintenanceProcess>>();
+            maintenanceProcessStatus =
+              new Dictionary<(int MachineId, int ScheduleId, DateTime SelectedDate), List<MaintenanceProcess>>();
             if (MaintenanceScheduleList?.Any() == true)
             {
                 foreach (var schedule in MaintenanceScheduleList)
@@ -246,7 +251,7 @@ else
         }
         catch (Exception ex)
         {
-            await LoggingService.LogDeveloperError(ex, "Error in LoadMaintenance Process List()");
+            await LoggingService.LogDeveloperError(ex, "Error in LoadMaintenanceProcessList");
             await _js.ToastrError("An error occurred while loading the MaintenanceProcess list.");
         }
         finally
@@ -255,16 +260,53 @@ else
             await InvokeAsync(StateHasChanged);
         }
     }
+    #endregion
 
-     private async Task GoToMaintenanceDetails(MaintenanceSchedule list)
-     { 
-            _maintenanceProcessService.TempSelectedDate = SelectedDate.Value;
-            _maintenanceProcessService.TempMaintenanceSchedule = list;
-            _navigationManager.NavigateTo("/maintenanceprocess/details");
-     }
-
-     private void GotoMaintenanceReport()
+    #region Go To MaintenanceReport
+    private void GotoMaintenanceReport()
     {
-        _navigationManager.NavigateTo("maintenanceprocess/maintenancereport");
+        try
+        {
+            _navigationManager.NavigateTo("maintenanceprocess/maintenancereport");
+        }
+        catch(Exception ex)
+        {
+            LoggingService.LogDeveloperError(ex, "Error in GotoMaintenanceReport");
+            _js.ToastrError("An error occurred while loading the GotoMaintenanceReport");
+        }
     }
+    #endregion
+
+    #region Closing Model
+    private async Task CloseModal()
+    {
+        try
+        {
+            isModalVisible = false;
+            await LoadMaintenanceProcessList(SelectedDate);
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, $"CloseModal failed");
+            await _js.ToastrError("Failed to close modal. Please try again.");
+        }
+    }
+    #endregion
+
+    #region OpenModel
+    private async Task OpenModal(MaintenanceScheduleVM list)
+    {
+        try
+        {
+            isModalVisible = true;
+            MaintenanceSchedule = list;
+            await Task.CompletedTask;
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, $"OpenModal failed ");
+            await _js.ToastrError("Failed to open modal. Please try again.");
+        }
+    }
+    #endregion
 }

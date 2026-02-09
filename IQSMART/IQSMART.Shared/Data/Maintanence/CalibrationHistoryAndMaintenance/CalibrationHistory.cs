@@ -6,16 +6,16 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 
-namespace IQSMART.Shared.Data.Maintanence
+namespace IQSMART.Shared.Data.Maintenance.CalibrationHistoryAndMaintenance
 {
     public class CalibrationHistory
     {
         [Key]
         public int? CalibrateId { get; set; }
 
-        public int Id { get; set; }
-        [ForeignKey(nameof(Id))]
-        public virtual InstrumentDetails? Instrument { get; set; }
+        public int InstrumentId { get; set; }    
+        [ForeignKey(nameof(InstrumentId))]
+        public virtual InstrumentDetails? Instrument{ get; set; }
 
         public DateTime? PrevDate { get; set; }
 
@@ -24,7 +24,11 @@ namespace IQSMART.Shared.Data.Maintanence
         public string? CalibrateNo { get; set; }
 
         [StringLength(250)]
-        public string? CalibrateStat { get; set; }
+        public string? CalibrateStatus { get; set; }
+
+        public bool CalibrateCancl { get; set; } = false;
+        public DateTime? CancelDate { get; set; }
+        public string? CancelReason { get; set; }
 
         [StringLength(250)]
         public string? Authorised { get; set; }

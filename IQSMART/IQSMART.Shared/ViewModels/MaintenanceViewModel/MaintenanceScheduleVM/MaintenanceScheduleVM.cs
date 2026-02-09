@@ -11,23 +11,41 @@ namespace IQSMART.Shared.ViewModels.MaintenanceViewModel.MaintenanceScheduleVM
     public class MaintenanceScheduleVM
     {
         public int ScheduleId { get; set; }
+        [Required(ErrorMessage ="Machine is Required")]
+
         public int MachineId { get; set; }
-      
-        public int MainId { get; set; }
 
-        public String Description { get; set; }
+        [Required]
+        public int MaintenanceId { get; set; }
 
-        public string DayMonthYear { get; set; }
+        [Required]
+        [StringLength(500)]
+        public String? Description { get; set; }
 
-        public string DocNo { get; set; }
+        [Required]
+        public string? ScheduleDay { get; set; }
 
+        [Required]
+        public string? DocNo { get; set; }
+
+        [Required]
         public int RevisionNo { get; set; }
 
-        public DateTime RevDate { get; set; }
+        public DateTime RevisionDate { get; set; }
 
         public DateTime CreatedDate { get; set; } 
-        public DateTime ModifiedDate { get; set; } 
-        public string CreatedBy { get; set; } 
-        public string ModifiedBy { get; set; } 
+        public DateTime? ModifiedDate { get; set; } 
+        public string CreatedBy { get; set; }
+        public string ModifiedBy { get; set; } = String.Empty;
+
+
+        //Navigation Property for Display Purpose
+        public string? MachineName { get; set; }
+
+        public bool IsEditable { get; set; } = false;
+
+        public string MaintenanceName { get; set; }
+
+        public DateTime ScheduleDate { get; set; }
     }
 }

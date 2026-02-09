@@ -1,11 +1,12 @@
 ﻿@page "/BreakdownMaintenance/create"
 @page "/BreakdownMaintenance/update/{BreakdownId:int}"
+
 @using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IMaintenanceService
 @using IQSMART.Shared.BusinessLayer.BusinessService.MaintenanceService
-@using IQSMART.Shared.Data.Maintanence
+@using IQSMART.Shared.Data.Maintenance.BreakdownMaintenance
 @using IQSMART.Shared.Data.Master.Inventory
-@using Microsoft.AspNetCore.Components.Forms
-@using Microsoft.IdentityModel.Tokens
+@using IQSMART.Shared.ViewModels.MaintenanceViewModel.BreakdownMaintenanceVM
+
 
 @inherits BaseUserRightsComponent
 
@@ -14,6 +15,7 @@
 @inject CurrentUserService _userService
 @inject NavigationManager _navigationManager
 @inject IJSRuntime _js
+@inject ICommonService _commonService
 
 @if (isProcessing)
 {
@@ -35,7 +37,7 @@ else
                             Breadcrumbs="@machineBreadcrumbs" />
 
                 <div class="card-body">
-                    <EditForm Model="BreakdownMaintenance" OnValidSubmit="UpsertMachine">
+                    <EditForm Model="BreakdownMaintenance" OnValidSubmit="UpsertBreakdownMaintenance">
                         <DataAnnotationsValidator />
 
                             @* Use col-12 for mobile and col-md-6 for larger screens *@
@@ -83,7 +85,7 @@ else
 
                             <div class="col-12 col-md-4 ">
                                 <div class="form-floating">
-                                <InputText @bind-Value="TimeSpent" class="form-control" readonly id="TimeSpent" placeholder="Time Spent" CssClass="form-control" />
+                                <InputText @bind-Value="TimeSpent" class="form-control" readonly id="TimeSpent" placeholder="Time Spent" />
                                 <label for="TimeSpent">Time Spent</label>
                                 </div>
                             </div>
@@ -91,7 +93,7 @@ else
                             <div class="col-12">
                                 <div class="form-floating">
                                     <InputTextArea id="desc" class="form-control"
-                                               @bind-Value="BreakdownMaintenance.BreakdownDescription" placeholder="Breakdown Description" CssClass="form-control" />
+                                               @bind-Value="BreakdownMaintenance.BreakdownDescription" placeholder="Breakdown Description" />
                                     <ValidationMessage for="@(() => BreakdownMaintenance.BreakdownDescription)" />
                                     <label for="desc">Breakdown Description</label>
                                 </div>
@@ -101,7 +103,7 @@ else
                                 <div class="form-floating">
 
                                     <InputTextArea id="corrdesc" class="form-control"
-                                               @bind-Value="BreakdownMaintenance.ResolutionDescription" placeholder="Corrective Action" CssClass="form-control" />
+                                               @bind-Value="BreakdownMaintenance.ResolutionDescription" placeholder="Corrective Action" />
                                     <ValidationMessage for="@(() => BreakdownMaintenance.ResolutionDescription)" />
                                  <label for="corrdesc">Corrective Action</label>
                                 </div>
@@ -112,7 +114,7 @@ else
                                    
                                     <InputNumber id="amount"
                                                  class="form-control"
-                                                 @bind-Value="BreakdownMaintenance.Amount" placeholder="Amount Spent" CssClass="form-control" />
+                                                 @bind-Value="BreakdownMaintenance.Amount" placeholder="Amount Spent" />
                                     <label for="amount">Amount Spent</label>
                                     <ValidationMessage for="@(() => BreakdownMaintenance.Amount)" />
                                 </div>
@@ -124,7 +126,7 @@ else
                                   
                                     <InputNumber id="IdleTimeCost"
                                                  class="form-control"
-                                                 @bind-Value="BreakdownMaintenance.Idlecost" placeholder="Machine Idle Time Cost" CssClass="form-control" />
+                                                 @bind-Value="BreakdownMaintenance.Idlecost" placeholder="Machine Idle Time Cost" />
                                     <label for="IdleTimeCost">Machine Idle Time Cost</label>
                                     <ValidationMessage for="@(() => BreakdownMaintenance.Idlecost)" />
                                 </div>
@@ -134,7 +136,7 @@ else
                                 <div class="form-floating">
                                  
                                     <InputText id="Remarks" class="form-control"
-                                               @bind-Value="BreakdownMaintenance.Remarks" placeholder="Remarks" CssClass="form-control"/>
+                                               @bind-Value="BreakdownMaintenance.Remarks" placeholder="Remarks"/>
                                     <ValidationMessage for="@(() => BreakdownMaintenance.Remarks)" />
                                     <label for="Remarks">Remarks</label>
                                     </div>
@@ -164,25 +166,30 @@ else
     }
 }
 
+
 @code {
+    #region Declaration And Properties
     //User Rights
     protected override string ScreenName => "BreakdownMaintenance";
 
     [Parameter]
     public int? BreakdownId { get; set; }
-    string? TimeSpent { get; set; }
+    private string? TimeSpent { get; set; }
+
     private DateTime _fromDate =DateTime.Now;
     private DateTime _toDate=DateTime.Now;
     private bool isProcessing = true;
     private List<Machine> MachineList = new();
-    private BreakdownMaintenance BreakdownMaintenance { get; set; } = new BreakdownMaintenance();
+    private BreakdownMaintenanceVM BreakdownMaintenance { get; set; } = new BreakdownMaintenanceVM();
 
     private List<PageHeader.BreadcrumbItem> machineBreadcrumbs = new()
     {
         new PageHeader.BreadcrumbItem { Text = "Maintenace" },
         new PageHeader.BreadcrumbItem { Text = "BreakDown Maintenance", IsLast = true }
     };
+    #endregion
 
+    #region Initialization
     protected override async Task OnInitializedAsync()
     {
         try
@@ -195,8 +202,8 @@ else
                 return;
             }
 
-            MachineList = await breakdownmaintenanceservice.GetAllActiveMachinesAsync();
-            await LoadMachine();
+            MachineList = await _commonService.GetAllMachineAsync();
+            await LoadBreakdownMaintenance();
             FromDate = BreakdownMaintenance.BreakdownDate;
             ToDate = BreakdownMaintenance.ResolutionDate;
         }
@@ -209,44 +216,64 @@ else
             isProcessing = false;  // ← ALWAYS turn off spinner
         }
     }
+    #endregion
 
+    #region On DateChange Value will be assigned in Variable
 
     public DateTime ToDate
     {
         get => _toDate;
         set
         {
-            if (_toDate != value)
+            try
             {
-                _toDate = value;
-                BreakdownMaintenance.ResolutionDate = _toDate;
-                CalculateTimeSpent(); // run logic when value changes
+                if (_toDate != value)
+                {
+                    _toDate = value;
+                    BreakdownMaintenance.ResolutionDate = _toDate;
+                    CalculateTimeSpent(); // run logic when value changes
+                }
+            }
+            catch (Exception ex)
+            {
+                LoggingService.LogDeveloperError(ex,"Error occurred while setting ToDate");
+                _js.ToastrError("Error occurred while setting ToDate");
             }
         }
     }
+
 
     public DateTime FromDate
     {
         get => _fromDate;
         set
         {
-            if (_fromDate != value)
+            try
             {
-                _fromDate = value;
-                BreakdownMaintenance.BreakdownDate = _fromDate;
-                CalculateTimeSpent(); // run logic when value changes
+                if (_fromDate != value)
+                {
+                    _fromDate = value;
+                    BreakdownMaintenance.BreakdownDate = _fromDate;
+                    CalculateTimeSpent(); // run logic when value changes
+                }
+            }
+            catch(Exception ex)
+            {
+                LoggingService.LogDeveloperError(ex, "Error occurred while setting FromDate");
+                _js.ToastrError("Error occurred while setting FromDate");
             }
         }
-
     }
+    #endregion
 
-    private async Task LoadMachine()
+    #region Load BreakdownMaintenance
+    private async Task LoadBreakdownMaintenance()
     {
         try
         {
             if (BreakdownId.HasValue && BreakdownId.Value > 0)
             {
-                BreakdownMaintenance? existing = await breakdownmaintenanceservice.GetBreakdownMaintenanceById(BreakdownId.Value);
+                BreakdownMaintenanceVM? existing = await breakdownmaintenanceservice.GetBreakdownMaintenanceById(BreakdownId.Value);
 
 
                 if (existing != null)
@@ -254,16 +281,22 @@ else
             }
             else
             {
-                BreakdownMaintenance = new BreakdownMaintenance();
+                BreakdownMaintenance = new BreakdownMaintenanceVM();
+                BreakdownMaintenance.Amount=0;
+                BreakdownMaintenance.ResolutionDescription ="";
+                BreakdownMaintenance.Idlecost = 0;
             }
         }
         catch (Exception ex)
         {
-            await LoggingService.LogDeveloperError(ex, "Error in LoadMachine()");
+            await LoggingService.LogDeveloperError(ex, "Error in LoadBreakdownMaintenance()");
+            await _js.ToastrError("Error in LoadBreakdownMaintenance()");
         }
     }
+    #endregion
 
-    private async Task UpsertMachine()
+    #region  Creating Creating The Breakdwon Maintenance
+    private async Task UpsertBreakdownMaintenance()
     {
         try
         {
@@ -295,10 +328,9 @@ else
                 isProcessing = false;
                 return;
             }
-
             // Check if a breakdown already exists for the same Machine on the same date
             bool isDuplicate = await breakdownmaintenanceservice.FindDuplicateMaintenanceRecords(
-                                                            BreakdownMaintenance.MachineId ?? 0,
+                                                            BreakdownMaintenance.MachineId,
                                                             BreakdownMaintenance.BreakdownDate,
                                                             BreakdownMaintenance.BreakdownId);
 
@@ -309,7 +341,7 @@ else
 
                 await LoggingService.LogUserAction(
                     UserName: await _userService.GetUsernameAsync(),
-                    Machine: BreakdownMaintenance.Machine?.MachineName ?? "",
+                    Machine: BreakdownMaintenance.MachineName ?? "",
                     IP_Address: _userService.IpAddress,
                     screen: "BreakdownMaintenance",
                     action: $"User tried to create duplicate Breakdown. {BreakdownMaintenance.BreakdownDescription}",
@@ -321,74 +353,88 @@ else
 
             if (BreakdownMaintenance.BreakdownId == 0) // New
             {
+
                 BreakdownMaintenance.CreatedBy = await _userService.GetUsernameAsync();
                 BreakdownMaintenance.CreatedDate = DateTime.Now;
                 await breakdownmaintenanceservice.CreateBreakdownMaintenance(BreakdownMaintenance);
 
-            await _js.ToastrSuccess("Breakdown record created successfully.");
+                await _js.ToastrSuccess("Breakdown record created successfully.");
 
-            await LoggingService.LogUserAction(
-                UserName: BreakdownMaintenance.CreatedBy,
-                Machine: BreakdownMaintenance.Machine?.MachineName ?? "",
-                IP_Address: _userService.IpAddress,
-                screen: "BreakdownMaintenance",
-                action: $"User created new Breakdown. {BreakdownMaintenance.BreakdownDescription}",
-                additionalInfo: $"MachineId: {BreakdownMaintenance.MachineId}, BreakdownDate: {BreakdownMaintenance.BreakdownDate}");
-        }
-        else // Update
-        {
-            BreakdownMaintenance.ModifiedBy = await _userService.GetUsernameAsync();
-            BreakdownMaintenance.ModifiedDate = DateTime.Now;
-            await breakdownmaintenanceservice.UpdateBreakdownMaintenance(BreakdownMaintenance);
-            await _js.ToastrSuccess("Breakdown record updated successfully.");
-            await LoggingService.LogUserAction(
-                UserName: BreakdownMaintenance.ModifiedBy,
-                Machine: BreakdownMaintenance.Machine?.MachineName ?? "",
-                IP_Address: _userService.IpAddress,
-                screen: "BreakdownMaintenance",
-                action: $"User updated Breakdown. {BreakdownMaintenance.BreakdownDescription}",
-                additionalInfo: $"MachineId: {BreakdownMaintenance.MachineId}, BreakdownDate: {BreakdownMaintenance.BreakdownDate}");
-        }
+                await LoggingService.LogUserAction(
+                    UserName: BreakdownMaintenance.CreatedBy,
+                    Machine: BreakdownMaintenance.MachineName ?? "",
+                    IP_Address: _userService.IpAddress,
+                    screen: "BreakdownMaintenance",
+                    action: $"User created new Breakdown. {BreakdownMaintenance.BreakdownDescription}",
+                    additionalInfo: $"MachineId: {BreakdownMaintenance.MachineId}, BreakdownDate: {BreakdownMaintenance.BreakdownDate}");
+            }
+            else // Update
+            {
+                BreakdownMaintenance.ModifiedBy = await _userService.GetUsernameAsync();
+                BreakdownMaintenance.ModifiedDate = DateTime.Now;
+                await breakdownmaintenanceservice.UpdateBreakdownMaintenanceAsync(BreakdownMaintenance);
+                await _js.ToastrSuccess("Breakdown record updated successfully.");
+                await LoggingService.LogUserAction(
+                    UserName: BreakdownMaintenance.ModifiedBy,
+                    Machine: BreakdownMaintenance.MachineName ?? "",
+                    IP_Address: _userService.IpAddress,
+                    screen: "BreakdownMaintenance",
+                    action: $"User updated Breakdown. {BreakdownMaintenance.BreakdownDescription}",
+                    additionalInfo: $"MachineId: {BreakdownMaintenance.MachineId}, BreakdownDate: {BreakdownMaintenance.BreakdownDate}");
+            }
 
-        isProcessing = false;
+            isProcessing = false;
 
-        // Navigate back to list page
+            // Navigate back to list page
             _navigationManager.NavigateTo("/BreakdownMaintenance");
 
         }
         catch (Exception ex)
         {
 
-            await LoggingService.LogDeveloperError(ex, "An error occurred while handling the UpsertMachine() event for MachineUpsert");
+            await LoggingService.LogDeveloperError(ex, "An error occurred while handling the UpsertBreakdownMaintenance()");
+            await _js.ToastrError("An error occurred while handling the UpsertBreakdownMaintenance()");
         }
     }
+    #endregion
 
-   private async void CalculateTimeSpent()
-{
-        var diff = _toDate - _fromDate;
+    #region Calculating the Time Differance
 
-        int totalMinutes = (int)diff.TotalMinutes;
-        int totalHours = (int)diff.TotalHours;
-        int days = diff.Days;
-        int hours = diff.Hours;
-        int minutes = diff.Minutes;
+    private async void CalculateTimeSpent()
+    {
+        try
+        {
+            var diff = _toDate - _fromDate;
 
-        // Case 1: More than 24 hours → show days, hours, mins
-        if (days > 0)
-        {
-            TimeSpent = $"{days} day(s) {hours} hour(s) {minutes} min(s)";
+            int totalMinutes = (int)diff.TotalMinutes;
+            int totalHours = (int)diff.TotalHours;
+            int days = diff.Days;
+            int hours = diff.Hours;
+            int minutes = diff.Minutes;
+
+            // Case 1: More than 24 hours → show days, hours, mins
+            if (days > 0)
+            {
+                TimeSpent = $"{days} day(s) {hours} hour(s) {minutes} min(s)";
+            }
+            // Case 2: Less than 24 hours but more than 60 minutes → show hours+minutes
+            else if (totalHours > 0)
+            {
+                TimeSpent = $"{totalHours} hour(s) {minutes} min(s)";
+            }
+            // Case 3: Less than 60 minutes → show only minutes
+            else
+            {
+                TimeSpent = $"{totalMinutes} min(s)";
+            }
         }
-        // Case 2: Less than 24 hours but more than 60 minutes → show hours+minutes
-        else if (totalHours > 0)
+        catch(Exception ex)
         {
-            TimeSpent = $"{totalHours} hour(s) {minutes} min(s)";
+            await LoggingService.LogDeveloperError(ex, "An error occurred while handling the CalculateTimeSpent()");
+            await _js.ToastrError("An error occurred while handling the CalculateTimeSpent()");
         }
-        // Case 3: Less than 60 minutes → show only minutes
-        else
-        {
-            TimeSpent = $"{totalMinutes} min(s)";
-        }
-}
+    }
+    #endregion
 
 }
 

@@ -1,5 +1,5 @@
-﻿using IQSMART.Shared.Data.Maintanence;
-using IQSMART.Shared.Data.Master.Inventory;
+﻿using IQSMART.Shared.Data.Maintenance.MaintenanceSchedule;
+using IQSMART.Shared.ViewModels.MaintenanceViewModel.MaintenanceScheduleVM;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -10,16 +10,18 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IMainten
 {
     public interface IMaintenanceScheduleService
     {
-
-        Task<List<Machine>> GetAllMachinesAsymc();
-
         Task<bool> DeleteMaintenanceScheduleAsync(int scheduleId);
-        Task<List<MaintenanceSchedule>> GetAllMaintenanceSchedulesAsync();
 
-        Task CreateMaintenanceSchedule(MaintenanceSchedule maintenanceSchedule);
+        Task CreateMaintenanceSchedule(MaintenanceScheduleVM maintenanceSchedule);
 
-        Task UpdateMaintenanceScheduleAsync(MaintenanceSchedule maintenanceSchedule);
+        Task UpdateMaintenanceScheduleAsync(MaintenanceScheduleVM maintenanceSchedule);
 
-        Task<List<MaintenanceSchedule>> GetAllWithMachinesAsync();
+        Task<List<MaintenanceScheduleVM>> GetAllMaintenanceVMsAsync();
+
+        Task<List<MaintenanceScheduleVM>> FindMachineIdById(int MachId);
+
+        Task<MaintenanceScheduleVM>  GetMaintenanceScheduleById(int ScheduleId);
+
+        Task<string> GenerateDocumentNo();
     }
 }

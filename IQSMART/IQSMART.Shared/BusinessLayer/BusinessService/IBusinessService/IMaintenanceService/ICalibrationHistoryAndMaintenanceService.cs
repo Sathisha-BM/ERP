@@ -1,4 +1,4 @@
-﻿using IQSMART.Shared.Data.Maintanence;
+﻿using IQSMART.Shared.Data.Maintenance.BreakdownMaintenance;
 using IQSMART.Shared.Data.Maintenance.CalibrationHistoryAndMaintenance;
 using IQSMART.Shared.ViewModels;
 using System;
@@ -11,23 +11,28 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IMainten
 {
     public interface ICalibrationHistoryAndMaintenanceService
     {
+        Task<List<ItemVM>> GetAllInstrumentsAsync();
 
-        Task<List<ItemVM>> GetAllActiveInstrumentsAsynv();
-        Task<List<CalibrationHistory>> GetAllCalibrationHistories();
+        Task<(List<CalibrationHistoryVM> CalibrationVMs, int TotalCount)>
+        SearchCalibrationHistoriesAsync(int pageNumber, int pageSize, Dictionary<string, object>? filters);
 
-        Task<CalibrationHistory> GetCalbrationById(int id);
+        Task<CalibrationHistoryVM> GetCalbrationById(int id);
 
-        Task<InstrumentDetails> GetInstrumentDetailsById(int id);
+        Task<InstrumentDetailsVM> GetInstrumentDetailsById(int id);
 
-        Task<List<InstrumentDetails>> FindAllUID(int id);
+        Task UpdatedCancelStatus(CalibrationHistoryVM calibrate);
+
+        Task<List<InstrumentDetailsVM>> FindAllUID(int id);
 
         Task<bool> IsUniqueIdExists(int ItemId, string uniqueId);
 
-        Task CreateInstrumentDetailsAsync(InstrumentDetails instrumentDetails);
+        Task<bool> IsReportNoExists(string calibrateno);
 
-        Task CreateCalibrationAsync(CalibrationHistory calibrationHistory);
+        Task<InstrumentDetailsVM> CreateInstrumentDetailsAsync(InstrumentDetailsVM instrumentDetails);
 
-        Task UpdateInstrumentDetails(InstrumentDetails instrumentDetails);
+        Task CreateCalibrationAsync(CalibrationHistoryVM calibrationHistory);
+
+        Task<InstrumentDetailsVM> UpdateInstrumentDetails(InstrumentDetailsVM instrumentDetails);
 
         Task<bool> DeleteCalibrationHistory(int id);
     }

@@ -66,6 +66,10 @@ using IQSMART.Shared.Repository.IRepository.ISalesAndLabourRepository.ISalesFesi
 using IQSMART.Shared.Repository.IRepository.ISalesAndLabourRepository.ISalesPoRepository;
 using IQSMART.Shared.Repository.IRepository.ISettingsRepository;
 using IQSMART.Shared.Repository.IRepository.IUtilitiesRepository;
+using IQSMART.Shared.Repository.MaintenanceRepository.BreakdownMaintenanceRepository;
+using IQSMART.Shared.Repository.MaintenanceRepository.CalibrationHistoryAndMaintenanceRepository;
+using IQSMART.Shared.Repository.MaintenanceRepository.MaintenanceProcessRepository;
+using IQSMART.Shared.Repository.MaintenanceRepository.MaintenanceScheduleRepository;
 using IQSMART.Shared.Repository.MasterRepository.Accounts;
 using IQSMART.Shared.Repository.MasterRepository.AdminRepository;
 using IQSMART.Shared.Repository.MasterRepository.Admins;
@@ -525,6 +529,13 @@ namespace IQSMART.Shared.Repository
             ProductionSCNComps = new ProductionSCNCompRepository(_db, loggingService);
             ProductionSCNCompSubs = new ProductionSCNCompSubRepository(_db, loggingService);
 
+
+            //Maintenance
+            MaintenanceSchedules = new MaintenanceScheduleRepository(_db, loggingService, currentUserService);
+            MaintenanceProcesses = new MaintenanceProcessRepository(_db, loggingService, currentUserService);
+            BreakdownMaintenances = new BreakdownMaintenanceRepository(_db, loggingService, currentUserService);
+            AllInstrumentDetails = new InstrumentDetailsRepository(_db, loggingService, currentUserService);
+            CalibrationHistories = new CalibrationHistoryRepository(_db, loggingService, currentUserService);
 
 
             //Correspondence

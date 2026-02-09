@@ -1,8 +1,9 @@
 ﻿@page "/CalibrationMaintenance"
 
+@using IQSMART.Shared.BusinessLayer.BusinessService
 @using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IMaintenanceService
 @using IQSMART.Shared.BusinessLayer.BusinessService.MaintenanceService
-@using IQSMART.Shared.Data.Maintanence
+@using IQSMART.Shared.Data.Maintenance.BreakdownMaintenance
 @using IQSMART.Shared.Data.Maintenance.CalibrationHistoryAndMaintenance
 @using IQSMART.Shared.Data.Master.Inventory
 @using IQSMART.Shared.ViewModels
@@ -20,7 +21,11 @@
 <MasterModal IsVisible="isModalVisible" Title="@MasterModalTitle" MaxWidth="800px" OnClose="CloseModal">
     @if (ActiveModal == "InstantSearch")
     {
-        
+        <InstantSearch isModelVisible="true"
+                       Screen="@ScreenName"
+                       Filters="SearchFilters"
+                       OnClose="CloseModal"
+                       OnSearch="ApplySearchFilters" />
     }
 </MasterModal>
 
@@ -52,7 +57,7 @@ else
                 <!-- Filter Controls -->
                 <div class="row g-3 align-items-center mb-2">
 
-                    <div class="col-12 col-lg-3">
+                    <div class="col-6 col-md-2">
                         <ColumnMenu Columns="Columns" 
                             ScreenName="CalibrationHistoryAndMaintenance" 
                             UserId="@UserName"
@@ -60,27 +65,33 @@ else
                             OnChanged="HandleColumnChange" />
                     </div>
 
-                    <div class="col-12 col-lg-3">
-                        <div class="input-group input-group-sm">
-                            <button class="btn btn-sm btn-outline-danger" @onclick="Search">Search</button>
-                        </div>
+                    <div class="col-6 col-md-2">
+                        <button type="button" class="btn btn-outline-danger btn-sm w-100 shadow-sm"
+                                @onclick='() => OpenModal("InstantSearch")'>
+                            <i class="bi bi-search"></i> Search
+                        </button>
+                    </div>
+
+                    <div class="col-6 col-md-2">
+                        <button type="button" class="btn btn-outline-secondary btn-sm w-100 shadow-sm"
+                                @onclick="RefreshPage">
+                            <i class="bi bi-arrow-clockwise"></i> Refresh
+                        </button>
                     </div>
 
                     <!-- DROPDOWN -->
                     <div class="col-12 col-lg-2">
                         <select class="form-select form-select-sm shadow-sm" @onchange="FilterRows">
-                            <option value="">-- All --</option>
-                            @foreach (var item in InstrumentList)
-                            {
-                                <option value="@item.ItemId">@item.ItemName</option>
-                            })
+                            <option value="">--Select Status --</option>
+                                <option value="Active">Active</option>
+                                <option value="Cancel">Cancel</option>
                         </select>
                     </div>
 
 
                     <div class="col-12 col-lg-2">
                         <select class="form-select form-select-sm shadow-sm"
-                                @onchange="OnPageSizeChanged"
+                                value="@pageSize" @onchange="OnPageSizeChanged"
                                 title="Select number of records per page">
                             <option value="10" selected>10 per page</option>
                             <option value="20">20 per page</option>
@@ -106,8 +117,7 @@ else
                     <div class="table-responsive">
                         <QuickGrid class="table table-striped table-bordered align-middle text-wrap"
                                    Items="CalibrationHistoryList.AsQueryable()"
-                                   ItemKey="@(m => m.CalibrateId)"
-                                   Pagination="paginationState">
+                                   ItemKey="@(m => m.CalibrateId)">
 
                             @if (Columns.Count(c => c.IsVisible) >= 1)
 {
@@ -119,14 +129,14 @@ else
                                         // Instrument
                                             case "Instrument":
                                                 <PropertyColumn Title="Gauge/Instrument"
-                                                            Property="@(c => c.Instrument.Item.ItemName)"
+                                                            Property="@(c => c.InstrumentName)"
                                                             Sortable="false" />
                                             break;
 
                                         // UniqueId
                                             case "Uniqueid":
                                                 <PropertyColumn Title="Unique ID"
-                                                            Property="@(c => c.Instrument.UniqueId)"
+                                                            Property="@(c => c.UniqueId)"
                                                             Sortable="true" />
                                             break;
 
@@ -149,11 +159,23 @@ else
                                                                 Property="@(c => c.CalibrateNo)" />
                                             break;
 
-                                        // Status
+                                            // Status
                                             case "Status":
                                                 <PropertyColumn Title="Status"
-                                                            Property="@(c => c.CalibrateStat)" />
-                                            break;
+                                                                Property="@(c => c.CalibrateStatus)" />
+                                                break;
+
+                                            // CancelStatus
+                                            case "CancelStatus":
+                                                <TemplateColumn Title="Cancel Status" Context="x">
+                                                    @if (x.CalibrateCancl)
+                                                    {
+                                                        <span class="badge bg-danger rounded-pill px-3">
+                                                            <i class="bi bi-x-circle me-1"></i> Cancelled
+                                                        </span>
+                                                    }
+                                                </TemplateColumn>
+                                                break;
 
                                         // Authorised By        
                                             case "Authorised":
@@ -169,16 +191,16 @@ else
 
                                             case "Frequency":
                                                 <PropertyColumn Title="Frequency"
-                                                                Property="@(c => c.Instrument.Frequency)" />
+                                                                Property="@(c => c.Frequency)" />
                                                 break;
 
                                             case "Range":
                                                 <PropertyColumn Title="Range"
-                                                                Property="@(c => c.Instrument.Range)" />
+                                                                Property="@(c => c.Range)" />
                                                 break;
                                             case "LeastCount":
                                                 <PropertyColumn Title="Least Count"
-                                                                Property="@(c => c.Instrument.LeastCount)" />
+                                                                Property="@(c => c.LeastCount)" />
                                                 break;
                                     }
                                 </div>
@@ -192,7 +214,7 @@ else
                                         <a href="@($"CalibrationMaintenance/update/{c.CalibrateId}")"
                                         class="btn btn-sm btn-outline-primary"
                                         title="Edit Item">
-                                            <i class="bi bi-eye"></i>
+                                        <i class="bi bi-pencil"></i>
                                     </a>
                                 }
                                 @if (CanDelete)
@@ -208,8 +230,30 @@ else
                         </QuickGrid>
                     </div>
 
-                    <div class="card-footer bg-white border-0 mt-3">
-                        <Paginator State="paginationState" />
+                    <div class="pagination-fixed bg-white shadow-sm py-2 border-top">
+                        <div class="d-flex align-items-center gap-2 justify-content-center">
+
+                            <button class="btn btn-outline-primary" title="First Page" @onclick="FirstPage" disabled="@(currentPage == 1)">
+                                <i class="bi bi-skip-backward-fill"></i>
+                            </button>
+
+                            <button class="btn btn-outline-primary" title="Previous Page" @onclick="PreviousPage" disabled="@(currentPage == 1)">
+                                <i class="bi bi-arrow-left-circle"></i>
+                            </button>
+
+                            <span class="px-3 fw-semibold">
+                                Page @currentPage of @totalPages
+                            </span>
+
+                            <button class="btn btn-outline-primary" title="Next Page" @onclick="NextPage" disabled="@(currentPage >= totalPages)">
+                                <i class="bi bi-arrow-right-circle"></i>
+                            </button>
+
+                            <button class="btn btn-outline-primary" title="Last Page" @onclick="LastPage" disabled="@(currentPage >= totalPages)">
+                                <i class="bi bi-skip-forward-fill"></i>
+                            </button>
+
+                        </div>
                     </div>
                     <div class="card-footer bg-white border-0 mt-3">
                         <div class="d-flex flex-column flex-lg-row justify-content-end gap-2">
@@ -226,7 +270,6 @@ else
 
                         </div>
                     </div>
-
                 }
                 else
                 {
@@ -241,6 +284,7 @@ else
 
 
 @code {
+    #region Declarations And Properties
     // User Rights
     protected override string ScreenName => "CalibrationHistoryAndMaintenance";
     private DateTime? todate = DateTime.Now;
@@ -248,18 +292,25 @@ else
     private bool isProcessing = true;
     private string? UserName;
     private int DeleteID = 0;
-    private IEnumerable<CalibrationHistory> CalibrationHistoryList = new List<CalibrationHistory>();
-    private IEnumerable<CalibrationHistory> TempCalibrationHistoryList = new List<CalibrationHistory>();
+    private IEnumerable<CalibrationHistoryVM> CalibrationHistoryList = new List<CalibrationHistoryVM>();
+    private IEnumerable<CalibrationHistoryVM> TempCalibrationHistoryList = new List<CalibrationHistoryVM>();
     private string? machineNameFilter;
-    private PaginationState paginationState = new() { ItemsPerPage = 5 };
-    private List<ItemVM> InstrumentList = new();
     private Timer? debounceTimer;
-    private Dictionary<string, string?> SearchFilters = new();
 
     // Modal state
     private bool isModalVisible = false;
     private string ActiveModal = "";
     private string MasterModalTitle = "";
+
+    // === Paging & Search ===
+    private int totalItems;
+    private int currentPage = 1;
+    private int pageSize { get; set; } = 10;
+    private int totalPages => (int)Math.Ceiling((double)totalItems / pageSize);
+
+    // Instant Search filter parameter
+    [Parameter, SupplyParameterFromQuery] public string? Filter { get; set; }
+    private Dictionary<string, object>? SearchFilters { get; set; } = new();
 
     private List<PageHeader.BreadcrumbItem> ScreenBreadcrumbs = new()
     {
@@ -286,6 +337,7 @@ else
                 new() { Title = "Authorised By", Field = "Authorised", IsVisible = false },
                 new() { Title = "Details", Field = "Details", IsVisible = false },
                 new() { Title = "Frequency", Field = "Frequency", IsVisible = false },
+                new() { Title = "Cancel Status", Field = "CancelStatus", IsVisible = false },
                 new() { Title = "Range", Field = "Range", IsVisible = false },
                 new() { Title = "LeastCount", Field = "LeastCount", IsVisible = false },
             };
@@ -295,6 +347,9 @@ else
             await LoggingService.LogDeveloperError(ex, "An error occurred while handling the ItemList InitializeColumns() Method");
         }
     }
+    #endregion
+
+    #region Initialization
     protected override async Task OnInitializedAsync()
     {
         try
@@ -320,60 +375,55 @@ else
                         col.IsVisible = match.IsVisible;
                 }
             }
-
-            InstrumentList = await calibrationservice.GetAllActiveInstrumentsAsynv();
-            await loadCalibrationHistory();
-            TempCalibrationHistoryList = CalibrationHistoryList;
+            if (!string.IsNullOrEmpty(Filter))
+            {
+                SearchFilters = JsonSerializer.Deserialize<Dictionary<string, object>>(Filter);
+            }
+            await LoadCalibrationHistory();
+            TempCalibrationHistoryList = CalibrationHistoryList.ToList();
             isProcessing = false;
         }
         catch (Exception ex)
         {
-
-            await LoggingService.LogDeveloperError(ex, "An error occurred while handling the OnInitializedAsync() method for MachineList");
+            await LoggingService.LogDeveloperError(ex, "An error occurred while handling the OnInitializedAsync()");
         }
     }
+    #endregion
 
+    #region Search
     public void Search()
     {
         isModalVisible = true;
         ActiveModal = "InstantSearch";
 
     }
+    #endregion
 
-    private async Task loadCalibrationHistory()
+    #region Load All Calibration History
+    private async Task LoadCalibrationHistory()
     {
         try
         {
-            var allMachines = await calibrationservice.GetAllCalibrationHistories();
+            var filters = new Dictionary<string, object>();
 
-            if (string.IsNullOrWhiteSpace(machineNameFilter))
-            {
-                CalibrationHistoryList = await calibrationservice.GetAllCalibrationHistories();
-            }
+            var result = await calibrationservice.SearchCalibrationHistoriesAsync(
+              pageNumber: currentPage,
+                pageSize: pageSize,
+                filters: SearchFilters
+            );
+
+            CalibrationHistoryList = result.CalibrationVMs;
+            totalItems = result.TotalCount;
         }
         catch (Exception ex)
         {
-            await LoggingService.LogDeveloperError(ex, "An error occurred while handling the loadMachines() method for MachineList");
+            await LoggingService.LogDeveloperError(ex, "Error loading Calibration History list");
+            await _js.ToastrError("Failed to load Calibration History list.");
         }
     }
+    #endregion
 
-    private async Task OnPageSizeChanged(ChangeEventArgs e)
-    {
-        try
-        {
-            if (e.Value is not null)
-            {
-                paginationState.ItemsPerPage = int.Parse((string)e.Value);
-                await loadCalibrationHistory();
-            }
-        }
-        catch (Exception ex)
-        {
-
-            await LoggingService.LogDeveloperError(ex, "An error occurred while handling the OnPageSizeChanged() method for MachineList");
-        }
-    }
-
+    #region Opening Due List
     private async Task MovetoDue()
     {
         try
@@ -382,10 +432,12 @@ else
         }
         catch (Exception ex)
         {
-            await LoggingService.LogDeveloperError(ex, "An error occurred while handling the MovetoDue() method for MachineList");
+            await LoggingService.LogDeveloperError(ex, "An error occurred while handling the MovetoDue() method");
         }
     }
+    #endregion
 
+    #region Deleting The Calibration
     private async Task HandleDelete(int ? id)
     {
         try
@@ -400,7 +452,8 @@ else
         catch (Exception ex)
         {
 
-            await LoggingService.LogDeveloperError(ex, "An error occurred while handling the HandleDelete() method for MachineList");
+            await LoggingService.LogDeveloperError(ex, "An error occurred while handling the HandleDelete() method");
+
         }
     }
 
@@ -413,9 +466,14 @@ else
             if (isConfirmed && DeleteID != 0)
             {
                 var mach = await calibrationservice.GetCalbrationById(DeleteID);
+                if (mach.CalibrateCancl==true)
+                {
+                    await _js.ToastrError("Cannot Delete Cancelled Calibration");
+                    return;
+                }
                 await LoggingService.LogUserAction(UserName: await currentUserService.GetUsernameAsync(), Machine: currentUserService.MachineName, IP_Address: currentUserService.IpAddress,
-                screen: "MaintenanceBreakdown", action: $"User Deleted an existing Calibration of a Gauge. {mach.Instrument.Item.ItemName}",
-                additionalInfo: $"ItemName: {mach.Instrument.Item.ItemName}");
+                screen: "MaintenanceBreakdown", action: $"User Deleted an existing Calibration of a Gauge. {mach.InstrumentName}",
+                additionalInfo: $"ItemName: {mach.InstrumentName}");
                 var deleted = await calibrationservice.DeleteCalibrationHistory(DeleteID);
                 if (deleted)
                 {
@@ -426,7 +484,7 @@ else
                     await _js.ToastrError("Error encountered while deleting Calibration.");
                 }
 
-                await loadCalibrationHistory();
+                await LoadCalibrationHistory();
                 isProcessing = false;
             }
 
@@ -434,11 +492,17 @@ else
         }
         catch (Exception ex)
         {
-
-            await LoggingService.LogDeveloperError(ex, "An error occurred while handling the confirmDelete_Click() event for MachineList");
+            await LoggingService.LogDeveloperError(ex, "An error occurred while handling the confirmDelete_Click() event ");
+            await _js.ToastrError("An error occurred while handling the confirmDelete_Click() event ");
+        }
+        finally
+        {
+            isProcessing = false;
         }
     }
+    #endregion
 
+    #region HandleColumnChange
     private async Task HandleColumnChange(List<GridColumn> updated)
     {
         try
@@ -449,9 +513,19 @@ else
         catch (Exception ex)
         {
             await LoggingService.LogDeveloperError(ex, "An error occurred while handling the ItemList HandleColumnChange() Method");
+            await _js.ToastrError("An error occurred while handling the ItemList HandleColumnChange() Method");
         }
     }
+    #endregion
 
+    #region Dispose
+    public void Dispose()
+    {
+        debounceTimer?.Dispose();
+    }
+    #endregion
+
+    #region CloseModal
     private async Task CloseModal()
     {
         try
@@ -462,37 +536,224 @@ else
         catch (Exception ex)
         {
             await LoggingService.LogDeveloperError(ex, $"CloseModal failed for type: {ActiveModal}");
-            await _js.ToastrError("Failed to close modal. Please try again.");
+
         }
     }
+    #endregion
 
-    public void Dispose()
-    {
-        debounceTimer?.Dispose();
-    }
-
+    #region Filtering Rows
     private async Task FilterRows(ChangeEventArgs e)
     {
-        var value = e.Value?.ToString();
-
-        if (string.IsNullOrEmpty(value))
+        try
         {
-            // Load full data again
-            CalibrationHistoryList = TempCalibrationHistoryList.ToList();
-            return;
+            var value = e.Value?.ToString();
+
+            if (string.IsNullOrEmpty(value))
+            {
+                // Load full data again
+                CalibrationHistoryList = TempCalibrationHistoryList.ToList();
+                return;
+            }
+            if(value=="Cancel")
+            {
+                // Filter by Cancel Status
+                CalibrationHistoryList = TempCalibrationHistoryList
+                .Where(x => x.CalibrateCancl == true).ToList();
+            }
+            else
+            {
+                CalibrationHistoryList = TempCalibrationHistoryList
+                .Where(x => x.CalibrateCancl == false).ToList();
+            }
+
+        }
+        catch(Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "An Error Occured in FilterRows() Method");
+            await _js.ToastrError("An Error Occured in FilterRows() Method");
+        }
+    }
+    #endregion
+
+    #region Opening the Instant Search Modal
+    private async Task OpenModal(string type)
+    {
+        try
+        {
+            ActiveModal = type;
+            MasterModalTitle = type switch
+            {
+                "InstantSearch" => "Instant Search",
+                _ => "Modal"
+            };
+            isModalVisible = true;
+
+            await Task.CompletedTask;
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, $"OpenModal failed for type: {type}");
+            await _js.ToastrError("Failed to open modal. Please try again.");
+        }
+    }
+    #endregion
+
+    #region PAGINATION
+
+    private async Task FirstPage()
+    {
+        try
+        {
+            isProcessing = true;
+            if (currentPage != 1)
+            {
+                currentPage = 1;
+                await LoadCalibrationHistory();
+            }
+        }
+        catch (Exception ex)
+        {
+
+            await LoggingService.LogDeveloperError(ex, "Error navigating to first page in BreakDown Maintenance");
+            await _js.ToastrError("Failed to navigate to first page.");
+        }
+        finally
+        {
+            isProcessing = false;
+        }
+    }
+
+    private async Task PreviousPage()
+    {
+        try
+        {
+            isProcessing = true;
+            if (currentPage > 1)
+            {
+                currentPage--;
+                await LoadCalibrationHistory();
+            }
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "Error navigating to previous page in BreakDown Maintenance");
+            await _js.ToastrError("Failed to navigate to previous page.");
+        }
+        finally
+        {
+            isProcessing = false;
+        }
+    }
+
+    private async Task NextPage()
+    {
+        try
+        {
+            isProcessing = true;
+            if (currentPage < totalPages)
+            {
+                currentPage++;
+                await LoadCalibrationHistory();
+            }
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "Error navigating to next page in BreakDown Maintenance");
+            await _js.ToastrError("Failed to navigate to next page.");
+        }
+        finally
+        {
+            isProcessing = false;
+        }
+    }
+
+    private async Task LastPage()
+    {
+        try
+        {
+            isProcessing = true;
+            if (currentPage != totalPages)
+            {
+                currentPage = totalPages;
+                await LoadCalibrationHistory();
+            }
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "Error navigating to last page in BreakDown Maintenance");
+            await _js.ToastrError("Failed to navigate to last page.");
+        }
+        finally
+        {
+            isProcessing = false;
+        }
+    }
+
+    private async Task OnPageSizeChanged(ChangeEventArgs e)
+    {
+        try
+        {
+            isProcessing = true;
+            pageSize = int.Parse(e.Value?.ToString() ?? "10");
+            currentPage = 1;
+            await LoadCalibrationHistory();
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "Error changing page size in BreakDown Maintenance");
+            await _js.ToastrError("Failed to change page size.");
+        }
+        finally
+        {
+            isProcessing = false;
+        }
+    }
+
+    private async Task RefreshPage()
+    {
+        try
+        {
+            isProcessing = true;
+            SearchFilters = new Dictionary<string, object>();
+            await LoadCalibrationHistory();
+            StateHasChanged();
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "Error refreshing BreakDown Maintenance page");
+            await _js.ToastrError("Failed to refresh page.");
+        }
+        finally
+        {
+            isProcessing = false;
+        }
+    }
+
+    #endregion
+
+    #region SEARCH FILTERS
+
+    private async Task ApplySearchFilters(Dictionary<string, object> filters)
+    {
+        try
+        {
+            isProcessing = true;
+            SearchFilters = filters;
+            currentPage = 1;
+            await LoadCalibrationHistory();
+            StateHasChanged();
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "Error applying search filters in Sales Order List");
+            await _js.ToastrError("Failed to apply search filters.");
+        }
+        finally
+        {
+            isProcessing = false;
         }
 
-        // Convert MachineId
-        int selectedItemId = int.Parse(value);
-
-        // Filter by selected MachineId
-        CalibrationHistoryList = TempCalibrationHistoryList
-        .Where(x => x.Instrument.ItemId == selectedItemId)
-            .ToList();
     }
 
-    private async Task HandleInstantSearch(Dictionary<string, string?> filters)
-    {
-        
-    }
+    #endregion
 }

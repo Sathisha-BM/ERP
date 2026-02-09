@@ -1,5 +1,5 @@
 ﻿using IQSMART.Shared.Data;
-using IQSMART.Shared.Data.Maintanence;
+using IQSMART.Shared.Data.Maintenance.CalibrationHistoryAndMaintenance;
 using IQSMART.Shared.Repository.IRepository.IMaintenanceRepository.ICalibrationHistoryAndMaintenance;
 using IQSMART.Shared.Services;
 using Microsoft.EntityFrameworkCore;
@@ -75,37 +75,6 @@ namespace IQSMART.Shared.Repository.MaintenanceRepository.CalibrationHistoryAndM
             {
                 await _loggingService.LogDeveloperError(ex, "Error in MaintenanceSchedule.UpdateAsync");
                 return new InstrumentDetails();
-            }
-        }
-
-
-        public async Task<List<InstrumentDetails>> FindAllUID(int ItemId)
-        {
-            try
-            {
-                return await _db.InstrumentDetails
-                    .Where(id => id.ItemId == ItemId)
-                    .ToListAsync();
-            }
-            catch (Exception ex)
-            {
-                await _loggingService.LogDeveloperError(ex, "Error in GetAllInstrumentDetails: ");
-                return new List<InstrumentDetails>();
-            }
-        }
-
-
-        public async Task<bool> ExistsByUniqueIdAsync(int ItemId, string uniqueId)
-        {
-            try
-            {
-                return await _db.InstrumentDetails
-                    .AnyAsync(id => id.ItemId == ItemId && id.UniqueId == uniqueId);
-            }
-            catch (Exception ex)
-            {
-                await _loggingService.LogDeveloperError(ex, "Error in ExistsByUniqueIdAsync: ");
-                return false;
             }
         }
 

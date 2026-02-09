@@ -210,6 +210,27 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.PurchO
             }
         }
 
+        #region Getting the Reference Vendors or Suppliers
+        public async Task<List<EnquiryPurchaseVendorAssignVM>> GetRefVendors(int EnquiryId)
+        {
+            try
+            {
+                var refVendors = await _unitOfWork.EnquiryPurchaseVendorAssigns
+                                   .GetQueryable()
+                                   .Where(x => x.EnquiryId == EnquiryId)
+                                   .GroupBy(x => x.VendorCode)
+                                   .Select(g => g.First())
+                                   .ToListAsync();
+                return _mapper.Map<List<EnquiryPurchaseVendorAssignVM>>(refVendors);
+            }
+            catch (Exception ex)
+            {
+                await _loggingService.LogDeveloperError(ex, "Error Occured in GetRefVendors()");
+                return new List<EnquiryPurchaseVendorAssignVM>();
+            }
+        }
+
+        #endregion
         public async Task<string> GetPrefixFromDbAsync()
         {
             try

@@ -12,24 +12,26 @@
 }
 else
 {
-    <div class="container border rounded-3 shadow-lg bg-body my-5 mx-auto p-5" style="max-width: 1000px;">
+    @if (!CanView)
+    {
+        <RedirectToLogin />
+    }
+    else
+    {
+      <div class="container border rounded-3 shadow-lg bg-body my-5 mx-auto p-5" style="max-width: 1000px;">
 
         <!-- Company Details Section -->
-        <div class="row align-items-center mb-4 g-4">
+        <MyCompanyDetails />
 
-            <div class="col-12 col-lg-3 text-center">
-                @if (!string.IsNullOrEmpty(company?.LogoUrl))
-                {
-                    <img src="@company.LogoUrl" alt="Company Logo" class="img-fluid rounded-3" style="max-height:120px;" />
-                }
-            </div>
-
-            <div class="col-12 col-lg-9 text-lg-start text-center">
-                <h2 class="text-primary fw-bold mb-1">@company?.CompanyName</h2>
-                <p class="text-muted mb-1">@company?.RegisteredAddress</p>
-                <p class="text-muted mb-0"><strong>GST No:</strong> @(company?.GSTIN ?? "N/A")</p>
-            </div>
-
+         <!-- Cancelled Watermark -->
+         @if (JobOrderVMs.Cancel)
+         {
+             <div class="cancelWatermark ms-20 mt-10">CANCELLED</div>
+         }
+    
+        <hr class="border-2 border-primary-subtle mb-4" />
+        <div class="text-center">
+            <h4 class="fw-semibold mt-3">Job Order Details</h4>
         </div>
 
         <hr class="border-2 border-primary-subtle mb-4" />
@@ -189,6 +191,7 @@ else
         </div>
 
     </div>
+    }
 }
 
 @code {
@@ -200,12 +203,12 @@ else
     private bool isProcessing { get; set; } = true;
     private JobOrderVM JobOrderVMs { get; set; } = new();
     private CustomerVM CustomerVMs { get; set; } = new();
-    private Companydetails company { get; set; } = new();
 
     protected override async Task OnInitializedAsync()
     {
         try
         {
+            isProcessing = true;
             await LoadRightsAsync();
 
             if (!CanView)
@@ -213,8 +216,6 @@ else
                 _nav.NavigateTo("/access-denied");
                 return;
             }
-
-            company = await jobOrderService.GetCompanyDetailsAsync();
             await LoadJobOrders();
         }
         catch (Exception ex)

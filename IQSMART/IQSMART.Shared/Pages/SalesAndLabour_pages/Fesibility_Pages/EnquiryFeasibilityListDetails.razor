@@ -3,40 +3,38 @@
 @using IQSMART.Shared.Services.ReportViewer
 @using IQSMART.Shared.ViewModels.MfgAndlabourViewModel.FeasibilityVM
 
+@inherits BaseUserRightsComponent
+
 @inject IEnqiryFeasibilityService _enquiryFeasibility
 @inject IJSRuntime _js
 @inject ILoggingService LoggingService
 @inject ReportService reportService
 
-@if (IsLoading)
+@inject NavigationManager _navigationManager
+
+@if (isProcessing)
 {
-    <div class="position-fixed top-0 start-0 w-100 h-100 d-flex align-items-center justify-content-center bg-white bg-opacity-75" style="z-index: 1050;">
-        <img src="/_content/IQSMART.Shared/images/loading.gif" alt="Loading..." class="img-fluid" style="max-height: 100px;" />
-    </div>
+    <ProcessingOverlay Visible="@isProcessing" Message="Please wait..." />
 }
 else
 {
-    <div class="container border rounded-3 shadow-lg bg-body my-5 mx-auto p-5" style="max-width: 1000px;">
+    @if (!CanView)
+    {
+        <RedirectToLogin />
+        return;
+    }
+    else
+    {
+       <div class="container border rounded-3 shadow-lg bg-body my-5 mx-auto p-5" style="max-width: 1000px;">
 
         <!-- Company Details Section -->
-        <div class="row align-items-center mb-4 g-4">
-            <div class="col-12 col-lg-3 text-center">
-                @if (!string.IsNullOrEmpty(company?.LogoUrl))
-                {
-                    <img src="@company.LogoUrl" alt="Company Logo" class="img-fluid rounded-3" style="max-height:120px;" />
-                }
-            </div>
-            <div class="col-12 col-lg-9 text-lg-start text-center">
-                <h2 class="text-primary fw-bold mb-1">@company?.CompanyName</h2>
-                <p class="text-muted mb-1">@company?.RegisteredAddress</p>
-                <p class="text-muted mb-0"><strong>GST No:</strong> @(company?.GSTIN ?? "N/A")</p>
-            </div>
-        </div>
+        <MyCompanyDetails/>
 
         <hr class="border-2 border-primary-subtle mb-4" />
         <div class="text-center">
             <h4 class="fw-semibold mt-3">EnquiryFeasibility Details</h4>
         </div>
+
         <hr class="border-2 border-primary-subtle mb-4" />
 
         <!-- Customer & Document Info -->
@@ -183,36 +181,64 @@ else
             </button>
         </div>
     </div>
+    }
 }
 
 @code
 {
+    protected override string ScreenName => "Enquiry Feasibility";
     [Parameter]
     public int FesId { get; set; }
     string? pdfBase64;
-    public bool IsLoading { get; set; } = true;
+    public bool isProcessing { get; set; } = true;
 
     private EnquiryFeasibilityVM EnquiryFeasibilityVM { get; set; } = new EnquiryFeasibilityVM();
-    private Companydetails company { get; set; } = new Companydetails();
 
     protected override async Task OnInitializedAsync()
     {
-        company = await _enquiryFeasibility.GetCompanyDetailsAsync();
-        await GetDetails();
-        IsLoading = false;
+        try
+        {
+            isProcessing = true;
+            await LoadRightsAsync();
+            if (!CanView)
+            {
+                _navigationManager.NavigateTo("/access-denied");
+                return;
+            }
+            
+            await GetDetails();
+           
+        }
+        catch(Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "Error in OnInitializedAsync() EnquiryFeasibility");
+        }
+        finally
+        {
+            isProcessing = false;
+        }
     }
 
     public async Task GetDetails()
     {
-        if (FesId > 0)
+        try
         {
-            var existEnquiryFeasibility = await _enquiryFeasibility.GetEnquiryFeasibilityDetailsByFesIdAsync(FesId);
-            if (existEnquiryFeasibility != null)
+            if (FesId > 0)
             {
-                EnquiryFeasibilityVM = existEnquiryFeasibility;
+                var existEnquiryFeasibility = await _enquiryFeasibility.GetEnquiryFeasibilityDetailsByFesIdAsync(FesId);
+                if (existEnquiryFeasibility != null)
+                {
+                    EnquiryFeasibilityVM = existEnquiryFeasibility;
+                }
             }
         }
+        catch(Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "Error in GetDetails() EnquiryFeasibility");
+            await _js.ToastrError("An unexpected error occurred while loading GetDetails() in EnquiryFeasibility.");
+        }
     }
+
     private async Task GenerateAndOpenPdf()
     {
         try

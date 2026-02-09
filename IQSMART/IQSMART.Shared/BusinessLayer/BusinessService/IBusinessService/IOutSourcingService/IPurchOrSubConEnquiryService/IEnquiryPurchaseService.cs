@@ -32,6 +32,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSour
 
         #region Enquiry Operations
 
+        Task<List<EnquiryPurchaseVendorAssignVM>> GetRefVendors(int EnquiryId);
         Task<List<EnquiryPurchaseVendorAssignVM>> GetAssignedVendorsByEnquiryIdAsync(int enquiryId);
         Task ValidateBeforeRevertAsync(int enqSubId);
         Task<EnquiryPurchaseSubVM?> GetEnqSubItemDetailByEnquirySubIdAsync(int enqSubId);

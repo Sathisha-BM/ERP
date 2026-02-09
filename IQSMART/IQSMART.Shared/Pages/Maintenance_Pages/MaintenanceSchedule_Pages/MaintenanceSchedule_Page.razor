@@ -2,11 +2,13 @@
 
 @using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IMaintenanceService
 @using IQSMART.Shared.BusinessLayer.BusinessService.MaintenanceService
-@using IQSMART.Shared.Data.Maintanence
+@using IQSMART.Shared.Data.Maintenance.MaintenanceSchedule
+@using IQSMART.Shared.ViewModels.MaintenanceViewModel.MaintenanceScheduleVM
 @using Microsoft.IdentityModel.Tokens
 
 @inherits BaseUserRightsComponent
 
+@inject ICommonService _commonservice
 @inject ILoggingService LoggingService
 @inject CurrentUserService _userService
 @inject NavigationManager _navigationManager
@@ -47,7 +49,10 @@
 
 @if (isProcessing)
 {
-    <ProcessingOverlay Visible="@isProcessing" Message="Please wait..." />
+    <div class="position-fixed top-50 start-50 translate-middle d-flex align-items-center justify-content-center"
+         style="width: 100vw; height: 100vh; background-color: rgba(255,255,255,0.5); z-index: 1050;">
+        <img src="/_content/IQSMART.Shared/images/loading.gif" alt="Loading..." />
+    </div>
 }
 else
 {
@@ -96,7 +101,7 @@ else
                                         </tr>
                                     </thead>
 
-                                    <tbody>
+                                   <tbody>
                                         @foreach (var list in MaintenanceScheduleList)
                                         {
                                             <tr>
@@ -124,20 +129,23 @@ else
                                                     @if (list.IsEditable)
                                                     {
                                                     <InputSelect class="form-select form-select-sm"
-                                                                 @bind-Value="list.MaintenanceId">
+                                                                     @bind-Value="list.MaintenanceId">
                                                         <option value="0">select Type</option>
                                                         @foreach (var type in MaintenancetypeList)
                                                         {
                                                             <option value="@type.Id">@type.Name</option>
                                                         }
                                                     </InputSelect>
-                                                    <ValidationMessage For="@(() => list.MaintenanceId)" />
+                                                        <ValidationMessage For="@(() => list.MaintenanceId)" />
                                                     }
                                                     else
                                                     {
                                                         <span class="d-block text-truncate">
-                                                            @MaintenancetypeList.FirstOrDefault(m => m.Id == list.MaintenanceId)?.Name
+                                                            @(MaintenancetypeList
+                                                            .FirstOrDefault(x => x.Id == list.MaintenanceId)
+                                                            ?.Name ?? "-")
                                                         </span>
+
                                                     }
                                                 </td>
 
@@ -148,7 +156,7 @@ else
 
                                                      <!-- Schedule day select (dependent dropdown) -->
                                                         <InputSelect class="form-select form-select-sm" @bind-Value="list.ScheduleDay">
-                                                            
+
                                                             @if (list.MaintenanceId == 1)
                                                             {
                                                                 <option value="Every day">Every day</option>
@@ -317,12 +325,13 @@ else
 }
 
 @code {
+    #region Variables Declaration
     protected override string ScreenName => "MaintenanceSchedule";
     private bool IsSaving = false;
     private bool isProcessing = true;
-    private List<MaintenanceSchedule> MaintenanceScheduleList = new();
+    private List<MaintenanceScheduleVM> MaintenanceScheduleList = new();
     private List<Machine> MachineList = new();
-    private MaintenanceSchedule? _itemToDelete;
+    private MaintenanceScheduleVM? _itemToDelete;
     private string? ListNameFilter;
     private Timer? debounceTimer;
     private string MaintenanceSchedIcon = "bi bi-calendar-event";
@@ -333,18 +342,11 @@ else
         new PageHeader.BreadcrumbItem { Text = "Maintenance Schedule",IsLast=true }
 
     };
+    #endregion
 
+    #region Common Lists Used
     // Replace 'SelectedListItems' with 'SelectedListItem' and define the class if missing
-    private List<SelectedListItem> MaintenancetypeList = new()
-    {
-        new SelectedListItem { Id = 1, Name = "Daily" },
-        new SelectedListItem { Id = 2, Name = "Weekly" },
-        new SelectedListItem { Id = 3, Name = "Fortnightly" },
-        new SelectedListItem { Id = 4, Name = "Monthly" },
-        new SelectedListItem { Id = 5, Name = "Quarterly" },
-        new SelectedListItem { Id = 6, Name = "Bi-Annual" },
-        new SelectedListItem { Id = 7, Name = "Annual" }
-    };
+    private List<ScheduleNameVM> MaintenancetypeList = MaintenanceTypeHelper.GetMaintenanceTypes().ToList();
 
     private List<String> WeeklyList=new()
     {
@@ -381,15 +383,16 @@ else
         "July", "August", "September", "October", "November", "December"
     };
 
+    #endregion
+
+    #region Initialization
     protected override async Task OnInitializedAsync()
     {
         try
         {
             await LoadRightsAsync();
 
-            MachineList = await _MaintenanceScheduleService.GetAllMachinesAsymc();
-
-            MaintenanceScheduleList = await _MaintenanceScheduleService.GetAllWithMachinesAsync();
+            MachineList = await _commonservice.GetAllMachineAsync();
 
             if (!CanView)
             {
@@ -408,12 +411,15 @@ else
             isProcessing = false;
         }
     }
+    #endregion
+
+    #region LoadMaintenanceScheduleList
 
     private async Task LoadMaintenanceScheduleList()
     {
         try
         {
-            var list =await _MaintenanceScheduleService.GetAllMaintenanceSchedulesAsync();
+            var list = await _MaintenanceScheduleService.GetAllMaintenanceVMsAsync();
             MaintenanceScheduleList = list ?? new();
         }
         catch (Exception ex)
@@ -422,84 +428,122 @@ else
             await _js.ToastrError("An error occurred while loading the Maintenance list.");
         }
     }
+    #endregion
 
+    #region Searching Method
     private async Task OnSearchChanged(ChangeEventArgs e)
     {
-        ListNameFilter = e.Value?.ToString();
-        if (ListNameFilter.IsNullOrEmpty())
+        try
         {
-            await LoadMaintenanceScheduleList();
-            StateHasChanged();
-            return;
+            ListNameFilter = e.Value?.ToString();
+            if (ListNameFilter.IsNullOrEmpty())
+            {
+                await LoadMaintenanceScheduleList();
+                StateHasChanged();
+                return;
+            }
+            else
+            {
+                MaintenanceScheduleList = MaintenanceScheduleList
+                    .Where(item =>
+                        (!string.IsNullOrEmpty(item.MachineName) &&
+                            item.MachineName.Contains(ListNameFilter, StringComparison.OrdinalIgnoreCase)) ||
+
+                        (!string.IsNullOrEmpty(item.ScheduleDay) &&
+                            item.ScheduleDay.Contains(ListNameFilter, StringComparison.OrdinalIgnoreCase)) ||
+
+                        (!string.IsNullOrEmpty(item.Description) &&
+                            item.Description.Contains(ListNameFilter, StringComparison.OrdinalIgnoreCase)) ||
+
+                        (!string.IsNullOrEmpty(item.DocNo) &&
+                            item.DocNo.Contains(ListNameFilter, StringComparison.OrdinalIgnoreCase)) ||
+
+                        (MaintenancetypeList
+                            .FirstOrDefault(m => m.Id == item.MaintenanceId)?
+                            .Name?
+                            .Contains(ListNameFilter, StringComparison.OrdinalIgnoreCase) == true)
+                    )
+                    .ToList();
+
+            }
         }
-        else
+        catch(Exception ex)
         {
-            MaintenanceScheduleList = MaintenanceScheduleList
-                .Where(item =>
-                    (!string.IsNullOrEmpty(item.Machine?.MachineName) &&
-                        item.Machine.MachineName.Contains(ListNameFilter, StringComparison.OrdinalIgnoreCase)) ||
-
-                    (!string.IsNullOrEmpty(item.ScheduleDay) &&
-                        item.ScheduleDay.Contains(ListNameFilter, StringComparison.OrdinalIgnoreCase)) ||
-
-                    (!string.IsNullOrEmpty(item.Description) &&
-                        item.Description.Contains(ListNameFilter, StringComparison.OrdinalIgnoreCase)) ||
-
-                    (!string.IsNullOrEmpty(item.DocNo) &&
-                        item.DocNo.Contains(ListNameFilter, StringComparison.OrdinalIgnoreCase)) ||
-
-                    (MaintenancetypeList
-                        .FirstOrDefault(m => m.Id == item.MaintenanceId)?
-                        .Name?
-                        .Contains(ListNameFilter, StringComparison.OrdinalIgnoreCase) == true)
-                )
-                .ToList();
-
+            await LoggingService.LogDeveloperError(ex, "Error in OnSearchChanged()");
+            await _js.ToastrError("Error OnSearchChanged failed.");
         }
 
     }
+    #endregion
+
+    #region Adding New Row
 
     private async Task AddNewRow()
     {
-        // Prevent adding multiple editable rows
-        if (MaintenanceScheduleList.Any(x => x.IsEditable))
+        try
         {
-            await _js.ToastrWarning("Please save or cancel the current row before adding a new one.");
-            return;
-        }
+            // Prevent adding multiple editable rows
+            if (MaintenanceScheduleList.Any(x => x.IsEditable))
+            {
+                await _js.ToastrWarning("Please save or cancel the current row before adding a new one.");
+                return;
+            }
 
-        // Optional: ensure all existing rows have valid MachineId before adding new
-        if (MaintenanceScheduleList.Any(x => x.MachineId == 0))
-        {
-            await _js.ToastrWarning("Please select Machine Name for all existing rows before adding a new one.");
-            return;
-        }
+            // Optional: ensure all existing rows have valid MachineId before adding new
+            if (MaintenanceScheduleList.Any(x => x.MachineId == 0))
+            {
+                await _js.ToastrWarning("Please select Machine Name for all existing rows before adding a new one.");
+                return;
+            }
 
-        // Create new blank editable row
-        MaintenanceScheduleList.Add(new MaintenanceSchedule
+            // Create new blank editable row
+            MaintenanceScheduleList.Add(new MaintenanceScheduleVM
         {
             IsEditable = true,
             MachineId = 0,
             MaintenanceId = 0,
             ScheduleDay = "",
             Description = "",
-            DocNo = "",
+            DocNo = await _MaintenanceScheduleService.GenerateDocumentNo(),
+            MachineName = "",
+            MaintenanceName = "",
             RevisionNo = 0,
             RevisionDate = DateTime.Now,
             CreatedBy = await _userService.GetUsernameAsync(),
             CreatedDate = DateTime.Now
         });
+            StateHasChanged();
+        }
+        catch(Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "Error in AddingRow()");
+            await _js.ToastrError("Error Adding failed.");
 
-        StateHasChanged();
+        }
     }
+    #endregion
 
-    private Task EditRow(MaintenanceSchedule list)
+    #region EditingRow
+    private async Task EditRow(MaintenanceScheduleVM list)
     {
-        list.IsEditable = true;
-        return Task.CompletedTask;
+        try
+        {
+            if (list == null)
+                return;
+
+            list.IsEditable = true;
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "Error in EditRow()");
+            await _js.ToastrError("Error editing failed.");
+        }
     }
 
-    private async Task ValidateAndSaveRow(MaintenanceSchedule list)
+    #endregion
+
+    #region ValidateAndSaveRow
+    private async Task ValidateAndSaveRow(MaintenanceScheduleVM list)
     {
         try
         {
@@ -531,42 +575,67 @@ else
                 return;
             }
 
-            if (list.RevisionNo <= 0)
-            {
-                await _js.ToastrError("Please enter a valid Revision No.");
-                return;
-            }
-
-            // Check for duplicates based on Machine and DocNo
-            var existing = await _MaintenanceScheduleService.GetAllMaintenanceSchedulesAsync();
+            // Get existing records once
+            var existing = await _MaintenanceScheduleService.GetAllMaintenanceVMsAsync();
 
             // Assign audit info
             var username = await _userService.GetUsernameAsync();
 
-            if (list.ScheduleId == 0)
-            {
-                IsSaving = true;
-                bool duplicate = existing.Any(x =>
-               x.MachineId == list.MachineId &&
-               x.DocNo.Equals(list.DocNo.Trim(), StringComparison.OrdinalIgnoreCase)
-               );
+            string docNo = list.DocNo?.Trim();
 
-                if (duplicate)
+            if (list.ScheduleId == 0) // CREATE
+            {
+                // DocNo duplicate check
+                bool duplicateDocNo = existing.Any(x =>
+                    x.DocNo != null &&
+                    x.DocNo.Equals(docNo, StringComparison.OrdinalIgnoreCase));
+
+                if (duplicateDocNo)
                 {
-                    await _js.ToastrWarning("A record with the same Machine and Document No already exists!");
+                    await _js.ToastrWarning("A record with the same Document No already exists!");
                     return;
                 }
+
+                // Machine + Maintenance duplicate check
+                bool duplicateSchedule = existing.Any(x =>
+                    x.MachineId == list.MachineId &&
+                    x.MaintenanceId == list.MaintenanceId &&
+                    list.MaintenanceId > 1);
+
+                if (duplicateSchedule)
+                {
+                    var scheduleName = MaintenancetypeList
+                        .FirstOrDefault(i => i.Id == list.MaintenanceId)?.Name ?? "";
+
+                    await _js.ToastrWarning($"A Machine with the {scheduleName} Schedule already exists!");
+                    return;
+                }
+
+                IsSaving = true;
                 list.CreatedBy = username;
                 list.CreatedDate = DateTime.Now;
+
                 await _MaintenanceScheduleService.CreateMaintenanceSchedule(list);
             }
-            else
+            else // UPDATE
             {
+                // DocNo duplicate check EXCLUDING current record
+                bool duplicateDocNo = existing.Any(x =>
+                    x.ScheduleId != list.ScheduleId &&
+                    x.DocNo != null &&
+                    x.DocNo.Equals(docNo, StringComparison.OrdinalIgnoreCase));
+
+                if (duplicateDocNo)
+                {
+                    await _js.ToastrWarning("A record with the same Document No already exists!");
+                    return;
+                }
+
                 list.ModifiedBy = username;
                 list.ModifiedDate = DateTime.Now;
+
                 await _MaintenanceScheduleService.UpdateMaintenanceScheduleAsync(list);
             }
-    
             // Logging
             await LoggingService.LogUserAction(
                 UserName: username,
@@ -594,22 +663,32 @@ else
             await _js.ToastrError("Save failed.");
         }
     }
+    #endregion
 
-    private async Task DeleteRow(MaintenanceSchedule list)
+    #region DeletingCode
+
+    private async Task DeleteRow(MaintenanceScheduleVM list)
     {
-        _itemToDelete = list;
-        await _js.InvokeVoidAsync("ShowConfirmationModal");
+        try
+        {
+            _itemToDelete = list;
+            await _js.InvokeVoidAsync("ShowConfirmationModal");
+        }
+        catch(Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "Error in DeleteRow()");
+            await _js.ToastrError("Delete failed.");
+        }
     }
 
     private async Task ConfirmDelete_Click(bool isConfirmed)
     {
-        await _js.InvokeVoidAsync("HideConfirmationModal");
-
-        if (!isConfirmed || _itemToDelete == null)
-            return;
-
         try
         {
+            await _js.InvokeVoidAsync("HideConfirmationModal");
+
+            if (!isConfirmed || _itemToDelete == null)
+                return;
             // If the record exists in database
             if (_itemToDelete.ScheduleId > 0)
             {
@@ -647,6 +726,6 @@ else
             StateHasChanged();
         }
     }
-
+#endregion
 }
 

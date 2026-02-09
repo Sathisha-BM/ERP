@@ -15,8 +15,6 @@ namespace IQSMART.Shared.Data.Maintenance.CalibrationHistoryAndMaintenance
         public int Id { get; set; }
 
         public int ItemId { get; set; }
-        [ForeignKey(nameof(ItemId))]
-        public virtual Item? Item { get; set; }
 
         [Required(ErrorMessage = "Instrument Unique Identification No. is required")]
         [StringLength(250)]
@@ -45,5 +43,10 @@ namespace IQSMART.Shared.Data.Maintenance.CalibrationHistoryAndMaintenance
         public string? ModifiedBy { get; set; }
 
         public DateTime? ModifiedDate { get; set; }
+
+        //For Display Purpose
+        public string? ItemCode { get; set; } = string.Empty;
+
+        public string? ItemName { get; set; } = string.Empty;
     }
 }

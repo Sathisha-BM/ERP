@@ -11,37 +11,47 @@ namespace IQSMART.Shared.ViewModels.MaintenanceViewModel.BreakdownMaintenanceVM
 {
     public class BreakdownMaintenanceVM
     {
+        //Id
         public int BreakdownId { get; set; }
 
-
+        //Machine
+        [Required(ErrorMessage = "Machine is Required")]
         public int MachineId { get; set; }
-        [ForeignKey(nameof(MachineId))]
-        public virtual Machine? Machine { get; set; }
 
+        //BreakDown Date
         public DateTime BreakdownDate { get; set; } = DateTime.Now;
 
+        //BreakDown Description
         [Required(ErrorMessage="BreakDown Description is Required")]
         [StringLength(500,ErrorMessage = "BreakDown Description cannot Exceed 500 characters.")]
-        public String? BreakdownDescription { get; set; }
+        public string? BreakdownDescription { get; set; }
 
-        public DateTime ResolutionDate { get; set; } = DateTime.Now; 
+        //Resolution Date
+        public DateTime ResolutionDate { get; set; } = DateTime.Now;
 
-        [Required(ErrorMessage ="Corrective Action Taken is REquired")]
+        //Corrective Action Taken
         [StringLength(500,ErrorMessage="Corrective Action Taken cannot Exceed 500 characters.")]
-        public String? ResolutionDescription { get; set; }
+        public string? ResolutionDescription { get; set; }
 
-        public Decimal? Amount { get; set; }
+        //Amount Spent
+        public decimal? Amount { get; set; }
 
-        public Decimal? Idlecost { get; set; }
+        //Idle Cost
+        public decimal? Idlecost { get; set; }
 
+        //Remarks
         [StringLength(500,ErrorMessage ="Remarks cannot Exceed 500 characters")]
-        public String? Remarks { get; set; }
+        public string? Remarks { get; set; }
 
+        //Audit Fields
         public DateTime CreatedDate { get; set; } = DateTime.Now;
 
-        public String CreatedBy { get; set; } = String.Empty;
+        public string CreatedBy { get; set; } = String.Empty;
         public DateTime? ModifiedDate { get; set; } = null;
 
-        public String ModifiedBy { get; set; } = String.Empty;
+        public string ModifiedBy { get; set; } = String.Empty;
+
+        //Navigation Property
+        public string?  MachineName { get; set; }
     }
 }

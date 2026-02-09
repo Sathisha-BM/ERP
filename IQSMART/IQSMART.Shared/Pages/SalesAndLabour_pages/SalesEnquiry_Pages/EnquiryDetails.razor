@@ -3,40 +3,43 @@
 @using IQSMART.Shared.Data.SalesAndLabour.SalesEnquiry
 @using IQSMART.Shared.Services.ReportViewer
 @using IQSMART.Shared.ViewModels.MfgAndlabourViewModel.SalesEnquiryVM
+
+@inherits BaseUserRightsComponent
+
 @inject IEnquirySalesService enquiryService
 @inject IJSRuntime _js
 
 @inject ILoggingService _logs
 
 @inject ReportService _reportService
+@inject NavigationManager _navigationManager
 
-@if (IsLoading)
+@if (isProcessing)
 {
-    <div class="text-center my-5">
-        <div class="spinner-border text-primary" role="status"></div>
-        <p class="mt-2">Loading...</p>
-    </div>
+    <ProcessingOverlay Visible="@isProcessing" Message="Please wait..." />
 }
 else
 {
-    <div class="container border rounded-3 shadow-sm bg-white my-5 mx-auto p-5" style="max-width: 1000px;">
-
+    @if (!CanView)
+    {
+        <RedirectToLogin />
+        return;
+    }
+    else
+    {
+       <div class="container border rounded-3 shadow-sm bg-white my-5 mx-auto p-5" style="max-width: 1000px;">
         <!-- Header -->
-        <div class="row align-items-center mb-4">
-            <!-- Logo -->
-            <div class="col-12 col-lg-3 text-center">
-                @if (!string.IsNullOrEmpty(company?.LogoUrl))
-                {
-                    <img src="@company.LogoUrl" alt="Company Logo" class="img-fluid" style="max-height:120px;" />
-                }
-            </div>
+        <MyCompanyDetails />
 
-            <!-- Company Info -->
-            <div class="col-12 col-lg-9 text-start">
-                <h2 class="text-primary fw-bold mb-1">@company?.CompanyName</h2>
-                <p class="text-muted mb-1">@company?.RegisteredAddress</p>
-            </div>
-        </div>
+        <!-- Cancelled Watermark -->
+        @if (EnquirySalesVM.Cancel)
+        {
+            <div class="cancelWatermark ms-20 mt-10">CANCELLED</div>
+        }
+        else if (EnquirySalesVM.ShortClose)
+        {
+            <div class="cancelWatermark ms-20 mt-10">SHORT CLOSED</div>
+        }
 
         <hr class="border-2 border-primary-subtle mb-4" />
 
@@ -71,6 +74,7 @@ else
                         Document Details
                     </div>
                     <div class="card-body small">
+                        <p><strong>Document Type:</strong> @(EnquirySalesVM != null ? (EnquirySalesVM.MfgORLab?"Manufacturing":"Labour"): "N/A")</p>
                         <p><strong>Enquiry No:</strong> @(EnquirySalesVM != null ? $"{EnquirySalesVM.Prefix} {EnquirySalesVM.EnquiryNo} {EnquirySalesVM.Suffix}" : "N/A")</p>
                         <p><strong>Enquiry Date:</strong> @(EnquirySalesVM?.EnquiryDate != null ? EnquirySalesVM.EnquiryDate.ToString("dd/MM/yyyy") : "N/A")</p>
                         <p><strong>POC Name:</strong> @(!string.IsNullOrEmpty(EnquirySalesVM?.POCName) ? EnquirySalesVM.POCName : "N/A")</p>
@@ -151,35 +155,69 @@ else
             </button>
         </div>
     </div>
+    }
 }
 
 @code {
+
+    protected override string ScreenName => "Enquiry Sales";
+
     [Parameter]
     public int EnquiryId { get; set; }
 
     private string? pdfBase64 { get; set; } = string.Empty;
 
-    public bool IsLoading { get; set; } = true;
+    public bool isProcessing { get; set; } = true;
 
     private EnquirySalesVM EnquirySalesVM { get; set; } = new EnquirySalesVM();
-    private Companydetails company { get; set; } = new Companydetails();
 
     protected override async Task OnInitializedAsync()
     {
-        company = await enquiryService.GetCompanyDetailsAsync();
-        await GetDetails();
-        IsLoading = false;
+
+        try
+        {
+            isProcessing = true;
+            await LoadRightsAsync();
+
+            if (!CanView)
+
+            {
+                _navigationManager.NavigateTo("/access-denied");
+                return;
+            }
+
+            await GetDetails();
+
+            isProcessing = false;
+        }
+        catch(Exception ex)
+        {
+            await _logs.LogDeveloperError(ex, "Error in OnInitializedAsync SalesEnquiry");
+        }
+        finally
+        {
+            isProcessing = false;
+        }
+
     }
 
     public async Task GetDetails()
     {
-        if (EnquiryId > 0)
+        try
         {
-            var existEnquirySales = await enquiryService.GetEnquiryDetailsByEnqIdAsync(EnquiryId);
-            if (existEnquirySales != null)
+            if (EnquiryId > 0)
             {
-                EnquirySalesVM = existEnquirySales;
+                var existEnquirySales = await enquiryService.GetEnquiryDetailsByEnqIdAsync(EnquiryId);
+                if (existEnquirySales != null)
+                {
+                    EnquirySalesVM = existEnquirySales;
+                }
             }
+        }
+        catch(Exception ex)
+        {
+            await _logs.LogDeveloperError(ex, "Error in GetDetails() SalesEnquiry");
+            await _js.ToastrError("An unexpected error occurred while loading GetDetails() in SalesEnquiry.");
         }
     }
 

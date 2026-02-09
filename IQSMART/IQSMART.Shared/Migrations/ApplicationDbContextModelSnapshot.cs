@@ -1356,7 +1356,7 @@ namespace IQSMART.Shared.Migrations
                     b.ToTable("ToolCribReturnSubs");
                 });
 
-            modelBuilder.Entity("IQSMART.Shared.Data.Maintanence.BreakdownMaintenance", b =>
+            modelBuilder.Entity("IQSMART.Shared.Data.Maintenance.BreakdownMaintenance.BreakdownMaintenance", b =>
                 {
                     b.Property<int>("BreakdownId")
                         .ValueGeneratedOnAdd()
@@ -1414,7 +1414,7 @@ namespace IQSMART.Shared.Migrations
                     b.ToTable("BreakdownMaintenance");
                 });
 
-            modelBuilder.Entity("IQSMART.Shared.Data.Maintanence.CalibrationHistory", b =>
+            modelBuilder.Entity("IQSMART.Shared.Data.Maintenance.CalibrationHistoryAndMaintenance.CalibrationHistory", b =>
                 {
                     b.Property<int>("CalibrateId")
                         .ValueGeneratedOnAdd()
@@ -1426,6 +1426,9 @@ namespace IQSMART.Shared.Migrations
                         .HasMaxLength(250)
                         .HasColumnType("nvarchar(250)");
 
+                    b.Property<bool>("CalibrateCancl")
+                        .HasColumnType("bit");
+
                     b.Property<string>("CalibrateDetails")
                         .HasMaxLength(250)
                         .HasColumnType("nvarchar(250)");
@@ -1435,9 +1438,15 @@ namespace IQSMART.Shared.Migrations
                         .HasMaxLength(250)
                         .HasColumnType("nvarchar(250)");
 
-                    b.Property<string>("CalibrateStat")
+                    b.Property<string>("CalibrateStatus")
                         .HasMaxLength(250)
                         .HasColumnType("nvarchar(250)");
+
+                    b.Property<DateTime?>("CancelDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("CancelReason")
+                        .HasColumnType("nvarchar(max)");
 
                     b.Property<string>("CreatedBy")
                         .HasMaxLength(40)
@@ -1449,7 +1458,7 @@ namespace IQSMART.Shared.Migrations
                     b.Property<DateTime?>("ExpectedCalibrate")
                         .HasColumnType("datetime2");
 
-                    b.Property<int>("Id")
+                    b.Property<int>("InstrumentId")
                         .HasColumnType("int");
 
                     b.Property<string>("ModifiedBy")
@@ -1464,12 +1473,12 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasKey("CalibrateId");
 
-                    b.HasIndex("Id");
+                    b.HasIndex("InstrumentId");
 
                     b.ToTable("CalibrationHistory");
                 });
 
-            modelBuilder.Entity("IQSMART.Shared.Data.Maintanence.InstrumentDetails", b =>
+            modelBuilder.Entity("IQSMART.Shared.Data.Maintenance.CalibrationHistoryAndMaintenance.InstrumentDetails", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -1525,61 +1534,7 @@ namespace IQSMART.Shared.Migrations
                     b.ToTable("InstrumentDetails");
                 });
 
-            modelBuilder.Entity("IQSMART.Shared.Data.Maintanence.MaintenanceProcess", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
-
-                    b.Property<string>("CreatedBy")
-                        .HasMaxLength(40)
-                        .HasColumnType("nvarchar(40)");
-
-                    b.Property<DateTime?>("CreatedDate")
-                        .HasColumnType("datetime2");
-
-                    b.Property<string>("Description")
-                        .HasMaxLength(250)
-                        .HasColumnType("nvarchar(250)");
-
-                    b.Property<int?>("MachineId")
-                        .HasColumnType("int");
-
-                    b.Property<DateTime?>("MaintenanceDate")
-                        .HasColumnType("datetime2");
-
-                    b.Property<int?>("MaintenanceId")
-                        .HasColumnType("int");
-
-                    b.Property<bool?>("MaintenanceStatus")
-                        .HasColumnType("bit");
-
-                    b.Property<string>("ModifiedBy")
-                        .HasMaxLength(40)
-                        .HasColumnType("nvarchar(40)");
-
-                    b.Property<DateTime?>("ModifiedDate")
-                        .HasColumnType("datetime2");
-
-                    b.Property<string>("Preparedby")
-                        .HasMaxLength(250)
-                        .HasColumnType("nvarchar(250)");
-
-                    b.Property<string>("Remarks")
-                        .HasMaxLength(250)
-                        .HasColumnType("nvarchar(250)");
-
-                    b.Property<int>("ScheduleId")
-                        .HasColumnType("int");
-
-                    b.HasKey("Id");
-
-                    b.ToTable("MaintenanceProcess");
-                });
-
-            modelBuilder.Entity("IQSMART.Shared.Data.Maintanence.MaintenanceSchedule", b =>
+            modelBuilder.Entity("IQSMART.Shared.Data.Maintenance.MaintenanceSchedule.MaintenanceSchedule", b =>
                 {
                     b.Property<int>("ScheduleId")
                         .ValueGeneratedOnAdd()
@@ -1631,6 +1586,60 @@ namespace IQSMART.Shared.Migrations
                     b.HasIndex("MachineId");
 
                     b.ToTable("MaintenanceSchedule");
+                });
+
+            modelBuilder.Entity("IQSMART.Shared.Data.Maintenance.Maintenance_Process.MaintenanceProcess", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("CreatedBy")
+                        .HasMaxLength(40)
+                        .HasColumnType("nvarchar(40)");
+
+                    b.Property<DateTime?>("CreatedDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(250)
+                        .HasColumnType("nvarchar(250)");
+
+                    b.Property<int?>("MachineId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("MaintenanceDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("MaintenanceId")
+                        .HasColumnType("int");
+
+                    b.Property<bool?>("MaintenanceStatus")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("ModifiedBy")
+                        .HasMaxLength(40)
+                        .HasColumnType("nvarchar(40)");
+
+                    b.Property<DateTime?>("ModifiedDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Preparedby")
+                        .HasMaxLength(250)
+                        .HasColumnType("nvarchar(250)");
+
+                    b.Property<string>("Remarks")
+                        .HasMaxLength(250)
+                        .HasColumnType("nvarchar(250)");
+
+                    b.Property<int>("ScheduleId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("MaintenanceProcess");
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.Master.Accounts.Currency", b =>
@@ -14499,7 +14508,7 @@ namespace IQSMART.Shared.Migrations
                     b.Navigation("ToolCribReturn");
                 });
 
-            modelBuilder.Entity("IQSMART.Shared.Data.Maintanence.BreakdownMaintenance", b =>
+            modelBuilder.Entity("IQSMART.Shared.Data.Maintenance.BreakdownMaintenance.BreakdownMaintenance", b =>
                 {
                     b.HasOne("IQSMART.Shared.Data.Master.Inventory.Machine", "Machine")
                         .WithMany()
@@ -14510,18 +14519,18 @@ namespace IQSMART.Shared.Migrations
                     b.Navigation("Machine");
                 });
 
-            modelBuilder.Entity("IQSMART.Shared.Data.Maintanence.CalibrationHistory", b =>
+            modelBuilder.Entity("IQSMART.Shared.Data.Maintenance.CalibrationHistoryAndMaintenance.CalibrationHistory", b =>
                 {
-                    b.HasOne("IQSMART.Shared.Data.Maintanence.InstrumentDetails", "Instrument")
+                    b.HasOne("IQSMART.Shared.Data.Maintenance.CalibrationHistoryAndMaintenance.InstrumentDetails", "Instrument")
                         .WithMany()
-                        .HasForeignKey("Id")
+                        .HasForeignKey("InstrumentId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
                     b.Navigation("Instrument");
                 });
 
-            modelBuilder.Entity("IQSMART.Shared.Data.Maintanence.InstrumentDetails", b =>
+            modelBuilder.Entity("IQSMART.Shared.Data.Maintenance.CalibrationHistoryAndMaintenance.InstrumentDetails", b =>
                 {
                     b.HasOne("IQSMART.Shared.Data.Master.Inventory.Item", "Item")
                         .WithMany()
@@ -14532,7 +14541,7 @@ namespace IQSMART.Shared.Migrations
                     b.Navigation("Item");
                 });
 
-            modelBuilder.Entity("IQSMART.Shared.Data.Maintanence.MaintenanceSchedule", b =>
+            modelBuilder.Entity("IQSMART.Shared.Data.Maintenance.MaintenanceSchedule.MaintenanceSchedule", b =>
                 {
                     b.HasOne("IQSMART.Shared.Data.Master.Inventory.Machine", "Machine")
                         .WithMany()

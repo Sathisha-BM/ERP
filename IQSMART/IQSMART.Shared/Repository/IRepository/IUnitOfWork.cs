@@ -263,8 +263,5 @@ namespace IQSMART.Shared.Repository.IRepository
         IBreakdownMaintenanceRepository BreakdownMaintenances { get; }
         IInstrumentDetailsRepository AllInstrumentDetails { get; }
         ICalibrationHistoryRepository CalibrationHistories { get; }
-
-
     }
-
 }

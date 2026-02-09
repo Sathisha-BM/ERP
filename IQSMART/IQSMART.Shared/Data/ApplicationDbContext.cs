@@ -7,7 +7,10 @@ using IQSMART.Shared.Data.Inventory_Stock_.InterStoreTransfer;
 using IQSMART.Shared.Data.Inventory_Stock_.MaterialIssueNote;
 using IQSMART.Shared.Data.Inventory_Stock_.StoreTransferNote;
 using IQSMART.Shared.Data.Inventory_Stock_.ToolCrib;
-using IQSMART.Shared.Data.Maintanence;
+using IQSMART.Shared.Data.Maintenance.BreakdownMaintenance;
+using IQSMART.Shared.Data.Maintenance.CalibrationHistoryAndMaintenance;
+using IQSMART.Shared.Data.Maintenance.Maintenance_Process;
+using IQSMART.Shared.Data.Maintenance.MaintenanceSchedule;
 using IQSMART.Shared.Data.Master.Accounts;
 using IQSMART.Shared.Data.Master.Accounts_Module;
 using IQSMART.Shared.Data.Master.Admin;
@@ -269,6 +272,8 @@ namespace IQSMART.Shared.Data
 
 
         //Maintenance
+
+
         public DbSet<MaintenanceSchedule> MaintenanceSchedule { get; set; }
         public DbSet<MaintenanceProcess> MaintenanceProcess { get; set; }
         public DbSet<BreakdownMaintenance> BreakdownMaintenance { get; set; }
@@ -597,6 +602,7 @@ namespace IQSMART.Shared.Data
                 new Screens { Id = 62, ScreenCode = 62, ScreenName = "Daily Production Log", IsPrintRequired = false },
                 new Screens { Id = 63, ScreenCode = 63, ScreenName = "Process Flow-RC", IsPrintRequired = false },
 
+    
                 new Screens { Id = 64, ScreenCode = 64, ScreenName = "MaintenanceSchedule", IsPrintRequired = false },
                 new Screens { Id = 65, ScreenCode = 65, ScreenName = "MaintenanceProcess", IsPrintRequired = false },
                 new Screens { Id = 66, ScreenCode = 66, ScreenName = "BreakdownMaintenance", IsPrintRequired = false },

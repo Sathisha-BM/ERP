@@ -79,8 +79,8 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService
 
         #region Item
 
+        Task<List<ItemVM>> GetAllItemsByCategoryCode(int Id);
         Task<IEnumerable<ItemVM>> SearchRawMaterialItemsAsync(string searchText);
-
         Task<List<ItemVM>> GetAllActiveItemsByCategooryAsync(string category);
         Task<IEnumerable<ItemVM>> SearchComponentItemsAsync(string searchText);
         Task<List<ItemVM>> GetAllActiveItemsAsync();

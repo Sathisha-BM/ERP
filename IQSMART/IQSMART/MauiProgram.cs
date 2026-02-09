@@ -5,6 +5,7 @@ using IQSMART.Shared.BusinessLayer.BusinessService;
 using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService;
 using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IInventoryService;
 using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.ILeadservice;
+using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IMaintenanceService;
 using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IMasterServices;
 using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IMasterServices.IAccountsService;
 using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IMasterServices.IGeneralService;
@@ -30,6 +31,7 @@ using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IStockAddIss
 using IQSMART.Shared.BusinessLayer.BusinessService.InventoryService;
 using IQSMART.Shared.BusinessLayer.BusinessService.InventoryService.StockAddIss_Position;
 using IQSMART.Shared.BusinessLayer.BusinessService.LeadService;
+using IQSMART.Shared.BusinessLayer.BusinessService.MaintenanceService;
 using IQSMART.Shared.BusinessLayer.BusinessService.MasterService;
 using IQSMART.Shared.BusinessLayer.BusinessService.MasterService.AccountsService;
 using IQSMART.Shared.BusinessLayer.BusinessService.MasterService.GeneralService;
@@ -412,6 +414,11 @@ namespace IQSMART
             //Settings service
             builder.Services.AddScoped<IStoreMappingService, StoreMapService>();
 
+            //Maintainance Services
+            builder.Services.AddScoped<IMaintenanceScheduleService, MaintenanceScheduleService>();
+            builder.Services.AddScoped<IMaintenanceProcessService, MaintenanceProcessService>();
+            builder.Services.AddScoped<IBreakdownMaintenanceService, BreakdownMaintenanceService>();
+            builder.Services.AddScoped<ICalibrationHistoryAndMaintenanceService, CalibrationHistoryAndMaintenanceService>();
 
             // =========================
             // Blazor / UI

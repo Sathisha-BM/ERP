@@ -7,7 +7,7 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 
-namespace IQSMART.Shared.Data.Maintanence
+namespace IQSMART.Shared.Data.Maintenance.CalibrationHistoryAndMaintenance
 {
     public class InstrumentDetails
     {
@@ -16,7 +16,7 @@ namespace IQSMART.Shared.Data.Maintanence
 
         public int ItemId { get; set; }
         [ForeignKey(nameof(ItemId))]
-        public virtual Item? Item { get; set; }
+       public virtual Item? Item{ get; set; }
 
         [Required(ErrorMessage = "Instrument Unique Identification No. is required")]
         [StringLength(250)]

@@ -6,29 +6,41 @@
 @using IQSMART.Shared.ViewModels.MfgAndlabourViewModel.QuotationVM
 @inject IMfgQuotationService _quoteService
 @inject IJSRuntime _js
+@inject ILoggingService LoggingService
+@inject NavigationManager _navigationManager
 
 @if (isProcessing)
 {
     <ProcessingOverlay Visible="@isProcessing" Message="Please wait..." />
 }
-
 else
 {
+
+    @if (!CanView)
+    {
+        <RedirectToLogin />
+        return;
+    }
+    else
+    {
     <div class="container border rounded-3 shadow-lg bg-body my-5 mx-auto p-5" style="max-width: 1000px;">
 
         <!-- Company Details Section -->
-        <div class="row align-items-center mb-4 g-4">
-            <div class="col-12 col-lg-3 text-center">
-                @if (!string.IsNullOrEmpty(company?.LogoUrl))
-                {
-                    <img src="@company.LogoUrl" alt="Company Logo" class="img-fluid rounded-3" style="max-height:120px;" />
-                }
-            </div>
-            <div class="col-12 col-lg-9 text-lg-start text-center">
-                <h2 class="text-primary fw-bold mb-1">@company?.CompanyName</h2>
-                <p class="text-muted mb-1">@company?.RegisteredAddress</p>
-                <p class="text-muted mb-0"><strong>GST No:</strong> @(company?.GSTIN ?? "N/A")</p>
-            </div>
+            <MyCompanyDetails />
+
+        <!-- Cancelled Watermark -->
+            @if (MfgQuoteVMs.IsCancel)
+        {
+            <div class="cancelWatermark ms-20 mt-10">CANCELLED</div>
+        }
+            else if (MfgQuoteVMs.ShortClose)
+        {
+            <div class="cancelWatermark ms-20 mt-10">SHORT CLOSED</div>
+        }
+
+        <hr class="border-2 border-primary-subtle mb-4" />
+        <div class="text-center">
+            <h4 class="fw-semibold mt-3">Quotation Details</h4>
         </div>
 
         <hr class="border-2 border-primary-subtle mb-4" />
@@ -64,6 +76,11 @@ else
                     <div class="card-body p-2 small">
                         <table class="table table-sm table-borderless mb-0">
                             <tbody>
+                                <tr>
+                                        <td class="text-secondary" style="width: 40%;"><strong>Document Type:</strong></td>
+                                        <td>@(MfgQuoteVMs.MfgOrLab ? "Manufacturing" : "Labour")</td>
+                                </tr>
+                                  
                                 <tr>
                                     <td class="text-secondary" style="width: 40%;"><strong>Quotation No</strong></td>
                                     <td>@(MfgQuoteVMs != null ? $"{MfgQuoteVMs.Prefix}{MfgQuoteVMs.QuoteNo}{MfgQuoteVMs.Suffix}" : "N/A")</td>
@@ -349,6 +366,7 @@ else
             </button>
         </div>
     </div>
+    }
 }
 
 @code {
@@ -361,7 +379,7 @@ else
     private MfgQuoteVM MfgQuoteVMs { get; set; } = new MfgQuoteVM();
     private CustomerVM CustomerVMs { get; set; } = new CustomerVM();
 
-    private Companydetails company { get; set; } = new Companydetails();
+
     private List<MfgQuoteSubVM> refEnquiries = new();
     private string refEnqNosDisplay = "N/A";
     private string refEnqDatesDisplay = "N/A";
@@ -369,42 +387,74 @@ else
 
     private string FormatDecimal(decimal? value)
     {
-        if (value == null) return "0";
-        return Math.Round(value.Value, Decimalplaces).ToString($"N{Decimalplaces}");
+        try
+        {
+            if (value == null) return "0";
+            return Math.Round(value.Value, Decimalplaces).ToString($"N{Decimalplaces}");
+        }
+        catch(Exception ex)
+        {
+            LoggingService.LogDeveloperError(ex, "Error while Loading FormatDecimal in MfgQuote Details");
+            _js.ToastrError("Error while Loading FormatDecimal in MfgQuote Details");
+            return "";
+        }
     }
-
 
     protected override async Task OnInitializedAsync()
     {
-
-
-        company = await _quoteService.GetCompanyDetailsAsync();
-        await LoadQuotation();
-        isProcessing = false;
+        try
+        {
+            isProcessing = true;
+            await LoadRightsAsync();
+            if (!CanView)
+            {
+                _navigationManager.NavigateTo("/access-denied");
+                return;
+            }
+            await LoadQuotation();
+        }
+        catch (Exception ex)
+        {
+            isProcessing = true;
+            await LoggingService.LogDeveloperError(ex, "Error while Loading OnInitializedAsync() in MfgQuote Details");
+            await _js.ToastrError("Error while Loading OnInitializedAsync() in MfgQuote Details");
+        }
+        finally
+        {
+            isProcessing = false;
+        }
     }
 
     private async Task LoadQuotation()
     {
-        if (QuoteId > 0)
+        try
         {
-            var quote = await _quoteService.GetQuotationByQuoteIdAsync(QuoteId);
-            if (quote != null)
+            if (QuoteId > 0)
             {
-                MfgQuoteVMs = quote;
-            }
+                var quote = await _quoteService.GetQuotationByQuoteIdAsync(QuoteId);
+                if (quote != null)
+                {
+                    MfgQuoteVMs = quote;
+                }
 
-            Decimalplaces = await _quoteService.GetDecimalPlacesAsync();
-            CustomerVMs = await _quoteService.GetCustomerByIdAsync(MfgQuoteVMs.CustId);
-            refEnquiries = await _quoteService.GetDistinctRefEnquiriesByQuoteIdAsync(MfgQuoteVMs.QuoteId);
+                Decimalplaces = await _quoteService.GetDecimalPlacesAsync();
+                CustomerVMs = await _quoteService.GetCustomerByIdAsync(MfgQuoteVMs.CustId);
+                refEnquiries = await _quoteService.GetDistinctRefEnquiriesByQuoteIdAsync(MfgQuoteVMs.QuoteId);
 
-            if (refEnquiries.Any())
-            {
-                // Only join the existing items, no extra commas
-                refEnqNosDisplay = string.Join(", ", refEnquiries.Select(e => e.RefEnqNo).Where(n => !string.IsNullOrEmpty(n)));
-                refEnqDatesDisplay = string.Join(", ", refEnquiries
-                    .Select(e => e.RefEnqDate.HasValue ? e.RefEnqDate.Value.ToString("dd/MM/yyyy") : null)
-                    .Where(d => !string.IsNullOrEmpty(d)));
+                if (refEnquiries.Any())
+                {
+                    // Only join the existing items, no extra commas
+                    refEnqNosDisplay = string.Join(", ", refEnquiries.Select(e => e.RefEnqNo).Where(n => !string.IsNullOrEmpty(n)));
+                    refEnqDatesDisplay = string.Join(", ", refEnquiries
+                        .Select(e => e.RefEnqDate.HasValue ? e.RefEnqDate.Value.ToString("dd/MM/yyyy") : null)
+                        .Where(d => !string.IsNullOrEmpty(d)));
+                }
             }
+        }
+        catch(Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "Error while Loading LoadQuotation in MfgQuote Details");
+            await _js.ToastrError("Error while Loading LoadQuotation in MfgQuote Details");
         }
     }
 }

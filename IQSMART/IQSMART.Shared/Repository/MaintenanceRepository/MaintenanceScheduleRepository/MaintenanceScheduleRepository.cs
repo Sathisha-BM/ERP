@@ -1,5 +1,5 @@
 ﻿using IQSMART.Shared.Data;
-using IQSMART.Shared.Data.Maintanence;
+using IQSMART.Shared.Data.Maintenance.MaintenanceSchedule;
 using IQSMART.Shared.Repository.IRepository.IMaintenanceRepository.IMaintenanceSchedule;
 using IQSMART.Shared.Services;
 using Microsoft.EntityFrameworkCore;
@@ -77,21 +77,7 @@ namespace IQSMART.Shared.Repository.MaintenanceRepository.MaintenanceScheduleRep
 
         }
 
-        public async Task<List<MaintenanceSchedule>> GetAllWithMachinesAsync()
-        {
-            return await _db.MaintenanceSchedule
-                   .Include(ms => ms.Machine)
-                   .ToListAsync();
-        }
-
-        public async Task<List<MaintenanceSchedule>> FindMachineIdById(int MachId)
-        {
-            return await _db.MaintenanceSchedule
-                          .Include(ms => ms.Machine)
-                          .Where(m => m.MachineId == MachId)
-                          .OrderBy(m => m.MaintenanceId)
-                          .ToListAsync();
-        }
+       
 
     }
 }

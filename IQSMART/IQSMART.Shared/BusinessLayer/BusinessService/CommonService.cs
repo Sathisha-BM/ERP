@@ -201,6 +201,33 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService
         }
 
 
+        public async Task<List<ItemVM>> GetAllItemsByCategoryCode(int Id)
+        {
+            try
+            {
+                var items = await _unitOfWork.ItemRepositories.GetQueryable()
+                            .Where(i => i.CategoryCode == Id).ToListAsync();
+                return items.Select(x => new ItemVM
+                {
+                    ItemId = x.ItemId,
+                    ItemCode = x.ItemCode,
+                    ItemName = x.ItemName,
+                    Rate = x.Rate,
+                    MeasureUnit = x.MeasureUnit,
+                    HSNCode = x.HSNCode,
+                    SACCode = x.SACCode,
+                    CGST = x.CGST,
+                    SGST = x.SGST,
+                    IGST = x.IGST
+                }).ToList();
+            }
+            catch (Exception ex)
+            {
+                await _loggingService.LogDeveloperError(ex, "Error occured in GetAllItemsByCategoryCode");
+                return new List<ItemVM>();
+            }
+        }
+
         public async Task<List<ItemVM>> GetAllActiveItemsByCategooryAsync(string category)
         {
             try
