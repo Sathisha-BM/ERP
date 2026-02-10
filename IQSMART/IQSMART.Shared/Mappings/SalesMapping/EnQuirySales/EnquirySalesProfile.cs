@@ -9,7 +9,7 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 
-namespace IQSMART.Shared.Mappings.EnQuirySales
+namespace IQSMART.Shared.Mappings.SalesMapping.EnQuirySales
 {
     public class EnquirySalesProfile : Profile
     {

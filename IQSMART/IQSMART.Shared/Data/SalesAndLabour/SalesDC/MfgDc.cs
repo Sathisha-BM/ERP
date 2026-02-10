@@ -67,8 +67,11 @@ namespace IQSMART.Shared.Data.SalesAndLabour.SalesDC
 
         public string? EwayBillNo { get; set; }
         public DateTime? EwayBillDate { get; set; }
+
+
         public bool IsWithoutPoDc { get; set; } = false;
 
+        public bool DcShortClose { get; set; } = false;
 
         [StringLength(10)]
         public string? Prefix { get; set; }
@@ -91,8 +94,17 @@ namespace IQSMART.Shared.Data.SalesAndLabour.SalesDC
         [StringLength(500)]
         public string? MainRemarks { get; set; }
 
+        [StringLength(200)]
+        public string? RejRemark { get; set; }
+
         public bool DcCancel { get; set; }= false;
+        [StringLength(120, ErrorMessage = "Cancel Reason cannot exceed 120 characters.")]
+        public string? CancelReason { get; set; }
+
         public bool DcTally {  get; set; }= false;
+
+        public bool ReduceInvAsPerRej { get; set; } = false;
+
         public string? CreatedBy { get; set; }
         public DateTime? CreatedDate { get; set; }
         public string? ModifiedBy { get; set; }

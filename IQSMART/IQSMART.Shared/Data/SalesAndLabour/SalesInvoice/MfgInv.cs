@@ -1,5 +1,6 @@
 ﻿using IQSMART.Shared.Data.Master.Accounts;
 using IQSMART.Shared.Data.Master.General;
+using IQSMART.Shared.Data.Master.Inventory;
 using Microsoft.EntityFrameworkCore;
 using System;
 using System.Collections.Generic;
@@ -16,13 +17,15 @@ namespace IQSMART.Shared.Data.SalesAndLabour.SalesInvoice
         [Key]
         public int InvId { get; set; }
 
-        [StringLength(10)]
+        [StringLength(12)]
         public string? Prefix { get; set; }
 
         [Required]
+        [StringLength(15)]
         public string InvNo { get; set; }
 
         [Required]
+        [StringLength(12)]
         public string Suffix { get; set; }
 
         [Required]
@@ -34,7 +37,7 @@ namespace IQSMART.Shared.Data.SalesAndLabour.SalesInvoice
 
         [ForeignKey(nameof(CustId))]
         public virtual Customer? Customer { get; set; }
-
+        [StringLength(80)]
         public string? KindOfAttention { get; set; }
 
         public bool IsSameAsShipping { get; set; } = true;
@@ -45,6 +48,14 @@ namespace IQSMART.Shared.Data.SalesAndLabour.SalesInvoice
         public CustomerIndirect? Consinee { get; set; }
 
         public int? NoOfItems { get; set; }
+
+        [StringLength(50)]
+        public string? DeliveryTems { get; set; }
+
+        [StringLength(50)]
+        public string? PayTerms { get; set; }
+
+        [StringLength(250)]
         public string? MainRemark { get; set; }
 
         [Required(ErrorMessage = "Please Select the Currency!..")]
@@ -55,7 +66,62 @@ namespace IQSMART.Shared.Data.SalesAndLabour.SalesInvoice
 
         public decimal TodayVal { get; set; }
         public bool IsCancel { get; set; } = false;
+
+        [StringLength(120)]
         public string? CancelReason { get; set; }
+
+        public bool InvTally { get; set; } = false;
+
+        
+        public int? StoreIssId { get; set; }
+        [ForeignKey(nameof(StoreIssId))]
+        public virtual Store? StoreIssue { get; set; }
+
+        public bool DcCumInv { get; set; } = false;
+
+        [StringLength(15)]
+        public string? EWayNo { get; set; }
+
+        public DateTime? EWayDate { get; set; }
+
+        [StringLength(13, ErrorMessage = "Invalid vehicle number length")]
+        [RegularExpression(@"^$|^[A-Z]{2}[ -]?\d{1,2}[ -]?[A-Z]{1,2}[ -]?\d{4}$", ErrorMessage = "Invalid vehicle number format (e.g., KA01AB1234)")]
+        public string? VehicleNo { get; set; }
+
+        public int? TransportMode { get; set; }
+
+        [StringLength(80, ErrorMessage = "From location cannot exceed 80 characters.")]
+        public string? TransFrom { get; set; }
+
+        [StringLength(80, ErrorMessage = "To location cannot exceed 80 characters.")]
+        public string? TransTo { get; set; }
+
+
+        public int? SubSupplyType { get; set; }
+
+        [StringLength(200, ErrorMessage = "SubSupplyDesc cannot exceed 200 characters.")]
+        public string? SubSupplyDesc { get; set; }
+
+        [StringLength(20)]
+        public string? TransId { get; set; }
+
+        [StringLength(100)]
+        public string? TransName { get; set; }
+
+        [StringLength(15)]
+        public string? TransDocNo { get; set; }
+
+        [StringLength(10)]
+        public string? DriverNo { get; set; }
+
+        [StringLength(20)]
+        public string? LcNo { get; set; }
+
+        public DateTime? LcDate { get; set; }
+
+        public DateTime? LcExpiryDate { get; set; }
+
+        public bool PoShortClose { get; set; } = false;
 
         // Calculation fields
         [Precision(18, 4)]
@@ -130,7 +196,12 @@ namespace IQSMART.Shared.Data.SalesAndLabour.SalesInvoice
         public decimal RoundOff { get; set; }
         public decimal GrandTotal { get; set; }
 
-        
+        [Precision(18, 4)]
+        public decimal Balance { get; set; }
+
+        // -------- TDS --------
+        [Precision(18, 4)]
+        public decimal TDSAmount { get; set; }
 
         public string? CreatedBy { get; set; }
         public DateTime? CreatedDate { get; set; }
@@ -138,6 +209,8 @@ namespace IQSMART.Shared.Data.SalesAndLabour.SalesInvoice
         public DateTime? ModifiedDate { get; set; }
 
         public virtual ICollection<MfgInvSub> MfgInvSubs { get; set; } = new List<MfgInvSub>();
+
+
 
     }
 }

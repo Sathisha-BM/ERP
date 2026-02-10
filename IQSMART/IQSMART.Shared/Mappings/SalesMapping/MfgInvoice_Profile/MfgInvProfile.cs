@@ -1,27 +1,22 @@
 ﻿using AutoMapper;
-using IQSMART.Shared.Data.SalesAndLabour.SalesPo;
-using IQSMART.Shared.Data.SalesAndLabour_Module.SalesQuotation;
-using IQSMART.Shared.ViewModels.MfgAndlabourViewModel.ManufacturingPoVM;
-using IQSMART.Shared.ViewModels.MfgAndlabourViewModel.QuotationVM;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
+using IQSMART.Shared.Data.OutSourcing.Purchase_Invoice;
+using IQSMART.Shared.Data.SalesAndLabour.PerformaInvoice;
+using IQSMART.Shared.Data.SalesAndLabour.SalesInvoice;
+using IQSMART.Shared.ViewModels.MfgAndlabourViewModel.MfgInvVM;
+using IQSMART.Shared.ViewModels.MfgAndlabourViewModel.PerformaInvoiceVM;
 
-namespace IQSMART.Shared.Mappings.ManufacturingPoProfile
+
+namespace IQSMART.Shared.Mappings.MfgInvoice_Profile
 {
-    public class MfgPoProfile : Profile
+    public class MfgInvProfile:Profile
     {
-        public MfgPoProfile()
+        public MfgInvProfile() 
         {
-            // ===================== Entity -> VM =====================
-            CreateMap<MfgPo, MfgPoVM>()
-                // Customer
+                 CreateMap<MfgInv, MfgInvVM>()
                 .ForMember(dest => dest.CustName, opt => opt.MapFrom(src => src.Customer != null ? src.Customer.CustName : string.Empty))
                 .ForMember(dest => dest.CustAddress, opt => opt.MapFrom(src => src.Customer != null ? src.Customer.CustAddr : string.Empty))
-                .ForMember(dest => dest.CustContactNo, opt => opt.MapFrom(src => src.Customer != null ? src.Customer.ContactNo : string.Empty))
-                .ForMember(dest => dest.CustGst, opt => opt.MapFrom(src => src.Customer != null ? src.Customer.GSTNo : string.Empty))
+                .ForMember(dest => dest.GSTNo, opt => opt.MapFrom(src => src.Customer != null ? src.Customer.GSTNo : string.Empty))
+                .ForMember(dest => dest.ContactNo, opt => opt.MapFrom(src => src.Customer != null ? src.Customer.ContactNo : string.Empty))
 
                 // Consignee / Shipping
                 .ForMember(dest => dest.ShippingName, opt => opt.MapFrom(src => src.Consinee != null ? src.Consinee.AltCustName : string.Empty))
@@ -30,25 +25,21 @@ namespace IQSMART.Shared.Mappings.ManufacturingPoProfile
                     : string.Empty))
                 .ForMember(dest => dest.ShippingGstin, opt => opt.MapFrom(src => src.Consinee != null ? src.Consinee.GSTNo : string.Empty))
                 .ForMember(dest => dest.ShippingContactNo, opt => opt.MapFrom(src => src.Consinee != null ? src.Consinee.ContactNo : string.Empty))
+                .ForMember(dest => dest.StoreIssueName, opt => opt.MapFrom(src => src.StoreIssue != null ? src.StoreIssue.StoreName : string.Empty))
 
-                // Currency 
+                // Currency
                 .ForMember(dest => dest.CurrName, opt => opt.MapFrom(src => src.Currency != null ? src.Currency.CurrName : string.Empty))
                 .ForMember(dest => dest.Symbol, opt => opt.MapFrom(src => src.Currency != null ? src.Currency.Symbol : string.Empty))
 
-                // PO Type
-                .ForMember(dest => dest.PoTypename, opt => opt.MapFrom(src => src.PoType != null ? src.PoType.TypeName : string.Empty))
-
-                // Child Collection
-                .ForMember(dest => dest.MfgPOSubVMs, opt => opt.MapFrom(src => src.MfgPoSubs));
+                .ForMember(dest => dest.MfgSubInvVMs, opt => opt.MapFrom(src => src.MfgInvSubs));
 
             // ===================== VM -> Entity =====================
-            CreateMap<MfgPoVM, MfgPo>()
+            CreateMap<MfgInvVM, MfgInv>()
                 .ForMember(dest => dest.Customer, opt => opt.Ignore())
                 .ForMember(dest => dest.Consinee, opt => opt.Ignore())
                 .ForMember(dest => dest.Currency, opt => opt.Ignore())
-                .ForMember(dest => dest.PoType, opt => opt.Ignore())
-                .ForMember(dest => dest.MfgPoSubs, opt => opt.Ignore());
+                .ForMember(dest => dest.StoreIssue, opt => opt.Ignore())
+                .ForMember(dest => dest.MfgInvSubs, opt => opt.Ignore());
         }
     }
-
 }

@@ -7,7 +7,7 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 
-namespace IQSMART.Shared.Mappings.MfgQuotation
+namespace IQSMART.Shared.Mappings.SalesMapping.MfgQuotation
 {
     public class MfgQuoteSubProfile : Profile
     {

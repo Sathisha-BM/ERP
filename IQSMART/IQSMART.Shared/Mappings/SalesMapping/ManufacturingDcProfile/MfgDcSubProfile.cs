@@ -15,8 +15,6 @@ namespace IQSMART.Shared.Mappings.ManufacturingDcProfile
         {
             // ================== Entity -> VM ==================
             CreateMap<MfgDcSub, MfgDcSubVM>()
-
-
                 .ForMember(dest => dest.SelectedItem, opt => opt.Ignore())
                 .ForMember(dest => dest.ItemCode, opt => opt.MapFrom(src => src.Item != null ? src.Item.ItemCode : string.Empty))
                 .ForMember(dest => dest.ItemName, opt => opt.MapFrom(src => src.Item != null ? src.Item.ItemName : string.Empty))
@@ -25,16 +23,22 @@ namespace IQSMART.Shared.Mappings.ManufacturingDcProfile
                 .ForMember(dest => dest.ProjectNo, opt => opt.MapFrom(src => src.CostCenter != null ? src.CostCenter.ProjectNo : string.Empty))
                 .ForMember(dest => dest.IsEditable, opt => opt.MapFrom(src => false)) // default false unless UI overrides
 
-                .ForMember(dest => dest.InspectNo,
+             .ForMember(dest => dest.RefPoNo,
                     opt => opt.MapFrom(src =>
-                        src.FinalInspection != null
-                            ? $"{src.FinalInspection.InspectNo}{src.FinalInspection.Suffix}"
-                            : string.Empty))
+                        src.MfgPoSub != null ? src.MfgPoSub.MfgPo.PONo + "" + src.MfgPoSub.MfgPo.Suffix : string.Empty))
 
-                .ForMember(dest => dest.InspectDate,
-                    opt => opt.MapFrom(src => src.FinalInspection != null
-                        ? src.FinalInspection.InspectDate
-                        : (DateTime?)null));
+                .ForMember(dest => dest.RefPoDate,
+                    opt => opt.MapFrom(src => src.MfgPoSub != null ? src.MfgPoSub.MfgPo.PODate : (DateTime?)null))
+
+                .ForMember(dest => dest.PoBalQty,
+                    opt => opt.MapFrom(src =>
+                        src.MfgPoSub != null ? src.MfgPoSub.BalQty : 0))
+
+            .ForMember(dest => dest.LineId,
+                    opt => opt.MapFrom(src =>
+                        src.MfgPoSub != null ? src.MfgPoSub.LineNo : 0));
+
+
 
             // ================== VM -> Entity ==================
             CreateMap<MfgDcSubVM, MfgDcSub>()

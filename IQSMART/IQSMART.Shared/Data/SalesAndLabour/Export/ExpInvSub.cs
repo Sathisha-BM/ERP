@@ -64,7 +64,6 @@ namespace IQSMART.Shared.Data.SalesAndLabour.Export
         [Precision(18, 4)]
         public decimal LineGross { get; set; }
 
-        public bool Quotetally { get; set; } = false;
 
         [Precision(18, 3)]
         public decimal? LineDiscountPercent { get; set; }
@@ -85,8 +84,16 @@ namespace IQSMART.Shared.Data.SalesAndLabour.Export
         public decimal? LineIGSTRate { get; set; }
 
         public bool ItemCancel { get; set; } = false;
+        [StringLength(150)]
         public string? ItemCancelReason { get; set; }
 
+        [StringLength(200)]
         public string? Remarks { get; set; }
+
+        [StringLength(200)]
+        public string? RcSubIds { get; set; }
+
+        public decimal? WeightPerPiece { get; set; }
+        public string? PackateDetails { get; set; }
     }
 }

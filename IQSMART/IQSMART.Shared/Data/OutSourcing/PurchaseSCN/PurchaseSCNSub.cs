@@ -41,6 +41,7 @@ namespace IQSMART.Shared.Data.OutSourcing.PurchaseSCN
         public decimal BalQty { get; set; }
         [Precision(18, 3)]
         public decimal RejectQty { get; set; }
+        public decimal RejectBalQty { get; set; }
 
         [Precision(18, 3)]
         public decimal ReworkQty { get; set; }

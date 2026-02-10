@@ -7,7 +7,7 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 
-namespace IQSMART.Shared.Mappings.EnquiryFeasibilityMap
+namespace IQSMART.Shared.Mappings.SalesMapping.EnquiryFeasibilityMap
 {
     public class EnquiryFeasibilitySubProfile : Profile
     {

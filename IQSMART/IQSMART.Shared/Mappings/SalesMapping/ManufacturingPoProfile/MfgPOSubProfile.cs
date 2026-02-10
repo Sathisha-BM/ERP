@@ -9,7 +9,7 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 
-namespace IQSMART.Shared.Mappings.ManufacturingPoProfile
+namespace IQSMART.Shared.Mappings.SalesMapping.ManufacturingPoProfile
 {
     public class MfgPOSubProfile : Profile
     {

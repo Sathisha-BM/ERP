@@ -8,7 +8,7 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 
-namespace IQSMART.Shared.Mappings.PerformaInvoiceProfile
+namespace IQSMART.Shared.Mappings.SalesMapping.PerformaInvoiceProfile
 {
     public class PerformaInvSubProfile : Profile
     {
@@ -28,7 +28,7 @@ namespace IQSMART.Shared.Mappings.PerformaInvoiceProfile
                     opt => opt.MapFrom(src =>
                         src.MfgPoSub != null
                             ? src.MfgPoSub.MfgPo.PODate
-                            : (DateTime?)null))
+                            : null))
 
                 // Item
                 .ForMember(dest => dest.ItemCode, opt => opt.MapFrom(src => src.Item != null ? src.Item.ItemCode : string.Empty))

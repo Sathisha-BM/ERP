@@ -1,7 +1,9 @@
 ﻿using IQSMART.Shared.Data.Master.Accounts;
 using IQSMART.Shared.Data.Master.Company_Module;
 using IQSMART.Shared.Data.Master.General;
+using IQSMART.Shared.Data.Master.Inventory;
 using IQSMART.Shared.Data.Master.MasterScreeenManagement_Module;
+using IQSMART.Shared.Data.SalesAndLabour.SalesInvoice;
 using IQSMART.Shared.Data.SalesAndLabour_Module.SalesQuotation;
 using IQSMART.Shared.ViewModels;
 using IQSMART.Shared.ViewModels.MfgAndlabourViewModel.MfgInvVM;
@@ -18,28 +20,42 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.ISalesSe
     {
         // 🔹 Customer + Item data reused from Common Service
         Task<List<CustomerVM>> GetCustomersAsync(int? custId = null);
+
         Task<CustomerVM?> GetCustomerByIdAsync(int custId);
+
         Task<IEnumerable<CustomerVM>> SearchCustomersAsync(string searchText);
+
         Task<int> GetScreenCodeByScreenNameAsync(string screenName);
 
         Task<IEnumerable<ItemVM>> SearchItemsAsync(string searchText);
+
         Task<ItemVM?> GetItemByItemIdAsync(int? itemId);
+
         Task<List<TermsAndConditions>> GetTermsAsync();
+
         Task<List<Currency>> GetCurrenciesAsync();
+
         Task<Currency?> GetCurrencyByIdAsync(int currId);
 
         Task<decimal?> GetLatestCurrencyValueAsync(int currId);
+
         Task<int> GetDecimalPlacesAsync();
 
         Task<List<ContactPerson>> GetContactPersonsAsync(int custId);
+
         Task<List<CustomerIndirect>> GetConsigneeAddressesAsync(int custId);
 
         Task<List<CostCenterVM>> GetCostCenterDetailsByCustId(int custId, HashSet<int> usedCostCenterIds);
+
         Task<int> GetCorrespondenceAttachmentsCountAsync(int refId, string refType);
+
         Task<Companydetails?> GetCompanyDetailsAsync();
 
+        Task<decimal> GetStockQtyFromStockManager(int ItemId, int StoreId);
 
+        Task<(int StoreId, string StoreName)> GetMappedStoreForFormAsync(string formName);
 
+        Task<IEnumerable<Store>> GetAllActiveStoresAsync();
 
         // 🔹 Mfg Invoice -specific logic
 
@@ -48,28 +64,59 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.ISalesSe
 
 
 
-        Task<bool> HasAnyItemOrQuoteCancelAsync(int quoteId);
-        Task<int> GetPendingEnquiryCountAsync(int custId);
-        Task<MfgQuoteVM?> GetQuotationByQuoteIdAsync(int quoteId);
-        Task<IEnumerable<MfgQuoteVM>> GetAllQuoteAsync();
-        Task<MfgQuote?> GetLastQuoteAsync(int custId);
-        Task<MfgQuoteVM> UpsertQuoteAsync(MfgQuoteVM quote);
+        Task<bool> HasAnyItemOrInvoiceCancelAsync(int InvId);
+
+        Task<int> GetPendingDcCountAsync(int custId);
+
+        Task<int> GetPendingPoCountAsync(int custId);
+
+        Task<MfgInvVM?> GetInvoiceByInvIdAsync(int InvId);
+
+        Task<MfgInv?> GetLastInvoiceAsync(int custId);
+
+        Task<MfgInvVM> UpsertInvoiceAsync(MfgInvVM quote, int screenCode);
 
         Task<bool> HasAnyPOTransactionMadeAsync(int quoteId);
-        Task DeleteAndResequenceAsync(MfgQuoteSubVM subitem, MfgQuoteVM quote);
-        Task<List<MfgQuoteSubVM>> GetQuoteSubByQuoteIdAsync(int quoteId);
 
-        Task<List<Dictionary<string, object>>> GetEnquiryDetailsByCustId(int custId);
+        Task DeleteAndResequenceAsync(MfgInvSubVM subitem, MfgInvVM quote,int screenCode);
+
+        Task<List<MfgInvSubVM>> GetInvoiceSubByInvIdAsync(int InvId);
+
+        Task<List<Dictionary<string, object>>> GetDcDetailsByCustId(int custId);
+
+        Task<List<Dictionary<string, object>>> GetPoDetailsByCustId(int custId, int StoreIssId);
 
         Task<Dictionary<int, decimal>> GetBulkLastUnitPricesAsync(List<int> itemIds, int custId);
-        Task<string> GetPrefixFromDb();
-        Task<string> GetQuotationNumberAsync(string suffix);
-        Task<bool> DeleteQuotationByQuoteIdAsync(int QuoteId);
-        Task UpdateItemCancelAndAddorRevertAsync(MfgQuoteSubVM subItem, int quoteId);
-        Task<decimal> GetEnquiryItemBalQtyFromEnqSubId(int enqSubId);
-        Task<MfgQuoteSubVM?> GetQuoteSubItemDetailByQuoteSubIdAsync(int quoteSubId);
-        Task<List<MfgQuoteSubVM>> GetDistinctRefEnquiriesByQuoteIdAsync(int quoteId);
-        Task UpdatedCancelStatusAndAddOrRevertQty(MfgQuoteVM quoteVM);
 
+        Task<string> GetPrefixFromDb();
+
+        Task<string> GetInvoiceNumberAsync(string suffix);
+
+        Task<bool> DeleteInvoiceByInvIdAsync(int InvId, int screenCode);
+
+        Task UpdateItemCancelAndAddorRevertAsync(MfgInvSubVM subItem, int screenCode);
+
+        Task<decimal> GetDcItemBalQtyFromDcSubId(int DcSubId);
+
+        Task<decimal> GetPoItemBalQtyFromDcSubId(int PoSubId);
+
+        Task<MfgInvSubVM?> GetInvSubItemDetailByInvSubIdAsync(int InvSubId);
+
+        Task<List<MfgInvSubVM>> GetDistinctRefEnquiriesByQuoteIdAsync(int quoteId);
+
+
+        Task UpdatedCancelStatusAndAddOrRevertQty(MfgInvVM invoiceVM, int screenCode);
+
+        Task<List<MfgInvSub>> GetInvoiceSubDetailsByInvIdAsync(int InvId);
+
+        Task ValidateInvoiceBalanceBeforeRevertAsync(MfgInvSub sub);
+
+        Task<bool> UpdateTDSAmountAsync(MfgInvVM mfgInvoiceVM);
+
+        Task<bool> UpdateLcDetailsAsync(MfgInvVM mfgInvoiceVM);
+
+        Task<decimal> GetAvailableStockByItemIdAndRcAndScreenAsync(int itemId, int? storeId, int rcSubId);
+
+        Task<MfgInvVM> UpdateMfgInvShortCloseAsync(MfgInvVM mfgInvVM);
     }
 }

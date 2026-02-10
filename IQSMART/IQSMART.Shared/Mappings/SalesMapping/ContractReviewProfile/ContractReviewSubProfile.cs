@@ -7,7 +7,7 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 
-namespace IQSMART.Shared.Mappings.ContractReviewProfile
+namespace IQSMART.Shared.Mappings.SalesMapping.ContractReviewProfile
 {
     public class ContractReviewSubProfile:Profile
     {

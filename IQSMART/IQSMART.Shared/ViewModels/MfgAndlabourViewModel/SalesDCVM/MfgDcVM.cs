@@ -1,4 +1,5 @@
-﻿using System;
+﻿using IQSMART.Shared.Data.SalesAndLabour.SalesDC;
+using System;
 using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
@@ -72,6 +73,8 @@ namespace IQSMART.Shared.ViewModels.MfgAndlabourViewModel.SalesDCVM
 
         public bool IsWithoutPoDc { get; set; } = false;
 
+        public bool DcShortClose { get; set; } = false;
+
         [StringLength(10,ErrorMessage = "Prefix Length cannot be exceed 10 Characters")]
         public string? Prefix { get; set; }
 
@@ -93,8 +96,17 @@ namespace IQSMART.Shared.ViewModels.MfgAndlabourViewModel.SalesDCVM
         [MaxLength(500, ErrorMessage = "Dc Remark Length cannot be exceed 500 Characters")]
         public string? MainRemarks { get; set; }
 
+        [MaxLength(200, ErrorMessage = "Rejection Remark Length cannot be exceed 200 Characters")]
+        public string? RejRemark { get; set; }
+
         public bool DcCancel { get; set; } = false;
+        [StringLength(120, ErrorMessage = "Cancel Reason cannot exceed 120 characters.")]
+
+        public string? CancelReason { get; set; }
+
         public bool DcTally { get; set; }= false;
+
+        public bool ReduceInvAsPerRej { get; set; }= false;
 
         public string? CreatedBy { get; set; }
         public DateTime CreatedDate { get; set; } = DateTime.Now;
@@ -132,12 +144,12 @@ namespace IQSMART.Shared.ViewModels.MfgAndlabourViewModel.SalesDCVM
                         new[] { nameof(VendorCode) });
                 }
 
-                if (!RefGRNId.HasValue || RefGRNId.Value == 0)
-                {
-                    yield return new ValidationResult(
-                        "GRN selection is required for Purchase Return.",
-                        new[] { nameof(RefGRNId) });
-                }
+                //if (!RefGRNId.HasValue || RefGRNId.Value == 0)
+                //{
+                //    yield return new ValidationResult(
+                //        "GRN selection is required for Purchase Return.",
+                //        new[] { nameof(RefGRNId) });
+                //}
             }
             else
             {

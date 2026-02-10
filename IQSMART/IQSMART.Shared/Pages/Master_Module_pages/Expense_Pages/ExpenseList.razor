@@ -2,7 +2,6 @@
 @using IQSMART.Shared.Data.Master.Accounts
 
 @inherits BaseUserRightsComponent
-@inject IUnitOfWork _unitOfWork
 @inject IJSRuntime _js
 @inject NavigationManager _navigation
 @inject CurrentUserService CurrentUserService
@@ -44,10 +43,10 @@ else
                                     <i class="bi bi-search text-muted"></i>
                                 </span>
                                 <InputText type="text"
-                                       class="form-control border-start-0"
-                                       placeholder="Search By ExpenseName,ExpenseDesc,ExpenseType,CreatedBy"
-                                       @bind-Value="searchText"
-                                       @oninput="e => searchText = e.Value?.ToString()" />
+                                    class="form-control border-start-0"
+                                    placeholder="Search By ExpenseName,ExpenseDesc,ExpenseType,CreatedBy"
+                                    @bind-Value="searchText"
+                                    @oninput="e => searchText = e.Value?.ToString()" />
                             </div>
                         </div>
 
@@ -57,7 +56,7 @@ else
                                 <a href="Expense/create"
                                    class="btn btn-success btn-sm shadow-sm d-block d-md-inline-block w-100 w-md-auto"
                                    title="Create new Expense">
-                                    <i class="bi bi-plus-square me-1"></i> Add New Expense
+                                   <i class="bi bi-plus-square me-1"></i> Add New Expense
                                 </a>
                             </div>
                         }
@@ -115,9 +114,7 @@ else
     private string searchText = string.Empty;
 
     private IEnumerable<Expense> FilteredExpense =>
-    string.IsNullOrWhiteSpace(searchText)
-        ? expense
-        : expense.Where(e =>
+    string.IsNullOrWhiteSpace(searchText) ? expense : expense.Where(e =>
             string.IsNullOrWhiteSpace(searchText) ||
             (e.ExpenseName?.Contains(searchText, StringComparison.OrdinalIgnoreCase) ?? false) ||
             (e.ExpenseDesc?.Contains(searchText, StringComparison.OrdinalIgnoreCase) ?? false) ||
@@ -180,7 +177,6 @@ else
             screen: "ExpenseList", action: $"Expense Deleted successfully. {(await _unitOfWork.Expenses.GetAsync(DeleteExpenseId))?.ExpenseName ?? "Unknown"}",
             additionalInfo: $"Expense:{(await _unitOfWork.Expenses.GetAsync(DeleteExpenseId))?.ExpenseName ?? "Unknown"}");
             await _js.InvokeVoidAsync("ShowConfirmationModal");
-
         }
         catch (Exception ex)
         {

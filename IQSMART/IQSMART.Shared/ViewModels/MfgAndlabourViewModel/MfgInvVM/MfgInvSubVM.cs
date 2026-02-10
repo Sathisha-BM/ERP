@@ -21,23 +21,27 @@ namespace IQSMART.Shared.ViewModels.MfgAndlabourViewModel.MfgInvVM
         public int? RefDcSubId { get; set; }
         public string? RefDcNo { get; set; }
         public DateTime? RefDcDate { get; set; }
+        public decimal? DcBalQty { get; set; }
 
 
         public int? RefPoSubId { get; set; }
+        public decimal? PoBalQty { get; set; }
         public string? RefPoNo { get; set; }
         public DateTime? RefPoDate { get; set; }
-
+        public string? TypeOfPo { get; set; }
 
         public int ItemId { get; set; }
         public ItemVM? SelectedItem { get; set; }
         public string? ItemCode { get; set; }
         public string? ItemName { get; set; }
-
+        public string? Specification { get; set; }
         [StringLength(20, ErrorMessage = "HSN Code cannot exceed 20 characters.")]
         public string? HsnCode { get; set; }
 
         [StringLength(20, ErrorMessage = "Unit of Measure cannot exceed 20 characters.")]
         public string? MeasureUnit { get; set; }
+
+        public string? Category { get; set; }
 
         public int? CostId { get; set; }
         public string? ProjectNo { get; set; }
@@ -53,7 +57,7 @@ namespace IQSMART.Shared.ViewModels.MfgAndlabourViewModel.MfgInvVM
         [Range(0.0001, double.MaxValue, ErrorMessage = "Unit price must be non-negative.")]
         public decimal? UnitPrice { get; set; }
 
-        public bool Quotetally { get; set; } = false;
+
 
         [Range(0, 100, ErrorMessage = "Discount percent must be between 0 and 100.")]
         public decimal? LineDiscountPercent { get; set; }
@@ -76,6 +80,10 @@ namespace IQSMART.Shared.ViewModels.MfgAndlabourViewModel.MfgInvVM
         public string? ItemCancelReason { get; set; }
 
         public bool IsEditable { get; set; } = false;
+
+        public decimal? StockQty { get; set; }
+
+        public string? RcSubIds { get; set; }
 
         // ===== Computed properties =====
         public decimal LineGross => (Qty ?? 0m) * (UnitPrice ?? 0m);

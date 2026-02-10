@@ -3,6 +3,7 @@ using IQSMART.Shared.Data.Master.Company_Module;
 using IQSMART.Shared.Data.Master.General;
 using IQSMART.Shared.Data.Master.Inventory;
 using IQSMART.Shared.Data.Master.MasterScreeenManagement_Module;
+using IQSMART.Shared.Data.OutSourcing.PurchaseGRN;
 using IQSMART.Shared.Data.SalesAndLabour.SalesDC;
 using IQSMART.Shared.Data.SalesAndLabour.SalesPo;
 using IQSMART.Shared.ViewModels;
@@ -21,33 +22,95 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.ISalesSe
     {
         // 🔹 Customer + Item data reused from Common Service
         Task<CustomerVM?> GetCustomerByIdAsync(int custId);
+
         Task<IEnumerable<CustomerVM>> SearchCustomersAsync(string searchText);
+
         Task<IEnumerable<ItemVM>> SearchItemsAsync(string searchText);
+
         Task<ItemVM?> GetItemByItemIdAsync(int? itemId);
+
         Task<int> GetDecimalPlacesAsync();
+
         Task<List<ContactPerson>> GetContactPersonsAsync(int custId);
+
         Task<List<CustomerIndirect>> GetConsigneeAddressesAsync(int custId);
+
         Task<int> GetCorrespondenceAttachmentsCountAsync(int refId, string refType);
+
         Task<Companydetails?> GetCompanyDetailsAsync();
+
         Task<List<Store>> GetAllIssueStoresAsync();
+
         Task<IEnumerable<Store>> GetAllActiveStoresAsync();
+
+        Task<decimal> GetStockQtyFromStockManager(int ItemId, int StoreId);
+
+        Task<int> GetScreenCodeByScreenNameAsync(string screenName);
 
 
         // 🔹 DC-specific logic
+
+        Task<(List<MfgDcVM> mfgInvVMs, int TotalCount)> SearchWithDynamicFilterAsync(int pageNumber, int pageSize,
+                   Dictionary<string, object>? filters);
+
+        Task<string> GetPrefixFromDb();
+
+        Task<string> GetDcOutgoingNoAsync(string suffix);
+
         Task<List<MfgDcSubVM>> GetDistinctRefPoByDcIdAsync(int dcId);
+
         Task<(int StoreId, string StoreName)> GetMappedStoreForFormAsync(string formName);
+
         Task<IEnumerable<MfgDcVM>> GetAllDcDetailsAsync();
-        Task<bool> DeleteMfgDcByDcIdAsync(int dcId);
+
+        Task<bool> DeleteMfgDcByDcIdAsync(int dcId, int screenCode);
+
         Task<MfgDcVM?> GetMfgDcByDcIdAsync(int dcId);
+
         Task<int> GetPendingPoCountAsync(int custId);
+
         Task<decimal> GetPoItemBalQtyFromPoSubId(int poSubId);
+
         Task<MfgDcSubVM?> GetDcSubItemDetailByDcSubIdAsync(int dcSubId);
-        Task UpdateItemCancelAsync(MfgDcSubVM subItem);
+
+        Task UpdateItemCancelAndAddorRevertAsync(MfgDcSubVM subItem, int screenCode);
+
+        Task UpdatedCancelStatusAndAddOrRevertQty(MfgDcVM dcVM, int screenCode);
+
         Task<List<MfgDcSubVM>> GetDcSubByDcIdAsync(int dcId);
-        Task<MfgDcVM> UpsertDCAsync(MfgDcVM mfgDcVM);
-        Task DeleteAndResequenceAsync(MfgDcSubVM subitem, MfgDcVM dcVM);
-        Task<List<Dictionary<string, object>>> GetPoDetailsByCustId(int custId);
+
+        Task<MfgDcVM> UpsertDCAsync(MfgDcVM mfgDcVM, int screenCode);
+
+        Task DeleteAndResequenceAsync(MfgDcSubVM subitem, MfgDcVM dcVM, int screenCode);
+
+        Task<List<Dictionary<string, object>>> GetPoDetailsByCustId(int custId, int storeIssId);
+
         Task<Dictionary<int, decimal>> GetBulkLastUnitPricesAsync(List<int> itemIds, int custId);
+
         Task<bool> IsOpenPoAsync(int poSubId);
+
+        Task<decimal> GetAvailableStockByItemIdAndRcAndScreenAsync(int itemId, int? storeId, int rcSubId);
+
+        Task<bool> HasAnyItemOrDcCancelAsync(int DcId);
+
+        Task ValidateDcBalanceBeforeRevertAsync(MfgDcSub sub);
+
+        Task<List<MfgDcSub>> GetDcDetailsSubByDcIdAsync(int dcId);
+
+        Task<MfgDcVM> UpdateMfgDcShortCloseAsync(MfgDcVM mfgDcVM);
+
+
+        Task<MfgDcVM> UpdateMfgDCRejectRework(MfgDcVM mfgDcVM);
+
+        Task<bool> CanMfgDcOutgoingTrasByDcsubIdAsync(List<int> dcSubIds);
+
+        Task<MfgDcSubVM?> GetRejReworkDcSubItemDetailByDcSubIdAsync(int dcSubId);
+
+
+
+        
+        Task<int> GetRejectionCountAsync(int vendorCode);
+        Task<List<Dictionary<string, object>>> GetGRNDetailsByVendorCode(int VendorCode, int storeIssId);
+        Task<decimal> GetSCNItemBalQtyFromSCNSubId(int ScnSubId);
     }
 }

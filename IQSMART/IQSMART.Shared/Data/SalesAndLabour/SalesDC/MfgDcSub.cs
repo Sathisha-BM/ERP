@@ -1,6 +1,8 @@
 ﻿using IQSMART.Shared.Data.Inspection.FinalInspection;
 using IQSMART.Shared.Data.Master.Accounts_Module;
 using IQSMART.Shared.Data.Master.Inventory;
+using IQSMART.Shared.Data.OutSourcing.PurchaseGRN;
+using IQSMART.Shared.Data.OutSourcing.PurchaseSCN;
 using IQSMART.Shared.Data.SalesAndLabour.SalesPo;
 using Microsoft.EntityFrameworkCore;
 using System;
@@ -57,15 +59,35 @@ namespace IQSMART.Shared.Data.SalesAndLabour.SalesDC
         public DateTime? PoDueDate { get; set; }
 
         public string? Remark { get; set; }
+
         public bool ItemCancel { get; set; }
 
+        [Precision(18, 3)]
+        public decimal RejectQty { get; set; }
+
+        [Precision(18, 3)]
+        public decimal ReworkQty { get; set; }
+        [StringLength(200)]
+        public string? RejRowRemark { get; set; }
+
+        [StringLength(150)]
+        public string? ItemCancelReason { get; set; }
 
         [Required]
         public string TypeOfPo { get; set; } = string.Empty;
 
+        [StringLength(200)]
+        public string? RcSubIds { get; set; }
+
         public int? CostId { get; set; }
         [ForeignKey(nameof(CostId))]
         public CostCenter? CostCenter { get; set; }
+
+
+        public int? RefSCNSubId { get; set; }
+
+        [ForeignKey(nameof(RefSCNSubId))]
+        public virtual PurchaseSCNSub PurchaseSCNSub { get; set; }
 
         public int? InspectId { get; set; }
         [ForeignKey(nameof(InspectId))]

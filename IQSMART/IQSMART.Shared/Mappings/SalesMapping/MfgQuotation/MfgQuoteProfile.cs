@@ -2,7 +2,7 @@
 using IQSMART.Shared.Data.SalesAndLabour_Module.SalesQuotation;
 using IQSMART.Shared.ViewModels.MfgAndlabourViewModel.QuotationVM;
 
-namespace IQSMART.Shared.Mappings.MfgQuotation
+namespace IQSMART.Shared.Mappings.SalesMapping.MfgQuotation
 {
     public class MfgQuoteProfile : Profile
     {

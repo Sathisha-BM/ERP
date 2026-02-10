@@ -156,12 +156,6 @@ namespace IQSMART.Shared.Repository.IRepository
         IMfgPoSubRepository MfgPoSubs { get; }
         IAssyPOCompTrackerRepository AssyPOCompTrackers { get; }
 
-        IMfgInvRepository MfgInvs { get; }
-        IMfgInvSubRepository MfgInvSubs { get; }
-
-
-
-
         //ContractReview
         IContractReviewRepository ContractReviews { get; }
         IContractReviewSubRepository ContractReviewSubs { get; }
@@ -171,6 +165,9 @@ namespace IQSMART.Shared.Repository.IRepository
         IPerformaInvSubRepository PerformaInvSubs { get; }
         IMfgDcRepository MfgDcs { get; }
         IMfgDcSubRepository MfgDcSubs { get; }
+
+        IMfgInvRepository MfgInvs { get; }
+        IMfgInvSubRepository MfgInvSubs { get; }
 
         IExpInvRepository ExpInvs { get; }
         IExpInvSubRepository ExpInvSubs { get; }

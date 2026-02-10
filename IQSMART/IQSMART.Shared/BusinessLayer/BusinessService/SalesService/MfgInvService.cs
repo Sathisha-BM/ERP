@@ -1,17 +1,25 @@
 ﻿using AutoMapper;
+using DocumentFormat.OpenXml.Vml.Office;
 using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService;
+using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IInventoryService;
 using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.ISalesService;
 using IQSMART.Shared.Data.Master.Accounts;
 using IQSMART.Shared.Data.Master.Company_Module;
 using IQSMART.Shared.Data.Master.General;
+using IQSMART.Shared.Data.Master.Inventory;
 using IQSMART.Shared.Data.Master.MasterScreeenManagement_Module;
+using IQSMART.Shared.Data.OutSourcing.Purchase_Invoice;
+using IQSMART.Shared.Data.Production.ProductionComponent;
+using IQSMART.Shared.Data.SalesAndLabour.Export;
 using IQSMART.Shared.Data.SalesAndLabour.SalesInvoice;
+using IQSMART.Shared.Data.SalesAndLabour.SalesPo;
 using IQSMART.Shared.Data.SalesAndLabour_Module.SalesQuotation;
 using IQSMART.Shared.Repository.IRepository;
 using IQSMART.Shared.Services;
 using IQSMART.Shared.ViewModels;
 using IQSMART.Shared.ViewModels.MfgAndlabourViewModel.MfgInvVM;
 using IQSMART.Shared.ViewModels.MfgAndlabourViewModel.QuotationVM;
+using IQSMART.Shared.ViewModels.OutSourcingViewModel.PurchaseInvoiceVM;
 using IQSMART.Shared.ViewModels.ProductionViewModel.ProductionIssueWOAssyVM;
 using Microsoft.EntityFrameworkCore;
 using System;
@@ -30,18 +38,21 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.SalesService
         private readonly ILoggingService _logs;
         private readonly IMapper _mapper;
 
+        private readonly IStockManagerService _stockManagerService;
+
         public MfgInvService(
             IUnitOfWork unitOfWork,
             ICommonService commonService,
             CurrentUserService userService,
             ILoggingService logs,
-            IMapper mapper)
+            IMapper mapper, IStockManagerService stock)
         {
             _unitOfWork = unitOfWork;
             _commonService = commonService;
             _currentUserService = userService;
             _logs = logs;
             _mapper = mapper;
+            _stockManagerService= stock;
         }
 
 
@@ -116,7 +127,16 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.SalesService
         public async Task<Companydetails?> GetCompanyDetailsAsync()
             => await _commonService.GetCompanyDetailsAsync();
 
+        //Stock Manager
+        public async Task<decimal> GetStockQtyFromStockManager(int ItemId, int StoreId)
+            => await _stockManagerService.GetStockForItemAsync(ItemId, StoreId);
 
+        //Mapped Store
+        public async Task<(int StoreId, string StoreName)> GetMappedStoreForFormAsync(string formName)
+            => await _commonService.GetMappedStoreForFormAsync(formName);
+
+        public async Task<IEnumerable<Store>> GetAllActiveStoresAsync()
+           => await _commonService.GetAllActiveStoresAsync();
 
 
         // 🔹 Mfg Invoice operations
@@ -187,161 +207,120 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.SalesService
                                 (string.IsNullOrEmpty(part2) || x.Suffix.Contains(part2))
                             );
                         }
+                    case "Customer":
+                        return query.Where(x => x.Customer.CustName.Contains(value.ToString()));
+                    case "ItemCode":
+                        return query.Where(x => x.MfgInvSubs.Any(s => s.Item.ItemCode.Contains(value.ToString())));
+                    case "ItemName":
+                        return query.Where(x => x.MfgInvSubs.Any(s => s.Item.ItemName.Contains(value.ToString())));
+                    case "CreatedBy":
+                        return query.Where(x => x.CreatedBy.Contains(value.ToString()));
 
-                    //case "JobNo":
-                    //    {
-                    //        string input = val;
-                    //        if (string.IsNullOrEmpty(input))
-                    //            return query;
+                    case "FromDate":
+                        return query.Where(x => x.CreatedDate >= DateTime.Parse(value.ToString()));
 
-                    //        string part1 = input;
-                    //        string part2 = "";
+                    case "ToDate":
+                        return query.Where(x => x.CreatedDate <= DateTime.Parse(value.ToString()));
+                    case "Status":
+                        return ApplyStatusFilter(query, val);
 
-                    //        int slashIndex = input.IndexOf('/');
-
-                    //        if (slashIndex > -1)
-                    //        {
-                    //            part1 = input.Substring(0, slashIndex).Trim();
-                    //            part2 = input.Substring(slashIndex + 1).Trim(); // FIXED
-                    //        }
-
-                    //        return query.Where(x =>
-                    //            x.ProductionIssueAssySubs.Any(s =>
-                    //                (string.IsNullOrEmpty(part1) || s.JobOrder.JobNo.StartsWith(part1)) &&
-                    //                (string.IsNullOrEmpty(part2) || s.JobOrder.Suffix.Contains(part2))
-                    //            )
-                    //        );
-                    //    }
-
-                    //case "AssemblyName":
-                    //    return query.Where(x => x.ProductionIssueAssySubs
-                    //        .Any(s => s.AssyItem.ItemCode.Contains(val)));
-
-                    //case "ItemCode":
-                    //    return query.Where(x => x.ProductionIssueAssySubs
-                    //        .Any(s => s.Item.ItemCode.Contains(val)));
-
-                    //case "ItemName":
-                    //    return query.Where(x => x.ProductionIssueAssySubs
-                    //        .Any(s => s.Item.ItemName.Contains(val)));
-
-                    //case "Status":
-                    //    return ApplyStatusFilter(query, val);
-
-                    //case "CreatedBy":
-                    //    return query.Where(x => x.CreatedBy.Contains(val));
-
-                    //case "FromDate":
-                    //    if (DateTime.TryParse(val, out var fromDate))
-                    //        return query.Where(x => x.IssueDateNow >= fromDate);
-                    //    break;
-
-                    //case "ToDate":
-                    //    if (DateTime.TryParse(val, out var toDate))
-                    //        return query.Where(x => x.IssueDateNow <= toDate);
-                    //    break;
                 }
 
                 return query;
             }
+            private static IQueryable<MfgInv> ApplyStatusFilter(
+                IQueryable<MfgInv> query,
+                string status)
+            {
+                try
+                {
+                    return status switch
+                    {
+                        "Completed" =>
+                            query.Where(x => x.InvTally),
+
+                        "Pending" =>
+                            query.Where(x =>
+                                !x.InvTally &&
+                                !x.IsCancel &&
+                                !x.PoShortClose),
+
+                        "Cancelled" =>
+                            query.Where(x => x.IsCancel),
+
+                        "Short-Closed" =>
+                            query.Where(x => x.PoShortClose),
+
+                        _ => query
+                    };
+                }
+                catch
+                {
+                    return query;
+                }
+            }
 
         }
 
-
-
-
-
-
-
-
-
-
-        public async Task<int> GetPendingEnquiryCountAsync(int custId)
+        public async Task<int> GetPendingDcCountAsync(int custId)
         {
-            return await _unitOfWork.EnquirySaless
+            return await _unitOfWork.MfgDcs
                 .GetQueryable()
-                .Where(e => e.CustId == custId && e.EnquiryTally == false)
+                .Where(e => e.CustId == custId && e.DcTally == false)
                 .CountAsync();
         }
 
-        public async Task<MfgQuoteVM?> GetQuotationByQuoteIdAsync(int quoteId)
+        public async Task<int> GetPendingPoCountAsync(int custId)
+        {
+            return await _unitOfWork.MfgPos
+                .GetQueryable()
+                .Where(e => e.CustId == custId && e.PoTally == false)
+                .CountAsync();
+        }
+
+        public async Task<MfgInvVM?> GetInvoiceByInvIdAsync(int InvId)
         {
             try
             {
-                var entity = await _unitOfWork.MfgQuotes.GetQueryable()
-                    .Include(q => q.MfgQuoteSub)
-                    .Include(q => q.MfgQuoteSub).ThenInclude(s => s.Item)
-                    .Include(q => q.MfgQuoteSub).ThenInclude(s => s.CostCenter)
+                var entity = await _unitOfWork.MfgInvs.GetQueryable()
+                    .Include(q => q.MfgInvSubs)
+                    .Include(q => q.MfgInvSubs).ThenInclude(s => s.Item)
+                    .Include(q => q.MfgInvSubs).ThenInclude(s => s.CostCenter)
+                    .Include(q => q.MfgInvSubs).ThenInclude(s => s.MfgDcSub).ThenInclude(m=>m.MfgDc)
+                    .Include(q => q.MfgInvSubs).ThenInclude(s => s.MfgPoSub).ThenInclude(m=> m.MfgPo)
                     .Include(q => q.Customer).ThenInclude(c => c.CustomerIndirects)
                     .Include(q => q.Currency)
-                    .FirstOrDefaultAsync(q => q.QuoteId == quoteId);
+                    .Include(s=>s.StoreIssue)
+                    .FirstOrDefaultAsync(q => q.InvId == InvId);
 
-                return _mapper.Map<MfgQuoteVM?>(entity);
+                return _mapper.Map<MfgInvVM?>(entity);
             }
             catch (Exception ex)
             {
-                await _logs.LogDeveloperError(ex, $"GetQuotationAsync({quoteId})");
+                await _logs.LogDeveloperError(ex, $"GetInvoiceByInvIdAsync({InvId})");
                 return null;
             }
         }
 
-        public async Task<IEnumerable<MfgQuoteVM>> GetAllQuoteAsync()
+        public async Task<MfgInv?> GetLastInvoiceAsync(int custId)
         {
             try
             {
-                var quotes = await _unitOfWork.MfgQuotes.GetQueryable()
-                    .Include(q => q.Customer)
-                    .AsNoTracking()
-                    .ToListAsync();
-
-                var quoteIds = quotes.Select(q => q.QuoteId).ToList();
-
-                var subItems = await _unitOfWork.MfgQuoteSubs.GetQueryable()
-                    .Where(s => quoteIds.Contains(s.QuoteId))
-                    .AsNoTracking()
-                    .ToListAsync();
-
-                var quoteVMs = _mapper.Map<IEnumerable<MfgQuoteVM>>(quotes);
-
-                foreach (var quoteVM in quoteVMs)
-                {
-                    quoteVM.MfgQuoteSubVM = subItems
-                        .Where(s => s.QuoteId == quoteVM.QuoteId)
-                        .Select(s => _mapper.Map<MfgQuoteSubVM>(s))
-                        .ToList();
-                }
-
-                return quoteVMs;
-            }
-            catch (Exception ex)
-            {
-                await _logs.LogDeveloperError(ex, "GetAllQuoteAsync");
-                return Enumerable.Empty<MfgQuoteVM>();
-            }
-        }
-
-
-        public async Task<MfgQuote?> GetLastQuoteAsync(int custId)
-        {
-            try
-            {
-                return await _unitOfWork.MfgQuotes.GetLatestAsync(
+                return await _unitOfWork.MfgInvs.GetLatestAsync(
                     q => q.CustId == custId,
-                    q => q.QuoteId);
+                    q => q.InvId);
             }
             catch (Exception ex)
             {
-                await _logs.LogDeveloperError(ex, $"Error in GetLastQuoteAsync for CustId: {custId}");
-                throw new InvalidOperationException("Failed to retrieve last quotation. Please try again.");
+                await _logs.LogDeveloperError(ex, $"Error in GetLastInvoiceAsync for CustId: {custId}");
+                throw new InvalidOperationException("Failed to retrieve last Invoice. Please try again.");
             }
-        }
+        } 
 
-
-
-        public async Task<MfgQuoteVM> UpsertQuoteAsync(MfgQuoteVM quoteVM)
+        public async Task<MfgInvVM> UpsertInvoiceAsync(MfgInvVM invoiceVM,int screenCode)
         {
-            if (quoteVM == null)
-                throw new ArgumentNullException(nameof(quoteVM));
+            if (invoiceVM == null)
+                throw new ArgumentNullException(nameof(invoiceVM));
 
             var now = DateTime.Now;
             var currentUser = await _currentUserService.GetUsernameAsync();
@@ -351,94 +330,132 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.SalesService
 
             try
             {
-                MfgQuote entity;
+                MfgInv entity;
 
-                if (quoteVM.QuoteId == 0)
+                if (invoiceVM.InvId == 0)
                 {
-                    entity = _mapper.Map<MfgQuote>(quoteVM);
+                    entity = _mapper.Map<MfgInv>(invoiceVM);
 
 
                     // 🔹 Get last number with locking from repository
-                    var NextNumber = await _unitOfWork.MfgQuotes.GetLastQuoteNoAsync(entity.Suffix);
-                    entity.QuoteNo = NextNumber;
+                    var NextNumber = await _unitOfWork.MfgInvs.GetLastInvNoAsync(entity.Suffix);
+                    entity.InvNo = NextNumber;
 
 
                     entity.CreatedBy = currentUser;
                     entity.CreatedDate = now;
-                    entity.MfgQuoteSub = quoteVM.MfgQuoteSubVM.Select(s => _mapper.Map<MfgQuoteSub>(s)).ToList();
+                    entity.Balance = invoiceVM.GrandTotal;
+                    entity.MfgInvSubs = invoiceVM.MfgSubInvVMs.Select(s => _mapper.Map<MfgInvSub>(s)).ToList();
 
-                    await _unitOfWork.MfgQuotes.CreateAsync(entity);
+                    await _unitOfWork.MfgInvs.CreateAsync(entity);
                     await _unitOfWork.SaveAsync();
-
-                    foreach (var subVM in quoteVM.MfgQuoteSubVM)
+                    int RefDcSubId = 0, RefPoSubId = 0;
+                    foreach (var subVM in entity.MfgInvSubs)
                     {
-                        if (subVM.RefEnqSubId > 0)
-                            await AdjustEnquiryBalanceAsync(subVM.RefEnqSubId, 0, subVM.Qty ?? 0, "Quote Creation");
-                        else
-                            await UpdateCostCenterAsync(subVM.CostId, true, changes);
+                        int.TryParse(subVM.RefDcSubId.ToString(), out RefDcSubId);
+                        int.TryParse(subVM.RefPoSubId.ToString(), out RefPoSubId);
+                        if (RefDcSubId>0)
+                        {
+                            await AdjustMfgDcBalanceAsync(subVM.RefDcSubId, 0, subVM.Qty, "Invoice Creation");
+                        }
+                        else if (RefPoSubId > 0)
+                        {
+                            await AdjustMfgPoBalanceAsync(subVM.RefPoSubId, 0, subVM.Qty, "Invoice Creation");
+                            if (subVM.RcSubIds!="" && subVM.RcSubIds!=null) 
+                            {
+                                await IssueStockBySeqLogicAsync(subVM,entity,screenCode);
+                            }
+                            else
+                            {
+                                await _stockManagerService.IssueOrUpdateStockAsync(subVM.ItemId.Value, entity.StoreIssId.Value, (subVM.Qty), subVM.UnitPrice,
+                                       "", screenCode, subVM.InvSubId, entity.InvNo, entity.InvDate, null, false);
+                            }
+
+                        }
+                        await UpdateCostCenterAsync(subVM.CostId, true, changes);
                     }
 
-                    changes.AppendLine("Quotation Created.");
+                    changes.AppendLine("Invoice Created.");
                 }
                 else
                 {
-                    entity = await _unitOfWork.MfgQuotes.GetQueryable()
-                        .Include(q => q.MfgQuoteSub)
-                        .FirstOrDefaultAsync(q => q.QuoteId == quoteVM.QuoteId)
-                        ?? throw new InvalidOperationException("Quotation not found.");
+                    entity = await _unitOfWork.MfgInvs.GetQueryable()
+                        .Include(q => q.MfgInvSubs)
+                        .FirstOrDefaultAsync(q => q.InvId == invoiceVM.InvId)
+                        ?? throw new InvalidOperationException("Invoice not found.");
 
-                    var parentChanges = GetPropertyChanges(entity, quoteVM);
+                    var parentChanges = GetPropertyChanges(entity, invoiceVM);
                     if (!string.IsNullOrEmpty(parentChanges))
                         changes.AppendLine("Parent Changes:\n" + parentChanges);
 
-                    _mapper.Map(quoteVM, entity);
+                    _mapper.Map(invoiceVM, entity);
                     entity.ModifiedBy = currentUser;
                     entity.ModifiedDate = now;
-
-                    await HandleChildUpdatesAsync(entity, quoteVM.MfgQuoteSubVM, changes);
+                    entity.Balance = invoiceVM.GrandTotal;
+                    await HandleChildUpdatesAsync(entity, invoiceVM.MfgSubInvVMs, changes, screenCode);
 
                     changes.AppendLine("Quotation Updated.");
                 }
 
+
                 await _unitOfWork.SaveAsync();
 
-                await UpdateQuotationTallyStatusAsync(quoteVM.QuoteId);
+                await UpdateMfgInvoiceTallyStatusAsync(invoiceVM.InvId);
+
+                // ===== TDS Deduction =====
+                var tdsInfo = await _unitOfWork.Customers.GetQueryable()
+                    .Where(v => v.CustId == entity.CustId)
+                    .Select(v => new { v.TdsDeduct })
+                    .FirstOrDefaultAsync();
+
+                if (tdsInfo?.TdsDeduct == true)
+                {
+                    await AutoDeductTDSForCustomerAsync(entity);
+                }
 
                 await transaction.CommitAsync();
 
-                await LogChangesAsync(changes, quoteVM.QuoteId == 0 ? "Quotation Created" : "Quotation Updated");
+                await LogChangesAsync(changes, invoiceVM.InvId == 0 ? "Invoice Created" : "Invoice Updated");
 
-                var savedEntity = await _unitOfWork.MfgQuotes.GetQueryable()
-                    .Include(q => q.MfgQuoteSub).ThenInclude(s => s.Item)
+                var savedEntity = await _unitOfWork.MfgInvs.GetQueryable()
+                    .Include(q => q.MfgInvSubs).ThenInclude(s => s.Item)
                     .Include(q => q.Customer)
                     .Include(q => q.Currency)
-                    .Include(q => q.MfgQuoteSub).ThenInclude(s => s.CostCenter)
-                    .FirstOrDefaultAsync(q => q.QuoteId == entity.QuoteId);
+                    .Include(q => q.MfgInvSubs).ThenInclude(s => s.CostCenter)
+                    .FirstOrDefaultAsync(q => q.InvId == entity.InvId);
 
-                return _mapper.Map<MfgQuoteVM>(savedEntity!);
+                return _mapper.Map<MfgInvVM>(savedEntity!);
             }
             catch (Exception ex)
             {
                 await transaction.RollbackAsync();
-                await _logs.LogDeveloperError(ex, $"Failed to upsert quotation: {quoteVM.QuoteNo}");
-                throw new InvalidOperationException("Failed to save quotation. Please try again.");
+                await _logs.LogDeveloperError(ex, $"Failed to upsert Invoice: {invoiceVM.InvNo}");
+                throw new InvalidOperationException("Failed to save Invoice. Please try again.");
             }
         }
 
-        private async Task HandleChildUpdatesAsync(MfgQuote existingQuote, List<MfgQuoteSubVM> incomingSubVMs, StringBuilder changes)
+        private async Task HandleChildUpdatesAsync(MfgInv existingInv, List<MfgInvSubVM> incomingSubVMs, StringBuilder changes,int screenCode)
         {
-            var existingSubIds = existingQuote.MfgQuoteSub.Select(s => s.QuoteSubId).ToHashSet();
-            var incomingSubIds = incomingSubVMs.Select(s => s.QuoteSubId).ToHashSet();
+            var existingSubIds = existingInv.MfgInvSubs.Select(s => s.InvSubId).ToHashSet();
+            var incomingSubIds = incomingSubVMs.Select(s => s.InvSubId).ToHashSet();
 
             // DELETE removed children
-            foreach (var sub in existingQuote.MfgQuoteSub.Where(s => !incomingSubIds.Contains(s.QuoteSubId)).ToList())
+            foreach (var sub in existingInv.MfgInvSubs.Where(s => !incomingSubIds.Contains(s.InvSubId)).ToList())
             {
-                changes.AppendLine($"Child Deleted - QuoteSubId: {sub.QuoteSubId}, Item: {sub.Item?.ItemCode}");
-                await _unitOfWork.MfgQuoteSubs.DeleteAsync(sub.QuoteSubId);
+                changes.AppendLine($"Child Deleted - InvSubId: {sub.InvSubId}, Item: {sub.Item?.ItemCode}");
+                await _unitOfWork.MfgInvSubs.DeleteAsync(sub.InvSubId);
                 await _unitOfWork.SaveAsync();
 
-                if (sub.RefEnqSubId > 0)
-                    await AdjustEnquiryBalanceAsync(sub.RefEnqSubId, sub.Qty, 0, "Quote Deletion");
+                if (sub.RefDcSubId > 0)
+                {
+                    await AdjustMfgDcBalanceAsync(sub.RefDcSubId, sub.Qty, 0, "Invoice Deletion");
+                }
+                else if (sub.RefPoSubId > 0)
+                {
+                    await AdjustMfgPoBalanceAsync(sub.RefPoSubId, sub.Qty, 0, "Invoice Deletion");
+
+                    await DeleteStockIssueAndTrackAsync(sub.InvSubId, sub.ItemId.Value, screenCode);
+                }
                 else
                     await UpdateCostCenterAsync(sub.CostId, false, changes);
             }
@@ -446,38 +463,72 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.SalesService
             // ADD or UPDATE children
             foreach (var subVM in incomingSubVMs)
             {
-                if (subVM.QuoteSubId == 0)
+                if (subVM.InvSubId == 0)
                 {
-                    var newSub = _mapper.Map<MfgQuoteSub>(subVM);
-                    newSub.QuoteId = existingQuote.QuoteId;
-                    await _unitOfWork.MfgQuoteSubs.CreateAsync(newSub);
+                    var newSub = _mapper.Map<MfgInvSub>(subVM);
+                    newSub.InvId = existingInv.InvId;
+                    await _unitOfWork.MfgInvSubs.CreateAsync(newSub);
                     await _unitOfWork.SaveAsync();
 
                     changes.AppendLine($"Child Added - ItemCode: {subVM.ItemCode}, Qty: {subVM.Qty}");
 
-                    if (subVM.RefEnqSubId > 0)
-                        await AdjustEnquiryBalanceAsync(subVM.RefEnqSubId, 0, subVM.Qty ?? 0, "Quote Creation");
+                    if (subVM.RefDcSubId > 0)
+                    {
+                        await AdjustMfgDcBalanceAsync(subVM.RefDcSubId, 0, subVM.Qty ?? 0, "Invoice Creation");
+                    }
+                    else if (subVM.RefPoSubId > 0)
+                    {
+                        await AdjustMfgPoBalanceAsync(subVM.RefPoSubId, 0, subVM.Qty ?? 0, "Invoice Creation");
+
+                        if (subVM.RcSubIds!="" || subVM.RcSubIds != null)
+                        {
+                            await IssueStockBySeqLogicAsync(newSub, existingInv, screenCode);
+                        }
+                        else
+                        {
+                            await _stockManagerService.IssueOrUpdateStockAsync(subVM.ItemId, existingInv.StoreIssId.Value, (subVM.Qty ?? 0), subVM.UnitPrice.Value,
+                                      "", screenCode, subVM.InvSubId, existingInv.InvNo, existingInv.InvDate, null, false);
+                        }
+
+                    }
+
                     else
                         await UpdateCostCenterAsync(subVM.CostId, true, changes);
                 }
                 else
                 {
-                    var existingSub = existingQuote.MfgQuoteSub.FirstOrDefault(s => s.QuoteSubId == subVM.QuoteSubId);
+                    var existingSub = existingInv.MfgInvSubs.FirstOrDefault(s => s.InvSubId == subVM.InvSubId);
                     if (existingSub != null)
                     {
                         // Rollback old CostCenter if needed
-                        if ((existingSub.CostId != subVM.CostId) && (existingSub.RefEnqSubId == null || existingSub.RefEnqSubId == 0))
+                        if ((existingSub.CostId != subVM.CostId) && (existingSub.RefDcSubId == null || existingSub.RefDcSubId == 0))
                             await UpdateCostCenterAsync(existingSub.CostId, false, changes);
 
-                        // Adjust Enquiry balance if RefEnqSubId > 0
-                        if (subVM.RefEnqSubId > 0)
-                            await AdjustEnquiryBalanceAsync(subVM.RefEnqSubId, existingSub.Qty, subVM.Qty ?? 0, "Quote Update");
+                        
+                        if (subVM.RefDcSubId > 0)
+                        {
+                            await AdjustMfgDcBalanceAsync(subVM.RefDcSubId, existingSub.Qty, subVM.Qty ?? 0, "Invoice Update");
+                        }
+                        else if (subVM.RefPoSubId > 0)
+                        {
+                            await AdjustMfgPoBalanceAsync(subVM.RefPoSubId, existingSub.Qty, subVM.Qty ?? 0, "Invoice Update");
 
+                            if (subVM.RcSubIds!="" || subVM.RcSubIds != null)
+                            {
+                                existingSub.Qty = subVM.Qty ?? existingSub.Qty;
+                                await IssueStockBySeqLogicAsync(existingSub, existingInv, screenCode);
+                            }
+                            else
+                            {
+                                await _stockManagerService.IssueOrUpdateStockAsync(subVM.ItemId, existingInv.StoreIssId.Value, (subVM.Qty ?? 0), subVM.UnitPrice.Value,
+                                      "", screenCode, subVM.InvSubId, existingInv.InvNo, existingInv.InvDate, null, false);
+                            }
+                                
+                        } 
+                        
                         // Assign new CostCenter if needed
-                        if ((subVM.CostId > 0) && (subVM.RefEnqSubId == null || subVM.RefEnqSubId == 0))
+                        if ((subVM.CostId > 0) && (subVM.RefDcSubId == null || subVM.RefDcSubId == 0))
                             await UpdateCostCenterAsync(subVM.CostId, true, changes);
-
-
 
 
                         var subChanges = GetPropertyChanges(existingSub, subVM);
@@ -501,53 +552,99 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.SalesService
                 cost.AssToQuote = assign;
                 await _unitOfWork.CostCenters.UpdateAsync(cost);
                 await _unitOfWork.SaveAsync();
-                changes.AppendLine($"CostCenter Updated - ProjectNo {cost.ProjectNo}: AssToQuote set to '{assign}'");
+                changes.AppendLine($"CostCenter Updated - ProjectNo {cost.ProjectNo}: AssToInvoice set to '{assign}'");
             }
         }
 
-        private async Task AdjustEnquiryBalanceAsync(int? refEnqSubId, decimal oldQty, decimal newQty, string context)
+        private async Task AdjustMfgDcBalanceAsync(int? refDcSubId, decimal oldQty, decimal newQty, string context)
         {
             try
             {
-                if (!refEnqSubId.HasValue || refEnqSubId == 0) return;
+                if (!refDcSubId.HasValue || refDcSubId == 0) return;
 
-                var enqSub = await _unitOfWork.EnquirySalesSubs.GetAsync(refEnqSubId.Value);
-                if (enqSub == null) return;
+                var DcSub = await _unitOfWork.MfgDcSubs.GetAsync(refDcSubId.Value);
+                if (DcSub == null) return;
 
                 if (oldQty > 0)
-                    enqSub.BalQty += oldQty;
+                    DcSub.BalQty += oldQty;
 
-                if (newQty > enqSub.BalQty)
-                    throw new InvalidOperationException($"{context}: Qty cannot exceed Enquiry BalQty.");
+                if (newQty > DcSub.BalQty)
+                    throw new InvalidOperationException($"{context}: Qty cannot exceed Dc BalQty.");
 
                 if (newQty > 0)
-                    enqSub.BalQty -= newQty;
+                    DcSub.BalQty -= newQty;
 
-                await _unitOfWork.EnquirySalesSubs.UpdateAsync(enqSub);
+                await _unitOfWork.MfgDcSubs.UpdateAsync(DcSub);
                 await _unitOfWork.SaveAsync();
 
-                var totalBalQty = await _unitOfWork.EnquirySalesSubs
+                var totalBalQty = await _unitOfWork.MfgDcSubs
                     .GetQueryable()
-                    .Where(e => e.EnquiryId == enqSub.EnquiryId && !enqSub.ItemCancel)
+                    .Where(e => e.DcSubId == DcSub.DcSubId && !DcSub.ItemCancel)
                     .SumAsync(e => e.BalQty);
 
-                var Enquiry = await _unitOfWork.EnquirySaless.GetAsync(enqSub.EnquiryId);
-                if (Enquiry != null)
+                var dc = await _unitOfWork.MfgDcs.GetAsync(DcSub.DcId);
+                if (dc != null)
                 {
-                    Enquiry.EnquiryTally = (totalBalQty == 0);
-                    await _unitOfWork.EnquirySaless.UpdateAsync(Enquiry);
+                    dc.DcTally = (totalBalQty == 0);
+                    await _unitOfWork.MfgDcs.UpdateAsync(dc);
                     await _unitOfWork.SaveAsync();
                 }
             }
             catch (InvalidOperationException ex)
             {
-                await _logs.LogDeveloperError(ex, $"[AdjustEnquiryBalanceAsync] Validation failed in {context}");
+                await _logs.LogDeveloperError(ex, $"[AdjustDcBalanceAsync] Validation failed in {context}");
                 throw;
             }
             catch (Exception ex)
             {
-                await _logs.LogDeveloperError(ex, $"[AdjustQuoteBalance] Unexpected error in {context}");
-                throw new InvalidOperationException("Failed to Adjust Enquiry Balance. Please contact support.");
+                await _logs.LogDeveloperError(ex, $"[AdjustDcBalance] Unexpected error in {context}");
+                throw new InvalidOperationException("Failed to Adjust Dc Balance. Please contact support.");
+            }
+        }
+
+        private async Task AdjustMfgPoBalanceAsync(int? refPoSubId, decimal oldQty, decimal newQty, string context)
+        {
+            try
+            {
+                if (!refPoSubId.HasValue || refPoSubId == 0) return;
+
+                var PoSub = await _unitOfWork.MfgPoSubs.GetAsync(refPoSubId.Value);
+                if (PoSub == null) return;
+
+                if (oldQty > 0)
+                    PoSub.BalQty += oldQty;
+
+                if (newQty > PoSub.BalQty)
+                    throw new InvalidOperationException($"{context}: Qty cannot exceed PO BalQty.");
+
+                if (newQty > 0)
+                    PoSub.BalQty -= newQty;
+
+                await _unitOfWork.MfgPoSubs.UpdateAsync(PoSub);
+                await _unitOfWork.SaveAsync();
+
+                var totalBalQty = await _unitOfWork.MfgPoSubs
+                    .GetQueryable()
+                    .Where(e => e.PoId == PoSub.PoId && !e.ItemCancel)
+                    .SumAsync(e => e.BalQty);
+
+                var po = await _unitOfWork.MfgPos.GetAsync(PoSub.PoId);
+                if (po != null)
+                {
+                    po.PoTally = (totalBalQty == 0);
+                    await _unitOfWork.MfgPos.UpdateAsync(po);
+                    await _unitOfWork.SaveAsync();
+                }
+            }
+            catch (InvalidOperationException ex)
+            {
+                await _logs.LogDeveloperError(ex, $"[AdjustPOBalanceAsync] Validation failed in {context}");
+                throw;
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, $"[AdjustPOBalance] Unexpected error in {context}");
+                throw new InvalidOperationException("Failed to Adjust PO Balance. Please contact support.");
             }
         }
 
@@ -578,7 +675,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.SalesService
                 UserName: await _currentUserService.GetUsernameAsync(),
                 Machine: _currentUserService.MachineName,
                 IP_Address: _currentUserService.IpAddress,
-                screen: "Enquiry Sales",
+                screen: "Invoice Sales",
                 action: action,
                 additionalInfo: changes.ToString()
             );
@@ -608,51 +705,57 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.SalesService
             }
         }
 
-        public async Task<bool> HasAnyItemOrQuoteCancelAsync(int quoteId)
+        public async Task<bool> HasAnyItemOrInvoiceCancelAsync(int InvId)
         {
             try
             {
-                var isQuoteCancelled = await _unitOfWork.MfgQuotes
-                    .AnyAsync(q => q.QuoteId == quoteId && q.IsCancel == true);
+                var isInvCancelled = await _unitOfWork.MfgInvs
+                    .AnyAsync(q => q.InvId == InvId && q.IsCancel == true);
 
-                var isItemCancelled = await _unitOfWork.MfgQuoteSubs
-                    .AnyAsync(i => i.QuoteId == quoteId && i.ItemCancel == true);
+                var isItemCancelled = await _unitOfWork.MfgInvSubs
+                    .AnyAsync(i => i.InvId == InvId && i.ItemCancel == true);
 
-                return isQuoteCancelled || isItemCancelled;
+                return isInvCancelled || isItemCancelled;
             }
             catch (Exception ex)
             {
-                await _logs.LogDeveloperError(ex, $"Error in HasAnyItemOrQuoteCancelAsync for QuoteId: {quoteId}");
+                await _logs.LogDeveloperError(ex, $"Error in HasAnyItemOrInvoiceCancelAsync for InvId: {InvId}");
                 throw;
             }
         }
 
-
-        public async Task DeleteAndResequenceAsync(MfgQuoteSubVM subitem, MfgQuoteVM quote)
+        public async Task DeleteAndResequenceAsync(MfgInvSubVM subitem, MfgInvVM quote,int screenCode)
         {
             using var transaction = await _unitOfWork.BeginTransactionAsync();
             var changes = new StringBuilder();
 
             try
             {
-                if (subitem.QuoteSubId > 0) // persisted subitem
+                if (subitem.InvSubId > 0) // persisted subitem
                 {
-                    var entity = await _unitOfWork.MfgQuoteSubs.GetAsync(subitem.QuoteSubId);
+                    var entity = await _unitOfWork.MfgInvSubs.GetAsync(subitem.InvSubId);
                     if (entity == null)
                         throw new InvalidOperationException("Sub item not found.");
 
                     // Restore balance qty
-                    if (entity.RefEnqSubId > 0)
+                    if (entity.RefDcSubId > 0)
                     {
-                        await AdjustEnquiryBalanceAsync(subitem.RefEnqSubId, entity.Qty, 0, "Quote Deletion");
+                        await AdjustMfgDcBalanceAsync(subitem.RefDcSubId, entity.Qty, 0, "Invoice Deletion");
                     }
-                    else
+                    else if (entity.RefPoSubId>0)
+                    {
+                        await AdjustMfgPoBalanceAsync(subitem.RefPoSubId, entity.Qty, 0, "Invoice Deletion");
+
+                        await DeleteStockIssueAndTrackAsync(subitem.InvSubId, subitem.ItemId, screenCode);
+                        
+                    }
+                    else 
                     {
                         await UpdateCostCenterAsync(subitem.CostId, false, changes);
                     }
 
                     // Delete from DB
-                    await _unitOfWork.MfgQuoteSubs.DeleteAsync(entity.QuoteSubId);
+                    await _unitOfWork.MfgInvSubs.DeleteAsync(entity.InvSubId);
                     await _unitOfWork.SaveAsync();
 
                     // Log action
@@ -660,22 +763,22 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.SalesService
                         await _currentUserService.GetUsernameAsync(),
                         _currentUserService.MachineName,
                         _currentUserService.IpAddress,
-                        "Mfg Quote",
+                        "Mfg Invoice",
                         $"Deleted Item: {subitem.ItemCode}",
-                        $"Quotation No: {quote?.QuoteNo}"
+                        $"Invoice No: {quote?.InvNo}"
                     );
                 }
                 else
                 {
                     // Not yet persisted → just remove from VM
-                    quote.MfgQuoteSubVM.Remove(subitem);
+                    quote.MfgSubInvVMs.Remove(subitem);
                     return;
                 }
 
                 // Resequence persisted subitems
-                var remaining = await _unitOfWork.MfgQuoteSubs
+                var remaining = await _unitOfWork.MfgInvSubs
                     .GetQueryable()
-                    .Where(x => x.QuoteId == quote.QuoteId)
+                    .Where(x => x.InvId == quote.InvId)
                     .OrderBy(x => x.SlNo)
                     .ToListAsync();
 
@@ -694,16 +797,17 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.SalesService
                 throw;
             }
         }
-        public async Task<bool> DeleteQuotationByQuoteIdAsync(int QuoteId)
+
+        public async Task<bool> DeleteInvoiceByInvIdAsync(int InvId,int screenCode)
         {
             using var transaction = await _unitOfWork.BeginTransactionAsync();
             try
             {
                 // Get the quotation with its sub-items
-                var quotation = await _unitOfWork.MfgQuotes
+                var quotation = await _unitOfWork.MfgInvs
                     .GetQueryable()
-                    .Include(e => e.MfgQuoteSub)
-                    .FirstOrDefaultAsync(e => e.QuoteId == QuoteId);
+                    .Include(e => e.MfgInvSubs)
+                    .FirstOrDefaultAsync(e => e.InvId == InvId);
 
                 if (quotation == null)
                 {
@@ -712,11 +816,17 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.SalesService
 
                 var changes = new StringBuilder();
 
-                foreach (var sub in quotation.MfgQuoteSub)
+                foreach (var sub in quotation.MfgInvSubs)
                 {
-                    if (sub.RefEnqSubId > 0)
+                    if (sub.RefDcSubId > 0)
                     {
-                        await AdjustEnquiryBalanceAsync(sub.RefEnqSubId, sub.Qty, 0, "Quote Deletion");
+                        await AdjustMfgDcBalanceAsync(sub.RefDcSubId, sub.Qty, 0, "Invoice Deletion");
+                    }
+                    else if (sub.RefPoSubId > 0)
+                    {
+                        await AdjustMfgPoBalanceAsync(sub.RefPoSubId, sub.Qty, 0, "Invoice Deletion");
+
+                        await DeleteStockIssueAndTrackAsync(sub.InvSubId, sub.ItemId.Value, screenCode);
                     }
                     else
                     {
@@ -725,7 +835,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.SalesService
                 }
 
                 // Delete the quotation
-                var deleted = await _unitOfWork.MfgQuotes.DeleteAsync(QuoteId);
+                var deleted = await _unitOfWork.MfgInvs.DeleteAsync(InvId);
                 if (!deleted) return false;
 
                 await _unitOfWork.SaveAsync();
@@ -736,9 +846,9 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.SalesService
                     UserName: await _currentUserService.GetUsernameAsync(),
                     Machine: _currentUserService.MachineName,
                     IP_Address: _currentUserService.IpAddress,
-                    screen: "Quotation List",
-                    action: $"Deleted Quotation: {quotation.QuoteNo}",
-                    additionalInfo: $"Quotation Id: {quotation.QuoteId}\n{changes}"
+                    screen: "MfgInvoice List",
+                    action: $"Deleted Invoice: {quotation.InvNo}",
+                    additionalInfo: $"Invoice Id: {quotation.InvId}\n{changes}"
                 );
 
                 return true;
@@ -746,68 +856,79 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.SalesService
             catch (Exception ex)
             {
                 await transaction.RollbackAsync();
-                await _logs.LogDeveloperError(ex, $"Failed to delete Quotation: {QuoteId}");
+                await _logs.LogDeveloperError(ex, $"Failed to delete Invoice Id: {InvId}");
                 throw;
             }
         }
-        public async Task<List<MfgQuoteSubVM>> GetQuoteSubByQuoteIdAsync(int quoteId)
+
+        public async Task<List<MfgInvSubVM>> GetInvoiceSubByInvIdAsync(int InvId)
         {
             try
             {
-                var subs = await _unitOfWork.MfgQuoteSubs
+                var subs = await _unitOfWork.MfgInvSubs
                     .GetQueryable()
                     .Include(s => s.Item)
-                    .Where(s => s.QuoteId == quoteId)
+                    .Where(s => s.InvId == InvId)
                     .OrderBy(s => s.SlNo)
                     .ToListAsync();
 
-                return _mapper.Map<List<MfgQuoteSubVM>>(subs);
+                return _mapper.Map<List<MfgInvSubVM>>(subs);
             }
             catch (Exception ex)
             {
-                await _logs.LogDeveloperError(ex, $"Error fetching QuoteSub items for QuoteId: {quoteId}");
-                throw new InvalidOperationException("Failed to retrieve quote sub-items. Please try again.");
+                await _logs.LogDeveloperError(ex, $"Error fetching MfgInvSub items for QuoteId: {InvId}");
+                throw new InvalidOperationException("Failed to retrieve Invoice sub-items. Please try again.");
             }
         }
-        public async Task<List<Dictionary<string, object>>> GetEnquiryDetailsByCustId(int custId)
+
+        public async Task<List<Dictionary<string, object>>> GetDcDetailsByCustId(int custId)
         {
             try
             {
-                var result = await (from e in _unitOfWork.EnquirySaless.GetQueryable()
-                                    join es in _unitOfWork.EnquirySalesSubs.GetQueryable()
-                                        on e.EnquiryId equals es.EnquiryId
-                                    where e.CustId == custId && !e.EnquiryTally && !e.Cancel && es.BalQty > 0 && !es.ItemCancel
+                var result = await (from e in _unitOfWork.MfgDcs.GetQueryable()
+                                    join es in _unitOfWork.MfgDcSubs.GetQueryable()
+                                        on e.DcId equals es.DcId
+                                    where e.CustId == custId && !e.DcTally && !e.DcCancel && es.BalQty > 0 && !es.ItemCancel && es.Remark.ToUpper()!="NV"
                                     select new
                                     {
-                                        es.EnquirySubId,
-                                        e.EnquiryNo,
-                                        e.EnquiryDate,
+                                        es.DcSubId,
+                                        e.DcNo,
+                                        e.DcDate,
                                         es.ItemId,
                                         es.Item.ItemCode,
                                         es.Item.ItemName,
-                                        es.UOM,
+                                        es.Item.Specification,
+                                        es.Item.MeasureUnit,
+                                        es.Item.HSNCode,
+                                        es.Item.Category.CategoryName,
                                         es.Qty,
                                         es.BalQty,
                                         es.UnitPrice,
-                                        CostCenterId = es.CostCenterId == 0 ? (int?)null : es.CostCenterId,
-                                        es.CostCenter.ProjectNo
+                                        CostCenterId = es.CostId == 0 ? (int?)null : es.CostId,
+                                        es.CostCenter.ProjectNo,
+                                       
                                     }).ToListAsync();
+               
 
                 return result.Select(r => new Dictionary<string, object>
                 {
                     ["Selected"] = false,
-                    ["RefEnqSubId"] = r.EnquirySubId,
-                    ["EnquiryNo"] = r.EnquiryNo,
-                    ["EnquiryDate"] = r.EnquiryDate,
+                    ["DcSubId"] = r.DcSubId,
+                    ["DcNo"] = r.DcNo,
+                    ["DcDate"] = r.DcDate,
                     ["ItemId"] = r.ItemId,
                     ["ItemCode"] = r.ItemCode ?? string.Empty,
                     ["ItemName"] = r.ItemName ?? string.Empty,
-                    ["UOM"] = r.UOM ?? string.Empty,
-                    ["Qty"] = r.Qty,
+                    ["Specification"] = r.Specification ?? string.Empty,
+                    ["UOM"] = r.MeasureUnit ?? string.Empty,
+                    ["HSNCode"] = r.HSNCode ?? string.Empty,
+                    ["Category"] = r.CategoryName ?? string.Empty,
+                    ["Qty"] = r.BalQty,
                     ["BalQty"] = r.BalQty,
-                    ["Rate"] = r.UnitPrice,
+                    ["UnitPrice"] = r.UnitPrice,
                     ["CostCenterId"] = r.CostCenterId ?? (int?)null,
                     ["ProjectNo"] = r.ProjectNo ?? string.Empty,
+                  
                 }).ToList();
             }
             catch (Exception ex)
@@ -816,6 +937,142 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.SalesService
                 throw new InvalidOperationException("Failed to retrieve enquiry details. Please try again.");
             }
         }
+
+        public async Task<List<Dictionary<string, object>>> GetPoDetailsByCustId(int custId, int storeIssId)
+        {
+            try
+            {
+                var poLines = await (from e in _unitOfWork.MfgPos.GetQueryable()
+                                    join es in _unitOfWork.MfgPoSubs.GetQueryable()
+                                        on e.PoId equals es.PoId
+                                    where e.CustId == custId && !e.PoTally && !e.PoCancl && es.BalQty > 0 && !es.ItemCancel
+                                    select new
+                                    {
+                                        es.PoSubId,
+                                        es.PoId,
+                                        e.PONo,
+                                        e.PODate,
+                                        es.ItemId,
+                                        es.Item.ItemCode,
+                                        es.Item.ItemName,
+                                        es.Item.Specification,
+                                        es.Item.MeasureUnit,
+                                        es.Item.HSNCode,
+                                        es.Item.Category.CategoryName,
+                                        es.Qty,
+                                        es.BalQty,
+                                        es.UnitPrice,
+                                        CostCenterId = es.CostId == 0 ? (int?)null : es.CostId,
+                                        es.CostCenter.ProjectNo,
+
+                                    }).ToListAsync();
+
+                if (!poLines.Any())
+                    return new();
+
+                var poIds = poLines.Select(x => x.PoId).Distinct().ToList();
+                var itemIds = poLines.Select(x => x.ItemId).Distinct().ToList();
+
+                var rcSubs = await _unitOfWork.RouteCardSubs.GetQueryable()
+                            .Where(rcs =>
+                                rcs.RouteCard != null && rcs.IsFinalProcess &&
+                                poIds.Contains(rcs.RouteCard.RefPoId.Value))
+                            .Select(rcs => new
+                            {
+                                rcs.RCSubId,
+                                rcs.ItemIdIn,
+                                rcs.RouteCard.RefPoId
+                            })
+                            .ToListAsync();
+
+                var rcSubIds = rcSubs.Select(x => x.RCSubId).ToList();
+
+
+                var rcStockDict = await _unitOfWork.StockAdds.GetQueryable()
+                                .Where(s =>
+                                    s.StoreId == storeIssId &&
+                                    s.RcSubID.HasValue &&
+                                    rcSubIds.Contains(s.RcSubID.Value))
+                                .GroupBy(s => s.ItemId)
+                                .Select(g => new
+                                {
+                                    ItemId = g.Key,
+                                    BalQty = g.Sum(x => x.BalQty),
+                                })
+                                .Where(x => x.BalQty > 0)
+                                .ToDictionaryAsync(x => x.ItemId, x => x.BalQty);
+
+
+                //var itemStock = await _stockManagerService.GetStockForItemsAsync(itemIds, storeIssId);
+                var itemStock = await _unitOfWork.StockAdds.GetQueryable()
+                                .Where(s =>
+                                    s.StoreId == storeIssId && (s.RcSubID == null || s.RcSubID == 0) &&
+                                    itemIds.Contains(s.ItemId))
+                                .GroupBy(s => s.ItemId)
+                                .Select(g => new
+                                {
+                                    ItemId = g.Key,
+                                    BalQty = g.Sum(x => x.BalQty),
+                                })
+                                .Where(x => x.BalQty > 0)
+                                .ToDictionaryAsync(x => x.ItemId, x => x.BalQty);
+
+                var data = new List<Dictionary<string, object>>();
+                decimal stockQty = 0;
+                string rcsubId = "";
+                foreach (var po in poLines)
+                {
+                    stockQty = 0;
+                    bool hasRouteCard = rcSubs.Any(x => x.RefPoId == po.PoId);
+                    if (hasRouteCard)
+                    {
+                        rcStockDict.TryGetValue(po.ItemId, out stockQty);
+                       
+                    }
+                    else
+                    {
+                        itemStock.TryGetValue(po.ItemId, out  stockQty);
+                    }
+                    data.Add(new Dictionary<string, object>
+                    {
+                        ["Selected"] = false,
+                        ["PoSubId"] = po.PoSubId,
+                        ["PoId"] = po.PoId,
+                        ["PONo"] = po.PONo,
+                        ["PODate"] = po.PODate,
+                        ["ItemId"] = po.ItemId,
+                        ["ItemCode"] = po.ItemCode ?? string.Empty,
+                        ["ItemName"] = po.ItemName ?? string.Empty,
+                        ["Specification"] = po.Specification ?? string.Empty,
+                        ["UOM"] = po.MeasureUnit ?? string.Empty,
+                        ["HSNCode"] = po.HSNCode ?? string.Empty,
+                        ["Category"] = po.CategoryName ?? string.Empty,
+                        ["Qty"] = po.Qty,
+                        ["BalQty"] = po.BalQty,
+                        ["UnitPrice"] = po.UnitPrice,
+                        ["Amount"] = (po.UnitPrice * po.BalQty),
+                        ["CostCenterId"] = po.CostCenterId ?? (int?)null,
+                        ["ProjectNo"] = po.ProjectNo ?? string.Empty,
+                        ["StockQty"] = stockQty,
+                        ["RcSubId"] = hasRouteCard?string.Join(",", rcSubIds):"",
+                    });
+                }
+
+                return data;
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(
+                    ex,
+                    $"Error fetching PO details for CustId: {custId}"
+                );
+
+                throw new InvalidOperationException(
+                    "Failed to retrieve PO details. Please try again."
+                );
+            }
+        }
+
         public async Task<Dictionary<int, decimal>> GetBulkLastUnitPricesAsync(List<int> itemIds, int custId)
         {
             var result = new Dictionary<int, decimal>();
@@ -826,18 +1083,18 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.SalesService
                 {
                     decimal rate = 0;
 
-                    rate = await (from qs in _unitOfWork.MfgQuoteSubs.GetQueryable()
-                                  join q in _unitOfWork.MfgQuotes.GetQueryable() on qs.QuoteId equals q.QuoteId
+                    rate = await (from qs in _unitOfWork.MfgInvSubs.GetQueryable()
+                                  join q in _unitOfWork.MfgInvs.GetQueryable() on qs.InvId equals q.InvId
                                   where qs.ItemId == itemId && q.CustId == custId
-                                  orderby q.QuoteId descending
+                                  orderby q.InvId descending
                                   select qs.UnitPrice)
                                  .FirstOrDefaultAsync();
 
                     if (rate == 0)
                     {
-                        rate = await (from qs in _unitOfWork.MfgQuoteSubs.GetQueryable()
+                        rate = await (from qs in _unitOfWork.MfgInvSubs.GetQueryable()
                                       where qs.ItemId == itemId
-                                      orderby qs.QuoteSubId descending
+                                      orderby qs.InvSubId descending
                                       select qs.UnitPrice)
                                      .FirstOrDefaultAsync();
                     }
@@ -869,13 +1126,14 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.SalesService
                 throw new InvalidOperationException("Failed to fetch last unit prices. Please try again.");
             }
         }
+
         public async Task<string> GetPrefixFromDb()
         {
             try
             {
-                var prefix = await _unitOfWork.MfgQuotes.GetQueryable()
+                var prefix = await _unitOfWork.MfgInvs.GetQueryable()
                             .AsNoTracking()
-                            .OrderByDescending(q => q.QuoteId)
+                            .OrderByDescending(q => q.InvId)
                             .Select(q => q.Prefix)
                             .FirstOrDefaultAsync();
 
@@ -887,20 +1145,21 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.SalesService
                 return string.Empty;
             }
         }
-        public async Task<string> GetQuotationNumberAsync(string suffix)
+
+        public async Task<string> GetInvoiceNumberAsync(string suffix)
         {
             try
             {
-                var lastQuote = await _unitOfWork.MfgQuotes
+                var lastQuote = await _unitOfWork.MfgInvs
                     .GetQueryable()
                     .Where(q => q.Suffix == suffix)
-                    .OrderByDescending(q => q.QuoteNo)
+                    .OrderByDescending(q => q.InvNo)
                     .FirstOrDefaultAsync();
 
                 int nextNumber = 1;
                 if (lastQuote != null)
                 {
-                    var parts = lastQuote.QuoteNo.Split('/');
+                    var parts = lastQuote.InvNo.Split('/');
                     if (int.TryParse(parts[0], out int lastNumber))
                         nextNumber = lastNumber + 1;
                 }
@@ -909,33 +1168,52 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.SalesService
             }
             catch (Exception ex)
             {
-                await _logs.LogDeveloperError(ex, $"Error generating quotation number for suffix: {suffix}");
-                throw new InvalidOperationException("Failed to generate quotation number.");
+                await _logs.LogDeveloperError(ex, $"Error generating Invoice number for suffix: {suffix}");
+                throw new InvalidOperationException("Failed to generate invoice number.");
             }
         }
-        public async Task<decimal> GetEnquiryItemBalQtyFromEnqSubId(int enqSubId)
+
+        public async Task<decimal> GetDcItemBalQtyFromDcSubId(int DcSubId)
         {
             try
             {
-                return await _unitOfWork.EnquirySalesSubs.GetQueryable()
-                    .Where(e => e.EnquirySubId == enqSubId)
+                return await _unitOfWork.MfgDcSubs.GetQueryable()
+                    .Where(e => e.DcSubId == DcSubId)
                     .Select(e => e.BalQty)
                     .FirstOrDefaultAsync();
             }
             catch (Exception ex)
             {
-                await _logs.LogDeveloperError(ex, $"Error fetching BalQty for EnqSubId: {enqSubId}");
-                throw new InvalidOperationException("Failed to retrieve enquiry balance quantity.");
+                await _logs.LogDeveloperError(ex, $"Error fetching BalQty for DcSubId: {DcSubId}");
+                throw new InvalidOperationException("Failed to retrieve MfgDc balance quantity.");
             }
         }
-        public async Task<MfgQuoteSubVM?> GetQuoteSubItemDetailByQuoteSubIdAsync(int quoteSubId)
+
+        public async Task<decimal> GetPoItemBalQtyFromDcSubId(int PoSubId)
         {
             try
             {
-                return await _unitOfWork.MfgQuoteSubs
+                return await _unitOfWork.MfgPoSubs.GetQueryable()
+                    .Where(e => e.PoSubId == PoSubId)
+                    .Select(e => e.BalQty)
+                    .FirstOrDefaultAsync();
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, $"Error fetching BalQty for PoSubId: {PoSubId}");
+                throw new InvalidOperationException("Failed to retrieve MfgPo balance quantity.");
+            }
+        }
+
+
+        public async Task<MfgInvSubVM?> GetInvSubItemDetailByInvSubIdAsync(int InvSubId)
+        {
+            try
+            {
+                return await _unitOfWork.MfgInvSubs
                     .GetQueryable()
-                    .Where(q => q.QuoteSubId == quoteSubId)
-                    .Select(q => new MfgQuoteSubVM
+                    .Where(q => q.InvSubId == InvSubId)
+                    .Select(q => new MfgInvSubVM
                     {
                         Qty = q.Qty,
                         BalQty = q.BalQty
@@ -944,68 +1222,84 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.SalesService
             }
             catch (Exception ex)
             {
-                await _logs.LogDeveloperError(ex, $"Error fetching quote sub item detail for QuoteSubId: {quoteSubId}");
-                throw new InvalidOperationException("Failed to retrieve quote sub-item details.");
+                await _logs.LogDeveloperError(ex, $"Error fetching Invoice sub item detail for InvSubId: {InvSubId}");
+                throw new InvalidOperationException("Failed to retrieve Mfg Invoice sub-item details.");
             }
         }
 
-        public async Task<List<MfgQuoteSubVM>> GetDistinctRefEnquiriesByQuoteIdAsync(int quoteId)
+        public async Task<List<MfgInvSubVM>> GetDistinctRefEnquiriesByQuoteIdAsync(int InvId)
         {
-            return await _unitOfWork.MfgQuoteSubs
+            return await _unitOfWork.MfgInvSubs
                 .GetQueryable()
-                .Include(x=> x.EnquirySalesSub)
-                .ThenInclude(x=> x.EnquirySales)
-                .Where(s => s.QuoteId == quoteId)
-                .GroupBy(s => new { s.EnquirySalesSub.EnquirySales.EnquiryNo, s.EnquirySalesSub.EnquirySales.Suffix, s.EnquirySalesSub.EnquirySales.EnquiryDate })
-                .Select(g => new MfgQuoteSubVM
+                .Include(x=> x.MfgDcSub)
+                .ThenInclude(x=> x.MfgDc)
+                .Where(s => s.InvId == InvId)
+                .GroupBy(s => new { s.MfgDcSub.MfgDc.DcNo, s.MfgDcSub.MfgDc.Suffix, s.MfgDcSub.MfgDc.DcDate })
+                .Select(g => new MfgInvSubVM
                 {
-                    RefEnqNo = $"{g.Key.EnquiryNo}{g.Key.Suffix}",
-                    RefEnqDate = g.Key.EnquiryDate
+                    RefDcNo = $"{g.Key.DcNo}{g.Key.Suffix}",
+                    RefDcDate = g.Key.DcDate
                 })
                 .ToListAsync();
         }
 
-        public async Task UpdateItemCancelAndAddorRevertAsync(MfgQuoteSubVM subItem, int quoteId)
+        public async Task UpdateItemCancelAndAddorRevertAsync(MfgInvSubVM subItem, int screenCode)
         {
+            
             await using var transaction = await _unitOfWork.BeginTransactionAsync();
             try
             {
-                var subEntity = await _unitOfWork.MfgQuoteSubs.GetQueryable().Where
-                                (x => x.QuoteSubId == subItem.QuoteSubId).FirstOrDefaultAsync();
+                var subEntity = await _unitOfWork.MfgInvSubs.GetQueryable().Where
+                                (x => x.InvSubId == subItem.InvSubId).FirstOrDefaultAsync();
+
+                var existingInv = await _unitOfWork.MfgInvs.GetQueryable().Where
+                                (x => x.InvId == subItem.InvId).FirstOrDefaultAsync();
 
                 if (subEntity == null)
-                    throw new KeyNotFoundException($"Subitem with QuoteSubId {subItem.QuoteSubId} not found.");
+                    throw new KeyNotFoundException($"Subitem with InvSubId {subItem.InvSubId} not found.");
 
                 if (!subItem.ItemCancel)
                 {
-                    await ValidateEnquiryBalanceBeforeRevertAsync(subEntity);
+                    await ValidateInvoiceBalanceBeforeRevertAsync(subEntity);
                 }
 
                 subEntity.ItemCancel = subItem.ItemCancel;
                 subEntity.ItemCancelReason = subItem.ItemCancelReason;
-                await _unitOfWork.MfgQuoteSubs.UpdateAsync(subEntity);
+                await _unitOfWork.MfgInvSubs.UpdateAsync(subEntity);
                 await _unitOfWork.SaveAsync();
 
-                if (subItem.ItemCancel)
+
+                if (subItem.ItemCancel && subItem.RefDcSubId>0)
                 {
-                    await AdjustEnquiryBalanceAsync(
-                        subEntity.RefEnqSubId,
-                        subEntity.Qty,
-                        0,
-                        $"Quotation Item Cancel - {subItem.ItemCode}"
-                    );
+                    await AdjustMfgDcBalanceAsync(subEntity.RefDcSubId,subEntity.Qty,0,$"Invoice Item Cancel - {subItem.ItemCode}");
                 }
                 else
                 {
-                    await AdjustEnquiryBalanceAsync(
-                        subEntity.RefEnqSubId,
-                        0,
-                        subEntity.Qty,
-                        $"Quotation Item Revert Cancel - {subItem.ItemCode}"
-                    );
+                    await AdjustMfgDcBalanceAsync(subEntity.RefDcSubId,0,subEntity.Qty,$"Invoice Item Revert Cancel - {subItem.ItemCode}");
                 }
 
-                await UpdateQuotationTallyStatusAsync(quoteId);
+
+                if (subItem.ItemCancel && subItem.RefPoSubId > 0)
+                {
+                    await AdjustMfgPoBalanceAsync(subEntity.RefPoSubId, subEntity.Qty, 0, $"Invoice Item Cancel - {subItem.ItemCode}");
+
+                    await DeleteStockIssueAndTrackAsync(subEntity.InvSubId, subEntity.ItemId.Value, screenCode);
+                }
+                else
+                {
+                    await AdjustMfgPoBalanceAsync(subEntity.RefPoSubId, 0, subEntity.Qty, $"Invoice Item Revert Cancel - {subItem.ItemCode}");
+
+                    if (subEntity.RcSubIds != "" || subEntity.RcSubIds != null)
+                    {
+                        await IssueStockBySeqLogicAsync(subEntity, existingInv, screenCode);
+                    }
+
+                    await _stockManagerService.IssueOrUpdateStockAsync(subEntity.ItemId.Value, existingInv.StoreIssId.Value, (subEntity.Qty ), subEntity.UnitPrice,
+                                  "", screenCode, subEntity.InvSubId, existingInv.InvNo, existingInv.InvDate, null, false);
+                }
+
+
+                await UpdateMfgInvoiceTallyStatusAsync(subEntity.InvId);
 
                 await transaction.CommitAsync();
             }
@@ -1023,84 +1317,97 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.SalesService
             }
         }
 
-
-
-        public async Task UpdateQuotationTallyStatusAsync(int quoteId)
+        public async Task UpdateMfgInvoiceTallyStatusAsync(int InvId)
         {
             try
             {
-                decimal totalBalQty = await _unitOfWork.MfgQuoteSubs
+                decimal totalBalQty = await _unitOfWork.MfgInvSubs
                     .GetQueryable()
-                    .Where(x => x.QuoteId == quoteId && !x.ItemCancel)
+                    .Where(x => x.InvId == InvId && !x.ItemCancel)
                     .SumAsync(x => (decimal?)x.BalQty) ?? 0;
 
-                var quotation = await _unitOfWork.MfgQuotes.GetAsync(quoteId);
-                if (quotation == null)
+                var invoice = await _unitOfWork.MfgInvs.GetAsync(InvId);
+                if (invoice == null)
                     return;
 
-                quotation.QuotationTally = (totalBalQty == 0);
+                invoice.InvTally = (totalBalQty == 0);
 
-                await _unitOfWork.MfgQuotes.UpdateAsync(quotation);
+                await _unitOfWork.MfgInvs.UpdateAsync(invoice);
                 await _unitOfWork.SaveAsync();
             }
             catch (Exception ex)
             {
-                await _logs.LogDeveloperError(ex, $"[UpdateQuotationTallyStatusAsync] Error updating QuoteId {quoteId}");
-                throw new InvalidOperationException("Failed to update Quotation Tally status. Please contact support.");
+                await _logs.LogDeveloperError(ex, $"[UpdateInvoiceTallyStatusAsync] Error updating InvId {InvId}");
+                throw new InvalidOperationException("Failed to update Invoice Tally status. Please contact support.");
             }
         }
 
-        public async Task UpdatedCancelStatusAndAddOrRevertQty(MfgQuoteVM quoteVM)
+        public async Task UpdatedCancelStatusAndAddOrRevertQty(MfgInvVM invoiceVM,int screenCode)
         {
             using var transaction = await _unitOfWork.BeginTransactionAsync();
             try
             {
-                var existingQuote = await _unitOfWork.MfgQuotes.GetAsync(quoteVM.QuoteId);
-                if (existingQuote == null)
-                    throw new InvalidOperationException("Manufacturing Quotation not found.");
+                var existingInvoice = await _unitOfWork.MfgInvs.GetAsync(invoiceVM.InvId);
+                if (existingInvoice == null)
+                    throw new InvalidOperationException("Manufacturing Invoice not found.");
 
-                var subs = await _unitOfWork.MfgQuoteSubs
+                var subs = await _unitOfWork.MfgInvSubs
                     .GetQueryable()
-                    .Where(s => s.QuoteId == quoteVM.QuoteId)
+                    .Where(s => s.InvId == invoiceVM.InvId)
                     .ToListAsync();
 
-                if (!quoteVM.IsCancel)
+                if (!invoiceVM.IsCancel)
                 {
                     foreach (var sub in subs)
                     {
-                        await ValidateEnquiryBalanceBeforeRevertAsync(sub);
+                        await ValidateInvoiceBalanceBeforeRevertAsync(sub);
                     }
                 }
 
-                existingQuote.IsCancel = quoteVM.IsCancel;
-                existingQuote.CancelReason = quoteVM.CancelReason;
-                await _unitOfWork.MfgQuotes.UpdateAsync(existingQuote);
+                existingInvoice.IsCancel = invoiceVM.IsCancel;
+                existingInvoice.CancelReason = invoiceVM.CancelReason;
+                await _unitOfWork.MfgInvs.UpdateAsync(existingInvoice);
                 await _unitOfWork.SaveAsync();
-
+                int RefDcSubId = 0, RefPoSubId = 0;
                 foreach (var sub in subs)
                 {
-                    if (existingQuote.IsCancel)
+                    int.TryParse(sub.RefDcSubId.ToString(),out RefDcSubId);
+                    int.TryParse(sub.RefPoSubId.ToString(),out RefPoSubId);
+                    if (existingInvoice.IsCancel)
                     {
-                        if (sub.RefEnqSubId.GetValueOrDefault() > 0)
+                        if (RefDcSubId > 0)
                         {
-                            await AdjustEnquiryBalanceAsync(
-                                sub.RefEnqSubId.Value,
-                                sub.Qty,
-                                0,
-                                $"Manufacturing Quotation Cancelled - {existingQuote.QuoteNo}"
-                            );
+                            await AdjustMfgDcBalanceAsync(sub.RefDcSubId.Value,sub.Qty,0,$"Manufacturing Invoice Cancelled - {existingInvoice.InvNo}");
+                        }
+
+                        if (RefPoSubId > 0)
+                        {
+                            await AdjustMfgPoBalanceAsync(sub.RefPoSubId.Value, sub.Qty, 0, $"Manufacturing Invoice Cancelled - {existingInvoice.InvNo}");
+
+                            await DeleteStockIssueAndTrackAsync(sub.InvSubId, sub.ItemId.Value, screenCode);
                         }
                     }
                     else
                     {
-                        if (sub.RefEnqSubId.GetValueOrDefault() > 0)
+                        if (RefDcSubId > 0)
                         {
-                            await AdjustEnquiryBalanceAsync(
-                                sub.RefEnqSubId.Value,
-                                0,
-                                sub.Qty,
-                                $"Manufacturing Quotation Reverted - {existingQuote.QuoteNo}"
-                            );
+                            await AdjustMfgDcBalanceAsync(sub.RefDcSubId.Value,0,sub.Qty,$"Manufacturing Invoice Reverted - {existingInvoice.InvNo}");
+                        }
+
+                        if (RefPoSubId > 0)
+                        {
+                            await AdjustMfgPoBalanceAsync(sub.RefPoSubId.Value, 0, sub.Qty, $"Manufacturing Invoice Reverted - {existingInvoice.InvNo}");
+
+                            if (sub.RcSubIds!="" && sub.RcSubIds != null)
+                            {
+                                await IssueStockBySeqLogicAsync(sub, existingInvoice, screenCode);
+                            }
+                            else
+                            {
+                                await _stockManagerService.IssueOrUpdateStockAsync(sub.ItemId.Value, existingInvoice.StoreIssId.Value, (sub.Qty), sub.UnitPrice,
+                                "", screenCode, sub.InvSubId, existingInvoice.InvNo, existingInvoice.InvDate, null, false);
+                            }
+
                         }
                     }
                 }
@@ -1121,22 +1428,393 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.SalesService
             }
         }
 
-        private async Task ValidateEnquiryBalanceBeforeRevertAsync(MfgQuoteSub sub)
+        public async Task ValidateInvoiceBalanceBeforeRevertAsync(MfgInvSub sub)
         {
-            if (sub.RefEnqSubId.GetValueOrDefault() <= 0)
-                return;
+            int RefDcSubId=0, RefPoSubId=0;
 
-            var entity = await _unitOfWork.EnquirySalesSubs.GetAsync(sub.RefEnqSubId.Value);
-            if (entity == null)
-                throw new InvalidOperationException($"enquiry not found for RefEnqSubId: {sub.RefEnqSubId}");
+            int.TryParse(sub.RefDcSubId.ToString(), out RefDcSubId);
+            int.TryParse(sub.RefPoSubId.ToString(), out RefPoSubId);
 
-            if (entity.BalQty < sub.Qty)
+
+            if (RefDcSubId > 0 || RefPoSubId > 0)
             {
-                throw new InvalidOperationException(
-                    $"Cannot revert because Enquiry balance ({entity.BalQty}) is less than required quantity ({sub.Qty})."
-                );
+                
+                if (RefDcSubId > 0)
+                {
+                    var entity = await _unitOfWork.MfgDcSubs.GetAsync(sub.RefDcSubId.Value);
+                    if (entity == null)
+                        throw new InvalidOperationException($"Dc not found for RefDcSubId: {sub.RefDcSubId}");
+
+                    if (entity.BalQty < sub.Qty)
+                    {
+                        throw new InvalidOperationException(
+                            $"Cannot revert because Dc balance ({entity.BalQty}) is less than required quantity ({sub.Qty})."
+                        );
+                    }
+                }
+                if (RefPoSubId > 0)
+                {
+                    var entity = await _unitOfWork.MfgPoSubs.GetAsync(sub.RefPoSubId.Value);
+                    if (entity == null)
+                        throw new InvalidOperationException($"Po not found for RefPoSubId: {sub.RefPoSubId}");
+
+                    if (entity.BalQty < sub.Qty)
+                    {
+                        throw new InvalidOperationException(
+                            $"Cannot revert because PO balance ({entity.BalQty}) is less than required quantity ({sub.Qty})."
+                        );
+                    }
+                }
+
+            }
+               
+
+        }
+
+        private async Task DeleteStockIssueAndTrackAsync(int InvSubId, int itemId, int screenCode)
+        {
+            try
+            {
+                var issueIds = await _unitOfWork.StockIssues
+                .GetQueryable()
+                .Where(s => s.SubItemRefID == InvSubId && s.ItemId == itemId && s.ScreenCode == screenCode)
+                .Select(s => s.IssueId)
+                .ToListAsync();
+
+                foreach (var issueid in issueIds)
+                {
+                    if (issueid > 0)
+                        await _stockManagerService.DeleteStockIssueAsync(issueid);
+
+                    await _unitOfWork.SaveAsync();
+                }
+            }
+            catch (Exception ex)
+            {
+
+                await _logs.LogDeveloperError(ex, $"Failed to DeleteStockIssueAndTrackAsync in Purchase SCN");
             }
         }
 
+        public async Task<List<MfgInvSub>> GetInvoiceSubDetailsByInvIdAsync(int InvId)
+        {
+            try
+            {
+                var subs = await _unitOfWork.MfgInvSubs
+                                 .GetQueryable()
+                                 .Where(s => s.InvId == InvId)
+                                 .OrderBy(s => s.SlNo)
+                                 .AsNoTracking()
+                                 .AsSplitQuery()
+                                 .ToListAsync();
+
+                return subs;
+
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, $"Error fetching Mfg Invoice  items for InvId: {InvId}");
+                throw new InvalidOperationException("Failed to retrieve Mfg Invoice sub-items. Please try again.");
+            }
+        }
+
+        private async Task IssueStockBySeqLogicAsync(MfgInvSub sub, MfgInv parent, int screenCode)
+        {
+            decimal remainingQty =sub.Qty;
+            if (remainingQty <= 0)
+                return;
+
+            
+            var existingIssues = await _unitOfWork.StockIssues
+                .GetQueryable()
+                .Where(x =>
+                    x.SubItemRefID == sub.InvSubId &&
+                    x.ScreenCode == screenCode)
+                .ToListAsync();
+
+            foreach (var issue in existingIssues)
+                await _stockManagerService.DeleteStockIssueAsync(issue.IssueId);
+
+            // =====================================================
+            // RE-ISSUE
+            // =====================================================
+            //var issueSubIds = await GetIssueSourceRCSubIdsAsync(
+            //    sub.ComponentRouteCardSub.RCId,
+            //    sub.ComponentRouteCardSub.SeqNo.Value,
+            //    sub.RcSubId.Value);
+
+            var ids = sub.RcSubIds
+                    .Replace("'", "")
+                    .Split(',', StringSplitOptions.RemoveEmptyEntries);
+
+            foreach (var rcSubId in ids)
+            {
+                if (remainingQty <= 0)
+                    break;
+
+                int.TryParse(rcSubId.ToString(), out int rsubid);
+
+                var available = await GetAvailableStockByItemIdAndRcAndScreenAsync(
+                    sub.ItemId.Value,
+                    parent.StoreIssId,
+                    rsubid);
+
+                if (available <= 0)
+                    continue;
+
+                var issueQty = Math.Min(available, remainingQty);
+
+                await _stockManagerService.IssueOrUpdateStockAsync(
+                    sub.ItemId.Value,
+                    parent.StoreIssId.Value,
+                    issueQty,
+                    sub.UnitPrice,
+                    null,
+                    screenCode,
+                    sub.InvSubId,
+                    parent.InvNo,
+                    parent.InvDate,
+                    rsubid,
+                    allowMultipleIssue: true);
+
+                remainingQty -= issueQty;
+            }
+
+            if (remainingQty > 0)
+                throw new InvalidOperationException(
+                    $"Insufficient RC stock after adjustment. Remaining Qty: {remainingQty}");
+        }
+
+       
+        public async Task<decimal> GetAvailableStockByItemIdAndRcAndScreenAsync(int itemId, int? storeId, int rcSubId)
+        {
+            try
+            {
+                decimal availableStock = await _unitOfWork.StockAdds.GetQueryable()
+                    .Where(x =>
+                        x.ItemId == itemId &&
+                        x.StoreId == storeId &&
+                        x.RcSubID == rcSubId)
+                    .SumAsync(x => (decimal?)x.BalQty) ?? 0;
+
+                return availableStock;
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, $"Error in GetAvailableStockByItemIdAsync | ItemId={itemId}, StoreId={storeId}, rcSubId={rcSubId}");
+                throw;
+            }
+        }
+
+        #region Auto TDS Deducts
+
+        //-------TDS----------------
+        public async Task<bool> UpdateTDSAmountAsync(MfgInvVM mfgInvoiceVM)
+        {
+            try
+            {
+                var changes = new StringBuilder();
+
+                MfgInv entity;
+
+                entity = await _unitOfWork.MfgInvs
+                                    .GetQueryable()
+                                    .FirstOrDefaultAsync(x => x.InvId == mfgInvoiceVM.InvId && x.InvNo == mfgInvoiceVM.InvNo && x.Suffix == mfgInvoiceVM.Suffix);
+
+                if (entity == null)
+                    return false;
+
+
+                var parentChanges = GetPropertyChanges(entity, mfgInvoiceVM);
+                if (!string.IsNullOrEmpty(parentChanges))
+                    changes.AppendLine("Parent Changes:\n" + parentChanges);
+
+                entity.TDSAmount = mfgInvoiceVM.TDSAmount;
+                entity.Balance = (entity.GrandTotal) - mfgInvoiceVM.TDSAmount;
+
+                if (entity.Balance < 0)
+                    entity.Balance = 0;
+
+                await _unitOfWork.MfgInvs.UpdateAsync(entity);
+                await _unitOfWork.SaveAsync();
+
+                await LogChangesAsync(changes, mfgInvoiceVM.InvId == 0 ? "Mfg Invoice Created" : "Mfg Invoice TDS  Updated");
+
+                return true;
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, "Error Updating TDS Amount");
+                return false;
+            }
+        }
+
+        public async Task<bool> AutoDeductTDSForCustomerAsync(MfgInv mfgInvoice)
+        {
+            try
+            {
+                var customer = await _unitOfWork.Customers.GetQueryable()
+                    .FirstOrDefaultAsync(v => v.CustId == mfgInvoice.CustId);
+
+                if (customer == null || !customer.TdsDeduct)
+                    return false;
+
+                decimal exemptAmt = customer.TDSExmptdAmt;
+                decimal tdsRate = customer.TDSDeductper;
+                decimal maxBill = customer.TDSBillval;
+
+                if (tdsRate <= 0)
+                    return false;
+
+                // 🔹 Check if any previous invoice already deducted TDS
+                bool hasPreviousTDS = await _unitOfWork.MfgInvs.GetQueryable()
+                    .AnyAsync(x => x.CustId == mfgInvoice.CustId && x.TDSAmount > 0);
+
+                if (hasPreviousTDS)
+                {
+                    ApplyTDS(mfgInvoice, tdsRate);
+                    await _unitOfWork.MfgInvs.UpdateAsync(mfgInvoice);
+                    await _unitOfWork.SaveAsync();
+                    return true;
+                }
+
+                // 🔹 Calculate total purchase INCLUDING current invoice
+                decimal totalPurchase = await _unitOfWork.MfgInvs.GetQueryable()
+                    .Where(x => x.CustId == mfgInvoice.CustId)
+                    .SumAsync(x => x.TotalTaxable);
+
+                bool thresholdCrossed = totalPurchase >= exemptAmt || (maxBill > 0 && mfgInvoice.TotalTaxable >= maxBill);
+
+                if (!thresholdCrossed)
+                    return true;
+
+                // 🔹 Apply TDS to ALL vendor invoices
+                var invoices = await _unitOfWork.MfgInvs.GetQueryable()
+                    .Where(x => x.CustId == mfgInvoice.CustId)
+                    .ToListAsync();
+
+                foreach (var inv in invoices)
+                {
+                    ApplyTDS(inv, tdsRate);
+                    await _unitOfWork.MfgInvs.UpdateAsync(inv);
+                }
+
+                await _unitOfWork.SaveAsync();
+                return true;
+
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, "Error in AutoDeductTDSForVendorAsync");
+                return false;
+            }
+        }
+
+        private void ApplyTDS(MfgInv invoice, decimal tdsRate)
+        {
+            if (invoice == null || tdsRate <= 0)
+                return;
+
+            invoice.TDSAmount = Math.Round(invoice.TotalTaxable * tdsRate / 100, 2);
+            invoice.Balance = invoice.GrandTotal - invoice.TDSAmount;
+
+            if (invoice.Balance < 0)
+                invoice.Balance = 0;
+        }
+        #endregion
+
+        //LC Details
+
+        public async Task<bool> UpdateLcDetailsAsync(MfgInvVM mfgInvoiceVM)
+        {
+            try
+            {
+                var changes = new StringBuilder();
+
+                MfgInv entity;
+
+                entity = await _unitOfWork.MfgInvs
+                                    .GetQueryable()
+                                    .FirstOrDefaultAsync(x => x.InvId == mfgInvoiceVM.InvId && x.InvNo == mfgInvoiceVM.InvNo && x.Suffix == mfgInvoiceVM.Suffix);
+
+                if (entity == null)
+                    return false;
+
+
+                var parentChanges = GetPropertyChanges(entity, mfgInvoiceVM);
+                if (!string.IsNullOrEmpty(parentChanges))
+                    changes.AppendLine("Parent Changes:\n" + parentChanges);
+
+                entity.LcNo = mfgInvoiceVM.LcNo;
+                entity.LcDate = mfgInvoiceVM.LcDate;
+                entity.LcExpiryDate = mfgInvoiceVM.LcExpiryDate;
+
+                await _unitOfWork.MfgInvs.UpdateAsync(entity);
+                await _unitOfWork.SaveAsync();
+
+                await LogChangesAsync(changes, mfgInvoiceVM.InvId == 0 ? "Mfg Lc Updated" : "Mfg Lc Updated");
+
+                return true;
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, "Error Updating TDS Amount");
+                return false;
+            }
+        }
+
+
+        //------Short Close----------
+        public async Task<MfgInvVM> UpdateMfgInvShortCloseAsync(MfgInvVM mfgInvVM)
+        {
+            var now = DateTime.Now;
+            var currentUser = await _currentUserService.GetUsernameAsync();
+            var changes = new StringBuilder();
+            using var transaction = await _unitOfWork.BeginTransactionAsync();
+
+            try
+            {
+                MfgInv entity;
+
+                entity = await _unitOfWork.MfgInvs
+                             .GetQueryable()
+                             .Include(e => e.MfgInvSubs)
+                             .FirstOrDefaultAsync(e => e.InvId == mfgInvVM.InvId)
+                             ?? throw new InvalidOperationException("Manufacturing Invoice not found.");
+
+                _mapper.Map(mfgInvVM, entity);
+
+                var parentChanges = GetPropertyChanges(entity, mfgInvVM);
+                if (!string.IsNullOrEmpty(parentChanges))
+                    changes.AppendLine("Parent Changes:\n" + parentChanges);
+
+                _mapper.Map(mfgInvVM, entity);
+                entity.ModifiedBy = currentUser;
+                entity.ModifiedDate = now;
+
+                await _unitOfWork.MfgInvs.UpdateAsync(entity);
+
+                await _unitOfWork.SaveAsync();
+                await transaction.CommitAsync();
+                await LogChangesAsync(changes, mfgInvVM.InvId == 0 ? "Short Close Manufacturing Invoice Created" : "ReOpen the Manufacturing Invoice");
+
+                // Return updated entity
+                var savedEntity = await _unitOfWork.MfgInvs
+                    .GetQueryable()
+                    .Include(e => e.MfgInvSubs).ThenInclude(s => s.Item)
+                    .Include(e => e.MfgInvSubs).ThenInclude(s => s.CostCenter)
+                    .Include(e => e.Customer)
+                    .FirstOrDefaultAsync(e => e.InvId == entity.InvId);
+
+                return _mapper.Map<MfgInvVM>(savedEntity!);
+            }
+            catch (Exception ex)
+            {
+                await transaction.RollbackAsync();
+                await _logs.LogDeveloperError(ex, $"Error in UpdateMfgInvShortCloseAsync for InvId: {mfgInvVM.InvId}");
+                throw;
+            }
+
+        }
     }
 }

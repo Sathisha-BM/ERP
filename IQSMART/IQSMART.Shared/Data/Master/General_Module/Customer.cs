@@ -108,15 +108,19 @@ namespace IQSMART.Shared.Data.Master.General
 
         [Required(ErrorMessage = "Distance is required.")]
         [Range(1, double.MaxValue, ErrorMessage = "Distance must be greater than 0.")]
-        public float Distance { get; set; }
+        public double Distance { get; set; }
 
-        public float? TDS { get; set; }
+        [Precision(18, 3)]
+        public decimal TDS { get; set; }
 
-        public float? TDSExmptdAmt { get; set; }
+        [Precision(18, 3)]
+        public decimal TDSExmptdAmt { get; set; }
 
-        public float? TDSBillval { get; set; }
+        [Precision(18, 3)]
+        public decimal TDSBillval { get; set; }
 
-        public float? TDSDeductper { get; set; }
+        [Precision(18, 3)]
+        public decimal TDSDeductper { get; set; }
 
         public bool TdsDeduct { get; set; }
 

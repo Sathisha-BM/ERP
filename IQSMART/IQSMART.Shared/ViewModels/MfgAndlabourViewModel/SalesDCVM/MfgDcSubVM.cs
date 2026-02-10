@@ -1,9 +1,8 @@
-﻿using IQSMART.Shared.Data.Inspection.FinalInspection;
-using IQSMART.Shared.ViewModels.MfgAndlabourViewModel.ManufacturingPoVM;
+﻿using IQSMART.Shared.ViewModels.MfgAndlabourViewModel.ManufacturingPoVM;
+using Microsoft.EntityFrameworkCore;
 using System;
 using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
-using System.ComponentModel.DataAnnotations.Schema;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
@@ -47,25 +46,43 @@ namespace IQSMART.Shared.ViewModels.MfgAndlabourViewModel.SalesDCVM
         public string? RefPoNo { get; set; }
         public DateTime? RefPoDate { get; set; }
         public DateTime? PoDueDate { get; set; }
-
+        public decimal PoBalQty { get; set; }
+        
 
         public string? Remark { get; set; }
         public bool ItemCancel { get; set; }= false;
+       
+        public string? ItemCancelReason { get; set; }
 
-        [Required(ErrorMessage = "Type Of PO is required.")]
+      //  [Required(ErrorMessage = "Type Of PO is required.")]
         public string TypeOfPo { get; set; } = string.Empty;
 
 
         public int? CostId { get; set; }
         public string? ProjectNo { get; set; }
+
         public bool IsEditable { get; set; }= false;
 
+        public decimal? StockQty { get; set; }
+
+        public string? RcSubIds { get; set; }
+
+        public int? RefSCNSubId { get; set; }
+
+        public string? RefGRNNo { get; set; }
+        public DateTime? RefGRNDate { get; set; }
+
+        public decimal RejectQty { get; set; }
+        public decimal ReworkQty { get; set; }
 
         public int? InspectId { get; set; }
         public string? InspectNo { get; set; }
-        public DateTime? InspectDate { get; set; }
+        public DateTime? InspectDate { get;set; }
 
-       
+
+        [MaxLength(200, ErrorMessage = "Rejection RoRemark Remark Length cannot be exceed 200 Characters")]
+        public string? RejRowRemark { get; set; }
+
         public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
         {
             // Qty vs BalQty
@@ -75,8 +92,11 @@ namespace IQSMART.Shared.ViewModels.MfgAndlabourViewModel.SalesDCVM
             if (BalQty > Qty)
                 yield return new ValidationResult("BalQty cannot exceed Qty.", new[] { nameof(BalQty) });
 
-            if (string.IsNullOrWhiteSpace(TypeOfPo))
+            if (string.IsNullOrWhiteSpace(TypeOfPo) && string.IsNullOrEmpty(RefPoNo)==false)
                 yield return new ValidationResult("Type Of PO is required.", new[] { nameof(TypeOfPo) });
+
+            if ((RejectQty+ ReworkQty) > Qty || (RejectQty + ReworkQty) > BalQty)
+                yield return new ValidationResult("RejectQty + ReworkQty cannot exceed Qty or BalQty.", new[] { nameof(BalQty) });
         }
 
     }

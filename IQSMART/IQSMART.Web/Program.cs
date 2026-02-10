@@ -270,8 +270,6 @@ builder.Services.AddScoped<IMfgDcSubRepository, MfgDcSubRepository>();
 builder.Services.AddScoped<IMfgInvRepository, MfgInvRepository>();
 builder.Services.AddScoped<IMfgInvSubRepository, MfgInvSubRepository>();
 
-
-
 // Approval
 builder.Services.AddScoped<IApprovalHistoryRepository, ApprovalHistoryRepository>();
 
@@ -293,7 +291,6 @@ builder.Services.AddScoped<IJobOrderSubRepository, JobOrderSubRepository>();
 builder.Services.AddScoped<ITermsAndConditionsRepository, TermsAndConditionsRepository>();
 builder.Services.AddScoped<ICorrespondanceRepository, CorrespondanceRepository>();
 builder.Services.AddScoped<IStoreMapRepository, StoreMapRepository>();
-
 
 // ===============================
 // Services
@@ -331,7 +328,6 @@ builder.Services.AddScoped<ILeadService, LeadService>();
 builder.Services.AddScoped<IEnquirySalesService, EnquirySalesService>();
 builder.Services.AddScoped<IEnqiryFeasibilityService, EnqiryFeasibilityService>();
 
-
 builder.Services.AddScoped<IMfgQuotationService, MfgQuotationService>();
 builder.Services.AddScoped<IMfgPoService, MfgPoService>();
 builder.Services.AddScoped<IContractReviewService, ContractReviewService>();
@@ -340,6 +336,7 @@ builder.Services.AddScoped<IPerformaInvService, PerformaInvService>();
 builder.Services.AddScoped<IMfgDcService, MfgDcService>();
 
 builder.Services.AddScoped<IMfgInvService, MfgInvService>();
+builder.Services.AddScoped<IExpInvService, ExpInvService>();
 
 //OutSourcing Service
 builder.Services.AddScoped<IMaterialReqService, MaterialReqService>();
@@ -359,12 +356,7 @@ builder.Services.AddScoped<ISubConGRNService, SubConGRNService>();
 builder.Services.AddScoped<ISubConSCNService, SubConSCNService>();
 builder.Services.AddScoped<ISubConInvService, SubConInvService>();
 
-
-
-
 //Inventory -Stock Service
-
-
 builder.Services.AddScoped<IStockAddIssPosition, StockAddIssPosition>();
 builder.Services.AddScoped<ISCNGenService, SCNGenService>();
 builder.Services.AddScoped<IStockManagerService, StockManagerService>();
@@ -403,7 +395,6 @@ builder.Services.AddScoped<IIncomingInspectionService, IncomingInspectionService
 builder.Services.AddScoped<IDefectInfoService, DefectInfoService>();
 
 builder.Services.AddScoped<IInspectionSettingsService, InspectionSettingsService>();
-
 builder.Services.AddScoped<IAssemblyRequirementService, AssemblyRequirementService>();
 
 builder.Services.AddScoped<IApprovalService, ApprovalService>();

@@ -37,6 +37,9 @@ namespace IQSMART.Shared.ViewModels.OutSourcingViewModel.PurchaseSCNVM
         public string? CategoryName { get; set; }
         public decimal? AcceptQty { get; set; }
         public decimal? RejectQty { get; set; }
+
+        public decimal? RejectBalQty { get; set; }
+
         public decimal? StockQty { get; set; }
         public decimal? ReworkQty { get; set; }
 

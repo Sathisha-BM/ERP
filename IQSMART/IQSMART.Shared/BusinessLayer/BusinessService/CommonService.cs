@@ -706,6 +706,114 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService
                 return new List<CustomerVM>();
             }
         }
+
+        public async Task<IEnumerable<CustomerVM>> SearchExportCustomersAsync(string searchText)
+        {
+            if (string.IsNullOrWhiteSpace(searchText))
+                return Enumerable.Empty<CustomerVM>();
+            try
+            {
+                searchText = searchText.Trim().ToLower();
+                var customers = await _unitOfWork.Customers.GetQueryable()
+                    .Where(c => !c.Inactive && c.BusiType == "Exports" &&
+                                (EF.Functions.Like(c.CustName.ToLower(), $"%{searchText}%")))
+                    .Select(c => new CustomerVM
+                    {
+                        CustId = c.CustId,
+                        CustName = c.CustName,
+                        CustAddress = c.CustAddr,
+                        ContactNo = c.ContactNo,
+                        GSTNo = c.GSTNo,
+                        BusiType = c.BusiType,
+                        TaxValidate = c.TaxValidate,
+                        CurrId = c.CurrId
+                    })
+                    .ToListAsync();
+                return customers;
+            }
+            catch (Exception ex)
+            {
+                await _loggingService.LogDeveloperError(ex, $"Error searching customers with text='{searchText}'.");
+                return Enumerable.Empty<CustomerVM>();
+            }
+        }
+
+        public async Task<CustomerVM?> GetExportCustomerByIdAsync(int custId)
+        {
+            try
+            {
+                var cust = await _unitOfWork.Customers.GetQueryable()
+                    .Where(x => x.CustId == custId && x.BusiType == "Exports")
+                    .Select(x => new CustomerVM
+                    {
+                        CustId = x.CustId,
+                        CustName = x.CustName,
+                        CustAddress = x.CustAddr,
+                        ContactNo = x.ContactNo,
+                        GSTNo = x.GSTNo,
+                        State = x.StateName,
+                        StateCode = x.StateId,
+                        Pincode = x.PinCode,
+                        Distance = x.Distance,
+                        Location = x.Location,
+                        CustomerType = x.SupTyp,
+                        BusiType = x.BusiType,
+                        CurrId = x.CurrId,
+                        TaxValidate = x.TaxValidate,
+                        islineId = x.LineId,
+                        isWoNo = x.IsWoNoReq,
+                        isRejAndRetrack = x.RejectRetrac
+                    })
+                    .FirstOrDefaultAsync();
+
+                return cust;
+            }
+            catch (Exception ex)
+            {
+                await _loggingService.LogDeveloperError(
+                    ex, $"Error fetching export customer details for CustId={custId}."
+                );
+                return null;
+            }
+        }
+
+        public async Task<List<CustomerVM>> GetExportAllActiveCustomersAsync()
+        {
+            try
+            {
+                var customers = await _unitOfWork.Customers.FindAllProjectedAsync(
+                    c => !c.Inactive && c.BusiType == "Exports",
+                    c => new CustomerVM
+                    {
+                        CustId = c.CustId,
+                        CustName = c.CustName,
+                        CustAddress = c.CustAddr,
+                        ContactNo = c.ContactNo,
+                        GSTNo = c.GSTNo,
+                        State = c.StateName,
+                        StateCode = c.StateId,
+                        Pincode = c.PinCode,
+                        Distance = c.Distance,
+                        Location = c.Location,
+                        CustomerType = c.SupTyp,
+                        BusiType = c.BusiType,
+                        CurrId = c.CurrId,
+
+                        TaxValidate = c.TaxValidate,
+                        islineId = c.LineId,
+                        isWoNo = c.IsWoNoReq,
+                        isRejAndRetrack = c.RejectRetrac,
+                    });
+
+                return customers.ToList();
+            }
+            catch (Exception ex)
+            {
+                await _loggingService.LogDeveloperError(ex, "Error fetching active customers.");
+                return new List<CustomerVM>();
+            }
+        }
+
         public async Task<List<ContactPerson>> GetContactPersonsAsync(int custId)
         {
             try

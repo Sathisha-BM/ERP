@@ -368,6 +368,7 @@ namespace IQSMART
             builder.Services.AddScoped<IMfgDcService, MfgDcService>();
 
             builder.Services.AddScoped<IMfgInvService, MfgInvService>();
+            builder.Services.AddScoped<IExpInvService, ExpInvService>();
 
             //OutSourcing Service
             builder.Services.AddScoped<IMaterialReqService, MaterialReqService>();

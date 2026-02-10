@@ -27,7 +27,6 @@ namespace IQSMART.Shared.Data.SalesAndLabour.SalesInvoice
         public int SlNo { get; set; }
 
         public int? RefDcSubId { get; set; }
-
         [ForeignKey(nameof(RefDcSubId))]
         public MfgDcSub? MfgDcSub { get; set; }
 
@@ -39,14 +38,13 @@ namespace IQSMART.Shared.Data.SalesAndLabour.SalesInvoice
 
         [Required(ErrorMessage = "Please select ItemCode")]
         public int? ItemId { get; set; }
-
         [ForeignKey(nameof(ItemId))]
         public virtual Item? Item { get; set; }
 
         public int? CostId { get; set; }
-
         [ForeignKey(nameof(CostId))]
         public CostCenter? CostCenter { get; set; }
+
 
         [Required(ErrorMessage = "Please Enter the Quantity")]
         [Range(0.001, double.MaxValue, ErrorMessage = "Quantity must be greater than 0.")]
@@ -65,7 +63,6 @@ namespace IQSMART.Shared.Data.SalesAndLabour.SalesInvoice
         [Precision(18, 4)]
         public decimal LineGross { get; set; }
 
-        public bool Quotetally { get; set; } = false;
 
         [Precision(18, 3)]
         public decimal? LineDiscountPercent { get; set; }
@@ -86,8 +83,14 @@ namespace IQSMART.Shared.Data.SalesAndLabour.SalesInvoice
         public decimal? LineIGSTRate { get; set; }
 
         public bool ItemCancel { get; set; } = false;
+
+        [StringLength(150)]
         public string? ItemCancelReason { get; set; }
 
+        [StringLength(200)]
         public string? Remarks { get; set; }
+
+        [StringLength(200)]
+        public string? RcSubIds { get; set; }
     }
 }

@@ -2,6 +2,9 @@
 @page "/MfgDc/update/{DcId:int}"
 
 
+@using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSourcingService.IPurchaseSCNService
+@using IQSMART.Shared.Data.OutSourcing.PurchaseGRN
+@using IQSMART.Shared.Data.SalesAndLabour.SalesDC
 @using IQSMART.Shared.ViewModels.MfgAndlabourViewModel.SalesDCVM
 @using MudBlazor
 
@@ -10,30 +13,34 @@
 @inject ICalculationService _calculationService
 @inject IMfgDcService mfgDcService
 @inject ILoggingService _logs
+@inject IPurchaseSCNService _scnService
 
 @inject NavigationManager _navigationManager
 @inject IJSRuntime _js
 
 
-<BsModal OnModalConfirmation="@HandleModalConfirmation"
+<BsModal OnModalConfirmation="HandleModalConfirmation"
+         Title="@ModalTitle"
          ButtonBootstrapStyle="@btnColor"
          ButtonText="@btnText"
-         Title=@ModalTitle>
+         ShowReasonBox="@showCancelReasonBox"
+         Reason="@cancelReason"
+         OnReasonChanged="(value) => cancelReason = value">
 </BsModal>
 
-<DetailsModal Title="PO Details"
-              Columns="@PoColumns"
-              ColumnFields="@PoFields"
-              HiddenColumns="@PoHiddenColumns"
-              Data="@PoData"
+<DetailsModal Title="@(MfgDcVMs.IsPurchaseReturn?"GRN Details":"PO Details")"
+              Columns="@(MfgDcVMs.IsPurchaseReturn?GRNColumns:PoColumns)"
+              ColumnFields="@(MfgDcVMs.IsPurchaseReturn?GRNFields:PoFields)"
+              HiddenColumns="@(MfgDcVMs.IsPurchaseReturn?GRNHiddenColumns:PoHiddenColumns)"
+              Data="@(MfgDcVMs.IsPurchaseReturn?GRNData:PoData)"
               IsVisible="@IsPoModalVisible"
               IsVisibleChanged="@((val) => IsPoModalVisible = val)"
-              OnSelectedItems="OnPoSelectedAsync">
+              OnSelectedItems="@(MfgDcVMs.IsPurchaseReturn?OnGRNSelectedAsync:OnPoSelectedAsync)">
 </DetailsModal>
 
 
 <!-- Shared Modal -->
-<MasterModal IsVisible="isModalVisible" Title="@MasterModalTitle" MaxWidth="1200px" OnClose="CloseModal">
+<MasterModal IsVisible="isModalVisible" Title="@MasterModalTitle" MaxWidth="900px" OnClose="CloseModal">
     @if (ActiveModal == "Customer")
     {
         <CustomerUpsert isCustModelVisible=true OnClose="CloseModal" />
@@ -46,6 +53,9 @@
     {
         <CorrespondenceListByReference refType="Item" refId="@AttachItemSelected.ItemId"
                                         refName="@AttachItemSelected.ItemCode" docType="Drawing" isModelVisible="true" />
+    }else if (ActiveModal == "RejectionRework")
+    {
+         <RejectionReworkDcModel isRejectReworkDetailsModelVisible=true DcId=@MfgDcVMs.DcId DcType="MfgDc" OnClose="CloseModal" />
     }
 
 </MasterModal>
@@ -78,6 +88,10 @@ else
             @if (MfgDcVMs.DcCancel)
             {
                 <div class="cancelWatermark">CANCELLED</div>
+            }
+            else if (MfgDcVMs?.DcShortClose == true)
+            {
+                <div class="cancelWatermark">SHORT CLOSED</div>
             }
 
             <PageHeader TitleText="@(MfgDcVMs.DcId > 0 ? "Update Sales DC" : "Create Sales DC")"
@@ -114,153 +128,187 @@ else
                                 </div>
 
                                 <div class="card-body">
-                                    <!-- Customer Autocomplete -->
-                                    <div class="mb-2 row">
-                                        <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
-                                            <small>M/S.*</small>
-                                        </label>
-                                        <div class="col-12 col-sm-9">
-                                            <MudAutocomplete T="CustomerVM"
-                                                Value="SelectedCustomer"
-                                                ValueChanged="@(async c => await OnCustomerChanged(c))"
-                                                ToStringFunc="@(c => c?.CustName ?? string.Empty)"
-                                                SearchFunc="SearchCustomers"
-                                                Dense="true"
-                                                Variant="Variant.Outlined"
-                                                Placeholder="Search Customer"
-                                                Title="Search atleast 3 letters in Customer"
-                                                Class="w-100 autocomplete-sm"
-                                                MaxItems="50"
-                                                Clearable="true"
-                                                ResetValueOnEmptyText="true"
-                                                Required="true"
-                                                AvoidSubmit="true"
-                                                Disabled="@IsSomeItemsTransMade" />
-                                        </div>
-                                    </div>
 
-                                    <!-- Address -->
-                                    <div class="mb-2 row">
-                                        <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
-                                            <small>Address</small>
-                                        </label>
-                                        <div class="col-12 col-sm-9">
-                                            <textarea class="form-control form-control-sm rounded-3 w-100"
-                                                      rows="1" readonly>@MfgDcVMs?.CustAddress</textarea>
-                                        </div>
-                                    </div>
-
-                                    <!-- Phone -->
-                                    <div class="mb-2 row">
-                                        <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
-                                            <small>Phone No</small>
-                                        </label>
-                                        <div class="col-12 col-sm-9">
-                                            <input type="text" class="form-control form-control-sm rounded-3 w-100"
-                                                   value="@MfgDcVMs?.ContactNo" readonly />
-                                        </div>
-                                    </div>
-
-                                    <!-- GSTIN -->
-                                    <div class="mb-2 row">
-                                        <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
-                                            <small>GSTIN</small>
-                                        </label>
-                                        <div class="col-12 col-sm-9">
-                                            <input type="text" class="form-control form-control-sm rounded-3 w-100"
-                                                   value="@MfgDcVMs?.CustGstNo" readonly />
-                                        </div>
-                                    </div>
-
-                                    <!-- Contact Person -->
-                                    <div class="mb-2 row">
-                                        <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
-                                            <small>Contact Person</small>
-                                        </label>
-                                        <div class="col-12 col-sm-9">
-                                            <select class="form-select form-select-sm rounded-3 w-100"
-                                                    @bind="@MfgDcVMs.KindofAttention">
-                                                <option disabled value="">Select Contact Person</option>
-                                                @foreach (var cp in contactPersons)
-                                                {
-                                                    <option value="@cp.ContactPersonName">@cp.ContactPersonName</option>
-                                                }
-                                            </select>
-                                            <ValidationMessage For="@(() => MfgDcVMs.KindofAttention)" />
-                                        </div>
-                                    </div>
-
-                                    <!-- Shipping Address -->
-                                    <div class="mb-2 row">
-                                        <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
-                                            <small>Shipping Address</small>
-                                        </label>
-                                        <div class="col-12 col-sm-9">
-                                            <div class="form-check form-switch d-flex align-items-center">
-                                                <input class="form-check-input" type="checkbox" id="SameAsShipping"
-                                                       checked="@MfgDcVMs.IsSameAsShipping"
-                                                       @onchange="OnShippingChange" />
-                                                <label class="form-check-label ms-2 fw-semibold" for="SameAsShipping">
-                                                    Same as Shipping
-                                                </label>
-                                            </div>
-                                        </div>
-                                    </div>
-
-                                    @if (!MfgDcVMs.IsSameAsShipping)
+                                    @if (!MfgDcVMs.IsPurchaseReturn)
                                     {
-                                        <!-- Shipping To -->
+                                        <!-- Customer Autocomplete -->
                                         <div class="mb-2 row">
                                             <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
-                                                <small>Shipping To</small>
+                                                <small>M/S.*</small>
                                             </label>
                                             <div class="col-12 col-sm-9">
-                                                <select value="@MfgDcVMs.ShippingId"
-                                                        class="form-select form-select-sm rounded-3 w-100"
-                                                        @onchange="OnConsigneeChangedAsync">
-                                                    <option value="">Select Shipping Address</option>
-                                                    @foreach (var consine in consineeAddress)
-                                                    {
-                                                        <option value="@consine.AltCustId">@consine.AltCustName</option>
-                                                    }
-                                                </select>
+                                                <MudAutocomplete T="CustomerVM"
+                                                    Value="SelectedCustomer"
+                                                    ValueChanged="@(async c => await OnCustomerChanged(c))"
+                                                    ToStringFunc="@(c => c?.CustName ?? string.Empty)"
+                                                    SearchFunc="SearchCustomers"
+                                                    Dense="true"
+                                                    Variant="Variant.Outlined"
+                                                    Placeholder="Search Customer"
+                                                    Title="Search atleast 3 letters in Customer"
+                                                    Class="w-100 autocomplete-sm"
+                                                    MaxItems="50"
+                                                    Clearable="true"
+                                                    ResetValueOnEmptyText="true"
+                                                    Required="true"
+                                                    AvoidSubmit="true"
+                                                    Disabled="@IsSomeItemsTransMade" />
                                             </div>
                                         </div>
 
-                                        @if (MfgDcVMs.ShippingId > 0)
+                                        <!-- Address -->
+                                        <div class="mb-2 row">
+                                            <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
+                                                <small>Address</small>
+                                            </label>
+                                            <div class="col-12 col-sm-9">
+                                                <textarea class="form-control form-control-sm rounded-3 w-100"
+                                                          rows="1" readonly>@MfgDcVMs?.CustAddress</textarea>
+                                            </div>
+                                        </div>
+
+                                        <!-- Phone -->
+                                        <div class="mb-2 row">
+                                            <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
+                                                <small>Phone No</small>
+                                            </label>
+                                            <div class="col-12 col-sm-9">
+                                                <input type="text" class="form-control form-control-sm rounded-3 w-100"
+                                                       value="@MfgDcVMs?.ContactNo" readonly />
+                                            </div>
+                                        </div>
+
+                                        <!-- GSTIN -->
+                                        <div class="mb-2 row">
+                                            <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
+                                                <small>GSTIN</small>
+                                            </label>
+                                            <div class="col-12 col-sm-9">
+                                                <input type="text" class="form-control form-control-sm rounded-3 w-100"
+                                                       value="@MfgDcVMs?.CustGstNo" readonly />
+                                            </div>
+                                        </div>
+
+                                        <!-- Contact Person -->
+                                        <div class="mb-2 row">
+                                            <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
+                                                <small>Contact Person</small>
+                                            </label>
+                                            <div class="col-12 col-sm-9">
+                                                <select class="form-select form-select-sm rounded-3 w-100"
+                                                        @bind="@MfgDcVMs.KindofAttention">
+                                                    <option disabled value="">Select Contact Person</option>
+                                                    @foreach (var cp in contactPersons)
+                                                    {
+                                                        <option value="@cp.ContactPersonName">@cp.ContactPersonName</option>
+                                                    }
+                                                </select>
+                                                <ValidationMessage For="@(() => MfgDcVMs.KindofAttention)" />
+                                            </div>
+                                        </div>
+
+                                        <!-- Shipping Address -->
+                                        <div class="mb-2 row">
+                                            <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
+                                                <small>Shipping Address</small>
+                                            </label>
+                                            <div class="col-12 col-sm-9">
+                                                <div class="form-check form-switch d-flex align-items-center">
+                                                    <input class="form-check-input" type="checkbox" id="SameAsShipping"
+                                                           checked="@MfgDcVMs.IsSameAsShipping"
+                                                           @onchange="OnShippingChange" />
+                                                    <label class="form-check-label ms-2 fw-semibold" for="SameAsShipping">
+                                                        Same as Shipping
+                                                    </label>
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        @if (!MfgDcVMs.IsSameAsShipping)
                                         {
+                                            <!-- Shipping To -->
                                             <div class="mb-2 row">
                                                 <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
-                                                    <small>Address</small>
+                                                    <small>Shipping To</small>
                                                 </label>
-                                                <div class="col-12 col-lg-9">
-                                                    <input type="text" class="form-control form-control-sm rounded-3 w-100"
-                                                           value="@MfgDcVMs.ShippingAddress" readonly />
+                                                <div class="col-12 col-sm-9">
+                                                    <select value="@MfgDcVMs.ShippingId"
+                                                            class="form-select form-select-sm rounded-3 w-100"
+                                                            @onchange="OnConsigneeChangedAsync">
+                                                        <option value="">Select Shipping Address</option>
+                                                        @foreach (var consine in consineeAddress)
+                                                        {
+                                                            <option value="@consine.AltCustId">@consine.AltCustName</option>
+                                                        }
+                                                    </select>
                                                 </div>
                                             </div>
 
-                                            <div class="mb-2 row">
-                                                <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
-                                                    <small>Contact No</small>
-                                                </label>
-                                                <div class="col-12 col-sm-9">
-                                                    <input type="text" class="form-control form-control-sm rounded-3 w-100"
-                                                           value="@MfgDcVMs.ShippingPhone" readonly />
+                                            @if (MfgDcVMs.ShippingId > 0)
+                                            {
+                                                <div class="mb-2 row">
+                                                    <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
+                                                        <small>Address</small>
+                                                    </label>
+                                                    <div class="col-12 col-lg-9">
+                                                        <input type="text" class="form-control form-control-sm rounded-3 w-100"
+                                                               value="@MfgDcVMs.ShippingAddress" readonly />
+                                                    </div>
                                                 </div>
-                                            </div>
 
-                                            <div class="mb-2 row">
-                                                <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
-                                                    <small>GSTIN</small>
-                                                </label>
-                                                <div class="col-12 col-sm-9">
-                                                    <input type="text" class="form-control form-control-sm rounded-3 w-100"
-                                                           value="@MfgDcVMs.ShippingGstNo" readonly />
+                                                <div class="mb-2 row">
+                                                    <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
+                                                        <small>Contact No</small>
+                                                    </label>
+                                                    <div class="col-12 col-sm-9">
+                                                        <input type="text" class="form-control form-control-sm rounded-3 w-100"
+                                                               value="@MfgDcVMs.ShippingPhone" readonly />
+                                                    </div>
                                                 </div>
-                                            </div>
+
+                                                <div class="mb-2 row">
+                                                    <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
+                                                        <small>GSTIN</small>
+                                                    </label>
+                                                    <div class="col-12 col-sm-9">
+                                                        <input type="text" class="form-control form-control-sm rounded-3 w-100"
+                                                               value="@MfgDcVMs.ShippingGstNo" readonly />
+                                                    </div>
+                                                </div>
+                                            }
                                         }
+
+
+                                    }
+                                    else
+                                    {
+                                         <!-- Vendor/Supplier Autocomplete -->
+                                        <div class="mb-2 row">
+                                            <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
+                                                <small>M/S.*</small>
+                                            </label>
+                                            <div class="col-12 col-sm-9">
+                                                <MudAutocomplete T="VendorVM"
+                                                                 Value="SelectedVendor"
+                                                                 ValueChanged="@(async c => await OnVendorChanged(c))"
+                                                                 ToStringFunc="@(c => c?.VendorName ?? string.Empty)"
+                                                                 SearchFunc="SearchVendors"
+                                                                 Dense="true"
+                                                                 Variant="Variant.Outlined"
+                                                                 Placeholder="Search Vendor/Supplier"
+                                                                 Title="Search atleast 3 letters in Vendor"
+                                                                 Class="w-100 autocomplete-sm"
+                                                                 MaxItems="50"
+                                                                 Clearable="true"
+                                                                 ResetValueOnEmptyText="true"
+                                                                 Required="true"
+                                                                 AvoidSubmit="true"
+                                                                 Disabled="@IsSomeItemsTransMade" />
+                                            </div>
+                                        </div>
                                     }
 
+                                    
                                     <!-- Mode Of Transport -->
                                     <div class="mb-2 row">
                                         <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
@@ -269,7 +317,7 @@ else
                                         <div class="col-12 col-sm-9">
                                             <select @bind="MfgDcVMs.ModeofTrasnport"
                                                     class="form-select form-select-sm rounded-3 w-100">
-                                                <option value="">--Select Mode Of Transport--</option>
+                                                <option value="1">By Road</option>
                                                 <option value="1">By Road</option>
                                                 <option value="2">By Railway</option>
                                                 <option value="3">By Airway</option>
@@ -402,6 +450,23 @@ else
                                             <i class="bi bi-arrow-counterclockwise me-1"></i> <span>Revert</span>
                                         }
                                     </button>
+
+                                     <!-- Short Close / Reopen Button -->
+                                    <button type="button"
+                                            class="btn btn-sm rounded-3 @(MfgDcVMs.DcShortClose ? "btn-success" : "btn-warning")"
+                                            @onclick="() => AskToShortCloseAsync(MfgDcVMs)"
+                                            disabled="@MfgDcVMs.DcCancel">
+
+                                        @if (!MfgDcVMs.DcShortClose)
+                                        {
+                                            <i class="bi bi-box-seam me-1"></i> <span>Short Close</span>
+                                        }
+                                        else
+                                        {
+                                            <i class="bi bi-arrow-counterclockwise me-1"></i> <span>Re-Open</span>
+                                        }
+                                    </button>
+
                                 }
                             </div>
 
@@ -410,15 +475,19 @@ else
                                 @* Only show if no PoReference Not In Sub *@
                                 @if (MfgDcVMs?.MfgDcSubVMs == null || !MfgDcVMs.MfgDcSubVMs.Any(x => !string.IsNullOrEmpty(x.RefPoNo)))
                                 {
+                                     bool isDisabled = MfgDcVMs.DcId > 0;
+
                                     <div class="row g-2 mb-2 align-items-stretch">
 
                                         @if (!MfgDcVMs.IsPurchaseReturn && MfgDcVMs.MfgDcSubVMs.Any(x => !string.IsNullOrEmpty(x.ItemCode)))
                                         {
                                             <!-- Static WithoutPo DC Icon -->
+                                           
                                             <div class="col-12 col-sm-6">
                                                 <div class="card h-100 shadow-sm border-2 border-success bg-success-subtle">
                                                     <div class="card-body d-flex align-items-center justify-content-center">
-                                                        <i class="bi bi-check-circle-fill text-success me-2" style="font-size: 1.5rem;"></i>
+                                                       @*  <i class="bi bi-check-circle-fill text-success me-2" style="font-size: 1.5rem;"></i> *@
+                                                       <i class="bi @(MfgDcVMs.IsWithoutPoDc ? "bi-check-circle-fill text-success" : "bi-circle text-secondary") me-2"></i>
                                                         <span class="fw-semibold text-success">
                                                             WithoutPo DC
                                                         </span>
@@ -431,10 +500,10 @@ else
                                                  <!-- WithoutPo DC -->
                                                 <div class="col-12 col-sm-6">
                                                     <div class="card h-100 shadow-sm border-2 @(MfgDcVMs.IsWithoutPoDc ? "border-success bg-success-subtle" : "border-light")"
-                                                            style="cursor:pointer"
-                                                            @onclick="() => ToggleDc(true)">
+                                                            style="cursor:@(isDisabled ? "not-allowed" : "pointer"); height:60px;"
+                                                            @onclick="isDisabled ? null : (() => ToggleDc(true))">                           
                                                         <div class="card-body d-flex align-items-center justify-content-center">
-                                                            <i class="bi bi-check-circle-fill text-success me-2"></i>
+                                                            <i class="bi @(MfgDcVMs.IsWithoutPoDc ? "bi-check-circle-fill text-success" : "bi-circle text-secondary") me-2"></i>
                                                             <span class="fw-semibold text-success">
                                                                 WithoutPo DC
                                                             </span>
@@ -474,27 +543,6 @@ else
                                             </div>
                                         }
 
-                                    </div>
-                                }
-
-                                @if(MfgDcVMs.IsPurchaseReturn)
-                                {
-                                    <div class="mb-2 row">
-                                        <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
-                                            <small>GRN No.</small>
-                                        </label>
-                                        <div class="col-12 col-sm-9">
-                                            <select @bind="MfgDcVMs.RefGRNNo"
-                                                    class="form-select form-select-sm rounded-3 w-100"
-                                                    id="RefGRNNo">
-                                                <option value="0">--Select GRN--</option>
-                                                @foreach (var grn in stores)
-                                                {
-                                                    <option value="@grn.StoreName"></option>
-                                                }
-                                            </select>
-                                            <ValidationMessage For="@(() => MfgDcVMs.RefGRNNo)" />
-                                        </div>
                                     </div>
                                 }
 
@@ -543,16 +591,78 @@ else
                                         <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
                                             <small>Ref. PO</small>
                                         </label>
-                                        <div class="col-12 col-sm-9">
+                                        <div class="col-12 col-sm-9 position-relative">
                                             <button type="button"
-                                                class="btn btn-sm rounded-3"
-                                                style="background-color:#000080; color:white;"
+                                                class="btn btn-sm btn-primary w-100 d-flex align-items-center justify-content-center"
                                                 @onclick="ShowPoDetails">
-                                                PO Details
+                                               <i class="bi bi-list-ul me-1"></i>  PO Details
                                             </button>
                                         </div>
-                                    </div>
+                                        </div>
                                 }
+                                else if (MfgDcVMs.IsPurchaseReturn && GRNPendingCount>0)
+                                {
+                                    @if (GRNPendingCount>0)
+                                    {
+                                        <div class="mb-2 row">
+                                            <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
+                                                <small>Ref. GRN's</small>
+                                            </label>
+
+                                            <div class="col-12 col-sm-9">
+                                                 <button type="button"
+                                                    class="btn btn-sm btn-primary w-100 d-flex align-items-center justify-content-center"
+                                                    @onclick="ShowGRNDetails">
+                                                   <i class="bi bi-list-ul me-1"></i>  GRN Details
+                                                </button>
+
+                                                <ValidationMessage For="@(() => MfgDcVMs.RefGRNId)" />
+                                            </div>
+                                        </div>
+                                    }
+                                    else
+                                    {
+                                        <div class="mb-2 row">
+                                            <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
+                                            
+                                            </label>
+
+                                            <div class="col-12 col-sm-9">
+                                                    <small class="text-danger">No Pending GRN's found</small>
+                                            </div>
+                                        </div>
+                                    }
+                                        
+                                }else if(!MfgDcVMs.IsWithoutPoDc  && poPendingCount ==0)
+                                {
+                                    <div class="mb-2 row">
+                                        <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
+                                           
+                                        </label>
+                                        <div class="col-12 col-sm-9 position-relative">
+                                            <small class="text-danger">No Pending Po's found'</small>
+                                        </div>
+                                    </div>
+                                        
+                                }
+                                    <!-- Issue From Store -->
+                                <div class="mb-2 row">
+                                    <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
+                                        <small>Issue From Store</small>
+                                    </label>
+                                    <div class="col-12 col-sm-9">
+                                        <select class="form-select form-select-sm rounded-3 w-100"
+                                                id="MfgDc" value="@MfgDcVMs.IssueStoreId"
+                                                @onchange="OnStoreChanged">
+                                            <option value="0">--Select Store--</option>
+                                            @foreach (var storeid in stores)
+                                            {
+                                                <option value="@storeid.StoreId">@storeid.StoreName</option>
+                                            }
+                                        </select>
+                                        <ValidationMessage For="@(() => MfgDcVMs.IssueStoreId)" />
+                                    </div>
+                                </div>
 
                                 <!-- Towards -->
                                 <div class="mb-2 row">
@@ -580,24 +690,7 @@ else
                                     </div>
                                 </div>
 
-                                <!-- Issue From Store -->
-                                <div class="mb-2 row">
-                                    <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
-                                        <small>Issue From Store</small>
-                                    </label>
-                                    <div class="col-12 col-sm-9">
-                                        <select @bind="MfgDcVMs.IssueStoreId"
-                                                class="form-select form-select-sm rounded-3 w-100"
-                                                id="MfgDc">
-                                            <option value="0">--Select Store--</option>
-                                            @foreach (var storeid in stores)
-                                            {
-                                                <option value="@storeid.StoreId">@storeid.StoreName</option>
-                                            }
-                                        </select>
-                                        <ValidationMessage For="@(() => MfgDcVMs.IssueStoreId)" />
-                                    </div>
-                                </div>
+                               
 
                                 <!-- Sub Supply Type -->
                                 <div class="mb-2 row">
@@ -607,7 +700,7 @@ else
                                     <div class="col-12 col-sm-9">
                                         <select @bind="MfgDcVMs.SubSuppType"
                                                 class="form-select form-select-sm rounded-3 w-100">
-                                            <option value="0">--Select SupplyType--</option>
+                                            <option value="1">Supply</option>
                                             <option value="1">Supply</option>
                                             <option value="2">ForOwnUse</option>
                                             <option value="3">Others</option>
@@ -647,7 +740,7 @@ else
                                         <div class="col-auto">
                                             <button type="button"
                                                     class="btn btn-sm btn-danger rounded-3"
-                                                    @onclick="ShowMfgDcDetails">
+                                                    @onclick='() => OpenModal("RejectionRework")'>
                                                 <i class="bi bi-plus-circle me-1"></i> Rejections
                                             </button>
                                         </div>
@@ -689,9 +782,9 @@ else
                                                 <tr>
                                                     <th style="width:50px;">Sl.No</th>
                                                    @if (SelectedCustomer != null && SelectedCustomer.islineId)
-                                                    {
+                                                   {
                                                         <th style="width:70px;">Line NO.</th>
-                                                    }
+                                                   }
                                                     <th style="width:200px;">Item Code</th>
                                                     <th style="width:170px;">Item Name</th>
                                                     <th style="width:60px;">UOM</th>
@@ -699,12 +792,20 @@ else
                                                     <th style="width:120px;">Qty</th>
                                                     <th style="width:120px;">Bal Qty</th>
                                                     <th style="width:120px;">Unit Price</th>
-                                                    <th style="width:200px;">Remarks</th>
-                                                    <th style="width:110px;">Ref PO No.</th>
-                                                    <th style="width:110px;">Ref PO Dt.</th>
-                                                    <th style="width:110px;">PO Due Dt.</th>
+                                                   
+                                                     <th style="width:100px;">Stock Qty</th>
+                                                    @if (!MfgDcVMs.IsWithoutPoDc && !MfgDcVMs.IsPurchaseReturn)
+                                                    {
+                                                        <th style="width:110px;">PO BalQty</th>
+                                                        <th style="width:110px;">Ref PO No.</th>
+                                                        <th style="width:110px;">Ref PO Dt.</th>
+                                                        <th style="width:110px;">PO Due Dt.</th>
+                                                    }
+                                                   
+                                                     <th style="width:200px;">Remarks</th>
                                                     <th style="width:110px;">Type of PO</th>
                                                     <th style="width:150px;">Cost-Center</th>
+                                                    <th style="width:150px;">Line Id</th>
                                                     <th style="width:130px;">Item Cancel</th>
 
                                                     <th style="width:90px;" class="freeze-last-col text-end">Action</th>
@@ -728,7 +829,7 @@ else
                                                             <div class="row g-1 align-items-center">
                                                                 <div class="col-10">
                                                                     @if (subitem.IsEditable  && (subitem.RefPoSubId == 0 || subitem.RefPoSubId == null) 
-                                                                    && subitem.Qty.GetValueOrDefault() == subitem.BalQty)
+                                                                    && subitem.Qty.GetValueOrDefault() == subitem.BalQty && !MfgDcVMs.IsPurchaseReturn)
                                                                     {
                                                                         <MudAutocomplete T="ItemVM"
                                                                                             Value="subitem.SelectedItem"
@@ -778,7 +879,7 @@ else
                                                                            title="Enter Quantity"
                                                                            @bind="subitem.Qty"
                                                                            @bind:event="oninput"
-                                                                           @onchange="@(e => OnQtyChange(e, subitem))" />
+                                                                           @onchange="@(e => OnQtyChange(e, subitem))" step="any" />
                                                                 <ValidationMessage For="@(() => subitem.Qty)" />
                                                             }
                                                             else
@@ -794,7 +895,7 @@ else
                                                             @if (subitem.IsEditable)
                                                             {
                                                                 <input type="number" class="form-control form-control-sm" placeholder="Price" title="Enter Unit Price"
-                                                                        @bind="subitem.UnitPrice"/>
+                                                                        @bind="subitem.UnitPrice" step="any"/>
                                                                 <ValidationMessage For="@(() => subitem.UnitPrice)" />
                                                             }
                                                             else
@@ -803,13 +904,24 @@ else
                                                             }
                                                         </td>
 
-                                                        <!-- Remarks -->
+                                                        <td class="text-danger">@subitem.StockQty</td>
+                                                        
+                                                        @if(!MfgDcVMs.IsWithoutPoDc && !MfgDcVMs.IsPurchaseReturn)
+                                                        {
+                                                            <td>@subitem.PoBalQty</td>
+                                                            <td>@subitem.RefPoNo</td>
+                                                            <td>@subitem.RefPoDate?.ToString("dd/MM/yyyy")</td>
+                                                            <td>@subitem.PoDueDate?.ToString("dd/MM/yyyy")</td>
+
+                                                        }
+                                                       <!-- Remarks -->
                                                         <td>
                                                             @if (subitem.IsEditable)
                                                             {
                                                                 <InputTextArea @bind-Value="subitem.Remark"
-                                                                            class="form-control form-control-sm" 
-                                                                            placeholder="Enter Remarks" />
+                                                                   class="form-control form-control-sm"
+                                                                   placeholder="Enter Remarks"
+                                                                   readonly="@MfgDcVMs.IsPurchaseReturn" title="Enter NV in the Remarks for particulars that do not have invoice values" />
                                                                 <ValidationMessage For="@(() => subitem.Remark)" />
                                                             }
                                                             else
@@ -817,17 +929,17 @@ else
                                                                 @subitem.Remark
                                                             }
                                                         </td>
-
-                                                        <!-- Ref Po -->
-                                                        <td>@subitem.RefPoNo</td>
-                                                        <td>@subitem.RefPoDate?.ToString("dd/MM/yyyy")</td>
-                                                        <td>@subitem.PoDueDate?.ToString("dd/MM/yyyy")</td>
+                                                       
 
                                                         <!--Typeof Po -->
                                                          <td>@subitem.TypeOfPo</td>
                                                         <!-- Cost Center -->
                                                         <td>
                                                             @subitem.ProjectNo
+                                                        </td>
+
+                                                        <td>
+                                                            @subitem.LineId
                                                         </td>
 
                                                         <td class="text-center align-middle">
@@ -876,7 +988,7 @@ else
                                             </tbody>
 
                                             <!-- Totals -->
-                                            @if (MfgDcVMs.MfgDcSubVMs?.Any() == true)
+                                            @if (MfgDcVMs.MfgDcSubVMs?.Any() == true && !MfgDcVMs.IsPurchaseReturn)
                                             {
                                                 <tfoot class="table-warning text-dark">
                                                     <tr>
@@ -886,7 +998,22 @@ else
                                                         <td>@MfgDcVMs.TotalQty</td>
                                                         <td>@MfgDcVMs.TotalBalQty</td>
                                                         <td>Avg: @FormatDecimal(MfgDcVMs.AverageUnitPrice)</td>
-                                                        <td colspan="8"></td>
+                                                        <td colspan="10"></td>
+
+                                                    </tr>
+                                                </tfoot>
+                                            }
+                                            else
+                                            {
+                                                <tfoot class="table-warning text-dark">
+                                                    <tr>
+                                                        <td colspan="@(MfgDcVMs.IsPurchaseReturn ? 6 : 5)" class="text-end fw-bold">
+                                                            Totals:
+                                                        </td>
+                                                        <td>@MfgDcVMs.TotalQty</td>
+                                                        <td>@MfgDcVMs.TotalBalQty</td>
+                                                        <td>Avg: @FormatDecimal(MfgDcVMs.AverageUnitPrice)</td>
+                                                        <td colspan="10"></td>
 
                                                     </tr>
                                                 </tfoot>
@@ -940,12 +1067,15 @@ else
 
 @code {
 
+
     #region Parameters & Properties
 
     protected override string ScreenName => "Manufacturing DC";
 
     [Parameter] public int? DcId { get; set; }
     [Parameter] public int CustId { get; set; }
+
+    private int screenCode { get; set; }
 
     private bool isProcessing = true;
     private MfgDcVM MfgDcVMs { get; set; } = new();
@@ -956,6 +1086,8 @@ else
 
     private CustomerVM? SelectedCustomer;
     private List<Store> stores = new();
+
+    private List<PurchaseGRN> purchGRN = new();
 
     private List<ContactPerson> contactPersons = new();
     private List<CustomerIndirect> consineeAddress = new();
@@ -968,6 +1100,9 @@ else
     private string confirmation = string.Empty;
     private string btnColor = string.Empty;
 
+    private bool showCancelReasonBox = false;
+    public string? cancelReason { get; set; }
+
     private int poPendingCount = 0;
 
     private ItemVM? AttachItemSelected = null;
@@ -975,12 +1110,44 @@ else
 
     private bool IsPoModalVisible = false;
     private List<Dictionary<string, object>>? PoData;
+
+    #region Grn
+    private VendorVM? SelectedVendor;
+    private int GRNPendingCount = 0;
+    private bool IsGRNModalVisible = false;
+    private List<Dictionary<string, object>>? GRNData;
+    // 🔹 Visible Column Titles
+    private List<string> GRNColumns = new()
+    {
+        "GRNSubId","GRN No", "Suffix", "GRN Date","ItemId",
+        "Item Code", "Item Name", "UOM", "HSN Code",
+        "Qty", "Bal Qty", "Unit Price","Stock Qty","CostCenterId",
+        "Project No", "Remark"
+    };
+
+    // 🔹 Field Names (backend binding)
+    private List<string> GRNFields = new()
+    {
+        "GRNSubId","GRNNo", "Suffix", "GRNDate","ItemId",
+        "ItemCode", "ItemName", "UOM", "HSNCode",
+        "Qty", "BalQty", "UnitPrice","StockQty","CostCenterId",
+        "ProjectNo", "Remark"
+    };
+
+    // 🔹 Hidden Columns (IDs and internal refs)
+    private List<string> GRNHiddenColumns = new()
+    {
+        "GRNSubId","ItemId", "CostCenterId"
+    };
+
+    #endregion
+
     // 🔹 Visible Column Titles
     private List<string> PoColumns = new()
     {
         "PoSubId", "IsOpenPo","Po No", "Suffix", "Po Date","LineId","ItemId",
         "Item Code", "Item Name", "UOM", "HSN Code",
-        "Qty", "Bal Qty", "Unit Price", "Po Due Date","CostCenterId",
+        "Qty", "Bal Qty", "Unit Price","Stock Qty", "Po Due Date","CostCenterId",
         "Project No", "Remark"
     };
 
@@ -989,7 +1156,7 @@ else
     {
         "PoSubId", "IsOpenPo","PoNo", "Suffix", "PoDate","LineId","ItemId",
         "ItemCode", "ItemName", "UOM", "HSNCode",
-        "Qty", "BalQty", "UnitPrice", "PoDuedate","CostCenterId",
+        "Qty", "BalQty", "UnitPrice","StockQty", "PoDuedate","CostCenterId",
         "ProjectNo", "Remark"
     };
 
@@ -1017,7 +1184,7 @@ else
 
     #region  ToggleDc
 
-    private void ToggleDc(bool isWithoutPo)
+    private async Task ToggleDc(bool isWithoutPo)
     {
         if (isWithoutPo)
         {
@@ -1030,6 +1197,7 @@ else
             {
                 MfgDcVMs.IsWithoutPoDc = true;
                 MfgDcVMs.IsPurchaseReturn = false;
+
             }
         }
         else
@@ -1037,11 +1205,13 @@ else
             if (MfgDcVMs.IsPurchaseReturn)
             {
                 MfgDcVMs.IsPurchaseReturn = false;
+
             }
             else
             {
                 MfgDcVMs.IsPurchaseReturn = true;
                 MfgDcVMs.IsWithoutPoDc = false;
+
             }
         }
     }
@@ -1063,7 +1233,7 @@ else
             }
 
             DecimalPlaces = await mfgDcService.GetDecimalPlacesAsync();
-
+            screenCode = await mfgDcService.GetScreenCodeByScreenNameAsync(ScreenName);
             if (DcId.HasValue)
             {
                 await LoadExistingDc(DcId.Value);
@@ -1095,14 +1265,45 @@ else
                 return;
             }
 
-            SelectedCustomer = await mfgDcService.GetCustomerByIdAsync(MfgDcVMs.CustId.Value);
-            if (SelectedCustomer != null)
-                await ApplyCustomerSelectionAsync(SelectedCustomer);
+            if(!MfgDcVMs.IsPurchaseReturn)
+            {
+                SelectedCustomer = await mfgDcService.GetCustomerByIdAsync(MfgDcVMs.CustId.Value);
+                if (SelectedCustomer != null)
+                    await ApplyCustomerSelectionAsync(SelectedCustomer);
+            }else
+            {
+                SelectedVendor = await _scnService.GetVendorByIdAsync(MfgDcVMs.VendorCode.Value);
+                if (SelectedVendor != null)
+                    await ApplyVendorSelectionAsync(SelectedVendor);
+            }
 
+
+
+            decimal stockqty = 0;
             foreach (var dcSub in MfgDcVMs.MfgDcSubVMs.Where(q => q.ItemId > 0))
             {
                 attachmentCounts[dcSub.ItemId.Value] =
                     await mfgDcService.GetCorrespondenceAttachmentsCountAsync(dcSub.ItemId.Value, "Item");
+
+                if (!string.IsNullOrWhiteSpace(dcSub.RcSubIds))
+                {
+                    var ids = dcSub.RcSubIds.Replace("'", "")
+                        .Split(',', StringSplitOptions.RemoveEmptyEntries);
+
+                    foreach (var rcSubId in ids)
+                    {
+                        if (int.TryParse(rcSubId, out int rcsubid))
+                        {
+                            stockqty += await mfgDcService.GetAvailableStockByItemIdAndRcAndScreenAsync(dcSub.ItemId!.Value,MfgDcVMs.IssueStoreId,rcsubid);
+                        }
+                    }
+                    dcSub.StockQty = stockqty;
+                }
+                else
+                {
+                    dcSub.StockQty = await mfgDcService.GetStockQtyFromStockManager(dcSub.ItemId.Value, MfgDcVMs.IssueStoreId.Value);
+                }
+
             }
 
             //Check Transaction Completed flag
@@ -1141,6 +1342,8 @@ else
                 await ApplyCustomerSelectionAsync(customer);
 
             MfgDcVMs.Suffix = FinancialYearHelper.GetFinancialYearSuffix(DateTime.Now);
+            MfgDcVMs.Prefix = await mfgDcService.GetPrefixFromDb();
+            MfgDcVMs.DcNo = await mfgDcService.GetDcOutgoingNoAsync(MfgDcVMs.Suffix);
 
             var MapStoreForDc = await mfgDcService.GetMappedStoreForFormAsync("SalesDCForm");
 
@@ -1221,6 +1424,7 @@ else
 
             contactPersons = await mfgDcService.GetContactPersonsAsync(customer.CustId);
             consineeAddress = await mfgDcService.GetConsigneeAddressesAsync(customer.CustId);
+
             stores = (await mfgDcService.GetAllActiveStoresAsync()).ToList();
 
 
@@ -1417,7 +1621,13 @@ else
     {
         try
         {
-            var isOpenPo = await mfgDcService.IsOpenPoAsync(SubVM.RefPoSubId.Value);
+
+
+            int refposubid = 0;
+            int.TryParse(SubVM.RefPoSubId.ToString(),out refposubid);
+
+            var isOpenPo = await mfgDcService.IsOpenPoAsync(refposubid);
+            decimal stkqty = 0;
 
             // Common validation: Qty must be positive
             if (!decimal.TryParse(e.Value?.ToString(), out var newQty) || newQty <= 0)
@@ -1431,31 +1641,74 @@ else
             // NEW Po line
             if (SubVM.DcSubId == 0)
             {
-                if (SubVM.RefPoSubId > 0)
+                decimal rcstockqty = 0;
+                if (SubVM.RcSubIds != "" && SubVM.RcSubIds != null)
                 {
-                    var poBalQty = await mfgDcService.GetPoItemBalQtyFromPoSubId(SubVM.RefPoSubId.Value);
+                    var ids = SubVM.RcSubIds.Replace("'", "").Split(',', StringSplitOptions.RemoveEmptyEntries);
+                    foreach (var rcid in ids)
+                    {
+                        int.TryParse(rcid.ToString(), out int rsubid);
+                        rcstockqty = rcstockqty + await mfgDcService.GetAvailableStockByItemIdAndRcAndScreenAsync(SubVM.ItemId.Value, MfgDcVMs.IssueStoreId.Value, rsubid);
+                    }
+                }
+                var stockDict = (SubVM.RcSubIds != "" && SubVM.RcSubIds != null) ? rcstockqty : await mfgDcService.GetStockQtyFromStockManager(SubVM.ItemId.Value, MfgDcVMs.IssueStoreId.Value);
+
+                decimal.TryParse(stockDict.ToString(), out stkqty);
+
+
+                if (refposubid > 0)
+                {
+                    var poBalQty = await mfgDcService.GetPoItemBalQtyFromPoSubId(refposubid);
+
+                    decimal possibleQty = Math.Min(stkqty, poBalQty);
 
                     if(isOpenPo)
                     {
                         SubVM.Qty = newQty;
                         SubVM.BalQty = newQty;
                     }
-                    else if (newQty <= poBalQty)
+                    else if (newQty <= possibleQty)
                     {
                         SubVM.Qty = newQty;
                         SubVM.BalQty = newQty;
                     }
                     else
                     {
-                        SubVM.Qty = poBalQty;
-                        SubVM.BalQty = poBalQty;
-                        await _js.ToastrWarning($"Qty can't be greater than PO Balance Qty ({poBalQty}).");
+                        SubVM.Qty = possibleQty;
+                        SubVM.BalQty = possibleQty;
+                        await _js.ToastrWarning($"Qty cannot exceed Available Po Bal Qty ({poBalQty}). " + $"[Stock Qty: {stkqty}");
+                        return;
                     }
                 }
                 else
                 {
-                    SubVM.Qty = newQty;
-                    SubVM.BalQty = newQty;
+                    int refscnsubid = 0;
+                    int.TryParse(SubVM.RefSCNSubId.ToString(),out refscnsubid);
+                    var scnBalQty = await mfgDcService.GetSCNItemBalQtyFromSCNSubId(refscnsubid);
+                    decimal possibleQty = Math.Min(stkqty, scnBalQty);
+
+                    if (refscnsubid>0)
+                    {
+                        if(newQty<=possibleQty)
+                        {
+                            SubVM.Qty = newQty;
+                            SubVM.BalQty = newQty;
+                        }
+                        else
+                        {
+                            SubVM.Qty = possibleQty;
+                            SubVM.BalQty = possibleQty;
+                            await _js.ToastrWarning($"Qty {newQty} cannot exceed Available SCN Reject Bal Qty ({scnBalQty}). Stock  Qty ({stkqty})");
+                            return;
+                        }
+                    }
+                    else
+                    {
+                        SubVM.Qty = newQty;
+                        SubVM.BalQty = newQty;
+                    }
+
+
                 }
             }
 
@@ -1478,7 +1731,7 @@ else
 
                 if (SubVM.RefPoSubId > 0)
                 {
-                    var poBalQty = await mfgDcService.GetPoItemBalQtyFromPoSubId(SubVM.RefPoSubId.Value);
+                    var poBalQty = await mfgDcService.GetPoItemBalQtyFromPoSubId(refposubid);
                     var maxAllowedQty = original.Qty + poBalQty;
 
                     if (newQty > maxAllowedQty && !isOpenPo)
@@ -1602,11 +1855,14 @@ else
 
             if (!MfgDcVMs.MfgDcSubVMs.Any(x => x.IsEditable))
             {
-                MfgDcVMs.MfgDcSubVMs.Add(new MfgDcSubVM
+                if (MfgDcVMs.IsWithoutPoDc)
                 {
-                    DcId = MfgDcVMs.DcId,
-                    IsEditable = true
-                });
+                    MfgDcVMs.MfgDcSubVMs.Add(new MfgDcSubVM
+                    {
+                        DcId = MfgDcVMs.DcId,
+                        IsEditable = true
+                    });
+                }
             }
 
             await ResetSlno();
@@ -1674,6 +1930,10 @@ else
             {
                 await _js.ToastrWarning("At least 1 row item is required.");
                 return;
+            }else if (MfgDcVMs.MfgDcSubVMs.Count == 1 && !MfgDcVMs.IsWithoutPoDc)
+            {
+                await _js.ToastrWarning("At least 1 row item is required.");
+                return;
             }
 
             if (item.Qty.GetValueOrDefault() != item.BalQty)
@@ -1738,11 +1998,13 @@ else
                 "Customer" => "Add New Customer",
                 "Item" => "Add New Item",
                 "Attachments" => "Attached Drawings",
+                "RejectionRework"=>"Rejection/Rework Details",
                 _ => "Modal"
             };
             isModalVisible = true;
 
             await Task.CompletedTask;
+
         }
         catch (Exception ex)
         {
@@ -1762,6 +2024,7 @@ else
 
             isModalVisible = false;
             ActiveModal = "";
+            MfgDcVMs = await mfgDcService.GetMfgDcByDcIdAsync(DcId.Value);
         }
         catch (Exception ex)
         {
@@ -1776,8 +2039,39 @@ else
         {
             if(IsSomeItemsTransMade)
             {
-                await _js.ToastrError("Some Items Transaction Are Made!.. You Can't Cancel the Complete Sales DC");
+                await _js.ToastrWarning("Some Items Transaction Are Made!.. You Can't Cancel the Complete Sales DC");
                 return;
+            }
+
+            if (!DcId.HasValue || DcId == 0)
+            {
+                await _js.ToastrWarning("MfgDc  cancel is not allowed before saving the Dc.");
+                return;
+            }
+
+            if (MfgDcVMs.MfgDcSubVMs.Any(s => s.ItemCancel))
+            {
+                await _js.ToastrWarning("Dc cannot be cancelled — one or more items are already cancelled.");
+                return;
+            }
+
+            if (MfgDcVMs.DcShortClose)
+            {
+                await _js.ToastrError("Sales Dc is already short closed. You can't cancel it.");
+                return;
+            }
+
+            if(MfgDcVMs.DcCancel)
+            {
+                var subs =  await mfgDcService.GetDcDetailsSubByDcIdAsync(MfgDcVMs.DcId);
+
+                if (subs == null || subs.Count == 0)
+                    return;
+
+                foreach (var sub in subs)
+                {
+                    await mfgDcService.ValidateDcBalanceBeforeRevertAsync(sub);
+                }
             }
 
 
@@ -1787,6 +2081,7 @@ else
                 btnColor = "btn-danger";
                 btnText = "Yes! Cancel";
                 confirmation = "Cancel";
+                showCancelReasonBox = true;
             }
             else
             {
@@ -1794,9 +2089,16 @@ else
                 btnColor = "btn-success";
                 btnText = "Yes! Revert";
                 confirmation = "Revert";
+                showCancelReasonBox = false;
             }
 
             await _js.InvokeVoidAsync("ShowConfirmationModal");
+        }
+        catch (InvalidOperationException ex)
+        {
+            MfgDcVMs= await mfgDcService.GetMfgDcByDcIdAsync(MfgDcVMs.DcId);
+            await _js.ToastrWarning(ex.Message);
+            await _logs.LogDeveloperError(ex, $"Qty miss-match While cancelling");
         }
         catch (Exception ex)
         {
@@ -1813,6 +2115,44 @@ else
     {
         try
         {
+            if(IsSomeItemsTransMade)
+            {
+                await _js.ToastrWarning("Some Items Transaction Are Made!.. You Can't Cancel this item.");
+                return;
+            }
+
+            if (!DcId.HasValue || DcId == 0)
+            {
+                await _js.ToastrWarning("this item!.. Cancel is not allowed before saving the Dc.");
+                return;
+            }
+            if (MfgDcVMs.DcShortClose)
+            {
+                await _js.ToastrError("Sales Dc is already short closed. You can't cancel it.");
+                return;
+            }
+
+            if (MfgDcVMs.DcCancel)
+            {
+                await _js.ToastrError("Sales Dc is already cancelled. So You can't cancel it.");
+                return;
+            }
+
+            var entity = new MfgDcSub
+            {
+                DcSubId = subitem.DcSubId,
+                RefPoSubId = subitem.RefPoSubId,
+                Qty=subitem.Qty??0,
+  
+                BalQty = subitem.BalQty,
+            };
+
+            if(subitem.ItemCancel)
+            {
+                await mfgDcService.ValidateDcBalanceBeforeRevertAsync(entity);
+            }
+
+
             if (subitem.ItemId.HasValue)
             {
                 if (!subitem.ItemCancel)
@@ -1821,6 +2161,7 @@ else
                     btnColor = "btn-danger";
                     btnText = "Yes! Cancel";
                     confirmation = "ItemCancel";
+                    showCancelReasonBox = true;
                 }
                 else
                 {
@@ -1828,6 +2169,7 @@ else
                     btnColor = "btn-success";
                     btnText = "Yes! Revert";
                     confirmation = "ItemCancel";
+                    showCancelReasonBox = false;
                 }
                 rowToCancel = subitem;
 
@@ -1838,6 +2180,12 @@ else
                 await _js.ToastrError("ItemCode is missing or invalid.");
                 return;
             }
+        }
+        catch (InvalidOperationException ex)
+        {
+            MfgDcVMs= await mfgDcService.GetMfgDcByDcIdAsync(MfgDcVMs.DcId);
+            await _js.ToastrWarning(ex.Message);
+            await _logs.LogDeveloperError(ex, $"Qty miss-match While cancelling");
         }
         catch (Exception ex)
         {
@@ -1872,11 +2220,14 @@ else
 
                 case "Cancel":
                 case "Revert":
-                    await CancelPO();
+                    await CancelDc();
                     break;
 
                 case "ItemCancel":
                     await CancelItem(rowToCancel);
+                    break;
+                case "Short-Close":
+                    await ShortClose();
                     break;
 
                 default:
@@ -1903,24 +2254,60 @@ else
             var machine = _userService.MachineName;
             var ip = _userService.IpAddress;
 
-            rowToCancel.ItemCancel = !rowToCancel.ItemCancel;
+            if (!rowToCancel.ItemCancel)
+            {
+                rowToCancel.ItemCancel = true;
+                rowToCancel.ItemCancelReason = cancelReason;
 
-            await mfgDcService.UpdateItemCancelAsync(rowToCancel);
+                await mfgDcService.UpdateItemCancelAndAddorRevertAsync(rowToCancel,screenCode);
 
-            var action = rowToCancel.ItemCancel
-                ? $"Item Cancelled ItemCode: {rowToCancel.ItemCode}"
-                : $"Item Reverted ItemCode: {rowToCancel.ItemCode}";
+                await _logs.LogUserAction(
+                username, machine, ip,
+                screen: "Manufacturing Dc",
+                action: $"Cancelled Dc No: {MfgDcVMs.DcNo} And ItemCode: {rowToCancel.ItemCode}",
+                additionalInfo: $"Reason: {cancelReason}");
 
-            await _logs.LogUserAction(
-                UserName: username,
-                Machine: machine,
-                IP_Address: ip,
-                screen: "Manufacturing DC",
-                action: action,
-                additionalInfo: $"Dc No: {MfgDcVMs.DcNo}"
-            );
+            }
+            else
+            {
+                rowToCancel.ItemCancel = false;
+                rowToCancel.ItemCancelReason = string.Empty;
 
+                await mfgDcService.UpdateItemCancelAndAddorRevertAsync(rowToCancel,screenCode);
+
+                await _logs.LogUserAction(
+                username, machine, ip,
+                screen: "Manufacturing Dc",
+                action: $"Reverted Dc No: {MfgDcVMs.DcNo} And ItemCode: {rowToCancel.ItemCode}",
+                additionalInfo: $"Reason: {cancelReason}");
+
+            }
             MfgDcVMs.MfgDcSubVMs = await mfgDcService.GetDcSubByDcIdAsync(MfgDcVMs.DcId);
+
+            decimal stockqty = 0;
+            foreach (var dcSub in MfgDcVMs.MfgDcSubVMs.Where(q => q.ItemId > 0))
+            {
+                if (!string.IsNullOrWhiteSpace(dcSub.RcSubIds))
+                {
+                    var ids = dcSub.RcSubIds.Replace("'", "")
+                        .Split(',', StringSplitOptions.RemoveEmptyEntries);
+
+                    foreach (var rcSubId in ids)
+                    {
+                        if (int.TryParse(rcSubId, out int rcsubid))
+                        {
+                            stockqty += await mfgDcService.GetAvailableStockByItemIdAndRcAndScreenAsync(dcSub.ItemId!.Value,MfgDcVMs.IssueStoreId,rcsubid);
+                        }
+                    }
+                    dcSub.StockQty = stockqty;
+                }
+                else
+                {
+                    dcSub.StockQty = await mfgDcService.GetStockQtyFromStockManager(dcSub.ItemId.Value, MfgDcVMs.IssueStoreId.Value);
+                }
+
+            }
+
             await ResetSlno();
 
             var toastMessage = rowToCancel.ItemCancel
@@ -1929,13 +2316,15 @@ else
 
             await _js.ToastrSuccess(toastMessage);
             rowToCancel = null;
+            cancelReason = string.Empty;
 
             StateHasChanged();
+
         }
         catch (Exception ex)
         {
             rowToCancel = null;
-            await _js.ToastrError("An error occurred while cancelling/reverting the Item.");
+            await _js.ToastrWarning("Cannot revert because PO balance  is less than required quantity.");
             await _logs.LogDeveloperError(ex, $"Item Cancel/Reverse failed for DcId: {MfgDcVMs.DcId}");
         }
         finally
@@ -1945,7 +2334,7 @@ else
         }
     }
 
-    private async Task CancelPO()
+    private async Task CancelDc()
     {
         try
         {
@@ -1958,7 +2347,9 @@ else
             if (!MfgDcVMs.DcCancel)
             {
                 MfgDcVMs.DcCancel = true;
-                await mfgDcService.UpsertDCAsync(MfgDcVMs);
+                MfgDcVMs.CancelReason = cancelReason;
+                await mfgDcService.UpdatedCancelStatusAndAddOrRevertQty(MfgDcVMs,screenCode);
+
 
                 await _logs.LogUserAction(
                     UserName: username,
@@ -1974,7 +2365,8 @@ else
             else
             {
                 MfgDcVMs.DcCancel = false;
-                await mfgDcService.UpsertDCAsync(MfgDcVMs);
+                MfgDcVMs.CancelReason = string.Empty;
+                await mfgDcService.UpdatedCancelStatusAndAddOrRevertQty(MfgDcVMs,screenCode);
 
                 await _logs.LogUserAction(
                     UserName: username,
@@ -2017,7 +2409,7 @@ else
 
             if (rowToDelete.DcSubId > 0)
             {
-                await mfgDcService.DeleteAndResequenceAsync(rowToDelete, MfgDcVMs);
+                await mfgDcService.DeleteAndResequenceAsync(rowToDelete, MfgDcVMs,screenCode);
 
                 MfgDcVMs.MfgDcSubVMs = await mfgDcService.GetDcSubByDcIdAsync(MfgDcVMs.DcId);
             }
@@ -2105,16 +2497,16 @@ else
             isProcessing = true;
 
             // Remove empty/invalid rows
-            MfgDcVMs.MfgDcSubVMs.RemoveAll(x =>
-                !x.ItemId.HasValue &&
-                (!x.Qty.HasValue  || x.Qty == 0) &&
-                (!x.UnitPrice.HasValue  || x.UnitPrice == 0));
+            MfgDcVMs.MfgDcSubVMs.RemoveAll(x =>!x.ItemId.HasValue && (x.Qty<=0) && (x.UnitPrice<=0));
 
-            if (! MfgDcVMs.MfgDcSubVMs.Any())
+            if (!MfgDcVMs.MfgDcSubVMs.Any())
             {
-                await _js.ToastrError("Cannot save a DC without valid items.");
+                await _js.ToastrWarning("Cannot save a DC without valid items.");
                 return;
             }
+
+            bool main = await ValidateMainTable();
+            if (!main) return;
 
             // Validate each line
             foreach (var line in  MfgDcVMs.MfgDcSubVMs)
@@ -2128,7 +2520,7 @@ else
 
             try
             {
-                await mfgDcService.UpsertDCAsync(MfgDcVMs);
+                await mfgDcService.UpsertDCAsync(MfgDcVMs,screenCode);
             }
             catch (Exception ex)
             {
@@ -2155,49 +2547,142 @@ else
         }
     }
 
+    private async Task<bool> ValidateMainTable()
+    {
+        try
+        {
+            var errors = new List<string>();
+
+            if (string.IsNullOrWhiteSpace(MfgDcVMs.DcNo))
+            {
+                errors.Add($"Please enter the Valid Dc number");
+
+            }
+
+            if (MfgDcVMs.CustId == 0)
+            {
+                errors.Add($"Please select  Customer");
+
+            }
+
+            if (MfgDcVMs.IssueStoreId == 0)
+            {
+                errors.Add($"Please select  Issue store. ");
+
+            }
+            if (string.IsNullOrEmpty(MfgDcVMs.ModeofTrasnport.ToString()))
+            {
+                errors.Add($"Please select  Mode Of Transport");
+
+            }
+            if (string.IsNullOrEmpty(MfgDcVMs.VehicleNo))
+            {
+                errors.Add($"Please enter valid Vehicle No");
+
+            }
+            if (string.IsNullOrEmpty(MfgDcVMs.TransFrom))
+            {
+                errors.Add($"Please enter valid Transport From");
+
+            }
+            if (string.IsNullOrEmpty(MfgDcVMs.TransTo))
+            {
+                errors.Add($"Please enter valid Transport To");
+
+            }
+            if (string.IsNullOrEmpty(MfgDcVMs.SubSuppType.ToString()))
+            {
+                errors.Add($"Please select valid Sub Supply Type");
+
+            }
+
+
+            if (errors.Any())
+            {
+                var message = string.Join("<br>", errors);
+                await _js.ToastrWarning(message);
+                return false;
+            }
+            return true;
+        }
+        catch (Exception ex)
+        {
+            await _logs.LogDeveloperError(ex, "ValidateMainTable failed.");
+            await _js.ToastrError("Error validating Invoice line.");
+            return false;
+        }
+    }
+
     private async Task<bool> ValidateDcLineAsync(MfgDcSubVM line)
     {
         try
         {
             if (!line.ItemId.HasValue)
             {
-                await _js.ToastrError("One or more items are missing Item selection.");
+                await _js.ToastrWarning("One or more items are missing Item selection.");
                 return false;
             }
 
             if (!line.Qty.HasValue || line.Qty <= 0)
             {
-                await _js.ToastrError($"Item {line.ItemCode}: Quantity must be greater than 0.");
+                await _js.ToastrWarning($"Item {line.ItemCode}: Quantity must be greater than 0.");
                 return false;
             }
 
             if (!line.UnitPrice.HasValue || line.UnitPrice <= 0)
             {
-                await _js.ToastrError($"Item {line.ItemCode}: Unit Price must be greater than 0.");
+                await _js.ToastrWarning($"Item {line.ItemCode}: Unit Price must be greater than 0.");
                 return false;
             }
 
-            if(SelectedCustomer.islineId)
+            if (!MfgDcVMs.IsPurchaseReturn)
             {
-                await _js.ToastrError($"Item {line.ItemCode}: Line No is Required");
-                return false;
-            }
-
-            // Qty vs PO / Already Transacted validation
-            if (line.DcSubId == 0 && line.RefPoSubId > 0)
-            {
-                var isOpenPo = await mfgDcService.IsOpenPoAsync(line.RefPoSubId.Value);
-                var poBalQty = await mfgDcService.GetPoItemBalQtyFromPoSubId(line.RefPoSubId.Value);
-
-                if (!isOpenPo && (line.Qty > poBalQty))
+                if(SelectedCustomer.islineId)
                 {
-                    line.Qty = poBalQty;
-                    line.BalQty = poBalQty;
-                    await _js.ToastrWarning($"Qty cannot exceed Po Balance Qty ({poBalQty}).");
+                    await _js.ToastrWarning($"Item {line.ItemCode}: Line No is Required");
                     return false;
                 }
-                
-                
+            }
+            
+
+            // Qty vs PO / Already Transacted validation
+            decimal qtyOut = 0, stkqty = 0;
+            int RefPoSubId = 0;
+            int.TryParse(line.RefPoSubId.ToString(), out RefPoSubId);
+
+            if (line.DcSubId == 0)
+            {
+                if (RefPoSubId>0)
+                {
+                    var isOpenPo = await mfgDcService.IsOpenPoAsync(line.RefPoSubId.Value);
+                    var poBalQty = await mfgDcService.GetPoItemBalQtyFromPoSubId(line.RefPoSubId.Value);
+
+                    decimal rcstockqty = 0;
+                    if (line.RcSubIds != "" && line.RcSubIds != null)
+                    {
+                        var ids = line.RcSubIds.Replace("'", "").Split(',', StringSplitOptions.RemoveEmptyEntries);
+                        foreach (var rcid in ids)
+                        {
+                            int.TryParse(rcid.ToString(), out int rsubid);
+                            rcstockqty = rcstockqty + await mfgDcService.GetAvailableStockByItemIdAndRcAndScreenAsync(line.ItemId.Value, MfgDcVMs.IssueStoreId.Value, rsubid);
+                        }
+                    }
+                    var stockDict = (line.RcSubIds != "" && line.RcSubIds != null) ? rcstockqty : await mfgDcService.GetStockQtyFromStockManager(line.ItemId.Value, MfgDcVMs.IssueStoreId.Value);
+
+                    decimal.TryParse(stockDict.ToString(), out stkqty);
+                    decimal possibleQty = Math.Min(stkqty, poBalQty);
+
+
+                    if (!isOpenPo && (line.Qty > possibleQty))
+                    {
+                        line.Qty = possibleQty;
+                        line.BalQty = possibleQty;
+                        await _js.ToastrWarning($"Qty {line.Qty} cannot exceed Available Po Bal Qty ({possibleQty}). " + $"[Stock Qty: {stkqty}");
+                        return false;
+                    }
+
+                }
+
             }
             else if (line.DcSubId > 0)
             {
@@ -2236,7 +2721,7 @@ else
     #endregion
 
 
-    #region Quotation Selection
+    #region Po Details Selection
 
     private async Task ShowPoDetails()
     {
@@ -2247,7 +2732,7 @@ else
                 isProcessing = true;
                 if(MfgDcVMs.CustId >0)
                 {
-                    PoData = await mfgDcService.GetPoDetailsByCustId(MfgDcVMs.CustId.Value);
+                    PoData = await mfgDcService.GetPoDetailsByCustId(MfgDcVMs.CustId.Value,MfgDcVMs.IssueStoreId.Value);
                 }
                 else
                 {
@@ -2320,9 +2805,16 @@ else
                         ? parsedBalQty
                         : 0m,
 
+                    PoBalQty = item.TryGetValue("BalQty", out var poBalQtyVal) && decimal.TryParse(poBalQtyVal?.ToString(), out var parsedPoBalQty)
+                        ? parsedPoBalQty
+                        : 0m,
 
                     UnitPrice = item.TryGetValue("UnitPrice", out var unitPrice) && decimal.TryParse(unitPrice?.ToString(), out var parsedPrice)
                         ? parsedPrice
+                        : 0m,
+
+                    StockQty=item.TryGetValue("StockQty", out var StockQty) && decimal.TryParse(StockQty?.ToString(), out var parsedStockQty)
+                        ? parsedStockQty
                         : 0m,
 
                     PoDueDate = item.TryGetValue("PoDuedate", out var dueDate) && DateTime.TryParse(dueDate?.ToString(), out var parsedDueDate)
@@ -2334,6 +2826,9 @@ else
                         : (int?)null,
 
                     ProjectNo = item.TryGetValue("ProjectNo", out var projectNo) ? projectNo?.ToString() : string.Empty,
+
+                    RcSubIds = item.ContainsKey("RcSubId") ? item["RcSubId"]?.ToString() : "",
+
                     TypeOfPo = "General PO",
 
                     IsEditable = true
@@ -2358,19 +2853,92 @@ else
         }
     }
 
-    private async Task ShowMfgDcDetails()
-    {
-        // if (MfgDcVM.CustId != 0)
-        // {
-        //     isProcessing = true;
-        //     MfgDcData = await mfgDcService.GetMfgDcDetailsByCustId(MfgDcVM.CustId);
-        //     IsMfgDcModalVisible = true;
-        //     isProcessing = false;
-        // }
-    }
-
     #endregion
 
+
+
+    private async Task AskToShortCloseAsync(MfgDcVM mfgDcvm)
+    {
+        try
+        {
+            if (mfgDcvm == null)
+            {
+                await _js.ToastrError("Invalid Dc selected.");
+                return;
+            }
+
+            if (mfgDcvm.DcTally)
+            {
+                await _js.ToastrWarning("This Manuafacturing Dc has already been completed. No further actions are allowed.");
+                return;
+            }
+
+            if (mfgDcvm.DcCancel)
+            {
+                await _js.ToastrWarning("This Manuafacturing Dc has already been cancelled. No further actions are allowed.");
+                return;
+            }
+
+            if (!mfgDcvm.DcShortClose)
+            {
+                ModalTitle = "Are you sure you want to Short-Close this Manuafacturing Dc?";
+                btnText = "ShortClose";
+                btnColor = "btn-danger";
+                confirmation = "Short-Close";
+                showCancelReasonBox = false;
+            }
+            else 
+            {
+                showCancelReasonBox = false;
+                ModalTitle = "Do you want to ReOpen this Manuafacturing Dc?";
+                btnText = "Open";
+                btnColor = "btn-success";
+                confirmation = "Short-Close";
+            }
+
+            await _js.InvokeVoidAsync("ShowConfirmationModal");
+        }
+        catch (Exception ex)
+        {
+            await _js.ToastrError("An error occurred while AskToShortCloseAsync enquiry.");
+            await _logs.LogDeveloperError(ex, "Error in AskToShortCloseAsync()");
+        }
+        finally
+        {
+            isProcessing = false;
+        }
+
+    }
+
+    private async Task ShortClose()
+    {
+        if (MfgDcVMs == null)
+        {
+            await _js.ToastrError("No Manufacturing Dc selected.");
+            return;
+        }
+        try
+        {
+            isProcessing = true;
+            MfgDcVMs.DcShortClose = !MfgDcVMs.DcShortClose;
+            await mfgDcService.UpdateMfgDcShortCloseAsync(MfgDcVMs);
+            StateHasChanged();
+
+            string msg = MfgDcVMs.DcShortClose
+                 ? "Manufacturing Dc ShortClose Successfully!"
+                 : "Manufacturing Dc ReOpen Successfully!";
+            await _js.ToastrSuccess(msg);
+        }
+        catch (Exception ex)
+        {
+            await _js.ToastrError("An error occurred while updating ShortClose.Manufacturing Dc");
+            await _logs.LogDeveloperError(ex, "Error in ShortClose() Manufacturing Dc");
+        }
+        finally
+        {
+            isProcessing = false;
+        }
+    }
 
     #region Formatting
 
@@ -2380,7 +2948,212 @@ else
         return value?.ToString($"F{DecimalPlaces}") ?? (0m).ToString($"F{DecimalPlaces}");
     }
 
-    
     #endregion
+
+    #region Store change
+
+    private async Task OnStoreChanged(ChangeEventArgs e)
+    {
+        MfgDcVMs.IssueStoreId = int.Parse(e.Value.ToString());
+        await LoadStockForAllItems(MfgDcVMs.IssueStoreId.Value);
+    }
+
+    private async Task LoadStockForAllItems(int storeId)
+    {
+        foreach (var item in MfgDcVMs.MfgDcSubVMs)
+        {
+            item.StockQty = await mfgDcService.GetStockQtyFromStockManager(item.ItemId.Value, storeId);
+        }
+    }
+
+    #endregion
+
+
+    #region Load Purchase Rejected GRN 
+
+
+    private async Task<IEnumerable<VendorVM>> SearchVendors(string value, CancellationToken token)
+    {
+        if (string.IsNullOrWhiteSpace(value) || value.Length < 3)
+            return Enumerable.Empty<VendorVM>();
+
+        try
+        {
+            var results = await _scnService.SearchVendorsAsync(value);
+            return results?.Take(50) ?? Enumerable.Empty<VendorVM>();
+        }
+        catch (OperationCanceledException)
+        {
+            return Enumerable.Empty<VendorVM>();
+        }
+        catch (Exception ex)
+        {
+            await _logs.LogDeveloperError(ex, $"In PurchaseGRNUpsert SearchVendors failed for value: {value}");
+            await _js.ToastrError("Failed to search Vendors in PurchaseGRNUpsert. Please try again.");
+            return Enumerable.Empty<VendorVM>();
+        }
+    }
+
+    private async Task OnVendorChanged(VendorVM? vendor)
+    {
+        try
+        {
+            await ApplyVendorSelectionAsync(vendor);
+        }
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine($"Error in OnVendorChanged: {ex}");
+            await _logs.LogDeveloperError(ex, "Error in OnVendorChanged");
+            await _js.ToastrError("Error while selecting");
+
+        }
+    }
+
+    private async Task ApplyVendorSelectionAsync(VendorVM? vendor)
+    {
+        try
+        {
+            SelectedVendor = vendor;
+            MfgDcVMs.VendorCode = vendor.VendorCode;
+            // contactPersons = await _scnService.GetContactPersonsVendorAsync(vendor.VendorCode);
+
+            GRNPendingCount = await mfgDcService.GetRejectionCountAsync(vendor.VendorCode);
+            StateHasChanged();
+        }
+        catch (Exception ex)
+        {
+            await _logs.LogDeveloperError(ex, $"ApplyVendorSelectionAsync failed for VendorCode: {vendor?.VendorCode}");
+            await _js.ToastrError("Failed to apply vendor selection. Please try again.");
+        }
+    }
+
+    #endregion
+
+    
+    #region Po Details Selection
+
+    private async Task ShowGRNDetails()
+    {
+        if (MfgDcVMs?.CustId != 0)
+        {
+            try
+            {
+                isProcessing = true;
+                if(MfgDcVMs.CustId >0)
+                {
+                    GRNData = await mfgDcService.GetGRNDetailsByVendorCode(SelectedVendor.VendorCode,MfgDcVMs.IssueStoreId.Value);
+                }
+                else
+                {
+                    await _js.ToastrError("Select the customer First");
+                }
+                IsPoModalVisible = true;
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, "ShowGRNDetails failed.");
+                await _js.ToastrError("Error fetching Show ShowGRNDetails details.");
+            }
+            finally
+            {
+                isProcessing = false;
+            }
+        }
+    }
+
+    #endregion
+
+    private async Task OnGRNSelectedAsync(List<Dictionary<string, object>> selectedItems)
+    {
+        if (MfgDcVMs.MfgDcSubVMs == null)
+            MfgDcVMs.MfgDcSubVMs = new List<MfgDcSubVM>();
+
+        int custId = MfgDcVMs.CustId.Value;
+
+        try
+        {
+            var itemIds = selectedItems
+                .Where(i => i.ContainsKey("ItemId") && i["ItemId"] != null)
+                .Select(i => Convert.ToInt32(i["ItemId"]))
+                .ToList();
+
+            //var priceDict = await MfgPoService.GetBulkLastUnitPricesAsync(itemIds, custId);
+
+            foreach (var item in selectedItems)
+            {
+                int itemId = item.ContainsKey("ItemId") && item["ItemId"] != null
+                    ? Convert.ToInt32(item["ItemId"])
+                    : 0;
+
+                int? grnSubId = item.ContainsKey("GRNSubId") && item["GRNSubId"] != null
+                    ? Convert.ToInt32(item["GRNSubId"])
+                    : (int?)null;
+
+                if (MfgDcVMs.MfgDcSubVMs.Any(x => x.ItemId == itemId && x.RefSCNSubId == grnSubId))
+                    continue;
+
+                var subVm = new MfgDcSubVM
+                {
+                    RefSCNSubId = grnSubId,
+                    RefGRNNo = item.TryGetValue("GRNNo", out var grnNo) ? grnNo?.ToString() : string.Empty,
+
+                    RefGRNDate = item.TryGetValue("GRNDate", out var grnDate) && DateTime.TryParse(grnDate?.ToString(), out var parsedGRNDate)
+                        ? parsedGRNDate
+                        : (DateTime?)null,
+
+                    ItemId = itemId,
+                    ItemCode = item.TryGetValue("ItemCode", out var itemCode) ? itemCode?.ToString() : string.Empty,
+                    ItemName = item.TryGetValue("ItemName", out var itemName) ? itemName?.ToString() : string.Empty,
+                    MeasureUnit = item.TryGetValue("UOM", out var uom) ? uom?.ToString() : string.Empty,
+                    HSNCode = item.TryGetValue("HSNCode", out var hsn) ? hsn?.ToString() : string.Empty,
+                  
+                    Qty = item.TryGetValue("Qty", out var qtyVal) && decimal.TryParse(qtyVal?.ToString(), out var parsedQty)
+                        ? parsedQty
+                        : 0m,
+
+                    BalQty = item.TryGetValue("BalQty", out var balQtyVal) && decimal.TryParse(balQtyVal?.ToString(), out var parsedBalQty)
+                        ? parsedBalQty
+                        : 0m,
+
+                    UnitPrice = item.TryGetValue("UnitPrice", out var unitPrice) && decimal.TryParse(unitPrice?.ToString(), out var parsedPrice)
+                        ? parsedPrice
+                        : 0m,
+
+                    StockQty=item.TryGetValue("StockQty", out var StockQty) && decimal.TryParse(StockQty?.ToString(), out var parsedStockQty)
+                        ? parsedStockQty
+                        : 0m,
+
+                    CostId = item.TryGetValue("CostCenterId", out var costId) && int.TryParse(costId?.ToString(), out var parsedCostId) && parsedCostId != 0
+                        ? parsedCostId
+                        : (int?)null,
+
+                    ProjectNo = item.TryGetValue("ProjectNo", out var projectNo) ? projectNo?.ToString() : string.Empty,
+
+                    Remark=item.TryGetValue("Remark", out var rm) ? rm?.ToString() : string.Empty,
+
+                    TypeOfPo = "",
+
+                    IsEditable = true
+                };
+
+
+                MfgDcVMs.MfgDcSubVMs.Add(subVm);
+            }
+
+            int slNo = 1;
+            foreach (var row in MfgDcVMs.MfgDcSubVMs)
+            {
+                row.SlNo = slNo++;
+            }
+
+            StateHasChanged();
+        }
+        catch (Exception ex)
+        {
+            await _logs.LogDeveloperError(ex, "OnGRNSelectedAsync failed.");
+            await _js.ToastrError("Error processing selected OnGRNSelectedAsync items.");
+        }
+    }
+
 
 }
