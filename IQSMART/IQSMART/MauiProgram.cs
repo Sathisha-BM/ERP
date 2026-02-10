@@ -429,6 +429,8 @@ namespace IQSMART
             builder.Services.AddScoped<IIncomingInspectionService, IncomingInspectionService>();
             builder.Services.AddScoped<IDefectInfoService, DefectInfoService>();
 
+            builder.Services.AddScoped<IAssemblyRequirementService, AssemblyRequirementService>();
+
             builder.Services.AddScoped<IInspectionSettingsService, InspectionSettingsService>();
 
 

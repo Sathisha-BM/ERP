@@ -3698,6 +3698,17 @@ namespace IQSMART.Shared.Migrations
                             IsHide = false,
                             ScreenCode = 90,
                             UserId = 1
+                        },
+                        new
+                        {
+                            Id = 91,
+                            CanCreate = true,
+                            CanDelete = true,
+                            CanEdit = true,
+                            CanView = true,
+                            IsHide = false,
+                            ScreenCode = 91,
+                            UserId = 1
                         });
                 });
 
@@ -7857,6 +7868,13 @@ namespace IQSMART.Shared.Migrations
                             IsPrintRequired = false,
                             ScreenCode = 90,
                             ScreenName = "DefectInfo"
+                        },
+                        new
+                        {
+                            Id = 91,
+                            IsPrintRequired = false,
+                            ScreenCode = 91,
+                            ScreenName = "Assembly Requirement Analysis"
                         });
                 });
 
@@ -7884,21 +7902,29 @@ namespace IQSMART.Shared.Migrations
 
             modelBuilder.Entity("IQSMART.Shared.Data.Master.MasterScreeenManagement_Module.InspectionSettings", b =>
                 {
-                    b.Property<int>("id")
+                    b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("int");
 
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("id"));
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
                     b.Property<int>("SamplesPerSheet")
                         .HasColumnType("int");
 
-                    b.Property<string>("settingname")
+                    b.Property<string>("SettingName")
                         .HasColumnType("nvarchar(max)");
 
-                    b.HasKey("id");
+                    b.HasKey("Id");
 
                     b.ToTable("InspectionSettings");
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1,
+                            SamplesPerSheet = 15,
+                            SettingName = "Samples Per Sheet"
+                        });
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.Master.MasterScreeenManagement_Module.TermsAndConditions", b =>

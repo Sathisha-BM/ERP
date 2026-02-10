@@ -11,8 +11,8 @@ namespace IQSMART.Shared.Data.Master.MasterScreeenManagement_Module
     public class InspectionSettings
     {
             [Key]
-            public int id{ get; set; }
-            public string? settingname { get; set; }
+            public int Id{ get; set; }
+            public string? SettingName { get; set; }
             public int SamplesPerSheet { get; set; }
     }
 }

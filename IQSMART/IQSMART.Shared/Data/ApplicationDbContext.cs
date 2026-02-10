@@ -648,7 +648,8 @@ namespace IQSMART.Shared.Data
                 new Screens { Id = 88, ScreenCode = 88, ScreenName = "IncomingInspection", IsPrintRequired = false },
                 new Screens { Id = 89, ScreenCode = 89, ScreenName = "InspectionSettings", IsPrintRequired = false },
 
-                new Screens { Id = 90, ScreenCode = 90, ScreenName = "DefectInfo", IsPrintRequired = false }
+                new Screens { Id = 90, ScreenCode = 90, ScreenName = "DefectInfo", IsPrintRequired = false },
+                 new Screens { Id = 91, ScreenCode = 91, ScreenName = "Assembly Requirement Analysis", IsPrintRequired = false }
 
             );
 
@@ -755,9 +756,18 @@ namespace IQSMART.Shared.Data
 
                 new UserRight { Id = 88, UserId = 1, ScreenCode = 88, CanView = true, CanCreate = true, CanEdit = true, CanDelete = true },
                 new UserRight { Id = 89, UserId = 1, ScreenCode = 89, CanView = true, CanCreate = true, CanEdit = true, CanDelete = true },
-                new UserRight { Id = 90, UserId = 1, ScreenCode = 90, CanView = true, CanCreate = true, CanEdit = true, CanDelete = true }
+                new UserRight { Id = 90, UserId = 1, ScreenCode = 90, CanView = true, CanCreate = true, CanEdit = true, CanDelete = true },
+                new UserRight { Id = 91, UserId = 1, ScreenCode = 91, CanView = true, CanCreate = true, CanEdit = true, CanDelete = true }
             );
 
+            builder.Entity<InspectionSettings>().HasData(
+                new InspectionSettings
+                {
+                    Id = 1,
+                    SettingName = "Samples Per Sheet",
+                    SamplesPerSheet = 15
+                }
+            );
 
             builder.Entity<ScreenManagement>().HasData(
                 new ScreenManagement

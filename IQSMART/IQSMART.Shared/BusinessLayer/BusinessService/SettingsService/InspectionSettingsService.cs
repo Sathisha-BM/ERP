@@ -55,27 +55,27 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.SettingsService
                             $"Invalid SamplesPerSheet value ({setting.SamplesPerSheet}). Only 10 or 15 are allowed.");
                     }
 
-                    if (setting.id == 0)
+                    if (setting.Id == 0)
                     {
                         // 🔹 New Entry
                         await _unitOfWork.InspectSettings.CreateAsync(setting);
 
                         changes.AppendLine(
-                            $"<tr><td colspan='3'><b>New Inspection Setting Created</b> - {setting.settingname}, Samples: {setting.SamplesPerSheet}</td></tr>");
+                            $"<tr><td colspan='3'><b>New Inspection Setting Created</b> - {setting.SettingName}, Samples: {setting.SamplesPerSheet}</td></tr>");
                     }
                     else
                     {
                         // 🔹 Existing Entry
-                        var existing = await _unitOfWork.InspectSettings.GetAsync(setting.id);
+                        var existing = await _unitOfWork.InspectSettings.GetAsync(setting.Id);
                         if (existing == null)
-                            throw new InvalidOperationException($"Inspection Setting with Id {setting.id} not found.");
+                            throw new InvalidOperationException($"Inspection Setting with Id {setting.Id} not found.");
 
                         // 🔹 Track Changes
                         if (existing.SamplesPerSheet != setting.SamplesPerSheet)
                         {
                             changes.AppendLine($@"
                         <tr>
-                            <td>{setting.settingname}</td>
+                            <td>{setting.SettingName}</td>
                             <td>{existing.SamplesPerSheet}</td>
                             <td>{setting.SamplesPerSheet}</td>
                         </tr>");

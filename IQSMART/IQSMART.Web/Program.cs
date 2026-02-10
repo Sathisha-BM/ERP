@@ -404,6 +404,8 @@ builder.Services.AddScoped<IDefectInfoService, DefectInfoService>();
 
 builder.Services.AddScoped<IInspectionSettingsService, InspectionSettingsService>();
 
+builder.Services.AddScoped<IAssemblyRequirementService, AssemblyRequirementService>();
+
 builder.Services.AddScoped<IApprovalService, ApprovalService>();
 
 
