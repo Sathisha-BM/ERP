@@ -22,6 +22,7 @@ namespace IQSMART.Shared.ViewModels.MfgAndlabourViewModel.ManufacturingPoVM
         [Range(1, int.MaxValue, ErrorMessage = "Please select a valid Customer.")]
         public int CustId { get; set; }
 
+         public bool IsSelected { get; set; } = false;
 
         // 🔹 Customer
         public string? CustName { get; set; }

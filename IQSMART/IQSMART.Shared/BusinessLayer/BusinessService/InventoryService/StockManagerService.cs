@@ -448,154 +448,46 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.InventoryService
 
         #endregion
 
-
-        //#region RouteCard Issue Stock
-
-        //public async Task IssueOrUpdateStockForRouteCardAsync(int itemId, int storeId, decimal issueQty, decimal unitPrice, string? batchNo, int screenCode,
-        //                                    int? subItemRefId, string? refNo, DateTime? refDate, long? logId = null, bool allowMultipleIssue = false)
-        //{
-        //    try
-        //    {
-        //        StockIssue? existingIssue = null;
-
-        //        if (!allowMultipleIssue)
-        //        {
-        //            existingIssue = await _unitOfWork.StockIssues.GetQueryable()
-        //                            .FirstOrDefaultAsync(x =>
-        //                                x.ItemId == itemId &&
-        //                                x.SubItemRefID == subItemRefId &&
-        //                                x.RefNo == refNo &&
-        //                                x.ScreenCode == screenCode);
-        //        }
-
-        //        if (existingIssue != null)
-        //        {
-        //            existingIssue.StoreId = storeId;
-        //            existingIssue.IssueQty = issueQty;
-        //            existingIssue.UnitPrice = unitPrice;
-        //            existingIssue.BatchNo = batchNo;
-        //            existingIssue.RefDate = refDate;
-        //            existingIssue.IssuedBy = await _userService.GetUsernameAsync();
-        //            existingIssue.CreatedDate = DateTime.Now;
-
-        //            await _unitOfWork.StockIssues.UpdateAsync(existingIssue);
-        //            await TrackStockUsageForRouteCardAsync(existingIssue, issueQty, itemId, storeId, subItemRefId.Value);
-        //        }
-        //        else
-        //        {
-        //            var stockIssue = new StockIssue
-        //            {
-        //                IssueDate = DateTime.Now,
-        //                ItemId = itemId,
-        //                StoreId = storeId,
-        //                IssueQty = issueQty,
-        //                UnitPrice = unitPrice,
-        //                BatchNo = batchNo,
-        //                ScreenCode = screenCode,
-        //                SubItemRefID = subItemRefId,
-        //                RefNo = refNo,
-        //                RefDate = refDate,
-        //                ProductionLogId = logId,
-        //                IssuedBy = await _userService.GetUsernameAsync(),
-        //                CreatedDate = DateTime.Now
-
-        //            };
-
-        //            await _unitOfWork.StockIssues.CreateAsync(stockIssue);
-        //            await _unitOfWork.SaveAsync();
-
-        //            await TrackStockUsageForRouteCardAsync(stockIssue, issueQty, itemId, storeId, subItemRefId.Value);
-        //        }
-
-        //        await _unitOfWork.SaveAsync();
-        //    }
-        //    catch (Exception ex)
-        //    {
-        //        await _logs.LogDeveloperError(ex, "Error in IssueStockAsync");
-        //        throw;
-        //    }
-        //}
+        public async Task<decimal> GetStockForItemRcSubIdAsync(int itemId, int? storeId, int? rcSubId)
+        {
+            try
+            {
+                var query = _unitOfWork.StockAdds.GetQueryable()
+                                .Where(s => s.ItemId == itemId);
 
 
-        //#region FIFO Stock Tracking
-        //private async Task TrackStockUsageForRouteCardAsync(StockIssue stockIssue, decimal newIssueQty, int itemId, int storeId, int subItemRefId)
-        //{
-        //    try
-        //    {
+                if (rcSubId.HasValue && rcSubId > 0)
+                {
 
-        //        // 1️⃣ Fetch previous usage for this issue
-        //        var previousTracks = await _unitOfWork.StockIssueTracks.GetQueryable()
-        //        .Where(t => t.IssueId == stockIssue.IssueId)
-        //        .OrderBy(t => t.AddId)
-        //        .ToListAsync();
+                    query = query.Where(s => s.RcSubID == rcSubId);
+                }
+                else
+                {
 
-        //        decimal previousQty = previousTracks.Sum(t => t.UsedQty);
+                    query = query.Where(s => s.RcSubID == null || s.RcSubID == 0);
+                }
 
-        //        // 2️⃣ Restore previous stock to StockAdd (if reducing issue)
-        //        foreach (var track in previousTracks)
-        //        {
-        //            var add = await _unitOfWork.StockAdds.GetAsync(track.AddId.Value);
-        //            if (add != null)
-        //            {
-        //                add.BalQty += track.UsedQty;
-        //                await _unitOfWork.StockAdds.UpdateAsync(add);
-        //            }
-        //            await _unitOfWork.StockIssueTracks.DeleteAsync(track);
-        //        }
+                if (!storeId.HasValue)
+                {
+                    query = query.Where(s => s.StoreId != 6 && s.StoreId != 7);
+                }
+                else if (storeId.Value > 0)
+                {
+                    query = query.Where(s => s.StoreId == storeId.Value);
+                }
 
-        //        await _unitOfWork.SaveAsync();
+                var stock = await query.SumAsync(s => (decimal?)s.BalQty) ?? 0;
 
-        //        // 3️⃣ Calculate remaining quantity to issue (newIssueQty)
-        //        var remainingQty = newIssueQty;
+                return stock;
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex,
+                    $"Error fetching stock for ItemId: {itemId}, StoreId: {storeId}, RcSubId: {rcSubId}");
 
-        //        // 4️⃣ Fetch StockAdds in FIFO order
-        //        var stockAdds = await _unitOfWork.StockAdds.GetQueryable()
-        //            .Where(sa => sa.ItemId == itemId && sa.StoreId == storeId && sa.SubItemRefID == subItemRefId && sa.BalQty > 0)
-        //            .OrderBy(sa => sa.AddDate)
-        //            .ToListAsync();
-
-        //        if (!stockAdds.Any())
-        //            throw new Exception("No available stock to issue.");
-
-        //        // 5️⃣ Create new StockIssueTrack records
-        //        foreach (var add in stockAdds)
-        //        {
-        //            if (remainingQty <= 0)
-        //                break;
-
-        //            var used = Math.Min(add.BalQty, remainingQty);
-        //            add.BalQty -= used;
-        //            remainingQty -= used;
-
-        //            await _unitOfWork.StockAdds.UpdateAsync(add);
-
-        //            var newTrack = new StockIssueTrack
-        //            {
-        //                IssueId = stockIssue.IssueId,
-        //                AddId = add.AddId,
-        //                UsedQty = used
-        //            };
-
-        //            await _unitOfWork.StockIssueTracks.CreateAsync(newTrack);
-        //        }
-
-        //        if (remainingQty > 0)
-        //            throw new Exception("Not enough stock to issue the requested quantity.");
-
-        //        await _unitOfWork.SaveAsync();
-        //    }
-        //    catch (Exception ex)
-        //    {
-        //        await _logs.LogDeveloperError(ex, $"TrackStockUsageForRouteCardAsync failed | " + $"IssueId: {stockIssue?.IssueId}, " +
-        //            $"ItemId: {itemId}, " + $"StoreId: {storeId}, " + $"RCSubId: {subItemRefId}, " + $"NewIssueQty: {newIssueQty}");
-        //        throw;
-        //    }
-        //}
-
-        //#endregion
-
-        //#endregion
-
+                throw new InvalidOperationException("Failed to retrieve stock details.");
+            }
+        }
 
 
 

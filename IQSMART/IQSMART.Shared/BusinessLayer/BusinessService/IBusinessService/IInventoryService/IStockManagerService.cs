@@ -23,10 +23,9 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IInvento
 
         Task<decimal> GetStockForItemAsync(int itemId, int? storeId);
 
-        //Task IssueOrUpdateStockForRouteCardAsync(int itemId, int storeId, decimal issueQty, decimal unitPrice, string? batchNo, int screenCode,
-        //                                    int? subItemRefId, string? refNo, DateTime? refDate, long? logId = null, bool allowMultipleIssue = false);
-
         Task<Dictionary<int, decimal>> GetStockRateForItemsAsync(IEnumerable<int> itemIds, int? storeId);
+
+        Task<decimal> GetStockForItemRcSubIdAsync(int itemId, int? storeId, int? rcSubId);
 
 
     }

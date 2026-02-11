@@ -44,8 +44,12 @@ using IQSMART.Shared.Repository.IRepository.IProductionRepository.IProductionLog
 using IQSMART.Shared.Repository.IRepository.IProductionRepository.IProductionReturnAssyRepo;
 using IQSMART.Shared.Repository.IRepository.IProductionRepository.IProductionSCNAssyRepo;
 using IQSMART.Shared.Repository.IRepository.IPurchaseAndSubConRepository.IPurchQuote;
+using IQSMART.Shared.Repository.IRepository.ISalesAndLabourRepository;
 using IQSMART.Shared.Repository.IRepository.ISalesAndLabourRepository.IContractReviewRepository;
 using IQSMART.Shared.Repository.IRepository.ISalesAndLabourRepository.IExportInvoiceRepository;
+using IQSMART.Shared.Repository.IRepository.ISalesAndLabourRepository.ILabourDcOutgoing_Repository;
+using IQSMART.Shared.Repository.IRepository.ISalesAndLabourRepository.ILabourGRN_Repository;
+using IQSMART.Shared.Repository.IRepository.ISalesAndLabourRepository.ILabourSCN_Repository;
 using IQSMART.Shared.Repository.IRepository.ISalesAndLabourRepository.IMfgInvoice;
 using IQSMART.Shared.Repository.IRepository.ISalesAndLabourRepository.IMfgLeads;
 using IQSMART.Shared.Repository.IRepository.ISalesAndLabourRepository.IMfgQuotation;
@@ -171,6 +175,21 @@ namespace IQSMART.Shared.Repository.IRepository
 
         IExpInvRepository ExpInvs { get; }
         IExpInvSubRepository ExpInvSubs { get; }
+
+
+        // ===== Labour ======
+        ILabourGRNRepository LabourGRNs { get; }
+        ILabourGRNSubRepository LabourGRNSubs { get; }
+
+        ILabourSCNRepository LabourSCNs { get; }
+        ILabourSCNSubRepository LabourSCNSubs { get; }
+
+        ILabourDcOutgoingRepository LabourDcOutgoings { get; }
+        ILabourDcOutgoingSubRepository LabourDcOutgoingSubs { get; }
+        ILabourDcReturnCompTrackRepository LabourDcReturnCompTracks { get; }
+
+        ILabInvRepository LabInvs { get; }
+        ILabInvSubRepository LabInvSubs { get; }
 
 
         //Out-Sourcing

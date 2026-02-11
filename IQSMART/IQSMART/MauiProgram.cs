@@ -5,6 +5,7 @@ using IQSMART.Shared.BusinessLayer.BusinessService;
 using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService;
 using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IInspectionService;
 using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IInventoryService;
+using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.ILabourServices;
 using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.ILeadservice;
 using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IMaintenanceService;
 using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IMasterServices;
@@ -32,6 +33,7 @@ using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IStockAddIss
 using IQSMART.Shared.BusinessLayer.BusinessService.InspectionService;
 using IQSMART.Shared.BusinessLayer.BusinessService.InventoryService;
 using IQSMART.Shared.BusinessLayer.BusinessService.InventoryService.StockAddIss_Position;
+using IQSMART.Shared.BusinessLayer.BusinessService.LabourServices;
 using IQSMART.Shared.BusinessLayer.BusinessService.LeadService;
 using IQSMART.Shared.BusinessLayer.BusinessService.MaintenanceService;
 using IQSMART.Shared.BusinessLayer.BusinessService.MasterService;
@@ -297,7 +299,6 @@ namespace IQSMART
             builder.Services.AddScoped<IMfgInvRepository, MfgInvRepository>();
             builder.Services.AddScoped<IMfgInvSubRepository, MfgInvSubRepository>();
 
-
             //Inventory - Stock
             builder.Services.AddScoped<IStockAddIssPosition, StockAddIssPosition>();
 
@@ -369,6 +370,11 @@ namespace IQSMART
 
             builder.Services.AddScoped<IMfgInvService, MfgInvService>();
             builder.Services.AddScoped<IExpInvService, ExpInvService>();
+
+            builder.Services.AddScoped<ILabourDcOutgoingService, LabourDcOutgoingService>();
+            builder.Services.AddScoped<ILabourGRNService, LabourGRNService>();
+            builder.Services.AddScoped<ILabourSCNService, LabourSCNService>();
+            builder.Services.AddScoped<ILabourInvoiceService, LabourInvoiceService>();
 
             //OutSourcing Service
             builder.Services.AddScoped<IMaterialReqService, MaterialReqService>();

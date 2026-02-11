@@ -60,8 +60,12 @@ using IQSMART.Shared.Repository.IRepository.IProductionRepository.IProductionLog
 using IQSMART.Shared.Repository.IRepository.IProductionRepository.IProductionReturnAssyRepo;
 using IQSMART.Shared.Repository.IRepository.IProductionRepository.IProductionSCNAssyRepo;
 using IQSMART.Shared.Repository.IRepository.IPurchaseAndSubConRepository.IPurchQuote;
+using IQSMART.Shared.Repository.IRepository.ISalesAndLabourRepository;
 using IQSMART.Shared.Repository.IRepository.ISalesAndLabourRepository.IContractReviewRepository;
 using IQSMART.Shared.Repository.IRepository.ISalesAndLabourRepository.IExportInvoiceRepository;
+using IQSMART.Shared.Repository.IRepository.ISalesAndLabourRepository.ILabourDcOutgoing_Repository;
+using IQSMART.Shared.Repository.IRepository.ISalesAndLabourRepository.ILabourGRN_Repository;
+using IQSMART.Shared.Repository.IRepository.ISalesAndLabourRepository.ILabourSCN_Repository;
 using IQSMART.Shared.Repository.IRepository.ISalesAndLabourRepository.IMfgInvoice;
 using IQSMART.Shared.Repository.IRepository.ISalesAndLabourRepository.IMfgLeads;
 using IQSMART.Shared.Repository.IRepository.ISalesAndLabourRepository.IMfgQuotation;
@@ -107,8 +111,12 @@ using IQSMART.Shared.Repository.ProductionRepository.ProductionReturnAssyRepo;
 using IQSMART.Shared.Repository.ProductionRepository.ProductionSCNAssyRepo;
 using IQSMART.Shared.Repository.ProductionRepository.ProuctionCompRepo;
 using IQSMART.Shared.Repository.PurchaseAndSubConRepository.PurchaseQuotation;
+using IQSMART.Shared.Repository.SalesAndLabourRepository;
 using IQSMART.Shared.Repository.SalesAndLabourRepository.ContractReviewRepository;
 using IQSMART.Shared.Repository.SalesAndLabourRepository.ExportInvoiceRepository;
+using IQSMART.Shared.Repository.SalesAndLabourRepository.LabourDcOutgoing_Repository;
+using IQSMART.Shared.Repository.SalesAndLabourRepository.LabourGRN_Repository;
+using IQSMART.Shared.Repository.SalesAndLabourRepository.LabourSCN_Repository;
 using IQSMART.Shared.Repository.SalesAndLabourRepository.MfgInvoice;
 using IQSMART.Shared.Repository.SalesAndLabourRepository.MfgLeads;
 using IQSMART.Shared.Repository.SalesAndLabourRepository.MfgQuotation;
@@ -242,6 +250,26 @@ namespace IQSMART.Shared.Repository
 
         public IExpInvRepository ExpInvs { get; private set; }
         public IExpInvSubRepository ExpInvSubs { get; private set; }
+
+
+
+        //------------Labour------------------------------------
+        public ILabourGRNRepository LabourGRNs { get; private set; }
+        public ILabourGRNSubRepository LabourGRNSubs { get; private set; }
+
+        public ILabourSCNRepository LabourSCNs { get; private set; }
+        public ILabourSCNSubRepository LabourSCNSubs { get; private set; }
+
+        public ILabourDcOutgoingRepository LabourDcOutgoings { get; private set; }
+        public ILabourDcOutgoingSubRepository LabourDcOutgoingSubs { get; private set; }
+
+        public ILabourDcReturnCompTrackRepository LabourDcReturnCompTracks { get; private set; }
+
+        public ILabInvRepository LabInvs { get; private set; }
+        public ILabInvSubRepository LabInvSubs { get; private set; }
+
+
+
 
         //Out-Sourcing
         public IMaterialReqRepository MaterialReqs { get; private set; }
@@ -456,6 +484,23 @@ namespace IQSMART.Shared.Repository
 
             ExpInvs = new ExpInvRepository(_db, loggingService, currentUserService);
             ExpInvSubs = new ExpInvSubRepository(_db, loggingService, currentUserService);
+
+
+            //---------------------Labour---------------------------------------
+
+            LabourGRNs = new LabourGRNRepository(_db, loggingService, currentUserService);
+            LabourGRNSubs = new LabourGRNSubRepository(_db, loggingService, currentUserService);
+
+            LabourSCNs = new LabourSCNRepository(_db, loggingService, currentUserService);
+            LabourSCNSubs = new LabourSCNSubRepository(_db, loggingService, currentUserService);
+
+            LabourDcOutgoings = new LabourDcOutgoingRepository(_db, loggingService, currentUserService);
+            LabourDcOutgoingSubs = new LabourDcOutgoingSubRepository(_db, loggingService, currentUserService);
+            LabourDcReturnCompTracks = new LabourDcReturnCompTrackRepository(_db, loggingService);
+
+            LabInvs = new LabInvRepository(_db, loggingService, currentUserService);
+            LabInvSubs = new LabInvSubRepository(_db, loggingService, currentUserService);
+
 
 
             //OutSourcing

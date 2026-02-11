@@ -32,6 +32,9 @@ namespace IQSMART.Shared.ViewModels
         public ItemVM? SelectedItemVMs { get; set; }
 
         public string? UOM { get; set; }
+        public string? PartSpecification { get; set; }
+        public string? HSNCode { get; set; }
+
         public string? ItemType { get; set; }
         public string? CategoryName { get; set; }
 

@@ -49,12 +49,16 @@ using IQSMART.Shared.Data.PurchaseAndSubcontract.Purchase_Quote;
 using IQSMART.Shared.Data.SalesAndLabour.ContractReview;
 using IQSMART.Shared.Data.SalesAndLabour.Export;
 using IQSMART.Shared.Data.SalesAndLabour.Fesibility;
+using IQSMART.Shared.Data.SalesAndLabour.Labour_SCN;
+using IQSMART.Shared.Data.SalesAndLabour.LabourDC;
+using IQSMART.Shared.Data.SalesAndLabour.LabourGRN;
 using IQSMART.Shared.Data.SalesAndLabour.Leads;
 using IQSMART.Shared.Data.SalesAndLabour.PerformaInvoice;
 using IQSMART.Shared.Data.SalesAndLabour.SalesDC;
 using IQSMART.Shared.Data.SalesAndLabour.SalesEnquiry;
 using IQSMART.Shared.Data.SalesAndLabour.SalesInvoice;
 using IQSMART.Shared.Data.SalesAndLabour.SalesPo;
+using IQSMART.Shared.Data.SalesAndLabour_Module;
 using IQSMART.Shared.Data.SalesAndLabour_Module.SalesQuotation;
 using IQSMART.Shared.Data.Utilities;
 using IQSMART.Shared.Data.Utilities.Correspondence;
@@ -180,6 +184,16 @@ namespace IQSMART.Shared.Data
         public DbSet<ExpInv> ExpInv { get; set; }
         public DbSet<ExpInvSub> ExpInvSub { get; set; }
 
+        // =========  Labour  ===========
+        public DbSet<LabourGRN> LabourGRN { get; set; }
+        public DbSet<LabourGRNSub> LabourGRNSub { get; set; }
+        public DbSet<LabourSCN> LabourSCN { get; set; }
+        public DbSet<LabourSCNSub> LabourSCNSub { get; set; }
+        public DbSet<LabourDcOutgoing> LabourDcOutgoing { get; set; }
+        public DbSet<LabourDcOutgoingSub> LabourDcOutgoingSub { get; set; }
+        public DbSet<LabourDcReturnCompTrack> LabourDcReturnCompTrack { get; set; }
+        public DbSet<LabInv> LabInv { get; set; }
+        public DbSet<LabInvSub> LabInvSub { get; set; }
 
 
         //Inventory(Stock)
@@ -195,12 +209,10 @@ namespace IQSMART.Shared.Data
         public DbSet<StoreInterTrans> StoreInterTrans { get; set; }
         public DbSet<StoreInterTransSub> StoreInterTransSub { get; set; }
 
-
         public DbSet<ToolCribIssue> ToolCribIssue { get; set; }
         public DbSet<ToolCribIssueSub> ToolCribIssueSub { get; set; }
         public DbSet<ToolCribReturn> ToolCribReturns { get; set; }
         public DbSet<ToolCribReturnSub> ToolCribReturnSubs { get; set; }
-
 
         //OutSourcing
         public DbSet<MaterialReq> MaterialReq { get; set; }
@@ -265,11 +277,9 @@ namespace IQSMART.Shared.Data
         //Production Component 
         public DbSet<ProductionIssueComp> ProductionIssueComp { get; set; }
         public DbSet<ProductionIssueCompSub> ProductionIssueCompSub { get; set; }
-
         public DbSet<ProductionReturnComp> ProductionReturnComp { get; set; }
         public DbSet<ProductionReturnCompSub> ProductionReturnCompSub { get; set; }
         public DbSet<ProductionReturnCompTrack> ProductionReturnCompTrack { get; set; }
-
         public DbSet<ProductionSCNComp> ProductionSCNComp { get; set; }
         public DbSet<ProductionSCNCompSub> ProductionSCNCompSub { get; set; }
 
@@ -519,6 +529,24 @@ namespace IQSMART.Shared.Data
                 .OnDelete(DeleteBehavior.Cascade); // ✅ Only cascade here
 
 
+            // Labour
+            builder.Entity<LabInv>()
+                .HasOne(x => x.Customer)
+                .WithMany()
+                .HasForeignKey(x => x.CustId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            builder.Entity<LabourSCN>()
+                .HasOne(x => x.StoreIssue)
+                .WithMany()
+                .HasForeignKey(x => x.StoreIssId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            builder.Entity<LabourSCN>()
+                .HasOne(x => x.StoreAdd)
+                .WithMany()
+                .HasForeignKey(x => x.StoreIssId)
+                .OnDelete(DeleteBehavior.Restrict);
 
 
 
@@ -649,7 +677,12 @@ namespace IQSMART.Shared.Data
                 new Screens { Id = 89, ScreenCode = 89, ScreenName = "InspectionSettings", IsPrintRequired = false },
 
                 new Screens { Id = 90, ScreenCode = 90, ScreenName = "DefectInfo", IsPrintRequired = false },
-                 new Screens { Id = 91, ScreenCode = 91, ScreenName = "Assembly Requirement Analysis", IsPrintRequired = false }
+                new Screens { Id = 91, ScreenCode = 91, ScreenName = "Assembly Requirement Analysis", IsPrintRequired = false },
+
+                new Screens { Id = 92, ScreenCode = 92, ScreenName = "Labour GRN", IsPrintRequired = false },
+                new Screens { Id = 93, ScreenCode = 93, ScreenName = "Labour SCN", IsPrintRequired = false },
+                new Screens { Id = 94, ScreenCode = 94, ScreenName = "Labour Delivery Challan", IsPrintRequired = false },
+                new Screens { Id = 95, ScreenCode = 95, ScreenName = "Labour Invoice", IsPrintRequired = false }
 
             );
 
@@ -757,7 +790,12 @@ namespace IQSMART.Shared.Data
                 new UserRight { Id = 88, UserId = 1, ScreenCode = 88, CanView = true, CanCreate = true, CanEdit = true, CanDelete = true },
                 new UserRight { Id = 89, UserId = 1, ScreenCode = 89, CanView = true, CanCreate = true, CanEdit = true, CanDelete = true },
                 new UserRight { Id = 90, UserId = 1, ScreenCode = 90, CanView = true, CanCreate = true, CanEdit = true, CanDelete = true },
-                new UserRight { Id = 91, UserId = 1, ScreenCode = 91, CanView = true, CanCreate = true, CanEdit = true, CanDelete = true }
+                new UserRight { Id = 91, UserId = 1, ScreenCode = 91, CanView = true, CanCreate = true, CanEdit = true, CanDelete = true },
+                new UserRight { Id = 92, UserId = 1, ScreenCode = 92, CanView = true, CanCreate = true, CanEdit = true, CanDelete = true },
+                new UserRight { Id = 93, UserId = 1, ScreenCode = 93, CanView = true, CanCreate = true, CanEdit = true, CanDelete = true },
+                new UserRight { Id = 94, UserId = 1, ScreenCode = 94, CanView = true, CanCreate = true, CanEdit = true, CanDelete = true },
+                new UserRight { Id = 95, UserId = 1, ScreenCode = 95, CanView = true, CanCreate = true, CanEdit = true, CanDelete = true }
+
             );
 
             builder.Entity<InspectionSettings>().HasData(
