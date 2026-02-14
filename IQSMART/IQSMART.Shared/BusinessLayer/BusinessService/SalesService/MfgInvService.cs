@@ -4,6 +4,7 @@ using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService;
 using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IInventoryService;
 using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.ISalesService;
 using IQSMART.Shared.Data.Master.Accounts;
+using IQSMART.Shared.Data.Master.Accounts_Module;
 using IQSMART.Shared.Data.Master.Company_Module;
 using IQSMART.Shared.Data.Master.General;
 using IQSMART.Shared.Data.Master.Inventory;
@@ -52,7 +53,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.SalesService
             _currentUserService = userService;
             _logs = logs;
             _mapper = mapper;
-            _stockManagerService= stock;
+            _stockManagerService = stock;
         }
 
 
@@ -286,11 +287,11 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.SalesService
                     .Include(q => q.MfgInvSubs)
                     .Include(q => q.MfgInvSubs).ThenInclude(s => s.Item)
                     .Include(q => q.MfgInvSubs).ThenInclude(s => s.CostCenter)
-                    .Include(q => q.MfgInvSubs).ThenInclude(s => s.MfgDcSub).ThenInclude(m=>m.MfgDc)
-                    .Include(q => q.MfgInvSubs).ThenInclude(s => s.MfgPoSub).ThenInclude(m=> m.MfgPo)
+                    .Include(q => q.MfgInvSubs).ThenInclude(s => s.MfgDcSub).ThenInclude(m => m.MfgDc)
+                    .Include(q => q.MfgInvSubs).ThenInclude(s => s.MfgPoSub).ThenInclude(m => m.MfgPo)
                     .Include(q => q.Customer).ThenInclude(c => c.CustomerIndirects)
                     .Include(q => q.Currency)
-                    .Include(s=>s.StoreIssue)
+                    .Include(s => s.StoreIssue)
                     .FirstOrDefaultAsync(q => q.InvId == InvId);
 
                 return _mapper.Map<MfgInvVM?>(entity);
@@ -315,9 +316,9 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.SalesService
                 await _logs.LogDeveloperError(ex, $"Error in GetLastInvoiceAsync for CustId: {custId}");
                 throw new InvalidOperationException("Failed to retrieve last Invoice. Please try again.");
             }
-        } 
+        }
 
-        public async Task<MfgInvVM> UpsertInvoiceAsync(MfgInvVM invoiceVM,int screenCode)
+        public async Task<MfgInvVM> UpsertInvoiceAsync(MfgInvVM invoiceVM, int screenCode)
         {
             if (invoiceVM == null)
                 throw new ArgumentNullException(nameof(invoiceVM));
@@ -354,16 +355,16 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.SalesService
                     {
                         int.TryParse(subVM.RefDcSubId.ToString(), out RefDcSubId);
                         int.TryParse(subVM.RefPoSubId.ToString(), out RefPoSubId);
-                        if (RefDcSubId>0)
+                        if (RefDcSubId > 0)
                         {
                             await AdjustMfgDcBalanceAsync(subVM.RefDcSubId, 0, subVM.Qty, "Invoice Creation");
                         }
                         else if (RefPoSubId > 0)
                         {
                             await AdjustMfgPoBalanceAsync(subVM.RefPoSubId, 0, subVM.Qty, "Invoice Creation");
-                            if (subVM.RcSubIds!="" && subVM.RcSubIds!=null) 
+                            if (subVM.RcSubIds != "" && subVM.RcSubIds != null)
                             {
-                                await IssueStockBySeqLogicAsync(subVM,entity,screenCode);
+                                await IssueStockBySeqLogicAsync(subVM, entity, screenCode);
                             }
                             else
                             {
@@ -434,7 +435,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.SalesService
             }
         }
 
-        private async Task HandleChildUpdatesAsync(MfgInv existingInv, List<MfgInvSubVM> incomingSubVMs, StringBuilder changes,int screenCode)
+        private async Task HandleChildUpdatesAsync(MfgInv existingInv, List<MfgInvSubVM> incomingSubVMs, StringBuilder changes, int screenCode)
         {
             var existingSubIds = existingInv.MfgInvSubs.Select(s => s.InvSubId).ToHashSet();
             var incomingSubIds = incomingSubVMs.Select(s => s.InvSubId).ToHashSet();
@@ -480,7 +481,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.SalesService
                     {
                         await AdjustMfgPoBalanceAsync(subVM.RefPoSubId, 0, subVM.Qty ?? 0, "Invoice Creation");
 
-                        if (subVM.RcSubIds!="" || subVM.RcSubIds != null)
+                        if (subVM.RcSubIds != "" || subVM.RcSubIds != null)
                         {
                             await IssueStockBySeqLogicAsync(newSub, existingInv, screenCode);
                         }
@@ -504,7 +505,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.SalesService
                         if ((existingSub.CostId != subVM.CostId) && (existingSub.RefDcSubId == null || existingSub.RefDcSubId == 0))
                             await UpdateCostCenterAsync(existingSub.CostId, false, changes);
 
-                        
+
                         if (subVM.RefDcSubId > 0)
                         {
                             await AdjustMfgDcBalanceAsync(subVM.RefDcSubId, existingSub.Qty, subVM.Qty ?? 0, "Invoice Update");
@@ -513,7 +514,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.SalesService
                         {
                             await AdjustMfgPoBalanceAsync(subVM.RefPoSubId, existingSub.Qty, subVM.Qty ?? 0, "Invoice Update");
 
-                            if (subVM.RcSubIds!="" || subVM.RcSubIds != null)
+                            if (subVM.RcSubIds != "" || subVM.RcSubIds != null)
                             {
                                 existingSub.Qty = subVM.Qty ?? existingSub.Qty;
                                 await IssueStockBySeqLogicAsync(existingSub, existingInv, screenCode);
@@ -523,9 +524,9 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.SalesService
                                 await _stockManagerService.IssueOrUpdateStockAsync(subVM.ItemId, existingInv.StoreIssId.Value, (subVM.Qty ?? 0), subVM.UnitPrice.Value,
                                       "", screenCode, subVM.InvSubId, existingInv.InvNo, existingInv.InvDate, null, false);
                             }
-                                
-                        } 
-                        
+
+                        }
+
                         // Assign new CostCenter if needed
                         if ((subVM.CostId > 0) && (subVM.RefDcSubId == null || subVM.RefDcSubId == 0))
                             await UpdateCostCenterAsync(subVM.CostId, true, changes);
@@ -579,7 +580,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.SalesService
 
                 var totalBalQty = await _unitOfWork.MfgDcSubs
                     .GetQueryable()
-                    .Where(e => e.DcSubId == DcSub.DcSubId && !DcSub.ItemCancel)
+                    .Where(e => e.DcId == DcSub.DcId && !e.ItemCancel)
                     .SumAsync(e => e.BalQty);
 
                 var dc = await _unitOfWork.MfgDcs.GetAsync(DcSub.DcId);
@@ -724,7 +725,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.SalesService
             }
         }
 
-        public async Task DeleteAndResequenceAsync(MfgInvSubVM subitem, MfgInvVM quote,int screenCode)
+        public async Task DeleteAndResequenceAsync(MfgInvSubVM subitem, MfgInvVM quote, int screenCode)
         {
             using var transaction = await _unitOfWork.BeginTransactionAsync();
             var changes = new StringBuilder();
@@ -742,14 +743,14 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.SalesService
                     {
                         await AdjustMfgDcBalanceAsync(subitem.RefDcSubId, entity.Qty, 0, "Invoice Deletion");
                     }
-                    else if (entity.RefPoSubId>0)
+                    else if (entity.RefPoSubId > 0)
                     {
                         await AdjustMfgPoBalanceAsync(subitem.RefPoSubId, entity.Qty, 0, "Invoice Deletion");
 
                         await DeleteStockIssueAndTrackAsync(subitem.InvSubId, subitem.ItemId, screenCode);
-                        
+
                     }
-                    else 
+                    else
                     {
                         await UpdateCostCenterAsync(subitem.CostId, false, changes);
                     }
@@ -798,7 +799,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.SalesService
             }
         }
 
-        public async Task<bool> DeleteInvoiceByInvIdAsync(int InvId,int screenCode)
+        public async Task<bool> DeleteInvoiceByInvIdAsync(int InvId, int screenCode)
         {
             using var transaction = await _unitOfWork.BeginTransactionAsync();
             try
@@ -888,7 +889,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.SalesService
                 var result = await (from e in _unitOfWork.MfgDcs.GetQueryable()
                                     join es in _unitOfWork.MfgDcSubs.GetQueryable()
                                         on e.DcId equals es.DcId
-                                    where e.CustId == custId && !e.DcTally && !e.DcCancel && es.BalQty > 0 && !es.ItemCancel && es.Remark.ToUpper()!="NV"
+                                    where e.CustId == custId && !e.DcTally && !e.DcCancel && es.BalQty > 0 && !es.ItemCancel && es.Remark.ToUpper() != "NV"
                                     select new
                                     {
                                         es.DcSubId,
@@ -903,12 +904,34 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.SalesService
                                         es.Item.Category.CategoryName,
                                         es.Qty,
                                         es.BalQty,
-                                        es.UnitPrice,
+                                        UnitPrice = (es.RefPoSubId > 0 && es.MfgPoSub != null)
+                                                    ? es.MfgPoSub.UnitPrice
+                                                    : es.UnitPrice,
+
                                         CostCenterId = es.CostId == 0 ? (int?)null : es.CostId,
                                         es.CostCenter.ProjectNo,
-                                       
+
+                                        PoLineDiscountPercent = es.RefPoSubId > 0 && es.MfgPoSub != null
+                                                                ? es.MfgPoSub.LineDiscountPercent
+                                                                : 0m,
+                                        PoLineDiscountAmount = es.RefPoSubId > 0 && es.MfgPoSub != null
+                                                                ? es.MfgPoSub.LineDiscountAmount
+                                                                : 0m,
+
+                                        PoLineCGSTRate = es.RefPoSubId > 0 && es.MfgPoSub != null
+                                                        ? es.MfgPoSub.LineCGSTRate
+                                                        : 0m,
+
+                                        PoLineSGSTRate = es.RefPoSubId > 0 && es.MfgPoSub != null
+                                                        ? es.MfgPoSub.LineSGSTRate
+                                                        : 0m,
+
+                                        PoLineIGSTRate = es.RefPoSubId > 0 && es.MfgPoSub != null
+                                                        ? es.MfgPoSub.LineIGSTRate
+                                                        : 0m
+
                                     }).ToListAsync();
-               
+
 
                 return result.Select(r => new Dictionary<string, object>
                 {
@@ -928,7 +951,13 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.SalesService
                     ["UnitPrice"] = r.UnitPrice,
                     ["CostCenterId"] = r.CostCenterId ?? (int?)null,
                     ["ProjectNo"] = r.ProjectNo ?? string.Empty,
-                  
+
+                    ["PoLineDiscountPercent"] = r.PoLineDiscountPercent,
+                    ["PoLineDiscountAmount"] = r.PoLineDiscountAmount,
+                    ["PoLineCGSTRate"] = r.PoLineCGSTRate,
+                    ["PoLineSGSTRate"] = r.PoLineSGSTRate,
+                    ["PoLineIGSTRate"] = r.PoLineIGSTRate
+
                 }).ToList();
             }
             catch (Exception ex)
@@ -943,29 +972,39 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.SalesService
             try
             {
                 var poLines = await (from e in _unitOfWork.MfgPos.GetQueryable()
-                                    join es in _unitOfWork.MfgPoSubs.GetQueryable()
-                                        on e.PoId equals es.PoId
-                                    where e.CustId == custId && !e.PoTally && !e.PoCancl && es.BalQty > 0 && !es.ItemCancel
-                                    select new
-                                    {
-                                        es.PoSubId,
-                                        es.PoId,
-                                        e.PONo,
-                                        e.PODate,
-                                        es.ItemId,
-                                        es.Item.ItemCode,
-                                        es.Item.ItemName,
-                                        es.Item.Specification,
-                                        es.Item.MeasureUnit,
-                                        es.Item.HSNCode,
-                                        es.Item.Category.CategoryName,
-                                        es.Qty,
-                                        es.BalQty,
-                                        es.UnitPrice,
-                                        CostCenterId = es.CostId == 0 ? (int?)null : es.CostId,
-                                        es.CostCenter.ProjectNo,
+                                     join es in _unitOfWork.MfgPoSubs.GetQueryable()
+                                         on e.PoId equals es.PoId
+                                     where e.CustId == custId && !e.PoTally && !e.PoCancl && es.BalQty > 0 && !es.ItemCancel
+                                     select new
+                                     {
+                                         es.PoSubId,
+                                         es.PoId,
+                                         e.PONo,
+                                         e.PODate,
+                                         es.ItemId,
+                                         es.Item.ItemCode,
+                                         es.Item.ItemName,
+                                         es.Item.Specification,
+                                         es.Item.MeasureUnit,
+                                         es.Item.HSNCode,
+                                         es.Item.Category.CategoryName,
+                                         es.Qty,
+                                         es.BalQty,
+                                         es.UnitPrice,
+                                         CostCenterId = es.CostId == 0 ? (int?)null : es.CostId,
+                                         es.CostCenter.ProjectNo,
 
-                                    }).ToListAsync();
+                                         PoLineDiscountPercent = es.LineDiscountPercent,
+
+                                         PoLineDiscountAmount = es.LineDiscountAmount,
+
+                                         PoLineCGSTRate = es.LineCGSTRate,
+
+                                         PoLineSGSTRate = es.LineSGSTRate,
+
+                                         PoLineIGSTRate = es.LineIGSTRate,
+
+                                     }).ToListAsync();
 
                 if (!poLines.Any())
                     return new();
@@ -1027,11 +1066,11 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.SalesService
                     if (hasRouteCard)
                     {
                         rcStockDict.TryGetValue(po.ItemId, out stockQty);
-                       
+
                     }
                     else
                     {
-                        itemStock.TryGetValue(po.ItemId, out  stockQty);
+                        itemStock.TryGetValue(po.ItemId, out stockQty);
                     }
                     data.Add(new Dictionary<string, object>
                     {
@@ -1054,7 +1093,13 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.SalesService
                         ["CostCenterId"] = po.CostCenterId ?? (int?)null,
                         ["ProjectNo"] = po.ProjectNo ?? string.Empty,
                         ["StockQty"] = stockQty,
-                        ["RcSubId"] = hasRouteCard?string.Join(",", rcSubIds):"",
+                        ["RcSubId"] = hasRouteCard ? string.Join(",", rcSubIds) : "",
+
+                        ["PoLineDiscountPercent"] = po.PoLineDiscountPercent,
+                        ["PoLineDiscountAmount"] = po.PoLineDiscountAmount,
+                        ["PoLineCGSTRate"] = po.PoLineCGSTRate,
+                        ["PoLineSGSTRate"] = po.PoLineSGSTRate,
+                        ["PoLineIGSTRate"] = po.PoLineIGSTRate
                     });
                 }
 
@@ -1231,8 +1276,8 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.SalesService
         {
             return await _unitOfWork.MfgInvSubs
                 .GetQueryable()
-                .Include(x=> x.MfgDcSub)
-                .ThenInclude(x=> x.MfgDc)
+                .Include(x => x.MfgDcSub)
+                .ThenInclude(x => x.MfgDc)
                 .Where(s => s.InvId == InvId)
                 .GroupBy(s => new { s.MfgDcSub.MfgDc.DcNo, s.MfgDcSub.MfgDc.Suffix, s.MfgDcSub.MfgDc.DcDate })
                 .Select(g => new MfgInvSubVM
@@ -1245,7 +1290,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.SalesService
 
         public async Task UpdateItemCancelAndAddorRevertAsync(MfgInvSubVM subItem, int screenCode)
         {
-            
+
             await using var transaction = await _unitOfWork.BeginTransactionAsync();
             try
             {
@@ -1269,13 +1314,13 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.SalesService
                 await _unitOfWork.SaveAsync();
 
 
-                if (subItem.ItemCancel && subItem.RefDcSubId>0)
+                if (subItem.ItemCancel && subItem.RefDcSubId > 0)
                 {
-                    await AdjustMfgDcBalanceAsync(subEntity.RefDcSubId,subEntity.Qty,0,$"Invoice Item Cancel - {subItem.ItemCode}");
+                    await AdjustMfgDcBalanceAsync(subEntity.RefDcSubId, subEntity.Qty, 0, $"Invoice Item Cancel - {subItem.ItemCode}");
                 }
                 else
                 {
-                    await AdjustMfgDcBalanceAsync(subEntity.RefDcSubId,0,subEntity.Qty,$"Invoice Item Revert Cancel - {subItem.ItemCode}");
+                    await AdjustMfgDcBalanceAsync(subEntity.RefDcSubId, 0, subEntity.Qty, $"Invoice Item Revert Cancel - {subItem.ItemCode}");
                 }
 
 
@@ -1294,7 +1339,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.SalesService
                         await IssueStockBySeqLogicAsync(subEntity, existingInv, screenCode);
                     }
 
-                    await _stockManagerService.IssueOrUpdateStockAsync(subEntity.ItemId.Value, existingInv.StoreIssId.Value, (subEntity.Qty ), subEntity.UnitPrice,
+                    await _stockManagerService.IssueOrUpdateStockAsync(subEntity.ItemId.Value, existingInv.StoreIssId.Value, (subEntity.Qty), subEntity.UnitPrice,
                                   "", screenCode, subEntity.InvSubId, existingInv.InvNo, existingInv.InvDate, null, false);
                 }
 
@@ -1342,7 +1387,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.SalesService
             }
         }
 
-        public async Task UpdatedCancelStatusAndAddOrRevertQty(MfgInvVM invoiceVM,int screenCode)
+        public async Task UpdatedCancelStatusAndAddOrRevertQty(MfgInvVM invoiceVM, int screenCode)
         {
             using var transaction = await _unitOfWork.BeginTransactionAsync();
             try
@@ -1371,13 +1416,13 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.SalesService
                 int RefDcSubId = 0, RefPoSubId = 0;
                 foreach (var sub in subs)
                 {
-                    int.TryParse(sub.RefDcSubId.ToString(),out RefDcSubId);
-                    int.TryParse(sub.RefPoSubId.ToString(),out RefPoSubId);
+                    int.TryParse(sub.RefDcSubId.ToString(), out RefDcSubId);
+                    int.TryParse(sub.RefPoSubId.ToString(), out RefPoSubId);
                     if (existingInvoice.IsCancel)
                     {
                         if (RefDcSubId > 0)
                         {
-                            await AdjustMfgDcBalanceAsync(sub.RefDcSubId.Value,sub.Qty,0,$"Manufacturing Invoice Cancelled - {existingInvoice.InvNo}");
+                            await AdjustMfgDcBalanceAsync(sub.RefDcSubId.Value, sub.Qty, 0, $"Manufacturing Invoice Cancelled - {existingInvoice.InvNo}");
                         }
 
                         if (RefPoSubId > 0)
@@ -1391,14 +1436,14 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.SalesService
                     {
                         if (RefDcSubId > 0)
                         {
-                            await AdjustMfgDcBalanceAsync(sub.RefDcSubId.Value,0,sub.Qty,$"Manufacturing Invoice Reverted - {existingInvoice.InvNo}");
+                            await AdjustMfgDcBalanceAsync(sub.RefDcSubId.Value, 0, sub.Qty, $"Manufacturing Invoice Reverted - {existingInvoice.InvNo}");
                         }
 
                         if (RefPoSubId > 0)
                         {
                             await AdjustMfgPoBalanceAsync(sub.RefPoSubId.Value, 0, sub.Qty, $"Manufacturing Invoice Reverted - {existingInvoice.InvNo}");
 
-                            if (sub.RcSubIds!="" && sub.RcSubIds != null)
+                            if (sub.RcSubIds != "" && sub.RcSubIds != null)
                             {
                                 await IssueStockBySeqLogicAsync(sub, existingInvoice, screenCode);
                             }
@@ -1430,7 +1475,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.SalesService
 
         public async Task ValidateInvoiceBalanceBeforeRevertAsync(MfgInvSub sub)
         {
-            int RefDcSubId=0, RefPoSubId=0;
+            int RefDcSubId = 0, RefPoSubId = 0;
 
             int.TryParse(sub.RefDcSubId.ToString(), out RefDcSubId);
             int.TryParse(sub.RefPoSubId.ToString(), out RefPoSubId);
@@ -1438,7 +1483,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.SalesService
 
             if (RefDcSubId > 0 || RefPoSubId > 0)
             {
-                
+
                 if (RefDcSubId > 0)
                 {
                     var entity = await _unitOfWork.MfgDcSubs.GetAsync(sub.RefDcSubId.Value);
@@ -1467,7 +1512,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.SalesService
                 }
 
             }
-               
+
 
         }
 
@@ -1520,11 +1565,11 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.SalesService
 
         private async Task IssueStockBySeqLogicAsync(MfgInvSub sub, MfgInv parent, int screenCode)
         {
-            decimal remainingQty =sub.Qty;
+            decimal remainingQty = sub.Qty;
             if (remainingQty <= 0)
                 return;
 
-            
+
             var existingIssues = await _unitOfWork.StockIssues
                 .GetQueryable()
                 .Where(x =>
@@ -1585,7 +1630,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.SalesService
                     $"Insufficient RC stock after adjustment. Remaining Qty: {remainingQty}");
         }
 
-       
+
         public async Task<decimal> GetAvailableStockByItemIdAndRcAndScreenAsync(int itemId, int? storeId, int rcSubId)
         {
             try

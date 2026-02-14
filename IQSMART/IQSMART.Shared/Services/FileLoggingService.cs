@@ -9,7 +9,7 @@
             try
             {
 #if ANDROID || WINDOWS || MACCATALYST
-            _basePath = FileSystem.AppDataDirectory;
+           // _basePath = FileSystem.AppDataDirectory;
 #else
                 _basePath = Path.Combine(AppContext.BaseDirectory, "App_Data"); // Blazor Server
                 Directory.CreateDirectory(_basePath);

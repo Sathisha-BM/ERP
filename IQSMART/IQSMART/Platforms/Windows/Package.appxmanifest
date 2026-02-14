@@ -6,7 +6,7 @@
   xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
   IgnorableNamespaces="uap rescap">
 
-  <Identity Name="maui-package-name-placeholder" Publisher="CN=BSPL" Version="0.1.0.0" />
+  <Identity Name="maui-package-name-placeholder" Publisher="CN=Bhargavi Soft-Tech" Version="0.1.2.0" />
 
   <mp:PhoneIdentity PhoneProductId="52051AEA-7987-4402-BF7D-F350872BE863" PhonePublisherId="00000000-0000-0000-0000-000000000000"/>
 

@@ -1,8 +1,5 @@
 ﻿@page "/expInv/create/{CustId:int}"
 @page "/expInv/update/{ExpInvId:int}"
-
-
-
 @using IQSMART.Shared.ViewModels.MfgAndlabourViewModel.ExpInv_VM
 @using MudBlazor
 
@@ -72,7 +69,10 @@
 
 @if (isProcessing)
 {
-    <ProcessingOverlay Visible="@isProcessing" Message="Please wait..." />
+    <div class="position-fixed top-50 start-50 translate-middle d-flex align-items-center justify-content-center"
+         style="width: 100vw; height: 100vh; background-color: rgba(255,255,255,0.5); z-index: 1050;">
+        <img src="/_content/IQSMART.Shared/images/loading.gif" alt="Loading..." />
+    </div>
 }
 else if (!CanView)
 {
@@ -130,7 +130,7 @@ else
                             @if (ExpInvVMs.ExpInvId > 0)
                             {
                                 <CorrespondenceStatus 
-                                    ReferenceType="@ScreenName"
+                                    ReferenceType="Export-Invoice"
                                     ReferenceId="@ExpInvVMs.ExpInvId"
                                     ReferenceTypeName="@ExpInvVMs.ExpInvNo" />
                             }
@@ -160,21 +160,21 @@ else
                                         </label>
                                         <div class="col-12 col-sm-9">
                                             <MudAutocomplete T="CustomerVM"
-                                                Value="SelectedCustomer"
-                                                ValueChanged="@(async c => await OnCustomerChanged(c))"
-                                                ToStringFunc="@(c => c?.CustName ?? string.Empty)"
-                                                SearchFunc="SearchCustomers"
-                                                Dense="true"
-                                                Variant="Variant.Outlined"
-                                                Placeholder="Search Customer"
-                                                Title="Search atleast 3 letters in Customer"
-                                                Class="w-100 autocomplete-sm"
-                                                MaxItems="50"
-                                                Clearable="true"
-                                                ResetValueOnEmptyText="true"
-                                                Required="true"
-                                                AvoidSubmit="true" 
-                                                Disabled="@IsSomeItemsTransMade"/>
+                                                                 Value="SelectedCustomer"
+                                                                 ValueChanged="@(async c => await OnCustomerChanged(c))"
+                                                                 ToStringFunc="@(c => c?.CustName ?? string.Empty)"
+                                                                 SearchFunc="SearchCustomers"
+                                                                 Dense="true"
+                                                                 Variant="Variant.Outlined"
+                                                                 Placeholder="Search Customer"
+                                                                 Title="Search atleast 3 letters in Customer"
+                                                                 Class="w-100 autocomplete-sm"
+                                                                 MaxItems="50"
+                                                                 Clearable="true"
+                                                                 ResetValueOnEmptyText="true"
+                                                                 Required="true"
+                                                                 AvoidSubmit="true" 
+                                                                 Disabled="@IsSomeItemsTransMade"/>
                                         </div>
                                     </div>
                                     @if(!ExpInvVMs.DcCumInv)
@@ -310,7 +310,6 @@ else
                                             <div class="col-12 col-sm-9">
                                                 <select class="form-select form-select-sm"
                                                         @bind="ExpInvVMs.TransportMode">
-                                                    <option value="1">By Road</option>
                                                     <option value="1">By Road</option>
                                                     <option value="2">By Railway</option>
                                                     <option value="3">By Airway</option>
@@ -727,7 +726,7 @@ else
                                             <div class="col-12 col-sm-9">
                                                 <select @bind="ExpInvVMs.SubSupplyType"
                                                         class="form-select form-select-sm rounded-3 w-100">
-                                                    <option value="1">Supply</option>
+                                                   
                                                     <option value="1">Supply</option
                                                     <option value="5">ForOwnUse</option>
                                                     <option value="8">Others</option>
@@ -3134,6 +3133,7 @@ else
 
             var priceDict = await _expInvService.GetBulkLastUnitPricesAsync(itemIds, custId);
             decimal weight = 0;
+             decimal balQty = 0;
             foreach (var item in selectedItems)
             {
                 int itemId = item.ContainsKey("ItemId") && item["ItemId"] != null
@@ -3149,8 +3149,25 @@ else
                     decimal.TryParse(partWeightValue?.ToString(), out weight);
                 }
 
+                if (item.TryGetValue("BalQty", out var balQtyValue))
+                {
+                    decimal.TryParse(balQtyValue?.ToString(), out balQty);
+                }
+
                 if (ExpInvVMs.ExpSubInvVMs.Any(x => x.ItemId == itemId && x.RefDcSubId == RefDcSubId))
-                    continue;
+                {
+                     continue;
+                }
+                decimal poUnitPrice = TryDecimal(item, "PoUnitPrice");
+                decimal poDiscPercent = TryDecimal(item, "PoLineDiscountPercent");
+                decimal poDiscAmount = TryDecimal(item, "PoLineDiscountAmount");
+
+                decimal poCgstRate = TryDecimal(item, "PoLineCGSTRate");
+                decimal poSgstRate = TryDecimal(item, "PoLineSGSTRate");
+                decimal poIgstRate = TryDecimal(item, "PoLineIGSTRate");
+
+                var gross = balQty * poUnitPrice;
+                var recalculatedDiscount = (gross * poDiscPercent) / 100m;
 
                 var subVm = new ExpInvSubVM
                 {
@@ -3176,6 +3193,14 @@ else
                     DcBalQty=item.ContainsKey("BalQty") && item["BalQty"] != null ? Convert.ToInt32(item["BalQty"]) : 0,
                     Category = item.ContainsKey("Category") ? item["Category"]?.ToString() : "",
                     PartWeight=weight,
+
+                    LineDiscountPercent = poDiscPercent,
+                    LineDiscountAmount = recalculatedDiscount, 
+
+                    LineCGSTRate = CommonConstants.GetGST(poCgstRate),
+                    LineSGSTRate = CommonConstants.GetGST(poSgstRate),
+                    LineIGSTRate = CommonConstants.GetIGST(poIgstRate),
+
                     IsEditable = true
                 };
 
@@ -3214,6 +3239,7 @@ else
 
             var priceDict = await _expInvService.GetBulkLastUnitPricesAsync(itemIds, custId);
             decimal weight = 0;
+            decimal balQty = 0;
             foreach (var item in selectedItems)
             {
                 int itemId = item.ContainsKey("ItemId") && item["ItemId"] != null
@@ -3228,9 +3254,27 @@ else
                 {
                     decimal.TryParse(partWeightValue?.ToString(), out weight);
                 }
+                if (item.TryGetValue("BalQty", out var balQtyValue))
+                {
+                    decimal.TryParse(balQtyValue?.ToString(), out balQty);
+                }
 
                 if (ExpInvVMs.ExpSubInvVMs.Any(x => x.ItemId == itemId && x.RefPoSubId == RefPoSubId))
+                {
+
                     continue;
+                }
+
+                decimal poUnitPrice = TryDecimal(item, "PoUnitPrice");
+                decimal poDiscPercent = TryDecimal(item, "PoLineDiscountPercent");
+                decimal poDiscAmount = TryDecimal(item, "PoLineDiscountAmount");
+
+                decimal poCgstRate = TryDecimal(item, "PoLineCGSTRate");
+                decimal poSgstRate = TryDecimal(item, "PoLineSGSTRate");
+                decimal poIgstRate = TryDecimal(item, "PoLineIGSTRate");
+
+                var gross = balQty * poUnitPrice;
+                var recalculatedDiscount = (gross * poDiscPercent) / 100m;
 
                 var subVm = new ExpInvSubVM
                 {
@@ -3259,6 +3303,15 @@ else
                     StockQty = item.ContainsKey("StockQty") && item["StockQty"] != null ? Convert.ToInt32(item["StockQty"]) : 0,
                     PartWeight=weight,
                     RcSubIds = item.ContainsKey("RcSubId") ? item["RcSubId"]?.ToString() : "",
+
+                    LineDiscountPercent = poDiscPercent,
+                    LineDiscountAmount = recalculatedDiscount, 
+
+                    LineCGSTRate = CommonConstants.GetGST(poCgstRate),
+                    LineSGSTRate = CommonConstants.GetGST(poSgstRate),
+                    LineIGSTRate = CommonConstants.GetIGST(poIgstRate),
+
+
                     IsEditable = true
                 };
 
@@ -3703,5 +3756,12 @@ else
     private string FormatDecimal(decimal? value) 
     {
         return value?.ToString($"F{DecimalPlaces}") ?? (0m).ToString($"F{DecimalPlaces}");
+    }
+    private decimal TryDecimal(Dictionary<string, object> dict, string key)
+    {
+        return dict.TryGetValue(key, out var value) &&
+               decimal.TryParse(value?.ToString(), out var result)
+               ? result
+               : 0m;
     }
 }

@@ -972,11 +972,15 @@ else
                                                                 }
                                                                 else
                                                                 {
-                                                                    <button type="button" class="btn btn-primary btn-icon btn-sm" title="Edit" 
+                                                                    <button type="button" class="btn btn-primary btn-icon btn-sm" 
+                                                                            title="Edit" 
+                                                                            disabled="@subitem.ItemCancel"    
                                                                             @onclick="async () => await EditRowAsync(subitem)">
                                                                         <i class="bi bi-pencil"></i>
                                                                     </button>
-                                                                    <button type="button" class="btn btn-danger btn-icon btn-sm" title="Delete" 
+                                                                    <button type="button" class="btn btn-danger btn-icon btn-sm"
+                                                                            title="Delete" 
+                                                                            disabled="@subitem.ItemCancel"
                                                                             @onclick="async () => await RemoveRow(subitem)">
                                                                         <i class="bi bi-trash"></i>
                                                                     </button>
@@ -1567,6 +1571,12 @@ else
                 {
                     var count = await mfgDcService.GetCorrespondenceAttachmentsCountAsync(subitem.ItemId.Value, "Item");
                     attachmentCounts[subitem.ItemId.Value] = count;
+                    
+                    if (MfgDcVMs.IsWithoutPoDc)
+                    {
+                        subitem.StockQty = await mfgDcService.GetStockQtyFromStockManager(subitem.ItemId.Value, MfgDcVMs.IssueStoreId.Value);
+                    }
+
                 }
             }
             else

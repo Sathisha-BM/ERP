@@ -40,7 +40,7 @@ namespace IQSMART.Shared.Data.SalesAndLabour.SalesDC
         public string? RefGRNNo { get; set; }
 
         [Required]
-        public string? ModeofTrasnport { get; set; }
+        public int? ModeofTrasnport { get; set; } =1;
 
         [Required(ErrorMessage = "Vehicle No is required.")]
         [RegularExpression(@"^[A-Z]{2}[0-9]{1,2}[A-Z]{1,2}[0-9]{4}$", ErrorMessage = "Invalid Vehicle No (e.g., KA01AB1234).")]
@@ -53,16 +53,16 @@ namespace IQSMART.Shared.Data.SalesAndLabour.SalesDC
         public string? TransTo { get; set; }
 
         [StringLength(100)]
-        public String? TransId { get; set; }
+        public string? TransId { get; set; }
 
         [StringLength(100)]
-        public String? TransDocNo { get; set; }
+        public string? TransDocNo { get; set; }
 
         [StringLength(100)]
-        public String? TransName { get; set; }
+        public string? TransName { get; set; }
 
         [StringLength(20)]
-        public String? SubSuppType { get; set; }
+        public int? SubSuppType { get; set; } = 1;
 
 
         public string? EwayBillNo { get; set; }

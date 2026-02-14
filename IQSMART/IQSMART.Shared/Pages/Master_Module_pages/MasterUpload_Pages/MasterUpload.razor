@@ -46,7 +46,9 @@
 
 @if (isProcessing)
 {
-    <ProcessingOverlay Visible="@isProcessing" Message="Please wait..." />
+    <div class="position-fixed top-0 start-0 w-100 h-100 bg-dark bg-opacity-50 d-flex align-items-center justify-content-center z-3">
+        <div class="spinner-border text-light" role="status"></div>
+    </div>
 
 }
 else if (!CanView)
@@ -169,7 +171,7 @@ else
                                             <th style="width: 100px; font-size: 13px;">PinCode</th>
                                             <th style="width: 150px; font-size: 13px;">Location</th>
                                             <th style="width: 100px; font-size: 13px;">Distance</th>
-                                            <th style="width: 150px; font-size: 13px;">PAN No.</th>
+                                            <th style="width: 150px; font-size: 13px;">Currency</th>
                                             <th style="width: 150px; font-size: 13px;">Contact No.</th>
                                             <th style="width: 150px; font-size: 13px;">Opening Balance</th>
                                             <th style="width: 180px; font-size: 13px;">Email</th>
@@ -216,7 +218,7 @@ else
                             </thead>
 
                             <tbody>
-                                @if (processedRows != null && processedRows.Any())
+                                @if (processedRows?.Any() == true)
                                 {
                                     foreach (var row in processedRows)
                                     {
@@ -326,7 +328,7 @@ else
     private readonly List<string> expectedVendorHeaders = new()
     {
         "VendorName/SupplierName","Vendor/Supplier Address","BusinessType","GST No.",
-        "StateName","PinCode","Location","Distance","Contact No.","Opening Balance",
+        "StateName","PinCode","Location","Distance","Currency Name","Contact No.","Opening Balance",
         "Email","Bank Name","Bank Account No.","Bank IFSC Code","Bank Branch Name","Remarks",
         "Country","Tax Validatation","TermsAndCondition"
     };
@@ -446,25 +448,58 @@ else
                 switch (uploadType)
                 {
                     case "Customer":
-                        await _unitOfWork.SaveAsync();
-                        await _loggingService.LogUserAction(UserName: await _userService.GetUsernameAsync(), Machine: _userService.MachineName, IP_Address: _userService.IpAddress, screen: "Master Upload", action: $"Customer Master Uploaded",
-                        additionalInfo: $"Customer Master Uploaded");
-                        await _js.ToastrSuccess("Customer records saved successfully");
-                        _navigationManager.NavigateTo("/customer");
+                        try
+                        {
+                            await _unitOfWork.SaveAsync();
+                            await _loggingService.LogUserAction(UserName: await _userService.GetUsernameAsync(), Machine: _userService.MachineName, IP_Address: _userService.IpAddress, screen: "Master Upload", action: $"Customer Master Uploaded",
+                            additionalInfo: $"Customer Master Uploaded");
+                            await _js.ToastrSuccess("Customer records saved successfully");
+                            _navigationManager.NavigateTo("/customer");
+
+                        }
+                        catch (Exception ex)
+                        {
+
+                            throw;
+                        }
                         break;
                     case "Item":
-                        await _unitOfWork.SaveAsync();
-                        await _loggingService.LogUserAction(UserName: await _userService.GetUsernameAsync(), Machine: _userService.MachineName, IP_Address: _userService.IpAddress, screen: "Master Upload", action: $"Item Master Uploaded",
-                        additionalInfo: $"Item Master Uploaded");
-                        await _js.ToastrSuccess("Item records saved successfully");
-                        _navigationManager.NavigateTo("/itemList");
+                        try
+                        {
+                            await _unitOfWork.SaveAsync();
+                            await _loggingService.LogUserAction(UserName: await _userService.GetUsernameAsync(), Machine: _userService.MachineName, IP_Address: _userService.IpAddress, screen: "Master Upload", action: $"Item Master Uploaded",
+                            additionalInfo: $"Item Master Uploaded");
+                            await _js.ToastrSuccess("Item records saved successfully");
+                            _navigationManager.NavigateTo("/itemList");
+
+                        }
+                        catch (Exception ex)
+                        {
+
+                            throw;
+                        }
                         break;
                     case "Vendor":
-                        await _unitOfWork.SaveAsync();
-                        await _loggingService.LogUserAction(UserName: await _userService.GetUsernameAsync(), Machine: _userService.MachineName, IP_Address: _userService.IpAddress, screen: "Master Upload", action: $"Vendor Master Uploaded",
-                        additionalInfo: $"Vendor Master Uploaded");
-                        await _js.ToastrSuccess("Vendor records saved successfully");
-                        _navigationManager.NavigateTo("/vendor");
+                        try
+                        {
+                            await _unitOfWork.SaveAsync();
+
+                            await _loggingService.LogUserAction(
+                                UserName: await _userService.GetUsernameAsync(),
+                                Machine: _userService.MachineName,
+                                IP_Address: _userService.IpAddress,
+                                screen: "Master Upload",
+                                action: "Vendor Master Uploaded",
+                                additionalInfo: "Vendor Master Uploaded");
+
+                            await _js.ToastrSuccess("Vendor records saved successfully");
+                            _navigationManager.NavigateTo("/vendor");
+                        }
+                        catch (Exception ex)
+                        {
+                            await _loggingService.LogDeveloperError(ex, "Vendor Save Error");
+                            await _js.ToastrError(ex.InnerException?.Message ?? ex.Message);
+                        }
                         break;
                 }
 
@@ -476,6 +511,7 @@ else
             await _loggingService.LogDeveloperError(ex, "Error in MasterUpload confirmUpsert_Click event changed");
         }
     }
+
     private void OnUploadTypeChanged(string type)
     {
 
@@ -530,6 +566,7 @@ else
             await _loggingService.LogDeveloperError(ex, "Error in MasterUpload LoadDataForType Method changed");
         }
     }
+
     private async Task ProcessExcelUploadAsync(IBrowserFile file)
     {
         try
@@ -656,22 +693,25 @@ else
 
                                 async Task<State> EnsureStateExists(string statename)
                                 {
-                                    if (string.IsNullOrWhiteSpace(statename.Trim()))
+                                    if (string.IsNullOrWhiteSpace(statename))
                                         return null;
 
-                                    var state = await _unitOfWork.States.FirstOrDefaultAsync(s => s.StateName == statename.Trim());
+                                    var state = await _unitOfWork.States
+                                        .FirstOrDefaultAsync(s => s.StateName == statename.Trim());
 
                                     if (state == null)
                                     {
                                         state = new State { StateName = statename.Trim() };
                                         await _unitOfWork.States.CreateAsync(state);
                                         await _unitOfWork.SaveAsync();
-                                        await _loggingService.LogUserAction(UserName: await _currentUserService.GetUsernameAsync(),
-                                                Machine: _userService.MachineName,
-                                                IP_Address: _userService.IpAddress,
-                                                screen: "Master Upload",
-                                                action: $"While Uploading Created StateName",
-                                                additionalInfo: $"StateName: {statename}");
+
+                                        await _loggingService.LogUserAction(
+                                            UserName: await _currentUserService.GetUsernameAsync(),
+                                            Machine: _userService.MachineName,
+                                            IP_Address: _userService.IpAddress,
+                                            screen: "Master Upload",
+                                            action: "Created State while uploading",
+                                            additionalInfo: $"StateName: {statename}");
                                     }
 
                                     return state;
@@ -686,9 +726,9 @@ else
                                     StateName = existingState.StateName,
                                     StateId = existingState?.StateCode ?? 0,
                                     PinCode = GetValue("PinCode", data, columnIndex),
-                                    CurrId = existingCurrency?.CurrId ?? 0,
+                                    CurrId = existingCurrency?.CurrId ?? 1,
                                     Location = GetValue("Location", data, columnIndex),
-                                    Distance = float.TryParse(GetValue("Distance", data, columnIndex), out float dist) ? dist : 0f,
+                                    Distance = double.TryParse(GetValue("Distance", data, columnIndex), out double dist) ? dist : 0,
                                     SupTyp = GetValue("Customer SupplyType", data, columnIndex),
                                     PANNo = !string.IsNullOrWhiteSpace(gst) && gst.Length == 15 ? gst.Substring(2, 10) : "",
                                     VendorCode = GetValue("VendorCode", data, columnIndex),
@@ -782,17 +822,32 @@ else
 
                                     var code = await _unitOfWork.HSNMasters.FirstOrDefaultAsync(s => s.HSNcode == HSN.Trim());
 
-                                    if (code == null)
+                                    if (code == null && !string.IsNullOrWhiteSpace(HSN))
                                     {
-                                        code = new HSNMaster { HSNcode = HSN.Trim() };
+                                        var trimmedHsn = HSN.Trim();
+
+                                        code = new HSNMaster
+                                        {
+
+                                            HSNcode = trimmedHsn,
+                                            HSNCategoryCode = trimmedHsn.Substring(0, 2),
+                                            Required = false,
+                                            HSNCategory = ""
+                                        };
+
                                         await _unitOfWork.HSNMasters.CreateAsync(code);
-                                        await _unitOfWork.SaveAsync(); // Save changes
-                                        await _loggingService.LogUserAction(UserName: await _currentUserService.GetUsernameAsync(),
-                                                Machine: _userService.MachineName,
-                                                IP_Address: _userService.IpAddress,
-                                                screen: "Master Upload",
-                                                action: $"While Uploading Created HSNCode",
-                                                additionalInfo: $"HsnCode: {HSN}");
+                                        await _unitOfWork.SaveAsync();   // Save changes to DB
+
+                                        var userName = await _currentUserService.GetUsernameAsync();
+
+                                        await _loggingService.LogUserAction(
+                                            UserName: userName,
+                                            Machine: _userService.MachineName,
+                                            IP_Address: _userService.IpAddress,
+                                            screen: "Master Upload",
+                                            action: "Created HSN Code while uploading",
+                                            additionalInfo: $"HSN Code: {trimmedHsn}"
+                                        );
                                     }
                                     return code;
                                 }
@@ -889,74 +944,98 @@ else
 
                             case "Vendor":
 
-
-                                //Get StateName and StatId
-                                string VendStateName = GetValue("StateName", data, columnIndex);
+                                string vendStateName = GetValue("StateName", data, columnIndex);
                                 gst = GetValue("GST No.", data, columnIndex);
-                                State VenexistingState = await EnsureStateExists(VendStateName);
 
+                                var existingStateVendor = await EnsureStateExists(vendStateName?.Trim());
+
+                                CurrName = GetValue("Currency Name", data, columnIndex);
+                                Currency vendorCurrency = await EnsureCurrencyExists(CurrName.Trim());
+
+                                if (existingStateVendor == null)
+                                {
+                                    row.Errors.Add("State is required.");
+                                    processedRows.Add(row);
+                                    continue;
+                                }
+
+                                var accNo = GetValue("Bank Account No.", data, columnIndex);
+                                var ifsc = GetValue("Bank IFSC Code", data, columnIndex);
+                                var branch = GetValue("Bank Branch Name", data, columnIndex);
 
                                 var vendor = new Vendor
                                 {
-                                    VendorName = GetValue("VendorName/SupplierName", data, columnIndex).Trim(),
+                                    VendorName = GetValue("VendorName/SupplierName", data, columnIndex)?.Trim(),
                                     VendorAddress = GetValue("Vendor/Supplier Address", data, columnIndex),
                                     BusiType = GetValue("BusinessType", data, columnIndex),
                                     GSTNo = string.IsNullOrWhiteSpace(gst) ? "" : gst,
-                                    StateName = VenexistingState.StateName,
-                                    StateCode = VenexistingState?.StateCode ?? 0,
+                                    StateName = existingStateVendor.StateName,
+                                    StateCode = existingStateVendor.StateCode,
                                     PinCode = GetValue("PinCode", data, columnIndex),
                                     Location = GetValue("Location", data, columnIndex),
                                     Distance = float.TryParse(GetValue("Distance", data, columnIndex), out float distance) ? distance : 0f,
+                                    CurrId = vendorCurrency?.CurrId ?? 1,
                                     PANNo = !string.IsNullOrWhiteSpace(gst) && gst.Length == 15 ? gst.Substring(2, 10) : "",
                                     ContactNo = GetValue("Contact No.", data, columnIndex),
                                     OpenBal = decimal.TryParse(GetValue("Opening Balance", data, columnIndex), out var obj) ? obj : 0m,
-                                    Email = GetValue("Email", data, columnIndex),
 
-                                    BankName = GetValue("Bank Name", data, columnIndex),
-                                    BankAccountNo = GetValue("Bank Account No.", data, columnIndex),
-                                    BankIFSCCode = GetValue("Bank IFSC Code", data, columnIndex),
-                                    BankBranchName = GetValue("Bank Branch Name", data, columnIndex),
 
-                                    Remarks = GetValue("Bank Branch Name", data, columnIndex),
+                                    Email = NullIfEmpty(GetValue("Email", data, columnIndex)),
+
+                                    BankName = NullIfEmpty(GetValue("Bank Name", data, columnIndex)),
+                                    BankAccountNo = NullIfEmpty(GetValue("Bank Account No.", data, columnIndex)),
+                                    BankIFSCCode = NullIfEmpty(GetValue("Bank IFSC Code", data, columnIndex)),
+                                    BankBranchName = NullIfEmpty(GetValue("Bank Branch Name", data, columnIndex)),
+
+
+
+                                    Remarks = GetValue("Remarks", data, columnIndex),
                                     Country = GetValue("Country", data, columnIndex),
-                                    TaxValidate = bool.TryParse(GetValue("Tax Validatation", data, columnIndex), out var tax) ? tax : false,
+                                    TaxValidate = bool.TryParse(GetValue("Tax Validatation", data, columnIndex), out var tax) && tax,
                                     TermsAndCondition = GetValue("TermsAndCondition", data, columnIndex),
+
                                     IsitPurch = true,
                                     IsitSubCon = true,
-
                                     CreatedDate = DateTime.Now,
                                     CreatedBy = createdBy
                                 };
 
+                                // Validation
                                 var validationContextVendor = new ValidationContext(vendor);
                                 var resultsVendor = new List<ValidationResult>();
 
                                 if (!Validator.TryValidateObject(vendor, validationContextVendor, resultsVendor, true))
                                 {
                                     foreach (var error in resultsVendor)
-                                    {
                                         row.Errors.Add(error.ErrorMessage);
-                                    }
+
                                     processedRows.Add(row);
                                     continue;
                                 }
-                                else
+
+                                // Duplicate Check
+                                bool isDuplicateVendor = await _unitOfWork.Vendors.ExistsByNameAsync(
+                                    "VendorName",
+                                    vendor.VendorName,
+                                    "VendorCode",
+                                    null);
+
+                                if (isDuplicateVendor)
                                 {
+                                    row.Errors.Add("Vendor already exists.");
                                     processedRows.Add(row);
-                                }
-                                isDuplicate = await _unitOfWork.Vendors.ExistsByNameAsync("VendorName", GetValue("VendorName/SupplierName", data, columnIndex).Trim(), "VendorCode", null);
-                                if (isDuplicate)
-                                {
                                     continue;
                                 }
 
                                 await _unitOfWork.Vendors.CreateAsync(vendor);
+                                processedRows.Add(row);
                                 break;
+
 
                         }
                         rowIndex++;
                     }
-                    await _js.ToastrSuccess($"{uploadType} data uploaded successfully.");
+                    //await _js.ToastrSuccess($"{uploadType} data uploaded successfully.");
                     await _loggingService.LogUserAction(UserName: await _currentUserService.GetUsernameAsync(),
                             Machine: _userService.MachineName,
                             IP_Address: _userService.IpAddress,
@@ -973,5 +1052,8 @@ else
             await _loggingService.LogDeveloperError(ex, "Error in MasterUpload on ProcessExcelUploadAsync method");
         }
     }
-
+    private string? NullIfEmpty(string value)
+    {
+        return string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+    }
 }

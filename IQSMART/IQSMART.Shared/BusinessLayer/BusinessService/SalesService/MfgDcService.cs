@@ -277,7 +277,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.SalesService
                 var lastQuote = await _unitOfWork.MfgDcs
                     .GetQueryable()
                     .Where(q => q.Suffix == suffix)
-                    .OrderByDescending(q => q.DcNo)
+                    .OrderByDescending(q => Convert.ToInt32(q.DcNo))
                     .FirstOrDefaultAsync();
 
                 int nextNumber = 1;
@@ -406,6 +406,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.SalesService
                 var entity = await _unitOfWork.MfgDcs.GetQueryable().AsNoTracking().AsSplitQuery()
                     .Include(q => q.MfgDcSubs)
                     .Include(q => q.MfgDcSubs).ThenInclude(s => s.Item)
+                    .Include(q => q.MfgDcSubs).ThenInclude(s => s.CostCenter)
                     .Include(p => p.MfgDcSubs).ThenInclude(ps=>ps.MfgPoSub).ThenInclude(p=>p.MfgPo)
                     .Include(q => q.Customer).ThenInclude(c => c.CustomerIndirects)
                     .Include(q => q.Vendor)
@@ -777,6 +778,9 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.SalesService
                 if (mfgDcVM.DcId == 0)
                 {
                     entity = _mapper.Map<MfgDc>(mfgDcVM);
+
+                    entity.DcNo = await _unitOfWork.MfgDcs.GetLastDcNoAsync(entity.Suffix);
+
                     entity.CreatedBy = currentUser;
                     entity.CreatedDate = now;
                     entity.MfgDcSubs = mfgDcVM.MfgDcSubVMs.Select(s => _mapper.Map<MfgDcSub>(s)).ToList();

@@ -333,7 +333,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.SalesService
 
                 var totalBalQty = await _unitOfWork.MfgPoSubs
                     .GetQueryable()
-                    .Where(e => e.PoSubId == PoSub.PoSubId && !PoSub.ItemCancel)
+                    .Where(e => e.PoId == PoSub.PoId && !e.ItemCancel)
                     .SumAsync(e => e.BalQty);
 
                 var po = await _unitOfWork.MfgPos.GetAsync(PoSub.PoId);
@@ -907,6 +907,25 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.SalesService
                                         CostCenterId = es.CostId == 0 ? (int?)null : es.CostId,
                                         es.CostCenter.ProjectNo,
 
+                                        PoLineDiscountPercent = es.RefPoSubId > 0 && es.MfgPoSub != null
+                                                                ? es.MfgPoSub.LineDiscountPercent
+                                                                : 0m,
+                                        PoLineDiscountAmount = es.RefPoSubId > 0 && es.MfgPoSub != null
+                                                                ? es.MfgPoSub.LineDiscountAmount
+                                                                : 0m,
+
+                                        PoLineCGSTRate = es.RefPoSubId > 0 && es.MfgPoSub != null
+                                                        ? es.MfgPoSub.LineCGSTRate
+                                                        : 0m,
+
+                                        PoLineSGSTRate = es.RefPoSubId > 0 && es.MfgPoSub != null
+                                                        ? es.MfgPoSub.LineSGSTRate
+                                                        : 0m,
+
+                                        PoLineIGSTRate = es.RefPoSubId > 0 && es.MfgPoSub != null
+                                                        ? es.MfgPoSub.LineIGSTRate
+                                                        : 0m
+
                                     }).ToListAsync();
 
 
@@ -929,6 +948,12 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.SalesService
                     ["CostCenterId"] = r.CostCenterId ?? (int?)null,
                     ["ProjectNo"] = r.ProjectNo ?? string.Empty,
                     ["PartWeight"] = r.PartWeight,
+
+                    ["PoLineDiscountPercent"] = r.PoLineDiscountPercent,
+                    ["PoLineDiscountAmount"] = r.PoLineDiscountAmount,
+                    ["PoLineCGSTRate"] = r.PoLineCGSTRate,
+                    ["PoLineSGSTRate"] = r.PoLineSGSTRate,
+                    ["PoLineIGSTRate"] = r.PoLineIGSTRate
 
                 }).ToList();
             }
@@ -966,6 +991,16 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.SalesService
                                          es.UnitPrice,
                                          CostCenterId = es.CostId == 0 ? (int?)null : es.CostId,
                                          es.CostCenter.ProjectNo,
+
+                                         PoLineDiscountPercent = es.LineDiscountPercent,
+
+                                         PoLineDiscountAmount = es.LineDiscountAmount,
+
+                                         PoLineCGSTRate = es.LineCGSTRate,
+
+                                         PoLineSGSTRate = es.LineSGSTRate,
+
+                                         PoLineIGSTRate = es.LineIGSTRate,
 
                                      }).ToListAsync();
 
@@ -1058,6 +1093,12 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.SalesService
                         ["StockQty"] = stockQty,
                         ["RcSubId"] = hasRouteCard ? string.Join(",", rcSubIds) : "",
                         ["PartWeight"] = po.PartWeight,
+
+                        ["PoLineDiscountPercent"] = po.PoLineDiscountPercent,
+                        ["PoLineDiscountAmount"] = po.PoLineDiscountAmount,
+                        ["PoLineCGSTRate"] = po.PoLineCGSTRate,
+                        ["PoLineSGSTRate"] = po.PoLineSGSTRate,
+                        ["PoLineIGSTRate"] = po.PoLineIGSTRate
                     });
                 }
 
@@ -1095,11 +1136,9 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.SalesService
                 {
                     entity = _mapper.Map<ExpInv>(invoiceVM);
 
-
                     // 🔹 Get last number with locking from repository
                     var NextNumber = await _unitOfWork.ExpInvs.GetLastExpInvNoAsync(entity.Suffix);
                     entity.ExpInvNo = NextNumber;
-
 
                     entity.CreatedBy = currentUser;
                     entity.CreatedDate = now;
@@ -1159,7 +1198,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.SalesService
                 await _unitOfWork.SaveAsync();
 
                 await UpdateExportInvoiceTallyStatusAsync(invoiceVM.ExpInvId);
-               
+
                 await transaction.CommitAsync();
 
                 await LogChangesAsync(changes, invoiceVM.ExpInvId == 0 ? "Export Invoice Created" : "Export Invoice Updated");
@@ -1559,7 +1598,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.SalesService
 
                 return query;
             }
-            private static IQueryable<ExpInv> ApplyStatusFilter(IQueryable<ExpInv> query,string status)
+            private static IQueryable<ExpInv> ApplyStatusFilter(IQueryable<ExpInv> query, string status)
             {
                 try
                 {

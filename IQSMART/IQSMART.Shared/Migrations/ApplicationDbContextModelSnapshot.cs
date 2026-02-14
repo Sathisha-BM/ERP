@@ -14362,9 +14362,8 @@ namespace IQSMART.Shared.Migrations
                         .HasMaxLength(500)
                         .HasColumnType("nvarchar(500)");
 
-                    b.Property<string>("ModeofTrasnport")
-                        .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                    b.Property<int>("ModeofTrasnport")
+                        .HasColumnType("int");
 
                     b.Property<string>("ModifiedBy")
                         .HasColumnType("nvarchar(max)");
@@ -14392,9 +14391,9 @@ namespace IQSMART.Shared.Migrations
                     b.Property<int?>("ShippingId")
                         .HasColumnType("int");
 
-                    b.Property<string>("SubSuppType")
+                    b.Property<int?>("SubSuppType")
                         .HasMaxLength(20)
-                        .HasColumnType("nvarchar(20)");
+                        .HasColumnType("int");
 
                     b.Property<string>("Suffix")
                         .IsRequired()

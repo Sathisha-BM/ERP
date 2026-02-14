@@ -176,7 +176,6 @@ builder.Services.AddScoped<ReportService>(sp =>
     return new ReportService(tenantProvider, common);
 });
 
-
 builder.Services.AddScoped<AuthenticationStateProvider, CustomAuthStateProvider>();
 builder.Services.AddScoped<CurrentUserService>();
 builder.Services.AddScoped<IColumnPreferenceService, ColumnPreferenceService>();

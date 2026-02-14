@@ -172,17 +172,17 @@ namespace IQSMART
                 var tenantProvider = sp.GetRequiredService<ITenantProvider>();
                 var common = sp.GetRequiredService<ICommonService>();
                 return new ReportService(tenantProvider, common);
-
             });
 
 
             // Master Database (Cloud or Local)
             // Uncomment the one you want
-            //builder.Services.AddDbContext<MasterDbContext>(options =>
-            //    options.UseSqlServer("Server=154.61.76.112,1533;Database=IQSmartDb_Master;User Id=bspl;Password=U^b1p7j61;TrustServerCertificate=True;MultipleActiveResultSets=true;"));
 
             builder.Services.AddDbContext<MasterDbContext>(options =>
-                options.UseSqlServer("Server=DESKTOP-47PUCC7;Database=IQSmartDb_Master;User Id=sa;Password=aDMIN@123;TrustServerCertificate=True;MultipleActiveResultSets=true;"));
+                options.UseSqlServer("Server=154.61.76.112,1533;Database=IQSmartDb_Master;User Id=bspl;Password=U^b1p7j61;TrustServerCertificate=True;MultipleActiveResultSets=true;"));
+
+            //builder.Services.AddDbContext<MasterDbContext>(options =>
+            //    options.UseSqlServer("Server=DESKTOP-47PUCC7;Database=IQSmartDb_Master;User Id=sa;Password=aDMIN@123;TrustServerCertificate=True;MultipleActiveResultSets=true;"));
 
             //builder.Services.AddDbContext<MasterDbContext>(options =>
             //    options.UseSqlServer("Server=VK-7-HP\\SQLEXPRESS;Database=IQSmartDb_Master;User Id=sa;Password=aDMIN@123;TrustServerCertificate=True;MultipleActiveResultSets=true;"));

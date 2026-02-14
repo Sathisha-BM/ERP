@@ -1,22 +1,45 @@
 ﻿@page "/"
+@inject NavigationManager Nav
+
 <PageTitle>Home</PageTitle>
 
 <div class="row mt-4">
     <div class="col-12">
-        @* <h2>Welcome to <span class="text-danger">Bhargavi Soft-Tech</span></h2> *@
     </div>
+
     <div class="col-12">
         <div class="card mt-3">
             <div class="card-body">
                 <AuthorizeView>
                     <NotAuthorized>
-                        <span>You are not logged in. Please <a class="fw-bold" href="/login">click here</a> to login.</span>
+                        <span>
+                            You are not logged in.
+                            <a class="fw-bold text-primary" style="cursor:pointer"
+                               @onclick="GoLogin">click here</a> to login.
+                        </span>
                     </NotAuthorized>
+
                     <Authorized>
-                        <span>Logged in as <b>@context.User.Identity?.Name</b>. <a href="/logout">Click here</a> to logout.</span>
+                        <span>
+                            Logged in as <b>@context.User.Identity?.Name</b>.
+                            <a class="text-danger" style="cursor:pointer"
+                               @onclick="GoLogout">Click here</a> to logout.
+                        </span>
                     </Authorized>
                 </AuthorizeView>
             </div>
         </div>
     </div>
 </div>
+
+@code {
+    void GoLogin()
+    {
+        Nav.NavigateTo("/login");
+    }
+
+    void GoLogout()
+    {
+        Nav.NavigateTo("/logout", true); // force reload after logout
+    }
+}

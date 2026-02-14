@@ -1,6 +1,14 @@
 ﻿@page "/mfgInv/create/{CustId:int}"
 @page "/mfgInv/update/{InvId:int}"
 
+@using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.ISalesService
+@using IQSMART.Shared.Data.Master.MasterScreeenManagement_Module
+@using IQSMART.Shared.Pages.Master_Module_pages.Currency_Pages
+@using IQSMART.Shared.Pages.Master_Module_pages.Customer_Pages
+@using IQSMART.Shared.Pages.Master_Module_pages.Items_Pages
+@using IQSMART.Shared.Pages.Master_Module_pages.TermsAndConditions_Pages
+@using IQSMART.Shared.ViewModels.MfgAndlabourViewModel.MfgInvVM
+@using IQSMART.Shared.ViewModels.MfgAndlabourViewModel.QuotationVM
 @using MudBlazor
 
 @inherits BaseUserRightsComponent
@@ -11,6 +19,7 @@
 
 @inject NavigationManager _navigationManager
 @inject IJSRuntime _js
+
 
 <BsModal OnModalConfirmation="HandleModalConfirmation"
          Title="@ModalTitle"
@@ -30,6 +39,7 @@
               IsVisibleChanged="@((val) => IsDcModalVisible = val)"
               OnSelectedItems="@(!MfgInvVMs.DcCumInv?OnDcSelectedAsync:OnPoSelectedAsync)">
 </DetailsModal>
+
 
 <!-- Shared Modal -->
 <MasterModal IsVisible="isModalVisible" Title="@MasterModalTitle" MaxWidth="800px" OnClose="CloseModal">
@@ -54,17 +64,20 @@
 
 <style>
     .freeze-last-col {
-  position: sticky;
-  right: 0;
-  background-color: #f8f9fa;
-  z-index: 10;
+      position: sticky;
+      right: 0;
+      background-color: #f8f9fa;
+      z-index: 10;
 }
 </style>
 
 
 @if (isProcessing)
 {
-    <ProcessingOverlay Visible="@isProcessing" Message="Please wait..." />
+    <div class="position-fixed top-50 start-50 translate-middle d-flex align-items-center justify-content-center"
+         style="width: 100vw; height: 100vh; background-color: rgba(255,255,255,0.5); z-index: 1050;">
+        <img src="/_content/IQSMART.Shared/images/loading.gif" alt="Loading..." />
+    </div>
 }
 else if (!CanView)
 {
@@ -123,9 +136,9 @@ else
                             @if (MfgInvVMs.InvId > 0 && !string.IsNullOrWhiteSpace(MfgInvVMs.InvId.ToString()))
                             {
                                 <CorrespondenceStatus 
-                                    ReferenceType = "@ScreenName"
-                                    ReferenceId = "@MfgInvVMs.InvId"
-                                    ReferenceTypeName = "@MfgInvVMs.InvNo" />
+                                    ReferenceType="Manufacturing-Invoice"
+                                    ReferenceId="@MfgInvVMs.InvId"
+                                    ReferenceTypeName="@MfgInvVMs.InvNo" />
                             }
                         </div>
                     </div>
@@ -302,7 +315,6 @@ else
                                                 <select class="form-select form-select-sm"
                                                         @bind="MfgInvVMs.TransportMode">
                                                     <option value="1">By Road</option>
-                                                    <option value="1">By Road</option>
                                                     <option value="2">By Railway</option>
                                                     <option value="3">By Airway</option>
                                                     <option value="4">By Seaway</option>
@@ -399,7 +411,7 @@ else
                                                             <div class="col-12 col-sm-9">
                                                                 <select @bind="MfgInvVMs.SubSupplyType"
                                                                         class="form-select form-select-sm rounded-3 w-100">
-                                                                    <option value="1">Supply</option>
+                                                                   
                                                                     <option value="1">Supply</option
                                                                     <option value="5">ForOwnUse</option>
                                                                     <option value="8">Others</option>
@@ -1685,17 +1697,13 @@ else
     private ItemVM? AttachItemSelected = null;
     private Dictionary<int, int> attachmentCounts = new();
 
-    private List<string> DcColumns = new() {"Dc No.", "Dc Date","ItemId", "Item Code", "Item Name","UOM","HSNCode", 
-                                            "BalQty","UnitPrice","Amount","Cost-Center Id","Project No","Specification","Category" };
-    private List<string> DcFields = new() { "DcNo","DcDate","ItemId" ,"ItemCode", "ItemName","UOM","HSNCode", "BalQty", 
-                                            "UnitPrice","Amount","CostCenterId" ,"ProjectNo","Specification","Category"};
+    private List<string> DcColumns = new() {"Dc No.", "Dc Date","ItemId", "Item Code", "Item Name","UOM","HSNCode", "BalQty","UnitPrice","Amount","Cost-Center Id","Project No","Specification","Category" };
+    private List<string> DcFields = new() { "DcNo","DcDate","ItemId" ,"ItemCode", "ItemName","UOM","HSNCode", "BalQty", "UnitPrice","Amount","CostCenterId" ,"ProjectNo","Specification","Category"};
     private List<string> DcHiddenColumns = new() { "ItemId", "Cost-Center Id" };
 
 
-    private List<string> PoColumns = new() { "Po No.", "Po Date","ItemId", "Item Code", "Item Name","UOM","HSNCode", "Qty",     
-                                            "UnitPrice","Amount","StockQty","Cost-Center Id","Project No","Specification","Category" };
-    private List<string> PoFields = new() {"PONo","PODate","ItemId" ,"ItemCode", "ItemName","UOM","HSNCode", "BalQty", 
-                                            "UnitPrice","Amount","StockQty","CostCenterId" ,"ProjectNo","Specification","Category"};
+    private List<string> PoColumns = new() { "Po No.", "Po Date","ItemId", "Item Code", "Item Name","UOM","HSNCode", "Qty","UnitPrice","Amount","StockQty","Cost-Center Id","Project No","Specification","Category" };
+    private List<string> PoFields = new() {"PONo","PODate","ItemId" ,"ItemCode", "ItemName","UOM","HSNCode", "BalQty", "UnitPrice","Amount","StockQty","CostCenterId" ,"ProjectNo","Specification","Category"};
     private List<string> PoHiddenColumns = new() {"ItemId", "Cost-Center Id" };
 
     private List<PageHeader.BreadcrumbItem> MfgInvFormBreadcrumbs = new()
@@ -1714,7 +1722,6 @@ else
     #endregion
 
     #region Toggles
-
     private async Task OnManufacturingToggle(ChangeEventArgs e)
     {
         bool isChecked = (bool)e.Value;
@@ -1726,6 +1733,7 @@ else
             await SetStores();
             PoPendingCount = await mfgInvService.GetPendingPoCountAsync(MfgInvVMs.CustId.Value);
             DcPendingCount = 0;
+
         }
         else
         {
@@ -1756,13 +1764,11 @@ else
     {
         try
         {
+            isProcessing = true;
             await LoadRightsAsync();
-
             if (!CanView)
             {
-                isProcessing = false;
-                StateHasChanged();
-                _navigationManager.NavigateTo("/access-denied", true);
+                _navigationManager.NavigateTo("/access-denied");
                 return;
             }
 
@@ -1772,9 +1778,13 @@ else
             screenCode = await mfgInvService.GetScreenCodeByScreenNameAsync(ScreenName);
 
             if (InvId.HasValue)
+            {
                 await LoadExistingInvoice(InvId.Value);
+            }
             else if (CustId > 0)
+            {
                 await InitializeNewQuote(CustId);
+            }
         }
         catch (Exception ex)
         {
@@ -1783,9 +1793,9 @@ else
         finally
         {
             isProcessing = false;
+            StateHasChanged();
         }
     }
-
 
     private async Task LoadExistingInvoice(int InvId)
     {
@@ -1808,13 +1818,16 @@ else
 
             foreach (var savedSub in MfgInvVMs.MfgSubInvVMs.Where(q => q.ItemId > 0))
             {
-                attachmentCounts[savedSub.ItemId] = await mfgInvService.GetCorrespondenceAttachmentsCountAsync(savedSub.ItemId, "Item");
+                attachmentCounts[savedSub.ItemId] =
+                    await mfgInvService.GetCorrespondenceAttachmentsCountAsync(savedSub.ItemId, "Item");
 
                 if(MfgInvVMs.DcCumInv)
                 {
                     savedSub.StockQty = await mfgInvService.GetStockQtyFromStockManager(savedSub.ItemId, MfgInvVMs.StoreIssId.Value);
                 }
+
             }
+
             IsSomeItemsTransMade = CheckIsTransMade();
         }
         catch (Exception ex)
@@ -3495,7 +3508,21 @@ else
                 }
 
                 if (MfgInvVMs.MfgSubInvVMs.Any(x => x.ItemId == itemId && x.RefDcSubId == RefDcSubId))
+                {
+
                     continue;
+                }
+
+                decimal poUnitPrice = TryDecimal(item, "PoUnitPrice");
+                decimal poDiscPercent = TryDecimal(item, "PoLineDiscountPercent");
+                decimal poDiscAmount = TryDecimal(item, "PoLineDiscountAmount");
+
+                decimal poCgstRate = TryDecimal(item, "PoLineCGSTRate");
+                decimal poSgstRate = TryDecimal(item, "PoLineSGSTRate");
+                decimal poIgstRate = TryDecimal(item, "PoLineIGSTRate");
+
+                 var gross = balQty * poUnitPrice;
+                var recalculatedDiscount = (gross * poDiscPercent) / 100m;
 
                 var subVm = new MfgInvSubVM
                 {
@@ -3508,7 +3535,7 @@ else
                     ItemName = item.ContainsKey("ItemName") ? item["ItemName"]?.ToString() : "",
                     Qty = balQty,
                     BalQty = balQty,
-                    UnitPrice = priceDict.TryGetValue(itemId, out var price) ? price : 0,
+                    UnitPrice =  priceDict.TryGetValue(itemId, out var price) ? price : poUnitPrice,
 
                     CostId = item.ContainsKey("CostCenterId") && item["CostCenterId"] != null
                             ? (Convert.ToInt32(item["CostCenterId"]) == 0 ? (int?)null : Convert.ToInt32(item["CostCenterId"]))
@@ -3520,6 +3547,14 @@ else
                     HsnCode = item.ContainsKey("HSNCode") ? item["HSNCode"]?.ToString() : "",
                     DcBalQty=balQty,
                     Category = item.ContainsKey("Category") ? item["Category"]?.ToString() : "",
+
+                    LineDiscountPercent = poDiscPercent,
+                    LineDiscountAmount = recalculatedDiscount, 
+
+                    LineCGSTRate = CommonConstants.GetGST(poCgstRate),
+                    LineSGSTRate = CommonConstants.GetGST(poSgstRate),
+                    LineIGSTRate = CommonConstants.GetIGST(poIgstRate),
+
 
                     IsEditable = true
                 };
@@ -3577,7 +3612,21 @@ else
                 }
 
                 if (MfgInvVMs.MfgSubInvVMs.Any(x => x.ItemId == itemId && x.RefPoSubId == RefPoSubId))
+                {
                     continue;
+                }
+
+                decimal poUnitPrice = TryDecimal(item, "PoUnitPrice");
+                decimal poDiscPercent = TryDecimal(item, "PoLineDiscountPercent");
+                decimal poDiscAmount = TryDecimal(item, "PoLineDiscountAmount");
+
+                decimal poCgstRate = TryDecimal(item, "PoLineCGSTRate");
+                decimal poSgstRate = TryDecimal(item, "PoLineSGSTRate");
+                decimal poIgstRate = TryDecimal(item, "PoLineIGSTRate");
+
+                 var gross = balQty * poUnitPrice;
+                var recalculatedDiscount = (gross * poDiscPercent) / 100m;
+
 
                 var subVm = new MfgInvSubVM
                 {
@@ -3590,7 +3639,7 @@ else
                     ItemName = item.ContainsKey("ItemName") ? item["ItemName"]?.ToString() : "",
                     Qty = balQty,
                     BalQty = balQty,
-                    UnitPrice = priceDict.TryGetValue(itemId, out var price) ? price : 0,
+                    UnitPrice = priceDict.TryGetValue(itemId, out var price) ? price : poUnitPrice,
 
                     CostId = item.ContainsKey("CostCenterId") && item["CostCenterId"] != null
                             ? (Convert.ToInt32(item["CostCenterId"]) == 0 ? (int?)null : Convert.ToInt32(item["CostCenterId"]))
@@ -3605,6 +3654,14 @@ else
                     PoBalQty=balQty,
                     StockQty=item.ContainsKey("StockQty") && item["StockQty"] != null ? Convert.ToInt32(item["StockQty"]) : 0,
                     RcSubIds = item.ContainsKey("RcSubId") ? item["RcSubId"]?.ToString() : "",
+
+                     LineDiscountPercent = poDiscPercent,
+                    LineDiscountAmount = recalculatedDiscount, 
+
+                    LineCGSTRate = CommonConstants.GetGST(poCgstRate),
+                    LineSGSTRate = CommonConstants.GetGST(poSgstRate),
+                    LineIGSTRate = CommonConstants.GetIGST(poIgstRate),
+
                     IsEditable = true
                 };
 
@@ -3776,7 +3833,13 @@ else
     {
         return value?.ToString($"F{DecimalPlaces}") ?? (0m).ToString($"F{DecimalPlaces}");
     }
-
+    private decimal TryDecimal(Dictionary<string, object> dict, string key)
+    {
+        return dict.TryGetValue(key, out var value) &&
+               decimal.TryParse(value?.ToString(), out var result)
+               ? result
+               : 0m;
+    }
     
     #endregion
 

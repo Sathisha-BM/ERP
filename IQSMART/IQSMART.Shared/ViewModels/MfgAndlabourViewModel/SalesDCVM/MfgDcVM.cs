@@ -43,7 +43,7 @@ namespace IQSMART.Shared.ViewModels.MfgAndlabourViewModel.SalesDCVM
         public string? RefGRNNo { get; set; }
 
         [Required(ErrorMessage = "Mode of Transport is required.")]
-        public string? ModeofTrasnport { get; set; }
+        public int? ModeofTrasnport { get; set; } = 1;
 
         [Required(ErrorMessage = "Vehicle No is required.")]
         [RegularExpression(@"^[A-Z]{2}[0-9]{1,2}[A-Z]{1,2}[0-9]{4}$",
@@ -66,7 +66,7 @@ namespace IQSMART.Shared.ViewModels.MfgAndlabourViewModel.SalesDCVM
         public string? TransName { get; set; }
 
         [Required(ErrorMessage = "Select the Sub Supply type for E-Way Bill generation.")]
-        public string? SubSuppType { get; set; }
+        public int? SubSuppType { get; set; } = 1;
 
         public string? EwayBillNo { get; set; }
         public DateTime? EwayBillDate { get; set; }
