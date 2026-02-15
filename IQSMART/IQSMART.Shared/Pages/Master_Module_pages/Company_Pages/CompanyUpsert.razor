@@ -755,6 +755,81 @@ else
                                         </div>
                                     </div>
                                 </div>
+                                <div class="row g-4 mt-2">
+                                    <!-- ================= DC Outgoing Type ================= -->
+                                    <div class="col-12 col-md-6">
+                                        <div class="p-3 rounded border h-100" style="background-color:#f5edc8;">
+
+                                            <div class="fw-bold text-danger mb-2">
+                                                Choose DC Outgoing Type (for Auto Running No.)
+                                            </div>
+
+                                            <InputRadioGroup @bind-Value="Company.BookTypeDc">
+
+                                                <div class="form-check">
+                                                    <InputRadio class="form-check-input" Value="@((byte)1)" />
+                                                    <label class="form-check-label">
+                                                        Sales, Labour, SubContract - ALL SEPARATE BOOKS
+                                                    </label>
+                                                </div>
+
+                                                <div class="form-check">
+                                                    <InputRadio class="form-check-input" Value="@((byte)2)" />
+                                                    <label class="form-check-label">
+                                                        Sales, Labour - ONE COMBINED BOOK, SubContract - ONE BOOK
+                                                    </label>
+                                                </div>
+
+                                                <div class="form-check">
+                                                    <InputRadio class="form-check-input" Value="@((byte)3)" />
+                                                    <label class="form-check-label">
+                                                        Sales, Labour, SubContract - ALL IN ONE BOOK
+                                                    </label>
+                                                </div>
+
+                                            </InputRadioGroup>
+
+                                        </div>
+                                    </div>
+
+
+                                    <!-- ================= Invoice Type ================= -->
+                                    <div class="col-12 col-md-6">
+                                        <div class="p-3 rounded border h-100" style="background-color:#f5edc8;">
+
+                                            <div class="fw-bold text-danger mb-2">
+                                                Choose Inv. Type (for Auto Running No.)
+                                            </div>
+
+                                            <InputRadioGroup @bind-Value="Company.BookTypeInvoice">
+
+                                                <div class="form-check">
+                                                    <InputRadio class="form-check-input" Value="@((byte)1)" />
+                                                    <label class="form-check-label">
+                                                        Sales & Labour - ONE COMBINED BOOK
+                                                    </label>
+                                                </div>
+
+                                                <div class="form-check">
+                                                    <InputRadio class="form-check-input" Value="@((byte)2)" />
+                                                    <label class="form-check-label">
+                                                        Sales , Labour and Export - SEPARATE BOOKS
+                                                    </label>
+                                                </div>
+
+                                                <div class="form-check">
+                                                    <InputRadio class="form-check-input" Value="@((byte)3)" />
+                                                    <label class="form-check-label">
+                                                        Sales, Export and Labour - ONE COMBINED BOOK
+                                                    </label>
+                                                </div>
+
+                                            </InputRadioGroup>
+
+                                        </div>
+                                    </div>
+
+                                </div>
                             }
 
 

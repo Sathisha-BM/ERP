@@ -50,6 +50,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.ISalesSe
 
         // 🔹 DC-specific logic
 
+        Task<bool> IsDuplicateDcNoAsync(string DcNo, string suffix, int? currentDcId = null, int? CustId = null);
         Task<(List<MfgDcVM> mfgInvVMs, int TotalCount)> SearchWithDynamicFilterAsync(int pageNumber, int pageSize,
                    Dictionary<string, object>? filters);
 

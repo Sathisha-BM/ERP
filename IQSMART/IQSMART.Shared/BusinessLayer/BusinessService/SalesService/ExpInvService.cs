@@ -473,21 +473,26 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.SalesService
         {
             try
             {
-                var lastQuote = await _unitOfWork.ExpInvs
-                    .GetQueryable()
-                    .Where(q => q.Suffix == suffix)
-                    .OrderByDescending(q => q.ExpInvNo)
-                    .FirstOrDefaultAsync();
+                //var lastQuote = await _unitOfWork.ExpInvs
+                //    .GetQueryable()
+                //    .Where(q => q.Suffix == suffix)
+                //    .OrderByDescending(q => q.ExpInvNo)
+                //    .FirstOrDefaultAsync();
 
-                int nextNumber = 1;
-                if (lastQuote != null)
-                {
-                    var parts = lastQuote.ExpInvNo.Split('/');
-                    if (int.TryParse(parts[0], out int lastNumber))
-                        nextNumber = lastNumber + 1;
-                }
+                //int nextNumber = 1;
+                //if (lastQuote != null)
+                //{
+                //    var parts = lastQuote.ExpInvNo.Split('/');
+                //    if (int.TryParse(parts[0], out int lastNumber))
+                //        nextNumber = lastNumber + 1;
+                //}
 
-                return $"{nextNumber}";
+                //return $"{nextNumber}";
+             
+                var lastInvoice = await _commonService.GenerateInvoiceAutoRunningNoAsync("EXPINV", suffix);
+                return $"{lastInvoice}";
+                
+                
             }
             catch (Exception ex)
             {
@@ -1117,6 +1122,27 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.SalesService
             }
         }
 
+        public async Task<bool> IsDuplicateExportNoAsync(string ExpInvNo, string suffix, int? currentExpInvId = null, int? CustId = null)
+        {
+            if (string.IsNullOrWhiteSpace(ExpInvNo))
+                return false;
+
+            try
+            {
+                return await _unitOfWork.ExpInvs
+                    .GetQueryable()
+                    .AnyAsync(x => x.ExpInvNo == ExpInvNo
+                                && x.Suffix == suffix
+                                && x.CustId == CustId
+                                && (currentExpInvId == null || x.ExpInvId != currentExpInvId));
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, $"Error in IsDuplicateExportNoAsync for ExpInv No: {ExpInvNo}");
+                throw new InvalidOperationException("Failed to check duplicate Export Invoice.");
+            }
+        }
+
         public async Task<ExpInvVM> UpsertInvoiceAsync(ExpInvVM invoiceVM, int screenCode)
         {
             if (invoiceVM == null)
@@ -1137,8 +1163,17 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.SalesService
                     entity = _mapper.Map<ExpInv>(invoiceVM);
 
                     // 🔹 Get last number with locking from repository
-                    var NextNumber = await _unitOfWork.ExpInvs.GetLastExpInvNoAsync(entity.Suffix);
+                    //var NextNumber = await _unitOfWork.ExpInvs.GetLastExpInvNoAsync(entity.Suffix);
+                    //entity.ExpInvNo = NextNumber;
+
+                    var NextNumber = await _commonService.GenerateInvoiceAutoRunningNoAsync("EXPINV", entity.Suffix);
                     entity.ExpInvNo = NextNumber;
+
+                    bool check = await IsDuplicateExportNoAsync(entity.ExpInvNo, entity.Suffix, entity.ExpInvId, entity.CustId);
+                    if (check)
+                    {
+                        throw new Exception("Duplicate Export Number found for this customer.");
+                    }
 
                     entity.CreatedBy = currentUser;
                     entity.CreatedDate = now;

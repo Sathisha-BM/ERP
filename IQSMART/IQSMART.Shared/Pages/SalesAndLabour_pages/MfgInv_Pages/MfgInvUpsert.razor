@@ -3222,6 +3222,17 @@ else
 
             // Save
             var isNewQuote = MfgInvVMs.InvId == 0;
+            if(isNewQuote)
+            {
+                var isduplicate = await mfgInvService.IsDuplicateMfgInvoiceNoAsync(MfgInvVMs.InvNo, MfgInvVMs.Suffix, MfgInvVMs.InvId, MfgInvVMs.CustId);
+
+                if (isduplicate)
+                {
+                    await _js.ToastrWarning("This Export Invoice number already exists for the selected customer. Please verify and try again.");
+                    return;
+                }
+            }
+
 
             try
             {

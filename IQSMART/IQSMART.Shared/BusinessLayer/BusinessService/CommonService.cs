@@ -1517,5 +1517,191 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService
         }
         #endregion
 
+
+
+        #region DC Outgoing Type(For Generating Auto Running No.)
+
+        public async Task<string> GenerateAutoRunningNoAsync(string dcType, string Suffix)
+        {
+            try
+            {
+                DateTime now = DateTime.Now;
+                int currentYear = now.Month > 3 ? now.Year : now.Year - 1;
+
+                DateTime startDate = new DateTime(currentYear, 4, 1);
+                DateTime endDate = new DateTime(currentYear + 1, 3, 31, 23, 59, 59);
+
+                byte bookTypeDc = await _unitOfWork.Companies
+                                        .GetQueryable()
+                                        .Select(c => c.BookTypeDc)
+                                        .FirstOrDefaultAsync();
+
+                dcType = dcType.ToUpper();
+
+                string mfg = await _unitOfWork.MfgDcs.GetLastDcNoAsync(Suffix);
+                long mfgNumber = 0;
+                if (!string.IsNullOrWhiteSpace(mfg))
+                {
+                    var numberPart = mfg.Split('/')[0];
+                    long.TryParse(numberPart, out mfgNumber);
+                }
+
+                string labour = await _unitOfWork.LabourDcOutgoings.GetLastDcNoAsync(Suffix);
+                long labNumber = 0;
+                if (!string.IsNullOrWhiteSpace(labour))
+                {
+                    var numberPart = labour.Split('/')[0];
+                    long.TryParse(numberPart, out labNumber);
+                }
+
+
+                string subcon = await _unitOfWork.LabourDcOutgoings.GetLastDcNoAsync(Suffix);
+                long subconNumber = 0;
+                if (!string.IsNullOrWhiteSpace(labour))
+                {
+                    var numberPart = subcon.Split('/')[0];
+                    long.TryParse(numberPart, out subconNumber);
+                }
+
+                long result = 0;
+
+                switch (bookTypeDc)
+                {
+                    // Sales, Labour, SubContract - ALL SEPARATE BOOKS
+                    case 1:
+                        result = dcType switch
+                        {
+                            "MFGDC" => mfgNumber,
+                            "LABOURDCOUTGOING" => labNumber,
+                            "SUBCONDCOUT" => subconNumber,
+                            _ => 0
+                        };
+
+                        break;
+
+                    // Sales + Labour - ONE COMBINED BOOK
+                    // SubContract - Separate
+                    case 2:
+
+                        result = dcType switch
+                        {
+                            "MFGDC" => Math.Max(mfgNumber, labNumber),
+                            "LABOURDCOUTGOING" => Math.Max(mfgNumber, labNumber),
+                            "SUBCONDCOUT" => subconNumber,
+                            _ => 0
+                        };
+
+                        break;
+
+                    // Sales, Labour, SubContract - ALL IN ONE BOOK
+                    case 3:
+                        result = Math.Max(Math.Max(mfgNumber, labNumber), subconNumber);
+                        break;
+                }
+
+                return result == 0 ? (result + 1).ToString() : result.ToString();
+            }
+            catch (Exception ex)
+            {
+                await _loggingService.LogDeveloperError(ex, "Error generating auto running number.");
+                return null;
+            }
+        }
+
+
+        #endregion
+
+
+        #region Outgoing Invoice and Export Invoice (For Generating auto Running No)
+        public async Task<string> GenerateInvoiceAutoRunningNoAsync(string invType, string Suffix)
+        {
+            try
+            {
+                DateTime now = DateTime.Now;
+                int currentYear = now.Month > 3 ? now.Year : now.Year - 1;
+
+                DateTime startDate = new DateTime(currentYear, 4, 1);
+                DateTime endDate = new DateTime(currentYear + 1, 3, 31, 23, 59, 59);
+
+                byte bookTypeDc = await _unitOfWork.Companies
+                                        .GetQueryable()
+                                        .Select(c => c.BookTypeInvoice)
+                                        .FirstOrDefaultAsync();
+
+                invType = invType.ToUpper();
+
+                string mfg = await _unitOfWork.MfgInvs.GetLastInvNoAsync(Suffix);
+
+                long mfgNumber = 0;
+                if (!string.IsNullOrWhiteSpace(mfg))
+                {
+                    var numberPart = mfg.Split('/')[0];
+                    long.TryParse(numberPart, out mfgNumber);
+                }
+
+                string labour = await _unitOfWork.LabInvs.GetLastLabInvoiceNoAsync(Suffix);
+                long labNumber = 0;
+                if (!string.IsNullOrWhiteSpace(labour))
+                {
+                    var numberPart = labour.Split('/')[0];
+                    long.TryParse(numberPart, out labNumber);
+                }
+
+
+                string expinv = await _unitOfWork.ExpInvs.GetLastExpInvNoAsync(Suffix);
+                long expNumber = 0;
+                if (!string.IsNullOrWhiteSpace(labour))
+                {
+                    var numberPart = expinv.Split('/')[0];
+                    long.TryParse(numberPart, out expNumber);
+                }
+
+                long result = 0;
+
+                switch (bookTypeDc)
+                {
+                    // Sales, Labour, Export - ALL SEPARATE BOOKS
+                    case 2:
+                        result = invType switch
+                        {
+                            "MFGINV" => mfgNumber,
+                            "LABINV" => labNumber,
+                            "EXPINV" => expNumber,
+                            _ => 0
+                        };
+
+                        break;
+
+                    // Sales + Labour - ONE COMBINED BOOK
+                    // SubContract - Separate
+                    case 1:
+
+                        result = invType switch
+                        {
+                            "MFGINV" => Math.Max(mfgNumber, labNumber),
+                            "LABINV" => Math.Max(mfgNumber, labNumber),
+                            "EXPINV" => expNumber,
+                            _ => 0
+                        };
+
+                        break;
+
+                    // Sales, Labour, Export - ALL IN ONE BOOK
+                    case 3:
+                        result = Math.Max(Math.Max(mfgNumber, labNumber), expNumber);
+                        break;
+                }
+
+                return result == 0 ? (result + 1).ToString() : result.ToString();
+            }
+            catch (Exception ex)
+            {
+                await _loggingService.LogDeveloperError(ex, "Error generating Invoice auto running number.");
+                return null;
+            }
+        }
+
+        #endregion
+
     }
 }

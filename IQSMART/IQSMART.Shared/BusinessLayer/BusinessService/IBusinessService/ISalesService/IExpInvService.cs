@@ -101,6 +101,8 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.ISalesSe
 
         Task<List<ExpInvSubVM>> GetExpInvoiceDetailsSubByInvIdAsync(int ExpInvId);
 
+        Task<bool> IsDuplicateExportNoAsync(string ExpInvNo, string suffix, int? currentExpInvId = null, int? CustId = null);
+
         Task<ExpInvVM> UpsertInvoiceAsync(ExpInvVM invoiceVM, int screenCode);
 
 

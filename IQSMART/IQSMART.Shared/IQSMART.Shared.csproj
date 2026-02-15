@@ -6,7 +6,7 @@
       <ImplicitUsings>enable</ImplicitUsings>
       <LangVersion>latest</LangVersion>
     </PropertyGroup>
-
+    
     <ItemGroup>
         <None Include="wwwroot\app.css" />
         <None Include="wwwroot\bootstrap\bootstrap.min.css" />

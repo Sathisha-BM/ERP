@@ -274,21 +274,23 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.SalesService
         {
             try
             {
-                var lastQuote = await _unitOfWork.MfgDcs
-                    .GetQueryable()
-                    .Where(q => q.Suffix == suffix)
-                    .OrderByDescending(q => Convert.ToInt32(q.DcNo))
-                    .FirstOrDefaultAsync();
+                //var lastQuote = await _unitOfWork.MfgDcs
+                //    .GetQueryable()
+                //    .Where(q => q.Suffix == suffix)
+                //    .OrderByDescending(q => Convert.ToInt32(q.DcNo))
+                //    .FirstOrDefaultAsync();
 
-                int nextNumber = 1;
-                if (lastQuote != null)
-                {
-                    var parts = lastQuote.DcNo.Split('/');
-                    if (int.TryParse(parts[0], out int lastNumber))
-                        nextNumber = lastNumber + 1;
-                }
+                //int nextNumber = 1;
+                //if (lastQuote != null)
+                //{
+                //    var parts = lastQuote.DcNo.Split('/');
+                //    if (int.TryParse(parts[0], out int lastNumber))
+                //        nextNumber = lastNumber + 1;
+                //}
 
-                return $"{nextNumber}";
+                //return $"{nextNumber}";
+                var lastDc = await _commonService.GenerateAutoRunningNoAsync("MFGDC", suffix);
+                return $"{lastDc}";
             }
             catch (Exception ex)
             {
@@ -760,6 +762,28 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.SalesService
             }
         }
 
+        public async Task<bool> IsDuplicateDcNoAsync(string DcNo, string suffix, int? currentDcId = null, int? CustId = null)
+        {
+            if (string.IsNullOrWhiteSpace(DcNo))
+                return false;
+
+            try
+            {
+                return await _unitOfWork.MfgDcs
+                    .GetQueryable()
+                    .AnyAsync(x => x.DcNo == DcNo
+                                && x.Suffix == suffix
+                                && x.CustId == CustId
+                                && (currentDcId == null || x.DcId != currentDcId));
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, $"Error in IsDuplicateDcNoAsync for Dc NO: {DcNo}");
+                throw new InvalidOperationException("Failed to check duplicate mfgDc.");
+            }
+        }
+
+        
         public async Task<MfgDcVM> UpsertDCAsync(MfgDcVM mfgDcVM, int screenCode)
         {
             if (mfgDcVM == null)
@@ -779,7 +803,15 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.SalesService
                 {
                     entity = _mapper.Map<MfgDc>(mfgDcVM);
 
-                    entity.DcNo = await _unitOfWork.MfgDcs.GetLastDcNoAsync(entity.Suffix);
+                    // entity.DcNo = await _unitOfWork.MfgDcs.GetLastDcNoAsync(entity.Suffix);
+                    entity.DcNo = await _commonService.GenerateAutoRunningNoAsync("MFGDC", entity.Suffix);
+
+                    bool check = await IsDuplicateDcNoAsync(entity.DcNo, entity.Suffix, entity.DcId, entity.CustId);
+                    if (check)
+                    {
+                        throw new Exception("Duplicate DC Number found.");
+                    }
+
 
                     entity.CreatedBy = currentUser;
                     entity.CreatedDate = now;

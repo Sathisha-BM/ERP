@@ -318,6 +318,26 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.SalesService
             }
         }
 
+        public async Task<bool> IsDuplicateMfgInvoiceNoAsync(string InvNo, string suffix, int? currentInvId = null, int? CustId = null)
+        {
+            if (string.IsNullOrWhiteSpace(InvNo))
+                return false;
+            try
+            {
+                return await _unitOfWork.MfgInvs
+                    .GetQueryable()
+                    .AnyAsync(x => x.InvNo == InvNo
+                                && x.Suffix == suffix
+                                && x.CustId == CustId
+                                && (currentInvId == null || x.InvId != currentInvId));
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, $"Error in IsDuplicateMfgInvoiceNoAsync forInv No: {InvNo}");
+                throw new InvalidOperationException("Failed to check duplicate MfgInvoice Invoice.");
+            }
+        }
+
         public async Task<MfgInvVM> UpsertInvoiceAsync(MfgInvVM invoiceVM, int screenCode)
         {
             if (invoiceVM == null)
@@ -337,10 +357,18 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.SalesService
                 {
                     entity = _mapper.Map<MfgInv>(invoiceVM);
 
-
                     // 🔹 Get last number with locking from repository
-                    var NextNumber = await _unitOfWork.MfgInvs.GetLastInvNoAsync(entity.Suffix);
+                    //var NextNumber = await _unitOfWork.MfgInvs.GetLastInvNoAsync(entity.Suffix);
+                    //entity.InvNo = NextNumber;
+
+                    var NextNumber = await _commonService.GenerateInvoiceAutoRunningNoAsync("MFGINV", entity.Suffix);
                     entity.InvNo = NextNumber;
+
+                    bool check = await IsDuplicateMfgInvoiceNoAsync(entity.InvNo, entity.Suffix, entity.InvId, entity.CustId);
+                    if (check)
+                    {
+                        throw new Exception("Duplicate Invoice Number found for this customer.");
+                    }
 
 
                     entity.CreatedBy = currentUser;
@@ -1195,21 +1223,23 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.SalesService
         {
             try
             {
-                var lastQuote = await _unitOfWork.MfgInvs
-                    .GetQueryable()
-                    .Where(q => q.Suffix == suffix)
-                    .OrderByDescending(q => q.InvNo)
-                    .FirstOrDefaultAsync();
+                //var lastQuote = await _unitOfWork.MfgInvs
+                //    .GetQueryable()
+                //    .Where(q => q.Suffix == suffix)
+                //    .OrderByDescending(q => q.InvNo)
+                //    .FirstOrDefaultAsync();
 
-                int nextNumber = 1;
-                if (lastQuote != null)
-                {
-                    var parts = lastQuote.InvNo.Split('/');
-                    if (int.TryParse(parts[0], out int lastNumber))
-                        nextNumber = lastNumber + 1;
-                }
+                //int nextNumber = 1;
+                //if (lastQuote != null)
+                //{
+                //    var parts = lastQuote.InvNo.Split('/');
+                //    if (int.TryParse(parts[0], out int lastNumber))
+                //        nextNumber = lastNumber + 1;
+                //}
 
-                return $"{nextNumber}";
+                //return $"{nextNumber}";
+                var lastInvoice = await _commonService.GenerateInvoiceAutoRunningNoAsync("MFGINV", suffix);
+                return $"{lastInvoice}";
             }
             catch (Exception ex)
             {

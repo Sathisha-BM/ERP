@@ -121,6 +121,7 @@ using IQSMART.Shared.ViewModels.OutSourcingViewModel.PurchPoVM;
 using IQSMART.Web.Components;
 using IQSMART.Web.Services;
 using Microsoft.AspNetCore.Components.Authorization;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using MudBlazor.Services;
@@ -154,6 +155,21 @@ builder.Services.AddScoped<ApplicationDbContext>(sp =>
     var factory = sp.GetRequiredService<ITenantDbContextFactory>();
     return factory.CreateDbContext();
 });
+
+// ===============================
+// Forwarded Headers (CRITICAL for Multi-Tenant)
+// ===============================
+builder.Services.Configure<ForwardedHeadersOptions>(options =>
+{
+    options.ForwardedHeaders =
+        ForwardedHeaders.XForwardedFor |
+        ForwardedHeaders.XForwardedProto |
+        ForwardedHeaders.XForwardedHost;
+
+    options.KnownNetworks.Clear();
+    options.KnownProxies.Clear();
+});
+
 
 // Master Database (Cloud / Local)
 builder.Services.AddDbContext<MasterDbContext>(options =>
@@ -418,6 +434,8 @@ if (!app.Environment.IsDevelopment())
     app.UseExceptionHandler("/Error", createScopeForErrors: true);
     app.UseHsts();
 }
+
+app.UseForwardedHeaders();
 
 app.UseHttpsRedirection();
 app.UseStaticFiles();

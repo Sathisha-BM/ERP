@@ -2527,6 +2527,16 @@ else
 
             // Save
             var isNewDc = MfgDcVMs.DcId == 0;
+             if(isNewDc)
+             {
+                 var isduplicate = await mfgDcService.IsDuplicateDcNoAsync(MfgDcVMs.DcNo, MfgDcVMs.Suffix, MfgDcVMs.DcId, MfgDcVMs.CustId);
+
+                 if (isduplicate)
+                 {
+                     await _js.ToastrWarning("This DC number already exists for the selected customer. Please verify and try again.");
+                     return;
+                 }
+             }
 
             try
             {

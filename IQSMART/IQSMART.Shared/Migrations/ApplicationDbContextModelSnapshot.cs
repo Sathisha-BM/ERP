@@ -3897,6 +3897,12 @@ namespace IQSMART.Shared.Migrations
                         .HasMaxLength(300)
                         .HasColumnType("nvarchar(300)");
 
+                    b.Property<byte>("BookTypeDc")
+                        .HasColumnType("tinyint");
+
+                    b.Property<byte>("BookTypeInvoice")
+                        .HasColumnType("tinyint");
+
                     b.Property<string>("BusinessType")
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");

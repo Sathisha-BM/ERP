@@ -216,5 +216,12 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService
 
         Task<int> GetNoOfSamples();
         #endregion
+
+
+        #region DC Outgoint Type(For Generating Auto Running No.)
+        Task<string> GenerateAutoRunningNoAsync(string dcType, string Suffix);
+
+        Task<string> GenerateInvoiceAutoRunningNoAsync(string invType, string Suffix);
+        #endregion
     }
 }

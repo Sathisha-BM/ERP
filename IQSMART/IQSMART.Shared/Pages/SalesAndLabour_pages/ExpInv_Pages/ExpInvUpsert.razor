@@ -3336,6 +3336,8 @@ else
 
     #endregion
 
+
+
     #region Export Invoice Operations
 
     private async Task UpsertInvoic()
@@ -3364,6 +3366,16 @@ else
 
             // Save
             var isNewQuote = ExpInvVMs.ExpInvId == 0;
+            if(isNewQuote)
+            {
+                var isduplicate = await _expInvService.IsDuplicateExportNoAsync(ExpInvVMs.ExpInvNo, ExpInvVMs.Suffix, ExpInvVMs.ExpInvId, ExpInvVMs.CustId);
+
+                if (isduplicate)
+                {
+                    await _js.ToastrWarning("This Export Invoice number already exists for the selected customer. Please verify and try again.");
+                    return;
+                }
+            }
 
             try
             {

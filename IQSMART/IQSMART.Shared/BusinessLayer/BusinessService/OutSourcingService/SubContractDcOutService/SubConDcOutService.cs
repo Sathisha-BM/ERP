@@ -260,21 +260,23 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
         {
             try
             {
-                var lastGrn = await _unitOfWork.SubConDCOuts
-                            .GetQueryable()
-                            .Where(q => q.Suffix == suffix)
-                            .OrderByDescending(q => q.DcNo)
-                            .FirstOrDefaultAsync();
+                //var lastGrn = await _unitOfWork.SubConDCOuts
+                //            .GetQueryable()
+                //            .Where(q => q.Suffix == suffix)
+                //            .OrderByDescending(q => q.DcNo)
+                //            .FirstOrDefaultAsync();
 
-                int nextNumber = 1;
-                if (lastGrn != null)
-                {
-                    var parts = lastGrn.DcNo.Split('/');
-                    if (int.TryParse(parts[0], out int lastNumber))
-                        nextNumber = lastNumber + 1;
-                }
+                //int nextNumber = 1;
+                //if (lastGrn != null)
+                //{
+                //    var parts = lastGrn.DcNo.Split('/');
+                //    if (int.TryParse(parts[0], out int lastNumber))
+                //        nextNumber = lastNumber + 1;
+                //}
 
-                return $"{nextNumber}";
+                //return $"{nextNumber}";
+                var lastDc = await _commonService.GenerateAutoRunningNoAsync("SUBCONDCOUT", suffix);
+                return $"{lastDc}";
             }
             catch (Exception ex)
             {
@@ -587,7 +589,8 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
                 {
                     entity = _mapper.Map<SubConDcOut>(subConDcVM);
 
-                    entity.DcNo = await _unitOfWork.SubConDCOuts.GetLastDcNoAsync(entity.Suffix);
+                    // entity.DcNo = await _unitOfWork.SubConDCOuts.GetLastDcNoAsync(entity.Suffix);
+                    entity.DcNo = await _commonService.GenerateAutoRunningNoAsync("SUBCONDCOUT", entity.Suffix);
 
                     entity.CreatedBy = currentUser;
                     entity.CreatedDate = now;

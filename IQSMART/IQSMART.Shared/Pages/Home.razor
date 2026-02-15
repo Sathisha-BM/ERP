@@ -33,13 +33,13 @@
 </div>
 
 @code {
-    void GoLogin()
+    private void GoLogin()
     {
         Nav.NavigateTo("/login");
     }
 
-    void GoLogout()
+    private void GoLogout()
     {
-        Nav.NavigateTo("/logout", true); // force reload after logout
+        Nav.NavigateTo("/logout", true);
     }
 }

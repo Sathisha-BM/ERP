@@ -206,6 +206,29 @@ namespace IQSMART.Shared.Data.Master.Company_Module
         public int DecimalPlaces { get; set; } = 2;
 
 
+        //***********Choose DC  Outgoing Type(for Auto Running No.)**********\\
+        public byte BookTypeDc { get; set; }
+
+        //Option 1, Sales, Labour, SubContract - ALL SEPARATE BOOKS
+
+        //Option 2, Sales ,Labour - ONE COMBINED BOOK, SubContract - ONE BOOK
+
+        //Option 3, Sales, Labour, SubContract - ALL IN ONE BOOK
+
+        //***********************************************************************
+
+
+        //***********Choose Inv. Type (for Auto Running No.)**********\\
+        public byte BookTypeInvoice { get; set; }
+
+        //Option 1, Sales && Labour - ONE COMBINED BOOK
+
+        //Option 2, Sales && Labour - SEPARATE BOOKS
+
+        //Option 3, Sales,Export,Labour-ONE COMBINE BOOK
+        //***********************************************************************
+
+
         [MaxLength(100, ErrorMessage = "CreatedBy cannot exceed 100 characters.")]
         public string? CreatedBy { get; set; }
 

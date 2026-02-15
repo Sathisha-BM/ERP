@@ -74,6 +74,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.ISalesSe
 
         Task<MfgInv?> GetLastInvoiceAsync(int custId);
 
+        Task<bool> IsDuplicateMfgInvoiceNoAsync(string InvNo, string suffix, int? currentInvId = null, int? CustId = null);
         Task<MfgInvVM> UpsertInvoiceAsync(MfgInvVM quote, int screenCode);
 
         Task<bool> HasAnyPOTransactionMadeAsync(int quoteId);
