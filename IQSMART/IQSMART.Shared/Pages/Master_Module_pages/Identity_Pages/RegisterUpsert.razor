@@ -165,7 +165,8 @@ else
                                                            {
                                                                ["autocomplete"] = "off",
                                                                ["name"] = Guid.NewGuid().ToString()
-                                                           })" />
+                                                           })" 
+                                                           readonly />
                                                 <label for="UserName">User Name</label>
                                             </div>
                                             <ValidationMessage For="@(() => UserVMs.UserName)" />
@@ -475,27 +476,20 @@ else
 }
 
 @code {
-    // User Rights
+
     protected override string ScreenName => "User";
 
-    [Parameter]
-    public int? UserId { get; set; }
-
-    private int DeleteUserAuthId;
-    private bool IsAssignStatesFeatureEnabled;
-
-    private string activeTab = "details";
-    private void SetTab(string tabIndex)
-    {
-        activeTab = tabIndex;
-    }
+    [Parameter] public int? UserId { get; set; }
 
     private bool isProcessing = true;
-    private UserVM UserVMs = new UserVM();
-    private UserRole currentUserRole;
+    private string activeTab = "details";
 
-    public List<State> StateList { get; set; } = new();
-    private List<Staff> Staffs { get; set; } = new();
+    private UserVM UserVMs = new();
+    private List<State> StateList = new();
+    private List<Staff> Staffs = new();
+
+    private bool IsAssignStatesFeatureEnabled;
+    private UserRole currentUserRole;
 
     private bool showEmailAppPassword;
     private bool showEmailConfirmAppPassword;
@@ -503,22 +497,21 @@ else
     private string EmailAppPasswordInputType => showEmailAppPassword ? "text" : "password";
     private string EmailConfirmAppPasswordInputType => showEmailConfirmAppPassword ? "text" : "password";
 
-    private List<int> ParseCsvToIntList(string? csv) =>
-    !string.IsNullOrWhiteSpace(csv)
-        ? csv.Split(',').Where(code => int.TryParse(code, out _)).Select(int.Parse).ToList()
-        : new List<int>();
+    private bool IsNewUser => !UserId.HasValue || UserId.Value == 0;
+    private string userTitle => (IsNewUser ? "Create" : "Update") + " User";
 
     private List<PageHeader.BreadcrumbItem> userBreadcrumbs = new()
     {
         new PageHeader.BreadcrumbItem { Text = "Master" },
-        new PageHeader.BreadcrumbItem { Text = "Admin" },
-        new PageHeader.BreadcrumbItem { Text = "Users", IsLast = true }
+        new PageHeader.BreadcrumbItem { Text = "Admin Master" },
+        new PageHeader.BreadcrumbItem { Text = "User Master", IsLast = true }
     };
 
     private string userIcon = "bi bi-person";
-    private string userTitle => (UserId == 0 ? "Create" : "Update") + " User";
 
+    private void SetTab(string tab) => activeTab = tab;
 
+    // ================= INIT =================
     protected override async Task OnInitializedAsync()
     {
         try
@@ -532,12 +525,11 @@ else
             }
 
             var authState = await AuthenticationStateProvider.GetAuthenticationStateAsync();
-
             currentUserRole = await userService.GetCurrentUserRoleAsync(authState.User);
 
-            if (UserId.HasValue && UserId.Value > 0)
+            if (!IsNewUser)
             {
-                UserVMs = await userService.GetUserForEditAsync(UserId.Value);
+                UserVMs = await userService.GetUserForEditAsync(UserId!.Value);
 
                 if (UserVMs == null)
                 {
@@ -552,131 +544,11 @@ else
             }
 
             StateList = await userService.GetStatesAsync();
-
             IsAssignStatesFeatureEnabled = await userService.IsAssignStatesFeatureEnabledAsync();
-
-            isProcessing = false;
         }
         catch (Exception ex)
         {
-            await LoggingService.LogDeveloperError(ex, "Error in User Page Init");
-            isProcessing = false;
-        }
-    }
-
-
-    private bool IsAllStatesSelected
-    {
-        get => StateList != null && UserVMs.StateCodes.Count == StateList.Count;
-        set
-        {
-            if (value)
-            {
-                UserVMs.StateCodes = StateList.Select(s => s.StateCode).ToList();
-            }
-            else
-            {
-                UserVMs.StateCodes.Clear();
-            }
-        }
-    }
-
-    private void OnStaffChanged()
-    {
-        if (UserVMs.StaffId == null)
-            return;
-
-        var staff = Staffs.FirstOrDefault(s => s.StaffID == UserVMs.StaffId);
-
-        if (staff != null)
-        {
-            UserVMs.UserName = staff.StaffName;
-            UserVMs.PhoneNumber = staff.PhoneNo;
-        }
-        else
-        {
-            UserVMs.UserName = string.Empty;
-            UserVMs.PhoneNumber = string.Empty;
-        }
-    }
-
-
-
-
-    private void OnAllStateCheckboxChanged(ChangeEventArgs e, int stateCode)
-    {
-        var isChecked = (bool)e.Value;
-        if (isChecked)
-        {
-            if (!UserVMs.StateCodes.Contains(stateCode))
-                UserVMs.StateCodes.Add(stateCode);
-        }
-        else
-        {
-            UserVMs.StateCodes.Remove(stateCode);
-        }
-
-        StateHasChanged();
-    }
-
-    private async Task OnLevelAuthorizationChanged(bool newValue)
-    {
-        try
-        {
-            UserVMs.LevelAuthorization = newValue;
-
-            await userService.UpsertUserAsync(UserVMs);
-            await _js.ToastrSuccess($"User Level Authorization {(newValue ? "enabled" : "disabled")}. This change will be saved on form submission.");
-        }
-        catch (Exception ex)
-        {
-            await LoggingService.LogDeveloperError(ex, "An error occurred while handling OnLevelAuthorizationChanged.");
-            await _js.ToastrError("Failed to update level authorization. Please try again.");
-        }
-    }
-
-   
-    private void OnStateCheckboxChanged(ChangeEventArgs e, int stateCode)
-    {
-        var isChecked = e?.Value?.ToString()?.ToLower() == "true";
-
-        if (isChecked)
-        {
-            if (!UserVMs.StateCodes.Contains(stateCode))
-                UserVMs.StateCodes.Add(stateCode);
-        }
-        else
-        {
-            UserVMs.StateCodes.Remove(stateCode);
-        }
-    }
-
-    private async Task UpsertUser()
-    {
-        isProcessing = true;
-
-        try
-        {
-            var isNewItem = UserId == 0;
-            try
-            {
-                await userService.UpsertUserAsync(UserVMs);
-            }
-            catch (Exception ex)
-            {
-                await _js.ToastrError(ex.Message);
-                return;
-            }
-
-            if (isNewItem)
-                await _js.ToastrSuccess("User saved successfully.");
-            else
-                await _js.ToastrSuccess("User updated successfully.");
-        }
-        catch (Exception ex)
-        {
-            await LoggingService.LogDeveloperError(ex, "Error in UpsertUser method in Item Upsert");
-            await _js.ToastrError("An error occurred while saving the User. Please check logs.");
+            await LoggingService.LogDeveloperError(ex, "User Page Init Error");
         }
         finally
         {
@@ -684,16 +556,93 @@ else
         }
     }
 
-    private async Task NavigateBack()
+    // ================= STAFF AUTO FILL =================
+    private void OnStaffChanged()
     {
+        if (UserVMs.StaffId == null || !Staffs.Any())
+            return;
 
-        if (currentUserRole == UserRole.Administrator)
+        var staff = Staffs.FirstOrDefault(s => s.StaffID == UserVMs.StaffId);
+
+        if (staff != null)
         {
-            _navigationManager.NavigateTo("/user");
+            UserVMs.UserName = staff.StaffName ?? string.Empty;
+            UserVMs.PhoneNumber = staff.PhoneNo ?? string.Empty;
+        }
+    }
+
+    // ================= STATE CHECKBOX =================
+    private bool IsAllStatesSelected
+    {
+        get => StateList.Count > 0 && UserVMs.StateCodes.Count == StateList.Count;
+        set
+        {
+            if (value)
+                UserVMs.StateCodes = StateList.Select(s => s.StateCode).ToList();
+            else
+                UserVMs.StateCodes.Clear();
+        }
+    }
+
+    private void OnAllStateCheckboxChanged(ChangeEventArgs e, int stateCode)
+    {
+        if (e?.Value == null)
+            return;
+
+        bool isChecked = e.Value.ToString()?.ToLower() == "true";
+
+        if (isChecked)
+        {
+            if (!UserVMs.StateCodes.Contains(stateCode))
+                UserVMs.StateCodes.Add(stateCode);
         }
         else
         {
-            _navigationManager.NavigateTo("/");
+            UserVMs.StateCodes.Remove(stateCode);
         }
+    }
+
+    // ================= LEVEL AUTH =================
+    private async Task OnLevelAuthorizationChanged(bool value)
+    {
+        UserVMs.LevelAuthorization = value;
+        await _js.ToastrSuccess($"Level Authorization {(value ? "Enabled" : "Disabled")}");
+    }
+
+    // ================= SAVE =================
+    private async Task UpsertUser()
+    {
+        isProcessing = true;
+
+        try
+        {
+            var isNew = IsNewUser;
+
+            await userService.UpsertUserAsync(UserVMs);
+
+            await _js.ToastrSuccess(isNew
+                ? "User created successfully"
+                : "User updated successfully");
+
+            _navigationManager.NavigateTo("/user");
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "User Save Error");
+            await _js.ToastrError(ex.Message);
+        }
+        finally
+        {
+            isProcessing = false;
+        }
+    }
+
+    // ================= NAVIGATION =================
+    private void NavigateBack()
+    {
+        if (currentUserRole == UserRole.Administrator)
+            _navigationManager.NavigateTo("/user");
+        else
+            _navigationManager.NavigateTo("/");
     }
 }

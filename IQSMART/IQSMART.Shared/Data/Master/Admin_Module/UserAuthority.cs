@@ -1,4 +1,6 @@
-﻿using System.ComponentModel.DataAnnotations;
+﻿using IQSMART.Shared.Data.Master.Admin;
+using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations.Schema;
 
 namespace IQSMART.Shared.Data.Master.Admin_Module
 {
@@ -6,6 +8,14 @@ namespace IQSMART.Shared.Data.Master.Admin_Module
     {
         [Key]
         public int Id { get; set; }
+
+        [Required(ErrorMessage = "User Id is required")]
+        public int UserId { get; set; }
+
+
+        [ForeignKey("UserId")]
+         public virtual User? User { get; set; }
+
 
         [Required(ErrorMessage = "User Name is required")]
         public string UserName { get; set; }

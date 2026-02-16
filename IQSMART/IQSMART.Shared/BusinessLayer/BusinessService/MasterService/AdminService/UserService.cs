@@ -225,9 +225,17 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.MasterService.AdminServic
                 bool hasUserRights = await _unitOfWork.UserRights
                     .GetQueryable()
                     .AnyAsync(r => r.UserId == userId);
-
                 if (hasUserRights)
                     return (false, "Cannot delete this User because access rights are assigned.");
+
+                bool hasUserAuthority = await _unitOfWork.UserAuthorities
+                    .GetQueryable()
+                    .AnyAsync(r => r.UserId == userId);
+                if (hasUserAuthority)
+                    return (false, "Cannot delete this User because Authorization Premissions are assigned.");
+
+
+
 
                 if (!user.IsActive)
                     return (false, "Inactive user cannot be deleted. Activate the user before deletion.");
@@ -346,7 +354,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.MasterService.AdminServic
                     .ToHashSet();
 
                 return allStaffs
-                    .Where(s => s.IsUser && !assignedStaffIds.Contains(s.StaffID))
+                    .Where(s => s.IsUser && s.Status=="Active" && !assignedStaffIds.Contains(s.StaffID))
                     .ToList();
             }
             catch (Exception ex)
