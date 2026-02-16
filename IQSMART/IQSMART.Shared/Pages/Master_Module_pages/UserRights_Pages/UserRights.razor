@@ -314,7 +314,7 @@ else
             if (int.TryParse(e.Value?.ToString(), out int newUserId))
             {
                 selectedUserId = newUserId;
-                var SelectedUser = await _unitOfWork.Users.GetUsernameByIdAsync(selectedUserId);
+                var SelectedUser = await _unitOfWork.Users.GetQueryable().Where(x=> x.UserId == selectedUserId).FirstOrDefaultAsync();
 
                 selectAll = false;
                 await loadUserRights();
@@ -378,7 +378,8 @@ else
         isProcessing = true;
         try
         {
-            var SelectedUser = await _unitOfWork.Users.GetUsernameByIdAsync(selectedUserId);
+            var SelectedUser = await _unitOfWork.Users.GetQueryable().Where(x=> x.UserId==selectedUserId).FirstOrDefaultAsync();
+
             if (selectedUserId == 0)
             {
                 await _js.ToastrWarning("Please select a user.");

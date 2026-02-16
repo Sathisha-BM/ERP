@@ -9,26 +9,22 @@ namespace IQSMART.Shared.Data.Master.HumanResourceMaster_Module
         [Key]
         public int Slno { get; set; }
 
+        [Required]
         [ForeignKey("Staff")]
-        public int StaffID { get; set; } ///ForeignKey
+        public int StaffID { get; set; }
 
-        public Staff Staff { get; set; }   // navigate
+        public Staff? Staff { get; set; }
 
-        [StringLength(100, ErrorMessage = "Employee Family Name cannot exceed 100 characters.")]
-        [RegularExpression(@"^{a-zA-Z }+$", ErrorMessage = "Only Name are allowed.")]
+        [StringLength(100)]
         public string? Name { get; set; }
 
-        [StringLength(50, ErrorMessage = "Employee Family Relation cannot exceed 50 characters.")]
-        [RegularExpression(@"^[a-zA-Z ]+$", ErrorMessage = "Only Relation are allowed.")]
+        [StringLength(50)]
         public string? Relation { get; set; }
 
         [StringLength(20)]
-        [RegularExpression(@"^(\+?\d{1,4}[- ]?)?\d{6,14}$", ErrorMessage = "Enter a valid mobile number.")]
         public string? Landline { get; set; }
 
         [StringLength(20)]
-        [RegularExpression(@"^(\+?\d{1,4}[- ]?)?\d{6,14}$", ErrorMessage = "Enter a valid mobile number.")]
         public string? Mobno { get; set; }
-
     }
 }

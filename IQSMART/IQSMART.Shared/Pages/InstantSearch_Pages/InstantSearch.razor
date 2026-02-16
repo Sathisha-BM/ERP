@@ -251,6 +251,17 @@ else
         DynamicFields = screenName switch
         {
 
+            string s when s.Equals("User", StringComparison.OrdinalIgnoreCase) => new()
+            {
+                new("UserName", "User Name", "text"),
+                new("Email", "E-Mail", "text"),
+                new("Role", "Role", "dropdown", new() {"Administrator", "User"}),
+                new("Status", "Status", "dropdown", new() {"Active", "InActive","ReadOnly"}),
+                new("CreatedBy", "Created By", "text"),
+                new("FromDate", "From Date", "date"),
+                new("ToDate", "To Date", "date")
+            },
+
             string s when s.Equals("Enquiry Sales", StringComparison.OrdinalIgnoreCase) => new()
             {
                 new("EnqNo", "Enq. No", "text"),
@@ -432,6 +443,29 @@ else
                 new("ToDate", "To Date", "date"),
             },
 
+            string s when s.Equals("Staff", StringComparison.OrdinalIgnoreCase) => new()
+            {
+                new("EmployeeCode", "Employee Code", "text"),
+                new("EmployeeName", "Employee Name", "text"),
+                new("Department", "Department", "text"),
+                new("Designation", "Designation", "text"),
+                new("Active", "Employee Status", "dropdown", new() { "Active", "InActive" }),
+                new("CreatedBy", "Created By", "text"),
+                new("FromDate", "From Date", "date"),
+                new("ToDate", "To Date", "date"),
+            },
+
+            string s when s.Equals("Item", StringComparison.OrdinalIgnoreCase) => new()
+            {
+                new("ItemCode", "Item Code", "text"),
+                new("ItemName", "Item Name", "text"),
+                new("CategoryName", "Category Name", "text"),
+                new("ActiveStatus", "Active Status", "dropdown", new() { "Active", "InActive" }),
+                new("CreatedBy", "Created By", "text"),
+                new("FromDate", "From Date", "date"),
+                new("ToDate", "To Date", "date"),
+            },
+
             string s when s.Equals("Production Log Setting", StringComparison.OrdinalIgnoreCase) => new()
             {
                 new("StopType", "Stop Type name", "text"),
@@ -571,7 +605,17 @@ else
 
             string route = selected.ScreenName switch
             {
+
+                var s when s.Contains("User", StringComparison.OrdinalIgnoreCase) => "user",
+
+
+
+                var s when s.Contains("Staff", StringComparison.OrdinalIgnoreCase) => "Staff",
+
+
+
                 var s when s.Contains("Enquiry Sales", StringComparison.OrdinalIgnoreCase) => "enquirySales",
+
                 var s when s.Contains("Enquiry Feasibility", StringComparison.OrdinalIgnoreCase) => "enquiryfeasibility",
                 var s when s.Contains("Manufacturing Quotation", StringComparison.OrdinalIgnoreCase) => "mfgQuoteList",
                 var s when s.Contains("Sales Order", StringComparison.OrdinalIgnoreCase) => "mfgPOList",

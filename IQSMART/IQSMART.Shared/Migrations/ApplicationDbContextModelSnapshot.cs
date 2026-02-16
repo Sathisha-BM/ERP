@@ -2579,22 +2579,27 @@ namespace IQSMART.Shared.Migrations
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("UserId"));
 
                     b.Property<string>("CreatedBy")
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
 
                     b.Property<DateTime?>("CreatedDate")
                         .HasColumnType("datetime2");
 
                     b.Property<string>("EmailAppPassword")
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(250)
+                        .HasColumnType("nvarchar(250)");
 
                     b.Property<string>("EmailId")
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
 
                     b.Property<string>("EmailPortNo")
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(10)
+                        .HasColumnType("nvarchar(10)");
 
                     b.Property<string>("EmailServerName")
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
 
                     b.Property<bool>("IsActive")
                         .HasColumnType("bit");
@@ -2606,13 +2611,15 @@ namespace IQSMART.Shared.Migrations
                         .HasColumnType("bit");
 
                     b.Property<string>("ModifiedBy")
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
 
                     b.Property<DateTime?>("ModifiedDate")
                         .HasColumnType("datetime2");
 
                     b.Property<string>("PhoneNumber")
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(15)
+                        .HasColumnType("nvarchar(15)");
 
                     b.Property<int>("Role")
                         .HasColumnType("int");
@@ -2625,7 +2632,8 @@ namespace IQSMART.Shared.Migrations
 
                     b.Property<string>("UserName")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
 
                     b.Property<string>("UserPassword")
                         .IsRequired()
@@ -2634,7 +2642,29 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasKey("UserId");
 
-                    b.HasIndex("StaffId");
+                    b.HasIndex("CreatedDate")
+                        .HasDatabaseName("IX_User_CreatedDate");
+
+                    b.HasIndex("EmailId")
+                        .IsUnique()
+                        .HasDatabaseName("IX_User_EmailId")
+                        .HasFilter("[EmailId] IS NOT NULL");
+
+                    b.HasIndex("PhoneNumber")
+                        .HasDatabaseName("IX_User_PhoneNumber");
+
+                    b.HasIndex("StaffId")
+                        .HasDatabaseName("IX_User_StaffId");
+
+                    b.HasIndex("UserName")
+                        .IsUnique()
+                        .HasDatabaseName("IX_User_UserName");
+
+                    b.HasIndex("CreatedDate", "UserId")
+                        .HasDatabaseName("IX_User_Paging");
+
+                    b.HasIndex("Role", "IsActive")
+                        .HasDatabaseName("IX_User_Role_IsActive");
 
                     b.ToTable("Users");
 
@@ -5120,12 +5150,12 @@ namespace IQSMART.Shared.Migrations
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("StaffID"));
 
                     b.Property<string>("Aadhaar")
-                        .HasMaxLength(25)
-                        .HasColumnType("nvarchar(25)");
+                        .HasMaxLength(12)
+                        .HasColumnType("nvarchar(12)");
 
                     b.Property<string>("AccNo")
-                        .HasMaxLength(25)
-                        .HasColumnType("nvarchar(25)");
+                        .HasMaxLength(18)
+                        .HasColumnType("nvarchar(18)");
 
                     b.Property<string>("BankAddress")
                         .HasMaxLength(250)
@@ -5180,8 +5210,8 @@ namespace IQSMART.Shared.Migrations
                         .HasColumnType("nvarchar(150)");
 
                     b.Property<string>("ESICodeNo")
-                        .HasMaxLength(250)
-                        .HasColumnType("nvarchar(250)");
+                        .HasMaxLength(10)
+                        .HasColumnType("nvarchar(10)");
 
                     b.Property<string>("FatherHusbName")
                         .HasMaxLength(150)
@@ -5204,8 +5234,8 @@ namespace IQSMART.Shared.Migrations
                         .HasColumnType("real");
 
                     b.Property<string>("IFSC")
-                        .HasMaxLength(50)
-                        .HasColumnType("nvarchar(50)");
+                        .HasMaxLength(11)
+                        .HasColumnType("nvarchar(11)");
 
                     b.Property<byte[]>("Img")
                         .HasColumnType("varbinary(max)");
@@ -5242,21 +5272,30 @@ namespace IQSMART.Shared.Migrations
                         .HasColumnType("nvarchar(max)");
 
                     b.Property<string>("PAN")
-                        .HasMaxLength(25)
-                        .HasColumnType("nvarchar(25)");
+                        .HasMaxLength(10)
+                        .HasColumnType("nvarchar(10)");
 
                     b.Property<string>("PFCodeNo")
-                        .HasMaxLength(250)
-                        .HasColumnType("nvarchar(250)");
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
 
                     b.Property<string>("Password")
                         .HasMaxLength(150)
                         .HasColumnType("nvarchar(150)");
 
+                    b.Property<string>("PermanentAddr")
+                        .HasMaxLength(250)
+                        .HasColumnType("nvarchar(250)");
+
                     b.Property<string>("PhoneNo")
                         .IsRequired()
                         .HasMaxLength(13)
                         .HasColumnType("nvarchar(13)");
+
+                    b.Property<string>("PresentAddr")
+                        .IsRequired()
+                        .HasMaxLength(250)
+                        .HasColumnType("nvarchar(250)");
 
                     b.Property<float>("RelExp")
                         .HasColumnType("real");
@@ -5290,21 +5329,12 @@ namespace IQSMART.Shared.Migrations
                         .HasColumnType("real");
 
                     b.Property<string>("UANNo")
-                        .HasMaxLength(25)
-                        .HasColumnType("nvarchar(25)");
+                        .HasMaxLength(12)
+                        .HasColumnType("nvarchar(12)");
 
                     b.Property<string>("WorkingHrs")
                         .HasMaxLength(20)
                         .HasColumnType("nvarchar(20)");
-
-                    b.Property<string>("permanentAddr")
-                        .HasMaxLength(250)
-                        .HasColumnType("nvarchar(250)");
-
-                    b.Property<string>("presentAddr")
-                        .IsRequired()
-                        .HasMaxLength(250)
-                        .HasColumnType("nvarchar(250)");
 
                     b.HasKey("StaffID");
 
@@ -5625,8 +5655,8 @@ namespace IQSMART.Shared.Migrations
                         .HasColumnType("nvarchar(50)");
 
                     b.Property<string>("FromYear")
-                        .HasMaxLength(30)
-                        .HasColumnType("nvarchar(30)");
+                        .HasMaxLength(4)
+                        .HasColumnType("nvarchar(4)");
 
                     b.Property<string>("Institution")
                         .HasMaxLength(150)
@@ -5636,8 +5666,8 @@ namespace IQSMART.Shared.Migrations
                         .HasColumnType("int");
 
                     b.Property<string>("ToYear")
-                        .HasMaxLength(30)
-                        .HasColumnType("nvarchar(30)");
+                        .HasMaxLength(4)
+                        .HasColumnType("nvarchar(4)");
 
                     b.HasKey("Slno");
 
@@ -5653,6 +5683,10 @@ namespace IQSMART.Shared.Migrations
                         .HasColumnType("int");
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("SlNo"));
+
+                    b.Property<string>("Address")
+                        .HasMaxLength(250)
+                        .HasColumnType("nvarchar(250)");
 
                     b.Property<string>("Landline")
                         .HasMaxLength(50)
@@ -16925,7 +16959,7 @@ namespace IQSMART.Shared.Migrations
             modelBuilder.Entity("IQSMART.Shared.Data.Master.HumanResourceMaster_Module.StaffEducation", b =>
                 {
                     b.HasOne("IQSMART.Shared.Data.Master.HumanResourceMaster_Module.IQSMART.Shared.Data.Master.HumanResourceMaster_Module.Staff", "Staff")
-                        .WithMany()
+                        .WithMany("StaffEducations")
                         .HasForeignKey("StaffID")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
@@ -16936,7 +16970,7 @@ namespace IQSMART.Shared.Migrations
             modelBuilder.Entity("IQSMART.Shared.Data.Master.HumanResourceMaster_Module.StaffEmergency", b =>
                 {
                     b.HasOne("IQSMART.Shared.Data.Master.HumanResourceMaster_Module.IQSMART.Shared.Data.Master.HumanResourceMaster_Module.Staff", "Staff")
-                        .WithMany()
+                        .WithMany("StaffEmergencies")
                         .HasForeignKey("StaffID")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
@@ -16947,7 +16981,7 @@ namespace IQSMART.Shared.Migrations
             modelBuilder.Entity("IQSMART.Shared.Data.Master.HumanResourceMaster_Module.StaffFamilyDetails", b =>
                 {
                     b.HasOne("IQSMART.Shared.Data.Master.HumanResourceMaster_Module.IQSMART.Shared.Data.Master.HumanResourceMaster_Module.Staff", "Staff")
-                        .WithMany()
+                        .WithMany("StaffFamilyDetails")
                         .HasForeignKey("StaffID")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
@@ -19680,6 +19714,15 @@ namespace IQSMART.Shared.Migrations
                     b.Navigation("VendorContacts");
 
                     b.Navigation("VendorInDirects");
+                });
+
+            modelBuilder.Entity("IQSMART.Shared.Data.Master.HumanResourceMaster_Module.IQSMART.Shared.Data.Master.HumanResourceMaster_Module.Staff", b =>
+                {
+                    b.Navigation("StaffEducations");
+
+                    b.Navigation("StaffEmergencies");
+
+                    b.Navigation("StaffFamilyDetails");
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.Master.HumanResourceMaster_Module.LeaveApplication", b =>

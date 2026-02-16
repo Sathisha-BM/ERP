@@ -10,6 +10,7 @@ using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.ILeadservice
 using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IMaintenanceService;
 using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IMasterServices;
 using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IMasterServices.IAccountsService;
+using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IMasterServices.IAdminService;
 using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IMasterServices.IGeneralService;
 using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IMasterServices.IHRMasterservice;
 using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IMasterServices.IInventoryService;
@@ -38,6 +39,7 @@ using IQSMART.Shared.BusinessLayer.BusinessService.LeadService;
 using IQSMART.Shared.BusinessLayer.BusinessService.MaintenanceService;
 using IQSMART.Shared.BusinessLayer.BusinessService.MasterService;
 using IQSMART.Shared.BusinessLayer.BusinessService.MasterService.AccountsService;
+using IQSMART.Shared.BusinessLayer.BusinessService.MasterService.AdminService;
 using IQSMART.Shared.BusinessLayer.BusinessService.MasterService.GeneralService;
 using IQSMART.Shared.BusinessLayer.BusinessService.MasterService.HRMasterService;
 using IQSMART.Shared.BusinessLayer.BusinessService.MasterService.InventoryService;
@@ -335,11 +337,16 @@ namespace IQSMART
             // =========================
 
             //BarCode And QR Code
+
+            builder.Services.AddScoped<IUserService, UserService>();
+
+
             builder.Services.AddScoped<BarcodeService>();
 
             builder.Services.AddScoped<IPrintSettingService, PrintSettingService>();
             builder.Services.AddScoped<IProdLogSettingsService, ProdLogSettingService>();
 
+            builder.Services.AddScoped<IEmployeeService, EmployeeService>();
 
             builder.Services.AddScoped<IVendorService, VendorService>();
             builder.Services.AddScoped<ICustomerService, CustomerService>();

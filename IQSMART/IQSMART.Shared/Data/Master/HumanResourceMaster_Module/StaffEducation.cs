@@ -9,24 +9,21 @@ namespace IQSMART.Shared.Data.Master.HumanResourceMaster_Module
         [Key]
         public int Slno { get; set; }
 
-        [ForeignKey("Staff")]
-        public int StaffID { get; set; } ///ForeignKey
-        public Staff Staff { get; set; }   // navigate
+        [Required]
+        public int StaffID { get; set; }
+        [ForeignKey(nameof(StaffID))]
+        public Staff? Staff { get; set; }
 
-        [StringLength(50, ErrorMessage = "Max 50 characters allowed")]
-        public string? Degree { get; set; }//institute year remaing add
+        [StringLength(50)]
+        public string? Degree { get; set; }
 
-        [StringLength(150, ErrorMessage = "Max 150 characters allowed")]
+        [StringLength(150)]
         public string? Institution { get; set; }
 
-        [StringLength(30)]
-        [RegularExpression(@"^\d{4}$", ErrorMessage = "Enter a valid year(e.g. 2025)")]
+        [StringLength(4)]
         public string? FromYear { get; set; }
 
-        [StringLength(30)]
-        [RegularExpression(@"^\d{4}$", ErrorMessage = "Enter a valid year(e.g. 2025)")]
+        [StringLength(4)]
         public string? ToYear { get; set; }
-
-
     }
 }

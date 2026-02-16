@@ -268,10 +268,10 @@
                                             <InputTextArea id="PresentAddress"
                                                             class="form-control"
                                                             placeholder="Present Address"
-                                                            @bind-Value="Employee.presentAddr"
+                                                            @bind-Value="Employee.PresentAddr"
                                                             @oninput="OnPresentAddressChanged" CssClass="form-control"/>
                                             <label for="PresentAddress">Present Address</label>
-                                                <ValidationMessage For="@(() =>Employee.presentAddr)"/>
+                                                <ValidationMessage For="@(() =>Employee.PresentAddr)"/>
                                         </div>
                                       
                                     </div>
@@ -281,7 +281,7 @@
                                             <InputTextArea id="PermanentAddress"
                                                             class="form-control"
                                                             placeholder="Permanent Address"
-                                                            @bind-Value="Employee.permanentAddr"
+                                                            @bind-Value="Employee.PermanentAddr"
                                                             disabled="@SameAsPresentAddress" CssClass="form-control" />
                                             <label for="PermanentAddress">Permanent Address</label>
                                         </div>
@@ -863,8 +863,8 @@
     private List<PageHeader.BreadcrumbItem> employeeBreadcrumbs = new()
     {
         new PageHeader.BreadcrumbItem { Text = "Master" },
-        new PageHeader.BreadcrumbItem { Text = "Human Resource" },
-        new PageHeader.BreadcrumbItem { Text = "Employee Entry", IsLast = true }
+        new PageHeader.BreadcrumbItem { Text = "Human Resource Master" },
+        new PageHeader.BreadcrumbItem { Text = "Employee Master", IsLast = true }
     };
 
     private void HandleEnter(KeyboardEventArgs e)
@@ -985,7 +985,7 @@
                 _sameAsPresentAddress = value;
                 if (value)
                 {
-                    Employee.permanentAddr = Employee.presentAddr;
+                    Employee.PermanentAddr = Employee.PresentAddr;
                 }
             }
         }
@@ -1000,10 +1000,10 @@
 
     private void OnPresentAddressChanged(ChangeEventArgs e)
     {
-        Employee.presentAddr = e?.Value?.ToString();
+        Employee.PresentAddr = e?.Value?.ToString();
         if (SameAsPresentAddress)
         {
-            Employee.permanentAddr = Employee.presentAddr;
+            Employee.PermanentAddr = Employee.PresentAddr;
         }
     }
 

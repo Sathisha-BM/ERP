@@ -1,18 +1,22 @@
 ﻿@page "/register"
 @page "/user/create"
 @page "/user/update/{UserId:int}"
+
+@using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IMasterServices.IAdminService
 @using IQSMART.Shared.Data.Master.Admin
 @using IQSMART.Shared.Data.Master.Admin_Module
-
+@using IQSMART.Shared.ViewModels.MasterViewModel.AdminViewmodel
 
 @inherits BaseUserRightsComponent
 
 @inject CurrentUserService currentUserService
 @inject ILoggingService LoggingService
-@inject IUnitOfWork _unitOfWork
 @inject NavigationManager _navigationManager
 @inject IJSRuntime _js
 @inject AuthenticationStateProvider AuthenticationStateProvider
+
+@inject IUserService userService
+
 
 @if (isProcessing)
 {
@@ -35,7 +39,7 @@ else
                     Breadcrumbs="@userBreadcrumbs" />
 
                 <div class="card-body p-4">
-                    <EditForm Model="RegisterModel"
+                    <EditForm Model="UserVMs"
                               OnValidSubmit="UpsertUser"
                               autocomplete="off"
                               @attributes="@(new Dictionary<string, object> { ["name"] = Guid.NewGuid().ToString() })">
@@ -66,12 +70,12 @@ else
 
                                @if (currentUserRole == UserRole.Administrator)
                                 {
-                                    @if (RegisterModel.UserId == 0)
+                                    @if (UserVMs.UserId == 0)
                                     {
                                         <div class="col-12 mb-3">
                                             <div class="p-3 border rounded bg-light d-flex align-items-center">
                                                 <div class="form-check me-3 mb-0">
-                                                    <InputCheckbox @bind-Value="RegisterModel.IsViewOnly" class="form-check-input" id="viewOnlyCheckbox" />
+                                                    <InputCheckbox @bind-Value="UserVMs.IsViewOnly" class="form-check-input" id="viewOnlyCheckbox" />
                                                 </div>
                                                 <label class="form-check-label fw-bold fs-5 flex-grow-1 mb-0" for="viewOnlyCheckbox">
                                                     View Only
@@ -85,12 +89,12 @@ else
                                             </small>
                                         </div>
 
-                                        @if (RegisterModel.IsViewOnly)
+                                        @if (UserVMs.IsViewOnly)
                                         {
                                             <!-- Show UserName textbox if ViewOnly is checked -->
                                             <div class="col-md-6">
                                                 <div class="form-floating">
-                                                    <InputText @bind-Value="RegisterModel.UserName"
+                                                    <InputText @bind-Value="UserVMs.UserName"
                                                                class="form-control"
                                                                id="UserName"
                                                                placeholder="User Name"
@@ -101,7 +105,7 @@ else
                                                                })" />
                                                     <label for="UserName">User Name</label>
                                                 </div>
-                                                <ValidationMessage For="@(() => RegisterModel.UserName)" />
+                                                <ValidationMessage For="@(() => UserVMs.UserName)" />
                                             </div>
                                         }
                                         else
@@ -109,31 +113,34 @@ else
                                             <!-- Show Staff dropdown if ViewOnly is NOT checked -->
                                             <div class="col-md-6">
                                                 <div class="form-floating">
+
                                                     <select class="form-select"
                                                             id="StaffId"
-                                                            value="@($"{RegisterModel.StaffId}|{RegisterModel.UserName}")"
-                                                            @onchange="OnStaffChanged"
-                                                            @attributes="@(new Dictionary<string, object>
-                                                            {
-                                                                ["autocomplete"] = "off",
-                                                                ["name"] = Guid.NewGuid().ToString()
-                                                            })">
-                                                        <option value disabled selected="">Select Staff</option>
+                                                            @bind="UserVMs.StaffId"
+                                                            @bind:after="OnStaffChanged">
+
+                                                        <option value="">Select Staff</option>
+
                                                         @foreach (var staff in Staffs)
                                                         {
-                                                            <option value="@($"{staff.StaffID}|{staff.StaffName}")">@staff.StaffName</option>
+                                                            <option value="@staff.StaffID">@staff.StaffName</option>
                                                         }
+
                                                     </select>
+
                                                     <label for="StaffId">Staff</label>
                                                 </div>
-                                                <ValidationMessage For="@(() => RegisterModel.StaffId)" />
+
+                                                <ValidationMessage For="@(() => UserVMs.StaffId)" />
                                             </div>
+
+
                                         }
 
                                         <!-- User Role -->
                                         <div class="col-md-6">
                                             <div class="form-floating">
-                                                <InputSelect @bind-Value="RegisterModel.Role" class="form-select" id="UserRole">
+                                                <InputSelect @bind-Value="UserVMs.Role" class="form-select" id="UserRole">
                                                     <option value="">Select Role</option>
                                                     @foreach (var role in Enum.GetValues(typeof(UserRole)).Cast<UserRole>())
                                                     {
@@ -142,7 +149,7 @@ else
                                                 </InputSelect>
                                                 <label for="UserRole">User Role</label>
                                             </div>
-                                            <ValidationMessage For="@(() => RegisterModel.Role)" />
+                                            <ValidationMessage For="@(() => UserVMs.Role)" />
                                         </div>
                                     }
                                     else
@@ -150,7 +157,7 @@ else
                                         <!-- Existing user edit mode -->
                                         <div class="col-md-6">
                                             <div class="form-floating">
-                                                <InputText @bind-Value="RegisterModel.UserName"
+                                                <InputText @bind-Value="UserVMs.UserName"
                                                            class="form-control"
                                                            id="UserName"
                                                            placeholder="User Name"
@@ -161,13 +168,13 @@ else
                                                            })" />
                                                 <label for="UserName">User Name</label>
                                             </div>
-                                            <ValidationMessage For="@(() => RegisterModel.UserName)" />
+                                            <ValidationMessage For="@(() => UserVMs.UserName)" />
                                         </div>
 
                                         <!-- User Role -->
                                         <div class="col-md-6">
                                             <div class="form-floating">
-                                                <InputSelect @bind-Value="RegisterModel.Role" class="form-select" id="UserRole" readonly>
+                                                <InputSelect @bind-Value="UserVMs.Role" class="form-select" id="UserRole" readonly>
                                                     <option value="">Select Role</option>
                                                     @foreach (var role in Enum.GetValues(typeof(UserRole)).Cast<UserRole>())
                                                     {
@@ -176,7 +183,7 @@ else
                                                 </InputSelect>
                                                 <label for="UserRole">User Role</label>
                                             </div>
-                                            <ValidationMessage For="@(() => RegisterModel.Role)" />
+                                            <ValidationMessage For="@(() => UserVMs.Role)" />
                                         </div>
                                     }
                                 }
@@ -185,7 +192,7 @@ else
                                     <!-- Non-admin readonly fields -->
                                     <div class="col-md-6">
                                         <div class="form-floating">
-                                            <InputText @bind-Value="RegisterModel.UserName"
+                                            <InputText @bind-Value="UserVMs.UserName"
                                                        class="form-control"
                                                        id="UserName"
                                                        placeholder="User Name"
@@ -197,12 +204,12 @@ else
                                                        })" />
                                             <label for="UserName">User Name</label>
                                         </div>
-                                        <ValidationMessage For="@(() => RegisterModel.UserName)" />
+                                        <ValidationMessage For="@(() => UserVMs.UserName)" />
                                     </div>
 
                                     <div class="col-md-6">
                                         <div class="form-floating">
-                                            <InputSelect @bind-Value="RegisterModel.Role" class="form-select" id="UserRole" disabled>
+                                            <InputSelect @bind-Value="UserVMs.Role" class="form-select" id="UserRole" disabled>
                                                 <option value="">Select Role</option>
                                                 @foreach (var role in Enum.GetValues(typeof(UserRole)).Cast<UserRole>())
                                                 {
@@ -211,7 +218,7 @@ else
                                             </InputSelect>
                                             <label for="UserRole">User Role</label>
                                         </div>
-                                        <ValidationMessage For="@(() => RegisterModel.Role)" />
+                                        <ValidationMessage For="@(() => UserVMs.Role)" />
                                     </div>
 
                                 }
@@ -221,7 +228,7 @@ else
                                 <!-- Phone Number -->
                                 <div class="col-md-6">
                                     <div class="form-floating">
-                                        <TrimmedInputText @bind-Value="RegisterModel.PhoneNumber"
+                                        <TrimmedInputText @bind-Value="UserVMs.PhoneNumber"
                                                           CssClass="form-control"
                                                           id="PhoneNumber"
                                                           placeholder="Phone Number"
@@ -230,11 +237,11 @@ else
                                                           onkeypress="return (event.charCode >= 48 && event.charCode <= 57) || (event.charCode == 43 && this.selectionStart == 0)" />
                                         <label for="PhoneNumber">Phone Number</label>
                                     </div>
-                                    <ValidationMessage For="@(() => RegisterModel.PhoneNumber)" />
+                                    <ValidationMessage For="@(() => UserVMs.PhoneNumber)" />
                                 </div>
 
                                 <!-- Change Password Switch -->
-                                @if (RegisterModel.UserId != 0)
+                                @if (UserVMs.UserId != 0)
                                 {
                                     <div class="col-md-6">
                                         <div class="card border-0 shadow-sm">
@@ -247,7 +254,7 @@ else
                                                     </label>
                                                 </div>
                                                 <div class="form-check form-switch m-0">
-                                                    <InputCheckbox @bind-Value="RegisterModel.ChangePassword"
+                                                    <InputCheckbox @bind-Value="UserVMs.ChangePassword"
                                                                    class="form-check-input fs-5"
                                                                    id="changePasswordSwitch" />
                                                 </div>
@@ -257,11 +264,11 @@ else
                                 }
 
                                 <!-- Password Fields -->
-                                @if (RegisterModel.UserId == 0 || RegisterModel.ChangePassword)
+                                @if (UserVMs.UserId == 0 || UserVMs.ChangePassword)
                                 {
                                     <div class="col-md-6">
                                         <div class="form-floating">
-                                            <InputText @bind-Value="RegisterModel.UserPassword"
+                                            <InputText @bind-Value="UserVMs.UserPassword"
                                                        type="password"
                                                        class="form-control"
                                                        id="UserPassword"
@@ -269,12 +276,12 @@ else
                                                        autocomplete="new-password" />
                                             <label for="UserPassword">Password</label>
                                         </div>
-                                        <ValidationMessage For="@(() => RegisterModel.UserPassword)" />
+                                        <ValidationMessage For="@(() => UserVMs.UserPassword)" />
                                     </div>
 
                                     <div class="col-md-6">
                                         <div class="form-floating">
-                                            <InputText @bind-Value="RegisterModel.ConfirmPassword"
+                                            <InputText @bind-Value="UserVMs.ConfirmPassword"
                                                        type="password"
                                                        class="form-control"
                                                        id="ConfirmPassword"
@@ -282,12 +289,12 @@ else
                                                        autocomplete="new-password" />
                                             <label for="ConfirmPassword">Confirm Password</label>
                                         </div>
-                                        <ValidationMessage For="@(() => RegisterModel.ConfirmPassword)" />
+                                        <ValidationMessage For="@(() => UserVMs.ConfirmPassword)" />
                                     </div>
                                 }
 
                                 <!-- Level Authorization -->
-                                @if (RegisterModel.UserId != null && RegisterModel.UserId != 0 && currentUserRole == UserRole.Administrator)
+                                @if (UserVMs.UserId != null && UserVMs.UserId != 0 && currentUserRole == UserRole.Administrator)
                                 {
                                     <div class="col-md-6">
                                         <div class="card border-0 shadow-sm">
@@ -300,12 +307,12 @@ else
                                                     </label>
                                                 </div>
                                                 <div class="form-check form-switch m-0">
-                                                    <InputCheckbox @bind-Value="RegisterModel.LevelAuthorization"
+                                                    <InputCheckbox @bind-Value="UserVMs.LevelAuthorization"
                                                                    class="form-check-input fs-5"
                                                                    id="LevelAuthorization" />
                                                 </div>
                                             </div>
-                                            <ValidationMessage For="@(() => RegisterModel.LevelAuthorization)" class="text-danger px-3" />
+                                            <ValidationMessage For="@(() => UserVMs.LevelAuthorization)" class="text-danger px-3" />
                                         </div>
                                     </div>
                                 }
@@ -317,22 +324,22 @@ else
                             <div class="row g-4">
                                 <div class="col-md-6">
                                     <div class="form-floating">
-                                        <InputText @bind-Value="RegisterModel.EmailId" class="form-control" id="EmailId" placeholder="Email" />
+                                        <InputText @bind-Value="UserVMs.EmailId" class="form-control" id="EmailId" placeholder="Email" />
                                         <label for="EmailId">Email</label>
                                     </div>
-                                    <ValidationMessage For="@(() => RegisterModel.EmailId)" />
+                                    <ValidationMessage For="@(() => UserVMs.EmailId)" />
                                 </div>
 
                                 <div class="col-md-6">
                                     <div class="form-floating">
-                                        <InputText @bind-Value="RegisterModel.EmailServerName" class="form-control" id="EmailServerName" placeholder="Email Server Name" />
+                                        <InputText @bind-Value="UserVMs.EmailServerName" class="form-control" id="EmailServerName" placeholder="Email Server Name" />
                                         <label for="EmailServerName">Email Server Name</label>
                                     </div>
                                 </div>
 
                                 <div class="col-md-6">
                                     <div class="form-floating position-relative">
-                                        <input @bind="RegisterModel.EmailAppPassword" type="@EmailAppPasswordInputType"
+                                        <input @bind="UserVMs.EmailAppPassword" type="@EmailAppPasswordInputType"
                                                class="form-control pe-5" id="EmailAppPassword" placeholder="Email App Password" />
                                         <label for="EmailAppPassword">Email App Password</label>
                                         <button type="button"
@@ -341,12 +348,12 @@ else
                                             <i class="fa @(showEmailAppPassword ? "fa-eye-slash" : "fa-eye")"></i>
                                         </button>
                                     </div>
-                                    <ValidationMessage For="@(() => RegisterModel.EmailAppPassword)" />
+                                    <ValidationMessage For="@(() => UserVMs.EmailAppPassword)" />
                                 </div>
 
                                 <div class="col-md-6">
                                     <div class="form-floating position-relative">
-                                        <input @bind="RegisterModel.EmailConfirmAppPassword" type="@EmailConfirmAppPasswordInputType"
+                                        <input @bind="UserVMs.EmailConfirmAppPassword" type="@EmailConfirmAppPasswordInputType"
                                                class="form-control pe-5" id="EmailConfirmAppPassword" placeholder="Confirm Email App Password" />
                                         <label for="EmailConfirmAppPassword">Confirm Email App Password</label>
                                         <button type="button"
@@ -355,12 +362,12 @@ else
                                             <i class="fa @(showEmailConfirmAppPassword ? "fa-eye-slash" : "fa-eye")"></i>
                                         </button>
                                     </div>
-                                    <ValidationMessage For="@(() => RegisterModel.EmailConfirmAppPassword)" />
+                                    <ValidationMessage For="@(() => UserVMs.EmailConfirmAppPassword)" />
                                 </div>
 
                                 <div class="col-md-6">
                                     <div class="form-floating">
-                                        <InputText @bind-Value="RegisterModel.EmailPortNo" class="form-control" id="EmailPortNo" placeholder="Port Number" />
+                                        <InputText @bind-Value="UserVMs.EmailPortNo" class="form-control" id="EmailPortNo" placeholder="Port Number" />
                                         <label for="EmailPortNo">Email Port No</label>
                                     </div>
                                 </div>
@@ -396,7 +403,7 @@ else
                                                        id="state_@state.StateCode"
                                                        value="@state.StateCode"
                                                        @onchange="e => OnAllStateCheckboxChanged(e, state.StateCode)"
-                                                       checked="@RegisterModel.StateCodes.Contains(state.StateCode)" />
+                                                       checked="@UserVMs.StateCodes.Contains(state.StateCode)" />
                                                 <label class="form-check-label" for="state_@state.StateCode">
                                                     @state.StateName
                                                 </label>
@@ -418,28 +425,28 @@ else
                         <div class="row g-3 mt-2">
                             <div class="col-6 col-md-3">
                                 <div class="form-floating">
-                                    <InputText @bind-Value="RegisterModel.CreatedBy" class="form-control" id="CreatedBy" placeholder="Created By" CssClass="form-control" disabled />
+                                    <InputText @bind-Value="UserVMs.CreatedBy" class="form-control" id="CreatedBy" placeholder="Created By" CssClass="form-control" disabled />
                                     <label for="CreatedBy">Created By</label>
                                 </div>
                             </div>
 
                             <div class="col-6 col-md-3">
                                 <div class="form-floating">
-                                    <input class="form-control" id="CreatedDate" value="@RegisterModel.CreatedDate?.ToString("dd/MM/yyyy")" disabled />
+                                    <input class="form-control" id="CreatedDate" value="@UserVMs.CreatedDate?.ToString("dd/MM/yyyy")" disabled />
                                     <label for="CreatedDate">Created Date</label>
                                 </div>
                             </div>
 
                             <div class="col-6 col-md-3">
                                 <div class="form-floating">
-                                    <InputText @bind-Value="RegisterModel.ModifiedBy" class="form-control" id="ModifiedBy" placeholder="Modified By" CssClass="form-control" disabled />
+                                    <InputText @bind-Value="UserVMs.ModifiedBy" class="form-control" id="ModifiedBy" placeholder="Modified By" CssClass="form-control" disabled />
                                     <label for="ModifiedBy">Modified By</label>
                                 </div>
                             </div>
 
                             <div class="col-6 col-md-3">
                                 <div class="form-floating">
-                                    <input class="form-control" id="ModifiedDate" value="@RegisterModel.ModifiedDate?.ToString("dd/MM/yyyy")" disabled />
+                                    <input class="form-control" id="ModifiedDate" value="@UserVMs.ModifiedDate?.ToString("dd/MM/yyyy")" disabled />
                                     <label for="ModifiedDate">Modified Date</label>
                                 </div>
                             </div>
@@ -449,7 +456,7 @@ else
                         <div class="row mt-5">
                             <div class="col-md-3">
                                 <button type="submit" class="btn btn-primary w-100" disabled="@isProcessing">
-                                    <i class="bi bi-save-fill me-1"></i> @(RegisterModel.UserId == 0 ? "Create" : "Update")
+                                    <i class="bi bi-save-fill me-1"></i> @(UserVMs.UserId == 0 ? "Create" : "Update")
                                 </button>
                             </div>
                             
@@ -470,7 +477,6 @@ else
 @code {
     // User Rights
     protected override string ScreenName => "User";
-    private bool isInitialized = false;
 
     [Parameter]
     public int? UserId { get; set; }
@@ -485,7 +491,7 @@ else
     }
 
     private bool isProcessing = true;
-    private RegisterModel RegisterModel = new RegisterModel();
+    private UserVM UserVMs = new UserVM();
     private UserRole currentUserRole;
 
     public List<State> StateList { get; set; } = new();
@@ -510,7 +516,7 @@ else
     };
 
     private string userIcon = "bi bi-person";
-    private string userTitle => (RegisterModel.UserId == 0 ? "Create" : "Update") + " User";
+    private string userTitle => (UserId == 0 ? "Create" : "Update") + " User";
 
 
     protected override async Task OnInitializedAsync()
@@ -526,40 +532,14 @@ else
             }
 
             var authState = await AuthenticationStateProvider.GetAuthenticationStateAsync();
-            var user = authState.User;
 
-            if (user.Identity?.IsAuthenticated == true)
-            {
-                var currentUserName = user.Identity.Name;
-                var currentUser = await _unitOfWork.Users.GetUserByUserNameAsync(currentUserName);
-                currentUserRole = currentUser?.Role ?? UserRole.User;
-            }
+            currentUserRole = await userService.GetCurrentUserRoleAsync(authState.User);
 
             if (UserId.HasValue && UserId.Value > 0)
             {
-                var userData = await _unitOfWork.Users.GetAsync(UserId.Value);
-                if (userData != null)
-                {
-                    RegisterModel = new RegisterModel
-                    {
-                        UserId = userData.UserId,
-                        UserName = userData.UserName,
-                        PhoneNumber = userData.PhoneNumber,
-                        Role = userData.Role ?? UserRole.User,
-                        UserPassword = "",           // never load password!
-                        ConfirmPassword = "",
-                        EmailId = userData.EmailId,
-                        EmailPortNo = userData.EmailPortNo,
-                        EmailServerName = userData.EmailServerName,
-                        EmailAppPassword = userData.EmailAppPassword,
-                        EmailConfirmAppPassword = userData.EmailAppPassword,
-                        StateCodes = ParseCsvToIntList(userData.StateCodesCsv),
-                        LevelAuthorization = userData.LevelAuthorization,
-                        StaffId =  userData.StaffId ?? null,
-                        IsViewOnly = userData.IsViewOnly
-                    };
-                }
-                else
+                UserVMs = await userService.GetUserForEditAsync(UserId.Value);
+
+                if (UserVMs == null)
                 {
                     _navigationManager.NavigateTo("/user");
                     return;
@@ -567,66 +547,60 @@ else
             }
             else
             {
-                RegisterModel = new RegisterModel
-                {
-                    Role = UserRole.User,
-                    StateCodes = new List<int>(),
-                    LevelAuthorization = false,
-                    StaffId = null
-                };
+                UserVMs = await userService.GetNewUserAsync();
+                Staffs = await userService.GetAvailableStaffAsync();
             }
 
+            StateList = await userService.GetStatesAsync();
 
-            if (RegisterModel.UserId == 0)
-            {
-                await LoadStaffs();
-            }
-
-            await LoadStates();
-            IsAssignStatesFeatureEnabled = await _unitOfWork.ScreenManagements.IsFeatureEnabledAsync("Users", "Assign State Leads");
+            IsAssignStatesFeatureEnabled = await userService.IsAssignStatesFeatureEnabledAsync();
 
             isProcessing = false;
         }
         catch (Exception ex)
         {
-            await LoggingService.LogDeveloperError(ex, "An error occurred while handling the OnInitializedAsync() Method for User");
+            await LoggingService.LogDeveloperError(ex, "Error in User Page Init");
             isProcessing = false;
         }
     }
 
+
     private bool IsAllStatesSelected
     {
-        get => StateList != null && RegisterModel.StateCodes.Count == StateList.Count;
+        get => StateList != null && UserVMs.StateCodes.Count == StateList.Count;
         set
         {
             if (value)
             {
-                RegisterModel.StateCodes = StateList.Select(s => s.StateCode).ToList();
+                UserVMs.StateCodes = StateList.Select(s => s.StateCode).ToList();
             }
             else
             {
-                RegisterModel.StateCodes.Clear();
+                UserVMs.StateCodes.Clear();
             }
         }
     }
 
-    private void OnStaffChanged(ChangeEventArgs e)
+    private void OnStaffChanged()
     {
-        var value = e.Value?.ToString();
-        if (!string.IsNullOrEmpty(value))
-        {
-            var parts = value.Split('|');
-            if (parts.Length == 2 && int.TryParse(parts[0], out var staffId))
-            {
-                RegisterModel.StaffId = staffId;
-                RegisterModel.UserName = parts[1];
-                return;
-            }
-        }
+        if (UserVMs.StaffId == null)
+            return;
 
-        RegisterModel.StaffId = null;
-        RegisterModel.UserName = string.Empty;
+        var staff = Staffs.FirstOrDefault(s => s.StaffID == UserVMs.StaffId);
+
+        if (staff != null)
+        {
+            UserVMs.UserName = staff.StaffName;
+            UserVMs.PhoneNumber = staff.PhoneNo;
+        }
+        else
+        {
+            UserVMs.UserName = string.Empty;
+            UserVMs.PhoneNumber = string.Empty;
+        }
     }
+
+
 
 
     private void OnAllStateCheckboxChanged(ChangeEventArgs e, int stateCode)
@@ -634,12 +608,12 @@ else
         var isChecked = (bool)e.Value;
         if (isChecked)
         {
-            if (!RegisterModel.StateCodes.Contains(stateCode))
-                RegisterModel.StateCodes.Add(stateCode);
+            if (!UserVMs.StateCodes.Contains(stateCode))
+                UserVMs.StateCodes.Add(stateCode);
         }
         else
         {
-            RegisterModel.StateCodes.Remove(stateCode);
+            UserVMs.StateCodes.Remove(stateCode);
         }
 
         StateHasChanged();
@@ -649,10 +623,9 @@ else
     {
         try
         {
-            RegisterModel.LevelAuthorization = newValue;
+            UserVMs.LevelAuthorization = newValue;
 
-            await _unitOfWork.Users.UpdateFromRegisterModelAsync(RegisterModel);
-            await _unitOfWork.SaveAsync();
+            await userService.UpsertUserAsync(UserVMs);
             await _js.ToastrSuccess($"User Level Authorization {(newValue ? "enabled" : "disabled")}. This change will be saved on form submission.");
         }
         catch (Exception ex)
@@ -662,118 +635,54 @@ else
         }
     }
 
-    private async Task LoadStates()
-    {
-        StateList = (await _unitOfWork.States.GetAllAsync()).ToList();
-    }
-
-    private async Task LoadStaffs()
-    {
-        var allStaffs = await _unitOfWork.Staffs.GetAllAsync();
-        var assignedStaffIds = (await _unitOfWork.Users.GetAllAsync())
-            .Where(u => u.StaffId != null)
-            .Select(u => u.StaffId.Value)
-            .ToHashSet();
-
-           Staffs = allStaffs
-                .Where(s => s.IsUser == true && !assignedStaffIds.Contains(s.StaffID))
-                .ToList();
-    }
-
+   
     private void OnStateCheckboxChanged(ChangeEventArgs e, int stateCode)
     {
         var isChecked = e?.Value?.ToString()?.ToLower() == "true";
 
         if (isChecked)
         {
-            if (!RegisterModel.StateCodes.Contains(stateCode))
-                RegisterModel.StateCodes.Add(stateCode);
+            if (!UserVMs.StateCodes.Contains(stateCode))
+                UserVMs.StateCodes.Add(stateCode);
         }
         else
         {
-            RegisterModel.StateCodes.Remove(stateCode);
+            UserVMs.StateCodes.Remove(stateCode);
         }
     }
 
     private async Task UpsertUser()
     {
+        isProcessing = true;
+
         try
         {
-            isProcessing = true;
-
-            if (RegisterModel.UserId == 0) // Create new user
+            var isNewItem = UserId == 0;
+            try
             {
-                var existing = await _unitOfWork.Users.GetUserByUserNameAsync(RegisterModel.UserName);
-                if (existing != null)
-                {
-                    await _js.ToastrError("User already exists with this username.");
-                    await LoggingService.LogUserAction(
-                        UserName: await currentUserService.GetUsernameAsync(),
-                        Machine: currentUserService.MachineName,
-                        IP_Address: currentUserService.IpAddress,
-                        screen: "RegisterUpsert",
-                        action: $"User tried to create duplicate user. {RegisterModel.UserName}",
-                        additionalInfo: $"UserName: {RegisterModel.UserName}"
-                    );
-                    isProcessing = false;
-                    return;
-                }
-
-                await _unitOfWork.Users.RegisterUserAsync(RegisterModel);
-
-                await LoggingService.LogUserAction(
-                    UserName: await currentUserService.GetUsernameAsync(),
-                    Machine: currentUserService.MachineName,
-                    IP_Address: currentUserService.IpAddress,
-                    screen: "RegisterUpsert",
-                    action: $"User created new user. {RegisterModel.UserName}",
-                    additionalInfo: $"UserName: {RegisterModel.UserName}"
-                );
-
-                await _js.ToastrSuccess("User registered successfully.");
+                await userService.UpsertUserAsync(UserVMs);
             }
+            catch (Exception ex)
+            {
+                await _js.ToastrError(ex.Message);
+                return;
+            }
+
+            if (isNewItem)
+                await _js.ToastrSuccess("User saved successfully.");
             else
-            {
-                var existingUser = await _unitOfWork.Users.GetAsync(RegisterModel.UserId);
-                if (existingUser == null)
-                {
-                    await _js.ToastrError("User not found for update.");
-                    isProcessing = false;
-                    return;
-                }
-
-                // Prevent password from being reset if not changing
-                if (!RegisterModel.ChangePassword)
-                {
-                    RegisterModel.UserPassword = null;
-                }
-
-                await _unitOfWork.Users.UpdateFromRegisterModelAsync(RegisterModel);
-
-                await LoggingService.LogUserAction(
-                    UserName: await currentUserService.GetUsernameAsync(),
-                    Machine: currentUserService.MachineName,
-                    IP_Address: currentUserService.IpAddress,
-                    screen: "RegisterUpsert",
-                    action: $"User modified an existing user. {RegisterModel.UserName}",
-                    additionalInfo: $"UserName: {RegisterModel.UserName}"
-                );
-
                 await _js.ToastrSuccess("User updated successfully.");
-            }
-
-            await _unitOfWork.SaveAsync();
-            isProcessing = false;
-            _navigationManager.NavigateTo("/user");
         }
         catch (Exception ex)
         {
-            await LoggingService.LogDeveloperError(ex, "An error occurred while handling the UpsertUser() Method for User");
-            await _js.ToastrError("An error occurred during user operation.");
+            await LoggingService.LogDeveloperError(ex, "Error in UpsertUser method in Item Upsert");
+            await _js.ToastrError("An error occurred while saving the User. Please check logs.");
+        }
+        finally
+        {
             isProcessing = false;
         }
     }
-
 
     private async Task NavigateBack()
     {

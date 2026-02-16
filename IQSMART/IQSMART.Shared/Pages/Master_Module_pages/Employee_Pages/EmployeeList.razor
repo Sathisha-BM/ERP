@@ -1,643 +1,828 @@
 ﻿@page "/Staff"
-@using IQSMART.Shared.Data.Master.Admin
-@using Microsoft.AspNetCore.Components.QuickGrid
+@using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IMasterServices.IHRMasterservice
+@using IQSMART.Shared.ViewModels.MasterViewModel.HumanResourceViewModel
 
-@inject IUnitOfWork _unitOfWork
-@inject IJSRuntime _js
 @inherits BaseUserRightsComponent
-@inject NavigationManager _navigation
-@inject CurrentUserService CurrentUserService
-@inject ILoggingService LoggingService
-@using IQSMART.Shared.ViewModels
-@using System.ComponentModel.Design
-@inject IColumnPreferenceService PreferenceService
 
+@inject ILoggingService LoggingService
+@inject IJSRuntime _js
+@inject IColumnPreferenceService PreferenceService
+@inject CurrentUserService currentUserService
+@inject NavigationManager _navigation
+@inject IEmployeeService employeeService
 
 <BsModal OnModalConfirmation="confirmDelete_Click"
          ButtonBootstrapStyle="btn-danger"
          ButtonText="Delete"
-         Title="Are you sure you want to delete this Staff?">
+         Title="Are you sure you want to delete this Employee?">
 </BsModal>
+
+<MasterModal IsVisible="isModalVisible" Title="@MasterModalTitle" MaxWidth="1200px" OnClose="CloseModal">
+
+    @if (ActiveModal == "InstantSearch")
+    {
+        <InstantSearch 
+            isModelVisible="true" 
+            Screen="@ScreenName" 
+            Filters="SearchFilters"
+            OnClose="CloseModal"
+            OnSearch="ApplySearchFilters" />
+    }
+</MasterModal>
 
 @if (isProcessing)
 {
     <ProcessingOverlay Visible="@isProcessing" Message="Please wait..." />
 }
+else if (!CanView)
+{
+    <RedirectToLogin />
+    return;
+}
 else
 {
-    if (!CanView)
-    {
-        <RedirectToLogin />
-        return;
-    }
-    else
-    {
-         <div class="container-fluid px-2 px-md-5 mt-4">
-            <div class="card shadow-sm border-1">
-                <!-- Card Header -->
-                <PageHeader 
-                    TitleText="Employee List"
-                    TitleIcon="bi bi-person-lines-fill"
-                    Breadcrumbs="@employeeBreadcrumbs" />
+    <div class="container-fluid px-2 px-md-5 mt-4">
 
+        <div class="card shadow-sm border-1">
 
-              <div class="card-body">
-                   <div class="row g-3 align-items-end mb-3">
-                       <div class="col-md-3 col-lg-2">
-                            <label class="form-label text-muted fw-semibold">
-                                <i class="bi bi-ui-checks-grid text-primary"></i> Select Columns
-                            </label>
-                            <ColumnMenu Columns="Columns" ScreenName="StaffList" UserId="@UserName" MaxVisible="8" OnChanged="HandleColumnChange" />
-                        </div>
+            <PageHeader TitleText="Employee List"
+                        TitleIcon="bi bi-card-list"
+                        Breadcrumbs="@employeeBreadcrumbs" />
 
-                          <div class="col-md-5 col-lg-4">
-                            <label class="form-label text-muted fw-semibold">
-                                <i class="bi bi-search text-primary"></i> Search
-                            </label>
-                            <InputText class="form-control form-control-sm"
-                                       placeholder="Name, Email or Address"
-                                       @bind-Value="searchText"
-                                       @oninput="e => searchText = e.Value?.ToString()"/>
-                        </div>
-                        <div class="col-md-4 col-lg-2">
-                            <label class="form-label text-muted fw-semibold">
-                                <i class="bi bi-person-check text-success"></i> Status
-                            </label>
-                            <InputSelect class="form-select form-select-sm" @bind-Value="statusFilter">
-                                 <option value="Active">Active</option>
-                                <option value="Inactive">Inactive</option>
-                                 <option value="">All</option>
-                            </InputSelect>
-                        </div>
-                        <div class="col-md-4 col-lg-2">
-                            <label class="form-label text-muted fw-semibold">
-                                <i class="bi bi-list-ol text-info"></i> Rows Per Page
-                            </label>
-                           <InputSelect class="form-select form-select-sm" @bind-Value="pageSize">
-                                <option value="10">10</option>
-                                <option value="20">20</option>
-                                <option value="50">50</option>
-                                <option value="75">75</option>
-                                <option value="100">100</option>
-                            </InputSelect>
-                        </div>
+            <div class="card-body p-4">
 
-                        <div class="col-md-4 col-lg-2 text-end">
-                            <label class="form-label invisible d-block">Add</label>
-                            <a class="btn btn-success btn-sm w-100 shadow-sm" href="employee-details/create">
-                                <i class="bi bi-plus-circle me-1"></i> Add New Employee
-                            </a>
-                        </div>
+                <div class="row g-2 g-md-3 mb-3">
+                    <!-- Column Settings -->
+                    <div class="col-6 col-md-2">
+                        <ColumnMenu Columns="Columns"
+                                    ScreenName=@ScreenName
+                                    UserId="@UserName"
+                                    MaxVisible=int.MaxValue
+                                    OnChanged="HandleColumnChange" />
                     </div>
 
-                   @if (PagedStaff.Any())
-                   {
-                        <QuickGrid Items="PagedStaff.AsQueryable()" Class="table table-hover text-center table-bordered">
-                            @if (Columns.Count(c => c.IsVisible) >= 1)
+                    <div class="col-6 col-md-2">
+                        <button type="button" class="btn btn-outline-danger btn-sm w-100 shadow-sm"
+                                 @onclick='() => OpenModal("InstantSearch")'>
+                            <i class="bi bi-search"></i> Search
+                        </button>
+                    </div>
+
+                    <div class="col-6 col-md-2">
+                        <button type="button" class="btn btn-outline-secondary btn-sm w-100 shadow-sm"
+                                @onclick="RefreshPage">
+                            <i class="bi bi-arrow-clockwise"></i> Refresh
+                        </button>
+                    </div>
+
+                    <div class="col-12 col-md"></div>
+
+                    <div class="col-6 col-md-2 text-end">
+                        <select class="form-select form-select-sm shadow-sm w-100"
+                                 value="@pageSize"
+                                @onchange="OnPageSizeChanged">
+
+                            <option value="10">10 per page</option>
+                            <option value="20">20 per page</option>
+                            <option value="50">50 per page</option>
+                        </select>
+                    </div>
+
+                    @if (CanCreate)
+                    {
+                        <div class="col-6 col-md-2 text-end">
+                            <a href="/employee-details/create"
+                                class="btn btn-success btn-sm w-100 shadow-sm">
+                                <i class="bi bi-plus-square"></i>  Add New
+                            </a>
+                        </div>
+                    }
+
+                </div>
+
+                <!-- Grid -->
+                @if (staffVMs.Any())
+                {
+                    <div class="table-responsive">
+
+                        <QuickGrid Items="staffVMs.AsQueryable()"
+                                   Class="quickgrid table table-bordered text-wrap">
+
+                            @if (Columns.Any(c => c.IsVisible))
                             {
                                 foreach (var col in Columns.Where(c => c.IsVisible))
                                 {
                                     <div>
                                         @switch (col.Field)
                                         {
-                                            
-                                            case "BioMetricId" :
-                                                <PropertyColumn Title="Address" Property="@(c => c.StaffRefId)" />
-                                                break;
-                                            case "StaffName" :
-                                                      <TemplateColumn Title="Employee Name" Context="c">
+                                            // ===== BASIC DETAILS =====
 
-                                                            <div class="d-flex align-items-center gap-2">
-                                                                @if (c.Img?.Length > 0)
-                                                                {
-                                                                    var base64 = $"data:image/png;base64,{Convert.ToBase64String(c.Img)}";
-                                                                    <img src="@base64" class="rounded-circle" style="width:40px;height:40px;" />
-                                                                }
-                                                                else
-                                                                {
-                                                                    <div class="bg-secondary text-white rounded-circle d-flex justify-content-center align-items-center" style="width:40px;height:40px;">
-                                                                        @GetInitials(c.StaffName)
-                                                                    </div>
-                                                                }
-                                                                <div class="text-start">
-                                                                    <b>@c.StaffName</b><br />
-                                                                    <small>@c.Designation</small>
+                                            case "StaffRefId":
+                                                <PropertyColumn Title="Employee Code"
+                                                                Property="@(c => c.StaffRefId)"
+                                                                Sortable="true" />
+                                                break;
+
+                                            case "StaffName":
+                                                    <TemplateColumn Title="Employee Name" Context="c">
+
+                                                        <div class="d-flex align-items-center gap-2">
+                                                            @if (c.Img?.Length > 0)
+                                                            {
+                                                                var base64 = $"data:image/png;base64,{Convert.ToBase64String(c.Img)}";
+                                                                <img src="@base64" class="rounded-circle" style="width:40px;height:40px;" />
+                                                            }
+                                                            else
+                                                            {
+                                                                <div class="bg-secondary text-white rounded-circle d-flex justify-content-center align-items-center" style="width:40px;height:40px;">
+                                                                    @GetInitials(c.StaffName)
                                                                 </div>
+                                                            }
+                                                            <div class="text-start">
+                                                                <b>@c.StaffName</b><br />
+                                                                <small>@c.Designation</small>
                                                             </div>
+                                                        </div>
 
-                                                       </TemplateColumn>
-                                               break;
-                                            case "Phmail" :
-                                            case "PhoneNo" :
-                             
-                                                <TemplateColumn Title="Contact" Context="c">
-                                                    <div class="d-flex flex-column text-start">
-                                                        <span><i class="bi bi-envelope"></i> @c.Gmail</span>
-                                                        <span><i class="bi bi-phone"></i> @c.PhoneNo</span>
-                                                    </div>
-                                                </TemplateColumn>
-                                            break;
-
-                                             case "permnentAddr":
-                                                  <PropertyColumn Title="Address" Property="@(c => c.permanentAddr)" />
-                                             break;
-                                             case "Status":
-
-                                                <TemplateColumn Title="Status" Context="c">
-                                                    <span class="badge @(c.Status == "Active" ? "bg-success" : "bg-danger")">@c.Status</span>
-                                                </TemplateColumn>
-                                               
+                                                    </TemplateColumn>
                                                 break;
-                                            case "DOB":
-                                                <PropertyColumn Title="Date Of Birth" Property="@(c => c.DOB)" />
-                                                break;
+
                                             case "Gender":
-                                                <PropertyColumn Title="Gender" Property="@(c => c.Gender)" />
+                                                <PropertyColumn Title="Gender"
+                                                                Property="@(c => c.Gender)" />
                                                 break;
+
+                                            case "DOB":
+                                                <PropertyColumn Title="Date of Birth"
+                                                                Property="@(c => c.DOB)"
+                                                                Format="dd/MM/yyyy" />
+                                                break;
+
                                             case "Designation":
-                                                <PropertyColumn Title="Designation" Property="@(c => c.Designation)" />
+                                                <PropertyColumn Title="Designation"
+                                                                Property="@(c => c.Designation)"
+                                                                Sortable="true" />
                                                 break;
+
                                             case "Department":
-                                                <PropertyColumn Title="Department" Property="@(c => c.Department)" />
+                                                <PropertyColumn Title="Department"
+                                                                Property="@(c => c.Department)"
+                                                                Sortable="true" />
                                                 break;
+
                                             case "DOJ":
-                                                <PropertyColumn Title="Date Of Join" Property="@(c => c.DOJ)" />
+                                                <PropertyColumn Title="Date of Joining"
+                                                                Property="@(c => c.DOJ)"
+                                                                Format="dd/MM/yyyy"
+                                                                Sortable="true" />
                                                 break;
-                                            case "presentAddr":
-                                                <PropertyColumn Title="present address" Property="@(c => c.presentAddr)" />
+
+                                            case "PhoneNo":
+                                                <PropertyColumn Title="Phone No"
+                                                                Property="@(c => c.PhoneNo)" />
                                                 break;
-                                            case "FatherHusbName":
-                                                <PropertyColumn Title="Relation" Property="@(c => c.FatherHusbName)" />
+
+                                            case "Gmail":
+                                                <PropertyColumn Title="Email"
+                                                                Property="@(c => c.Gmail)" />
                                                 break;
+
                                             case "City":
-                                                <PropertyColumn Title="City" Property="@(c => c.City)" />
+                                                <PropertyColumn Title="City"
+                                                                Property="@(c => c.City)" />
                                                 break;
-                                            case "Height":
-                                                <PropertyColumn Title="Height" Property="@(c => c.Height)" />
+
+                                            case "Status":
+                                                <TemplateColumn Title="Status" Context="c">
+                                                    <span class="badge rounded-pill px-3 py-2 fw-semibold
+                                                        @(string.Equals(c.Status, "Active", StringComparison.OrdinalIgnoreCase)
+                                                            ? "bg-success"
+                                                            : "bg-danger")">
+
+                                                        @(string.Equals(c.Status, "Active", StringComparison.OrdinalIgnoreCase)
+                                                            ? "Active"
+                                                            : "Inactive")
+                                                    </span>
+                                                </TemplateColumn>
                                                 break;
-                                            case "BloodGroup":
-                                                <PropertyColumn Title="Blood Group" Property="@(c => c.BloodGroup)" />
-                                                break;
-                                            case "Critieria":
-                                                <PropertyColumn Title="Criteria" Property="@(c => c.Criteria)" />
-                                                break;
+
+
                                             case "Reporting":
-                                                <PropertyColumn Title="Reporting" Property="@(c => c.Reporting)" />
+                                                <PropertyColumn Title="Reporting To"
+                                                                Property="@(c => c.Reporting)" />
                                                 break;
-                                            case "LRead":
-                                                <PropertyColumn Title="Language Read" Property="@(c => c.LngRead)" />
+
+                                            // ===== ADDRESS =====
+
+                                            case "PresentAddr":
+                                                <PropertyColumn Title="Present Address"
+                                                                Property="@(c => c.PresentAddr)" />
                                                 break;
-                                            case "LWrite":
-                                                <PropertyColumn Title="Language Write" Property="@(c => c.LngWrite)" />
+
+                                            case "PermanentAddr":
+                                                <PropertyColumn Title="Permanent Address"
+                                                                Property="@(c => c.PermanentAddr)" />
                                                 break;
-                                            case "LSpeek":
-                                                <PropertyColumn Title="Language Speak" Property="@(c => c.LngSpeak)" />
+
+                                            case "RelationType":
+                                                <PropertyColumn Title="Relation Type"
+                                                                Property="@(c => c.RelationType)" />
                                                 break;
-                                            case "TotExp":
-                                                <PropertyColumn Title="Total Experience" Property="@(c => c.TotExp)" />
+
+                                            case "FatherHusbName":
+                                                <PropertyColumn Title="Father / Husband Name"
+                                                                Property="@(c => c.FatherHusbName)" />
                                                 break;
-                                            case "RelExp":
-                                                <PropertyColumn Title="Relevant Experience" Property="@(c => c.RelExp)" />
+
+                                            // ===== PERSONAL =====
+
+                                            case "Height":
+                                                <PropertyColumn Title="Height"
+                                                                Property="@(c => c.Height)" />
                                                 break;
-                                            case "WorkingHrs":
-                                                <PropertyColumn Title="Working Hours" Property="@(c => c.WorkingHrs)" />
+
+                                            case "BloodGroup":
+                                                <PropertyColumn Title="Blood Group"
+                                                                Property="@(c => c.BloodGroup)" />
                                                 break;
-                                            case "GraceHrs":
-                                                <PropertyColumn Title="Grace Hours" Property="@(c => c.GraceHrs)" />
+
+                                            case "IsUser":
+                                                <PropertyColumn Title="Is User"
+                                                                Property="@(c => c.IsUser)" />
                                                 break;
+
                                             case "OtCount":
-                                                <PropertyColumn Title="Grace Hours" Property="@(c => c.OtCount)" />
+                                                <PropertyColumn Title="OT Count"
+                                                                Property="@(c => c.OtCount)" />
                                                 break;
-                                            case "OtherDet":
-                                                <PropertyColumn Title="Other Details" Property="@(c => c.OtherDet)" />
-                                                break;
-                                            case "UANNo":
-                                                <PropertyColumn Title="UANNo" Property="@(c => c.UANNo)" />
-                                                break;
-                                            case "Aadhaar":
-                                                <PropertyColumn Title="Aadhaar" Property="@(c => c.Aadhaar)" />
-                                                break;
-                                            case "PAN":
-                                                <PropertyColumn Title="PAN Number" Property="@(c => c.PAN)" />
-                                                break;
-                                            case "ESICodeNo":
-                                                <PropertyColumn Title="ESI Code" Property="@(c => c.ESICodeNo)" />
-                                                break;
-                                            case "PFCodeNo":
-                                                <PropertyColumn Title="PF Code" Property="@(c => c.PFCodeNo)" />
-                                                break;
-                                          
+
+                                            // ===== BANK DETAILS =====
+
                                             case "AccNo":
-                                                <PropertyColumn Title="Account Number" Property="@(c => c.AccNo)" />
+                                                <PropertyColumn Title="Account No"
+                                                                Property="@(c => c.AccNo)" />
                                                 break;
+
                                             case "IFSC":
-                                                <PropertyColumn Title="IFSC Number" Property="@(c => c.IFSC)" />
+                                                <PropertyColumn Title="IFSC Code"
+                                                                Property="@(c => c.IFSC)" />
                                                 break;
+
                                             case "BankName":
-                                                <PropertyColumn Title="Bank Name" Property="@(c => c.BankName)" />
+                                                <PropertyColumn Title="Bank Name"
+                                                                Property="@(c => c.BankName)" />
                                                 break;
+
                                             case "BranchName":
-                                                <PropertyColumn Title="Branch Name" Property="@(c => c.BranchName)" />
+                                                <PropertyColumn Title="Branch Name"
+                                                                Property="@(c => c.BranchName)" />
                                                 break;
-                                            case "BankAddress":
-                                                <PropertyColumn Title="Bank Address" Property="@(c => c.BankAddress)" />
+
+                                            // ===== GOVT IDS =====
+
+                                            case "Aadhaar":
+                                                <PropertyColumn Title="Aadhaar"
+                                                                Property="@(c => c.Aadhaar)" />
                                                 break;
-                                            case "BankState":
-                                                <PropertyColumn Title="Bank state" Property="@(c => c.BankState)" />
+
+                                            case "PAN":
+                                                <PropertyColumn Title="PAN"
+                                                                Property="@(c => c.PAN)" />
                                                 break;
-                                            case "CreatedBy":
-                                                <PropertyColumn Title="CreatedBy" Property="@(c => c.CreatedBy)" />
+
+                                            case "UANNo":
+                                                <PropertyColumn Title="UAN No"
+                                                                Property="@(c => c.UANNo)" />
                                                 break;
-                                            case "CreatedDate":
-                                                <PropertyColumn Title="Created Date" Property="@(c => c.CreatedDate)" />
+
+                                            case "ESICodeNo":
+                                                <PropertyColumn Title="ESI Code"
+                                                                Property="@(c => c.ESICodeNo)" />
                                                 break;
-                                            case "ModifiedBy":
-                                                <PropertyColumn Title="ModifiedBy" Property="@(c => c.ModifiedBy)" />
-                                                break;
-                                            case "ModifiedDate":
-                                                <PropertyColumn Title="ModifiedDate" Property="@(c => c.ModifiedDate)" />
+
+                                            case "PFCodeNo":
+                                                <PropertyColumn Title="PF Code"
+                                                                Property="@(c => c.PFCodeNo)" />
                                                 break;
                                         }
-
                                     </div>
                                 }
                             }
-                            else
-                            { 
-                                <TemplateColumn Title="Employee Name" Context="c">
-                                <div class="d-flex align-items-center gap-2" @onclick="() => ToggleExpandRow(c.StaffID)">
-                                    @if (c.Img?.Length > 0)
+
+                            <!-- ACTIONS COLUMN -->
+                            <TemplateColumn Title="Actions" Context="c">
+                                <div class="d-flex gap-2">
+
+                                    @if (CanEdit)
                                     {
-                                        var base64 = $"data:image/png;base64,{Convert.ToBase64String(c.Img)}";
-                                        <img src="@base64" class="rounded-circle" style="width:40px;height:40px;" />
+                                        <a href="@($"employee-details/update/{c.StaffID}")"
+                                           class="btn btn-sm btn-outline-primary"
+                                           title="Edit">
+                                            <i class="bi bi-pencil-square"></i>
+                                        </a>
                                     }
-                                    else
+
+                                    @if (CanDelete)
                                     {
-                                        <div class="bg-secondary text-white rounded-circle d-flex justify-content-center align-items-center" style="width:40px;height:40px;">
-                                            @GetInitials(c.StaffName)
-                                        </div>
+                                        <button class="btn btn-sm btn-outline-danger"
+                                                @onclick="() => OpenDelete(c.StaffID)">
+                                            <i class="bi bi-trash3"></i>
+                                        </button>
                                     }
-                                    <div class="text-start">
-                                        <b>@c.StaffName</b><br />
-                                        <small>@c.Designation</small>
-                                    </div>
+
                                 </div>
                             </TemplateColumn>
 
-                            <TemplateColumn Title="Contact" Context="c">
-                                <div class="d-flex flex-column text-start">
-                                    <span><i class="bi bi-envelope"></i> @c.Gmail</span>
-                                    <span><i class="bi bi-phone"></i> @c.PhoneNo</span>
-                                </div>
-                            </TemplateColumn>
-
-                            <PropertyColumn Title="Address" Property="@(c => c.permanentAddr)" />
-
-                            <TemplateColumn Title="Status" Context="c">
-                                <span class="badge @(c.Status == "Active" ? "bg-success" : "bg-danger")">@c.Status</span>
-                            </TemplateColumn>
-                            }
-                                <TemplateColumn Title="Actions" Context="c">
-                                    <div class="d-flex gap-2 justify-content-center">
-                                            @if (CanEdit)
-                                            {
-                                                <a href="@($"employee-details/update/{c.StaffID}")" class="btn btn-sm btn-info" title="Edit">
-                                                    <i class="bi bi-pencil-square"></i>
-                                                </a>
-                                            }
-                                            @if (CanDelete)
-                                            {
-                                                <button class="btn btn-sm btn-danger" @onclick="() => HandleDelete(c.StaffID)" title="Delete">
-                                                <i class="bi bi-trash3"></i>
-                                                </button>
-                                            }
-                                    </div>
-                                </TemplateColumn>
                         </QuickGrid>
-                        <div class="d-flex justify-content-between align-items-center mt-3 flex-wrap">
-                            <div class="text-muted small ms-2">
-                                 @($"{PagedStaff.Count()} record(s) on page {currentPage} of {totalPages} (Total: {TotalStaffCount} records)")
-                             </div>
 
-                            <nav class="me-2">
-                                <ul class="pagination mb-0 justify-content-end">
-                                    <li class="page-item @(currentPage == 1 ? "disabled" : "")">
-                                        <a class="page-link" href="#" @onclick="() => ChangePage(currentPage - 1)" @onclick:preventDefault>«</a>
-                                    </li>
 
-                                    @for (int i = 1; i <= totalPages; i++)
-                                    {
-                                        <li class="page-item @(i == currentPage ? "active" : "")">
-                                            <a class="page-link" href="#" @onclick="() => ChangePage(i)" @onclick:preventDefault>@i</a>
-                                        </li>
-                                    }
+                    </div>
 
-                                    <li class="page-item @(currentPage == totalPages ? "disabled" : "")">
-                                        <a class="page-link" href="#" @onclick="() => ChangePage(currentPage + 1)" @onclick:preventDefault>»</a>
-                                    </li>
-                                </ul>
-                            </nav>
+                    <div class="pagination-fixed bg-white shadow-sm py-2 border-top">
+                        <div class="d-flex align-items-center gap-2 justify-content-center">
+
+                            <button class="btn btn-outline-primary" title="First Page" @onclick="FirstPage" disabled="@(currentPage == 1)">
+                                <i class="bi bi-skip-backward-fill"></i>
+                            </button>
+
+                            <button class="btn btn-outline-primary" title="Previous Page" @onclick="PreviousPage" disabled="@(currentPage == 1)">
+                                <i class="bi bi-arrow-left-circle"></i>
+                            </button>
+
+                            <span class="px-3 fw-semibold">
+                                Page @currentPage of @totalPages
+                            </span>
+
+                            <button class="btn btn-outline-primary" title="Next Page" @onclick="NextPage" disabled="@(currentPage >= totalPages)">
+                                <i class="bi bi-arrow-right-circle"></i>
+                            </button>
+
+                            <button class="btn btn-outline-primary" title="Last Page" @onclick="LastPage" disabled="@(currentPage >= totalPages)">
+                                <i class="bi bi-skip-forward-fill"></i>
+                            </button>
+
                         </div>
-                    }
-                    else
-                    {
-                        <p class="text-center text-muted">No staff found.</p>
-                    }
-              </div>
-           </div>
+                    </div>
+
+                }
+                else
+                {
+                    <p class="text-center">No Category available.</p>
+                }
+
+
+            </div>
         </div>
-     }
- } 
+
+    </div>
+}
+
 
 @code {
+    #region STATE VARIABLES
+
     protected override string ScreenName => "Staff";
+
     private bool isProcessing = true;
-    private int DeleteStaffID = 0;
-    private int expandedStaffId = 0;
-    private string? UserName;
-    private IEnumerable<Staff> staff = new List<Staff>();
-    private string searchText = "";
-    private string? statusFilter = "Active";
-    private string? employeeTypeFilter = "";
+    private int DeleteEmployeeId = 0;
+    private string UserName { get; set; } = "";
+
+    private List<StaffVM> staffVMs = new();
+
     private int currentPage = 1;
+    private int totalItems;
+    private int pageSize { get; set; } = 10;
+    private int totalPages => (int)Math.Ceiling((double)totalItems / pageSize);
 
-    private int _pageSize = 10;
-    private string selectedStatus = "All";
-    public List<GridColumn> Columns { get; set; }
-    private string? _searchText;
-    private string? StaffName;
-    private int totalPages => (int)Math.Ceiling((double)FilteredStaffAll.Count() / pageSize);
-    private int TotalStaffCount,totalPage,PagedStaffs = 0;
-    private void ToggleExpandRow(int id) => expandedStaffId = (expandedStaffId == id) ? 0 : id;
+    public List<GridColumn> Columns { get; set; } = new();
 
-    public List<User> users { get; set; } = new List<User> { new User() };
+    // Instant Search filter parameter
+    [SupplyParameterFromQuery] public string? Filter { get; set; }
+    private Dictionary<string, object>? SearchFilters { get; set; } = new();
 
+    // Modal state
+    private bool isModalVisible = false;
+    private string ActiveModal = "";
+    private string MasterModalTitle = "";
+
+    // Breadcrumb
     private List<PageHeader.BreadcrumbItem> employeeBreadcrumbs = new()
     {
-        new PageHeader.BreadcrumbItem { Text = "Master" },
-        new PageHeader.BreadcrumbItem { Text = "Human Resource" },
-        new PageHeader.BreadcrumbItem { Text = "Employee Entry", IsLast = true }
+        new() { Text = "Master" },
+        new() { Text = "Human Resource Master" },
+        new() { Text = "Employee Master", IsLast = true }
     };
+    #endregion
 
-    public async Task InitializeColumns(bool Hidden)
-    {
-        try
-        {
-            Columns = new List<GridColumn>
-            {
-                new GridColumn {  Title = "Biometric Code", Field = "BioMetricId", IsVisible = false  },
-                new GridColumn { Title = "Employee Name", Field = "StaffName", IsVisible = false  },
-                new() { Title = "Date of Birth", Field = "DOB", IsVisible = false },
-                new() { Title = "Gender", Field = "Gender", IsVisible = false },
-                new() { Title = "Designation", Field = "Designation", IsVisible = false },
-                new() { Title = "Department", Field = "Department", IsVisible = false },
-                new() { Title = "Date Of Join", Field = "DOJ", IsVisible = false },
-                new() { Title = "present address", Field = "presentAddr", IsVisible = false },
-                new() { Title = "permanent Address", Field = "permnentAddr", IsVisible = false },
-                new() { Title = "Relation", Field = "FatherHusbName", IsVisible = false },
-                new() { Title = "City", Field = "City", IsVisible = false },
-                new() { Title = "Height", Field = "Height", IsVisible = false },
-                new() { Title = "Blood Group", Field = "BloodGroup", IsVisible = false },
-                new() { Title = "Criteria", Field = "Criteria", IsVisible = false },
-                new() { Title = "Reporting", Field = "Reporting", IsVisible = false },
-                new() { Title = "Language Read", Field = "LRead", IsVisible = false },
-                new() { Title = "Language Write", Field = "LWrite", IsVisible = false },
-                new() { Title = "Language Speak", Field = "LSpeek", IsVisible = false },
-                new() { Title = "Total experience", Field = "TotExp", IsVisible = false },
-                new() { Title = "Relevant experience", Field = "RelExp", IsVisible = false },
-                new() { Title = "Employee Status", Field = "Status", IsVisible = false },
-                new() { Title = "Working Hours", Field = "WorkingHrs", IsVisible = false },
-                new() { Title = "Grace Hours", Field = "GraceHrs", IsVisible = false },
-                new() { Title = "Ot Count", Field = "OtCount", IsVisible = false },
-                new() { Title = "Other Details", Field = "OtherDet", IsVisible = false },
-                new() { Title = "UAN Number", Field = "UANNo", IsVisible = false },
-                new() { Title = "Aadhaar Number", Field = "Aadhaar", IsVisible = false },
-                new() { Title = "PAN Number", Field = "PAN", IsVisible = false },
-                new() { Title = "ESICode Number", Field = "ESICodeNo", IsVisible = false },
-                new() { Title = "PFCodeNo Number", Field = "PFCodeNo", IsVisible = false },
-
-                new() { Title = "Account Number", Field = "AccNo", IsVisible = false },
-                new() { Title = "IFSC Code", Field = "IFSC", IsVisible = false },
-                new() { Title = "Bank Name", Field = "BankName", IsVisible = false },
-                new() { Title = "Branch Name", Field = "BranchName", IsVisible = false },
-                new() { Title = "Bank Address", Field = "BankAddress", IsVisible = false },
-                new() { Title = "Bank State", Field = "BankState", IsVisible = false },
-                new() { Title = "Bank State", Field = "BankState", IsVisible = false },
-                new() { Title = "Created By", Field = "CreatedBy", IsVisible = false },
-                new() { Title = "Created Date", Field = "CreatedDate", IsVisible = false },
-                new() { Title = "Modified By", Field = "ModifiedBy", IsVisible = false },
-                new() { Title = "Modified Date", Field = "ModifiedDate", IsVisible = false },
-
-            };
-
-            if (!Hidden)
-            {
-                Columns.AddRange(new[]
-                {
-
-                new GridColumn { Title = "Email", Field = "Gmail", IsVisible = false },
-                new GridColumn { Title = "Contact No", Field = "PhoneNo", IsVisible = false },
-            });
-            }
-        }
-        catch (Exception ex)
-        {
-
-            await LoggingService.LogDeveloperError(ex, "An error occurred while handling the EmployeeList InitializeColumns() Method");
-        }
-    }
-    private async Task HandleColumnChange(List<GridColumn> updated)
-    {
-        try
-        {
-            Columns = updated;
-            await InvokeAsync(StateHasChanged);
-        }
-        catch (Exception ex)
-        {
-
-            await LoggingService.LogDeveloperError(ex, "An error occurred while handling the EmployeeList HandleColumnChange() Method");
-        }
-    }
-    private int pageSize
-    {
-        get => _pageSize;
-        set
-        {
-            if (_pageSize != value)
-            {
-                _pageSize = value;
-                currentPage = 1; 
-            }
-        }
-    }
-
-    private async Task LoadPagedStaff()
-    {
-        var allStaff = await _unitOfWork.Staffs.GetAllAsync(); 
-        TotalStaffCount = allStaff.Count();
-        totalPage = (int)Math.Ceiling(TotalStaffCount / (double)pageSize);
-
-    }
-
-    private IEnumerable<Staff> FilteredStaffAll => staff.Where(s =>
-        (string.IsNullOrWhiteSpace(searchText) || s.StaffName?.Contains(searchText, StringComparison.OrdinalIgnoreCase) == true ||
-         s.Gmail?.Contains(searchText, StringComparison.OrdinalIgnoreCase) == true || s.permanentAddr?.Contains(searchText, StringComparison.OrdinalIgnoreCase) == true)
-        && (string.IsNullOrEmpty(statusFilter) || s.Status?.Equals(statusFilter, StringComparison.OrdinalIgnoreCase) == true)
-        && (string.IsNullOrEmpty(employeeTypeFilter) || s.Reporting?.Equals(employeeTypeFilter, StringComparison.OrdinalIgnoreCase) == true)
-    );
-
-
-
-    private IEnumerable<Staff> PagedStaff => FilteredStaffAll
-        .Skip((currentPage - 1) * pageSize)
-        .Take(pageSize);
-
-    private void ChangePage(int page)
-    {
-        if (page >= 1 && page <= totalPages)
-        {
-            currentPage = page;
-        }
-    }
-
-    private string GetInitials(string? name)
-    {
-        if (string.IsNullOrWhiteSpace(name)) return "NA";
-        return string.Concat(name.Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(2).Select(n => n[0])).ToUpper();
-    }
-
-    protected override async Task OnAfterRenderAsync(bool firstRender)
+    #region INITIALIZATION
+    protected override async Task OnInitializedAsync()
     {
         try
         {
             await LoadRightsAsync();
+
             if (!CanView)
             {
                 _navigation.NavigateTo("/access-denied");
                 return;
             }
 
-            await InitializeColumns(IsHidden);
-            UserName = await _userService.GetUsernameAsync();
-            if (firstRender)
-            {
-                await LoadStaff();
+            await InitializeColumns();
 
-                var saved = await PreferenceService.LoadPreferencesAsync("StaffList",UserName);
-                if (saved?.Any() == true)
-                {
-                    foreach (var col in Columns)
-                    {
-                        var match = saved.FirstOrDefault(s => s.Field == col.Field);
-                        if (match != null)
-                            col.IsVisible = match.IsVisible;
-                    }
-                }
-                isProcessing = false;
-                StateHasChanged();
+            UserName = await currentUserService.GetUsernameAsync();
+
+            if (!string.IsNullOrEmpty(Filter))
+            {
+                SearchFilters = JsonSerializer.Deserialize<Dictionary<string, object>>(Filter);
             }
 
+            await LoadAllStaffs();
+            await LoadColumnPreferences();
+
+            isProcessing = false;
         }
         catch (Exception ex)
         {
-            await LoggingService.LogDeveloperError(ex, "An error Occured while handling the Employee OnInitializedAsync() Methiod");
-
+            await LoggingService.LogDeveloperError(ex, "Error in ItemList OnInitializedAsync()");
+            await _js.ToastrError("Failed to initialize Employee page.");
         }
-
+    }
+    #endregion
+    
+    private string GetInitials(string? name)
+    {
+        if (string.IsNullOrWhiteSpace(name)) return "NA";
+        return string.Concat(name.Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(2).Select(n => n[0])).ToUpper();
     }
 
-    private async Task LoadStaff()
+    #region COLUMNS
+
+    private async Task InitializeColumns()
+    {
+        try
+        {
+            Columns = new List<GridColumn>
+            {
+                // ===== BASIC DETAILS =====
+                new() { Title = "Employee Code", Field = "StaffRefId", IsVisible = true },
+                new() { Title = "Employee Name", Field = "StaffName", IsVisible = true },
+                new() { Title = "Gender", Field = "Gender", IsVisible = true },
+                new() { Title = "Date of Birth", Field = "DOB", IsVisible = false },
+                new() { Title = "Designation", Field = "Designation", IsVisible = true },
+                new() { Title = "Department", Field = "Department", IsVisible = true },
+                new() { Title = "Date of Joining", Field = "DOJ", IsVisible = true },
+                new() { Title = "Phone No", Field = "PhoneNo", IsVisible = true },
+                new() { Title = "Email", Field = "Gmail", IsVisible = false },
+                new() { Title = "City", Field = "City", IsVisible = true },
+                new() { Title = "Status", Field = "Status", IsVisible = true },
+                new() { Title = "Reporting To", Field = "Reporting", IsVisible = true },
+
+                // ===== ADDRESS =====
+                new() { Title = "Present Address", Field = "PresentAddr", IsVisible = false },
+                new() { Title = "Permanent Address", Field = "PermanentAddr", IsVisible = false },
+                new() { Title = "Relation Type", Field = "RelationType", IsVisible = false },
+                new() { Title = "Father / Husband Name", Field = "FatherHusbName", IsVisible = false },
+
+                // ===== PERSONAL =====
+                new() { Title = "Height", Field = "Height", IsVisible = false },
+                new() { Title = "Blood Group", Field = "BloodGroup", IsVisible = false },
+                new() { Title = "Is User", Field = "IsUser", IsVisible = false },
+                new() { Title = "OT Count", Field = "OtCount", IsVisible = false },
+
+                // ===== BANK DETAILS =====
+                new() { Title = "Account No", Field = "AccNo", IsVisible = false },
+                new() { Title = "IFSC Code", Field = "IFSC", IsVisible = false },
+                new() { Title = "Bank Name", Field = "BankName", IsVisible = false },
+                new() { Title = "Branch Name", Field = "BranchName", IsVisible = false },
+
+                // ===== GOVT IDS =====
+                new() { Title = "Aadhaar", Field = "Aadhaar", IsVisible = false },
+                new() { Title = "PAN", Field = "PAN", IsVisible = false },
+                new() { Title = "UAN No", Field = "UANNo", IsVisible = false },
+                new() { Title = "ESI Code", Field = "ESICodeNo", IsVisible = false },
+                new() { Title = "PF Code", Field = "PFCodeNo", IsVisible = false },
+            };
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "Error initializing columns in StaffList");
+            await _js.ToastrError("Failed to initialize employee columns.");
+        }
+    }
+
+
+    private async Task LoadColumnPreferences()
+    {
+        try
+        {
+            var user = await currentUserService.GetUsernameAsync();
+            var saved = await PreferenceService.LoadPreferencesAsync(ScreenName, user);
+
+            if (saved != null && saved.Any())
+            {
+                foreach (var col in Columns)
+                {
+                    var match = saved.FirstOrDefault(x => x.Field == col.Field);
+                    if (match != null)
+                        col.IsVisible = match.IsVisible;
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "Error loading column preferences for EmployeeList");
+            await _js.ToastrError("Failed to load column preferences.");
+        }
+    }
+
+    private Task HandleColumnChange(List<GridColumn> updated)
+    {
+        Columns = updated;
+        return Task.CompletedTask;
+    }
+    #endregion
+
+    #region DATA LOADING
+
+    private async Task LoadAllStaffs()
+    {
+        try
+        {
+            var result = await employeeService.SearchWithDynamicFilterAsync(
+                pageNumber: currentPage,
+                pageSize: pageSize,
+                filters: SearchFilters
+            );
+
+            staffVMs = result.staffVMs;
+            totalItems = result.TotalCount;
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "Error loading Employees in EmployeeList");
+            await _js.ToastrError("Failed to load Employees.");
+        }
+    }
+
+    private void GoToInstantSearch()
+    {
+        _navigation.NavigateTo($"/instantSearch?screen={ScreenName}");
+    }
+    #endregion
+
+    #region PAGINATION
+    private async Task FirstPage()
+    {
+        try
+        {
+            isProcessing = true;
+            if (currentPage != 1)
+            {
+                currentPage = 1;
+                await LoadAllStaffs();
+            }
+        }
+        catch (Exception ex)
+        {
+
+            await LoggingService.LogDeveloperError(ex, "Error navigating to first page in EmployeeList");
+            await _js.ToastrError("Failed to navigate to first page.");
+        }
+        finally
+        {
+            isProcessing = false;
+        }
+    }
+
+    private async Task PreviousPage()
+    {
+        try
+        {
+            isProcessing = true;
+            if (currentPage > 1)
+            {
+                currentPage--;
+                await LoadAllStaffs();
+            }
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "Error navigating to previous page in EmployeeList");
+            await _js.ToastrError("Failed to navigate to previous page.");
+        }
+        finally
+        {
+            isProcessing = false;
+        }
+    }
+
+    private async Task NextPage()
+    {
+        try
+        {
+            isProcessing = true;
+            if (currentPage < totalPages)
+            {
+                currentPage++;
+                await LoadAllStaffs();
+            }
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "Error navigating to next page in Employeelist");
+            await _js.ToastrError("Failed to navigate to next page.");
+        }
+        finally
+        {
+            isProcessing = false;
+        }
+    }
+
+    private async Task LastPage()
+    {
+        try
+        {
+            isProcessing = true;
+            if (currentPage != totalPages)
+            {
+                currentPage = totalPages;
+                await LoadAllStaffs();
+            }
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "Error navigating to last page in EmployeeList");
+            await _js.ToastrError("Failed to navigate to last page.");
+        }
+        finally
+        {
+            isProcessing = false;
+        }
+    }
+
+    private async Task OnPageSizeChanged(ChangeEventArgs e)
+    {
+        try
+        {
+            isProcessing = true;
+            pageSize = int.Parse(e.Value?.ToString() ?? "10");
+            currentPage = 1;
+            await LoadAllStaffs();
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "Error changing page size in EmployeeList");
+            await _js.ToastrError("Failed to change page size.");
+        }
+        finally
+        {
+            isProcessing = false;
+        }
+    }
+
+    private async Task RefreshPage()
+    {
+        try
+        {
+            isProcessing = true;
+            SearchFilters = new Dictionary<string, object>();
+            await LoadAllStaffs();
+            StateHasChanged();
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "Error refreshing EmployeeList page");
+            await _js.ToastrError("Failed to refresh page.");
+        }
+        finally
+        {
+            isProcessing = false;
+        }
+    }
+    #endregion
+
+    #region DELETE
+    private async Task OpenDelete(int id)
     {
         try
         {
 
-            staff = (await _unitOfWork.Staffs.GetAllAsync())
-               .OrderByDescending(s => s.StaffID).ToList();
-           
-            TotalStaffCount = staff.Count();
-        }
-        catch (Exception ex)
-        {
-            await LoggingService.LogDeveloperError(ex, "An Error while occured while handling the Employee LoadStaff() Method");
+            var (canDelete, message) = await employeeService.CanDeleteEmployeeAsync(id);
 
-        }
-    }
+            if (!canDelete)
+            {
+                await _js.ToastrWarning(message);
+                return;
+            }
 
-    private async Task HandleDelete(int id)
-    {
-        try
-        {
-            DeleteStaffID = id;
+
+            DeleteEmployeeId = id;
             await _js.InvokeVoidAsync("ShowConfirmationModal");
         }
         catch (Exception ex)
         {
+            await LoggingService.LogDeveloperError(ex, $"Error opening delete modal for ItemId: {id}");
+            await _js.ToastrError("Failed to open delete confirmation.");
+        }
+    }
 
-            await LoggingService.LogDeveloperError(ex, "An Error while occured while handling the Employee HandleDelete() Method");
+    private async Task confirmDelete_Click(bool confirmed)
+    {
+        await _js.InvokeVoidAsync("HideConfirmationModal");
 
+        if (!confirmed || DeleteEmployeeId == 0)
+            return;
+
+        isProcessing = true;
+
+        try
+        {
+            var result = await employeeService.DeleteEmployeeAsync(DeleteEmployeeId);
+
+            if (result.Success)
+            {
+                await _js.ToastrSuccess(result.Message);
+                await LoadAllStaffs();
+            }
+            else
+            {
+                await _js.ToastrWarning(result.Message);
+            }
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "Error deleting Employee");
+            await _js.ToastrError("Unexpected error occurred while deleting employee.");
+        }
+        finally
+        {
+            DeleteEmployeeId = 0;
+            isProcessing = false;
         }
     }
 
 
-    private async Task confirmDelete_Click(bool isConfirmed)
+    #endregion
+
+    #region MODAL HANDLERS
+
+    private async Task OpenModal(string type)
     {
         try
         {
-            await _js.InvokeVoidAsync("HideConfirmationModal");
-            if (isConfirmed && DeleteStaffID > 0)
+            ActiveModal = type;
+            MasterModalTitle = type switch
             {
-                isProcessing = true;
-                var success = await _unitOfWork.Staffs.DeleteAsync(DeleteStaffID);
-                
+                "InstantSearch" => "Instant Search",
+                _ => "Modal"
+            };
+            isModalVisible = true;
 
-                if (success)
-                {
-                    var userToDelete = await _unitOfWork.Users.GetQueryable().Where(u => u.StaffId == DeleteStaffID).FirstOrDefaultAsync();
-                    if (userToDelete != null)
-                    {
-                        var RightsDelete = await _unitOfWork.UserRights.GetQueryable().Where(u =>u.UserId == userToDelete.UserId).FirstOrDefaultAsync();
-                        if(RightsDelete !=null)
-                        {
-                            await _unitOfWork.UserRights.DeleteAsync(RightsDelete.Id);
-
-                            await LoggingService.LogUserAction(UserName: UserName, 
-                            Machine: CurrentUserService.MachineName, IP_Address: CurrentUserService.IpAddress,
-                            screen: "UserRights", 
-                            action: $"User Rights Deleted successfully. {userToDelete?.UserName ?? "Unknown"}",
-                            additionalInfo: $"User Name:{userToDelete?.UserName ?? "Unknown"}");
-                        }
-
-                        await _unitOfWork.Users.DeleteAsync(userToDelete.UserId); 
-
-                        await LoggingService.LogUserAction(UserName: UserName,
-                        Machine: CurrentUserService.MachineName, IP_Address: CurrentUserService.IpAddress,
-                        screen: "User", 
-                        action: $"User Deleted successfully. {userToDelete?.UserName ?? "Unknown"}",
-                        additionalInfo: $"User Name:{userToDelete?.UserName ?? "Unknown"}");
-                   
-                    }
-                    await LoggingService.LogUserAction(UserName:UserName, 
-                    Machine: CurrentUserService.MachineName, IP_Address: CurrentUserService.IpAddress,
-                    screen: "EmployeeList", 
-                    action: $"Employee Deleted successfully. {(await _unitOfWork.Staffs.GetAsync(DeleteStaffID))?.StaffName ?? "Unknown"}",
-                    additionalInfo: $"Employee:{(await _unitOfWork.Staffs.GetAsync(DeleteStaffID))?.StaffName ?? "Unknown"}");
-                    await _unitOfWork.SaveAsync();
-                    await _js.ToastrSuccess("Deleted successfully.");
-
-                    await LoadStaff();
-                }
-                else
-                {
-                    await _js.ToastrError("Delete failed.");
-                }
-                isProcessing = false;
-                DeleteStaffID = 0;
-            }
-         }
+            await Task.CompletedTask;
+        }
         catch (Exception ex)
         {
-             await LoggingService.LogDeveloperError(ex, "An Error while occured while handling the Employee confirmDelete_Click() Method");
+            await LoggingService.LogDeveloperError(ex, $"OpenModal failed for type: {type}");
+            await _js.ToastrError("Failed to open modal. Please try again.");
         }
     }
+
+    private async Task CloseModal()
+    {
+        try
+        {
+            isModalVisible = false;
+            ActiveModal = "";
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, $"CloseModal failed for type: {ActiveModal}");
+            await _js.ToastrError("Failed to close modal. Please try again.");
+        }
+    }
+    #endregion
+
+    #region SEARCH FILTERS
+    private async Task ApplySearchFilters(Dictionary<string, object> filters)
+    {
+        try
+        {
+            isProcessing = true;
+            SearchFilters = filters;
+            currentPage = 1;
+            await LoadAllStaffs();
+            StateHasChanged();
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "Error applying search filters in Employeelist");
+            await _js.ToastrError("Failed to apply search filters.");
+        }
+        finally
+        {
+            isProcessing = false;
+        }
+
+    }
+    #endregion
 }

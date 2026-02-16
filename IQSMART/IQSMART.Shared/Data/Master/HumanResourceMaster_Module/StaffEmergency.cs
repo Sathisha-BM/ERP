@@ -7,26 +7,28 @@ namespace IQSMART.Shared.Data.Master.HumanResourceMaster_Module
     public class StaffEmergency
     {
         [Key]
-        public int SlNo { get; set; } // Assuming this is the primary key
+        public int SlNo { get; set; }
 
-        [ForeignKey("Staff")]
-        public int StaffID { get; set; } ///ForeignKey
+        [Required]
+        [ForeignKey(nameof(Staff))]
+        public int StaffID { get; set; }
 
-        public Staff Staff { get; set; }   // navigate
+        public Staff? Staff { get; set; }
 
-        [StringLength(150, ErrorMessage = "Emergency Name cannot exceed 150 characters.")]
+        [StringLength(150)]
         public string? Name { get; set; }
 
-        [StringLength(50, ErrorMessage = "Emergency Relation cannot exceed 50 characters.")]
-        [RegularExpression(@"^{a-zA-z }+$", ErrorMessage = "Enter a Valid Relation.")]
+        [StringLength(50)]
         public string? Relation { get; set; }
 
         [StringLength(50)]
-        [RegularExpression(@"^(\+?\d{1,4}[- ]?)?\d{6,14}$", ErrorMessage = "Enter a valid mobile number.")]
         public string? Landline { get; set; }
 
         [StringLength(50)]
-        [RegularExpression(@"^(\+?\d{1,4}[- ]?)?\d{6,14}$", ErrorMessage = "Enter a valid mobile number.")]
         public string? MobileNo { get; set; }
+
+        // 👇 Example NEW FIELD (you said added one more)
+        [StringLength(250)]
+        public string? Address { get; set; }
     }
 }

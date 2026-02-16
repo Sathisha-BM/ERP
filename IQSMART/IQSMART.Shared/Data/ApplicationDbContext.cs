@@ -1,4 +1,5 @@
 ﻿using IQSMART.Shared.Data.Configuration;
+using IQSMART.Shared.Data.Configuration.MasterConfiguration;
 using IQSMART.Shared.Data.DataSeeder;
 using IQSMART.Shared.Data.Enum;
 using IQSMART.Shared.Data.GeneralSettingsMaster;
@@ -304,14 +305,18 @@ namespace IQSMART.Shared.Data
         public DbSet<IncomingInspectionRef> IncomingInspectionRef { get; set; }
 
 
-
-
         protected override void OnModelCreating(ModelBuilder builder)
         {
             //Configurations
+            base.OnModelCreating(builder);
+
+            //Admin Configuration
+            builder.ApplyConfiguration(new UserConfiguration());
+
+            //Inventory Configuration
             builder.ApplyConfiguration(new ItemConfiguration());
 
-            base.OnModelCreating(builder);
+
 
 
             //MfgInv

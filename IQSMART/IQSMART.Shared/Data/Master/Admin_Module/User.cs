@@ -15,29 +15,37 @@ namespace IQSMART.Shared.Data.Master.Admin
 
         [ForeignKey(nameof(StaffId))]
         public Staff? Staff { get; set; }
-        public string UserName { get; set; }
 
-        [Required]
-        [MaxLength(250)]
-        public string UserPassword { get; set; }
+        [Required(ErrorMessage = "User Name is required.")]
+        [StringLength(100, ErrorMessage = "User Name cannot exceed 100 characters.")]
+        public string UserName { get; set; } = string.Empty;
 
-        [Phone]
+        [Required(ErrorMessage = "Password is required.")]
+        [StringLength(250, ErrorMessage = "Password cannot exceed 250 characters.")]
+        public string UserPassword { get; set; } = string.Empty;
+
+        [Phone(ErrorMessage = "Invalid phone number format.")]
+        [StringLength(15, ErrorMessage = "Phone number cannot exceed 15 digits.")]
         public string? PhoneNumber { get; set; }
 
         public bool IsActive { get; set; } = true;
 
-        [Required]
+        [Required(ErrorMessage = "User Role is required.")]
         public UserRole? Role { get; set; }
 
         public bool LevelAuthorization { get; set; } = false;
 
-        [EmailAddress]
+        [EmailAddress(ErrorMessage = "Invalid email address format.")]
+        [StringLength(150, ErrorMessage = "Email cannot exceed 150 characters.")]
         public string? EmailId { get; set; }
 
+        [StringLength(250)]
         public string? EmailAppPassword { get; set; }
 
+        [StringLength(150)]
         public string? EmailServerName { get; set; }
 
+        [StringLength(10)]
         public string? EmailPortNo { get; set; }
 
         public string? StateCodesCsv { get; set; }
@@ -47,20 +55,29 @@ namespace IQSMART.Shared.Data.Master.Admin
         {
             get => string.IsNullOrWhiteSpace(StateCodesCsv)
                 ? new List<int>()
-                : StateCodesCsv.Split(',', StringSplitOptions.RemoveEmptyEntries).Select(int.Parse).ToList();
+                : StateCodesCsv.Split(',', StringSplitOptions.RemoveEmptyEntries)
+                    .Select(int.Parse)
+                    .ToList();
             set => StateCodesCsv = value != null && value.Any()
                 ? string.Join(",", value)
                 : null;
         }
 
         public bool IsViewOnly { get; set; } = false;
+
+        [StringLength(100)]
         public string? CreatedBy { get; set; }
+
         public DateTime? CreatedDate { get; set; }
+
+        [StringLength(100)]
         public string? ModifiedBy { get; set; }
+
         public DateTime? ModifiedDate { get; set; }
 
         public ICollection<UserRight> UserRights { get; set; } = new List<UserRight>();
         public ICollection<UserAuthority> UserAuthorities { get; set; } = new List<UserAuthority>();
     }
+
 
 }
