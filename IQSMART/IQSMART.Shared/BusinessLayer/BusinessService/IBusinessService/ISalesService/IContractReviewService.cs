@@ -2,6 +2,7 @@
 using IQSMART.Shared.Data.Master.Admin;
 using IQSMART.Shared.Data.Master.Admin_Module;
 using IQSMART.Shared.Data.SalesAndLabour.ContractReview;
+using IQSMART.Shared.ViewModels.MasterViewModel.AdminViewmodel;
 using IQSMART.Shared.ViewModels.MfgAndlabourViewModel.ContractReviewVM;
 using IQSMART.Shared.ViewModels.MfgAndlabourViewModel.ManufacturingPoVM;
 using System;
@@ -41,7 +42,6 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.ISalesSe
 
         Task<List<User>> GetRevisedByUsersAsync();
 
-        Task<List<UserAuthority>> GetApprovedByUsersAsync();
 
         Task<List<ContractReviewMasterVM>> GetMasterAsync();
 
@@ -55,8 +55,8 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.ISalesSe
         Task<string> GetNextOANumberAsync(string suffix);
 
         Task<ContractReviewVM> UpsertContractReview(ContractReviewVM reviewVM);
+        Task<List<UserAuthorityVM>> GetApprovedByUsersAsync();
 
-      
         #endregion
     }
 }

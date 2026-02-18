@@ -3866,12 +3866,8 @@ namespace IQSMART.Shared.Migrations
                     b.Property<DateTime?>("ModifiedDate")
                         .HasColumnType("datetime2");
 
-                    b.Property<int?>("UserId")
+                    b.Property<int>("UserId")
                         .HasColumnType("int");
-
-                    b.Property<string>("UserName")
-                        .IsRequired()
-                        .HasColumnType("nvarchar(max)");
 
                     b.HasKey("Id");
 
@@ -16791,10 +16787,13 @@ namespace IQSMART.Shared.Migrations
 
             modelBuilder.Entity("IQSMART.Shared.Data.Master.Admin_Module.UserAuthority", b =>
                 {
-                    b.HasOne("IQSMART.Shared.Data.Master.Admin.User", null)
+                    b.HasOne("IQSMART.Shared.Data.Master.Admin.User", "User")
                         .WithMany("UserAuthorities")
                         .HasForeignKey("UserId")
-                        .OnDelete(DeleteBehavior.Restrict);
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("User");
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.Master.Company_Module.Companydetails", b =>

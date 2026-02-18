@@ -12,13 +12,9 @@ namespace IQSMART.Shared.Data.Master.Admin_Module
         [Required(ErrorMessage = "User Id is required")]
         public int UserId { get; set; }
 
-
         [ForeignKey("UserId")]
          public virtual User? User { get; set; }
 
-
-        [Required(ErrorMessage = "User Name is required")]
-        public string UserName { get; set; }
 
         // Sales Quotation
         public bool IsMfgQuote { get; set; } = false;

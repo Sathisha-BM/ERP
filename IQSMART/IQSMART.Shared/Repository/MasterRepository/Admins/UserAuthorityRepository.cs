@@ -27,63 +27,9 @@ namespace IQSMART.Shared.Repository.MasterRepository.Admins
         public async Task<IEnumerable<UserAuthority>> GetAllWithUserAsync()
         {
             return await _db.UserAuthority
-                //.Include(ua => ua.User)
-                //.Where(ua => ua.User != null && ua.User.LevelAuthorization == true)
+                .Include(ua => ua.User)
+                .Where(ua => ua.User != null && ua.User.LevelAuthorization == true)
                 .ToListAsync();
         }
-
-
-        public override async Task<UserAuthority> UpdateAsync(UserAuthority obj)
-        {
-            try
-            {
-                var tracked = await _db.UserAuthority.FirstOrDefaultAsync(c => c.Id == obj.Id);
-                if (tracked == null)
-                    return new UserAuthority();
-
-                var entry = _db.Entry(tracked);
-                var originalValues = entry.OriginalValues.Clone();
-
-                _db.Entry(tracked).CurrentValues.SetValues(obj);
-
-                tracked.ModifiedDate = DateTime.Now;
-                tracked.ModifiedBy = await _currentUserService.GetUsernameAsync();
-
-                var changes = new StringBuilder();
-                foreach (var prop in entry.Properties)
-                {
-                    if (prop.IsModified)
-                    {
-                        var oldValue = originalValues[prop.Metadata.Name]?.ToString() ?? "null";
-                        var newValue = prop.CurrentValue?.ToString() ?? "null";
-
-                        if (oldValue != newValue)
-                        {
-                            changes.AppendLine($"{prop.Metadata.Name}: '{oldValue}' → '{newValue}'");
-                        }
-                    }
-                }
-
-                if (changes.Length == 0)
-                    return tracked;
-
-                await _loggingService.LogUserAction(
-                    UserName: tracked.ModifiedBy,
-                    Machine: _currentUserService.MachineName,
-                    IP_Address: _currentUserService.IpAddress,
-                    screen: "User Level Authorization",
-                    action: "User level authorization updated",
-                    additionalInfo: changes.ToString()
-                );
-
-                return tracked;
-            }
-            catch (Exception ex)
-            {
-                await _loggingService.LogDeveloperError(ex, $"Error in {nameof(UpdateAsync)} (UserAuthority)");
-                return new UserAuthority();
-            }
-        }
-
     }
 }

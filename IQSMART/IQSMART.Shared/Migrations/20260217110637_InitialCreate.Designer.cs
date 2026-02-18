@@ -12,8 +12,8 @@ using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 namespace IQSMART.Shared.Migrations
 {
     [DbContext(typeof(ApplicationDbContext))]
-    [Migration("20260215063440_UpdateChangesinStaff")]
-    partial class UpdateChangesinStaff
+    [Migration("20260217110637_InitialCreate")]
+    partial class InitialCreate
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -2582,22 +2582,27 @@ namespace IQSMART.Shared.Migrations
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("UserId"));
 
                     b.Property<string>("CreatedBy")
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
 
                     b.Property<DateTime?>("CreatedDate")
                         .HasColumnType("datetime2");
 
                     b.Property<string>("EmailAppPassword")
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(250)
+                        .HasColumnType("nvarchar(250)");
 
                     b.Property<string>("EmailId")
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
 
                     b.Property<string>("EmailPortNo")
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(10)
+                        .HasColumnType("nvarchar(10)");
 
                     b.Property<string>("EmailServerName")
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
 
                     b.Property<bool>("IsActive")
                         .HasColumnType("bit");
@@ -2609,13 +2614,15 @@ namespace IQSMART.Shared.Migrations
                         .HasColumnType("bit");
 
                     b.Property<string>("ModifiedBy")
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
 
                     b.Property<DateTime?>("ModifiedDate")
                         .HasColumnType("datetime2");
 
                     b.Property<string>("PhoneNumber")
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(15)
+                        .HasColumnType("nvarchar(15)");
 
                     b.Property<int>("Role")
                         .HasColumnType("int");
@@ -2628,7 +2635,8 @@ namespace IQSMART.Shared.Migrations
 
                     b.Property<string>("UserName")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
 
                     b.Property<string>("UserPassword")
                         .IsRequired()
@@ -2637,7 +2645,29 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasKey("UserId");
 
-                    b.HasIndex("StaffId");
+                    b.HasIndex("CreatedDate")
+                        .HasDatabaseName("IX_User_CreatedDate");
+
+                    b.HasIndex("EmailId")
+                        .IsUnique()
+                        .HasDatabaseName("IX_User_EmailId")
+                        .HasFilter("[EmailId] IS NOT NULL");
+
+                    b.HasIndex("PhoneNumber")
+                        .HasDatabaseName("IX_User_PhoneNumber");
+
+                    b.HasIndex("StaffId")
+                        .HasDatabaseName("IX_User_StaffId");
+
+                    b.HasIndex("UserName")
+                        .IsUnique()
+                        .HasDatabaseName("IX_User_UserName");
+
+                    b.HasIndex("CreatedDate", "UserId")
+                        .HasDatabaseName("IX_User_Paging");
+
+                    b.HasIndex("Role", "IsActive")
+                        .HasDatabaseName("IX_User_Role_IsActive");
 
                     b.ToTable("Users");
 
@@ -3839,12 +3869,8 @@ namespace IQSMART.Shared.Migrations
                     b.Property<DateTime?>("ModifiedDate")
                         .HasColumnType("datetime2");
 
-                    b.Property<int?>("UserId")
+                    b.Property<int>("UserId")
                         .HasColumnType("int");
-
-                    b.Property<string>("UserName")
-                        .IsRequired()
-                        .HasColumnType("nvarchar(max)");
 
                     b.HasKey("Id");
 
@@ -16764,10 +16790,13 @@ namespace IQSMART.Shared.Migrations
 
             modelBuilder.Entity("IQSMART.Shared.Data.Master.Admin_Module.UserAuthority", b =>
                 {
-                    b.HasOne("IQSMART.Shared.Data.Master.Admin.User", null)
+                    b.HasOne("IQSMART.Shared.Data.Master.Admin.User", "User")
                         .WithMany("UserAuthorities")
                         .HasForeignKey("UserId")
-                        .OnDelete(DeleteBehavior.Restrict);
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("User");
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.Master.Company_Module.Companydetails", b =>

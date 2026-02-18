@@ -9,6 +9,7 @@ using IQSMART.Shared.Data.Master.Admin_Module;
 using IQSMART.Shared.Data.SalesAndLabour.ContractReview;
 using IQSMART.Shared.Repository.IRepository;
 using IQSMART.Shared.Services;
+using IQSMART.Shared.ViewModels.MasterViewModel.AdminViewmodel;
 using IQSMART.Shared.ViewModels.MfgAndlabourViewModel.ContractReviewVM;
 using IQSMART.Shared.ViewModels.MfgAndlabourViewModel.ManufacturingPoVM;
 using IQSMART.Shared.ViewModels.MfgAndlabourViewModel.QuotationVM;
@@ -568,14 +569,14 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.SalesService
                 .ToListAsync();
         }
 
-        public async Task<List<UserAuthority>> GetApprovedByUsersAsync()
+        public async Task<List<UserAuthorityVM>> GetApprovedByUsersAsync()
         {
             return await _unitOfWork.UserAuthorities
                 .GetQueryable()
                 .AsNoTracking()
-                .Select(ua => new UserAuthority
+                .Select(ua => new UserAuthorityVM
                 {
-                    UserName = ua.UserName,
+                    UserName = ua.User.UserName,
                 })
                 .Distinct()
                 .OrderBy(x => x.UserName)

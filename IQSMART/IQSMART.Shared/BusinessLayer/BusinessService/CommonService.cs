@@ -103,7 +103,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService
             {
                 return await _unitOfWork.UserAuthorities
                     .GetQueryable()
-                    .FirstOrDefaultAsync(ua => ua.UserName == userName);
+                    .FirstOrDefaultAsync(ua => ua.User.UserName == userName);
             }
             catch (Exception ex)
             {

@@ -1,6 +1,7 @@
 ﻿@page "/contractReviewCheckList/create"
 @page "/contractReviewCheckList/update/{Id:int}"
 @using IQSMART.Shared.Data.SalesAndLabour.ContractReview
+@using IQSMART.Shared.ViewModels.MasterViewModel.AdminViewmodel
 @using IQSMART.Shared.ViewModels.MfgAndlabourViewModel.ContractReviewVM
 @using MudBlazor
 @using System.Text.Json
@@ -560,7 +561,7 @@ else
     private List<MfgPoVM> LoadNewmfgPos { get; set; } = new List<MfgPoVM>();
 
     private List<User> Reviewed { get; set; } = new List<User>();
-    private List<UserAuthority> Approved { get; set; } = new List<UserAuthority>();
+    private List<UserAuthorityVM> Approved { get; set; } = new List<UserAuthorityVM>();
     private List<ContractReviewMasterVM> MasterReview { get; set; } = new List<ContractReviewMasterVM>();
 
     private ItemVM? AttachItemSelected = null;

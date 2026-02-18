@@ -222,20 +222,11 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.MasterService.AdminServic
                 if (user == null)
                     return (false, "User not found or already deleted.");
 
-                bool hasUserRights = await _unitOfWork.UserRights
-                    .GetQueryable()
-                    .AnyAsync(r => r.UserId == userId);
-                if (hasUserRights)
-                    return (false, "Cannot delete this User because access rights are assigned.");
-
                 bool hasUserAuthority = await _unitOfWork.UserAuthorities
                     .GetQueryable()
                     .AnyAsync(r => r.UserId == userId);
                 if (hasUserAuthority)
                     return (false, "Cannot delete this User because Authorization Premissions are assigned.");
-
-
-
 
                 if (!user.IsActive)
                     return (false, "Inactive user cannot be deleted. Activate the user before deletion.");
@@ -262,6 +253,17 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.MasterService.AdminServic
                     return false;
 
                 var changes = new StringBuilder();
+
+
+                if(await _unitOfWork.UserAuthorities.GetQueryable().AnyAsync(r => r.UserId == userId))
+                {
+                    var authorities = await _unitOfWork.UserAuthorities.GetQueryable()
+                        .Where(r => r.UserId == userId)
+                        .ToListAsync();
+                    await _unitOfWork.UserAuthorities.DeleteRangeAsync(authorities);
+                    await _unitOfWork.SaveAsync();
+                    changes.AppendLine($"Deleted {authorities.Count} related User Authorities.");
+                }
 
                 await _unitOfWork.Users.DeleteAsync(user);
                 await _unitOfWork.SaveAsync();

@@ -868,6 +868,8 @@ namespace IQSMART.Shared.Migrations
                     CustomIndustryType = table.Column<string>(type: "nvarchar(max)", nullable: true),
                     IsActive = table.Column<bool>(type: "bit", nullable: false),
                     DecimalPlaces = table.Column<int>(type: "int", nullable: false),
+                    BookTypeDc = table.Column<byte>(type: "tinyint", nullable: false),
+                    BookTypeInvoice = table.Column<byte>(type: "tinyint", nullable: false),
                     CreatedBy = table.Column<string>(type: "nvarchar(100)", maxLength: 100, nullable: true),
                     CreatedDate = table.Column<DateTime>(type: "datetime2", nullable: true),
                     ModifiedBy = table.Column<string>(type: "nvarchar(100)", maxLength: 100, nullable: true),
@@ -7000,8 +7002,8 @@ namespace IQSMART.Shared.Migrations
                     DOJ = table.Column<DateTime>(type: "datetime2", nullable: false),
                     PhoneNo = table.Column<string>(type: "nvarchar(13)", maxLength: 13, nullable: false),
                     Gmail = table.Column<string>(type: "nvarchar(50)", maxLength: 50, nullable: true),
-                    presentAddr = table.Column<string>(type: "nvarchar(250)", maxLength: 250, nullable: false),
-                    permanentAddr = table.Column<string>(type: "nvarchar(250)", maxLength: 250, nullable: true),
+                    PresentAddr = table.Column<string>(type: "nvarchar(250)", maxLength: 250, nullable: false),
+                    PermanentAddr = table.Column<string>(type: "nvarchar(250)", maxLength: 250, nullable: true),
                     RelationType = table.Column<string>(type: "nvarchar(100)", maxLength: 100, nullable: false),
                     FatherHusbName = table.Column<string>(type: "nvarchar(150)", maxLength: 150, nullable: true),
                     City = table.Column<string>(type: "nvarchar(150)", maxLength: 150, nullable: false),
@@ -7021,14 +7023,14 @@ namespace IQSMART.Shared.Migrations
                     IsUser = table.Column<bool>(type: "bit", nullable: false),
                     OtherDet = table.Column<string>(type: "nvarchar(max)", nullable: true),
                     Img = table.Column<byte[]>(type: "varbinary(max)", nullable: true),
-                    UANNo = table.Column<string>(type: "nvarchar(25)", maxLength: 25, nullable: true),
-                    Aadhaar = table.Column<string>(type: "nvarchar(25)", maxLength: 25, nullable: true),
-                    PAN = table.Column<string>(type: "nvarchar(25)", maxLength: 25, nullable: true),
-                    ESICodeNo = table.Column<string>(type: "nvarchar(250)", maxLength: 250, nullable: true),
-                    PFCodeNo = table.Column<string>(type: "nvarchar(250)", maxLength: 250, nullable: true),
+                    UANNo = table.Column<string>(type: "nvarchar(12)", maxLength: 12, nullable: true),
+                    Aadhaar = table.Column<string>(type: "nvarchar(12)", maxLength: 12, nullable: true),
+                    PAN = table.Column<string>(type: "nvarchar(10)", maxLength: 10, nullable: true),
+                    ESICodeNo = table.Column<string>(type: "nvarchar(10)", maxLength: 10, nullable: true),
+                    PFCodeNo = table.Column<string>(type: "nvarchar(20)", maxLength: 20, nullable: true),
                     Password = table.Column<string>(type: "nvarchar(150)", maxLength: 150, nullable: true),
-                    AccNo = table.Column<string>(type: "nvarchar(25)", maxLength: 25, nullable: true),
-                    IFSC = table.Column<string>(type: "nvarchar(50)", maxLength: 50, nullable: true),
+                    AccNo = table.Column<string>(type: "nvarchar(18)", maxLength: 18, nullable: true),
+                    IFSC = table.Column<string>(type: "nvarchar(11)", maxLength: 11, nullable: true),
                     BankName = table.Column<string>(type: "nvarchar(150)", maxLength: 150, nullable: true),
                     BranchName = table.Column<string>(type: "nvarchar(250)", maxLength: 250, nullable: true),
                     BankAddress = table.Column<string>(type: "nvarchar(250)", maxLength: 250, nullable: true),
@@ -7059,8 +7061,8 @@ namespace IQSMART.Shared.Migrations
                     StaffID = table.Column<int>(type: "int", nullable: false),
                     Degree = table.Column<string>(type: "nvarchar(50)", maxLength: 50, nullable: true),
                     Institution = table.Column<string>(type: "nvarchar(150)", maxLength: 150, nullable: true),
-                    FromYear = table.Column<string>(type: "nvarchar(30)", maxLength: 30, nullable: true),
-                    ToYear = table.Column<string>(type: "nvarchar(30)", maxLength: 30, nullable: true)
+                    FromYear = table.Column<string>(type: "nvarchar(4)", maxLength: 4, nullable: true),
+                    ToYear = table.Column<string>(type: "nvarchar(4)", maxLength: 4, nullable: true)
                 },
                 constraints: table =>
                 {
@@ -7083,7 +7085,8 @@ namespace IQSMART.Shared.Migrations
                     Name = table.Column<string>(type: "nvarchar(150)", maxLength: 150, nullable: true),
                     Relation = table.Column<string>(type: "nvarchar(50)", maxLength: 50, nullable: true),
                     Landline = table.Column<string>(type: "nvarchar(50)", maxLength: 50, nullable: true),
-                    MobileNo = table.Column<string>(type: "nvarchar(50)", maxLength: 50, nullable: true)
+                    MobileNo = table.Column<string>(type: "nvarchar(50)", maxLength: 50, nullable: true),
+                    Address = table.Column<string>(type: "nvarchar(250)", maxLength: 250, nullable: true)
                 },
                 constraints: table =>
                 {
@@ -7126,21 +7129,21 @@ namespace IQSMART.Shared.Migrations
                     UserId = table.Column<int>(type: "int", nullable: false)
                         .Annotation("SqlServer:Identity", "1, 1"),
                     StaffId = table.Column<int>(type: "int", nullable: true),
-                    UserName = table.Column<string>(type: "nvarchar(max)", nullable: false),
+                    UserName = table.Column<string>(type: "nvarchar(100)", maxLength: 100, nullable: false),
                     UserPassword = table.Column<string>(type: "nvarchar(250)", maxLength: 250, nullable: false),
-                    PhoneNumber = table.Column<string>(type: "nvarchar(max)", nullable: true),
+                    PhoneNumber = table.Column<string>(type: "nvarchar(15)", maxLength: 15, nullable: true),
                     IsActive = table.Column<bool>(type: "bit", nullable: false),
                     Role = table.Column<int>(type: "int", nullable: false),
                     LevelAuthorization = table.Column<bool>(type: "bit", nullable: false),
-                    EmailId = table.Column<string>(type: "nvarchar(max)", nullable: true),
-                    EmailAppPassword = table.Column<string>(type: "nvarchar(max)", nullable: true),
-                    EmailServerName = table.Column<string>(type: "nvarchar(max)", nullable: true),
-                    EmailPortNo = table.Column<string>(type: "nvarchar(max)", nullable: true),
+                    EmailId = table.Column<string>(type: "nvarchar(150)", maxLength: 150, nullable: true),
+                    EmailAppPassword = table.Column<string>(type: "nvarchar(250)", maxLength: 250, nullable: true),
+                    EmailServerName = table.Column<string>(type: "nvarchar(150)", maxLength: 150, nullable: true),
+                    EmailPortNo = table.Column<string>(type: "nvarchar(10)", maxLength: 10, nullable: true),
                     StateCodesCsv = table.Column<string>(type: "nvarchar(max)", nullable: true),
                     IsViewOnly = table.Column<bool>(type: "bit", nullable: false),
-                    CreatedBy = table.Column<string>(type: "nvarchar(max)", nullable: true),
+                    CreatedBy = table.Column<string>(type: "nvarchar(100)", maxLength: 100, nullable: true),
                     CreatedDate = table.Column<DateTime>(type: "datetime2", nullable: true),
-                    ModifiedBy = table.Column<string>(type: "nvarchar(max)", nullable: true),
+                    ModifiedBy = table.Column<string>(type: "nvarchar(100)", maxLength: 100, nullable: true),
                     ModifiedDate = table.Column<DateTime>(type: "datetime2", nullable: true)
                 },
                 constraints: table =>
@@ -7160,7 +7163,7 @@ namespace IQSMART.Shared.Migrations
                 {
                     Id = table.Column<int>(type: "int", nullable: false)
                         .Annotation("SqlServer:Identity", "1, 1"),
-                    UserName = table.Column<string>(type: "nvarchar(max)", nullable: false),
+                    UserId = table.Column<int>(type: "int", nullable: false),
                     IsMfgQuote = table.Column<bool>(type: "bit", nullable: false),
                     IsMfgQuoteLevel = table.Column<string>(type: "nvarchar(max)", nullable: true),
                     IsPR = table.Column<bool>(type: "bit", nullable: false),
@@ -7184,8 +7187,7 @@ namespace IQSMART.Shared.Migrations
                     CreatedBy = table.Column<string>(type: "nvarchar(max)", nullable: true),
                     CreatedDate = table.Column<DateTime>(type: "datetime2", nullable: false),
                     ModifiedBy = table.Column<string>(type: "nvarchar(max)", nullable: true),
-                    ModifiedDate = table.Column<DateTime>(type: "datetime2", nullable: true),
-                    UserId = table.Column<int>(type: "int", nullable: true)
+                    ModifiedDate = table.Column<DateTime>(type: "datetime2", nullable: true)
                 },
                 constraints: table =>
                 {
@@ -7195,7 +7197,7 @@ namespace IQSMART.Shared.Migrations
                         column: x => x.UserId,
                         principalTable: "Users",
                         principalColumn: "UserId",
-                        onDelete: ReferentialAction.Restrict);
+                        onDelete: ReferentialAction.Cascade);
                 });
 
             migrationBuilder.CreateTable(
@@ -9801,9 +9803,42 @@ namespace IQSMART.Shared.Migrations
                 column: "UserId");
 
             migrationBuilder.CreateIndex(
-                name: "IX_Users_StaffId",
+                name: "IX_User_CreatedDate",
+                table: "Users",
+                column: "CreatedDate");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_User_EmailId",
+                table: "Users",
+                column: "EmailId",
+                unique: true,
+                filter: "[EmailId] IS NOT NULL");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_User_Paging",
+                table: "Users",
+                columns: new[] { "CreatedDate", "UserId" });
+
+            migrationBuilder.CreateIndex(
+                name: "IX_User_PhoneNumber",
+                table: "Users",
+                column: "PhoneNumber");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_User_Role_IsActive",
+                table: "Users",
+                columns: new[] { "Role", "IsActive" });
+
+            migrationBuilder.CreateIndex(
+                name: "IX_User_StaffId",
                 table: "Users",
                 column: "StaffId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_User_UserName",
+                table: "Users",
+                column: "UserName",
+                unique: true);
 
             migrationBuilder.CreateIndex(
                 name: "IX_Vendor_CurrId",

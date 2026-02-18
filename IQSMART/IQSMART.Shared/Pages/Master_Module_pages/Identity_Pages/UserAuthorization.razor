@@ -1,11 +1,15 @@
 ﻿@page "/userLevelAuthorization/create"
 @page "/userLevelAuthorization/update/{Id:int}"
+@using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IMasterServices.IAdminService
+@using IQSMART.Shared.ViewModels.MasterViewModel.AdminViewmodel
 
 @inherits BaseUserRightsComponent
 
 @inject ILoggingService LoggingService
 @inject CurrentUserService currentUserService
-@inject IUnitOfWork _unitOfWork
+
+@inject IUserAuthorityService userAuthorityService
+
 @inject NavigationManager _navigationManager
 @inject IJSRuntime _js
 
@@ -28,14 +32,20 @@ else
                 Breadcrumbs="@userAuthorityBreadcrumbs" />
 
             <div class="card-body p-4 p-md-5">
-                <EditForm Model="UserAuthority" OnValidSubmit="UpsertUserAuthority">
+                <EditForm Model="UserAuthorityVMs" OnValidSubmit="UpsertUserAuthority">
                     <DataAnnotationsValidator />
-                    <ValidationSummary class="alert alert-danger" />
+                    <ValidationSummary />
 
                     <div class="mb-4">
                         <label for="UserId" class="form-label fw-bold">Select User</label>
-                        <select id="UserId" class="form-select form-select-lg" value="@selectedUserId" @onchange="OnUserChanged">
+
+                        <select id="UserId"
+                                class="form-select form-select-lg"
+                                value="@UserAuthorityVMs.UserId"
+                                @onchange="OnUserChanged">
+
                             <option value="0">-- Select User --</option>
+
                             @foreach (var user in Users)
                             {
                                 <option value="@user.UserId">@user.UserName</option>
@@ -43,87 +53,88 @@ else
                         </select>
                     </div>
 
-                    @if (!string.IsNullOrEmpty(UserAuthority.UserName))
+
+                    @if (UserAuthorityVMs.UserId.HasValue || UserAuthorityVMs.UserId > 0)
                     {
                         <div class="row g-4">
                             <div class="col-12 col-md-6">
-                                <AuthorizationToggle Label="Manufacturing Quotation Authorization"
+                                <AuthorizationToggle Label="Manufacturing Quotation"
                                                     LevelLabel="Manufacturing Quotation Level"
                                                     SwitchId="mfgQuoteSwitch"
-                                                    @bind-SwitchValue="UserAuthority.IsMfgQuote"
-                                                    @bind-LevelValue="UserAuthority.IsMfgQuoteLevel" />
+                                                    @bind-SwitchValue="UserAuthorityVMs.IsMfgQuote"
+                                                    @bind-LevelValue="UserAuthorityVMs.IsMfgQuoteLevel" />
                             </div>
 
                             <div class="col-12 col-md-6">
-                                <AuthorizationToggle Label="Purchase Requisition Authorization"
-                                                    LevelLabel="Purchase Requisition Level"
+                                <AuthorizationToggle Label="Material Requisition/Indent"
+                                                    LevelLabel="Material Requisition/Indent Level"
                                                     SwitchId="prSwitch"
-                                                    @bind-SwitchValue="UserAuthority.IsPR"
-                                                    @bind-LevelValue="UserAuthority.IsPRLevel" />
+                                                    @bind-SwitchValue="UserAuthorityVMs.IsPR"
+                                                    @bind-LevelValue="UserAuthorityVMs.IsPRLevel" />
                             </div>
 
                             <div class="col-12 col-md-6">
-                                <AuthorizationToggle Label="Purchase Order Authorization"
+                                <AuthorizationToggle Label="Purchase Order"
                                                     LevelLabel="Purchase Order Level"
                                                     SwitchId="poSwitch"
-                                                    @bind-SwitchValue="UserAuthority.IsPO"
-                                                    @bind-LevelValue="UserAuthority.IsPOLevel" />
+                                                    @bind-SwitchValue="UserAuthorityVMs.IsPO"
+                                                    @bind-LevelValue="UserAuthorityVMs.IsPOLevel" />
                             </div>
 
                             <div class="col-12 col-md-6">
-                                <AuthorizationToggle Label="Purchase SCN Authorization"
+                                <AuthorizationToggle Label="Purchase SCN"
                                                     LevelLabel="Purchase SCN Level"
                                                     SwitchId="purchaseSCNSwitch"
-                                                    @bind-SwitchValue="UserAuthority.IsPurchSCN"
-                                                    @bind-LevelValue="UserAuthority.IsPurchSCNLevel" />
+                                                    @bind-SwitchValue="UserAuthorityVMs.IsPurchSCN"
+                                                    @bind-LevelValue="UserAuthorityVMs.IsPurchSCNLevel" />
                             </div>
 
                             <div class="col-12 col-md-6">
-                                <AuthorizationToggle Label="Sub-Contract SCN Authorization"
+                                <AuthorizationToggle Label="Sub-Contract SCN"
                                                     LevelLabel="Sub-Contract SCN Level"
                                                     SwitchId="subContractSCNSwitch"
-                                                    @bind-SwitchValue="UserAuthority.IsSubConSCN"
-                                                    @bind-LevelValue="UserAuthority.IsSubConSCNLevel" />
+                                                    @bind-SwitchValue="UserAuthorityVMs.IsSubConSCN"
+                                                    @bind-LevelValue="UserAuthorityVMs.IsSubConSCNLevel" />
                             </div>
 
                             <div class="col-12 col-md-6">
-                                <AuthorizationToggle Label="Production Assembly SCN Authorization"
+                                <AuthorizationToggle Label="Production Assembly SCN"
                                                     LevelLabel="Production Assembly SCN Level"
                                                     SwitchId="productionAssemblySwitch"
-                                                    @bind-SwitchValue="UserAuthority.IsProdAssySCN"
-                                                    @bind-LevelValue="UserAuthority.IsProdAssySCNLevel" />
+                                                    @bind-SwitchValue="UserAuthorityVMs.IsProdAssySCN"
+                                                    @bind-LevelValue="UserAuthorityVMs.IsProdAssySCNLevel" />
                             </div>
 
                             <div class="col-12 col-md-6">
-                                <AuthorizationToggle Label="Production Component SCN Authorization"
+                                <AuthorizationToggle Label="Production Component SCN"
                                                     LevelLabel="Production Component SCN Level"
                                                     SwitchId="productionComponentSwitch"
-                                                    @bind-SwitchValue="UserAuthority.IsProdCompSCN"
-                                                    @bind-LevelValue="UserAuthority.IsProdCompSCNLevel" />
+                                                    @bind-SwitchValue="UserAuthorityVMs.IsProdCompSCN"
+                                                    @bind-LevelValue="UserAuthorityVMs.IsProdCompSCNLevel" />
                             </div>
 
                             <div class="col-12 col-md-6">
-                                <AuthorizationToggle Label="Labour-Work SCN Authorization"
+                                <AuthorizationToggle Label="Labour-Work SCN"
                                                     LevelLabel="Labour-Work SCN  Level"
                                                     SwitchId="labourSwitch"
-                                                    @bind-SwitchValue="UserAuthority.IsLabourSCN"
-                                                    @bind-LevelValue="UserAuthority.IsLabourSCNLevel" />
+                                                    @bind-SwitchValue="UserAuthorityVMs.IsLabourSCN"
+                                                    @bind-LevelValue="UserAuthorityVMs.IsLabourSCNLevel" />
                             </div>
 
                             <div class="col-12 col-md-6">
-                                <AuthorizationToggle Label="RC Authorization"
-                                                    LevelLabel="Route-Card Level"
+                                <AuthorizationToggle Label="Route Card"
+                                                    LevelLabel="Route Card Level"
                                                     SwitchId="rcSwitch"
-                                                    @bind-SwitchValue="UserAuthority.IsRc"
-                                                    @bind-LevelValue="UserAuthority.IsRcLevel" />
+                                                    @bind-SwitchValue="UserAuthorityVMs.IsRc"
+                                                    @bind-LevelValue="UserAuthorityVMs.IsRcLevel" />
                             </div>
 
                             <div class="col-12 col-md-6">
-                                <AuthorizationToggle Label="Leave Authorization"
-                                                    LevelLabel="Leave Level"
+                                <AuthorizationToggle Label="Leave Application"
+                                                    LevelLabel="Leave Application Level"
                                                     SwitchId="leaveSwitch"
-                                                    @bind-SwitchValue="UserAuthority.IsLeave"
-                                                    @bind-LevelValue="UserAuthority.IsLeaveLevel" />
+                                                    @bind-SwitchValue="UserAuthorityVMs.IsLeave"
+                                                    @bind-LevelValue="UserAuthorityVMs.IsLeaveLevel" />
                             </div>
                         </div>
 
@@ -136,7 +147,7 @@ else
                                         {
                                             <span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>
                                         }
-                                        <i class="bi bi-floppy2-fill me-2"></i> @(UserAuthority.Id > 0 ? "Update" : "Create")
+                                        <i class="bi bi-floppy2-fill me-2"></i> @(UserAuthorityVMs.Id > 0 ? "Update" : "Create")
                                     </button>
                                 </div>
                             }
@@ -161,19 +172,19 @@ else
     public int? Id { get; set; }
 
     private bool isProcessing = true;
-    private UserAuthority UserAuthority { get; set; } = new();
-    private List<User> Users = new();
-    private int selectedUserId = 0;
+    private UserAuthorityVM UserAuthorityVMs { get; set; } = new();
+
+    private List<UserVM> Users = new();
 
     private List<PageHeader.BreadcrumbItem> userAuthorityBreadcrumbs = new()
     {
         new PageHeader.BreadcrumbItem { Text = "Master" },
-        new PageHeader.BreadcrumbItem { Text = "Admin" },
-        new PageHeader.BreadcrumbItem { Text = "User Authority", IsLast = true }
+        new PageHeader.BreadcrumbItem { Text = "Admin Master" },
+        new PageHeader.BreadcrumbItem { Text = "Authority Manage Master", IsLast = true }
     };
 
     private string userAuthorityIcon = "bi bi-person";
-    private string userAuthorityTitle => (UserAuthority.Id > 0 ? "Update" : "Create") + " User Level Authorization";
+    private string userAuthorityTitle => (UserAuthorityVMs.Id > 0 ? "Update" : "Create") + " User Level Authorization";
 
 
     protected override async Task OnInitializedAsync()
@@ -207,7 +218,7 @@ else
     {
         try
         {
-            Users = (await _unitOfWork.Users.GetAllAsync(u => u.LevelAuthorization == true))?.ToList() ?? new List<User>();
+            Users = await userAuthorityService.GetLevelAuthorizedUsersAsync();
         }
         catch (Exception ex)
         {
@@ -222,26 +233,17 @@ else
         {
             if (Id.HasValue && Id.Value > 0)
             {
-                var existing = await _unitOfWork.UserAuthorities.GetAsync(Id.Value);
-                UserAuthority = existing ?? new UserAuthority();
-
-                if (UserAuthority != null && !string.IsNullOrEmpty(UserAuthority.UserName))
-                {
-                    var user = Users.FirstOrDefault(u => u.UserName == UserAuthority.UserName);
-                    if (user != null)
-                    {
-                        selectedUserId = user.UserId;
-                    }
-                }
+                var existing = await userAuthorityService.GetUserLevelAuthByIdAsync(Id.Value);
+                UserAuthorityVMs = existing;
             }
             else
             {
-                UserAuthority = new UserAuthority();
+                UserAuthorityVMs = new UserAuthorityVM();
             }
         }
         catch (Exception ex)
         {
-            UserAuthority = new UserAuthority();
+            UserAuthorityVMs = new UserAuthorityVM();
             await LoggingService.LogDeveloperError(ex, $"LoadUserAuthority failed. {ex.Message}");
             await _js.ToastrError("An error occurred while loading the user authority.");
         }
@@ -250,49 +252,78 @@ else
     private async Task OnUserChanged(ChangeEventArgs e)
     {
         isProcessing = true;
+
         try
         {
-            if (int.TryParse(e.Value?.ToString(), out int userId) && userId > 0)
+            if (!int.TryParse(e.Value?.ToString(), out int selectedUserId) || selectedUserId == 0)
             {
-                selectedUserId = userId;
-                var selectedUser = Users.FirstOrDefault(u => u.UserId == userId);
+                UserAuthorityVMs.UserId = null;
+                await _js.ToastrInfo("Please select a valid user.");
+                return;
+            }
 
-                if (selectedUser != null)
-                {
-                    var existingAuthority = await _unitOfWork.UserAuthorities
-                        .FirstOrDefaultAsync(ua => ua.UserName == selectedUser.UserName);
+            UserAuthorityVMs.UserId = selectedUserId;
 
-                    if (existingAuthority != null)
-                    {
-                        UserAuthority = existingAuthority;
-                        await _js.ToastrSuccess($"Loaded authorization for user: {existingAuthority.UserName}");
-                    }
-                    else
-                    {
-                        UserAuthority = new UserAuthority
-                        {
-                            UserName = selectedUser.UserName
-                        };
-                        await _js.ToastrWarning("No existing authorization found. You can create a new one.");
-                    }
-                }
-                else
-                {
-                    UserAuthority = new UserAuthority();
-                    selectedUserId = 0;
-                }
+            var existingAuthority = await userAuthorityService.GetUserLevelAuthByUserIdAsync(selectedUserId);
+
+            if (existingAuthority != null)
+            {
+                UserAuthorityVMs = existingAuthority;
+
+                await _js.ToastrSuccess($"Loaded authorization for user: {existingAuthority.UserName}");
             }
             else
             {
-                UserAuthority = new UserAuthority();
-                selectedUserId = 0;
+                UserAuthorityVMs = new UserAuthorityVM
+                {
+                    UserId = selectedUserId
+                };
+
+                await _js.ToastrInfo("No authorization found. You can create a new one.");
             }
         }
         catch (Exception ex)
         {
-            UserAuthority = new UserAuthority();
             await LoggingService.LogDeveloperError(ex, "OnUserChanged failed.");
             await _js.ToastrError("An error occurred while selecting the user.");
+        }
+        finally
+        {
+            isProcessing = false;
+            StateHasChanged();
+        }
+    }
+
+    private async Task UpsertUserAuthority()
+    {
+        if (isProcessing) // Prevent double click save
+            return;
+
+        isProcessing = true;
+        await InvokeAsync(StateHasChanged);
+
+        try
+        {
+            var isValid = await ValidateUserAuthority();
+            if (!isValid)
+                return;
+
+            bool isNew = UserAuthorityVMs.Id == 0;
+
+            await userAuthorityService.UpsertUserAuthAsync(UserAuthorityVMs);
+
+            await _js.ToastrSuccess(isNew
+                ? "Authority Manage Master created successfully"
+                : "Authority Manage Master updated successfully");
+
+            await Task.Delay(700);
+
+            _navigationManager.NavigateTo("/userLevelAuthorization");
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "UpsertUserAuthority Save Error");
+            await _js.ToastrError("Something went wrong while saving data.");
         }
         finally
         {
@@ -301,189 +332,108 @@ else
         }
     }
 
-    private async Task UpsertUserAuthority()
+
+
+    private async Task<bool> ValidateHierarchyLevel(string moduleName, bool isEnabled, string? selectedLevel, Func<UserAuthorityVM, string?> levelSelector)
     {
-        isProcessing = true;
+        if (!isEnabled)
+            return true;
 
-        try
+        if (string.IsNullOrWhiteSpace(selectedLevel))
         {
-            if (!await ValidateUserAuthority())
-            {
-                isProcessing = false;
-                return;
-            }
-
-            var currentUserName = await currentUserService.GetUsernameAsync();
-            var ipAddress = currentUserService.IpAddress;
-            var machineName = currentUserService.MachineName;
-
-            if (UserAuthority.Id == 0)
-            {
-                UserAuthority.CreatedBy = currentUserName;
-                UserAuthority.CreatedDate = DateTime.Now;
-
-                await _unitOfWork.UserAuthorities.CreateAsync(UserAuthority);
-                await _unitOfWork.SaveAsync();
-
-                await _js.ToastrSuccess("User Level Authorization created successfully.");
-
-                await LoggingService.LogUserAction(
-                    UserName: currentUserName,
-                    Machine: machineName,
-                    IP_Address: ipAddress,
-                    screen: "User > User Authority",
-                    action: $"Created User Authority for {UserAuthority.UserName}",
-                    additionalInfo: $"User Level Authorization created successfully.");
-            }
-            else
-            {
-                UserAuthority.ModifiedBy = currentUserName;
-                UserAuthority.ModifiedDate = DateTime.Now;
-
-                await _unitOfWork.UserAuthorities.UpdateAsync(UserAuthority);
-                await _unitOfWork.SaveAsync();
-
-                await _js.ToastrSuccess("User Level Authorization updated successfully.");
-
-                await LoggingService.LogUserAction(
-                    UserName: currentUserName,
-                    Machine: machineName,
-                    IP_Address: ipAddress,
-                    screen: "User > User Authority",
-                    action: $"Updated User Authority for {UserAuthority.UserName}",
-                    additionalInfo: $"User Level Authorization updated successfully.");
-            }
-            _navigationManager.NavigateTo("/userLevelAuthorization");
+            await _js.ToastrError($"Please select {moduleName} Level.");
+            return false;
         }
-        catch (Exception ex)
+
+        selectedLevel = selectedLevel.Trim();
+
+        if (selectedLevel == "Level1")
+            return true;
+
+        var allUsers = await userAuthorityService.GetAllUserAuthoritiesAsync();
+
+        // Exclude current user
+        var otherUsers = allUsers
+            .Where(x => x.UserId != UserAuthorityVMs.UserId)
+            .ToList();
+
+        bool hasLevel1 = otherUsers.Any(x => levelSelector(x) == "Level1");
+        bool hasLevel2 = otherUsers.Any(x => levelSelector(x) == "Level2");
+
+        if (selectedLevel == "Level2")
         {
-            await LoggingService.LogDeveloperError(ex, "User Authority upsert failed.");
-            await _js.ToastrError("Error saving User Authority");
+            if (!hasLevel1)
+            {
+                await _js.ToastrWarning($"{moduleName}: Please configure a Level 1 approver before assigning Level 2.");
+                return false;
+            }
         }
-        finally
+
+        if (selectedLevel == "Level3")
         {
-            isProcessing = false;
+            if (!hasLevel1 || !hasLevel2)
+            {
+                await _js.ToastrWarning($"{moduleName}: Please configure Level 1 and Level 2 approvers before assigning Level 3.");
+                return false;
+            }
         }
+
+        return true;
     }
 
     private async Task<bool> ValidateUserAuthority()
     {
-        if (selectedUserId == 0)
+        if (!UserAuthorityVMs.UserId.HasValue)
         {
             await _js.ToastrError("Please select a user.");
             return false;
         }
 
         // Manufacturing Quotation
-        if (UserAuthority.IsMfgQuote && string.IsNullOrWhiteSpace(UserAuthority.IsMfgQuoteLevel))
-        {
-            await _js.ToastrError("Please select Manufacturing Quotation Level.");
+        if (!await ValidateHierarchyLevel("Manufacturing Quotation", UserAuthorityVMs.IsMfgQuote, UserAuthorityVMs.IsMfgQuoteLevel, x => x.IsMfgQuoteLevel))
             return false;
-        }
-        else if (!UserAuthority.IsMfgQuote)
-        {
-            UserAuthority.IsMfgQuoteLevel = null;
-        }
-   
+
         // Purchase Requisition
-        if (UserAuthority.IsPR && string.IsNullOrWhiteSpace(UserAuthority.IsPRLevel))
-        {
-            await _js.ToastrError("Please select Purchase Requisition Level.");
+        if (!await ValidateHierarchyLevel("Purchase Requisition", UserAuthorityVMs.IsPR, UserAuthorityVMs.IsPRLevel, x => x.IsPRLevel))
             return false;
-        }
-        else if (!UserAuthority.IsPR)
-        {
-            UserAuthority.IsPRLevel = null;
-        }
 
         // Purchase Order
-        if (UserAuthority.IsPO && string.IsNullOrWhiteSpace(UserAuthority.IsPOLevel))
-        {
-            await _js.ToastrError("Please select Purchase Order Level.");
+        if (!await ValidateHierarchyLevel("Purchase Order", UserAuthorityVMs.IsPO, UserAuthorityVMs.IsPOLevel, x => x.IsPOLevel))
             return false;
-        }
-        else if (!UserAuthority.IsPO)
-        {
-            UserAuthority.IsPOLevel = null;
-        }
 
         // Purchase SCN
-        if (UserAuthority.IsPurchSCN && string.IsNullOrWhiteSpace(UserAuthority.IsPurchSCNLevel))
-        {
-            await _js.ToastrError("Please select Purchase SCN Level.");
+        if (!await ValidateHierarchyLevel("Purchase SCN", UserAuthorityVMs.IsPurchSCN, UserAuthorityVMs.IsPurchSCNLevel, x => x.IsPurchSCNLevel))
             return false;
-        }
-        else if (!UserAuthority.IsPurchSCN)
-        {
-            UserAuthority.IsPurchSCNLevel = null;
-        }
 
-        // Sub-Contract SCN
-        if (UserAuthority.IsSubConSCN && string.IsNullOrWhiteSpace(UserAuthority.IsSubConSCNLevel))
-        {
-            await _js.ToastrError("Please select Sub-Contract SCN Level.");
+        // Sub Contract SCN
+        if (!await ValidateHierarchyLevel("Sub-Contract SCN", UserAuthorityVMs.IsSubConSCN, UserAuthorityVMs.IsSubConSCNLevel, x => x.IsSubConSCNLevel))
             return false;
-        }
-        else if (!UserAuthority.IsSubConSCN)
-        {
-            UserAuthority.IsSubConSCNLevel = null;
-        }
-    
-        // Production Assembly SCN
-        if (UserAuthority.IsProdAssySCN && string.IsNullOrWhiteSpace(UserAuthority.IsProdAssySCNLevel))
-        {
-            await _js.ToastrError("Please select Production Assembly SCN Level.");
-            return false;
-        }
-        else if (!UserAuthority.IsProdAssySCN)
-        {
-            UserAuthority.IsProdAssySCNLevel = null;
-        }
-    
-        // Production Component SCN
-        if (UserAuthority.IsProdCompSCN && string.IsNullOrWhiteSpace(UserAuthority.IsProdCompSCNLevel))
-        {
-            await _js.ToastrError("Please select Production Component SCN Level.");
-            return false;
-        }
-        else if (!UserAuthority.IsProdCompSCN)
-        {
-            UserAuthority.IsProdCompSCNLevel = null;
-        }
 
-        // Labour SCN
-        if (UserAuthority.IsLabourSCN && string.IsNullOrWhiteSpace(UserAuthority.IsLabourSCNLevel))
-        {
-            await _js.ToastrError("Please select Labour-Work SCN Level.");
+        // Production Assembly
+        if (!await ValidateHierarchyLevel("Production Assembly SCN", UserAuthorityVMs.IsProdAssySCN, UserAuthorityVMs.IsProdAssySCNLevel, x => x.IsProdAssySCNLevel))
             return false;
-        }
-        else if (!UserAuthority.IsLabourSCN)
-        {
-            UserAuthority.IsLabourSCNLevel = null;
-        }
-    
-        // Route-Card
-        if (UserAuthority.IsRc && string.IsNullOrWhiteSpace(UserAuthority.IsRcLevel))
-        {
-            await _js.ToastrError("Please select Route-Card Level.");
+
+        // Production Component
+        if (!await ValidateHierarchyLevel("Production Component SCN", UserAuthorityVMs.IsProdCompSCN, UserAuthorityVMs.IsProdCompSCNLevel, x => x.IsProdCompSCNLevel))
             return false;
-        }
-        else if (!UserAuthority.IsRc)
-        {
-            UserAuthority.IsRcLevel = null;
-        }
-    
-        // Leave Authorization
-        if (UserAuthority.IsLeave && string.IsNullOrWhiteSpace(UserAuthority.IsLeaveLevel))
-        {
-            await _js.ToastrError("Please select Leave Level.");
+
+        // Labour
+        if (!await ValidateHierarchyLevel("Labour SCN", UserAuthorityVMs.IsLabourSCN, UserAuthorityVMs.IsLabourSCNLevel, x => x.IsLabourSCNLevel))
             return false;
-        }
-        else if (!UserAuthority.IsLeave)
-        {
-            UserAuthority.IsLeaveLevel = null;
-        }
+
+        // Route Card
+        if (!await ValidateHierarchyLevel("Route Card", UserAuthorityVMs.IsRc, UserAuthorityVMs.IsRcLevel, x => x.IsRcLevel))
+            return false;
+
+        // Leave
+        if (!await ValidateHierarchyLevel("Leave Authorization", UserAuthorityVMs.IsLeave, UserAuthorityVMs.IsLeaveLevel, x => x.IsLeaveLevel))
+            return false;
 
         return true;
     }
+
+
+
+
+
 }
