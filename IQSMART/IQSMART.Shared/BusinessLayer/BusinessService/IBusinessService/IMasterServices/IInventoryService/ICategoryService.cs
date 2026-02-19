@@ -1,4 +1,5 @@
 ﻿using IQSMART.Shared.Data.Master.Inventory;
+using IQSMART.Shared.ViewModels.MasterViewModel.InventoryViewModel;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -9,14 +10,13 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IMasterS
 {
     public interface ICategoryService
     {
-        Task<(List<Category> Categories, int TotalCount)>
-            SearchWithDynamicFilterAsync(int pageNumber, int pageSize,
-            Dictionary<string, object>? filters);
-        Task<Category?> GetCategoryAsync(int categoryCode);
+        Task<(List<CategoryVM> Categories, int TotalCount)>SearchWithDynamicFilterAsync(int pageNumber, int pageSize,Dictionary<string, object>? filters);
+        Task<CategoryVM?> GetCategoryAsync(int categoryCode);
         Task<bool> IsDuplicateCategoryNameAsync(string categoryName, int? categoryCode = null);
-        Task<Category> CreateCategoryAsync(Category category);
-        Task<Category> UpdateCategoryAsync(Category category);
-        Task<IEnumerable<Category>> GetAllCategoriesAsync(string? keyword = null);
+        Task<CategoryVM> CreateCategoryAsync(CategoryVM category);
+        Task<CategoryVM> UpdateCategoryAsync(CategoryVM category);
+        //Task<IQueryable<Category>> GetAllCategoriesAsync(string? keyword = null);
         Task<bool> DeleteCategoryAsync(int categoryCode);
+        Task<(bool CanDelete, string Message)> CanDeleteCategoryAsync(int categoryId);
     }
 }

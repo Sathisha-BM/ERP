@@ -1,7 +1,10 @@
-﻿using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IMasterServices.IInventoryService;
+﻿using AutoMapper;
+using DocumentFormat.OpenXml.Spreadsheet;
+using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IMasterServices.IInventoryService;
 using IQSMART.Shared.Data.Master.Inventory;
 using IQSMART.Shared.Repository.IRepository;
 using IQSMART.Shared.Services;
+using IQSMART.Shared.ViewModels.MasterViewModel.InventoryViewModel;
 using Microsoft.EntityFrameworkCore;
 using System;
 using System.Collections.Generic;
@@ -16,19 +19,29 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.MasterService.InventorySe
         private readonly IUnitOfWork _unitOfWork;
         private readonly ILoggingService _loggingService;
         private readonly CurrentUserService _currentUserService;
+        private readonly IMapper _mapper;
 
-        public CategoryService(IUnitOfWork unitOfWork, ILoggingService loggingService, CurrentUserService currentUserService)
+        public CategoryService(
+            IUnitOfWork unitOfWork,
+            ILoggingService loggingService,
+            CurrentUserService currentUserService,
+            IMapper mapper)
         {
             _unitOfWork = unitOfWork;
             _loggingService = loggingService;
             _currentUserService = currentUserService;
+            _mapper = mapper;
         }
-
-        public async Task<Category?> GetCategoryAsync(int categoryCode)
+        public async Task<CategoryVM?> GetCategoryAsync(int categoryCode)
         {
             try
             {
-                return await _unitOfWork.Categories.GetAsync(categoryCode);
+                var entity = await _unitOfWork.Categories.GetAsync(categoryCode);
+
+                if (entity == null)
+                    return null;
+
+                return _mapper.Map<CategoryVM>(entity);
             }
             catch (Exception ex)
             {
@@ -36,6 +49,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.MasterService.InventorySe
                 throw;
             }
         }
+
 
         public async Task<bool> IsDuplicateCategoryNameAsync(string categoryName, int? categoryCode = null)
         {
@@ -53,92 +67,97 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.MasterService.InventorySe
                 throw;
             }
         }
-
-        public async Task<Category> CreateCategoryAsync(Category category)
+        public async Task<CategoryVM> CreateCategoryAsync(CategoryVM vm)
         {
             try
             {
-                // Move duplicate check to the service for full encapsulation
-                if (await IsDuplicateCategoryNameAsync(category.CategoryName))
+                if (await IsDuplicateCategoryNameAsync(vm.CategoryName))
                 {
-                    await _loggingService.LogUserAction(await _currentUserService.GetUsernameAsync(), _currentUserService.MachineName, _currentUserService.IpAddress, "Category", $"Failed to create duplicate category: {category.CategoryName}", "");
+                    await _loggingService.LogUserAction(
+                        await _currentUserService.GetUsernameAsync(),
+                        _currentUserService.MachineName,
+                        _currentUserService.IpAddress,
+                        "Category",
+                        $"Failed to create duplicate category: {vm.CategoryName}", "");
+
                     throw new InvalidOperationException("Category name already exists.");
                 }
 
-                category.CategoryName = category.CategoryName?.Trim();
-                category.CategoryDesc = category.CategoryDesc?.Trim();
-                category.CreatedBy = await _currentUserService.GetUsernameAsync();
-                category.CreatedDate = DateTime.Now;
+                vm.CategoryName = vm.CategoryName?.Trim();
+                vm.CategoryDesc = vm.CategoryDesc?.Trim();
 
-                await _unitOfWork.Categories.CreateAsync(category);
+                var entity = _mapper.Map<Category>(vm);
+
+                entity.CreatedBy = await _currentUserService.GetUsernameAsync();
+                entity.CreatedDate = DateTime.Now;
+
+                await _unitOfWork.Categories.CreateAsync(entity);
                 await _unitOfWork.SaveAsync();
 
-                await _loggingService.LogUserAction(await _currentUserService.GetUsernameAsync(), Environment.MachineName, _currentUserService.IpAddress, "Category", $"Created category: {category.CategoryName}", "");
-                return category;
+                await _loggingService.LogUserAction(
+                    entity.CreatedBy,
+                    Environment.MachineName,
+                    _currentUserService.IpAddress,
+                    "Category",
+                    $"Created category: {entity.CategoryName}", "");
+
+                return _mapper.Map<CategoryVM>(entity);
             }
             catch (Exception ex)
             {
-                await _loggingService.LogDeveloperError(ex, $"Failed to create category: {category.CategoryName}");
+                await _loggingService.LogDeveloperError(ex, $"Failed to create category: {vm.CategoryName}");
                 throw;
             }
         }
 
-        public async Task<Category> UpdateCategoryAsync(Category category)
+        public async Task<CategoryVM> UpdateCategoryAsync(CategoryVM vm)
         {
             try
             {
-                if (category.IsSystemDefined)
+                var entity = await _unitOfWork.Categories.GetAsync(vm.CategoryCode);
+
+                if (entity == null)
+                    throw new Exception("Category not found");
+
+                if (entity.IsSystemDefined)
                     throw new InvalidOperationException("Cannot modify a system-defined category.");
 
-                category.CategoryName = category.CategoryName?.Trim();
-                category.CategoryDesc = category.CategoryDesc?.Trim();
-                category.ModifiedBy = await _currentUserService.GetUsernameAsync();
-                category.ModifiedDate = DateTime.Now;
+                if (await IsDuplicateCategoryNameAsync(vm.CategoryName, vm.CategoryCode))
+                    throw new InvalidOperationException("Category name already exists.");
 
-                await _unitOfWork.Categories.UpdateAsync(category); // Corrected: Added await
-                await _unitOfWork.SaveAsync();
+                vm.CategoryName = vm.CategoryName?.Trim();
+                vm.CategoryDesc = vm.CategoryDesc?.Trim();
 
-                await _loggingService.LogUserAction(await _currentUserService.GetUsernameAsync(), Environment.MachineName, _currentUserService.IpAddress, "Category", $"Updated category: {category.CategoryName}", "");
-                return category;
+                // 🔥 THIS LINE FIXES EVERYTHING
+                _mapper.Map(vm, entity);
+
+                entity.ModifiedBy = await _currentUserService.GetUsernameAsync();
+                entity.ModifiedDate = DateTime.Now;
+
+                await _unitOfWork.SaveAsync();
+
+                await _loggingService.LogUserAction(
+                    entity.ModifiedBy,
+                    Environment.MachineName,
+                    _currentUserService.IpAddress,
+                    "Category",
+                    $"Updated category: {entity.CategoryName}", "");
+
+                return _mapper.Map<CategoryVM>(entity);
             }
             catch (Exception ex)
             {
-                await _loggingService.LogDeveloperError(ex, $"Failed to update category: {category.CategoryName}");
+                await _loggingService.LogDeveloperError(ex, $"Failed to update category: {vm.CategoryName}");
                 throw;
             }
         }
 
-        public async Task<IEnumerable<Category>> GetAllCategoriesAsync(string? keyword = null)
-        {
-            try
-            {
-                var categories = await _unitOfWork.Categories.GetAllAsync();
 
-                if (!string.IsNullOrWhiteSpace(keyword))
-                {
-                    keyword = keyword.Trim().ToLower();
-                    categories = categories.Where(c =>
-                      (!string.IsNullOrEmpty(c.CategoryName) && c.CategoryName.ToLower().Contains(keyword)) ||
-                      (!string.IsNullOrEmpty(c.CategoryDesc) && c.CategoryDesc.ToLower().Contains(keyword))
-                    );
-                }
-
-                return categories.OrderByDescending(c => c.CreatedDate).ToList();
-            }
-            catch (Exception ex)
-            {
-                await _loggingService.LogDeveloperError(ex, "Error fetching categories");
-                return Enumerable.Empty<Category>();
-            }
-        }
-
-
-
-        public async Task<(List<Category> Categories, int TotalCount)>
+        public async Task<(List<CategoryVM> Categories, int TotalCount)>
             SearchWithDynamicFilterAsync(int pageNumber, int pageSize,
             Dictionary<string, object>? filters)
         {
-            var query = _unitOfWork.Categories.GetQueryable().AsQueryable();
+            var query = _unitOfWork.Categories.GetQueryable();
 
             if (filters != null)
             {
@@ -150,14 +169,18 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.MasterService.InventorySe
 
             var total = await query.CountAsync();
 
-            var list = await query
+            var entities = await query
                 .OrderByDescending(x => x.CategoryCode)
                 .Skip((pageNumber - 1) * pageSize)
                 .Take(pageSize)
                 .ToListAsync();
 
+            // 🔥 Map Entity List -> VM List
+            var list = _mapper.Map<List<CategoryVM>>(entities);
+
             return (list, total);
         }
+
 
         public static class DynamicWhereBuilder
         {
@@ -186,33 +209,58 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.MasterService.InventorySe
         }
 
 
+        public async Task<(bool CanDelete, string Message)> CanDeleteCategoryAsync(int categoryId)
+        {
+            try
+            {
+                var category = await _unitOfWork.Categories
+                    .GetQueryable()
+                    .FirstOrDefaultAsync(c => c.CategoryCode == categoryId);
+
+                if (category == null)
+                    return (false, "Category not found or already deleted.");
+
+                bool hasItem = await _unitOfWork.ItemRepositories
+                    .GetQueryable()
+                    .AnyAsync(i => i.CategoryCode == categoryId);
+
+                if (hasItem)
+                    return (false, "Cannot delete this category because it is already assigned to an item.");
+
+                if (category.IsSystemDefined)
+                    return (false, "System-defined categories cannot be deleted.");
+
+                return (true, "Category can be safely deleted.");
+            }
+            catch (Exception ex)
+            {
+                await _loggingService.LogDeveloperError(ex,$"Error while validating delete eligibility for CategoryId: {categoryId}");
+                return (false, "An error occurred while validating the category.");
+            }
+        }
+
 
         public async Task<bool> DeleteCategoryAsync(int categoryCode)
         {
             try
             {
                 var category = await _unitOfWork.Categories.GetAsync(categoryCode);
+
                 if (category == null || category.IsSystemDefined)
                     return false;
 
-                var deleted = await _unitOfWork.Categories.DeleteAsync(categoryCode);
-                if (deleted)
-                {
-                    await _unitOfWork.SaveAsync();
+                await _unitOfWork.Categories.DeleteAsync(category);
+                await _unitOfWork.SaveAsync();
 
-                    await _loggingService.LogUserAction(
-                      UserName: await _currentUserService.GetUsernameAsync(),
-                      Machine: _currentUserService.MachineName,
-                      IP_Address: _currentUserService.IpAddress,
-                      screen: "CategoryList",
-                      action: $"Deleted category: {category.CategoryName}",
-                      additionalInfo: $"CategoryCode: {category.CategoryCode}"
-                    );
-
-                    return true;
-                }
-
-                return false;
+                await _loggingService.LogUserAction(
+                    UserName: await _currentUserService.GetUsernameAsync(),
+                    Machine: _currentUserService.MachineName,
+                    IP_Address: _currentUserService.IpAddress,
+                    screen: "CategoryList",
+                    action: $"Deleted category: {category.CategoryName}",
+                    additionalInfo: $"CategoryCode: {category.CategoryCode}"
+                );
+                return true;
             }
             catch (Exception ex)
             {

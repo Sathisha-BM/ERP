@@ -51,56 +51,5 @@ namespace IQSMART.Shared.Repository.MasterRepository.ItemsRepository
             }
         }
 
-        public override async Task<Category> UpdateAsync(Category obj)
-        {
-            try
-            {
-                var tracked = await _db.Category.FirstOrDefaultAsync(c => c.CategoryCode == obj.CategoryCode);
-                if (tracked == null)
-                    return new Category();
-
-                var entry = _db.Entry(tracked);
-                var originalValues = entry.OriginalValues.Clone();
-
-                // Apply new values
-                entry.CurrentValues.SetValues(obj);
-
-                var changes = new StringBuilder();
-                foreach (var prop in entry.Properties)
-                {
-                    if (prop.IsModified)
-                    {
-                        var oldVal = originalValues[prop.Metadata.Name]?.ToString() ?? "null";
-                        var newVal = prop.CurrentValue?.ToString() ?? "null";
-
-                        if (oldVal != newVal)
-                            changes.AppendLine($"{prop.Metadata.Name}: '{oldVal}' → '{newVal}'");
-                    }
-                }
-
-                if (changes.Length == 0)
-                    return tracked; // No changes detected
-
-                tracked.ModifiedDate = DateTime.UtcNow;
-                tracked.ModifiedBy = await _currentUserService.GetUsernameAsync();
-
-                await _loggingService.LogUserAction(
-                    UserName: tracked.ModifiedBy,
-                    Machine: _currentUserService.MachineName,
-                    IP_Address: _currentUserService.IpAddress,
-                    screen: "Category Master",
-                    action: "Category data modified",
-                    additionalInfo: changes.ToString()
-                );
-
-                return tracked;
-            }
-            catch (Exception ex)
-            {
-                await _loggingService.LogDeveloperError(ex, $"Error in {nameof(UpdateAsync)} (Category)");
-                return new Category();
-            }
-        }
-
     }
 }
