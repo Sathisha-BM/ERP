@@ -270,6 +270,14 @@ else
                 new("ToDate", "To Date", "date")
             },
 
+            string s when s.Equals("Store", StringComparison.OrdinalIgnoreCase) => new()
+            {
+                new("StoreName", "Store Name", "text"),
+                new("CreatedBy", "Created By", "text"),
+                new("FromDate", "From Date", "date"),
+                new("ToDate", "To Date", "date")
+            },
+
             string s when s.Equals("Enquiry Sales", StringComparison.OrdinalIgnoreCase) => new()
             {
                 new("EnqNo", "Enq. No", "text"),
@@ -616,6 +624,12 @@ else
 
                 var s when s.Contains("User", StringComparison.OrdinalIgnoreCase) => "user",
                 var s when s.Contains("User Level Authorization", StringComparison.OrdinalIgnoreCase) => "userLevelAuthorization",
+
+                //Inventory
+
+                var s when s.Contains("Store", StringComparison.OrdinalIgnoreCase) => "stores",
+
+
 
                 var s when s.Contains("Staff", StringComparison.OrdinalIgnoreCase) => "Staff",
 

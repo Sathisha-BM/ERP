@@ -338,8 +338,15 @@ builder.Services.AddScoped<ICostCenterService, CostCenterService>();
 
 // Common services for Master Data
 
+builder.Services.AddScoped<ForeignKeyUsageChecker>();
+
+
 builder.Services.AddScoped<IUserService, UserService>();
 builder.Services.AddScoped<IUserAuthorityService, UserAuthorityservice>();
+
+
+builder.Services.AddScoped<IStoreService, StoreService>();
+
 
 builder.Services.AddScoped<ICommonService, CommonService>();
 builder.Services.AddScoped<ICalculationService, CalculationService>();

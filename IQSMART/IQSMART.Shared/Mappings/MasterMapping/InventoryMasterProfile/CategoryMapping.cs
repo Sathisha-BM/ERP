@@ -9,7 +9,7 @@ using System.Threading.Tasks;
 
 namespace IQSMART.Shared.Mappings.MasterMapping.InventoryMasterProfile
 {
-    internal class CategoryMapping: Profile
+    public class CategoryMapping: Profile
     {
         public CategoryMapping()
         {

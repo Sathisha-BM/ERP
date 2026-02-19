@@ -336,13 +336,19 @@ namespace IQSMART
             // Services
             // =========================
 
+            builder.Services.AddScoped<ForeignKeyUsageChecker>();
+
             //BarCode And QR Code
+            builder.Services.AddScoped<BarcodeService>();
+
+
 
             builder.Services.AddScoped<IUserService, UserService>();
             builder.Services.AddScoped<IUserAuthorityService, UserAuthorityservice>();
 
+            builder.Services.AddScoped<IStoreService, StoreService>();
 
-            builder.Services.AddScoped<BarcodeService>();
+
 
             builder.Services.AddScoped<IPrintSettingService, PrintSettingService>();
             builder.Services.AddScoped<IProdLogSettingsService, ProdLogSettingService>();
