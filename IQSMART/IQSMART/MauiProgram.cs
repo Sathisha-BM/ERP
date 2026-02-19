@@ -347,6 +347,7 @@ namespace IQSMART
             builder.Services.AddScoped<IUserAuthorityService, UserAuthorityservice>();
 
             builder.Services.AddScoped<IStoreService, StoreService>();
+            builder.Services.AddScoped<IHSNService, HSNService>();
 
 
 

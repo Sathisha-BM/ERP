@@ -278,6 +278,12 @@ else
                 new("ToDate", "To Date", "date")
             },
 
+            string s when s.Equals("HSN Master", StringComparison.OrdinalIgnoreCase) => new()
+            {
+                new("HSNcode", "HSN/SAC Code", "text"),
+                new("HSNCategory", "HSN/SAC Category", "text")
+            },
+
             string s when s.Equals("Enquiry Sales", StringComparison.OrdinalIgnoreCase) => new()
             {
                 new("EnqNo", "Enq. No", "text"),
@@ -628,7 +634,7 @@ else
                 //Inventory
 
                 var s when s.Contains("Store", StringComparison.OrdinalIgnoreCase) => "stores",
-
+                var s when s.Contains("HSN Master", StringComparison.OrdinalIgnoreCase) => "hsnMaster",
 
 
                 var s when s.Contains("Staff", StringComparison.OrdinalIgnoreCase) => "Staff",

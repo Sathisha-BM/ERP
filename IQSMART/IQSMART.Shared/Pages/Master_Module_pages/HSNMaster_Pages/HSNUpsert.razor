@@ -39,7 +39,7 @@ else
                         <div class="col-md-6">
                             <div class="form-floating">
                                 <InputText @bind-Value="HSNMaster.HSNCategoryCode" class="form-control" id="HSNCategoryCode" />
-                                <label for="HSNCategoryCode">HSN Category Code</label>
+                                <label for="HSNCategoryCode">HSN/SAC Category Code</label>
                                 <ValidationMessage For="@(() => HSNMaster.HSNCategoryCode)" />
                             </div>
                         </div>
@@ -47,7 +47,7 @@ else
                         <div class="col-md-6">
                             <div class="form-floating">
                                 <InputText @bind-Value="HSNMaster.HSNcode" class="form-control" id="HSNcode" />
-                                <label for="HSNcode">HSN Code</label>
+                                <label for="HSNcode">HSN/SAC Code</label>
                                 <ValidationMessage For="@(() => HSNMaster.HSNcode)" />
                             </div>
                         </div>
@@ -66,7 +66,7 @@ else
                         <div class="col-md-6">
                             <div class="form-floating">
                                 <InputText @bind-Value="HSNMaster.HSNCategory" class="form-control" id="HSNCategory" />
-                                <label for="HSNCategory">HSN Category</label>
+                                <label for="HSNCategory">HSN/SAC Category</label>
                                 <ValidationMessage For="@(() => HSNMaster.HSNCategory)" />
                             </div>
                         </div>
@@ -150,12 +150,12 @@ else
     private List<PageHeader.BreadcrumbItem> hsnBreadcrumbs = new()
     {
         new PageHeader.BreadcrumbItem { Text = "Master" },
-        new PageHeader.BreadcrumbItem { Text = "Inventory" },
-        new PageHeader.BreadcrumbItem { Text = "HSN Master", IsLast = true }
+        new PageHeader.BreadcrumbItem { Text = "Inventory Master" },
+        new PageHeader.BreadcrumbItem { Text = "HSN/SAC Master", IsLast = true }
     };
 
     private string hsnIcon = "bi bi-tag-fill";
-    private string hsnTitle => (Slno == null || Slno == 0 ? "Create" : "Update") + " HSN Code";
+    private string hsnTitle => (Slno == null || Slno == 0 ? "Create" : "Update") + " HSN/SAC Code";
 
 
     protected override async Task OnInitializedAsync()
@@ -198,6 +198,14 @@ else
                 {
                     HSNMaster = existing;
                 }
+                else
+                {
+                    HSNMaster.Required = true;
+                }
+            }
+            else
+            {
+                HSNMaster.Required = true;
             }
         }
         catch (Exception ex)

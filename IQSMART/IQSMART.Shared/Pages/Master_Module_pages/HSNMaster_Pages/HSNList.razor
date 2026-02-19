@@ -1,18 +1,38 @@
 ﻿@page "/hsnMaster"
-@using IQSMART.Shared.Data.Master.Inventory
+
+@using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IMasterServices.IAdminService
+@using IQSMART.Shared.ViewModels.MasterViewModel.AdminViewmodel
+@using IQSMART.Shared.ViewModels.MasterViewModel.InventoryViewModel
 
 @inherits BaseUserRightsComponent
 
-@inject CurrentUserService currentUserService
 @inject ILoggingService LoggingService
-@inject IUnitOfWork _unitOfWork
-@inject IJSRuntime _js
+@inject CurrentUserService CurrentUserService
+@inject IJSRuntime _JS
+@inject IColumnPreferenceService PreferenceService
 @inject NavigationManager _navigation
 
-<BsModal OnModalConfirmation="confirmDelete_Click"
-         ButtonBootstrapStyle="btn-danger"
-         ButtonText="Delete"
-         Title="Are you sure you want to delete this HSN Code?">
+@inject IHSNService hSNService
+
+<MasterModal IsVisible="isModalVisible" Title="@MasterModalTitle" MaxWidth="800px" OnClose="CloseModal">
+    @if (ActiveModal == "InstantSearch")
+    {
+        <InstantSearch 
+            isModelVisible="true" 
+            Screen="@ScreenName" 
+            Filters="SearchFilters"
+            OnClose="CloseModal"
+            OnSearch="ApplySearchFilters" />
+    }
+</MasterModal>
+
+<BsModal OnModalConfirmation="HandleModalConfirmation"
+         Title="@ModalTitle"
+         ButtonBootstrapStyle="@btnColor"
+         ButtonText="@btnText"
+         ShowReasonBox="@showCancelReasonBox"
+         Reason="@cancelReason"
+         OnReasonChanged="(value) => cancelReason = value">
 </BsModal>
 
 @if (isProcessing)
@@ -28,134 +48,233 @@ else
 {
     <div class="container-fluid px-2 px-md-5 mt-4">
         <div class="card shadow-sm border-1">
-            <!-- Card Header -->
-           <PageHeader TitleText="@hsnTitle"
-                TitleIcon="@hsnIcon"
-                Breadcrumbs="@hsnBreadcrumbs" />
 
+            <PageHeader TitleText="HSN/SAC List"
+                        TitleIcon="bi bi-receipt-cutoff"
+                        Breadcrumbs="@HsnBreadcrumbs" />
 
-            <div class="card-body">
-                <!-- Filter Controls -->
-                <div class="row g-3 align-items-center mb-3">
-                    <div class="col-12 col-md-4">
-                        <div class="input-group input-group-sm">
-                            <span class="input-group-text bg-white border-end-0">
-                                <i class="bi bi-search text-muted"></i>
-                            </span>
-                            <input type="text"
-                                    class="form-control border-start-0"
-                                    placeholder="Search by HSNCategory Code or HSN Code..."
-                                    value="@hsnNameFilter"
-                                    @oninput="OnSearchChanged" />
-                        </div>
+            <div class="card-body p-4">
+
+                 <div class="row g-2 g-md-3 mb-3">
+                    <!-- Column Settings -->
+                    <div class="col-6 col-md-2">
+                        <ColumnMenu Columns="Columns"
+                                    ScreenName="@ScreenName"
+                                    UserId="@UserName"
+                                    MaxVisible=int.MaxValue
+                                    OnChanged="HandleColumnChange" />
                     </div>
 
+                    <div class="col-6 col-md-2">
+                        <button type="button" class="btn btn-outline-danger btn-sm w-100 shadow-sm"
+                                 @onclick='() => OpenModal("InstantSearch")'>
+                            <i class="bi bi-search"></i> Search
+                        </button>
+                    </div>
 
                     <div class="col-6 col-md-2">
-                        <select class="form-select form-select-sm shadow-sm" 
-                            @onchange="OnPageSizeChanged"
-                            title="Select number of records per page">
+                        <button type="button" class="btn btn-outline-secondary btn-sm w-100 shadow-sm"
+                                @onclick="RefreshPage">
+                            <i class="bi bi-arrow-clockwise"></i> Refresh
+                        </button>
+                    </div>
+
+                    <div class="col-6 col-md-2 text-end">
+                        <select class="form-select form-select-sm shadow-sm w-100"
+                                value="@pageSize"
+                                @onchange="OnPageSizeChanged">
                             <option value="10" selected>10 per page</option>
                             <option value="20">20 per page</option>
                             <option value="50">50 per page</option>
                         </select>
                     </div>
 
+                    <div class="col-6 col-md-2">
+
+                    </div>
+
                     @if (CanCreate)
                     {
-                        <div class="col-12 col-md-2 ms-md-auto text-end">
-                            <a href="/hsn/create"
-                                class="btn btn-success btn-sm shadow-sm d-block d-md-inline-block w-100 w-md-auto"
-                                title="Create a new HSNCode">
-                                <i class="bi bi-plus-square me-1"></i> Add New HSN
-                            </a>
-                        </div>
+                       <div class="col-6 col-md-2 ms-md-auto text-end">
+                            <button class="btn btn-success btn-sm shadow-sm d-block d-md-inline-block w-100 w-md-auto"
+                                    @onclick="AddNewHsn">
+                                <i class="bi bi-plus-square me-1"></i> Add New
+                            </button>
+                       </div>
                     }
+
                 </div>
 
-                @if (hsnMaster.Any())
+                @if (HSNMasters.Any())
                 {
                     <div class="table-responsive">
-                        <QuickGrid class="table table-striped table-bordered align-middle text-wrap"
-                                   Items="hsnMaster.AsQueryable()"
-                                   ItemKey="@(c => c.Slno)"
-                                   Pagination="paginationState">
 
-                            <PropertyColumn Title="SlNo." Property="@(c => c.Slno)" Sortable="true" />
-                            <PropertyColumn Title="HSN CategoryCode" Property="@(c => c.HSNCategoryCode)" Sortable="true" />
-                            <PropertyColumn Title="HSN Code" Property="@(c => c.HSNcode)" Sortable="true" />
+                        <QuickGrid Items="HSNMasters.AsQueryable()"
+                                   Class="quickgrid table table-bordered text-wrap">
 
-                          <TemplateColumn Title="Required" Context="c">
-                            <div class="form-check form-switch d-flex justify-content-center align-items-center" style="height: 100%;">
-                                <input class="form-check-input"
-                                       type="checkbox"
-                                       role="switch"
-                                       id="@c.Slno"
-                                       checked="@c.Required"
-                                       @onchange="() => ToggleRequired(c)" />
-                            </div>
-                        </TemplateColumn>
+                            @if (Columns.Any(c => c.IsVisible))
+                            {
+                                @foreach (var col in Columns.Where(c => c.IsVisible))
+                                {
+                                    @switch (col.Field)
+                                    {
+                                        case "Slno":
+                                            <PropertyColumn Title="Sl No"
+                                                            Property="@(x => x.Slno)"
+                                                            Sortable="true" />
+                                            break;
 
-                            @* <TemplateColumn Title="Actions" Context="c">
+                                        case "HSNCategoryCode":
+                                            <PropertyColumn Title="HSN Category Code"
+                                                            Property="@(x => x.HSNCategoryCode)"
+                                                            Sortable="true" />
+                                            break;
+
+                                        case "HSNcode":
+                                            <PropertyColumn Title="HSN Code"
+                                                            Property="@(x => x.HSNcode)"
+                                                            Sortable="true" />
+                                            break;
+
+                                        case "HSNCategory":
+                                            <PropertyColumn Title="HSN Category"
+                                                            Property="@(x => x.HSNCategory)" />
+                                            break;
+
+                                        case "Required":
+                                            <TemplateColumn Title="Required" Context="x">
+                                                @if (x.Required)
+                                                {
+                                                    <span class="badge bg-success rounded-pill px-3">Yes</span>
+                                                }
+                                                else
+                                                {
+                                                    <span class="badge bg-secondary rounded-pill px-3">No</span>
+                                                }
+                                            </TemplateColumn>
+                                            break;
+                                    }
+
+                                }
+                            }
+
+                            <!-- ACTION COLUMN -->
+                            <TemplateColumn Title="Actions" Context="s">
                                 <div class="d-flex gap-2">
+
                                     @if (CanEdit)
                                     {
-                                        <a href="@($"hsn/update/{c.Slno}")" class="btn btn-sm btn-outline-primary">
+                                        <a href="@($"hsn/update/{s.Slno}")"
+                                           class="btn btn-sm btn-outline-primary"
+                                           title="Edit Store">
                                             <i class="bi bi-pencil-square"></i>
                                         </a>
                                     }
+
                                     @if (CanDelete)
                                     {
-                                        <button class="btn btn-sm btn-outline-danger" @onclick="() => HandleDelete(c.Slno)">
+                                        <button class="btn btn-sm btn-outline-danger"
+                                                title="Delete Store"
+                                                @onclick="() => HandleDelete(s.Slno)">
                                             <i class="bi bi-trash3"></i>
                                         </button>
                                     }
+
                                 </div>
-                            </TemplateColumn> *@
+                            </TemplateColumn>
 
                         </QuickGrid>
+
                     </div>
 
+                    <div class="pagination-fixed bg-white shadow-sm py-2 border-top">
+                        <div class="d-flex align-items-center gap-2 justify-content-center">
 
-                    <div class="card-footer bg-white border-0 mt-3">
-                        <Paginator State="paginationState" />
+                            <button class="btn btn-outline-primary" title="First Page" @onclick="FirstPage" disabled="@(currentPage == 1)">
+                                <i class="bi bi-skip-backward-fill"></i>
+                            </button>
+
+                            <button class="btn btn-outline-primary" title="Previous Page" @onclick="PreviousPage" disabled="@(currentPage == 1)">
+                                <i class="bi bi-arrow-left-circle"></i>
+                            </button>
+
+                            <span class="px-3 fw-semibold">
+                                Page @currentPage of @totalPages
+                            </span>
+
+                            <button class="btn btn-outline-primary" title="Next Page" @onclick="NextPage" disabled="@(currentPage >= totalPages)">
+                                <i class="bi bi-arrow-right-circle"></i>
+                            </button>
+
+                            <button class="btn btn-outline-primary" title="Last Page" @onclick="LastPage" disabled="@(currentPage >= totalPages)">
+                                <i class="bi bi-skip-forward-fill"></i>
+                            </button>
+
+                        </div>
                     </div>
                 }
                 else
                 {
-                    <p class="text-center mt-4 text-muted">No HSN Code available.</p>
+                    <p class="text-center">No Item available.</p>
                 }
+
             </div>
         </div>
     </div>
 }
 
 
-
-
 @code {
-    // User Rights
+
+    #region === Screen Configuration ===
+
     protected override string ScreenName => "HSN Master";
-    public int SlNo = 0;
+
     private bool isProcessing = true;
-    private IEnumerable<HSNMaster> hsnMaster = new List<HSNMaster>();
+    private bool preferencesLoaded = false;
+    private string? UserName;
+    private int DeleteHSNId = 0;
+    private string searchText = string.Empty;
+    private string selectedStatus = "";
 
+    private List<HSNMaster> HSNMasters = new();
 
-    private string? hsnNameFilter;
-    private PaginationState paginationState = new() { ItemsPerPage = 5 };
+    // === Paging & Search ===
+    private int totalItems;
+    private int currentPage = 1;
+    private int pageSize { get; set; } = 10;
 
-    private Timer? debounceTimer;
+    private int totalPages => (int)Math.Ceiling((double)totalItems / pageSize);
 
-    private List<PageHeader.BreadcrumbItem> hsnBreadcrumbs = new()
+    public List<GridColumn> Columns { get; set; }
+
+    // === Modal State ===
+
+    private bool isModalVisible = false;
+    private string ActiveModal = "";
+    private string MasterModalTitle = "";
+
+    private string ModalTitle = string.Empty;
+    private string btnText = string.Empty;
+    private string confirmation = string.Empty;
+    private string btnColor = string.Empty;
+    private bool showCancelReasonBox = false;
+    public string? cancelReason { get; set; }
+
+    // Instant Search filter parameter
+    [Parameter,SupplyParameterFromQuery] public string? Filter { get; set; }
+    private Dictionary<string, object>? SearchFilters { get; set; } = new();
+
+    private List<PageHeader.BreadcrumbItem> HsnBreadcrumbs = new()
     {
         new PageHeader.BreadcrumbItem { Text = "Master" },
-        new PageHeader.BreadcrumbItem { Text = "Inventory" },
-        new PageHeader.BreadcrumbItem { Text = "HSN Master", IsLast = true }
+        new PageHeader.BreadcrumbItem { Text = "Inventory Master" },
+        new PageHeader.BreadcrumbItem { Text = "HSN/SAC Master", IsLast = true }
     };
 
-    private string hsnIcon = "bi bi-upc-scan";
-    private string hsnTitle = "HSN Master";
+    #endregion
 
+    #region === initilization ===
 
     protected override async Task OnInitializedAsync()
     {
@@ -169,84 +288,220 @@ else
                 return;
             }
 
-            await LoadHSN();
+            await InitializeColumns(IsHidden);
+
+            UserName = await CurrentUserService.GetUsernameAsync();
+
+            if (!string.IsNullOrEmpty(Filter))
+            {
+                SearchFilters = JsonSerializer.Deserialize<Dictionary<string, object>>(Filter);
+            }
+
+            await LoadAllHSNMasters();
+            await LoadColumnPreferences(UserName);
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "Error in HSNMaster list OnInitializedAsync()");
+        }
+        finally
+        {
+            isProcessing = false;
+            preferencesLoaded = true;
+        }
+    }
+
+    private void AddNewHsn()
+    {
+        _navigation.NavigateTo($"/hsn/create");
+    }
+
+    #endregion
+
+    #region === Data Loading ===
+
+    private async Task LoadAllHSNMasters()
+    {
+        try
+        {
+            var result = await hSNService.SearchWithDynamicFilterAsync(
+                pageNumber: currentPage,
+                pageSize: pageSize,
+                filters: SearchFilters
+            );
+
+            HSNMasters = result.hSNs;
+            totalItems = result.TotalCount;
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "Error loading data in HSNMaster List");
+            await _JS.ToastrError("Failed to load HSNMaster List.");
+        }
+    }
+
+    #endregion
+
+
+
+    #region ===  Columns ===
+
+    public async Task InitializeColumns(bool Hidden)
+    {
+        try
+        {
+            Columns = new List<GridColumn>
+            {
+                new() { Title = "Sl No", Field = "Slno", IsVisible = true },
+
+                new() { Title = "HSN Category Code", Field = "HSNCategoryCode", IsVisible = true },
+
+                new() { Title = "HSN Code", Field = "HSNcode", IsVisible = true },
+
+                new() { Title = "HSN Category", Field = "HSNCategory", IsVisible = true },
+
+                new() { Title = "Required", Field = "Required", IsVisible = true }
+            };
+
+            if (!Hidden)
+            {
+                // future optional columns
+            }
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "Error in HSNMaster InitializeColumns()");
+        }
+    }
+
+
+    private async Task LoadColumnPreferences(string UserName)
+    {
+        try
+        {
+            var saved = await PreferenceService.LoadPreferencesAsync(ScreenName, UserName);
+
+            if (saved != null && saved.Any())
+            {
+                foreach (var col in Columns)
+                {
+                    var match = saved.FirstOrDefault(x => x.Field == col.Field);
+                    if (match != null)
+                        col.IsVisible = match.IsVisible;
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "Error loading column preferences for HSNMaster List");
+            await _JS.ToastrError("Failed to load column preferences.");
+        }
+    }
+
+    private async Task HandleColumnChange(List<GridColumn> updated)
+    {
+        try
+        {
+            Columns = updated;
+            StateHasChanged();
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "An error occurred while handling the HSNMaster List HandleColumnChange() Method");
+        }
+    }
+
+    #endregion
+
+
+    #region PAGINATION
+
+    private async Task FirstPage()
+    {
+        try
+        {
+            isProcessing = true;
+            if (currentPage != 1)
+            {
+                currentPage = 1;
+                await LoadAllHSNMasters();
+            }
+        }
+        catch (Exception ex)
+        {
+
+            await LoggingService.LogDeveloperError(ex, "Error navigating to first page in HSNMaster List");
+            await _JS.ToastrError("Failed to navigate to first page.");
+        }
+        finally
+        {
             isProcessing = false;
         }
-        catch (Exception ex)
-        {
-            
-            await LoggingService.LogDeveloperError(ex, "An error occurred while handling the OnInitializedAsync() method for HSNList");
-        }
     }
 
-   private async Task ToggleRequired(HSNMaster hSN)
-   {
-        try
-        {
-            hSN.Required = !hSN.Required;
-        await _unitOfWork.HSNMasters.UpdateAsync(hSN); // Corrected line
-        await _unitOfWork.SaveAsync();
-        await _js.ToastrSuccess("Updated Required status.");
-
-        }
-        catch (Exception ex)
-        {
-            
-            await LoggingService.LogDeveloperError(ex, "An error occurred while handling the ToggleRequired() method for HSNList");
-        }
-   }
-
-
-
-
-    private async Task LoadHSN()
+    private async Task PreviousPage()
     {
         try
         {
-            var AllHsn = await _unitOfWork.HSNMasters.GetAllAsync();
-
-            if (string.IsNullOrWhiteSpace(hsnNameFilter))
+            isProcessing = true;
+            if (currentPage > 1)
             {
-                hsnMaster = AllHsn;
-            }
-            else
-            {
-                string keyword = hsnNameFilter.Trim().ToLower();
-                hsnMaster = AllHsn.Where(c =>
-                    (!string.IsNullOrEmpty(c.HSNCategoryCode) && c.HSNCategoryCode.ToLower().Contains(keyword)) ||
-                    (!string.IsNullOrEmpty(c.HSNcode) && c.HSNcode.ToLower().Contains(keyword))
-                );
+                currentPage--;
+                await LoadAllHSNMasters();
             }
         }
         catch (Exception ex)
         {
-            
-             await LoggingService.LogDeveloperError(ex, "An error occurred while handling the LoadHSN() method for HSNList");
+            await LoggingService.LogDeveloperError(ex, "Error navigating to previous page in HSNMaster List");
+            await _JS.ToastrError("Failed to navigate to previous page.");
+        }
+        finally
+        {
+            isProcessing = false;
         }
     }
 
-    private async Task OnSearchChanged(ChangeEventArgs e)
+    private async Task NextPage()
     {
         try
         {
-            //hsnMaster
-            hsnNameFilter = e.Value?.ToString();
-            await LoggingService.LogUserAction(UserName: await currentUserService.GetUsernameAsync(), Machine: currentUserService.MachineName, IP_Address: currentUserService.IpAddress, 
-            screen: "Stores", action: $"User tried to searched for HSN. {hsnNameFilter}",
-            additionalInfo: $"HSNCODE: {hsnNameFilter}");
-            debounceTimer?.Dispose();
-            debounceTimer = new Timer(async _ =>
+            isProcessing = true;
+            if (currentPage < totalPages)
             {
-                await InvokeAsync(async () =>
-                {
-                    await LoadHSN();
-                    StateHasChanged();
-                });
-            }, null, 300, Timeout.Infinite); // 300ms debounce
+                currentPage++;
+                await LoadAllHSNMasters();
+            }
         }
         catch (Exception ex)
         {
-            await LoggingService.LogDeveloperError(ex, "An error occurred while handling the OnPageSizeChanged() event for HSNList");
+            await LoggingService.LogDeveloperError(ex, "Error navigating to next page in HSNMaster List");
+            await _JS.ToastrError("Failed to navigate to next page.");
+        }
+        finally
+        {
+            isProcessing = false;
+        }
+    }
+
+    private async Task LastPage()
+    {
+        try
+        {
+            isProcessing = true;
+            if (currentPage != totalPages)
+            {
+                currentPage = totalPages;
+                await LoadAllHSNMasters();
+            }
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "Error navigating to last page in HSNMaster List");
+            await _JS.ToastrError("Failed to navigate to last page.");
+        }
+        finally
+        {
+            isProcessing = false;
         }
     }
 
@@ -254,65 +509,223 @@ else
     {
         try
         {
-            if (e.Value is not null)
+            isProcessing = true;
+            pageSize = int.Parse(e.Value?.ToString() ?? "10");
+            currentPage = 1;
+            await LoadAllHSNMasters();
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "Error changing page size in HSNMaster List");
+            await _JS.ToastrError("Failed to change page size.");
+        }
+        finally
+        {
+            isProcessing = false;
+        }
+    }
+
+    private async Task RefreshPage()
+    {
+        try
+        {
+            isProcessing = true;
+            SearchFilters = new Dictionary<string, object>();
+            await LoadAllHSNMasters();
+            StateHasChanged();
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "Error refreshing HSNMaster List page");
+            await _JS.ToastrError("Failed to refresh page.");
+        }
+        finally
+        {
+            isProcessing = false;
+        }
+    }
+
+    #endregion
+
+
+    #region === Deletion Flow ===
+
+    private async Task HandleDelete(int slno)
+    {
+        try
+        {
+
+            DeleteHSNId = slno;
+
+            ModalTitle = "Are you sure you want to delete this HSN/SAC?";
+            btnColor = "btn-danger";
+            btnText = "Yes! Delete";
+            confirmation = "Delete";
+            showCancelReasonBox = false;
+
+            await _JS.InvokeVoidAsync("ShowConfirmationModal");
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, $"Error initiating delete for HSNId: {slno}");
+            await _JS.ToastrError("Failed to initiate delete operation.");
+        }
+    }
+
+    private async Task ConfirmDelete_Click(bool isConfirmed)
+    {
+        try
+        {
+            if (!isConfirmed) return;
+
+            isProcessing = true;
+           
+            var deleted = await hSNService.DeleteHSNAsync(DeleteHSNId);
+
+            if (deleted)
             {
-                paginationState.ItemsPerPage = int.Parse((string)e.Value);
-                await LoadHSN();
+                await _JS.ToastrSuccess("HSNMaster deleted successfully.");
+                await LoadAllHSNMasters();
+                await InvokeAsync(StateHasChanged);
+            }
+            else
+            {
+                await _JS.ToastrWarning("HSNMaster could not be deleted. It may not exist or has dependencies.");
             }
         }
         catch (Exception ex)
         {
-            
-            await LoggingService.LogDeveloperError(ex, "An error occurred while handling the OnPageSizeChanged() event for HSNList");
+            await LoggingService.LogDeveloperError(ex, $"Error deleting HSNId: {DeleteHSNId}");
+            await _JS.ToastrError("Failed to delete HSNMaster.");
+        }
+        finally
+        {
+            DeleteHSNId = 0;
+            isProcessing = false;
         }
     }
 
-    private async Task HandleDelete(int Id)
+    #endregion
+
+
+    #region === Modal Management ===
+
+    private async Task HandleModalConfirmation(bool isConfirmed)
     {
-        SlNo = Id;
-        await _js.InvokeVoidAsync("ShowConfirmationModal");
+        try
+        {
+            await _JS.InvokeVoidAsync("HideConfirmationModal");
+
+            if (!isConfirmed)
+                return;
+
+            if (confirmation == "Delete")
+                await ConfirmDelete_Click(isConfirmed);
+            else
+                await _JS.ToastrWarning("Unknown confirmation action.");
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, $"HandleModalConfirmation failed for action: {confirmation}");
+            await _JS.ToastrError("An error occurred while processing your action. Please try again.");
+        }
     }
 
-    private async Task confirmDelete_Click(bool isConfirmed)
+    private async Task OpenModal(string type)
     {
-       try
-       {
-            await _js.InvokeVoidAsync("HideConfirmationModal");
-
-            if (isConfirmed && SlNo !=0)
+        try
+        {
+            ActiveModal = type;
+            MasterModalTitle = type switch
             {
-                isProcessing = true;
-                var hsn=await _unitOfWork.HSNMasters.GetAsync(SlNo);
- 
-                var deleted = await _unitOfWork.HSNMasters.DeleteAsync(SlNo);
-                if (deleted)
-                {
-                    await _unitOfWork.SaveAsync();
-                    await LoggingService.LogUserAction(UserName: await currentUserService.GetUsernameAsync(), Machine: currentUserService.MachineName, IP_Address: currentUserService.IpAddress, 
-                    screen: "HSNList", action: $"User Deleted a HSNCODE. {hsn.HSNcode}",
-                    additionalInfo: $"HSNCODE: {hsn.HSNcode}");
-                    await _js.ToastrSuccess("HSN deleted successfully.");
-                }
-                else
-                {
-                    await _js.ToastrError("Error encountered while deleting HSN.");
-                }
+                "InstantSearch" => "Instant Search",
+                _ => "Modal"
+            };
+            isModalVisible = true;
 
-                await LoadHSN();
-                isProcessing = false;
-            }
-
-            SlNo = 0;
-       }
-       catch (Exception ex)
-       {
-            
-           await LoggingService.LogDeveloperError(ex, "An error occurred while handling the confirmDelete_Click() Method for HSNList");
-       }
+            await Task.CompletedTask;
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, $"OpenModal failed for type: {type}");
+            await _JS.ToastrError("Failed to open modal. Please try again.");
+        }
     }
 
-    public void Dispose()
+    private async Task CloseModal()
     {
-        debounceTimer?.Dispose();
+        try
+        {
+            isModalVisible = false;
+            ActiveModal = "";
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, $"CloseModal failed for type: {ActiveModal}");
+            await _JS.ToastrError("Failed to close modal. Please try again.");
+        }
     }
+
+    #endregion
+
+
+    #region SEARCH FILTERS
+
+    private async Task ApplySearchFilters(Dictionary<string, object> filters)
+    {
+        try
+        {
+            isProcessing = true;
+            SearchFilters = filters;
+            currentPage = 1;
+            await LoadAllHSNMasters();
+            StateHasChanged();
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "Error applying search filters in HSNMaster List");
+            await _JS.ToastrError("Failed to apply search filters.");
+        }
+        finally
+        {
+            isProcessing = false;
+        }
+    }
+
+    #endregion
+
+
+    #region User Status Changes
+
+    private async Task OnStatusChanged(ChangeEventArgs e)
+    {
+        try
+        {
+            isProcessing = true;
+
+            SearchFilters = new();
+            selectedStatus = e.Value?.ToString() ?? "";
+
+           if (string.IsNullOrWhiteSpace(selectedStatus))
+                SearchFilters.Remove("Status");
+            else
+                SearchFilters["Status"] = selectedStatus;
+
+            currentPage = 1;
+            await LoadAllHSNMasters();
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "Error OnStatusChanged in HSNMaster List");
+            await _JS.ToastrError("Failed to Load HSNMaster List filters.");
+        }
+        finally
+        {
+            isProcessing = false;
+        }
+    }
+
+    #endregion 
+
 }
+
