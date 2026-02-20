@@ -348,7 +348,7 @@ namespace IQSMART
 
             builder.Services.AddScoped<IStoreService, StoreService>();
             builder.Services.AddScoped<IHSNService, HSNService>();
-
+            builder.Services.AddScoped<IRawMaterialService, RawMaterialService>();
 
 
             builder.Services.AddScoped<IPrintSettingService, PrintSettingService>();

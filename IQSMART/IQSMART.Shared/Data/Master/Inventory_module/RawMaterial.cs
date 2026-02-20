@@ -9,7 +9,7 @@ namespace IQSMART.Shared.Data.Master.Inventory
         public int RMId { get; set; }
 
         [Required(ErrorMessage = "Materials is required")]
-        [StringLength(50, ErrorMessage = "Materials cannot exceed 50 characters")]
+        [StringLength(50)]
         public string RMName { get; set; }
 
         [Required(ErrorMessage = "Grade is required")]
