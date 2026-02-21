@@ -3,6 +3,7 @@ using IQSMART.Shared.Data.Master.General;
 using IQSMART.Shared.Data.Master.Inventory;
 using IQSMART.Shared.Data.SalesAndLabour.LabourGRN;
 using IQSMART.Shared.ViewModels;
+using IQSMART.Shared.ViewModels.MasterViewModel.InventoryViewModel;
 using IQSMART.Shared.ViewModels.MfgAndlabourViewModel.LabourGRN_VM;
 using IQSMART.Shared.ViewModels.MfgAndlabourViewModel.SalesDCVM;
 using IQSMART.Shared.ViewModels.OutSourcingViewModel.PurchaseGRNVM;

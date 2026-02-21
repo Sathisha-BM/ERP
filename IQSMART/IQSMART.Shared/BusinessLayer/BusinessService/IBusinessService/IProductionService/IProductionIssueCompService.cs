@@ -2,6 +2,7 @@
 using IQSMART.Shared.Data.Master.General_Module;
 using IQSMART.Shared.Data.Master.Inventory;
 using IQSMART.Shared.ViewModels;
+using IQSMART.Shared.ViewModels.MasterViewModel.InventoryViewModel;
 using IQSMART.Shared.ViewModels.ProductionViewModel.ProuctionCompViewModel;
 
 

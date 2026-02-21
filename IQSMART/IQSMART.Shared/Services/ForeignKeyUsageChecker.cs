@@ -69,7 +69,7 @@ namespace IQSMART.Shared.Services
 
                 var parameter = Expression.Parameter(entityType, "e");
 
-                // 🔥 Check if CLR property exists
+                // Check if CLR property exists
                 var clrProperty = entityType.GetProperty(propertyName);
 
                 Expression propertyAccess;
@@ -134,6 +134,7 @@ namespace IQSMART.Shared.Services
                 "ToolCribIssue" => "Tool Crib Issue",
                 "ToolCribReturns" => "Tool Crib Return",
                 "SCNGen" => "Store Transfer Note",
+                "SCNGenSub" => "Store Transfer Note",
                 _ => table
             };
         }

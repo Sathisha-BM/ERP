@@ -3,19 +3,14 @@
 
 using AutoMapper;
 using AutoMapper.QueryableExtensions;
-using DocumentFormat.OpenXml.Drawing;
 using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService;
 using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IMasterServices.IInventoryService;
-using IQSMART.Shared.Data.Master.General;
 using IQSMART.Shared.Data.Master.Inventory;
 using IQSMART.Shared.Data.Master.Inventory_module;
 using IQSMART.Shared.Data.Master.MasterScreeenManagement;
-using IQSMART.Shared.Data.Production.ProductionIssueWOAssy;
-using IQSMART.Shared.Data.SalesAndLabour_Module.SalesQuotation;
 using IQSMART.Shared.Repository.IRepository;
 using IQSMART.Shared.Services;
 using IQSMART.Shared.ViewModels;
-using IQSMART.Shared.ViewModels.MfgAndlabourViewModel.QuotationVM;
 using Microsoft.EntityFrameworkCore;
 using System;
 using System.Text;
@@ -30,14 +25,18 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.MasterService.InventorySe
         private readonly ILoggingService _logs;
         private readonly CurrentUserService _userService;
         private readonly ICommonService _commonService;
+        private readonly ForeignKeyUsageChecker _fkChecker;
 
-        public ItemService(IUnitOfWork unitOfWork,IMapper mapper,ILoggingService loggingService,CurrentUserService userService,ICommonService commonService)
+        public ItemService(IUnitOfWork unitOfWork, IMapper mapper, ILoggingService loggingService,
+                            CurrentUserService userService, ICommonService commonService,
+                            ForeignKeyUsageChecker foreignKeyUsageChecker)
         {
             _unitOfWork = unitOfWork;
             _mapper = mapper;
             _logs = loggingService;
             _userService = userService;
             _commonService = commonService;
+            _fkChecker = foreignKeyUsageChecker;
         }
 
         public async Task<List<Category>> GetAllCategoriesAsync()
@@ -181,6 +180,10 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.MasterService.InventorySe
 
             existingItem.Hide = true;
 
+            string baseItemCode = existingItem.ItemCode?.Trim() ?? "";
+
+            baseItemCode = Regex.Replace(baseItemCode, @"\s*R\w+$", "", RegexOptions.IgnoreCase);
+
             string prefix = "R";
             int nextNumber = 1;
 
@@ -204,7 +207,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.MasterService.InventorySe
 
             var newItem = new Item
             {
-                ItemCode = $"{existingItem.ItemCode} {newRev}",
+                ItemCode = $"{baseItemCode} {newRev}",
                 ItemName = existingItem.ItemName,
                 CategoryCode = existingItem.CategoryCode,
                 BtOtorMfg = existingItem.BtOtorMfg,
@@ -1191,42 +1194,32 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.MasterService.InventorySe
         {
             try
             {
-                //Enquiry
-                bool hasEnquirySub = await _unitOfWork.EnquirySalesSubs
-                    .AnyAsync(es => es.ItemId == itemId);
-                if (hasEnquirySub)
-                    return (false, "Cannot delete. Item is referenced in Enquiry Sales.");
+                var item = await _unitOfWork.ItemRepositories
+                    .GetQueryable()
+                    .FirstOrDefaultAsync(s => s.ItemId == itemId);
 
-                //Quotation
-                bool hasQuoteSub = await _unitOfWork.MfgQuoteSubs
-                    .AnyAsync(os => os.ItemId == itemId);
-                if (hasEnquirySub)
-                    return (false, "Cannot delete. Item is referenced in Enquiry Sales.");
+                if (item == null)
+                    return (false, "Item not found or already removed.");
 
-                //MfgPO
-                bool hasMfgPoSub = await _unitOfWork.MfgPoSubs
-                    .AnyAsync(ps => ps.ItemId == itemId);
-                if (hasMfgPoSub)
-                    return (false, "Cannot delete. Item is referenced in Mfg PO.");
+                if(item.Hide)
+                    return (false, $"Cannot delete Item Code '{item.ItemCode}' because it is already Hidden.");
 
-                //SalesDC
-                bool hasSalesDCSub = await _unitOfWork.MfgDcSubs
-                    .AnyAsync(ds => ds.ItemId == itemId);
-                if (hasSalesDCSub)
-                    return (false, "Cannot delete. Item is referenced in Sales DC.");
+                var usedIn = await _fkChecker.GetUsageTableAsync<Item>(itemId);
 
+                if (usedIn != null)
+                    return (false, $"Cannot delete Item Code '{item.ItemCode}' because it is used in {usedIn} Screen.");
 
-                return (true, "Item can be safely deleted.");
+                return (true, $"Item '{item.ItemId}' can be safely deleted.");
             }
             catch (Exception ex)
             {
-                throw new Exception("Error checking item delete eligibility", ex);
+                await _logs.LogDeveloperError(ex, $"Item delete validation failed: {itemId}");
+                return (false, "Unexpected error occurred while validating Item.");
             }
         }
 
         public async Task DeleteItemAsync(int itemId)
         {
-
             try
             {
                 var item = await _unitOfWork.ItemRepositories.GetAsync(itemId);
@@ -1245,15 +1238,13 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.MasterService.InventorySe
                     "Delete",
                     $"Deleted Item: {item?.ItemCode}"
                 );
+
             }
             catch (Exception ex)
             {
                 await _logs.LogDeveloperError(ex, $"Failed to Delete Item ItemId {itemId}");
                 throw;
             }
-
-            
-
         }
 
         public async Task<(List<Item> Items, int TotalCount)> GetPagedItemsAsync(

@@ -160,6 +160,10 @@
         public string? Rev { get; set; }
         public int? RevItemId { get; set; }
 
+        [ForeignKey(nameof(RevItemId))]
+        public Item? RevItem { get; set; }
+
+
         // Audit
         public DateTime? CreatedDate { get; set; }
         public DateTime? ModifiedDate { get; set; }
@@ -176,8 +180,7 @@
                 // UnitConvert required when units differ
                 if (!UnitConvert.HasValue || UnitConvert == 0)
                 {
-                    yield return new ValidationResult(
-                        "Unit conversion value is required when Measure Unit and Purchase Unit are different.",
+                    yield return new ValidationResult("Unit conversion value is required when Measure Unit and Purchase Unit are different.",
                         new[] { nameof(UnitConvert) }
                     );
                 }
@@ -185,8 +188,7 @@
                 // AltRate must also be required
                 if (AltRate <= 0)
                 {
-                    yield return new ValidationResult(
-                        "Alternate Rate must be greater than 0.001 when Measure Unit and Purchase Unit are different.",
+                    yield return new ValidationResult("Alternate Rate must be greater than 0.001 when Measure Unit and Purchase Unit are different.",
                         new[] { nameof(AltRate) }
                     );
                 }

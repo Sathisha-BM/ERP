@@ -13,6 +13,7 @@ using IQSMART.Shared.Repository.IRepository;
 using IQSMART.Shared.Services;
 using IQSMART.Shared.ViewModels;
 using IQSMART.Shared.ViewModels.InventoryViewModel.SCNGenViewModel;
+using IQSMART.Shared.ViewModels.MasterViewModel.InventoryViewModel;
 using Microsoft.EntityFrameworkCore;
 using System.Text;
 
@@ -27,12 +28,12 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.MasterService.InventorySe
         private readonly IMaterialReqService _mreqService;
         public readonly CurrentUserService _userService;
         private readonly IMapper _mapper;
-
+        private readonly ForeignKeyUsageChecker _fkChecker;
 
         public AssemblyDefService(IUnitOfWork unitOfWork, ILoggingService logs, 
             CurrentUserService userService, ICommonService commonService,
             IMaterialReqService materialReqService ,
-            IMapper mapper,ISCNGenService scnGenService) 
+            IMapper mapper,ISCNGenService scnGenService, ForeignKeyUsageChecker foreignKeyUsageChecker) 
         {
             _unitOfWork = unitOfWork;
             _logs = logs;
@@ -41,6 +42,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.MasterService.InventorySe
             _commonService = commonService;
             _mreqService = materialReqService;
             _mapper = mapper;
+            _fkChecker = foreignKeyUsageChecker;
         }
 
         public async Task<IEnumerable<ItemVM>> SearchItemsAsync(string searchText)
@@ -1381,6 +1383,217 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.MasterService.InventorySe
 
             return scn;
         }
+
+        public async Task<(List<AssemblyDefVM> assemblyDefVMs, int TotalCount)>
+SearchWithDynamicFilterAsync(int pageNumber, int pageSize, Dictionary<string, object>? filters)
+        {
+            try
+            {
+                IQueryable<AssmblyDef> baseQuery = _unitOfWork.AssmblyDefs.GetQueryable();
+
+                // Apply filters (NO INCLUDE HERE)
+                if (filters != null && filters.Any())
+                {
+                    foreach (var filter in filters)
+                    {
+                        baseQuery = AssyFilterBuilder.ApplyFilter(baseQuery, filter.Key, filter.Value);
+                    }
+                }
+
+                // STEP 1: Get Latest Id per Assembly (SQL SAFE)
+                var latestIdsQuery = baseQuery
+                    .GroupBy(x => x.AssmblyID)
+                    .Select(g => g.Max(x => x.Id));
+
+                var totalCount = await latestIdsQuery.CountAsync();
+
+                // STEP 2: Paging on ID set
+                var pagedIds = await latestIdsQuery
+                    .OrderByDescending(id => id)
+                    .Skip((pageNumber - 1) * pageSize)
+                    .Take(pageSize)
+                    .ToListAsync();
+
+                // STEP 3: Fetch actual data WITH Includes
+                var list = await _unitOfWork.AssmblyDefs
+                    .GetQueryable()
+                    .Where(x => pagedIds.Contains(x.Id))
+                    .Include(x => x.AssemblyItem)
+                    .Include(x => x.PartItem)
+                    .OrderByDescending(x => x.Id)
+                    .ToListAsync();
+
+                var vmList = _mapper.Map<List<AssemblyDefVM>>(list);
+
+                return (vmList, totalCount);
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, "Error in SearchWithDynamicFilterAsync (BOM)");
+                throw new InvalidOperationException("Failed to load BOM list.", ex);
+            }
+        }
+        public static class AssyFilterBuilder
+        {
+            public static IQueryable<AssmblyDef> ApplyFilter(
+                IQueryable<AssmblyDef> query,
+                string field,
+                object value)
+            {
+                if (value == null)
+                    return query;
+
+                var val = value.ToString()?.Trim();
+
+                if (string.IsNullOrWhiteSpace(val))
+                    return query;
+
+                switch (field)
+                {
+                    case "AssemblyItemCode":
+                        return query.Where(x =>
+                            x.AssemblyItem != null &&
+                            x.AssemblyItem.ItemCode != null &&
+                            x.AssemblyItem.ItemCode.Contains(val));
+
+                    case "SubAssemblyItemCode":
+                        return query.Where(x =>
+                            (x.AssemblyItem != null &&
+                             x.AssemblyItem.ItemCode != null &&
+                             x.AssemblyItem.ItemCode.Contains(val)) 
+                            ||
+                            (x.PartItem != null &&
+                             x.PartItem.ItemCode != null &&
+                             x.PartItem.ItemCode.Contains(val)));
+
+                    case "PartItemCode":
+                        return query.Where(x =>
+                            x.PartItem != null &&
+                            x.PartItem.ItemCode != null &&
+                            x.PartItem.ItemCode.Contains(val));
+
+                    case "CreatedBy":
+                        return query.Where(x =>
+                            x.CreatedBy != null &&
+                            x.CreatedBy.Contains(val));
+
+                    case "FromDate":
+                        if (DateTime.TryParse(val, out var fromDate))
+                        {
+                            return query.Where(x =>
+                                x.CreatedDate >= fromDate.Date);
+                        }
+                        break;
+
+                    case "ToDate":
+                        if (DateTime.TryParse(val, out var toDate))
+                        {
+                            var endDate = toDate.Date.AddDays(1).AddTicks(-1);
+                            return query.Where(x =>
+                                x.CreatedDate <= endDate);
+                        }
+                        break;
+                }
+
+                return query;
+            }
+        }
+
+        public async Task<(bool CanDelete, string Message)> CanDeleteAssydefAsync(int id)
+        {
+            try
+            {
+                var assmblyDef = await _unitOfWork.AssmblyDefs
+                    .GetQueryable()
+                    .Where(s => s.AssmblyID == id).FirstOrDefaultAsync();
+
+                if (assmblyDef == null)
+                    return (false, "BOM not found or already removed.");
+
+                var usedIn = await _fkChecker.GetUsageTableAsync<AssmblyDef>(id);
+
+                if (usedIn != null)
+                    return (false, $"Cannot delete BOM '{assmblyDef.AssemblyItem.ItemCode}' because it is used in {usedIn} Screen.");
+
+                var hasMfgEnquiry = await _unitOfWork.EnquirySalesSubs.AnyAsync(me => me.ItemId == assmblyDef.AssmblyID);
+
+                if (hasMfgEnquiry)
+                    return (false, $"Cannot delete BOM '{assmblyDef.AssemblyItem.ItemCode}' because it is referenced in Manufacturing Enquiries.");
+
+                var hasMfgQuote = await _unitOfWork.MfgQuoteSubs.AnyAsync(mq => mq.ItemId == assmblyDef.AssmblyID);
+
+                if (hasMfgQuote)
+                    return (false, $"Cannot delete BOM '{assmblyDef.AssemblyItem.ItemCode}' because it is referenced in Manufacturing Quotes.");
+
+                var hasMfgPo = await _unitOfWork.MfgPoSubs.AnyAsync(mp => mp.ItemId == assmblyDef.AssmblyID);
+
+                if (hasMfgPo)
+                    return (false, $"Cannot delete BOM '{assmblyDef.AssemblyItem.ItemCode}' because it is referenced in Manufacturing Purchase Orders.");
+
+                var hasJobcard = await _unitOfWork.JobOrders.AnyAsync(jc => jc.AssyId == assmblyDef.AssmblyID);
+
+                if (hasJobcard)
+                    return (false, $"Cannot delete BOM '{assmblyDef.AssemblyItem.ItemCode}' because it is referenced in Job Cards.");
+
+                var StoreTransferNoteCount = await _unitOfWork.SCNGens.AnyAsync(st => st.AssyId == assmblyDef.AssmblyID);
+
+                if (StoreTransferNoteCount)
+                    return (false, $"Cannot delete BOM '{assmblyDef.AssemblyItem.ItemCode}' because it is referenced in Store Transfer Notes.");
+
+                var hasMaterialIssueSub = await _unitOfWork.MINs.AnyAsync(mi => mi.AssyId == assmblyDef.AssmblyID);
+
+                if (hasMaterialIssueSub)
+                    return (false, $"Cannot delete BOM '{assmblyDef.AssemblyItem.ItemCode}' because it is referenced in Material Issue Notes.");
+
+
+                return (true, $"BOM '{assmblyDef.AssmblyID}' can be safely deleted.");
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, $"Store delete validation failed: {id}");
+                return (false, "Unexpected error occurred while validating Raw Material.");
+            }
+        }
+
+        public async Task<bool> DeleteBOMAsync(int bomId)
+        {
+            try
+            {
+                var assmblyDefs = await _unitOfWork.AssmblyDefs
+                    .GetQueryable()
+                    .Include(x => x.AssemblyItem)
+                    .Where(x => x.AssmblyID == bomId)
+                    .ToListAsync();
+
+                if (!assmblyDefs.Any())
+                    return false;
+
+                // Capture log details BEFORE delete
+                var assemblyCode = assmblyDefs.FirstOrDefault()?.AssemblyItem?.ItemCode ?? "";
+                var totalRows = assmblyDefs.Count;
+
+                await _unitOfWork.AssmblyDefs.DeleteRangeAsync(assmblyDefs);
+                await _unitOfWork.SaveAsync();
+
+                await _logs.LogUserAction(
+                    UserName: await _userService.GetUsernameAsync(),
+                    Machine: _userService.MachineName,
+                    IP_Address: _userService.IpAddress,
+                    screen: "BOM List",
+                    action: $"Deleted BOM for Assembly: {assemblyCode}",
+                    additionalInfo: $"Assembly Id: {bomId}, Rows Deleted: {totalRows}"
+                );
+
+                return true;
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, $"Error deleting BOM with Id {bomId}");
+                return false;
+            }
+        }
+
+
 
     }
 }

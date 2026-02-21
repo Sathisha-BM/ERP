@@ -157,7 +157,7 @@ else
                                     @if (Items?.ItemId > 0 && !string.IsNullOrWhiteSpace(Items.ItemCode))
                                     {
                                         <div class="col-md-4 d-flex justify-content-end align-items-center">
-                                            <CorrespondenceStatus ReferenceType="Item"
+                                            <CorrespondenceStatus ReferenceType="@ScreenName"
                                                                     ReferenceId="@Items.ItemId"
                                                                     ReferenceTypeName="@Items.ItemCode" />
                                         </div>
@@ -253,7 +253,8 @@ else
                                                             <TrimmedInputText @bind-Value="Items.ItemCode"
                                                                               CssClass="form-control rounded-3"
                                                                               id="ItemCode"
-                                                                              placeholder="Item Code / Part No." />
+                                                                              placeholder="Item Code / Part No."
+                                                                              readonly="@(Items.RevItemId.GetValueOrDefault() > 0)" />
                                                             <label for="ItemCode">Item Code / Part No.</label>
                                                             <ValidationMessage For="@(() => Items.ItemCode)" />
                                                         </div>
@@ -283,7 +284,7 @@ else
 
                                                     <div class="col-12">
                                                         <div class="form-floating">
-                                                            <InputSelect @bind-Value="Items.MeasureUnit"
+                                                            <select value="@Items.MeasureUnit"
                                                                          class="form-select"
                                                                          id="MeasureUnit"
                                                                          @onchange="OnMeasureUnitChangedAsync">
@@ -292,8 +293,8 @@ else
                                                                 {
                                                                     <option value="@uom.UnitCode">@uom.UnitCode - @uom.UnitDescription</option>
                                                                 }
-                                                            </InputSelect>
-                                                            <label for="MeasureUnit">Measure Unit</label>
+                                                            </select>
+                                                            <label for="MeasureUnit">Measure Unit for Stock</label>
                                                             <ValidationMessage For="@(() => Items.MeasureUnit)" />
                                                         </div>
                                                     </div>
@@ -310,7 +311,7 @@ else
                                                                     <option value="@uom.UnitCode">@uom.UnitCode - @uom.UnitDescription</option>
                                                                 }
                                                             </InputSelect>
-                                                            <label for="PurchaseUnit">Purchase Unit</label>
+                                                            <label for="PurchaseUnit">Measure Unit for Purchase Order</label>
                                                             <ValidationMessage For="@(() => Items.PurchaseUnit)" />
                                                         </div>
                                                     </div>
@@ -762,20 +763,20 @@ else
 
                                                 <div class="row g-3 mt-2">
 
-                                                    <!-- ROL -->
+                                                    <!-- Reorder Level -->
                                                     <div class="col-12 col-md-6">
                                                         <div class="form-floating">
-                                                            <InputNumber class="form-control" @bind-Value="Items.ROL" placeholder="ROL" />
-                                                            <label>Reorder Level (ROL)</label>
+                                                            <InputNumber class="form-control" @bind-Value="Items.ROL" placeholder="Reorder Level" />
+                                                            <label>Reorder Level (Minimum Stock Level)</label>
                                                             <ValidationMessage For="@(() => Items.ROL)" />
                                                         </div>
                                                     </div>
 
-                                                    <!-- MOL -->
+                                                    <!-- Maximum Order Level -->
                                                     <div class="col-12 col-md-6">
                                                         <div class="form-floating">
-                                                            <InputNumber class="form-control" @bind-Value="Items.MOL" placeholder="MOL" />
-                                                            <label>Min Order Level (MOL)</label>
+                                                            <InputNumber class="form-control" @bind-Value="Items.MOL" placeholder="Maximum Order Level" />
+                                                            <label>Maximum Order Quantity (Max Stock Level)</label>
                                                             <ValidationMessage For="@(() => Items.MOL)" />
                                                         </div>
                                                     </div>
@@ -994,6 +995,22 @@ else
                                             <ObjectGraphDataAnnotationsValidator  />
                                             <ValidationSummary />
 
+                                            <div class="row g-3 mb-2">
+                                                <div class="col-12 col-md-6 text-sm-start">
+
+                                                    <!-- Label -->
+                                                    <label class="form-label fw-semibold text-muted mb-1">
+                                                        Selected Item Code
+                                                    </label>
+
+                                                    <!-- Highlighted Value -->
+                                                    <div class="form-control fw-bold border-primary text-primary bg-light">
+                                                        @Items.ItemCode
+                                                    </div>
+
+                                                </div>
+                                            </div>
+
                                             <div class="row g-3">
 
                                                 @if (compMaster.LabWORM)
@@ -1045,7 +1062,8 @@ else
                                                     <div class="input-group">
                                                         <div class="form-floating flex-grow-1">
                                                             <InputNumber @bind-Value="compMaster.Weight" class="form-control" id="Weight" 
-                                                            placeholder="Weight" onkeypress="return isNumericWithDot(event)"  />
+                                                            placeholder="Weight" onkeypress="return isNumericWithDot(event)" 
+                                                            readonly = "@compMaster.LabWORM"/>
                                                             <label for="Weight">RM Weight</label>
                                                         </div>
                                                         <span class="input-group-text">@compMaster.MeasureUnit</span>
@@ -1180,7 +1198,7 @@ else
                                                                 <th style="width: 170px;">Scrap/EndBit</th>
                                                                 <th style="width: 170px;">Machine</th>
                                                                 <th style="width: 190px;">Supplier</th>
-                                                                <th style="width: 190px;">Rate</th>
+                                                                <th style="width: 190px;">Process Price</th>
                                                                 <th style="width: 130px;">Program No.</th>
                                                                 <th style="width: 130px;">Cycle Time</th>
                                                                 <th style="width: 130px;">Setting Time</th>
@@ -1229,8 +1247,10 @@ else
                                                                     <td>
                                                                         @if (processFlow.IsEditable)
                                                                         {
-                                                                            <InputNumber class="form-control form-control-sm" @bind-Value="processFlow.RmWt" 
-                                                                            placeholder="RM Wt."/>
+                                                                            <InputNumber class="form-control form-control-sm"
+                                                                            @bind-Value="processFlow.RmWt" 
+                                                                            placeholder="RM Wt." 
+                                                                            readonly = "@compMaster.LabWORM"/>
                                                                         }
                                                                         else
                                                                         {
@@ -1244,7 +1264,10 @@ else
                                                                     <td>
                                                                         @if (processFlow.IsEditable)
                                                                         {
-                                                                            <InputNumber class="form-control form-control-sm" @bind-Value="processFlow.CompWt" placeholder="Comp Wt" />
+                                                                            <InputNumber class="form-control form-control-sm"
+                                                                            @bind-Value="processFlow.CompWt"
+                                                                            placeholder="Comp Wt" 
+                                                                            readonly = "@compMaster.LabWORM" />
                                                                         }
                                                                         else
                                                                         {
@@ -1335,7 +1358,7 @@ else
                                                                     <td>
                                                                         @if (processFlow.IsEditable)
                                                                         {
-                                                                            <InputNumber class="form-control form-control-sm" @bind-Value="processFlow.UnitPrice" placeholder="Unit Price" />
+                                                                            <InputNumber class="form-control form-control-sm" @bind-Value="processFlow.UnitPrice" placeholder="Process price" />
                                                                         }
                                                                         else
                                                                         {
@@ -1464,9 +1487,7 @@ else
                                                                         }
                                                                     </td>
 
-
                                                                     <td>@processFlow.SubProcess</td>
-
 
                                                                     @* Actions *@
                                                                     <td class="freeze-last-col text-end">
@@ -1576,6 +1597,7 @@ else
                         </div> 
                     }
 
+
                     @if (activeTab == "itemSubstitution")
                     {
                         <div class="container-fluid my-4">
@@ -1586,6 +1608,22 @@ else
                                 </div>
 
                                 <div class="card-body">
+
+                                    <div class="row g-3 mb-2">
+                                        <div class="col-12 col-md-6 text-sm-start">
+
+                                            <!-- Label -->
+                                            <label class="form-label fw-semibold text-muted mb-1">
+                                                Selected Item Code
+                                            </label>
+
+                                            <!-- Highlighted Value -->
+                                            <div class="form-control fw-bold border-primary text-primary bg-light">
+                                                @Items.ItemCode
+                                            </div>
+
+                                        </div>
+                                    </div>
 
                                     <div class="table-responsive">
                                         <table class="table table-bordered table-sm align-middle text-center"
@@ -1736,6 +1774,24 @@ else
                                 </div>
 
                                 <div class="card-body">
+
+                                    <div class="row g-3 mb-2">
+                                        <div class="col-12 col-md-6 text-sm-start">
+
+                                            <!-- Label -->
+                                            <label class="form-label fw-semibold text-muted mb-1">
+                                                Selected Item Code
+                                            </label>
+
+                                            <!-- Highlighted Value -->
+                                            <div class="form-control fw-bold border-primary text-primary bg-light">
+                                                @Items.ItemCode
+                                            </div>
+
+                                        </div>
+                                    </div>
+
+
                                     <div class="table-responsive">
                                         <table class="table table-bordered table-sm align-middle text-center" style="table-layout: fixed; width: 100%;">
                                             <thead class="table-light">
@@ -1878,6 +1934,7 @@ else
                         </div>
                     }
 
+
                 </div>
             </div>
         </div>
@@ -1967,11 +2024,12 @@ else
     private List<PageHeader.BreadcrumbItem> itemBreadcrumbs = new()
     {
         new PageHeader.BreadcrumbItem { Text = "Master" },
-        new PageHeader.BreadcrumbItem { Text = "Inventory" },
-        new PageHeader.BreadcrumbItem { Text = "Item", IsLast = true }
+        new PageHeader.BreadcrumbItem { Text = "Inventory Master" },
+        new PageHeader.BreadcrumbItem { Text = "Item Master", IsLast = true }
     };
 
     private string itemIcon = "bi bi-box-seam";
+
     private string itemTitle => (ItemId == 0 || ItemId == null) ? "Create Item" : "Update Item";
 
     #region Tab Control
@@ -2046,7 +2104,6 @@ else
                 isProcessing = false;
                 StateHasChanged();
             }
-
         }
         StateHasChanged();
     }
@@ -2227,6 +2284,7 @@ else
         try
         {
             Items.MeasureUnit = e?.Value?.ToString();
+            Items.PurchaseUnit = e?.Value?.ToString();
         }
         catch (Exception ex)
         {
@@ -2258,7 +2316,7 @@ else
             {
                 Items.CGST = cgst;
                 Items.SGST = cgst;
-                Items.IGST = 0;
+                Items.IGST = cgst + cgst;
             }
         }
         catch (Exception ex)
@@ -2274,8 +2332,8 @@ else
             if (decimal.TryParse(e?.Value?.ToString(), out decimal igst))
             {
                 Items.IGST = igst;
-                Items.CGST = 0;
-                Items.SGST = 0;
+                Items.CGST = igst/2;
+                Items.SGST = igst/2;
             }
         }
         catch (Exception ex)
@@ -3024,15 +3082,6 @@ else
             if (row.ProcId == null || row.ProcId == 0)
                 errors.Add("Please select a Process.");
 
-            if (row.CompWt == null || row.CompWt <= 0)
-                errors.Add("Component Weight must be greater than 0.");
-
-            if (row.RmWt == null || row.RmWt <= 0)
-                errors.Add("Raw Material Weight must be greater than 0.");
-
-            if (row.UnitPrice == null || row.UnitPrice <= 0)
-                errors.Add("Unit Price must be greater than 0.");
-
             if (!row.CycleTime.HasValue || row.CycleTime.Value.TotalSeconds <= 0)
                 errors.Add("Cycle Time must be greater than 0.");
 
@@ -3323,7 +3372,6 @@ else
         }
     }
 
-
     #endregion
 
     #region CompMaster And ProcessFlowChart Save
@@ -3411,13 +3459,16 @@ else
 
             if (compMaster.LabWORM)
             {
+                compMaster.CompItemId = Items.ItemId;
                 compMaster.RMId = Items.ItemId;
                 compMaster.RMCode = Items.ItemCode;
                 compMaster.RMName = Items.ItemName;
-                compMaster.Weight = Items.Weight;
+                compMaster.Weight = 1;
             }
             else
             {
+                compMaster.CompItemId = null;
+
                 compMaster.RMId = 0;
                 compMaster.RMCode = null;
                 compMaster.RMName = null;
@@ -3836,6 +3887,19 @@ else
             sub.IsEditable = false;
 
             bool isNew = sub.Id == 0;
+
+            bool isDuplicate = itemSubModel.Any(s =>
+                s.Id != sub.Id &&
+                s.ClassId == sub.ClassId &&
+                ((s.ClassId == 1 && s.CustomerId == sub.CustomerId) ||
+                 (s.ClassId == 2 && s.VendorId == sub.VendorId)));
+
+            if(isDuplicate)
+            {
+                await _js.ToastrError("Duplicate entry for the same Customer/Vendor is not allowed.");
+                sub.IsEditable = true;
+                return;
+            }
 
             try
             {

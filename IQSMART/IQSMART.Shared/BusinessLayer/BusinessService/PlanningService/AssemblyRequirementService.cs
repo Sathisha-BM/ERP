@@ -7,6 +7,7 @@ using IQSMART.Shared.Data.Master.Inventory_module;
 using IQSMART.Shared.Repository.IRepository;
 using IQSMART.Shared.Services;
 using IQSMART.Shared.ViewModels;
+using IQSMART.Shared.ViewModels.MasterViewModel.InventoryViewModel;
 using IQSMART.Shared.ViewModels.PlanningViewModel.AssyReqAnalysisVM;
 using Microsoft.EntityFrameworkCore;
 using System;

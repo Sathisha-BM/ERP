@@ -12,19 +12,12 @@ namespace IQSMART.Shared.ViewModels
     {
         // Primary Key
         public int SubId { get; set; }
-
-        // CompMaster Link
-        [Required(ErrorMessage = "Component Master is not linked to the Process FlowChart.")]
         public int Id { get; set; }
-
-        // Component Item
-        [Required(ErrorMessage = "Component is not binding.")]
         public int? CompItemId { get; set; }
         public string? CompItemCode { get; set; }
         public string? CompItemName { get; set; }
 
-        // Raw Material
-        [Required(ErrorMessage = "RawMaterial is not binding.")]
+        [Required(ErrorMessage = "Raw Material selection is Required")]
         public int? RMId { get; set; }
         public string? RMCode { get; set; }
         public string? RMName { get; set; }
@@ -76,8 +69,6 @@ namespace IQSMART.Shared.ViewModels
         public string? Remarks { get; set; }
 
         // Pricing
-        [Required(ErrorMessage = "Unit Price is required.")]
-        [Range(0.0001, double.MaxValue, ErrorMessage = "Unit Price must be greater than 0.")]
         public decimal? UnitPrice { get; set; }
 
         public string? Program { get; set; }
@@ -87,7 +78,6 @@ namespace IQSMART.Shared.ViewModels
         public TimeSpan? CycleTime { get; set; }
 
         // Setting Time
-        [Required(ErrorMessage = "Setting Time is Required.")]
         public TimeSpan? SettingTime { get; set; }
 
         public string CycleTimeText
@@ -161,8 +151,7 @@ namespace IQSMART.Shared.ViewModels
             if ((!MachId.HasValue || MachId.Value == 0) &&
                 (!VendorCode.HasValue || VendorCode.Value == 0))
             {
-                yield return new ValidationResult(
-                    "Please select either a Machine or a Vendor.",
+                yield return new ValidationResult("Please select either a Machine or a Vendor.",
                     new[] { nameof(MachId), nameof(VendorCode) }
                 );
             }
@@ -170,8 +159,7 @@ namespace IQSMART.Shared.ViewModels
             // Component cannot be heavier than RM
             if (RmWt.HasValue && CompWt.HasValue && RmWt < CompWt)
             {
-                yield return new ValidationResult(
-                    "Component Weight cannot be greater than Raw Material Weight.",
+                yield return new ValidationResult("Component Weight cannot be greater than Raw Material Weight.",
                     new[] { nameof(CompWt) }
                 );
             }

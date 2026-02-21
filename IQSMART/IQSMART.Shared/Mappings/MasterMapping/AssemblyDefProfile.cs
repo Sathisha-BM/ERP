@@ -1,7 +1,7 @@
 ﻿using AutoMapper;
 using IQSMART.Shared.Data.Master.Inventory_module;
 using IQSMART.Shared.Data.SalesAndLabour.SalesEnquiry;
-using IQSMART.Shared.ViewModels;
+using IQSMART.Shared.ViewModels.MasterViewModel.InventoryViewModel;
 using IQSMART.Shared.ViewModels.MfgAndlabourViewModel.SalesEnquiryVM;
 using System;
 using System.Collections.Generic;

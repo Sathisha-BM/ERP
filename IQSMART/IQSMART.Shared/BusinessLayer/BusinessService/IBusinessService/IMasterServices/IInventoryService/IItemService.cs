@@ -25,6 +25,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IMasterS
         Task<List<CustomerVM>> GetCustomersAsync();
 
 
+        Task<(bool CanDelete, string Message)> CanDeleteItemAsync(int itemId);
         Task<VendorVM?> GetVendorByVendorIdAsync(int vendorCode);
         Task<CustomerVM?> GetCustomerByCustIdAsync(int custId);
         Task<bool> DeleteItemRateAssign(ItemSub sub);
@@ -50,8 +51,8 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IMasterS
         Task<int> GetCompMasterCountAsync(int itemId);
         Task<List<CompMasterVM>> GetCompMastersByItemIdAsync(int itemId);
         Task<IEnumerable<ItemVM>> SearchRawMaterialItemsAsync(string searchText);
-
         Task<bool> DeleteCompMasterWithProcessFlowAsync(int compMasterId);
+
 
         Task<CompMasterVM> UpsertProcessFlow(CompMasterVM compVM);
         Task<ItemVM> UpsertItem(ItemVM vm);
@@ -62,7 +63,8 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IMasterS
             int pageNumber,
             int pageSize,
             Dictionary<string, object>? filters);
-        Task<(bool CanDelete, string Message)> CanDeleteItemAsync(int itemId);
+
+
         Task DeleteItemAsync(int itemId);
         Task<(List<Item> Items, int TotalCount)> GetPagedItemsAsync(int pageNumber, int pageSize, string searchTerm);
 

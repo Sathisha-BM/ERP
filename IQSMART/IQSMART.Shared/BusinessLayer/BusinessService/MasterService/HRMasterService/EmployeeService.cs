@@ -245,8 +245,6 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.MasterService.HRMasterSer
             }
         }
 
-
-
         public async Task<(bool CanDelete, string Message)> CanDeleteEmployeeAsync(int staffId)
         {
             try

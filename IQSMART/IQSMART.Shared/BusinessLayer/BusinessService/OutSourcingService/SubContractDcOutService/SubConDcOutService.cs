@@ -12,6 +12,7 @@ using IQSMART.Shared.Data.Production.ProductionComponent;
 using IQSMART.Shared.Repository.IRepository;
 using IQSMART.Shared.Services;
 using IQSMART.Shared.ViewModels;
+using IQSMART.Shared.ViewModels.MasterViewModel.InventoryViewModel;
 using IQSMART.Shared.ViewModels.OutSourcingViewModel.SubContractViewModel;
 using Microsoft.EntityFrameworkCore;
 using System;

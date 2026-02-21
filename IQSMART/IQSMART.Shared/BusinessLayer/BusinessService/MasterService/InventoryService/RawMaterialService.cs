@@ -193,14 +193,14 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.MasterService.InventorySe
             }
         }
 
-        public async Task<bool> IsDuplicateRawMaterialAsync(string rmName, int? rmId)
+        public async Task<bool> IsDuplicateRawMaterialAsync(string rmName)
         {
             try
             {
                 if (string.IsNullOrWhiteSpace(rmName))
                     return false;
 
-                bool isDuplicate = await _unitOfWork.RawMaterial.ExistsByNameAsync("Materials", rmName, "RmId", rmId);
+                bool isDuplicate = await _unitOfWork.RawMaterial.GetQueryable().AnyAsync(x=> x.RMName == rmName);
                 return isDuplicate;
             }
             catch (Exception ex)

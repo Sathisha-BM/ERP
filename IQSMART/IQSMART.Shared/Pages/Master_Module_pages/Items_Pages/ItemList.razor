@@ -10,12 +10,15 @@
 @inject NavigationManager _navigation
 @inject IItemService itemService
 
-
-<BsModal OnModalConfirmation="confirmDelete_Click"
-         ButtonBootstrapStyle="btn-danger"
-         ButtonText="Delete"
-         Title="Are you sure you want to delete this Item?">
+<BsModal OnModalConfirmation="HandleModalConfirmation"
+         Title="@ModalTitle"
+         ButtonBootstrapStyle="@btnColor"
+         ButtonText="@btnText"
+         ShowReasonBox="@showCancelReasonBox"
+         Reason="@cancelReason"
+         OnReasonChanged="(value) => cancelReason = value">
 </BsModal>
+
 
 <MasterModal IsVisible="isModalVisible" Title="@MasterModalTitle" MaxWidth="1200px" OnClose="CloseModal">
 
@@ -390,6 +393,7 @@ else
     </div>
 }
 
+
 @code {
     #region STATE VARIABLES
 
@@ -400,6 +404,13 @@ else
     private string UserName { get; set; } = "";
 
     private List<ItemVM> ItemVMs = new();
+
+    private string ModalTitle = string.Empty;
+    private string btnText = string.Empty;
+    private string confirmation = string.Empty;
+    private string btnColor = string.Empty;
+    private bool showCancelReasonBox = false;
+    public string? cancelReason { get; set; }
 
     private int currentPage = 1;
     private int totalItems;
@@ -421,8 +432,8 @@ else
     private List<PageHeader.BreadcrumbItem> itemBreadcrumbs = new()
     {
         new() { Text = "Master" },
-        new() { Text = "Inventory" },
-        new() { Text = "Item", IsLast = true }
+        new() { Text = "Inventory Master" },
+        new() { Text = "Item Master", IsLast = true }
     };
     #endregion
 
@@ -455,7 +466,7 @@ else
         }
         catch (Exception ex)
         {
-            await LoggingService.LogDeveloperError(ex, "Error in ItemList OnInitializedAsync()");
+            await LoggingService.LogDeveloperError(ex, "Error in Item List OnInitializedAsync()");
             await _js.ToastrError("Failed to initialize Category page.");
         }
     }
@@ -733,13 +744,26 @@ else
 
     #region DELETE
 
-
-
     private async Task OpenDelete(int id)
     {
         try
         {
+            var (canDelete, message) = await itemService.CanDeleteItemAsync(id);
+
+            if (!canDelete)
+            {
+                await _js.ToastrWarning(message);
+                return;
+            }
+
             DeleteItemId = id;
+
+            ModalTitle = "Are you sure you want to delete this Item?";
+            btnColor = "btn-danger";
+            btnText = "Yes! Delete";
+            confirmation = "Delete";
+            showCancelReasonBox = false;
+
             await _js.InvokeVoidAsync("ShowConfirmationModal");
         }
         catch (Exception ex)
@@ -749,7 +773,28 @@ else
         }
     }
 
-    private async Task confirmDelete_Click(bool confirmed)
+    private async Task HandleModalConfirmation(bool isConfirmed)
+    {
+        try
+        {
+            await _js.InvokeVoidAsync("HideConfirmationModal");
+
+            if (!isConfirmed)
+                return;
+
+            if (confirmation == "Delete")
+                await ConfirmDelete_Click(isConfirmed);
+            else
+                await _js.ToastrWarning("Unknown confirmation action.");
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, $"HandleModalConfirmation failed for action: {confirmation}");
+            await _js.ToastrError("An error occurred while processing your action. Please try again.");
+        }
+    }
+
+    private async Task ConfirmDelete_Click(bool confirmed)
     {
         await _js.InvokeVoidAsync("HideConfirmationModal");
 

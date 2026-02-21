@@ -3,6 +3,7 @@ using IQSMART.Shared.Data.Master.Inventory;
 using IQSMART.Shared.Data.Master.Inventory_module;
 using IQSMART.Shared.ViewModels;
 using IQSMART.Shared.ViewModels.InventoryViewModel.SCNGenViewModel;
+using IQSMART.Shared.ViewModels.MasterViewModel.InventoryViewModel;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -26,6 +27,8 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IMasterS
 
         // 🔹 BOM (Bill of Material) Related
 
+        Task<(List<AssemblyDefVM> assemblyDefVMs, int TotalCount)>
+            SearchWithDynamicFilterAsync(int pageNumber, int pageSize, Dictionary<string, object>? filters);
         Task UploadBomAsync(List<BomUploadRowViewModel> bomList);
         Task<List<AssmblyDef>> GetAllAsyItemsByAssyId(int assemblyId);
         Task<List<AssemblyDefVM>> GetAllAssembliesAsync();
@@ -45,6 +48,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IMasterS
         Task<List<AssemblyModifyTrackVM>> GetAssemblyModifyTrackByAssyId(int assyId);
         Task ConvertBOMToPRAsync(int mainAssy, List<AssemblyDefVM> bomRows);
         Task<SCNGenVM> AddStockFromBOM(int assemblyId, int? SubAssyId, int? subAssyId2, int? subAssyid3, List<AssemblyDefVM> bomRows);
-
+        Task<(bool CanDelete, string Message)> CanDeleteAssydefAsync(int id);
+        Task<bool> DeleteBOMAsync(int bomId);
     }
 }

@@ -1,4 +1,5 @@
 ﻿using IQSMART.Shared.ViewModels;
+using IQSMART.Shared.ViewModels.MasterViewModel.InventoryViewModel;
 using IQSMART.Shared.ViewModels.PlanningViewModel.AssyReqAnalysisVM;
 using System;
 using System.Collections.Generic;

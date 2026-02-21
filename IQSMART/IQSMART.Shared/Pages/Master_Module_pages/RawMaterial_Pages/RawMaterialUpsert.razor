@@ -204,9 +204,7 @@ else
         {
             isProcessing = true;
 
-            bool isDuplicate = await rmService.IsDuplicateRawMaterialAsync(
-                RawmaterialVMs.RMName,
-                RawmaterialVMs.RMId == 0 ? null : RawmaterialVMs.RMId);
+            bool isDuplicate = await rmService.IsDuplicateRawMaterialAsync(RawmaterialVMs.RMName);
 
             if (isDuplicate)
             {
