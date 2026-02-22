@@ -302,6 +302,14 @@ else
                 new("ToDate", "To Date", "date")
             },
 
+            string s when s.Equals("Process", StringComparison.OrdinalIgnoreCase) => new()
+            {
+                new("ProcessName", "Process Name", "text"),
+                new("CreatedBy", "Created By", "text"),
+                new("FromDate", "From Date", "date"),
+                new("ToDate", "To Date", "date")
+            },
+
             string s when s.Equals("Enquiry Sales", StringComparison.OrdinalIgnoreCase) => new()
             {
                 new("EnqNo", "Enq. No", "text"),
@@ -653,6 +661,8 @@ else
 
                 var s when s.Contains("Store", StringComparison.OrdinalIgnoreCase) => "stores",
                 var s when s.Contains("HSN Master", StringComparison.OrdinalIgnoreCase) => "hsnMaster",
+                var s when s.Contains("BOM", StringComparison.OrdinalIgnoreCase) => "bomList",
+                var s when s.Contains("Process", StringComparison.OrdinalIgnoreCase) => "processList",
 
 
                 var s when s.Contains("Staff", StringComparison.OrdinalIgnoreCase) => "Staff",
@@ -713,7 +723,6 @@ else
                 await OnClose.InvokeAsync();
 
             //===============Don't Touch This Code ==========================
-
         }
         catch (Exception ex)
         {

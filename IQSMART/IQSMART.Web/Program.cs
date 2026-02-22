@@ -324,9 +324,15 @@ builder.Services.AddScoped<IPrintSettingService, PrintSettingService>();
 builder.Services.AddScoped<IProdLogSettingsService, ProdLogSettingService>();
 
 builder.Services.AddScoped<ICategoryService, CategoryService>();
+builder.Services.AddScoped<IProcessService, ProcessService>();
+
+
+
 builder.Services.AddScoped<ILeaveApplicationService, LeaveApplicationService>();
 builder.Services.AddScoped<IBankService, BankService>();
 builder.Services.AddScoped<ICompanyService, CompanyService>();
+
+
 builder.Services.AddScoped<ITermsAndConditionsService, TermsAndConditionsService>();
 
 builder.Services.AddScoped<ICustomerService, CustomerService>();

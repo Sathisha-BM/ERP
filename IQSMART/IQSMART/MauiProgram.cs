@@ -341,14 +341,13 @@ namespace IQSMART
             //BarCode And QR Code
             builder.Services.AddScoped<BarcodeService>();
 
-
-
             builder.Services.AddScoped<IUserService, UserService>();
             builder.Services.AddScoped<IUserAuthorityService, UserAuthorityservice>();
 
             builder.Services.AddScoped<IStoreService, StoreService>();
             builder.Services.AddScoped<IHSNService, HSNService>();
             builder.Services.AddScoped<IRawMaterialService, RawMaterialService>();
+            builder.Services.AddScoped<IProcessService, ProcessService>();
 
 
             builder.Services.AddScoped<IPrintSettingService, PrintSettingService>();

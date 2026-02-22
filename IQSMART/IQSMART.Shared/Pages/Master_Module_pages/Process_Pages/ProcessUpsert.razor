@@ -107,8 +107,8 @@ else
     private List<PageHeader.BreadcrumbItem> processBreadcrumbs = new()
     {
         new PageHeader.BreadcrumbItem { Text = "Master" },
-        new PageHeader.BreadcrumbItem { Text = "Inventory" },
-        new PageHeader.BreadcrumbItem { Text = "Process", IsLast = true }
+        new PageHeader.BreadcrumbItem { Text = "Inventory Master" },
+        new PageHeader.BreadcrumbItem { Text = "Process Master", IsLast = true }
     };
 
     private string ProcessTitle => (ProcessId == 0 || ProcessId == null ? "Create" : "Update") + " Process";
