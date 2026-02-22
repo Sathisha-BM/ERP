@@ -1,17 +1,18 @@
 ﻿@page "/IncomingInspection/create"
 @page "/IncomingInspection/update/{InspectId:int}"
 
+@using System.Text.Json
 @using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IInspectionService
 @using IQSMART.Shared.Data.Inspection.FinalInspection
 @using IQSMART.Shared.Data.Inspection.IncomingInspection
 @using IQSMART.Shared.Data.SalesAndLabour.SalesDC
 @using IQSMART.Shared.ViewModels.InspectionViewModel.IncomingInspectionVM
 @using IQSMART.Shared.ViewModels.InspectionViewModel.MasterInspectionVM
+@using IQSMART.Shared.ViewModels.MasterViewModel.GeneralViewModel
 @using IQSMART.Shared.ViewModels.MfgAndlabourViewModel.SalesDCVM
 @using IQSMART.Shared.ViewModels.OutSourcingViewModel.PurchaseGRNVM
 @using IQSMART.Shared.ViewModels.ProductionViewModel.ProductionLogViewModel
 @using Microsoft.AspNetCore.Components.Forms
-@using System.Text.Json
 
 
 @inherits BaseUserRightsComponent

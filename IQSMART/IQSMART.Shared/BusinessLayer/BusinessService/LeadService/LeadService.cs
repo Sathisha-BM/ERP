@@ -6,7 +6,7 @@ using IQSMART.Shared.Data.Master.General;
 using IQSMART.Shared.Data.SalesAndLabour.Leads;
 using IQSMART.Shared.Repository.IRepository;
 using IQSMART.Shared.Services;
-using IQSMART.Shared.ViewModels;
+using IQSMART.Shared.ViewModels.MasterViewModel.GeneralViewModel;
 using Microsoft.EntityFrameworkCore;
 using System;
 using System.Collections.Generic;

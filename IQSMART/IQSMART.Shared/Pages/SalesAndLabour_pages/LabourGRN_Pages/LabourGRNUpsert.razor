@@ -2,6 +2,7 @@
 @page "/labourGRN/update/{GRNId:int}"
 @using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.ILabourServices
 @using IQSMART.Shared.Data.SalesAndLabour.LabourGRN
+@using IQSMART.Shared.ViewModels.MasterViewModel.GeneralViewModel
 @using IQSMART.Shared.ViewModels.MfgAndlabourViewModel.LabourGRN_VM
 @using MudBlazor
 
@@ -1237,7 +1238,7 @@ else
             SelectedCustomer = customer;
             LabourGRNVMs.CustId = customer?.CustId ?? 0;
             LabourGRNVMs.CustName = customer?.CustName;
-            LabourGRNVMs.CustAddress = customer?.CustAddress;
+            LabourGRNVMs.CustAddress = customer?.CustAddr;
             LabourGRNVMs.CustGst = customer?.GSTNo;
             LabourGRNVMs.CustContactNo = customer?.ContactNo;
 

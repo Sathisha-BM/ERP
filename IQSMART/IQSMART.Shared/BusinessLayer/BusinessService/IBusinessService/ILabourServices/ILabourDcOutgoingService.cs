@@ -5,6 +5,7 @@ using IQSMART.Shared.Data.SalesAndLabour.LabourDC;
 using IQSMART.Shared.Data.SalesAndLabour.LabourGRN;
 using IQSMART.Shared.Data.SalesAndLabour.SalesPo;
 using IQSMART.Shared.ViewModels;
+using IQSMART.Shared.ViewModels.MasterViewModel.GeneralViewModel;
 using IQSMART.Shared.ViewModels.MasterViewModel.InventoryViewModel;
 using IQSMART.Shared.ViewModels.MfgAndlabourViewModel.LabourDc_VM;
 using IQSMART.Shared.ViewModels.MfgAndlabourViewModel.LabourGRN_VM;

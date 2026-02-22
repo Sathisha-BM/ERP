@@ -7,6 +7,7 @@
 @using IQSMART.Shared.Pages.Master_Module_pages.Customer_Pages
 @using IQSMART.Shared.Pages.Master_Module_pages.Items_Pages
 @using IQSMART.Shared.Pages.Master_Module_pages.TermsAndConditions_Pages
+@using IQSMART.Shared.ViewModels.MasterViewModel.GeneralViewModel
 @using IQSMART.Shared.ViewModels.MfgAndlabourViewModel.MfgInvVM
 @using IQSMART.Shared.ViewModels.MfgAndlabourViewModel.QuotationVM
 @using MudBlazor
@@ -1950,7 +1951,7 @@ else
             SelectedCustomer = customer;
             MfgInvVMs.CustId = customer?.CustId ?? 0;
             MfgInvVMs.CustName = customer?.CustName;
-            MfgInvVMs.CustAddress = customer?.CustAddress;
+            MfgInvVMs.CustAddress = customer?.CustAddr;
             MfgInvVMs.GSTNo = customer?.GSTNo;
             MfgInvVMs.ContactNo = customer?.ContactNo;
             MfgInvVMs.BusiType = customer?.BusiType;

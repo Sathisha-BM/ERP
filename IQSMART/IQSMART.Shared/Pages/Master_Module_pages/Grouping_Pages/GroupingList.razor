@@ -86,17 +86,7 @@ else
                     </div>
 
                     <div class="col-6 col-md-2">
-                        <select class="form-select form-select-sm shadow-sm"
-                                 value="@selectedStatus"
-                                @onchange="OnStatusChanged"
-                                title="Select item status">
 
-                            <option value="">All</option>
-                            <option value="Completed">Completed</option>
-                            <option value="Pending">Pending</option>
-                            <option value="Cancelled">Cancelled</option>
-                            <option value="Short Closed">Short Closed</option>
-                        </select>
                     </div>
 
                     @if (CanCreate)
@@ -703,39 +693,4 @@ else
     }
 
     #endregion
-
-
-    #region Job order Status Changes
-
-    private async Task OnStatusChanged(ChangeEventArgs e)
-    {
-        try
-        {
-            isProcessing = true;
-
-            SearchFilters = new();
-            selectedStatus = e.Value?.ToString() ?? "";
-
-           if (string.IsNullOrWhiteSpace(selectedStatus))
-                SearchFilters.Remove("Status");
-            else
-                SearchFilters["Status"] = selectedStatus;
-
-
-            currentPage = 1;
-            await LoadAllGroupings();
-        }
-        catch (Exception ex)
-        {
-            await LoggingService.LogDeveloperError(ex, "Error OnStatusChanged in Grouping List");
-            await _JS.ToastrError("Failed to Load Grouping List filters.");
-        }
-        finally
-        {
-            isProcessing = false;
-        }
-    }
-
-    #endregion 
-
 }

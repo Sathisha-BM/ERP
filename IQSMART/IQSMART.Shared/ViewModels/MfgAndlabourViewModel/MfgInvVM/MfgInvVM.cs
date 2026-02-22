@@ -1,5 +1,6 @@
 ﻿using IQSMART.Shared.Data.Master.Inventory;
 using IQSMART.Shared.Utility_Constants;
+using IQSMART.Shared.ViewModels.MasterViewModel.GeneralViewModel;
 using IQSMART.Shared.ViewModels.MfgAndlabourViewModel.QuotationVM;
 using Microsoft.EntityFrameworkCore;
 using System;

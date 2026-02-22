@@ -1,5 +1,6 @@
 ﻿@page "/expInv/create/{CustId:int}"
 @page "/expInv/update/{ExpInvId:int}"
+@using IQSMART.Shared.ViewModels.MasterViewModel.GeneralViewModel
 @using IQSMART.Shared.ViewModels.MfgAndlabourViewModel.ExpInv_VM
 @using MudBlazor
 
@@ -2001,7 +2002,7 @@ else
             SelectedCustomer = customer;
             ExpInvVMs.CustId = customer?.CustId ?? 0;
             ExpInvVMs.CustName = customer?.CustName;
-            ExpInvVMs.CustAddress = customer?.CustAddress;
+            ExpInvVMs.CustAddress = customer?.CustAddr;
             ExpInvVMs.GSTNo = customer?.GSTNo;
             ExpInvVMs.ContactNo = customer?.ContactNo;
             ExpInvVMs.BusiType = customer?.BusiType;

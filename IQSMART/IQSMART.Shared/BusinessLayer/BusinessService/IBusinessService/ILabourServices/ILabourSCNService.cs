@@ -3,6 +3,7 @@ using IQSMART.Shared.Data.Master.General;
 using IQSMART.Shared.Data.Master.Inventory;
 using IQSMART.Shared.Data.SalesAndLabour.Labour_SCN;
 using IQSMART.Shared.ViewModels;
+using IQSMART.Shared.ViewModels.MasterViewModel.GeneralViewModel;
 using IQSMART.Shared.ViewModels.MfgAndlabourViewModel.LabourSCN_VM;
 using System;
 using System.Collections.Generic;

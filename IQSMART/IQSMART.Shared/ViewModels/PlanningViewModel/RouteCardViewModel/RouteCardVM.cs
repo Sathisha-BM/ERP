@@ -3,6 +3,7 @@ using IQSMART.Shared.Data.Master.General;
 using IQSMART.Shared.Data.Master.Inventory;
 using IQSMART.Shared.Data.Planning.ComponentRouteCard;
 using IQSMART.Shared.Data.SalesAndLabour.SalesPo;
+using IQSMART.Shared.ViewModels.MasterViewModel.GeneralViewModel;
 using Microsoft.EntityFrameworkCore;
 using System;
 using System.Collections.Generic;

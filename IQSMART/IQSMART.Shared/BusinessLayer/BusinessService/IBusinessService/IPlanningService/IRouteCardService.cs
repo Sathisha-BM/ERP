@@ -5,6 +5,7 @@ using IQSMART.Shared.Data.Planning.AssyJobOrder;
 using IQSMART.Shared.Data.Planning.ComponentRouteCard;
 using IQSMART.Shared.Data.SalesAndLabour.SalesPo;
 using IQSMART.Shared.ViewModels;
+using IQSMART.Shared.ViewModels.MasterViewModel.GeneralViewModel;
 using IQSMART.Shared.ViewModels.MfgAndlabourViewModel.ManufacturingPoVM;
 using IQSMART.Shared.ViewModels.PlanningViewModel.JobOrderViewModel;
 using IQSMART.Shared.ViewModels.PlanningViewModel.RouteCardViewModel;

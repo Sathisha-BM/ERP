@@ -4354,7 +4354,24 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasIndex("CurrId");
 
+                    b.HasIndex("CustId");
+
+                    b.HasIndex("CustName");
+
+                    SqlServerIndexBuilderExtensions.IncludeProperties(b.HasIndex("CustName"), new[] { "GSTNo", "ContactNo", "StateId", "CurrId", "Inactive" });
+
+                    b.HasIndex("GSTNo")
+                        .IsUnique();
+
+                    b.HasIndex("Inactive");
+
+                    b.HasIndex("PANNo")
+                        .IsUnique()
+                        .HasFilter("[PANNo] IS NOT NULL");
+
                     b.HasIndex("StateId");
+
+                    b.HasIndex("Inactive", "CustName");
 
                     b.ToTable("Customer");
                 });
@@ -5934,22 +5951,21 @@ namespace IQSMART.Shared.Migrations
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("ID"));
 
                     b.Property<string>("CreatedBy")
-                        .HasMaxLength(50)
-                        .HasColumnType("nvarchar(50)");
+                        .HasColumnType("nvarchar(max)");
 
                     b.Property<DateTime?>("CreatedDate")
                         .HasColumnType("datetime2");
 
                     b.Property<string>("FRCNo")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
 
                     b.Property<int>("LeadTime")
                         .HasColumnType("int");
 
                     b.Property<string>("ModifiedBy")
-                        .HasMaxLength(50)
-                        .HasColumnType("nvarchar(50)");
+                        .HasColumnType("nvarchar(max)");
 
                     b.Property<DateTime?>("ModifiedDate")
                         .HasColumnType("datetime2");
@@ -6225,6 +6241,8 @@ namespace IQSMART.Shared.Migrations
                         .HasDatabaseName("IX_Item_ItemName");
 
                     b.HasIndex("MeasureUnit");
+
+                    b.HasIndex("RevItemId");
 
                     b.HasIndex("RmId")
                         .HasDatabaseName("IX_Item_RmId");
@@ -16996,7 +17014,7 @@ namespace IQSMART.Shared.Migrations
                         .OnDelete(DeleteBehavior.Restrict);
 
                     b.HasOne("IQSMART.Shared.Data.Master.Inventory.Grouping", "Grouping")
-                        .WithMany()
+                        .WithMany("GroupingSubs")
                         .HasForeignKey("GroupingId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
@@ -17027,6 +17045,11 @@ namespace IQSMART.Shared.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
+                    b.HasOne("IQSMART.Shared.Data.Master.Inventory.Item", "RevItem")
+                        .WithMany()
+                        .HasForeignKey("RevItemId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("IQSMART.Shared.Data.Master.Inventory.RawMaterial", "RawMaterial")
                         .WithMany()
                         .HasForeignKey("RmId")
@@ -17035,6 +17058,8 @@ namespace IQSMART.Shared.Migrations
                     b.Navigation("Category");
 
                     b.Navigation("RawMaterial");
+
+                    b.Navigation("RevItem");
 
                     b.Navigation("UOM");
                 });
@@ -19734,6 +19759,11 @@ namespace IQSMART.Shared.Migrations
             modelBuilder.Entity("IQSMART.Shared.Data.Master.Inventory.Category", b =>
                 {
                     b.Navigation("Items");
+                });
+
+            modelBuilder.Entity("IQSMART.Shared.Data.Master.Inventory.Grouping", b =>
+                {
+                    b.Navigation("GroupingSubs");
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.Master.Inventory_module.CompMaster", b =>

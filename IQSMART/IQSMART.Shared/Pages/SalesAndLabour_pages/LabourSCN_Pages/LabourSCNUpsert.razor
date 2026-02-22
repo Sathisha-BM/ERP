@@ -2,6 +2,7 @@
 @page "/labourSCN/update/{SCNId:int}"
 @using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.ILabourServices
 @using IQSMART.Shared.Data.SalesAndLabour.Labour_SCN
+@using IQSMART.Shared.ViewModels.MasterViewModel.GeneralViewModel
 @using IQSMART.Shared.ViewModels.MfgAndlabourViewModel.LabourSCN_VM
 @using MudBlazor
 
@@ -1183,7 +1184,7 @@ else
             SelectedCustomer = customer;
             LabourSCNVMs.CustId = customer?.CustId ?? 0;
             LabourSCNVMs.CustName = customer?.CustName;
-            LabourSCNVMs.CustAddress = customer?.CustAddress;
+            LabourSCNVMs.CustAddress = customer?.CustAddr;
             LabourSCNVMs.CustGst = customer?.GSTNo;
             LabourSCNVMs.CustContactNo = customer?.ContactNo;
 

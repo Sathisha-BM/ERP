@@ -15,6 +15,7 @@ using IQSMART.Shared.Data.SalesAndLabour.LabourDC;
 using IQSMART.Shared.Repository.IRepository;
 using IQSMART.Shared.Services;
 using IQSMART.Shared.ViewModels;
+using IQSMART.Shared.ViewModels.MasterViewModel.GeneralViewModel;
 using IQSMART.Shared.ViewModels.MfgAndlabourViewModel.LabourGRN_VM;
 using IQSMART.Shared.ViewModels.MfgAndlabourViewModel.LabourSCN_VM;
 using IQSMART.Shared.ViewModels.OutSourcingViewModel.PurchaseSCNVM;

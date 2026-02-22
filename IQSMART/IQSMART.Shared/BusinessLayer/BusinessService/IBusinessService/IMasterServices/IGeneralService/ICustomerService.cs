@@ -1,5 +1,6 @@
 ﻿using IQSMART.Shared.Data.Master.General;
 using IQSMART.Shared.ViewModels;
+using IQSMART.Shared.ViewModels.MasterViewModel.GeneralViewModel;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -11,8 +12,9 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IMasterS
     public interface ICustomerService
     {
         Task<(bool CanDelete, string Message)> CanDeleteCustomerAsync(int custId);
-        Task<(List<Customer> customers, int TotalCount)> GetPagedCustomersAsync(
-                    int pageNumber, int pageSize, string searchTerm);
-        Task<List<Customer>> InstantSearchCustomersAsync(CustomerVM search);
+        Task<(List<CustomerVM> customerVMs, int TotalCount)> SearchWithDynamicFilterAsync(int pageNumber, int pageSize, Dictionary<string, object>? filters);
+        Task<bool> DeleteCustomerByCustIdAsync(int custId);
+
+
     }
 }

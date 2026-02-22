@@ -12,6 +12,7 @@ using IQSMART.Shared.Data.SalesAndLabour.SalesPo;
 using IQSMART.Shared.Repository.IRepository;
 using IQSMART.Shared.Services;
 using IQSMART.Shared.ViewModels;
+using IQSMART.Shared.ViewModels.MasterViewModel.GeneralViewModel;
 using IQSMART.Shared.ViewModels.MfgAndlabourViewModel.ManufacturingPoVM;
 using IQSMART.Shared.ViewModels.PlanningViewModel.MaterialReqAnalysisVM;
 using Microsoft.EntityFrameworkCore;

@@ -18,6 +18,7 @@ using IQSMART.Shared.Data.SalesAndLabour_Module.SalesQuotation;
 using IQSMART.Shared.Repository.IRepository;
 using IQSMART.Shared.Services;
 using IQSMART.Shared.ViewModels;
+using IQSMART.Shared.ViewModels.MasterViewModel.GeneralViewModel;
 using IQSMART.Shared.ViewModels.MfgAndlabourViewModel.MfgInvVM;
 using IQSMART.Shared.ViewModels.MfgAndlabourViewModel.QuotationVM;
 using IQSMART.Shared.ViewModels.OutSourcingViewModel.PurchaseInvoiceVM;

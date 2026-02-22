@@ -1,4 +1,5 @@
-﻿using System;
+﻿using IQSMART.Shared.ViewModels.MasterViewModel.GeneralViewModel;
+using System;
 using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
 using System.Linq;

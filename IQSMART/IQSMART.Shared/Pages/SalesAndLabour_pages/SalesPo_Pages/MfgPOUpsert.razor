@@ -1,6 +1,7 @@
 ﻿@page "/MfgPO/create/{CustId:int}"
 @page "/MfgPO/update/{PoId:int}"
 
+@using IQSMART.Shared.ViewModels.MasterViewModel.GeneralViewModel
 @using MudBlazor
 
 @inherits BaseUserRightsComponent
@@ -647,7 +648,7 @@ else
                                                 <tr>
                                                     <th style="width:50px;">Sl.No</th>
 
-                                                    @if(SelectedCustomer.islineId)
+                                                    @if(SelectedCustomer.LineId)
                                                     {
                                                         <th style="width:70px;">Line NO.</th>
                                                     }
@@ -684,7 +685,7 @@ else
                                                     }
 
                                                     <th style="width:130px;">Basic Amount</th>
-                                                    @if(SelectedCustomer.isWoNo)
+                                                    @if(SelectedCustomer.IsWoNoReq)
                                                     {
                                                     <th style="width:140px;">WO No.</th>
                                                     }
@@ -714,7 +715,7 @@ else
                                                         <td>@subitem.SlNo</td>
 
                                                         <!-- Line No -->
-                                                        @if(SelectedCustomer.islineId)
+                                                        @if(SelectedCustomer.LineId)
                                                         {
                                                             <td>
                                                                 @if (subitem.IsEditable)
@@ -929,7 +930,7 @@ else
                                                         <!-- Basic Amount -->
                                                         <td>@FormatDecimal(subitem.LineBasicAmount)</td>
 
-                                                        @if(SelectedCustomer.isWoNo)
+                                                        @if(SelectedCustomer.IsWoNoReq)
                                                         {
                                                             <td>
                                                                 @if (subitem.IsEditable)
@@ -1075,7 +1076,7 @@ else
                                             {
                                                 <tfoot class="table-warning text-dark">
                                                     <tr>
-                                                        <td colspan="@(SelectedCustomer.islineId ? 6 : 5)" class="text-end fw-bold">
+                                                        <td colspan="@(SelectedCustomer.LineId ? 6 : 5)" class="text-end fw-bold">
                                                             Totals:
                                                         </td>
                                                         <td>@MfgPoVMs.TotalQty</td>
@@ -1107,7 +1108,7 @@ else
 
                                                         <td>@FormatDecimal(MfgPoVMs.TotalLineBasicAmount)</td>
 
-                                                        <td colspan="@(SelectedCustomer.isWoNo ? 8 : 9)"></td>
+                                                        <td colspan="@(SelectedCustomer.IsWoNoReq ? 8 : 9)"></td>
 
                                                     </tr>
                                                 </tfoot>
@@ -1646,7 +1647,7 @@ else
             else if (CustId > 0)
             {
                 await InitializeNewPo(CustId);
-                MfgPoVMs.isRejTrackReq = SelectedCustomer.isRejAndRetrack;
+                MfgPoVMs.isRejTrackReq = SelectedCustomer.RejectRetrac;
             }
         }
         catch (Exception ex)
@@ -1779,7 +1780,7 @@ else
             SelectedCustomer = customer;
             MfgPoVMs.CustId = customer?.CustId ?? 0;
             MfgPoVMs.CustName = customer?.CustName;
-            MfgPoVMs.CustAddress = customer?.CustAddress;
+            MfgPoVMs.CustAddress = customer?.CustAddr;
             MfgPoVMs.CustGst = customer?.GSTNo;
             MfgPoVMs.CustContactNo = customer?.ContactNo;
 
@@ -3290,7 +3291,7 @@ else
                 return false;
             }
 
-            if (SelectedCustomer?.islineId == true && (!line.LineNo.HasValue || line.LineNo == 0 ))
+            if (SelectedCustomer?.LineId == true && (!line.LineNo.HasValue || line.LineNo == 0 ))
             {
                 await _js.ToastrError($"Item {line.ItemCode}: Line No is required.");
                 return false;

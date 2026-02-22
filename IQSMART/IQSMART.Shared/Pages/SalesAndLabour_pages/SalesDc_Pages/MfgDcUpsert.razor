@@ -5,6 +5,7 @@
 @using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSourcingService.IPurchaseSCNService
 @using IQSMART.Shared.Data.OutSourcing.PurchaseGRN
 @using IQSMART.Shared.Data.SalesAndLabour.SalesDC
+@using IQSMART.Shared.ViewModels.MasterViewModel.GeneralViewModel
 @using IQSMART.Shared.ViewModels.MfgAndlabourViewModel.SalesDCVM
 @using MudBlazor
 
@@ -781,7 +782,7 @@ else
                                             <thead class="custom-blue">
                                                 <tr>
                                                     <th style="width:50px;">Sl.No</th>
-                                                   @if (SelectedCustomer != null && SelectedCustomer.islineId)
+                                                   @if (SelectedCustomer != null && SelectedCustomer.LineId)
                                                    {
                                                         <th style="width:70px;">Line NO.</th>
                                                    }
@@ -819,7 +820,7 @@ else
                                                         <td>@subitem.SlNo</td>
 
                                                         <!-- Line No -->
-                                                        @if (SelectedCustomer != null && SelectedCustomer.islineId)
+                                                        @if (SelectedCustomer != null && SelectedCustomer.LineId)
                                                         {
                                                              <td>@subitem.LineId</td>
                                                         }
@@ -996,7 +997,7 @@ else
                                             {
                                                 <tfoot class="table-warning text-dark">
                                                     <tr>
-                                                        <td colspan="@(SelectedCustomer.islineId ? 6 : 5)" class="text-end fw-bold">
+                                                        <td colspan="@(SelectedCustomer.LineId ? 6 : 5)" class="text-end fw-bold">
                                                             Totals:
                                                         </td>
                                                         <td>@MfgDcVMs.TotalQty</td>
@@ -1414,7 +1415,7 @@ else
             SelectedCustomer = customer;
             MfgDcVMs.CustId = customer?.CustId ?? 0;
             MfgDcVMs.CustName = customer?.CustName;
-            MfgDcVMs.CustAddress = customer?.CustAddress;
+            MfgDcVMs.CustAddress = customer?.CustAddr;
             MfgDcVMs.CustGstNo = customer?.GSTNo;
             MfgDcVMs.ContactNo = customer?.ContactNo;
 
@@ -2657,7 +2658,7 @@ else
 
             if (!MfgDcVMs.IsPurchaseReturn)
             {
-                if(SelectedCustomer.islineId)
+                if(SelectedCustomer.LineId)
                 {
                     await _js.ToastrWarning($"Item {line.ItemCode}: Line No is Required");
                     return false;

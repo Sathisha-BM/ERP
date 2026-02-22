@@ -1,6 +1,7 @@
 ﻿@page "/enquirySales/create/{CustId:int}"
 @page "/enquirySales/update/{EnquiryId:int}"
 
+@using IQSMART.Shared.ViewModels.MasterViewModel.GeneralViewModel
 @using IQSMART.Shared.ViewModels.MfgAndlabourViewModel.FeasibilityVM
 @using MudBlazor
 
@@ -900,7 +901,7 @@ else
             SelectedCustomer = customer;
             EnquirySalesVM.CustId = customer?.CustId ?? 0;
             EnquirySalesVM.CustomerName = customer?.CustName;
-            EnquirySalesVM.CustomerAddress = customer?.CustAddress;
+            EnquirySalesVM.CustomerAddress = customer?.CustAddr;
             EnquirySalesVM.CustomerGSTNO = customer?.GSTNo;
             EnquirySalesVM.CustomerPhoneNo = customer?.ContactNo;
 

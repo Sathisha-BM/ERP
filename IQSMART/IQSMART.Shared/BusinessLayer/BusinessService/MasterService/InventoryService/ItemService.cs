@@ -11,6 +11,7 @@ using IQSMART.Shared.Data.Master.MasterScreeenManagement;
 using IQSMART.Shared.Repository.IRepository;
 using IQSMART.Shared.Services;
 using IQSMART.Shared.ViewModels;
+using IQSMART.Shared.ViewModels.MasterViewModel.GeneralViewModel;
 using Microsoft.EntityFrameworkCore;
 using System;
 using System.Text;

@@ -316,6 +316,8 @@ namespace IQSMART.Shared.Data
             //Inventory Configuration
             builder.ApplyConfiguration(new ItemConfiguration());
 
+            //General Configuration
+            builder.ApplyConfiguration(new CustomerConfiguration());
 
 
 

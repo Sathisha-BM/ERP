@@ -2,7 +2,7 @@
 using IQSMART.Shared.Data.Master.Admin;
 using IQSMART.Shared.Data.Master.General;
 using IQSMART.Shared.Data.SalesAndLabour.Leads;
-using IQSMART.Shared.ViewModels;
+using IQSMART.Shared.ViewModels.MasterViewModel.GeneralViewModel;
 using System;
 using System.Collections.Generic;
 using System.Linq;

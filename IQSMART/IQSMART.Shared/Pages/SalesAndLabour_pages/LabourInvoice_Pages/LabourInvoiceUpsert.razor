@@ -7,6 +7,7 @@
 @using IQSMART.Shared.Pages.Master_Module_pages.Customer_Pages
 @using IQSMART.Shared.Pages.Master_Module_pages.Items_Pages
 @using IQSMART.Shared.Pages.Master_Module_pages.TermsAndConditions_Pages
+@using IQSMART.Shared.ViewModels.MasterViewModel.GeneralViewModel
 @using IQSMART.Shared.ViewModels.MfgAndlabourViewModel.LabourInvoiceVM
 @using IQSMART.Shared.ViewModels.MfgAndlabourViewModel.QuotationVM
 @using MudBlazor
@@ -1575,7 +1576,7 @@ else
             SelectedCustomer = customer;
             LabourInvoiceVM.CustId = customer?.CustId ?? 0;
             LabourInvoiceVM.CustName = customer?.CustName;
-            LabourInvoiceVM.CustAddress = customer?.CustAddress;
+            LabourInvoiceVM.CustAddress = customer?.CustAddr;
             LabourInvoiceVM.GSTNo = customer?.GSTNo;
             LabourInvoiceVM.ContactNo = customer?.ContactNo;
 

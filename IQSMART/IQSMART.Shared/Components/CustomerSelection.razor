@@ -1,6 +1,7 @@
 ﻿@page "/Customer/Select"
 
 @using IQSMART.Shared.Pages.Master_Module_pages.Customer_Pages
+@using IQSMART.Shared.ViewModels.MasterViewModel.GeneralViewModel
 @using MudBlazor
 
 
@@ -159,13 +160,13 @@
             await _js.ToastrError("Customer Name is required.");
             return;
         }
-        if (string.IsNullOrWhiteSpace(SelectedCustomer.CustAddress))
+        if (string.IsNullOrWhiteSpace(SelectedCustomer.CustAddr))
         {
             await _js.ToastrError("Customer Address is  not exists in Customer");
             return;
         }
 
-        if (string.IsNullOrWhiteSpace(SelectedCustomer.CustomerType))
+        if (string.IsNullOrWhiteSpace(SelectedCustomer.SupTyp))
         {
             await _js.ToastrError("Customer Type is not exists in Customer");
             return;
@@ -225,18 +226,18 @@
 
         }
 
-        if (string.IsNullOrWhiteSpace(SelectedCustomer.State))
+        if (string.IsNullOrWhiteSpace(SelectedCustomer.StateName))
         {
             await _js.ToastrError("State is not exists in Customer");
             return;
         }
-        if (SelectedCustomer.StateCode == null || SelectedCustomer.StateCode <= 0)
+        if (SelectedCustomer.StateId == null || SelectedCustomer.StateId <= 0)
         {
             await _js.ToastrError("State Code is not exists in Customer");
             return;
         }
 
-        if (string.IsNullOrWhiteSpace(SelectedCustomer.Pincode))
+        if (string.IsNullOrWhiteSpace(SelectedCustomer.PinCode))
         {
             await _js.ToastrError("Pincode is not exists in Customer");
             return;

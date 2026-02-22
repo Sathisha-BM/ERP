@@ -1,4 +1,5 @@
 ﻿using IQSMART.Shared.Utility_Constants;
+using IQSMART.Shared.ViewModels.MasterViewModel.GeneralViewModel;
 using IQSMART.Shared.ViewModels.MfgAndlabourViewModel.MfgInvVM;
 using Microsoft.EntityFrameworkCore;
 using System;

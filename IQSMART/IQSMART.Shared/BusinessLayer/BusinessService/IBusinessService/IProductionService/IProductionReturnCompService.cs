@@ -6,6 +6,7 @@ using IQSMART.Shared.Data.Master.MasterScreeenManagement_Module;
 using IQSMART.Shared.Data.Planning.ComponentRouteCard;
 using IQSMART.Shared.Data.SalesAndLabour_Module.SalesQuotation;
 using IQSMART.Shared.ViewModels;
+using IQSMART.Shared.ViewModels.MasterViewModel.GeneralViewModel;
 using IQSMART.Shared.ViewModels.MfgAndlabourViewModel.QuotationVM;
 using IQSMART.Shared.ViewModels.ProductionViewModel.ProductionReturnAssyViewModel;
 using IQSMART.Shared.ViewModels.ProductionViewModel.ProuctionCompViewModel;

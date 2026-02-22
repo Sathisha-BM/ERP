@@ -4,6 +4,7 @@
 @using IQSMART.Shared.BusinessLayer.BusinessService.InventoryService
 @using IQSMART.Shared.Data.SalesAndLabour.LabourDC
 @using IQSMART.Shared.Data.SalesAndLabour.LabourGRN
+@using IQSMART.Shared.ViewModels.MasterViewModel.GeneralViewModel
 @using IQSMART.Shared.ViewModels.MfgAndlabourViewModel.LabourDc_VM
 @using IQSMART.Shared.ViewModels.MfgAndlabourViewModel.LabourGRN_VM
 @using IQSMART.Shared.ViewModels.MfgAndlabourViewModel.LabourSCN_VM
@@ -2042,7 +2043,7 @@ else
             SelectedCustomer = customer;
             LabourDcOutgoingVMs.CustId = customer?.CustId ?? 0;
             LabourDcOutgoingVMs.CustName = customer?.CustName;
-            LabourDcOutgoingVMs.CustAddress = customer?.CustAddress;
+            LabourDcOutgoingVMs.CustAddress = customer?.CustAddr;
             LabourDcOutgoingVMs.CustGstNo = customer?.GSTNo;
             LabourDcOutgoingVMs.ContactNo = customer?.ContactNo;
 

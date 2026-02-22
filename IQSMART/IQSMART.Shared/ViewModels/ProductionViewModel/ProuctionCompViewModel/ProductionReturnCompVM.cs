@@ -1,4 +1,5 @@
-﻿using IQSMART.Shared.ViewModels.ProductionViewModel.ProductionReturnAssyViewModel;
+﻿using IQSMART.Shared.ViewModels.MasterViewModel.GeneralViewModel;
+using IQSMART.Shared.ViewModels.ProductionViewModel.ProductionReturnAssyViewModel;
 using System;
 using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;

@@ -23,6 +23,7 @@ using IQSMART.Shared.Repository.IRepository;
 using IQSMART.Shared.Services;
 using IQSMART.Shared.ViewModels;
 using IQSMART.Shared.ViewModels.InspectionViewModel.MasterInspectionVM;
+using IQSMART.Shared.ViewModels.MasterViewModel.GeneralViewModel;
 using Microsoft.EntityFrameworkCore;
 using System;
 using System.Collections.Generic;
@@ -617,7 +618,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService
                     {
                         CustId = c.CustId,
                         CustName = c.CustName,
-                        CustAddress = c.CustAddr,
+                        CustAddr = c.CustAddr,
                         ContactNo = c.ContactNo,
                         GSTNo = c.GSTNo,
                         BusiType = c.BusiType,
@@ -644,22 +645,22 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService
                 {
                     CustId = cust.CustId,
                     CustName = cust.CustName,
-                    CustAddress = cust.CustAddr,
+                    CustAddr = cust.CustAddr,
                     ContactNo = cust.ContactNo,
                     GSTNo = cust.GSTNo,
-                    State = cust.StateName,
-                    StateCode = cust.StateId,
-                    Pincode = cust.PinCode,
+                    StateName = cust.StateName,
+                    StateId = cust.StateId,
+                    PinCode = cust.PinCode,
                     Distance = cust.Distance,
                     Location = cust.Location,
-                    CustomerType = cust.SupTyp,
+                    SupTyp = cust.SupTyp,
                     BusiType = cust.BusiType,
                     CurrId = cust.CurrId,
 
                     TaxValidate = cust.TaxValidate,
-                    islineId = cust.LineId,
-                    isWoNo = cust.IsWoNoReq,
-                    isRejAndRetrack = cust.RejectRetrac,
+                    LineId = cust.LineId,
+                    IsWoNoReq = cust.IsWoNoReq,
+                    RejectRetrac = cust.RejectRetrac,
 
 
                 };
@@ -680,22 +681,22 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService
                     {
                         CustId = c.CustId,
                         CustName = c.CustName,
-                        CustAddress = c.CustAddr,
+                        CustAddr = c.CustAddr,
                         ContactNo = c.ContactNo,
                         GSTNo = c.GSTNo,
-                        State = c.StateName,
-                        StateCode = c.StateId,
-                        Pincode = c.PinCode,
+                        StateName = c.StateName,
+                        StateId = c.StateId,
+                        PinCode = c.PinCode,
                         Distance = c.Distance,
                         Location = c.Location,
-                        CustomerType = c.SupTyp,
+                        SupTyp = c.SupTyp,
                         BusiType = c.BusiType,
                         CurrId = c.CurrId,
 
                         TaxValidate = c.TaxValidate,
-                        islineId = c.LineId,
-                        isWoNo = c.IsWoNoReq,
-                        isRejAndRetrack = c.RejectRetrac,
+                        LineId = c.LineId,
+                        IsWoNoReq = c.IsWoNoReq,
+                        RejectRetrac = c.RejectRetrac,
                     });
 
                 return customers.ToList();
@@ -721,7 +722,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService
                     {
                         CustId = c.CustId,
                         CustName = c.CustName,
-                        CustAddress = c.CustAddr,
+                        CustAddr = c.CustAddr,
                         ContactNo = c.ContactNo,
                         GSTNo = c.GSTNo,
                         BusiType = c.BusiType,
@@ -748,21 +749,21 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService
                     {
                         CustId = x.CustId,
                         CustName = x.CustName,
-                        CustAddress = x.CustAddr,
+                        CustAddr = x.CustAddr,
                         ContactNo = x.ContactNo,
                         GSTNo = x.GSTNo,
-                        State = x.StateName,
-                        StateCode = x.StateId,
-                        Pincode = x.PinCode,
+                        StateName = x.StateName,
+                        StateId = x.StateId,
+                        PinCode = x.PinCode,
                         Distance = x.Distance,
                         Location = x.Location,
-                        CustomerType = x.SupTyp,
+                        SupTyp = x.SupTyp,
                         BusiType = x.BusiType,
                         CurrId = x.CurrId,
                         TaxValidate = x.TaxValidate,
-                        islineId = x.LineId,
-                        isWoNo = x.IsWoNoReq,
-                        isRejAndRetrack = x.RejectRetrac
+                        LineId = x.LineId,
+                        IsWoNoReq = x.IsWoNoReq,
+                        RejectRetrac = x.RejectRetrac
                     })
                     .FirstOrDefaultAsync();
 
@@ -787,22 +788,22 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService
                     {
                         CustId = c.CustId,
                         CustName = c.CustName,
-                        CustAddress = c.CustAddr,
+                        CustAddr = c.CustAddr,
                         ContactNo = c.ContactNo,
                         GSTNo = c.GSTNo,
-                        State = c.StateName,
-                        StateCode = c.StateId,
-                        Pincode = c.PinCode,
+                        StateName = c.StateName,
+                        StateId = c.StateId,
+                        PinCode = c.PinCode,
                         Distance = c.Distance,
                         Location = c.Location,
-                        CustomerType = c.SupTyp,
+                        SupTyp = c.SupTyp,
                         BusiType = c.BusiType,
                         CurrId = c.CurrId,
 
                         TaxValidate = c.TaxValidate,
-                        islineId = c.LineId,
-                        isWoNo = c.IsWoNoReq,
-                        isRejAndRetrack = c.RejectRetrac,
+                        LineId = c.LineId,
+                        IsWoNoReq = c.IsWoNoReq,
+                        RejectRetrac = c.RejectRetrac,
                     });
 
                 return customers.ToList();

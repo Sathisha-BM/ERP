@@ -2,6 +2,7 @@
 @page "/MfgQuote/update/{QuoteId:int}"
 
 
+@using IQSMART.Shared.ViewModels.MasterViewModel.GeneralViewModel
 @using MudBlazor
 
 @inherits BaseUserRightsComponent
@@ -1661,7 +1662,7 @@ else
             SelectedCustomer = customer;
             MfgQuoteVM.CustId = customer?.CustId ?? 0;
             MfgQuoteVM.CustName = customer?.CustName;
-            MfgQuoteVM.CustAddress = customer?.CustAddress;
+            MfgQuoteVM.CustAddress = customer?.CustAddr;
             MfgQuoteVM.GSTNo = customer?.GSTNo;
             MfgQuoteVM.ContactNo = customer?.ContactNo;
 

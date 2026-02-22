@@ -4,6 +4,7 @@ using IQSMART.Shared.Data.Master.Inventory_module;
 using IQSMART.Shared.ViewModels;
 using IQSMART.Shared.ViewModels.InspectionViewModel.FinalInspectionVM;
 using IQSMART.Shared.ViewModels.InspectionViewModel.MasterInspectionVM;
+using IQSMART.Shared.ViewModels.MasterViewModel.GeneralViewModel;
 using IQSMART.Shared.ViewModels.MfgAndlabourViewModel.SalesDCVM;
 using System;
 using System.Collections.Generic;
