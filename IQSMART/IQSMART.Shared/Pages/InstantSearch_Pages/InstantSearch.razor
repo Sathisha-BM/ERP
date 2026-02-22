@@ -318,6 +318,16 @@ else
                 new("ToDate", "To Date", "date")
             },
 
+            string s when s.Equals("Grouping", StringComparison.OrdinalIgnoreCase) => new()
+            {
+                new("FRCNo", "FRC No.", "text"),
+                new("ProcessName", "Process Name", "text"),
+                new("FactorName", "Factor Name", "text"),
+                new("CreatedBy", "Created By", "text"),
+                new("FromDate", "From Date", "date"),
+                new("ToDate", "To Date", "date")
+            },
+
             string s when s.Equals("Enquiry Sales", StringComparison.OrdinalIgnoreCase) => new()
             {
                 new("EnqNo", "Enq. No", "text"),
@@ -672,6 +682,7 @@ else
                 var s when s.Contains("BOM", StringComparison.OrdinalIgnoreCase) => "bomList",
                 var s when s.Contains("Process", StringComparison.OrdinalIgnoreCase) => "processList",
                 var s when s.Contains("Factors", StringComparison.OrdinalIgnoreCase) => "factorlist",
+                var s when s.Contains("Grouping", StringComparison.OrdinalIgnoreCase) => "groupingList",
 
 
                 var s when s.Contains("Staff", StringComparison.OrdinalIgnoreCase) => "Staff",

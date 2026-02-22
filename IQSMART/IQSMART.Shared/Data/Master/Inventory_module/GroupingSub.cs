@@ -16,13 +16,13 @@
 
         public int? SlNo { get; set; }
 
-        [Display(Name = "Factor")]
+        // Factor
         public int? Factors { get; set; }
 
         [ForeignKey(nameof(Factors))]
         public Factor? Factor { get; set; }
 
-        [Display(Name = "Process")]
+        // Process
         public int? Processid { get; set; }
 
         [ForeignKey(nameof(Processid))]
