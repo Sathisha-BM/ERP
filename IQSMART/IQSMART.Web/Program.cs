@@ -325,7 +325,7 @@ builder.Services.AddScoped<IProdLogSettingsService, ProdLogSettingService>();
 
 builder.Services.AddScoped<ICategoryService, CategoryService>();
 builder.Services.AddScoped<IProcessService, ProcessService>();
-
+builder.Services.AddScoped<IFactorservice, FactorService>();
 
 
 builder.Services.AddScoped<ILeaveApplicationService, LeaveApplicationService>();
