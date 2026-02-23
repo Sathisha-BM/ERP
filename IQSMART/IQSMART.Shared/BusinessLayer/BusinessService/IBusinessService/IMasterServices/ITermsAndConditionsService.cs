@@ -1,4 +1,5 @@
 ﻿using IQSMART.Shared.Data.Master.MasterScreeenManagement_Module;
+using IQSMART.Shared.ViewModels.MasterViewModel.GeneralViewModel;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -14,6 +15,8 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IMasterS
         Task<TermsAndConditions> CreateAsync(TermsAndConditions model);
         Task<TermsAndConditions> UpdateAsync(TermsAndConditions model);
         Task<bool> DeleteAsync(int id);
-        Task<(bool CanDelete, string Message)> CanDeleteTermsAsync(int id);
+        Task<(bool CanDelete, string Message)> CanDeleteTermsAsync(int termsId);
+        Task<(List<TermsAndConditionsVM> termsAndConditionsVMs, int TotalCount)> SearchWithDynamicFilterAsync(int pageNumber, int pageSize, Dictionary<string, object>? filters);
+        Task<bool> DeleteTermsAndConditionsByTermsIdAsync(int id);
     }
 }
