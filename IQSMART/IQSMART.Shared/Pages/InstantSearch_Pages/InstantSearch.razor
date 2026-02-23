@@ -349,6 +349,16 @@ else
             },
 
 
+            string s when s.Equals("Machine", StringComparison.OrdinalIgnoreCase) => new()
+            {
+                new("Machine", "Machine Name", "text"),
+                new("CreatedBy", "Created By", "text"),
+                new("FromDate", "From Date", "date"),
+                new("ToDate", "To Date", "date"),
+                new("ToDate", "To Date", "date"),
+            },
+
+
 
 
 
@@ -710,6 +720,7 @@ else
 
                 var s when s.Contains("Customer", StringComparison.OrdinalIgnoreCase) => "customer",
                 var s when s.Contains("Vendor", StringComparison.OrdinalIgnoreCase) => "vendor",
+                var s when s.Contains("Machine", StringComparison.OrdinalIgnoreCase) => "machineList",
 
 
                 var s when s.Contains("Staff", StringComparison.OrdinalIgnoreCase) => "Staff",

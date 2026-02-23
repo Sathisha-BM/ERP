@@ -352,6 +352,9 @@ namespace IQSMART
             builder.Services.AddScoped<IGroupingService, GroupingService>();
 
 
+            builder.Services.AddScoped<IMachineService, MachineService>();
+
+
             builder.Services.AddScoped<IPrintSettingService, PrintSettingService>();
             builder.Services.AddScoped<IProdLogSettingsService, ProdLogSettingService>();
 

@@ -323,10 +323,27 @@ builder.Services.AddScoped<BarcodeService>();
 builder.Services.AddScoped<IPrintSettingService, PrintSettingService>();
 builder.Services.AddScoped<IProdLogSettingsService, ProdLogSettingService>();
 
+builder.Services.AddScoped<IUserService, UserService>();
+builder.Services.AddScoped<IUserAuthorityService, UserAuthorityservice>();
+
+
+//Incentory Services
 builder.Services.AddScoped<ICategoryService, CategoryService>();
 builder.Services.AddScoped<IProcessService, ProcessService>();
 builder.Services.AddScoped<IFactorservice, FactorService>();
 builder.Services.AddScoped<IGroupingService, GroupingService>();
+builder.Services.AddScoped<IStoreService, StoreService>();
+builder.Services.AddScoped<IHSNService, HSNService>();
+builder.Services.AddScoped<IRawMaterialService, RawMaterialService>();
+builder.Services.AddScoped<IStoreMappingService, StoreMapService>();
+
+
+//General Services for Master Data
+builder.Services.AddScoped<ICustomerService, CustomerService>();
+builder.Services.AddScoped<IVendorService, VendorService>();
+builder.Services.AddScoped<IMachineService, MachineService>();
+
+
 
 builder.Services.AddScoped<ILeaveApplicationService, LeaveApplicationService>();
 builder.Services.AddScoped<IBankService, BankService>();
@@ -335,8 +352,6 @@ builder.Services.AddScoped<ICompanyService, CompanyService>();
 
 builder.Services.AddScoped<ITermsAndConditionsService, TermsAndConditionsService>();
 
-builder.Services.AddScoped<ICustomerService, CustomerService>();
-builder.Services.AddScoped<IVendorService, VendorService>();
 
 builder.Services.AddScoped<IItemService, ItemService>();
 builder.Services.AddScoped<ICostCenterService, CostCenterService>();
@@ -347,17 +362,9 @@ builder.Services.AddScoped<ICostCenterService, CostCenterService>();
 builder.Services.AddScoped<ForeignKeyUsageChecker>();
 
 
-builder.Services.AddScoped<IUserService, UserService>();
-builder.Services.AddScoped<IUserAuthorityService, UserAuthorityservice>();
-
-
-builder.Services.AddScoped<IStoreService, StoreService>();
-builder.Services.AddScoped<IHSNService, HSNService>();
-builder.Services.AddScoped<IRawMaterialService, RawMaterialService>();
 
 builder.Services.AddScoped<ICommonService, CommonService>();
 builder.Services.AddScoped<ICalculationService, CalculationService>();
-builder.Services.AddScoped<IStoreMappingService, StoreMapService>();
 
 builder.Services.AddScoped<IEmployeeService, EmployeeService>();
 
