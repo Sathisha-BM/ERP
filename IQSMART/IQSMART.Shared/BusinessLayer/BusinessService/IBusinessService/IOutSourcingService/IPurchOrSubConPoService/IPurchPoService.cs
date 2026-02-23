@@ -6,6 +6,7 @@ using IQSMART.Shared.Data.OutSourcing.PurchaseEnquiry;
 using IQSMART.Shared.Data.OutSourcing.PurchasePo;
 using IQSMART.Shared.Data.SalesAndLabour.SalesPo;
 using IQSMART.Shared.ViewModels;
+using IQSMART.Shared.ViewModels.MasterViewModel.GeneralViewModel;
 using IQSMART.Shared.ViewModels.MfgAndlabourViewModel.ManufacturingPoVM;
 using IQSMART.Shared.ViewModels.OutSourcingViewModel.PurchOrSubConEnquiryVM;
 using IQSMART.Shared.ViewModels.OutSourcingViewModel.PurchPoVM;

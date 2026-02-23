@@ -1,4 +1,5 @@
-﻿using System.ComponentModel.DataAnnotations;
+﻿using IQSMART.Shared.ViewModels.MasterViewModel.GeneralViewModel;
+using System.ComponentModel.DataAnnotations;
 
 namespace IQSMART.Shared.ViewModels.OutSourcingViewModel.PurchOrSubConEnquiryVM
 {

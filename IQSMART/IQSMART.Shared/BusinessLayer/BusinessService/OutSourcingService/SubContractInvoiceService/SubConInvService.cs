@@ -11,6 +11,7 @@ using IQSMART.Shared.Data.OutSourcing.SubContractInvoice;
 using IQSMART.Shared.Repository.IRepository;
 using IQSMART.Shared.Services;
 using IQSMART.Shared.ViewModels;
+using IQSMART.Shared.ViewModels.MasterViewModel.GeneralViewModel;
 using IQSMART.Shared.ViewModels.OutSourcingViewModel.SubContractViewModel;
 using Microsoft.EntityFrameworkCore;
 using System;

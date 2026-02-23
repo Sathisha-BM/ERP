@@ -1,6 +1,6 @@
 ﻿using AutoMapper;
 using IQSMART.Shared.Data.Master.General_Module;
-using IQSMART.Shared.ViewModels;
+using IQSMART.Shared.ViewModels.MasterViewModel.GeneralViewModel;
 using System;
 using System.Collections.Generic;
 using System.Linq;

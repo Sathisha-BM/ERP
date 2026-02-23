@@ -1,12 +1,11 @@
-﻿using IQSMART.Shared.ViewModels.MasterViewModel.GeneralViewModel;
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 
-namespace IQSMART.Shared.ViewModels
+namespace IQSMART.Shared.ViewModels.MasterViewModel.GeneralViewModel
 {
     public class VendorVM
     {

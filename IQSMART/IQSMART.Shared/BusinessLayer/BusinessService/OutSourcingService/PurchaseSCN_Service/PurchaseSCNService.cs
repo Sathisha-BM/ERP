@@ -19,6 +19,7 @@ using IQSMART.Shared.Repository.IRepository;
 using IQSMART.Shared.Services;
 using IQSMART.Shared.ViewModels;
 using IQSMART.Shared.ViewModels.InventoryViewModel.MaterialIssueNoteVM;
+using IQSMART.Shared.ViewModels.MasterViewModel.GeneralViewModel;
 using IQSMART.Shared.ViewModels.OutSourcingViewModel.PurchaseGRNVM;
 using IQSMART.Shared.ViewModels.OutSourcingViewModel.PurchaseInvoiceVM;
 using IQSMART.Shared.ViewModels.OutSourcingViewModel.PurchaseSCNVM;

@@ -2,7 +2,7 @@
 using IQSMART.Shared.Data.Master.General;
 using IQSMART.Shared.Repository.IRepository.IMasterRepository.IGeneralRepository;
 using IQSMART.Shared.Services;
-using IQSMART.Shared.ViewModels;
+using IQSMART.Shared.ViewModels.MasterViewModel.GeneralViewModel;
 using Microsoft.EntityFrameworkCore;
 using System.Text;
 

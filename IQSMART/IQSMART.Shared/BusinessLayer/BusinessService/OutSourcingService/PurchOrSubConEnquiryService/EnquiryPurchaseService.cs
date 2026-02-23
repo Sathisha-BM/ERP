@@ -10,6 +10,7 @@ using IQSMART.Shared.Data.OutSourcing.PurchaseEnquiry;
 using IQSMART.Shared.Repository.IRepository;
 using IQSMART.Shared.Services;
 using IQSMART.Shared.ViewModels;
+using IQSMART.Shared.ViewModels.MasterViewModel.GeneralViewModel;
 using IQSMART.Shared.ViewModels.OutSourcingViewModel.PurchOrSubConEnquiryVM;
 using IQSMART.Shared.ViewModels.OutSourcingViewModel.PurchPoVM;
 using Microsoft.EntityFrameworkCore;

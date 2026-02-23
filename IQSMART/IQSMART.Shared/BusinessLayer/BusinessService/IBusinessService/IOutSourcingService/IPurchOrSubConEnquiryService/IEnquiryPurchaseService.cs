@@ -4,6 +4,7 @@ using IQSMART.Shared.Data.Master.General;
 using IQSMART.Shared.Data.Master.General_Module;
 using IQSMART.Shared.Data.OutSourcing.PurchaseEnquiry;
 using IQSMART.Shared.ViewModels;
+using IQSMART.Shared.ViewModels.MasterViewModel.GeneralViewModel;
 using IQSMART.Shared.ViewModels.OutSourcingViewModel.PurchOrSubConEnquiryVM;
 using IQSMART.Shared.ViewModels.OutSourcingViewModel.PurchPoVM;
 using IQSMART.Shared.ViewModels.PlanningViewModel.JobOrderViewModel;

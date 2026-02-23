@@ -3,6 +3,7 @@ using IQSMART.Shared.Data.Master.Company_Module;
 using IQSMART.Shared.Data.Master.General_Module;
 using IQSMART.Shared.Data.OutSourcing.SubContractInvoice;
 using IQSMART.Shared.ViewModels;
+using IQSMART.Shared.ViewModels.MasterViewModel.GeneralViewModel;
 using IQSMART.Shared.ViewModels.OutSourcingViewModel.SubContractViewModel;
 using System;
 using System.Collections.Generic;

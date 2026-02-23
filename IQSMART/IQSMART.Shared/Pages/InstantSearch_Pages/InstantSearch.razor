@@ -330,13 +330,27 @@ else
 
             string s when s.Equals("Customer", StringComparison.OrdinalIgnoreCase) => new()
             {
-                new("Customer", "Customer", "text"),
+                new("Customer", "Customer Name", "text"),
                 new("CreatedBy", "Created By", "text"),
                 new("FromDate", "From Date", "date"),
                 new("ToDate", "To Date", "date"),
                 new("ToDate", "To Date", "date"),
                 new("Status", "Status", "dropdown", new() {"Active", "In Active"}),
             },
+
+            string s when s.Equals("Vendor", StringComparison.OrdinalIgnoreCase) => new()
+            {
+                new("Vendor", "Vendor Name", "text"),
+                new("CreatedBy", "Created By", "text"),
+                new("FromDate", "From Date", "date"),
+                new("ToDate", "To Date", "date"),
+                new("ToDate", "To Date", "date"),
+                new("Status", "Status", "dropdown", new() {"Active", "In Active"}),
+            },
+
+
+
+
 
             string s when s.Equals("Enquiry Sales", StringComparison.OrdinalIgnoreCase) => new()
             {
@@ -695,6 +709,7 @@ else
                 var s when s.Contains("Grouping", StringComparison.OrdinalIgnoreCase) => "groupingList",
 
                 var s when s.Contains("Customer", StringComparison.OrdinalIgnoreCase) => "customer",
+                var s when s.Contains("Vendor", StringComparison.OrdinalIgnoreCase) => "vendor",
 
 
                 var s when s.Contains("Staff", StringComparison.OrdinalIgnoreCase) => "Staff",

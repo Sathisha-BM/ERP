@@ -1,5 +1,5 @@
 ﻿using IQSMART.Shared.Data.Master.General;
-using IQSMART.Shared.ViewModels;
+using IQSMART.Shared.ViewModels.MasterViewModel.GeneralViewModel;
 
 namespace IQSMART.Shared.Repository.IRepository.IMasterRepository.IGeneralRepository
 {

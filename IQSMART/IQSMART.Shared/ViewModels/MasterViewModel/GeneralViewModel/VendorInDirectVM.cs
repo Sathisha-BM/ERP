@@ -5,7 +5,7 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 
-namespace IQSMART.Shared.ViewModels
+namespace IQSMART.Shared.ViewModels.MasterViewModel.GeneralViewModel
 {
     public class VendorInDirectVM
     {

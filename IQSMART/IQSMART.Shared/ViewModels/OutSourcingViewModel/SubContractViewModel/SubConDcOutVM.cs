@@ -1,4 +1,5 @@
-﻿using IQSMART.Shared.ViewModels.MfgAndlabourViewModel.ManufacturingPoVM;
+﻿using IQSMART.Shared.ViewModels.MasterViewModel.GeneralViewModel;
+using IQSMART.Shared.ViewModels.MfgAndlabourViewModel.ManufacturingPoVM;
 using Microsoft.EntityFrameworkCore;
 using System;
 using System.Collections.Generic;

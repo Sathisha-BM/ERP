@@ -11,6 +11,7 @@ using IQSMART.Shared.Data.OutSourcing.PurchaseSCN;
 using IQSMART.Shared.Repository.IRepository;
 using IQSMART.Shared.Services;
 using IQSMART.Shared.ViewModels;
+using IQSMART.Shared.ViewModels.MasterViewModel.GeneralViewModel;
 using IQSMART.Shared.ViewModels.OutSourcingViewModel.PurchaseGRNVM;
 using Microsoft.EntityFrameworkCore;
 using MudBlazor;
