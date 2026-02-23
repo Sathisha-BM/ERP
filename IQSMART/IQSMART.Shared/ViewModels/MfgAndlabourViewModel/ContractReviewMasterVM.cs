@@ -5,22 +5,27 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 
-namespace IQSMART.Shared.ViewModels.MfgAndlabourViewModel.ContractReviewVM
+namespace IQSMART.Shared.ViewModels.MfgAndlabourViewModel
 {
     public class ContractReviewMasterVM
     {
-        
         public int SlNo { get; set; }
 
-        [Required(ErrorMessage ="Please Enter Description")]
+        [Required(ErrorMessage = "Description is required.")]
+        [StringLength(200, ErrorMessage = "Description cannot exceed 200 characters.")]
         public string Description { get; set; } = string.Empty;
 
-        public string Remarks { get; set; } = string.Empty;
+        [StringLength(250)]
+        public string? Remarks { get; set; }
 
+        [StringLength(100)]
         public string? CreatedBy { get; set; }
+
         public DateTime? CreatedDate { get; set; } = DateTime.Now;
 
+        [StringLength(100)]
         public string? ModifiedBy { get; set; }
+
         public DateTime? ModifiedDate { get; set; }
     }
 }

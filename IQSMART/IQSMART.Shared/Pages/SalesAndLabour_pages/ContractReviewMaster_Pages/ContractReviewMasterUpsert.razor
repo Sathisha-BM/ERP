@@ -1,5 +1,6 @@
 ﻿@page "/reviewMaster/create"
 @page "/reviewMaster/update/{SlNo:int}"
+
 @using IQSMART.Shared.Data.SalesAndLabour.ContractReview
 
 @inherits BaseUserRightsComponent
@@ -7,7 +8,6 @@
 
 @inject ILoggingService LoggingService
 @inject CurrentUserService _userService
-@inject IUnitOfWork _unitOfWork
 @inject NavigationManager _navigationManager
 @inject IJSRuntime _js
 
@@ -97,10 +97,10 @@ else
     private List<PageHeader.BreadcrumbItem> ContractReviewMasterBreadcrumbs = new()
     {
         new PageHeader.BreadcrumbItem { Text = "Master" },
-        new PageHeader.BreadcrumbItem { Text = "Inventory" },
-        new PageHeader.BreadcrumbItem { Text = "ContractReviewMaster", IsLast = true }
+        new PageHeader.BreadcrumbItem { Text = "Inventory Master" },
+        new PageHeader.BreadcrumbItem { Text = "Contract Review Master", IsLast = true }
     };
-    private string ProcessTitle => (SlNo == 0 || SlNo == null ? "Create" : "Update") + " MasterDescription";
+    private string ProcessTitle => (SlNo == 0 || SlNo == null ? "Create" : "Update") + "Contract Review";
 
     protected override async Task OnInitializedAsync()
     {

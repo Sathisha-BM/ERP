@@ -3,6 +3,7 @@ using IQSMART.Shared.Data.Master.Admin;
 using IQSMART.Shared.Data.Master.Admin_Module;
 using IQSMART.Shared.Data.SalesAndLabour.ContractReview;
 using IQSMART.Shared.ViewModels.MasterViewModel.AdminViewmodel;
+using IQSMART.Shared.ViewModels.MfgAndlabourViewModel;
 using IQSMART.Shared.ViewModels.MfgAndlabourViewModel.ContractReviewVM;
 using IQSMART.Shared.ViewModels.MfgAndlabourViewModel.ManufacturingPoVM;
 using System;
@@ -27,6 +28,14 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.ISalesSe
         Task<bool> ExistsByDescriptionAsync(string description);
 
         Task<ContractReviewMaster> UpsertContractMasterAsync(ContractReviewMaster master);
+
+        Task<(List<ContractReviewMasterVM> reviewMasterVMs, int TotalCount)>
+                    SearchWithDynamicReviewMasterFilterAsync(int pageNumber, int pageSize, Dictionary<string, object>? filters);
+
+        Task<(bool CanDelete, string Message)> CanDeleteReviewMasterAsync(int reviewId);
+
+        Task<bool> DeleteReviewMasterByReviewIdAsync(int reviewId);
+
         #endregion
 
 

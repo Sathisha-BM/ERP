@@ -10,6 +10,7 @@ using IQSMART.Shared.Data.SalesAndLabour.ContractReview;
 using IQSMART.Shared.Repository.IRepository;
 using IQSMART.Shared.Services;
 using IQSMART.Shared.ViewModels.MasterViewModel.AdminViewmodel;
+using IQSMART.Shared.ViewModels.MfgAndlabourViewModel;
 using IQSMART.Shared.ViewModels.MfgAndlabourViewModel.ContractReviewVM;
 using IQSMART.Shared.ViewModels.MfgAndlabourViewModel.ManufacturingPoVM;
 using IQSMART.Shared.ViewModels.MfgAndlabourViewModel.QuotationVM;
@@ -30,20 +31,23 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.SalesService
         private readonly CurrentUserService _currentUserService;
         private readonly ILoggingService _logs;
         private readonly IMapper _mapper;
+        private readonly ForeignKeyUsageChecker _fkChecker;
 
         public ContractReviewService(
             IUnitOfWork unitOfWork,
             ICommonService commonService,
             CurrentUserService userService,
             ILoggingService logs,
-            IMapper mapper)
-            {
-                _unitOfWork = unitOfWork;
-                _commonService = commonService;
-                _currentUserService = userService;
-                _logs = logs;
-                _mapper = mapper;
-            }
+            IMapper mapper,
+            ForeignKeyUsageChecker fkChecker)
+        {
+            _unitOfWork = unitOfWork;
+            _commonService = commonService;
+            _currentUserService = userService;
+            _logs = logs;
+            _mapper = mapper;
+            _fkChecker = fkChecker;
+        }
 
         #region these are ContractReviewMaster
         public async Task<List<ContractReviewMaster>> GetMasterDescription()
@@ -222,6 +226,162 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.SalesService
                 additionalInfo: changes.ToString()
             );
         }
+
+        public async Task<(List<ContractReviewMasterVM> reviewMasterVMs, int TotalCount)> 
+                    SearchWithDynamicReviewMasterFilterAsync(int pageNumber, int pageSize, Dictionary<string, object>? filters)
+        {
+            try
+            {
+                var query = _unitOfWork.ContractReviewMasters
+                    .GetQueryable()
+                    .AsNoTracking();
+
+                // Apply Filters
+                if (filters != null && filters.Any())
+                {
+                    foreach (var filter in filters)
+                    {
+                        query = ContractReviewFilterBuilder
+                            .ApplyFilter(query, filter.Key, filter.Value);
+                    }
+                }
+
+                var totalCount = await query.CountAsync();
+
+                var list = await query
+                    .OrderByDescending(x => x.SlNo)
+                    .Skip((pageNumber - 1) * pageSize)
+                    .Take(pageSize)
+                    .ToListAsync();
+
+                var vmList = _mapper.Map<List<ContractReviewMasterVM>>(list);
+
+                return (vmList, totalCount);
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, "Error in SearchWithDynamicFilterAsync (Contract review Master)");
+                throw new InvalidOperationException("Failed to load Contract review Master list.", ex);
+            }
+        }
+
+        public static class ContractReviewFilterBuilder
+        {
+            public static IQueryable<ContractReviewMaster> ApplyFilter(
+                IQueryable<ContractReviewMaster> query,
+                string field,
+                object value)
+            {
+                if (value == null) return query;
+
+                var val = value.ToString()?.Trim();
+                if (string.IsNullOrWhiteSpace(val))
+                    return query;
+
+                switch (field)
+                {
+                    case "Description":
+                        return query.Where(x =>
+                            x.Description != null &&
+                            EF.Functions.Like(x.Description, $"%{val}%"));
+
+                    case "CreatedBy":
+                        return query.Where(x =>
+                            x.CreatedBy != null &&
+                            EF.Functions.Like(x.CreatedBy, $"%{val}%"));
+
+                    case "FromDate":
+                        if (DateTime.TryParse(val, out var fromDate))
+                            return query.Where(x =>
+                                x.CreatedDate >= fromDate.Date);
+                        return query;
+
+                    case "ToDate":
+                        if (DateTime.TryParse(val, out var toDate))
+                            return query.Where(x =>
+                                x.CreatedDate <= toDate.Date
+                                    .AddDays(1)
+                                    .AddTicks(-1));
+                        return query;
+
+                    default:
+                        return query;
+                }
+            }
+        }
+
+
+        public async Task<(bool CanDelete, string Message)> CanDeleteReviewMasterAsync(int reviewId)
+        {
+            try
+            {
+                var contractReviewMaster = await _unitOfWork.ContractReviewMasters
+                    .GetQueryable()
+                    .FirstOrDefaultAsync(s => s.SlNo == reviewId);
+
+                if (contractReviewMaster == null)
+                    return (false, "Contract Review Master not found or already removed.");
+
+                var usedIn = await _fkChecker.GetUsageTableAsync<ContractReviewMaster>(reviewId);
+
+                if (usedIn != null)
+                    return (false, $"Cannot delete Contract Review Master '{contractReviewMaster.Description}' because it is used in {usedIn} Screen.");
+
+                return (true, $"Contract Review Master '{contractReviewMaster.SlNo}' can be safely deleted.");
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, $"Contract Review Master delete validation failed: {reviewId}");
+                return (false, "Unexpected error occurred while validating Contract Review Master.");
+            }
+        }
+
+
+        public async Task<bool> DeleteReviewMasterByReviewIdAsync(int reviewId)
+        {
+            using var transaction = await _unitOfWork.BeginTransactionAsync();
+            try
+            {
+                var reviewMaster = await _unitOfWork.ContractReviewMasters
+                    .GetQueryable()
+                    .FirstOrDefaultAsync(e => e.SlNo == reviewId);
+
+                if (reviewMaster == null)
+                {
+                    return false;
+                }
+
+                var changes = new StringBuilder();
+
+                // Delete the Machine
+                await _unitOfWork.ContractReviewMasters.DeleteAsync(reviewMaster);
+
+                await _unitOfWork.SaveAsync();
+                await transaction.CommitAsync();
+
+                // Log the user action
+                await _logs.LogUserAction(
+                    UserName: await _currentUserService.GetUsernameAsync(),
+                    Machine: _currentUserService.MachineName,
+                    IP_Address: _currentUserService.IpAddress,
+                    screen: "Contract Review Master List",
+                    action: $"Deleted Review Description: {reviewMaster.Description}",
+                    additionalInfo: $"reviewMaster Id: {reviewMaster.SlNo}\n{changes}"
+                );
+
+                return true;
+            }
+            catch (Exception ex)
+            {
+                await transaction.RollbackAsync();
+                await _logs.LogDeveloperError(ex, $"Failed to delete Contract Review Master: {reviewId}");
+                throw;
+            }
+        }
+
+
+
+
         #endregion
 
 
