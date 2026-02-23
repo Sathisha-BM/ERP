@@ -338,6 +338,9 @@ builder.Services.AddScoped<IRawMaterialService, RawMaterialService>();
 builder.Services.AddScoped<IStoreMappingService, StoreMapService>();
 
 
+// Accounts Service
+builder.Services.AddScoped<IExpenseService, ExpenseService>();
+
 //General Services for Master Data
 builder.Services.AddScoped<ICustomerService, CustomerService>();
 builder.Services.AddScoped<IVendorService, VendorService>();

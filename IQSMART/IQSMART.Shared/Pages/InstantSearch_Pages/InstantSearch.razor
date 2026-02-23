@@ -334,7 +334,6 @@ else
                 new("CreatedBy", "Created By", "text"),
                 new("FromDate", "From Date", "date"),
                 new("ToDate", "To Date", "date"),
-                new("ToDate", "To Date", "date"),
                 new("Status", "Status", "dropdown", new() {"Active", "In Active"}),
             },
 
@@ -343,7 +342,6 @@ else
                 new("Vendor", "Vendor Name", "text"),
                 new("CreatedBy", "Created By", "text"),
                 new("FromDate", "From Date", "date"),
-                new("ToDate", "To Date", "date"),
                 new("ToDate", "To Date", "date"),
                 new("Status", "Status", "dropdown", new() {"Active", "In Active"}),
             },
@@ -355,7 +353,6 @@ else
                 new("CreatedBy", "Created By", "text"),
                 new("FromDate", "From Date", "date"),
                 new("ToDate", "To Date", "date"),
-                new("ToDate", "To Date", "date"),
             },
 
             string s when s.Equals("Terms and Conditions", StringComparison.OrdinalIgnoreCase) => new()
@@ -364,12 +361,19 @@ else
                 new("CreatedBy", "Created By", "text"),
                 new("FromDate", "From Date", "date"),
                 new("ToDate", "To Date", "date"),
-                new("ToDate", "To Date", "date"),
             },
 
             string s when s.Equals("Contract Review", StringComparison.OrdinalIgnoreCase) => new()
             {
                 new("Description", "Title Name", "text"),
+                new("CreatedBy", "Created By", "text"),
+                new("FromDate", "From Date", "date"),
+                new("ToDate", "To Date", "date"),
+            },
+
+            string s when s.Equals("Expense", StringComparison.OrdinalIgnoreCase) => new()
+            {
+                new("ExpenseName", "Expense Name", "text"),
                 new("CreatedBy", "Created By", "text"),
                 new("FromDate", "From Date", "date"),
                 new("ToDate", "To Date", "date"),
