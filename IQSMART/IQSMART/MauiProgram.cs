@@ -352,9 +352,9 @@ namespace IQSMART
             builder.Services.AddScoped<IGroupingService, GroupingService>();
             builder.Services.AddScoped<IMachineService, MachineService>();
 
-
             // Accounts Service
             builder.Services.AddScoped<IExpenseService, ExpenseService>();
+            builder.Services.AddScoped<IIncomeService, IncomeService>();
 
 
 

@@ -340,6 +340,8 @@ builder.Services.AddScoped<IStoreMappingService, StoreMapService>();
 
 // Accounts Service
 builder.Services.AddScoped<IExpenseService, ExpenseService>();
+builder.Services.AddScoped<IIncomeService, IncomeService>();
+
 
 //General Services for Master Data
 builder.Services.AddScoped<ICustomerService, CustomerService>();
