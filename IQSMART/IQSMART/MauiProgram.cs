@@ -355,6 +355,7 @@ namespace IQSMART
             // Accounts Service
             builder.Services.AddScoped<IExpenseService, ExpenseService>();
             builder.Services.AddScoped<IIncomeService, IncomeService>();
+            builder.Services.AddScoped<ICurrencyService, CurrencyService>();
 
 
 
