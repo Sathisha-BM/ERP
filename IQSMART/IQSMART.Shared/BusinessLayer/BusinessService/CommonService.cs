@@ -23,6 +23,7 @@ using IQSMART.Shared.Repository.IRepository;
 using IQSMART.Shared.Services;
 using IQSMART.Shared.ViewModels;
 using IQSMART.Shared.ViewModels.InspectionViewModel.MasterInspectionVM;
+using IQSMART.Shared.ViewModels.MasterViewModel.AccountsViewModel;
 using IQSMART.Shared.ViewModels.MasterViewModel.GeneralViewModel;
 using Microsoft.EntityFrameworkCore;
 using System;
@@ -1018,9 +1019,9 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService
                          usedCostCenterIds.Contains(x.Id)))
                     .Select(x => new CostCenterVM
                     {
-                        CostCentreId = x.Id,
+                        Id = x.Id,
                         ProjectNo = x.ProjectNo,
-                        CostcenterName = x.CostCenterName
+                        CostCenterName = x.CostCenterName
                     })
                     .ToListAsync();
 
@@ -1043,9 +1044,9 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService
                     .Where(cc => !cc.IsClosed && !cc.IsDispatch)
                     .Select(cc => new CostCenterVM
                     {
-                        CostCentreId = cc.Id,
+                        Id = cc.Id,
                         ProjectNo = cc.ProjectNo,
-                        CostcenterName = cc.CostCenterName,
+                        CostCenterName = cc.CostCenterName,
                     })
                     .ToListAsync();
 

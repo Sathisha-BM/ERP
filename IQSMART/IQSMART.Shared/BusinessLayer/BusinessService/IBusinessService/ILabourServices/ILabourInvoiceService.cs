@@ -5,6 +5,7 @@ using IQSMART.Shared.Data.Master.MasterScreeenManagement_Module;
 using IQSMART.Shared.Data.SalesAndLabour_Module;
 using IQSMART.Shared.Data.SalesAndLabour_Module.SalesQuotation;
 using IQSMART.Shared.ViewModels;
+using IQSMART.Shared.ViewModels.MasterViewModel.AccountsViewModel;
 using IQSMART.Shared.ViewModels.MasterViewModel.GeneralViewModel;
 using IQSMART.Shared.ViewModels.MfgAndlabourViewModel.LabourInvoiceVM;
 using IQSMART.Shared.ViewModels.MfgAndlabourViewModel.QuotationVM;

@@ -3,6 +3,7 @@ using IQSMART.Shared.Data.Master.Company_Module;
 using IQSMART.Shared.Data.Master.Inventory;
 using IQSMART.Shared.ViewModels;
 using IQSMART.Shared.ViewModels.InventoryViewModel.StoreInterTransferViewModel;
+using IQSMART.Shared.ViewModels.MasterViewModel.AccountsViewModel;
 using System;
 using System.Collections.Generic;
 using System.Linq;

@@ -5,6 +5,7 @@
 @using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IInventoryService
 @using IQSMART.Shared.ViewModels.InventoryViewModel.MaterialIssueNoteVM
 @using IQSMART.Shared.ViewModels.InventoryViewModel.SCNGenViewModel
+@using IQSMART.Shared.ViewModels.MasterViewModel.AccountsViewModel
 @using MudBlazor
 
 @inherits BaseUserRightsComponent
@@ -598,7 +599,7 @@ else
                                                                     <option value="">Select CostCentre</option>
                                                                     @foreach (var cost in CostCenterVMs)
                                                                     {
-                                                                        <option value="@cost.CostCentreId">@cost.ProjectNo</option>
+                                                                        <option value="@cost.Id">@cost.ProjectNo</option>
                                                                     }
                                                                 </select>
                                                                 <ValidationMessage For="@(() => subitem.CostId)" />
@@ -1868,7 +1869,7 @@ else
         {
             row.CostId = selectedId;
 
-            var selectedCostCenter = CostCenterVMs.FirstOrDefault(c => c.CostCentreId == selectedId);
+            var selectedCostCenter = CostCenterVMs.FirstOrDefault(c => c.Id == selectedId);
             row.ProjectNo = selectedCostCenter?.ProjectNo; // Will be null if not found
         }
         else

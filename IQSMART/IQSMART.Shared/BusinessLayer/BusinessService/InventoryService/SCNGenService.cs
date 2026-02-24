@@ -12,6 +12,7 @@ using IQSMART.Shared.Repository.IRepository;
 using IQSMART.Shared.Services;
 using IQSMART.Shared.ViewModels;
 using IQSMART.Shared.ViewModels.InventoryViewModel.SCNGenViewModel;
+using IQSMART.Shared.ViewModels.MasterViewModel.AccountsViewModel;
 using Microsoft.EntityFrameworkCore;
 using MudBlazor;
 using System;

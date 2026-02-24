@@ -8,6 +8,7 @@
     </PropertyGroup>
     
     <ItemGroup>
+		
         <None Include="wwwroot\app.css" />
         <None Include="wwwroot\bootstrap\bootstrap.min.css" />
         <None Include="wwwroot\bootstrap\bootstrap.min.css.map" />
@@ -21,6 +22,7 @@
         <None Include="wwwroot\js\common.js" />
         <None Include="wwwroot\js\isNumericWithDot.js" />
         <None Include="wwwroot\js\notification.js" />
+		
     </ItemGroup>
 
   <ItemGroup>
@@ -28,6 +30,7 @@
   </ItemGroup>
 
   <ItemGroup>
+	  
     <PackageReference Include="AutoMapper" Version="12.0.0" />
     <PackageReference Include="AutoMapper.Extensions.Microsoft.DependencyInjection" Version="12.0.0" />
     <PackageReference Include="ClosedXML" Version="0.105.0" />
@@ -52,6 +55,7 @@
     </PackageReference>
     <PackageReference Include="MudBlazor" Version="8.11.0" />
     <PackageReference Include="ZXing.Net" Version="0.16.11" />
+	  
   </ItemGroup>
 
   <ItemGroup>

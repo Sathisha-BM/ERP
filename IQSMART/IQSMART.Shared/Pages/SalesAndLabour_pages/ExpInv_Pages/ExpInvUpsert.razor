@@ -1,5 +1,6 @@
 ﻿@page "/expInv/create/{CustId:int}"
 @page "/expInv/update/{ExpInvId:int}"
+@using IQSMART.Shared.ViewModels.MasterViewModel.AccountsViewModel
 @using IQSMART.Shared.ViewModels.MasterViewModel.GeneralViewModel
 @using IQSMART.Shared.ViewModels.MfgAndlabourViewModel.ExpInv_VM
 @using MudBlazor
@@ -1093,9 +1094,9 @@ else
                                                                     @onchange="(e => OnCostCenterChanged(e, subitem))">
                                                                     <option value="">select CostCentre</option>
                                                                     @foreach (var cost in CostCenterVMs.Where(c =>
-                                                                        !ExpInvVMs.ExpSubInvVMs.Any(r => r != subitem && r.CostId == c.CostCentreId)))
+                                                                        !ExpInvVMs.ExpSubInvVMs.Any(r => r != subitem && r.CostId == c.Id)))
                                                                     {
-                                                                        <option value="@cost.CostCentreId">@cost.ProjectNo</option>
+                                                                        <option value="@cost.Id">@cost.ProjectNo</option>
                                                                     }
                                                                 </select>
                                                                 <ValidationMessage For="@(() => subitem.CostId)" />
@@ -3056,7 +3057,7 @@ else
         {
             row.CostId = selectedId;
 
-            var selectedCostCenter = CostCenterVMs.FirstOrDefault(c => c.CostCentreId == selectedId);
+            var selectedCostCenter = CostCenterVMs.FirstOrDefault(c => c.Id == selectedId);
             row.ProjectNo = selectedCostCenter?.ProjectNo; // Will be null if not found
         }
         else

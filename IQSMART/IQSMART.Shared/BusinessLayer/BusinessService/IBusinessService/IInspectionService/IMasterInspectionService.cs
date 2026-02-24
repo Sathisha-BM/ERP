@@ -4,6 +4,7 @@ using IQSMART.Shared.Data.Master.Inventory_module;
 using IQSMART.Shared.Data.Master.MasterScreeenManagement_Module;
 using IQSMART.Shared.ViewModels;
 using IQSMART.Shared.ViewModels.InspectionViewModel.MasterInspectionVM;
+using IQSMART.Shared.ViewModels.MasterViewModel.AccountsViewModel;
 using IQSMART.Shared.ViewModels.MfgAndlabourViewModel.QuotationVM;
 using IQSMART.Shared.ViewModels.MfgAndlabourViewModel.SalesDCVM;
 using System;

@@ -3,6 +3,7 @@ using IQSMART.Shared.Data.Master.Company_Module;
 using IQSMART.Shared.Data.Master.General;
 using IQSMART.Shared.Data.SalesAndLabour.SalesEnquiry;
 using IQSMART.Shared.ViewModels;
+using IQSMART.Shared.ViewModels.MasterViewModel.AccountsViewModel;
 using IQSMART.Shared.ViewModels.MasterViewModel.GeneralViewModel;
 using IQSMART.Shared.ViewModels.MfgAndlabourViewModel.FeasibilityVM;
 using IQSMART.Shared.ViewModels.MfgAndlabourViewModel.SalesEnquiryVM;

@@ -1,6 +1,7 @@
 ﻿@page "/MfgPO/create/{CustId:int}"
 @page "/MfgPO/update/{PoId:int}"
 
+@using IQSMART.Shared.ViewModels.MasterViewModel.AccountsViewModel
 @using IQSMART.Shared.ViewModels.MasterViewModel.GeneralViewModel
 @using MudBlazor
 
@@ -988,9 +989,9 @@ else
                                                                     @onchange="(e => OnCostCenterChanged(e, subitem))">
                                                                     <option value="">select CostCentre</option>
                                                                     @foreach (var cost in CostCenterVMs.Where(c =>
-                                                                            !MfgPoVMs.MfgPOSubVMs.Any(r => r != subitem && r.CostId == c.CostCentreId)))
+                                                                            !MfgPoVMs.MfgPOSubVMs.Any(r => r != subitem && r.CostId == c.Id)))
                                                                     {
-                                                                        <option value="@cost.CostCentreId">@cost.ProjectNo</option>
+                                                                        <option value="@cost.Id">@cost.ProjectNo</option>
                                                                     }
                                                                 </select>
                                                                 <ValidationMessage For="@(() => subitem.CostId)" />
@@ -3181,7 +3182,7 @@ else
         {
             row.CostId = selectedId;
 
-            var selectedCostCenter = CostCenterVMs.FirstOrDefault(c => c.CostCentreId == selectedId);
+            var selectedCostCenter = CostCenterVMs.FirstOrDefault(c => c.Id == selectedId);
             row.ProjectNo = selectedCostCenter?.ProjectNo; // Will be null if not found
         }
         else

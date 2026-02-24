@@ -13,6 +13,7 @@ using IQSMART.Shared.Data.Master.MasterScreeenManagement;
 using IQSMART.Shared.Data.Master.MasterScreeenManagement_Module;
 using IQSMART.Shared.ViewModels;
 using IQSMART.Shared.ViewModels.InspectionViewModel.MasterInspectionVM;
+using IQSMART.Shared.ViewModels.MasterViewModel.AccountsViewModel;
 using IQSMART.Shared.ViewModels.MasterViewModel.GeneralViewModel;
 using System;
 using System.Collections.Generic;

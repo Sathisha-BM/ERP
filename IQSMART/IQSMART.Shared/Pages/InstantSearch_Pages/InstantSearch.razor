@@ -395,6 +395,20 @@ else
                 new("ToDate", "To Date", "date"),
             },
 
+            string s when s.Equals("Cost-Center", StringComparison.OrdinalIgnoreCase) => new()
+            {
+                new("ProjNo", "Project Number", "text"),
+                new("CostCenterName", "Cost Center Name", "text"),
+                new("TypeOfProject", "Type of Project", "text"),
+                new("Customer", "Customer Name", "text"),
+                new("CreatedBy", "Created By", "text"),
+                new("FromDate", "From Date", "date"),
+                new("ToDate", "To Date", "date"),
+            },
+
+
+
+
 
 
 
@@ -768,6 +782,8 @@ else
                 var s when s.Contains("Expense", StringComparison.OrdinalIgnoreCase) => "expense",
                 var s when s.Contains("Income", StringComparison.OrdinalIgnoreCase) => "income",
                 var s when s.Contains("Currency", StringComparison.OrdinalIgnoreCase) => "currency",
+                var s when s.Contains("Cost-Center", StringComparison.OrdinalIgnoreCase) => "costcenter",
+
 
                 
 

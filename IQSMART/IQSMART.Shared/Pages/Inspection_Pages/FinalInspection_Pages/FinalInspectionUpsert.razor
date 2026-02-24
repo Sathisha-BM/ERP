@@ -6,6 +6,7 @@
 @using IQSMART.Shared.Data.SalesAndLabour.SalesDC
 @using IQSMART.Shared.ViewModels.InspectionViewModel.FinalInspectionVM
 @using IQSMART.Shared.ViewModels.InspectionViewModel.MasterInspectionVM
+@using IQSMART.Shared.ViewModels.MasterViewModel.AccountsViewModel
 @using IQSMART.Shared.ViewModels.MasterViewModel.GeneralViewModel
 @using IQSMART.Shared.ViewModels.MfgAndlabourViewModel.SalesDCVM
 @using Microsoft.AspNetCore.Components.Forms
@@ -237,8 +238,8 @@ else
 
                                                             @foreach (var center in AllcostCenterVMs)
                                                             {
-                                                                <option value="@center.CostcenterName">
-                                                                    @center.CostcenterName
+                                                                <option value="@center.CostCenterName">
+                                                                    @center.CostCenterName
                                                                 </option>
                                                             }
                                                         </InputSelect>

@@ -15,6 +15,7 @@ using IQSMART.Shared.Services;
 using IQSMART.Shared.ViewModels;
 using IQSMART.Shared.ViewModels.InspectionViewModel.FinalInspectionVM;
 using IQSMART.Shared.ViewModels.InspectionViewModel.MasterInspectionVM;
+using IQSMART.Shared.ViewModels.MasterViewModel.AccountsViewModel;
 using IQSMART.Shared.ViewModels.MasterViewModel.GeneralViewModel;
 using IQSMART.Shared.ViewModels.MfgAndlabourViewModel.SalesDCVM;
 using Microsoft.EntityFrameworkCore;

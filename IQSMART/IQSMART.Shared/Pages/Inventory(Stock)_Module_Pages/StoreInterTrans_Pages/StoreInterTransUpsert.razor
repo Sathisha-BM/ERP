@@ -5,6 +5,7 @@
 @using IQSMART.Shared.ViewModels.InventoryViewModel.MaterialIssueNoteVM
 @using IQSMART.Shared.ViewModels.InventoryViewModel.SCNGenViewModel
 @using IQSMART.Shared.ViewModels.InventoryViewModel.StoreInterTransferViewModel
+@using IQSMART.Shared.ViewModels.MasterViewModel.AccountsViewModel
 @using MudBlazor
 
 @inherits BaseUserRightsComponent
@@ -1142,7 +1143,7 @@ else
         {
             row.CostId = selectedId;
 
-            var selectedCostCenter = CostCenterVMs.FirstOrDefault(c => c.CostCentreId == selectedId);
+            var selectedCostCenter = CostCenterVMs.FirstOrDefault(c => c.Id == selectedId);
             row.ProjectNo = selectedCostCenter?.ProjectNo; // Will be null if not found
         }
         else

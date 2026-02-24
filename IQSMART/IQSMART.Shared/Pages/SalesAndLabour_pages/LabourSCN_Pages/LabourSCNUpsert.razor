@@ -2,6 +2,7 @@
 @page "/labourSCN/update/{SCNId:int}"
 @using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.ILabourServices
 @using IQSMART.Shared.Data.SalesAndLabour.Labour_SCN
+@using IQSMART.Shared.ViewModels.MasterViewModel.AccountsViewModel
 @using IQSMART.Shared.ViewModels.MasterViewModel.GeneralViewModel
 @using IQSMART.Shared.ViewModels.MfgAndlabourViewModel.LabourSCN_VM
 @using MudBlazor
@@ -712,9 +713,9 @@ else
                                                                     @onchange="(e => OnCostCenterChanged(e, subitem))">
                                                                     <option value="">select CostCentre</option>
                                                                     @foreach (var cost in CostCenterVMs.Where(c =>
-                                                                        !LabourSCNVMs.LabourSCNSubVMs.Any(r => r != subitem && r.CostId == c.CostCentreId)))
+                                                                        !LabourSCNVMs.LabourSCNSubVMs.Any(r => r != subitem && r.CostId == c.Id)))
                                                                     {
-                                                                        <option value="@cost.CostCentreId">@cost.ProjectNo</option>
+                                                                        <option value="@cost.Id">@cost.ProjectNo</option>
                                                                     }
                                                                 </select>
                                                                 <ValidationMessage For="@(() => subitem.CostId)" />
@@ -2404,7 +2405,7 @@ else
         {
             row.CostId = selectedId;
 
-            var selectedCostCenter = CostCenterVMs.FirstOrDefault(c => c.CostCentreId == selectedId);
+            var selectedCostCenter = CostCenterVMs.FirstOrDefault(c => c.Id == selectedId);
             row.ProjectNo = selectedCostCenter?.ProjectNo; // Will be null if not found
         }
         else
