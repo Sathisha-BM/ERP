@@ -6114,6 +6114,9 @@ namespace IQSMART.Shared.Migrations
                     b.Property<string>("IsServcS")
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<bool>("IslabItem")
+                        .HasColumnType("bit");
+
                     b.Property<string>("ItemCode")
                         .IsRequired()
                         .HasMaxLength(250)

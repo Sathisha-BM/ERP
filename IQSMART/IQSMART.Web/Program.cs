@@ -337,19 +337,18 @@ builder.Services.AddScoped<IHSNService, HSNService>();
 builder.Services.AddScoped<IRawMaterialService, RawMaterialService>();
 builder.Services.AddScoped<IStoreMappingService, StoreMapService>();
 
-
 // Accounts Service
 builder.Services.AddScoped<IExpenseService, ExpenseService>();
 builder.Services.AddScoped<IIncomeService, IncomeService>();
 builder.Services.AddScoped<ICurrencyService, CurrencyService>();
 
-
-
-
 //General Services for Master Data
 builder.Services.AddScoped<ICustomerService, CustomerService>();
 builder.Services.AddScoped<IVendorService, VendorService>();
 builder.Services.AddScoped<IMachineService, MachineService>();
+
+//HumanResource Services
+builder.Services.AddScoped<ILeaveTypeService, LeaveTypeService>();
 
 
 

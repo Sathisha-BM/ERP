@@ -175,7 +175,7 @@ else
                                 <div class="row g-3">
 
                                     <!-- Category -->
-                                    <div class="col-md-3">
+                                    <div class="col-12 col-md-6 col-lg-4 col-xl-3">
                                         <div class="form-floating">
                                             <InputSelect @bind-Value="Items.CategoryCode" class="form-select">
                                                 <option value="">-- Select Category --</option>
@@ -189,46 +189,60 @@ else
                                         </div>
                                     </div>
 
-                                    <!-- BO Switch -->
-                                    <div class="col-md-3">
-                                        <div class="switch-card shadow-sm p-3">
+                                    <!-- BO -->
+                                    <div class="col-6 col-md-6 col-lg-4 col-xl-2">
+                                        <div class="switch-card p-3 shadow-sm h-100">
                                             <div class="form-check form-switch">
                                                 <input type="checkbox"
-                                                        class="form-check-input"
+                                                        class="form-check-input border-dark"
                                                         id="BO"
                                                         checked="@IsBroughtOut"
                                                         @onchange="ToggleBroughtOutAsync" />
-                                                <label class="form-check-label fw-semibold" for="BO">
+                                                <label class="form-check-label fw-semibold text-dark" for="BO">
                                                     Brought-Out
                                                 </label>
                                             </div>
                                         </div>
                                     </div>
 
-                                    <!-- MFG Switch -->
-                                    <div class="col-md-3">
-                                        <div class="switch-card shadow-sm p-3">
+                                    <!-- MFG -->
+                                    <div class="col-6 col-md-6 col-lg-4 col-xl-2">
+                                        <div class="switch-card p-3 shadow-sm h-100">
                                             <div class="form-check form-switch">
                                                 <input type="checkbox"
-                                                        class="form-check-input"
+                                                        class="form-check-input border-dark"
                                                         id="MFG"
                                                         checked="@IsManufacturing"
                                                         @onchange="ToggleManufacturingAsync" />
-                                                <label class="form-check-label fw-semibold" for="MFG">
+                                                <label class="form-check-label fw-semibold text-dark" for="MFG">
                                                     Manufacturing
                                                 </label>
                                             </div>
                                         </div>
                                     </div>
 
-                                    <!-- Hide Item -->
-                                    <div class="col-md-3">
-                                        <div class="switch-card shadow-sm p-3">
+                                    <!-- Labour -->
+                                    <div class="col-6 col-md-6 col-lg-4 col-xl-2">
+                                        <div class="switch-card p-3 shadow-sm h-100">
+                                            <div class="form-check">
+                                                <InputCheckbox @bind-Value="Items.IslabItem"
+                                                                class="form-check-input border-dark"
+                                                                id="IsLabItem" />
+                                                <label class="form-check-label fw-semibold ms-2 text-dark" for="IsLabItem">
+                                                    Labour Item
+                                                </label>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <!-- Hide -->
+                                    <div class="col-6 col-md-6 col-lg-4 col-xl-2">
+                                        <div class="switch-card p-3 shadow-sm h-100">
                                             <div class="form-check">
                                                 <InputCheckbox @bind-Value="Items.Hide"
-                                                                class="form-check-input"
+                                                                class="form-check-input border-dark"
                                                                 id="Hide" />
-                                                <label class="form-check-label fw-semibold ms-2" for="Hide">
+                                                <label class="form-check-label fw-semibold ms-2 text-dark" for="Hide">
                                                     Hide Item
                                                 </label>
                                             </div>

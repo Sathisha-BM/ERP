@@ -43,7 +43,7 @@
         [ForeignKey(nameof(CategoryCode))]
         public Category? Category { get; set; }
 
-
+        public bool IslabItem { get; set; }   = false;
         public bool Hide { get; set; }
 
         [Required(ErrorMessage = "Measure Unit is required.")]

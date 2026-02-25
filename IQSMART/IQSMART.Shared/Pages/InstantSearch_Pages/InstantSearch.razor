@@ -406,8 +406,14 @@ else
                 new("ToDate", "To Date", "date"),
             },
 
-
-
+            // Human Resource Service
+            string s when s.Equals("LeaveType", StringComparison.OrdinalIgnoreCase) => new()
+            {
+                new("LeaveName", "Leave Type Number", "text"),
+                new("CreatedBy", "Created By", "text"),
+                new("FromDate", "From Date", "date"),
+                new("ToDate", "To Date", "date"),
+            },
 
 
 
@@ -784,9 +790,8 @@ else
                 var s when s.Contains("Currency", StringComparison.OrdinalIgnoreCase) => "currency",
                 var s when s.Contains("Cost-Center", StringComparison.OrdinalIgnoreCase) => "costcenter",
 
-
-                
-
+                //Human Resource Service
+                var s when s.Contains("LeaveType", StringComparison.OrdinalIgnoreCase) => "leaveType",
 
                 var s when s.Contains("Staff", StringComparison.OrdinalIgnoreCase) => "Staff",
 
@@ -798,9 +803,7 @@ else
 
                 var s when s.Contains("Performa Invoice", StringComparison.OrdinalIgnoreCase) => "PerformaInvList",
 
-
                 var s when s.Contains("Stock-Add", StringComparison.OrdinalIgnoreCase) => "scnGenList",
-
 
                 var s when s.Contains("Category", StringComparison.OrdinalIgnoreCase) => "Category",
                 var s when s.Contains("Job Order", StringComparison.OrdinalIgnoreCase) => "jobOrderList",

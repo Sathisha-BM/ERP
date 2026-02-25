@@ -125,10 +125,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.MasterService.AccountsSer
 
                     case "ToDate":
                         if (DateTime.TryParse(val, out var toDate))
-                            return query.Where(x =>
-                                x.CreatedDate <= toDate.Date
-                                    .AddDays(1)
-                                    .AddTicks(-1));
+                            return query.Where(x => x.CreatedDate <= toDate.Date.AddDays(1).AddTicks(-1));
                         return query;
 
                     default:

@@ -43,7 +43,7 @@ namespace IQSMART.Shared.ViewModels
         public string? CategoryName { get; set; }
         public bool Hide { get; set; }
 
-
+        public bool IslabItem { get; set; } = false;
 
         // Units
         [Required(ErrorMessage = "Measure Unit is required.")]

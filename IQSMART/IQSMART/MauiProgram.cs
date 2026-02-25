@@ -357,6 +357,8 @@ namespace IQSMART
             builder.Services.AddScoped<IIncomeService, IncomeService>();
             builder.Services.AddScoped<ICurrencyService, CurrencyService>();
 
+            // HumanResource Service
+            builder.Services.AddScoped<ILeaveTypeService, LeaveTypeService>();
 
 
             builder.Services.AddScoped<IPrintSettingService, PrintSettingService>();
