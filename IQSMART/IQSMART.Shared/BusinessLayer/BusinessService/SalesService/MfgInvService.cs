@@ -511,7 +511,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.SalesService
                     {
                         await AdjustMfgPoBalanceAsync(subVM.RefPoSubId, 0, subVM.Qty ?? 0, "Invoice Creation");
 
-                        if (subVM.RcSubIds != "" || subVM.RcSubIds != null)
+                        if (subVM.RcSubIds != "" && subVM.RcSubIds != null)
                         {
                             await IssueStockBySeqLogicAsync(newSub, existingInv, screenCode);
                         }
@@ -544,7 +544,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.SalesService
                         {
                             await AdjustMfgPoBalanceAsync(subVM.RefPoSubId, existingSub.Qty, subVM.Qty ?? 0, "Invoice Update");
 
-                            if (subVM.RcSubIds != "" || subVM.RcSubIds != null)
+                            if (subVM.RcSubIds != "" && subVM.RcSubIds != null)
                             {
                                 existingSub.Qty = subVM.Qty ?? existingSub.Qty;
                                 await IssueStockBySeqLogicAsync(existingSub, existingInv, screenCode);
@@ -1366,7 +1366,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.SalesService
                 {
                     await AdjustMfgPoBalanceAsync(subEntity.RefPoSubId, 0, subEntity.Qty, $"Invoice Item Revert Cancel - {subItem.ItemCode}");
 
-                    if (subEntity.RcSubIds != "" || subEntity.RcSubIds != null)
+                    if (subEntity.RcSubIds != "" && subEntity.RcSubIds != null)
                     {
                         await IssueStockBySeqLogicAsync(subEntity, existingInv, screenCode);
                     }

@@ -2683,6 +2683,7 @@ else
     private void SetDiscountMode(bool isRs)
     {
         PurchaseQuoteVM.IsItemWiseDiscAmtOrPerReq = isRs;
+
         _calculationService.UpdateTotalsAsync(PurchaseQuoteVM);
     }
     private void SetDiscountType(bool isAmount)

@@ -359,6 +359,7 @@ namespace IQSMART
 
             // HumanResource Service
             builder.Services.AddScoped<ILeaveTypeService, LeaveTypeService>();
+            builder.Services.AddScoped<IEmployeeLeavebalanceService, EmployeeLeavebalanceService>();
 
 
             builder.Services.AddScoped<IPrintSettingService, PrintSettingService>();
