@@ -350,6 +350,8 @@ builder.Services.AddScoped<IMachineService, MachineService>();
 //HumanResource Services
 builder.Services.AddScoped<ILeaveTypeService, LeaveTypeService>();
 builder.Services.AddScoped<IEmployeeLeavebalanceService, EmployeeLeavebalanceService>();
+builder.Services.AddScoped<IShiftAllocationService, ShiftAllocationService>();
+
 
 
 builder.Services.AddScoped<ILeaveApplicationService, LeaveApplicationService>();
