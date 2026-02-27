@@ -448,7 +448,7 @@ else
                                 </button>
                             </div>
                         }
-
+                        
                         <div class="col-6 col-md-3 mt-3">
                             <a href="/productionIssueList" class="btn btn-secondary w-100 rounded-3" disabled="@isProcessing">
                                 <i class="bi bi-arrow-bar-left me-1"></i> Back To List
@@ -577,8 +577,7 @@ else
 
             foreach (var prodSub in ProductionIssueAssyVMs.ProductionIssueAssySubVMs.Where(q => q.ItemId > 0))
             {
-                attachmentCounts[prodSub.ItemId.Value] =
-                    await prodIssueAssyService.GetCorrespondenceAttachmentsCountAsync(prodSub.ItemId.Value, "Item");
+                attachmentCounts[prodSub.ItemId.Value] = await prodIssueAssyService.GetCorrespondenceAttachmentsCountAsync(prodSub.ItemId.Value, "Item");
             }
 
             IsSomeItemsTransMade = CheckIsTransMade();
@@ -868,12 +867,12 @@ else
                 .GetAllOpenJobOrdersAsync(ProductionIssueAssyVMs.StoreIssId.Value);
 
             await ApplyJobOrderFilter();
-                IsJobOrderModalVisible = true;
+            IsJobOrderModalVisible = true;
 
             if (JobOrderData.Count > 0)
                 await _js.ToastrSuccess("Job Order data loaded successfully.");
             else
-              await _js.ToastrWarning("No open Job Orders found.");
+                await _js.ToastrWarning("No open Job Orders found.");
         }
         catch (Exception ex)
         {
@@ -1162,10 +1161,6 @@ else
             if (item.ItemId == 0)
             {
                 ProductionIssueAssyVMs.ProductionIssueAssySubVMs.Remove(item);
-                await _js.ToastrSuccess("New item row removed successfully.");
-
-                if (!ProductionIssueAssyVMs.ProductionIssueAssySubVMs.Any())
-                    ProductionIssueAssyVMs.ProductionIssueAssySubVMs = new List<ProductionIssueAssySubVM>();
 
                 await ResetSlno();
                 StateHasChanged();
@@ -1396,7 +1391,7 @@ else
                         IsEditable = true,
                         SlNo = 1
                     });
-                }
+            }
                 else
                 {
                     // Resequence remaining rows
@@ -1415,7 +1410,6 @@ else
         finally
         {
             rowToDelete = null;
-            StateHasChanged();
         }
     }
 
@@ -1477,11 +1471,11 @@ else
 
             if (ProductionIssueAssyVMs.StoreIssId == null)
             {
-                await _js.ToastrError("Store selection is Required");
+                await _js.ToastrError("Store selection is required.");
                 return;
             }
 
-            if (string.IsNullOrEmpty(ProductionIssueAssyVMs.IssueToWhom))
+            if (string.IsNullOrWhiteSpace(ProductionIssueAssyVMs.IssueToWhom))
             {
                 await _js.ToastrError("Issue To Whom is required.");
                 return;
@@ -1490,27 +1484,26 @@ else
             foreach (var line in ProductionIssueAssyVMs.ProductionIssueAssySubVMs)
             {
                 bool isValid = await ValidateProdIssueSubAsync(line);
-                if (!isValid) return;
+                if (!isValid)
+                    return;
             }
+
+            // Set processing only after all validations pass
+            isProcessing = true;
 
             var isNewTCIssue = ProductionIssueAssyVMs.IssueId == 0;
 
-            try
-            {
-                await prodIssueAssyService.UpsertProdIssueAssy(ProductionIssueAssyVMs, screenCode);
-            }
-            catch (Exception ex)
-            {
-                await _js.ToastrError(ex.Message);
-                return;
-            }
+            await prodIssueAssyService.UpsertProdIssueAssy(ProductionIssueAssyVMs, screenCode);
 
-            if (isNewTCIssue)
-                await _js.ToastrSuccess("Production Issue Assembly saved successfully.");
-            else
-                await _js.ToastrSuccess("Production Issue Assembly updated successfully.");
+            await _js.ToastrSuccess(isNewTCIssue
+                ? "Production Issue Assembly saved successfully."
+                : "Production Issue Assembly updated successfully.");
 
             _navigationManager.NavigateTo("/productionIssueList");
+        }
+        catch (InvalidOperationException ex)
+        {
+            await _js.ToastrError(ex.Message);
         }
         catch (Exception ex)
         {
@@ -1519,6 +1512,7 @@ else
         }
         finally
         {
+            // Always reset processing
             isProcessing = false;
         }
     }
@@ -1547,8 +1541,7 @@ else
             {
                 if (issueQty > stockQty)
                 {
-                    await _js.ToastrError(
-                        $" SLNO. {line.SlNo}, of Item-Code {line.ItemCode}: Issue Qty ({issueQty}) cannot exceed Stock Qty ({stockQty})."
+                    await _js.ToastrError($" SLNO. {line.SlNo}, of Item-Code {line.ItemCode}: Issue Qty ({issueQty}) cannot exceed Stock Qty ({stockQty})."
                     );
                     return false;
                 }

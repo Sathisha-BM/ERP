@@ -435,11 +435,7 @@ else
             },
 
 
-
-
-
-
-
+            // Sales And labour
             string s when s.Equals("Enquiry Sales", StringComparison.OrdinalIgnoreCase) => new()
             {
                 new("EnqNo", "Enq. No", "text"),
@@ -490,6 +486,18 @@ else
                 new("ToDate", "To Date", "date")
             },
 
+            string s when s.Equals("Contract Review CheckList", StringComparison.OrdinalIgnoreCase) => new()
+            {
+                new("ContractNo", "Contract. No", "text"),
+                new("Customer", "Customer Name", "text"),
+                new("ItemCode", "Item Code", "text"),
+                new("ItemName", "Item Name", "text"),
+                new("PoNo", "Po No", "text"),
+                new("CreatedBy", "Created By", "text"),
+                new("FromDate", "From Date", "date"),
+                new("ToDate", "To Date", "date")
+            },
+
             string s when s.Equals("Performa Invoice", StringComparison.OrdinalIgnoreCase) => new()
             {
                 new("InvNo", "Performa Inv No", "text"),
@@ -501,7 +509,6 @@ else
                 new("FromDate", "From Date", "date"),
                 new("ToDate", "To Date", "date")
             },
-
 
             string s when s.Equals("Stock-Add", StringComparison.OrdinalIgnoreCase) => new()
             {
@@ -812,19 +819,16 @@ else
                 var s when s.Contains("LeaveType", StringComparison.OrdinalIgnoreCase) => "leaveType",
                 var s when s.Contains("Employee Leave Balance", StringComparison.OrdinalIgnoreCase) => "employeeLeaveBalance",
                 var s when s.Contains("Shift Allocation", StringComparison.OrdinalIgnoreCase) => "shiftAllocation",
-
-
-
-
                 var s when s.Contains("Staff", StringComparison.OrdinalIgnoreCase) => "Staff",
 
+                // Sales And Labour
                 var s when s.Contains("Enquiry Sales", StringComparison.OrdinalIgnoreCase) => "enquirySales",
-
                 var s when s.Contains("Enquiry Feasibility", StringComparison.OrdinalIgnoreCase) => "enquiryfeasibility",
                 var s when s.Contains("Manufacturing Quotation", StringComparison.OrdinalIgnoreCase) => "mfgQuoteList",
                 var s when s.Contains("Sales Order", StringComparison.OrdinalIgnoreCase) => "mfgPOList",
-
+                var s when s.Contains("Contract Review CheckList", StringComparison.OrdinalIgnoreCase) => "contractReviewCheckList",
                 var s when s.Contains("Performa Invoice", StringComparison.OrdinalIgnoreCase) => "PerformaInvList",
+
 
                 var s when s.Contains("Stock-Add", StringComparison.OrdinalIgnoreCase) => "scnGenList",
 

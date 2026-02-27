@@ -300,6 +300,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
             try
             {
                 var result = await _unitOfWork.JobOrders.GetQueryable()
+                    .AsNoTracking()
                     .Include(j => j.AssyItem)
                     .Include(j => j.JobOrderSubs).ThenInclude(s => s.Item)
                     .Include(j => j.JobOrderSubs).ThenInclude(s => s.CostCenter)
@@ -515,7 +516,6 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
             }
             catch (InvalidOperationException ex)
             {
-                await _logs.LogDeveloperError(ex, $"[AdjustJobOrderBalanceAsync] Validation failed in {context}");
                 throw;
             }
             catch (Exception ex)
@@ -652,7 +652,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
 
                     await HandleChildUpdatesAsync(entity, issueVM.ProductionIssueAssySubVMs, changes, screenCode);
 
-                    changes.AppendLine("Tool Crib Issue Updated.");
+                    changes.AppendLine("Production Issue Assembly Issue Updated.");
                 }
 
                 await _unitOfWork.SaveAsync();
@@ -671,11 +671,17 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
 
                 return _mapper.Map<ProductionIssueAssyVM>(savedEntity!);
             }
+            catch (InvalidOperationException)
+            {
+                await transaction.RollbackAsync();
+                throw; 
+            }
             catch (Exception ex)
             {
                 await transaction.RollbackAsync();
                 await _logs.LogDeveloperError(ex, $"Failed to upsert production Issue Assy: {issueVM.IssueNo}");
-                throw new InvalidOperationException("Failed to save production Issue Assy. All changes have been reverted.");
+
+                throw new InvalidOperationException("Failed to save Production Issue Assembly. All changes have been reverted.",ex); 
             }
         }
 

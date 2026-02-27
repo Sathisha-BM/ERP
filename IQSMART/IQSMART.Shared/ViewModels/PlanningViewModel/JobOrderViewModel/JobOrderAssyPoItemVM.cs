@@ -17,7 +17,6 @@ namespace IQSMART.Shared.ViewModels.PlanningViewModel.JobOrderViewModel
         public int? AssyItemId { get; set; }
         public string? AssyItemCode { get; set; }
 
-
         [Precision(18,3)]
         public decimal PoQty { get; set; }
 
@@ -32,6 +31,6 @@ namespace IQSMART.Shared.ViewModels.PlanningViewModel.JobOrderViewModel
 
         public int? CostId { get; set; }
         public string? ProjectNo { get; set; }
-    }
 
+    }
 }

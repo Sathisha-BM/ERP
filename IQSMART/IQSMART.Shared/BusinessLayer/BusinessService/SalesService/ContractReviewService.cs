@@ -785,12 +785,8 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.SalesService
             }
             catch (Exception ex)
             {
-                await _logs.LogDeveloperError(ex,
-                    $"Error generating OA number for suffix: {suffix}");
-
-                throw new InvalidOperationException(
-                    "Failed to generate Order Acceptance number."
-                );
+                await _logs.LogDeveloperError(ex, $"Error generating OA number for suffix: {suffix}");
+                throw new InvalidOperationException("Failed to generate Order Acceptance number.");
             }
         }
 
@@ -818,33 +814,97 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.SalesService
 
         public static class DynamicWhereBuilder
         {
-            public static IQueryable<ContractReview> ApplyFilter(IQueryable<ContractReview> query, string field, object value)
+            public static IQueryable<ContractReview> ApplyFilter(
+                IQueryable<ContractReview> query,
+                string field,
+                object value)
             {
-                if (value == null) return query;
+                if (value == null)
+                    return query;
+
+                string stringValue = value.ToString()?.Trim() ?? string.Empty;
+
+                if (string.IsNullOrWhiteSpace(stringValue))
+                    return query;
 
                 switch (field)
                 {
                     case "ContractNo":
-                        return query.Where(x => x.ContractNo.Contains(value.ToString()));
+                        {
+                            var parts = stringValue.Split('/', 2, StringSplitOptions.TrimEntries);
+
+                            var part1 = parts.Length > 0 ? parts[0] : string.Empty;
+                            var part2 = parts.Length > 1 ? parts[1] : string.Empty;
+
+                            return query.Where(x =>
+                                (string.IsNullOrEmpty(part1) ||
+                                    x.ContractNo != null &&
+                                    x.ContractNo.StartsWith(part1))
+                                &&
+                                (string.IsNullOrEmpty(part2) ||
+                                    x.Suffix != null &&
+                                    x.Suffix.Contains(part2))
+                            );
+                        }
+
+                    case "PoNo":
+                        {
+                            var parts = stringValue.Split('/', 2, StringSplitOptions.TrimEntries);
+
+                            var part1 = parts.Length > 0 ? parts[0] : string.Empty;
+                            var part2 = parts.Length > 1 ? parts[1] : string.Empty;
+
+                            return query.Where(x =>
+                                (string.IsNullOrEmpty(part1) ||
+                                    x.MfgPo != null &&
+                                    x.MfgPo.PONo.StartsWith(part1))
+                                &&
+                                (string.IsNullOrEmpty(part2) ||
+                                    x.MfgPo.Suffix != null &&
+                                    x.MfgPo.Suffix.Contains(part2))
+                            );
+                        }
+
+
                     case "Customer":
-                        return query.Where(x => x.MfgPo.Customer.CustName.Contains(value.ToString()));
+                        return query.Where(x =>
+                            x.MfgPo != null &&
+                            x.MfgPo.Customer != null &&
+                            x.MfgPo.Customer.CustName.Contains(stringValue));
+
                     case "ItemCode":
-                        return query.Where(x => x.ContractReviewSubs.Any(s => s.Item.ItemCode.Contains(value.ToString())));
+                        return query.Where(x =>
+                            x.ContractReviewSubs.Any(s =>
+                                s.Item != null &&
+                                s.Item.ItemCode.Contains(stringValue)));
+
                     case "ItemName":
-                        return query.Where(x => x.ContractReviewSubs.Any(s => s.Item.ItemName.Contains(value.ToString())));
+                        return query.Where(x =>
+                            x.ContractReviewSubs.Any(s =>
+                                s.Item != null &&
+                                s.Item.ItemName.Contains(stringValue)));
+
                     case "CreatedBy":
-                        return query.Where(x => x.CreatedBy.Contains(value.ToString()));
+                        return query.Where(x =>
+                            x.CreatedBy != null &&
+                            x.CreatedBy.Contains(stringValue));
 
                     case "FromDate":
-                        return query.Where(x => x.CreatedDate >= DateTime.Parse(value.ToString()));
+                        if (DateTime.TryParse(stringValue, out var fromDate))
+                            return query.Where(x => x.CreatedDate >= fromDate.Date);
+                        break;
 
                     case "ToDate":
-                        return query.Where(x => x.CreatedDate <= DateTime.Parse(value.ToString()));
+                        if (DateTime.TryParse(stringValue, out var toDate))
+                            return query.Where(x => x.CreatedDate <= toDate.Date.AddDays(1).AddTicks(-1));
+                        break;
                 }
 
                 return query;
             }
         }
+
+
         #endregion
     }
 }

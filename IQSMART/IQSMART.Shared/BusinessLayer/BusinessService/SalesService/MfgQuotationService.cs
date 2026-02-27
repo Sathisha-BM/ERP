@@ -226,6 +226,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.SalesService
 
                     switch (field)
                     {
+
                         case "QuoteNo":
                             {
                                 string part1 = val;

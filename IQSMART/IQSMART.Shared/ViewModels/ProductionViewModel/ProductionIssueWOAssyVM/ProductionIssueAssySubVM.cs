@@ -18,7 +18,6 @@ namespace IQSMART.Shared.ViewModels.ProductionViewModel.ProductionIssueWOAssyVM
         [Required(ErrorMessage = "Serial Number (SlNo) is required.")]
         public int SlNo { get; set; }
 
-
         [Required(ErrorMessage = "IssueId is required.")]
         public int IssueId { get; set; }
 
@@ -61,10 +60,8 @@ namespace IQSMART.Shared.ViewModels.ProductionViewModel.ProductionIssueWOAssyVM
         public int AssyId { get; set; }
         public string? AssyItemCode { get; set; }
 
+
+        public bool IsStockExceeded { get; set; }
         public bool IsEditable { get; set; } = false;
-
-      
     }
-
-
 }

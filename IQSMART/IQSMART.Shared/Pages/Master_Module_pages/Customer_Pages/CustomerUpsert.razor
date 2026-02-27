@@ -14,6 +14,8 @@
 @inject NavigationManager _navigationManager
 @inject IJSRuntime _js
 
+@inject ICustomerService customerService
+
 @if (isProcessing)
 {
     <ProcessingOverlay Visible="@isProcessing" Message="Please wait..." />
@@ -959,6 +961,14 @@ else
             if (isDuplicate)
             {
                 await _js.ToastrError("Customer name already exists.");
+                isProcessing = false;
+                return;
+            }
+
+            bool isDuplicateGst = await customerService.CheckGstinExists(Customer.GSTNo);
+            if (isDuplicateGst)
+            {
+                await _js.ToastrError("GSTIN name already exists.");
                 isProcessing = false;
                 return;
             }

@@ -11,6 +11,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IMasterS
 {
     public interface ICustomerService
     {
+        Task<bool> CheckGstinExists(string gstNo);
         Task<(bool CanDelete, string Message)> CanDeleteCustomerAsync(int custId);
         Task<(List<CustomerVM> customerVMs, int TotalCount)> SearchWithDynamicFilterAsync(int pageNumber, int pageSize, Dictionary<string, object>? filters);
         Task<bool> DeleteCustomerByCustIdAsync(int custId);

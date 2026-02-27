@@ -159,10 +159,15 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.InventoryService
 
                 await _unitOfWork.SaveAsync();
             }
+            catch (InvalidOperationException)
+            {
+                throw;
+            }
             catch (Exception ex)
             {
-                await _logs.LogDeveloperError(ex, "Error in IssueStockAsync");
-                throw;
+                await _logs.LogDeveloperError(ex, "Error in IssueOrUpdateStockAsync");
+
+                throw new InvalidOperationException("Failed to issue stock. Please contact support.",ex);
             }
         }
 
@@ -202,7 +207,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.InventoryService
                     .ToListAsync();
 
                 if (!stockAdds.Any())
-                    throw new Exception("No available stock to issue.");
+                    throw new InvalidOperationException("No available stock to issue.");
 
                 foreach (var add in stockAdds)
                 {
@@ -227,11 +232,19 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.InventoryService
 
                 await _unitOfWork.SaveAsync();
             }
-            catch(Exception ex)
+            catch (InvalidOperationException)
             {
-                await _logs.LogDeveloperError(ex,$"TrackStockUsageAsync failed | " +$"IssueId: {stockIssue?.IssueId}, " +
-                    $"ItemId: {itemId}, " +$"StoreId: {storeId}, " +$"NewIssueQty: {newIssueQty}");
                 throw;
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex,
+                    $"TrackStockUsageAsync failed | IssueId: {stockIssue?.IssueId}, " +
+                    $"ItemId: {itemId}, StoreId: {storeId}, NewIssueQty: {newIssueQty}");
+
+                throw new InvalidOperationException(
+                    "Failed to process stock issue. Please contact support.",
+                    ex);
             }
         }
 

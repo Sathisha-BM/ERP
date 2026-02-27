@@ -388,7 +388,7 @@ else
                                                 </table>
                                             </div>
 
-                                            <div class="mt-2">
+                                            <div class="mt-2 d-flex justify-content-end">
                                                 <button type="button" class="btn btn-sm btn-success rounded-3 shadow-sm"
                                                         @onclick="GenerateJobOrder"
                                                         disabled="@(!JobOrderAssyPoItemVMs.Any(x => x.IsSelected))">
@@ -1005,6 +1005,7 @@ else
                             </div>
                         }
 
+
                         @if((jobId == 0 || jobId == null) && !JobOrderVMs.IsManual)
                         {
                             <div class="row g-3 mt-4 mb-2 justify-content-end">
@@ -1230,15 +1231,21 @@ else
         try
         {
             await ApplyCustomerSelectionAsync(customer);
-            if (customer.CustId > 0)
+
+            if (customer != null && customer.CustId > 0)
             {
-                CustomerPendingPOs = await jobOrderService.GetPendingPOsByCustomerAsync(customer.CustId);
+                CustomerPendingPOs = await jobOrderService
+                    .GetPendingPOsByCustomerAsync(customer.CustId);
+            }
+            else
+            {
+                CustomerPendingPOs = new List<MfgPoVM>();
             }
         }
         catch (Exception ex)
         {
             await LoggingService.LogDeveloperError(ex, "Error in OnCustomerChanged");
-            await _js.ToastrError("Error while selecting");
+            await _js.ToastrError("Error while selecting customer.");
         }
     }
 
@@ -1366,7 +1373,9 @@ else
             }
             else
             {
+
                 // Reset when deselected
+
                 subitem.SelectedItem = null;
                 subitem.ItemId = null;
                 subitem.ItemCode = null;
@@ -2172,7 +2181,7 @@ else
                 );
 
                 //Important
-                var childSubRowsForThisParent = PreviewVMs.Where(x => x.IsSelected&& x.RefPoSubId == AssyItem.RefPoSubId).ToList();
+                var childSubRowsForThisParent = PreviewVMs.Where(x => x.IsSelected&& x.RefPoSubId == AssyItem.RefPoSubId && x.SubAssyId != AssyItem.AssyItemId).ToList();
 
                 if (childSubRowsForThisParent.Any())
                 {

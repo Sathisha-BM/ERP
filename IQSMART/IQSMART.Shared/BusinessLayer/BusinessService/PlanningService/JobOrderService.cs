@@ -641,6 +641,34 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.PlanningService
 
                 foreach (var assy in selectedAssys)
                 {
+                    // 1. Load and add Assembly item itself
+                    var parentItem = await _unitOfWork.ItemRepositories.GetQueryable()
+                        .Where(i => i.ItemId == assy.AssyItemId)
+                        .Select(i => new BOMItem
+                        {
+                            Id = 0,
+                            AssmblyID = assy.AssyItemId.Value,
+                            ItemID = i.ItemId,
+                            UtilQty = 1,
+                            ItemCode = i.ItemCode,
+                            ItemName = i.ItemName,
+                            categoryCode = i.CategoryCode,
+                            MeasureUnit = i.MeasureUnit,
+                            ReqQty = assy.ReqQty,
+
+                            RefPoSubId = assy.RefPoSubId.GetValueOrDefault(),
+                            RefPoNo = assy.RefPoNo,
+                            PoQty = assy.PoQty,
+                            JobOrderQty = assy.ReqQty,
+                            CostId = assy.CostId,
+                            ProjectNo = assy.ProjectNo
+                        })
+                        .FirstOrDefaultAsync();
+
+                    if (parentItem != null)
+                        result.Add(parentItem);
+
+                    // 2. Then load children
                     await AddChildrenAsync(
                         assy.AssyItemId!.Value,
                         assy.ReqQty,

@@ -15,9 +15,15 @@ namespace IQSMART.Shared.Mappings.SalesMapping.ContractReviewProfile
         {
             // ============== Entity → ViewModel Mapping ==============
             CreateMap<ContractReview, ContractReviewVM>()
-                // Vendor Details
+
                 .ForMember(dest => dest.PoNo,
-                    opt => opt.MapFrom(src => src.MfgPo != null ? src.MfgPo.PONo : string.Empty))
+                    opt => opt.MapFrom(src =>
+                        src.MfgPo != null
+                            ? src.MfgPo.PONo + "" + src.MfgPo.Suffix
+                            : string.Empty))
+
+                .ForMember(dest => dest.CustName,
+                    opt => opt.MapFrom(src => src.MfgPo != null ? src.MfgPo.Customer.CustName : string.Empty))
 
                 .ForMember(dest => dest.ContractReviewSubVMS, opt => opt.MapFrom(src => src.ContractReviewSubs));
 
