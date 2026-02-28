@@ -1473,6 +1473,12 @@ else
                     ? storeStock[itemId]
                     : 0;
 
+                decimal returnBalQty = item.ContainsKey("BalQty") && item["BalQty"] != null
+                    ? Convert.ToDecimal(item["BalQty"])
+                    : 0;
+
+                decimal allowedQty = Math.Min(stockQty, returnBalQty);
+
                 var subVm = new ProductionSCNCompSubVM
                 {
                     RefReturnSubId = RefReturnSubId,
@@ -1498,16 +1504,18 @@ else
                     ItemName = item.ContainsKey("ItemName") ? item["ItemName"]?.ToString() : "",
                     MeasureUnit = item.ContainsKey("MeasureUnit") ? item["MeasureUnit"]?.ToString() : "",
 
-                    AccQty = item.ContainsKey("BalQty") ? Convert.ToDecimal(item["BalQty"]) : 0,
-                    BalQty = item.ContainsKey("BalQty") ? Convert.ToDecimal(item["BalQty"]) : 0,
+                    // IMPORTANT CHANGE HERE
+                    AccQty = allowedQty,
+                    BalQty = allowedQty,
 
-                    UnitPrice =  item.ContainsKey("UnitPrice") ? Convert.ToDecimal(item["UnitPrice"]) : 0,
+                    UnitPrice = item.ContainsKey("UnitPrice") ? Convert.ToDecimal(item["UnitPrice"]) : 0,
 
                     StockQty = stockQty,
 
                     CostId = item.ContainsKey("CostCenterId") && item["CostCenterId"] != null
-                            ? (Convert.ToInt32(item["CostCenterId"]) == 0 ? (int?)null : Convert.ToInt32(item["CostCenterId"]))
-                            : (int?)null,
+                        ? (Convert.ToInt32(item["CostCenterId"]) == 0 ? (int?)null : Convert.ToInt32(item["CostCenterId"]))
+                        : (int?)null,
+
                     ProjectNo = item.ContainsKey("ProjectNo") ? item["ProjectNo"]?.ToString() : "",
 
                     IsEditable = true

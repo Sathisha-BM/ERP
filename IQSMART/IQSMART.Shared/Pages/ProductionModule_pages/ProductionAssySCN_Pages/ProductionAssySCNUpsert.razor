@@ -8,7 +8,7 @@
 @inherits BaseUserRightsComponent
 
 @inject ICalculationService _calculationService
-@inject IProductionSCNAssyservice productionSCNService
+@inject IProductionSCNAssyservice productionAssySCNService
 @inject ILoggingService LoggingService
 
 @inject NavigationManager _navigationManager
@@ -575,10 +575,10 @@ else
                 return;
             }
 
-            screenCode = await productionSCNService.GetScreenCodeByScreenNameAsync(ScreenName);
-            IssueStores = await productionSCNService.GetAllIssueStoresAsync();
-            AddStores = await productionSCNService.GetAllAddStoresAsync();
-            prodReturnPendingCount= await productionSCNService.GetReturnPendingCountAsync();
+            screenCode = await productionAssySCNService.GetScreenCodeByScreenNameAsync(ScreenName);
+            IssueStores = await productionAssySCNService.GetAllIssueStoresAsync();
+            AddStores = await productionAssySCNService.GetAllAddStoresAsync();
+            prodReturnPendingCount= await productionAssySCNService.GetReturnPendingCountAsync();
 
             if (SCNId.HasValue)
             {
@@ -604,7 +604,7 @@ else
     {
         try
         {
-            ProductionSCNAssyVMs = await productionSCNService.GetProductionSCNByScnIdAsync(scnId);
+            ProductionSCNAssyVMs = await productionAssySCNService.GetProductionSCNByScnIdAsync(scnId);
             if (ProductionSCNAssyVMs == null)
             {
                 await _js.ToastrWarning("Production SCN not found.");
@@ -614,10 +614,10 @@ else
             foreach (var sub in ProductionSCNAssyVMs.ProductionSCNAssySubVMs.Where(q => q.ItemId > 0))
             {
                 attachmentCounts[sub.ItemId.Value] =
-                    await productionSCNService.GetCorrespondenceAttachmentsCountAsync(sub.ItemId.Value, "Item");
+                    await productionAssySCNService.GetCorrespondenceAttachmentsCountAsync(sub.ItemId.Value, "Item");
             }
 
-            IsSomeItemsTransMade = await productionSCNService.CheckIfTransactionsMadeAsync(
+            IsSomeItemsTransMade = await productionAssySCNService.CheckIfTransactionsMadeAsync(
                                 ProductionSCNAssyVMs.ProductionSCNAssySubVMs
                                     .Where(s => s.ItemId.HasValue)
                                     .Select(s => s.ItemId!.Value)
@@ -642,9 +642,9 @@ else
         try
         {
             ProductionSCNAssyVMs.Suffix = FinancialYearHelper.GetFinancialYearSuffix(DateTime.Now);
-            ProductionSCNAssyVMs.SCNNo = await productionSCNService.GetSCNNumberAsync(ProductionSCNAssyVMs.Suffix);
+            ProductionSCNAssyVMs.SCNNo = await productionAssySCNService.GetSCNNumberAsync(ProductionSCNAssyVMs.Suffix);
 
-            var MapStoreForProdIssue = await productionSCNService.GetMappedStoreForFormAsync("PMReturnAssyForm");
+            var MapStoreForProdIssue = await productionAssySCNService.GetMappedStoreForFormAsync("PMReturnAssyForm");
             if (MapStoreForProdIssue.StoreId > 0)
             {
                 ProductionSCNAssyVMs.IssueStoreId = MapStoreForProdIssue.StoreId;
@@ -656,7 +656,7 @@ else
                 ProductionSCNAssyVMs.IssueStoreName = null;
             }
 
-            var MapStoreFromProdAdd = await productionSCNService.GetMappedStoreForFormAsync("SCNProductionAssyForm");
+            var MapStoreFromProdAdd = await productionAssySCNService.GetMappedStoreForFormAsync("SCNProductionAssyForm");
             if (MapStoreFromProdAdd.StoreId > 0)
             {
                 ProductionSCNAssyVMs.AddStoreId = MapStoreFromProdAdd.StoreId;
@@ -789,7 +789,7 @@ else
 
             if (item.SelectedItem == null && item.ItemId > 0)
             {
-                item.SelectedItem = await productionSCNService.GetItemByItemIdAsync(item.ItemId);
+                item.SelectedItem = await productionAssySCNService.GetItemByItemIdAsync(item.ItemId);
             }
         }
         catch (Exception ex)
@@ -929,7 +929,7 @@ else
                     return;
                 }
 
-                var stockDict = await productionSCNService.GetStockForItemsAsync(itemIds, newStoreId);
+                var stockDict = await productionAssySCNService.GetStockForItemsAsync(itemIds, newStoreId);
 
                 foreach (var sub in ProductionSCNAssyVMs.ProductionSCNAssySubVMs)
                 {
@@ -1047,9 +1047,9 @@ else
 
             if (rowToDelete.SCNSubId > 0)
             {
-                await productionSCNService.DeleteAndResequenceAsync(rowToDelete, ProductionSCNAssyVMs, screenCode);
+                await productionAssySCNService.DeleteAndResequenceAsync(rowToDelete, ProductionSCNAssyVMs, screenCode);
 
-                ProductionSCNAssyVMs.ProductionSCNAssySubVMs = await productionSCNService.GetProdSCNSubBySCNIdAsync(ProductionSCNAssyVMs.SCNId);
+                ProductionSCNAssyVMs.ProductionSCNAssySubVMs = await productionAssySCNService.GetProdSCNSubBySCNIdAsync(ProductionSCNAssyVMs.SCNId);
             }
             else
             {
@@ -1102,7 +1102,7 @@ else
                 return;
             }
 
-            AttachItemSelected = await productionSCNService.GetItemByItemIdAsync(ItemId);
+            AttachItemSelected = await productionAssySCNService.GetItemByItemIdAsync(ItemId);
 
             ModalTitle = "Are you sure you want to open these attachments?";
             btnColor = "btn-success";
@@ -1132,7 +1132,7 @@ else
         if (subVM.RefReturnSubId is null or 0)
             return 0;
 
-        return await productionSCNService.GetProdReturnItemBalQtyFromReturnSubId(subVM.RefReturnSubId.Value);
+        return await productionAssySCNService.GetProdReturnItemBalQtyFromReturnSubId(subVM.RefReturnSubId.Value);
     }
 
     private async Task<bool> ValidateAndAdjustAsync(
@@ -1147,7 +1147,7 @@ else
         var issueQty = await GetIssueQtyAsync(subVM);
 
         // 2. Load original saved qty (for update case)
-        var original = await productionSCNService
+        var original = await productionAssySCNService
             .GetSCNAssyItemDetailByScnSubIdAsync(subVM.SCNSubId);
 
         decimal originalAccp = original?.AccQty ?? 0;
@@ -1309,7 +1309,7 @@ else
 
             try
             {
-                await productionSCNService.UpsertproductionSCNAsync(ProductionSCNAssyVMs, screenCode);
+                await productionAssySCNService.UpsertproductionSCNAsync(ProductionSCNAssyVMs, screenCode);
             }
             catch (Exception ex)
             {
@@ -1348,7 +1348,7 @@ else
             // Qty vs Enquiry / Already Transacted validation
             if (line.SCNSubId == 0 && line.RefReturnSubId > 0)
             {
-                var returnBalQty = await productionSCNService.GetProdReturnItemBalQtyFromReturnSubId(line.RefReturnSubId.Value);
+                var returnBalQty = await productionAssySCNService.GetProdReturnItemBalQtyFromReturnSubId(line.RefReturnSubId.Value);
                 if (line.AccQty + line.RejQty +line.RewQty > returnBalQty)
                 {
                     line.AccQty = returnBalQty;
@@ -1360,7 +1360,7 @@ else
             }
             else if (line.SCNSubId > 0)
             {
-                var original = await productionSCNService.GetProdScnSubItemDetailByScnSubIdAsync(line.SCNSubId);
+                var original = await productionAssySCNService.GetProdScnSubItemDetailByScnSubIdAsync(line.SCNSubId);
                 if (original != null)
                 {
                     decimal origBalQty = original.BalQty ?? 0m;
@@ -1401,7 +1401,7 @@ else
         try
         {
             isProcessing = true;
-            ProdReturnData = await productionSCNService.GetProductionCompReturnDetails();
+            ProdReturnData = await productionAssySCNService.GetProductionAssyReturnDetails();
             IsProdreturnModalVisible = true;
         }
         catch (Exception ex)

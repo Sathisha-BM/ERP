@@ -1010,33 +1010,45 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
             try
             {
                 var result = await (from e in _unitOfWork.ProductionReturnComps.GetQueryable()
-                                    join es in _unitOfWork.ProductionReturnCompSubs.GetQueryable()
-                                        on e.ReturnId equals es.ReturnId
-                                    where !e.ReturnTally && es.BalQty > 0 && !e.Rejection && !e.Return
-                                    select new
-                                    {
-                                        es.ReturnSubId,
-                                        e.ReturnNo,
-                                        e.Suffix,
-                                        e.ReturnDate,
-                                        es.RefRcSubId,
-                                        es.RouteCardSubs.RouteCard.RCNo,
-                                        es.RouteCardSubs.RouteCard.RCDate,
+                            join es in _unitOfWork.ProductionReturnCompSubs.GetQueryable()
+                                on e.ReturnId equals es.ReturnId
+                            where !e.ReturnTally && es.BalQty > 0 && !e.Rejection && !e.Return
+                            select new
+                            {
+                                es.ReturnSubId,
+                                e.ReturnNo,
+                                e.Suffix,
+                                e.ReturnDate,
 
-                                        es.RefPoSubId,
-                                        es.MfgPoSub.MfgPo.PONo,
-                                        es.MfgPoSub.MfgPo.PODate,
+                                es.RefRcSubId,
+                                RCNo = es.RouteCardSubs != null && es.RouteCardSubs.RouteCard != null
+                                        ? es.RouteCardSubs.RouteCard.RCNo
+                                        : null,
+                                RCDate = es.RouteCardSubs != null && es.RouteCardSubs.RouteCard != null
+                                        ? es.RouteCardSubs.RouteCard.RCDate
+                                        : (DateTime?)null,
 
-                                        es.ItemId,
-                                        es.Item.ItemCode,
-                                        es.Item.ItemName,
-                                        es.Item.MeasureUnit,
-                                        es.Qty,
-                                        es.UnitPrice,
-                                        es.BalQty,
-                                        CostCenterId = es.CostId == 0 ? (int?)null : es.CostId,
-                                        es.CostCenter.ProjectNo
-                                    }).ToListAsync();
+                                es.RefPoSubId,
+                                PONo = es.MfgPoSub != null && es.MfgPoSub.MfgPo != null
+                                        ? es.MfgPoSub.MfgPo.PONo
+                                        : null,
+                                PODate = es.MfgPoSub != null && es.MfgPoSub.MfgPo != null
+                                        ? es.MfgPoSub.MfgPo.PODate
+                                        : (DateTime?)null,
+
+                                es.ItemId,
+                                ItemCode = es.Item != null ? es.Item.ItemCode : null,
+                                ItemName = es.Item != null ? es.Item.ItemName : null,
+                                MeasureUnit = es.Item != null ? es.Item.MeasureUnit : null,
+
+                                es.Qty,
+                                es.UnitPrice,
+                                es.BalQty,
+
+                                CostCenterId = es.CostId == 0 ? (int?)null : es.CostId,
+                                ProjectNo = es.CostCenter != null ? es.CostCenter.ProjectNo : null
+                            }
+                        ).ToListAsync();
 
                 return result.Select(r => new Dictionary<string, object>
                 {

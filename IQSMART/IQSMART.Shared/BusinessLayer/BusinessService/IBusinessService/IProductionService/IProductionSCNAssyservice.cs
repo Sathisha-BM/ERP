@@ -28,10 +28,10 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IProduct
         Task<Dictionary<int, decimal>> GetStockForItemsAsync(IEnumerable<int> itemIds, int storeId);
         Task<int> GetScreenCodeByScreenNameAsync(string screenName);
 
-
+        
         // 🔹 Quotation-specific logic
 
-        Task<List<Dictionary<string, object>>> GetProductionCompReturnDetails();
+        Task<List<Dictionary<string, object>>> GetProductionAssyReturnDetails();
         Task<(List<ProductionSCNAssyVM> scnAssyVMs, int TotalCount)> SearchWithDynamicFilterAsync(int pageNumber, int pageSize,
                     Dictionary<string, object>? filters);
         Task<bool> CheckIfTransactionsMadeAsync(

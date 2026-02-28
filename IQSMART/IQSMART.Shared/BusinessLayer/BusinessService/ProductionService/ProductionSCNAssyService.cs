@@ -789,7 +789,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
         {
             try
             {
-                var count = await _unitOfWork.ProductionReturnComps.GetQueryable()
+                var count = await _unitOfWork.ProductionReturnAssys.GetQueryable()
                     .Where(x => x.ReturnTally == false)
                     .CountAsync();
 
@@ -864,12 +864,12 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
             }
         }
 
-        public async Task<List<Dictionary<string, object>>> GetProductionCompReturnDetails()
+        public async Task<List<Dictionary<string, object>>> GetProductionAssyReturnDetails()
         {
             try
             {
-                var result = await (from e in _unitOfWork.ProductionReturnComps.GetQueryable()
-                                    join es in _unitOfWork.ProductionReturnCompSubs.GetQueryable()
+                var result = await (from e in _unitOfWork.ProductionReturnAssys.GetQueryable()
+                                    join es in _unitOfWork.ProductionReturnAssySubs.GetQueryable()
                                         on e.ReturnId equals es.ReturnId
                                     where !e.ReturnTally && es.BalQty > 0 && !e.Rejection && !e.Return
                                     select new
@@ -882,7 +882,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
                                         es.Item.ItemCode,
                                         es.Item.ItemName,
                                         es.Item.MeasureUnit,
-                                        es.Qty,
+                                        es.QtyReturned,
                                         es.UnitPrice,
                                         es.BalQty,
                                         CostCenterId = es.CostId == 0 ? (int?)null : es.CostId,
@@ -899,7 +899,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
                     ["ItemCode"] = r.ItemCode ?? string.Empty,
                     ["ItemName"] = r.ItemName ?? string.Empty,
                     ["MeasureUnit"] = r.MeasureUnit ?? string.Empty,
-                    ["Qty"] = r.Qty,
+                    ["Qty"] = r.QtyReturned,
                     ["UnitPrice"] = r.UnitPrice,
                     ["BalQty"] = r.BalQty,
                     ["CostCenterId"] = r.CostCenterId ?? (int?)null,
@@ -908,7 +908,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
             }
             catch (Exception ex)
             {
-                await _logs.LogDeveloperError(ex, $"Error fetching Production Component Return details");
+                await _logs.LogDeveloperError(ex, $"Error fetching Production Assembly Return details");
                 throw new InvalidOperationException("Failed to retrieve Production return details. Please try again.");
             }
         }
