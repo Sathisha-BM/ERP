@@ -870,7 +870,37 @@ namespace IQSMART.Shared.Data
                     Topic = "Manual Process Allocation",
                     Description = "When enabled, the user must manually define the process sequence, machine, and supplier for the Route Card instead of using predefined item routing.",
                     Required = false
-                }
+                },
+
+                 new ScreenManagement
+                 {
+                     Id = 5,
+                     ScreenName = "Labour GRN",
+                     Display = "Rate Control",
+                     Topic = "Rate Lock Setting",
+                     Description = "When this setting is enabled, the Rate field in Labour GRN becomes non-editable. The system will automatically take the rate from the Reference PO, and the rate cannot be modified.",
+                     Required = false
+                 },
+
+                 new ScreenManagement
+                 {
+                     Id = 6,
+                     ScreenName = "Labour Delivery Challan",
+                     Display = "Rate Control",
+                     Topic = "Rate Lock Setting",
+                     Description = "When this setting is enabled, the Rate field in Labour Delivery Challan becomes non-editable. The system will automatically take the rate from the Reference PO, and the rate cannot be modified.",
+                     Required = false
+                 },
+
+                 new ScreenManagement
+                 {
+                     Id = 7,
+                     ScreenName = "Labour Invoice",
+                     Display = "Rate Control",
+                     Topic = "Rate Lock Setting",
+                     Description = "When this setting is enabled, the Rate field in Labour Invoice becomes non-editable. The system will automatically take the rate from the Reference PO, and the rate cannot be modified.",
+                     Required = false
+                 }
             );
 
 

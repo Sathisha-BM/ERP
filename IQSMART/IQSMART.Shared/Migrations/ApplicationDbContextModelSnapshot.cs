@@ -7340,6 +7340,33 @@ namespace IQSMART.Shared.Migrations
                             Required = false,
                             ScreenName = "Route Card",
                             Topic = "Manual Process Allocation"
+                        },
+                        new
+                        {
+                            Id = 5,
+                            Description = "When this setting is enabled, the Rate field in Labour GRN becomes non-editable. The system will automatically take the rate from the Reference PO, and the rate cannot be modified.",
+                            Display = "Rate Control",
+                            Required = false,
+                            ScreenName = "Labour GRN",
+                            Topic = "Rate Lock Setting"
+                        },
+                        new
+                        {
+                            Id = 6,
+                            Description = "When this setting is enabled, the Rate field in Labour Delivery Challan becomes non-editable. The system will automatically take the rate from the Reference PO, and the rate cannot be modified.",
+                            Display = "Rate Control",
+                            Required = false,
+                            ScreenName = "Labour Delivery Challan",
+                            Topic = "Rate Lock Setting"
+                        },
+                        new
+                        {
+                            Id = 7,
+                            Description = "When this setting is enabled, the Rate field in Labour Invoice becomes non-editable. The system will automatically take the rate from the Reference PO, and the rate cannot be modified.",
+                            Display = "Rate Control",
+                            Required = false,
+                            ScreenName = "Labour Invoice",
+                            Topic = "Rate Lock Setting"
                         });
                 });
 
