@@ -834,14 +834,53 @@ else
                                                             <ValidationMessage For="@(() => Items.Remarks)" />
                                                         </div>
                                                     </div>
-
                                                 </div>
-
                                             </div>
                                         </div>
                                     </div>
 
                                 </div>
+
+                                <div class="row g-3 mt-2" >
+
+                                    <div class="col-xxl-6 col-12">
+                                        <div class="card h-100 shadow-sm">
+
+                                            <!-- Header -->
+                                            <div class="card-header d-flex justify-content-between align-items-center bg-primary-subtle text-dark">
+                                                <span class="fw-bold fs-6">
+                                                    <i class="bi bi-person-lines-fill me-2"></i> Assign Customer
+                                                </span>
+                                            </div>
+
+                                            <div class="card-body">
+
+                                             <MudAutocomplete T="CustomerVM"
+                                                    Value="CustomerVMs"
+                                                    ValueChanged="OnCustomerSelected"
+                                                    ToStringFunc="@(c => c?.CustName ?? string.Empty)"
+                                                    SearchFunc="SearchCustomers"
+                                                    Dense="true"
+                                                    Variant="Variant.Outlined"
+                                                    Placeholder="Search Customer (min 3 letters)"
+                                                    Clearable="true"
+                                                    Class="w-100" />
+
+                                                <MudChipSet T="CustomerVM" MultiSelection="true" Class="mt-2">
+                                                    @foreach (var itemCustomer in Items.SelectedCustomers)
+                                                    {
+                                                        <MudChip T="CustomerVM"
+                                                            OnClose="() => RemoveItemCustomerAssign(itemCustomer)">
+                                                            @itemCustomer.CustName
+                                                        </MudChip>
+                                                    }
+                                                </MudChipSet>
+
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
 
                                 <!-- Row 4: Audit Fields -->
                                 @if(Items.ItemId>0)
@@ -1966,6 +2005,8 @@ else
     public int? ItemId { get; set; }
     private bool isProcessing = true;
     private ItemVM Items { get; set; } = new ItemVM();
+
+    private CustomerVM? CustomerVMs;
 
     [Parameter]
     public bool isModelVisible { get; set; } = false;
@@ -4302,6 +4343,34 @@ else
 
     #endregion
 
+
+    #region Assign Customer And Remove Selected Customer 
+
+
+
+    private async Task OnCustomerSelected(CustomerVM? customer)
+    {
+        if (customer == null || Items.SelectedCustomers.Any(v => v.CustId == customer.CustId))
+            return;
+
+        Items.SelectedCustomers.Add(customer);
+        CustomerVMs = null;
+
+        StateHasChanged();
+    }
+
+    private void RemoveItemCustomerAssign(CustomerVM customerVM)
+    {
+        Items.SelectedCustomers.Remove(customerVM);
+
+        // Optionally, clear fields if this vendor was applied
+        if (CustomerVMs?.CustId == customerVM.CustId)
+            CustomerVMs = null;
+
+        StateHasChanged();
+    }
+
+    #endregion
 }
 
 

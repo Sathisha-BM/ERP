@@ -7130,6 +7130,29 @@ namespace IQSMART.Shared.Migrations
                     b.ToTable("DefectInfo");
                 });
 
+            modelBuilder.Entity("IQSMART.Shared.Data.Master.Inventory_module.ItemCustomerAssign", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int?>("CustomerId")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("ItemId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CustomerId");
+
+                    b.HasIndex("ItemId");
+
+                    b.ToTable("ItemCustomerAssign");
+                });
+
             modelBuilder.Entity("IQSMART.Shared.Data.Master.Inventory_module.ItemSub", b =>
                 {
                     b.Property<int>("Id")
@@ -17346,6 +17369,23 @@ namespace IQSMART.Shared.Migrations
                     b.Navigation("RawMaterial");
                 });
 
+            modelBuilder.Entity("IQSMART.Shared.Data.Master.Inventory_module.ItemCustomerAssign", b =>
+                {
+                    b.HasOne("IQSMART.Shared.Data.Master.General.Customer", "Customer")
+                        .WithMany()
+                        .HasForeignKey("CustomerId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("IQSMART.Shared.Data.Master.Inventory.Item", "Item")
+                        .WithMany("ItemCustomerAssigns")
+                        .HasForeignKey("ItemId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("Customer");
+
+                    b.Navigation("Item");
+                });
+
             modelBuilder.Entity("IQSMART.Shared.Data.Master.Inventory_module.ItemSub", b =>
                 {
                     b.HasOne("IQSMART.Shared.Data.Master.General.Customer", "Customer")
@@ -20011,6 +20051,11 @@ namespace IQSMART.Shared.Migrations
             modelBuilder.Entity("IQSMART.Shared.Data.Master.Inventory.Grouping", b =>
                 {
                     b.Navigation("GroupingSubs");
+                });
+
+            modelBuilder.Entity("IQSMART.Shared.Data.Master.Inventory.Item", b =>
+                {
+                    b.Navigation("ItemCustomerAssigns");
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.Master.Inventory_module.CompMaster", b =>

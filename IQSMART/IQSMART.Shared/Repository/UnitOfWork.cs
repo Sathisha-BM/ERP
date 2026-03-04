@@ -179,7 +179,7 @@ namespace IQSMART.Shared.Repository
         public ICompMasterRepository CompMasters { get; private set; }
         public IItemSubRepository ItemSubs { get; private set; }
         public IProcessFlowChartRepository ProcessFlowCharts { get; private set; }
-
+        public IItemCustomerAssignRepository ItemCustomerAssigns { get; private set; }
 
         // General
         public IStateRepository States { get; private set; }
@@ -407,6 +407,8 @@ namespace IQSMART.Shared.Repository
             Groupings = new GroupingRepository(_db, loggingService, currentUserService);
             GroupingSubs = new GroupingSubRepository(_db, loggingService, currentUserService);
             ItemRepositories = new ItemRepository(_db, loggingService, currentUserService);
+            ItemCustomerAssigns = new ItemCustomerAssignRepository(_db, loggingService, currentUserService);
+
             HSNMasters = new HSNMasterRepository(_db, loggingService);
             ItemProductAssigns = new ItemProductAssignRepository(_db, loggingService, currentUserService);
             AssmblyDefs = new AssemblyRepository(_db, loggingService, currentUserService);

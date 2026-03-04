@@ -706,6 +706,9 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.MasterService.InventorySe
             {
                 Item entity;
 
+                // ===============================
+                // CREATE
+                // ===============================
                 if (vm.ItemId == 0)
                 {
                     entity = _mapper.Map<Item>(vm);
@@ -718,17 +721,18 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.MasterService.InventorySe
 
                     changes.AppendLine("Item Created.");
                 }
+                // ===============================
+                // UPDATE
+                // ===============================
                 else
                 {
-                    entity = await _unitOfWork.ItemRepositories.GetQueryable()
-                        .FirstOrDefaultAsync(q => q.ItemId == vm.ItemId)
+                    entity = await _unitOfWork.ItemRepositories
+                        .GetQueryable()
+                        .FirstOrDefaultAsync(x => x.ItemId == vm.ItemId)
                         ?? throw new InvalidOperationException("Item not found.");
 
-                    var parentChanges = GetPropertyChanges(entity, vm);
-                    if (!string.IsNullOrEmpty(parentChanges))
-                        changes.AppendLine("Parent Changes:\n" + parentChanges);
-
                     _mapper.Map(vm, entity);
+
                     entity.ModifiedBy = currentUser;
                     entity.ModifiedDate = now;
 
@@ -738,15 +742,55 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.MasterService.InventorySe
                     changes.AppendLine("Item Updated.");
                 }
 
+                // =====================================================
+                // HANDLE ITEM CUSTOMER ASSIGN (CLEAR & REINSERT)
+                // =====================================================
+
+                // Remove existing assignments
+                var existingAssignments = await _unitOfWork
+                    .ItemCustomerAssigns
+                    .GetQueryable()
+                    .Where(x => x.ItemId == entity.ItemId)
+                    .ToListAsync();
+
+                foreach (var assign in existingAssignments)
+                {
+                    await _unitOfWork.ItemCustomerAssigns.DeleteAsync(assign);
+                    await _unitOfWork.SaveAsync();
+                }
+
+                // Insert selected customers
+                if (vm.SelectedCustomers != null && vm.SelectedCustomers.Any())
+                {
+                    foreach (var customer in vm.SelectedCustomers)
+                    {
+                        await _unitOfWork
+                            .ItemCustomerAssigns
+                            .CreateAsync(new ItemCustomerAssign
+                            {
+                                ItemId = entity.ItemId,
+                                CustomerId = customer.CustId
+                            });
+                    }
+                }
+
                 await _unitOfWork.SaveAsync();
 
-
+                // ===============================
+                // COMMIT TRANSACTION
+                // ===============================
                 await transaction.CommitAsync();
 
-                await LogChangesAsync(changes, vm.ItemId == 0 ? "Item Created" : "Item Updated");
+                await LogChangesAsync(changes,vm.ItemId == 0 ? "Item Created" : "Item Updated");
 
-                var savedEntity = await _unitOfWork.ItemRepositories.GetQueryable()
-                    .FirstOrDefaultAsync(q => q.ItemId == entity.ItemId);
+                // ===============================
+                // RETURN UPDATED DATA
+                // ===============================
+                var savedEntity = await _unitOfWork.ItemRepositories
+                    .GetQueryable()
+                    .Include(x => x.ItemCustomerAssigns)
+                        .ThenInclude(x => x.Customer)
+                    .FirstOrDefaultAsync(x => x.ItemId == entity.ItemId);
 
                 return _mapper.Map<ItemVM>(savedEntity!);
             }
@@ -1151,12 +1195,24 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.MasterService.InventorySe
         {
             try
             {
-                var entity = await _unitOfWork.ItemRepositories.GetAsync(itemId);
+                var entity = await _unitOfWork.ItemRepositories
+                    .GetQueryable()
+                    .Where(x => x.ItemId == itemId)
+                    .Include(x => x.ItemCustomerAssigns)
+                        .ThenInclude(x => x.Customer)
+                    .FirstOrDefaultAsync();
 
                 if (entity == null)
                     return null;
 
-                return _mapper.Map<ItemVM>(entity);
+                var vm = _mapper.Map<ItemVM>(entity);
+
+                vm.SelectedCustomers = entity.ItemCustomerAssigns
+                    .Where(x => x.Customer != null)
+                    .Select(x => _mapper.Map<CustomerVM>(x.Customer))
+                    .ToList();
+
+                return vm;
             }
             catch (Exception ex)
             {
@@ -1164,6 +1220,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.MasterService.InventorySe
                 throw;
             }
         }
+
         public async Task<CustomerVM?> GetCustomerByCustIdAsync(int custId)
         {
             try

@@ -91,6 +91,7 @@ namespace IQSMART.Shared.Repository.IRepository
         ICategoryRepository Categories { get; }
         IUOMRepository UOMs { get; }
         IItemRepository ItemRepositories { get; }
+        IItemCustomerAssignRepository ItemCustomerAssigns { get; }
         IHSNMasterRepository HSNMasters { get; }
         IItemProductAssignRepository ItemProductAssigns { get; }
         IStoreRepository Stores { get; }
@@ -149,7 +150,6 @@ namespace IQSMART.Shared.Repository.IRepository
         ILeadsRepository Leads { get; }
         IEnquirySalesRepository EnquirySaless { get; }
         IEnquirySalesSubRepository EnquirySalesSubs { get; }
-
         IEnquiryFeasibilityRepository EnquiryFeasibilities { get; }
         IEnquiryFeasibilitySubRepository EnquiryFeasibilitySubs { get; }
 

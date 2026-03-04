@@ -1,5 +1,6 @@
 ﻿namespace IQSMART.Shared.Data.Master.Inventory
 {
+    using IQSMART.Shared.Data.Master.Inventory_module;
     using Microsoft.EntityFrameworkCore;
     using System;
     using System.ComponentModel.DataAnnotations;
@@ -169,6 +170,13 @@
         public DateTime? ModifiedDate { get; set; }
         public string? CreatedBy { get; set; }
         public string? ModifiedBy { get; set; }
+
+
+
+        //Child Collections
+        public ICollection<ItemCustomerAssign> ItemCustomerAssigns { get; set; } = new List<ItemCustomerAssign>();
+
+
 
         public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
         {

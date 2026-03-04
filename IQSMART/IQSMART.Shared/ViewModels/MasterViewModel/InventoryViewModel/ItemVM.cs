@@ -1,4 +1,6 @@
 ﻿using IQSMART.Shared.Data.Master.Inventory;
+using IQSMART.Shared.ViewModels.MasterViewModel.GeneralViewModel;
+using IQSMART.Shared.ViewModels.MasterViewModel.InventoryViewModel;
 using Microsoft.EntityFrameworkCore;
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
@@ -164,6 +166,13 @@ namespace IQSMART.Shared.ViewModels
         public DateTime? ModifiedDate { get; set; }
         public string? CreatedBy { get; set; }
         public string? ModifiedBy { get; set; }
+
+        public List<CustomerVM> SelectedCustomers { get; set; } = new();
+
+
+        // Child Collections
+        public List<ItemCustomerAssignVM> ItemCustomerAssignVMs { get; set; } = new List<ItemCustomerAssignVM>();
+
 
         public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
         {
