@@ -1,7 +1,12 @@
 ﻿using ClosedXML.Excel;
+using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService;
 using IQSMART.Shared.Data.Master.Inventory;
+using IQSMART.Shared.Repository.IRepository;
+using IQSMART.Shared.Utility_Constants;
+using IQSMART.Shared.ViewModels;
 using System;
 using System.Collections.Generic;
+using System.ComponentModel.DataAnnotations;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
@@ -10,6 +15,323 @@ namespace IQSMART.Shared.Services
 {
     public class ExcelTemplateService : IExcelTemplateService
     {
+        private readonly IUnitOfWork _unitOfWork;
+        private readonly ICommonService _commonService;
+        private readonly CurrentUserService _currentUserService;
+        private readonly ILoggingService _logs;
+
+
+        public ExcelTemplateService(
+            IUnitOfWork unitOfWork,
+            ICommonService commonService,
+            CurrentUserService userService,
+            ILoggingService logs)
+        {
+            _unitOfWork = unitOfWork;
+            _commonService = commonService;
+            _currentUserService = userService;
+            _logs = logs;
+
+        }
+
+        #region First Step- Enter the Columns Headings
+        public async Task<string[]> LoadHeadings(string uploadType)
+        {
+            try
+            {
+
+                var CommonHeaders = uploadType.Trim() switch
+                {
+                    UploadTypes.EquirySales => new[]
+                    {
+                    "Item Code / Part No.", "Item Descriptions",
+                    "UOM","HSN Code", "Qty","Remarks",
+                    "Sac Code","ItemType", "Category", "PurchaseUnit"
+                    },
+
+                    UploadTypes.MfgQuote => new[]
+                    {
+                    "Ref. No", "Item Code / Part No.", "Item Descriptions",
+                    "UOM", "HSN Code", "Qty", "Rate", "Discount %","Discount Amount",
+                    "CGST", "SGST", "IGST", "Remarks", "Sac Code",
+                    "ItemType", "Category", "PurchaseUnit"
+                    },
+
+                    UploadTypes.SalesPo => new[]
+                    {
+                    "LineId", "Item Code / Part No.", "Item Descriptions",
+                    "UOM", "HSN Code", "Qty", "Rate", "Discount %","Discount Amount",
+                    "CGST", "SGST", "IGST", "Due Date", "Sac Code",
+                    "ItemType", "Category", "PurchaseUnit"
+                    },
+
+                    UploadTypes.LabourGRN => new[]
+                   {
+                    "Trans Type", "Item Code / Part No.", "Item Descriptions",
+                    "UOM","HSN Code", "Qty", "Recd.Qty", "Rate", "Wo No.","Remarks",
+                    "Batch No.", "Heat No.", "Sac Code",
+                    "ItemType", "Category", "PurchaseUnit"
+                    },
+
+                    _ => Array.Empty<string>()
+                };
+                return CommonHeaders;
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, "Error in ExcelUpload LoadHeadings Method");
+                return Array.Empty<string>();
+            }
+        }
+        #endregion
+
+        #region Template Downloading
+        public async Task<byte[]> DownloadTemplate(string uploadType)
+        {
+            try
+            {
+                string[] headers = await LoadHeadings(uploadType);
+
+                //// ✅ Fetch CostCenters from DB
+                //var costcenterEntities=await _unitOfWork.CostCenters.GetAllAsync();
+                //var costcenterlist = costcenterEntities.ToList();
+
+                // ✅ Fetch UOMs from DB
+                var uomEntities = await _unitOfWork.UOMs.GetAllAsync();
+                var uomList = uomEntities.ToList();
+
+                var categoryEntities = await _unitOfWork.Categories.GetAllAsync();
+                var categoryList = categoryEntities
+                                    .Select(u => $"{u.CategoryCode} - {u.CategoryName}")
+                                    .ToList();
+
+                // Generate Excel
+                var bytes = await CreateTemplateAsync($"{uploadType}", headers, uomList: uomList,categoryList: categoryList);
+
+                return bytes;
+
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, $"Error in DownloadTemplate for UploadType: {uploadType}");
+                return Array.Empty<byte>();
+            }
+
+        }
+        #endregion
+
+        #region Common Service Methods
+        private string GetValue(string header, List<string> row, Dictionary<string, int> columnIndex)
+        {
+            if (columnIndex.TryGetValue(header.ToLower().Trim(), out var index) && index < row.Count)
+                return row[index];
+            return "";
+        }
+
+        public async Task<Item> GetOrCreateItemByCodeAsync(string itemCode, string itemName = null, string uom = null, string hsn = null,
+                                                                    string scn = null, string itemType = null, int categorycode = 0)
+        {
+            try
+            {
+                // 1️⃣ Basic validation
+                if (string.IsNullOrWhiteSpace(itemCode))
+                    throw new ArgumentException("ItemCode is required");
+
+                itemCode = itemCode.Trim();
+                uom = string.IsNullOrWhiteSpace(uom) ? "NOS" : uom.Trim().ToUpper();
+
+                // 2️⃣ Check if item already exists
+                var item = await _unitOfWork.ItemRepositories.FirstOrDefaultAsync(x => x.ItemCode == itemCode.Trim());
+
+                if (item != null)
+                    return item;
+
+                // 3️⃣ Validate UOM exists (IMPORTANT – FK safety)
+                var uomExists = await _unitOfWork.UOMs.AnyAsync(u => u.UnitCode == uom);
+
+                if (!uomExists)
+                    throw new Exception($"Invalid UOM '{uom}' for ItemCode '{itemCode}'");
+
+                // 4️⃣ Create item
+                item = new Item
+                {
+                    ItemCode = itemCode,
+                    ItemName = string.IsNullOrWhiteSpace(itemName) ? itemCode : itemName.Trim(),
+                    BtOtorMfg = itemType == "Manufacturing" ? "BtOt" : "Mfg",
+                    MeasureUnit = uom,
+                    PurchaseUnit = uom,
+                    HSNCode = hsn?.Trim() ?? "",
+                    SACCode = scn?.Trim() ?? "",
+                    CategoryCode = categorycode,
+                    CreatedDate = DateTime.Now
+                };
+
+                // 5️⃣ DataAnnotation validation
+                var results = new List<ValidationResult>();
+                var context = new ValidationContext(item);
+
+                if (!Validator.TryValidateObject(item, context, results, true))
+                {
+                    var errors = string.Join(", ", results.Select(r => r.ErrorMessage));
+                    throw new Exception($"Item validation failed: {errors}");
+                }
+
+                // 6️⃣ Save
+                await _unitOfWork.ItemRepositories.CreateAsync(item);
+                await _unitOfWork.SaveAsync();
+
+                return item;
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, $"Error in GetOrCreateItemByCodeAsync for ItemCode: {itemCode}");
+                // ❌ DO NOT return empty Item
+                throw;
+            }
+        }
+        public async Task<List<Item>> GetItemsByCodesAsync(List<string> itemCodes)
+        {
+            try
+            {
+                var items = await _unitOfWork.ItemRepositories.FindAsync(x => itemCodes.Contains(x.ItemCode));
+                return items.ToList();
+
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, $"Error in GetItemsByCodesAsync");
+                return null;
+            }
+        }
+
+        public async Task<Category> EnsureCategoryExists(string Category)
+        {
+            //Checking the Category Exists or not, if not then create new category and return the category object
+            try
+            {
+                if (string.IsNullOrWhiteSpace(Category))
+                    return null;
+
+                var cate = await _unitOfWork.Categories.FirstOrDefaultAsync(s => s.CategoryName == Category.Trim());
+
+                if (cate == null)
+                {
+                    cate = new Category { CategoryName = Category.Trim() };
+                    await _unitOfWork.Categories.CreateAsync(cate);
+                    await _unitOfWork.SaveAsync(); // Save changes
+
+                }
+
+                return cate;
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, $"Error in EnsureCategoryExists for Category: {Category}");
+                return null;
+            }
+        }
+
+        public async Task<HSNMaster> EnsureHsnExists(string HSN)
+        {
+            try
+            {
+                if (string.IsNullOrWhiteSpace(HSN))
+                    return null;
+
+                var code = await _unitOfWork.HSNMasters.FirstOrDefaultAsync(s => s.HSNcode == HSN.Trim());
+
+                if (code == null)
+                {
+                    HSN = HSN.Trim();
+
+                    if (HSN.Length < 2 || !HSN.All(char.IsDigit))
+                        throw new ArgumentException("Invalid HSN code");
+
+                    code = new HSNMaster
+                    {
+                        HSNcode = HSN.Trim(),
+                        HSNCategoryCode = HSN.Substring(0, 2)
+                    };
+                    await _unitOfWork.HSNMasters.CreateAsync(code);
+                    await _unitOfWork.SaveAsync(); // Save changes
+                }
+                return code;
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, $"Error in EnsureHsnExists for HSN Code: {HSN}");
+                return null;
+            }
+        }
+
+        public async Task<Dictionary<string, string>> ItemValidation(ExcelUploadVM Model)
+        {
+            var errors = new Dictionary<string, string>();
+            try
+            {
+                if (string.IsNullOrWhiteSpace(Model.ItemCode))
+                {
+                    errors["Item Code / Part No."] = "required";
+                    return errors;
+                }
+
+                var itemCode = Model.ItemCode.Trim();
+
+                var existingItem = await _unitOfWork.ItemRepositories
+                    .FirstOrDefaultAsync(x => x.ItemCode == itemCode.Trim());
+
+                if (existingItem != null)
+                    return errors; // no errors
+
+                if (string.IsNullOrWhiteSpace(Model.ItemName))
+                    errors["Item Descriptions"] = "required";
+
+                if (string.IsNullOrWhiteSpace(Model.MeasureUnit))
+                    errors["UOM"] = "required";
+
+                if (string.IsNullOrWhiteSpace(Model.PurchaseUnits))
+                    errors["PurchaseUnit"] = "required";
+
+                if (string.IsNullOrWhiteSpace(Model.ItemType))
+                    errors["ItemType"] = "required";
+
+                if (string.IsNullOrWhiteSpace(Model.Category))
+                    errors["Category"] = "required";
+
+                if (string.IsNullOrWhiteSpace(Model.HSNCode))
+                    errors["HSN Code"] = "required";
+
+                if (string.IsNullOrWhiteSpace(Model.SACCode))
+                    errors["Sac Code"] = "required";
+
+                if (!string.IsNullOrWhiteSpace(Model.MeasureUnit))
+                {
+                    var uomExists = await _unitOfWork.UOMs
+                        .AnyAsync(u => u.UnitCode == Model.MeasureUnit.Trim().ToUpper());
+
+                    if (!uomExists)
+                        errors["UOM"] = $"Invalid UOM ({Model.MeasureUnit})";
+                }
+
+                if (string.IsNullOrWhiteSpace(Model.Category))
+                {
+                    var categoryCodeExists = await _unitOfWork.Categories
+                        .AnyAsync(u => u.CategoryName == Model.Category);
+
+                    if (!categoryCodeExists)
+                        errors["Category"] = $"Invalid CategoryCode ({Model.Category})";
+                }
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, $"Error in ItemValidation for ItemCode: {Model.ItemCode}");
+                errors["Item Code / Part No."] = "Unexpected validation error";
+            }
+
+            return errors;
+        }
+        #endregion
+
         public async Task<byte[]> CreateTemplateAsync(
             string sheetName,
             string[] headers,
@@ -177,6 +499,6 @@ namespace IQSMART.Shared.Services
             workbook.SaveAs(ms);
             return ms.ToArray();
         }
-    }
 
+    }
 }

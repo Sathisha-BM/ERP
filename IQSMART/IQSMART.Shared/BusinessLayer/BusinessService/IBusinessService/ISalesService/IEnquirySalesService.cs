@@ -30,6 +30,8 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.ISalesSe
         Task<int> GetCorrespondenceAttachmentsCountAsync(int refId, string refType);
         #endregion
 
+        Task<byte[]> CreateTemplateAsync(string uploadtype);
+
         #region Enquiry Operations
         Task<bool> IsEnquiryTransactionsMatchedAsync(int enquiryId, EnquirySalesVM enqVMs);
         Task<(List<EnquirySalesVM> enquirySalesVMs, int TotalCount)> SearchWithDynamicFilterAsync(int pageNumber, int pageSize, Dictionary<string, object>? filters);

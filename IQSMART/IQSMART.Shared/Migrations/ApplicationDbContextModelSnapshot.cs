@@ -3794,6 +3794,17 @@ namespace IQSMART.Shared.Migrations
                             IsHide = false,
                             ScreenCode = 96,
                             UserId = 1
+                        },
+                        new
+                        {
+                            Id = 97,
+                            CanCreate = true,
+                            CanDelete = true,
+                            CanEdit = true,
+                            CanView = true,
+                            IsHide = false,
+                            ScreenCode = 97,
+                            UserId = 1
                         });
                 });
 
@@ -8026,6 +8037,13 @@ namespace IQSMART.Shared.Migrations
                             IsPrintRequired = false,
                             ScreenCode = 96,
                             ScreenName = "Route Card Release"
+                        },
+                        new
+                        {
+                            Id = 97,
+                            IsPrintRequired = false,
+                            ScreenCode = 97,
+                            ScreenName = "Excel Upload"
                         });
                 });
 
@@ -10938,6 +10956,9 @@ namespace IQSMART.Shared.Migrations
                     b.Property<string>("RcReleaseNo")
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
+
+                    b.Property<bool>("RcReleaseTally")
+                        .HasColumnType("bit");
 
                     b.Property<decimal>("ReleaseBalQty")
                         .HasPrecision(18, 3)

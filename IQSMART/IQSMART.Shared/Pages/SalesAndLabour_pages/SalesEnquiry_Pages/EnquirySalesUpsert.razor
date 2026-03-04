@@ -32,10 +32,14 @@
 </BsModal>
 
 <!-- Shared Modal -->
-<MasterModal IsVisible="isModalVisible" Title="@MasterModalTitle" MaxWidth="800px" OnClose="CloseModal">
+<MasterModal IsVisible="isModalVisible" Title="@MasterModalTitle" MaxWidth="1200px" OnClose="CloseModal">
     @if (ActiveModal == "Customer")
     {
         <CustomerUpsert isCustModelVisible=true OnClose="CloseModal" />
+    }
+    else if (ActiveModal == "ExcelUpload")
+    {
+        <ExcelUpload isModelVisible=true OnClose="CloseModal" uploadType="EquirySales" OnUploadCompleted="ReceiveItems"/>
     }
     else if (ActiveModal == "Item")
     {
@@ -483,7 +487,7 @@ else
                                                                     <!-- Attachment column -->
                                                                     <div class="col-2 text-center">
                                                                         @if (enq.ItemId is not null && enq.ItemId > 0
-                                                                                                                                && attachmentCounts.TryGetValue(enq.ItemId.Value, out var count) && count > 0)
+                                                                            && attachmentCounts.TryGetValue(enq.ItemId.Value, out var count) && count > 0)
                                                                         {
                                                                             <MudIconButton Icon="@Icons.Material.Filled.AttachFile"
                                                                                            Size="Size.Small"
@@ -715,6 +719,34 @@ else
                                     Back To List
                                 </button>
                             </div>
+
+                            @if (EnquiryId == 0 || EnquiryId == null)
+                            {
+                                <!-- Download Template -->
+                                <div class="col-12 col-md-3">
+                                    <button type="button"
+                                            class="btn btn-primary w-100 rounded-3 d-flex align-items-center justify-content-center"
+                                            @onclick="DownloadTemplate" disabled="@isProcessing">
+                                        @if (isProcessing)
+                                        {
+                                            <span class="spinner-border spinner-border-sm me-2" role="status"></span>
+                                            <span>Preparing Template...</span>
+                                        }
+                                        else
+                                        {
+                                            <i class="bi bi-download me-2"></i>
+                                            <span>Download Template</span>
+                                        }
+                                    </button>
+                                </div>
+
+                                <!-- Upload Excel -->
+                                <div class="col-12 col-md-3">
+                                      <button type="button" class="btn btn-sm btn-outline-success rounded-pill px-3 w-100" @onclick='() => OpenModal("ExcelUpload")'>
+                                            <i class="bi bi-upload me-1"></i> Import
+                                      </button>
+                                </div>
+                            }
 
                             @if (CanCreate || CanEdit)
                             {
@@ -1165,6 +1197,7 @@ else
         ActiveModal = type;
         MasterModalTitle = type switch
         {
+            "ExcelUpload" => "Excel Upload",
             "Customer" => "Add New Customer",
             "Item" => "Add New Item",
             "Attachments" => "Attached Drawing's",
@@ -1853,4 +1886,66 @@ else
     }
 
     #endregion
+
+    #region Template Download And Excel Upload
+
+    private async Task DownloadTemplate()
+    {
+        isProcessing = true;
+        StateHasChanged();
+
+        try
+        {
+            // Generate Excel
+            var bytes = await enquiryService.CreateTemplateAsync(UploadTypes.EquirySales);
+
+            var base64 = Convert.ToBase64String(bytes);
+            await _js.InvokeVoidAsync("downloadExcelFile", base64, "EnquirySalesTemplate.xlsx");
+        }
+        finally
+        {
+            isProcessing = false;
+            StateHasChanged();
+        }
+    }
+    #endregion
+
+
+    #region Receive Items from Excel Upload
+    private async Task ReceiveItems(List<ExcelUploadVM> items)
+    {
+        try
+        {
+            if (items == null || !items.Any()) return;
+      
+           // Map each ExcelUploadVM to LabourGRNSUB
+             var newItems = items
+            .Where(i => !EnquirySalesVM.EnquirySalesSubVM.Any(e => e.ItemId == i.ItemId))
+            .Select(item => new EnquirySalesSubVM 
+            {
+                SlNo = item.SlNo,
+                ItemId = item.ItemId,
+                ItemCode = item.ItemCode,
+                ItemName = item.ItemName,
+                UOM = item.MeasureUnit,
+                HsnCode=item.HSNCode,
+                Qty = item.Qty,
+                BalQty=item.Qty,
+                UnitPrice = item.UnitPrice??0,
+                Remark = item.RowRemarks
+            });
+
+            EnquirySalesVM.EnquirySalesSubVM.AddRange(newItems);
+           
+            StateHasChanged();
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "ReceiveItems() failed.");
+            await _js.ToastrError("Error processing ReceiveItems() items.");
+        }
+    }
+    #endregion
+
+
 }

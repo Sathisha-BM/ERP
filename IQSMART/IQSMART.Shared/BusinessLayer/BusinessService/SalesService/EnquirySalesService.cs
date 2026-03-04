@@ -36,19 +36,22 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.SalesService
         private readonly CurrentUserService _currentUserService;
         private readonly ICommonService _commonService;
         private readonly IMapper _mapper;
+        private readonly IExcelTemplateService _excelTemplateService;
 
         public EnquirySalesService(
             IUnitOfWork unitOfWork,
             ILoggingService loggingService,
             CurrentUserService currentUserService,
             ICommonService commonService,
-            IMapper mapper)
+            IMapper mapper,
+            IExcelTemplateService excelTemplateService)
         {
             _unitOfWork = unitOfWork;
             _loggingService = loggingService;
             _currentUserService = currentUserService;
             _commonService = commonService;
             _mapper = mapper;
+            _excelTemplateService = excelTemplateService;
         }
 
         #region Common Services
@@ -599,6 +602,20 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.SalesService
         }
 
         #endregion
+
+        public async Task<byte[]> CreateTemplateAsync(string uploadtype)
+        {
+            try
+            {
+                var bytes = await _excelTemplateService.DownloadTemplate(uploadtype);
+                return bytes;
+            }
+            catch (Exception ex)
+            {
+                await _loggingService.LogDeveloperError(ex, "Error creating Excel template");
+                return Array.Empty<byte>();
+            }
+        }
 
         #region Enquiry Subitem Operations
 
