@@ -3783,6 +3783,17 @@ namespace IQSMART.Shared.Migrations
                             IsHide = false,
                             ScreenCode = 95,
                             UserId = 1
+                        },
+                        new
+                        {
+                            Id = 96,
+                            CanCreate = true,
+                            CanDelete = true,
+                            CanEdit = true,
+                            CanView = true,
+                            IsHide = false,
+                            ScreenCode = 96,
+                            UserId = 1
                         });
                 });
 
@@ -8008,6 +8019,13 @@ namespace IQSMART.Shared.Migrations
                             IsPrintRequired = false,
                             ScreenCode = 95,
                             ScreenName = "Labour Invoice"
+                        },
+                        new
+                        {
+                            Id = 96,
+                            IsPrintRequired = false,
+                            ScreenCode = 96,
+                            ScreenName = "Route Card Release"
                         });
                 });
 
@@ -10882,6 +10900,125 @@ namespace IQSMART.Shared.Migrations
                     b.HasIndex("SubAssyId3");
 
                     b.ToTable("RouteCard");
+                });
+
+            modelBuilder.Entity("IQSMART.Shared.Data.Planning.ComponentRouteCard.RouteCardRelease", b =>
+                {
+                    b.Property<int>("RouteCardReleaseId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("RouteCardReleaseId"));
+
+                    b.Property<int>("AssemblyItemId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("CustId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("ModifiedBy")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime>("ModifiedDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("PoId")
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("PoQty")
+                        .HasPrecision(18, 3)
+                        .HasColumnType("decimal(18,3)");
+
+                    b.Property<int?>("PoSubId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("RcReleaseDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("RcReleaseNo")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<decimal>("ReleaseBalQty")
+                        .HasPrecision(18, 3)
+                        .HasColumnType("decimal(18,3)");
+
+                    b.Property<decimal>("ReleaseQty")
+                        .HasPrecision(18, 3)
+                        .HasColumnType("decimal(18,3)");
+
+                    b.Property<string>("ReleasedBy")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime>("ReleasedDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Suffix")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.HasKey("RouteCardReleaseId");
+
+                    b.HasIndex("AssemblyItemId");
+
+                    b.HasIndex("CustId");
+
+                    b.HasIndex("PoId");
+
+                    b.HasIndex("PoSubId");
+
+                    b.ToTable("RouteCardRelease");
+                });
+
+            modelBuilder.Entity("IQSMART.Shared.Data.Planning.ComponentRouteCard.RouteCardReleaseSub", b =>
+                {
+                    b.Property<int>("RouteCardReleaseSubId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("RouteCardReleaseSubId"));
+
+                    b.Property<int>("ComponentItemId")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("CostId")
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("CumulativeUtilQty")
+                        .HasPrecision(18, 3)
+                        .HasColumnType("decimal(18,3)");
+
+                    b.Property<bool>("IsCompleted")
+                        .HasColumnType("bit");
+
+                    b.Property<decimal>("IssuedQty")
+                        .HasPrecision(18, 3)
+                        .HasColumnType("decimal(18,3)");
+
+                    b.Property<decimal>("RemainingQty")
+                        .HasPrecision(18, 3)
+                        .HasColumnType("decimal(18,3)");
+
+                    b.Property<decimal>("RequiredQty")
+                        .HasPrecision(18, 3)
+                        .HasColumnType("decimal(18,3)");
+
+                    b.Property<int>("RouteCardReleaseId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("SlNo")
+                        .HasColumnType("int");
+
+                    b.HasKey("RouteCardReleaseSubId");
+
+                    b.HasIndex("ComponentItemId");
+
+                    b.HasIndex("CostId");
+
+                    b.HasIndex("RouteCardReleaseId");
+
+                    b.ToTable("RouteCardReleaseSub");
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.Planning.ComponentRouteCard.RouteCardSub", b =>
@@ -18110,6 +18247,65 @@ namespace IQSMART.Shared.Migrations
                     b.Navigation("SubAssemblyItem3");
                 });
 
+            modelBuilder.Entity("IQSMART.Shared.Data.Planning.ComponentRouteCard.RouteCardRelease", b =>
+                {
+                    b.HasOne("IQSMART.Shared.Data.Master.Inventory.Item", "Assembly")
+                        .WithMany()
+                        .HasForeignKey("AssemblyItemId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("IQSMART.Shared.Data.Master.General.Customer", "Customer")
+                        .WithMany()
+                        .HasForeignKey("CustId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("IQSMART.Shared.Data.SalesAndLabour.SalesPo.MfgPo", "MfgPo")
+                        .WithMany()
+                        .HasForeignKey("PoId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("IQSMART.Shared.Data.SalesAndLabour.SalesPo.MfgPoSub", "MfgPoSub")
+                        .WithMany()
+                        .HasForeignKey("PoSubId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("Assembly");
+
+                    b.Navigation("Customer");
+
+                    b.Navigation("MfgPo");
+
+                    b.Navigation("MfgPoSub");
+                });
+
+            modelBuilder.Entity("IQSMART.Shared.Data.Planning.ComponentRouteCard.RouteCardReleaseSub", b =>
+                {
+                    b.HasOne("IQSMART.Shared.Data.Master.Inventory.Item", "Item")
+                        .WithMany()
+                        .HasForeignKey("ComponentItemId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("IQSMART.Shared.Data.Master.Accounts_Module.CostCenter", "CostCenter")
+                        .WithMany()
+                        .HasForeignKey("CostId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("IQSMART.Shared.Data.Planning.ComponentRouteCard.RouteCardRelease", "RouteCardRelease")
+                        .WithMany("RouteCardReleaseSubs")
+                        .HasForeignKey("RouteCardReleaseId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("CostCenter");
+
+                    b.Navigation("Item");
+
+                    b.Navigation("RouteCardRelease");
+                });
+
             modelBuilder.Entity("IQSMART.Shared.Data.Planning.ComponentRouteCard.RouteCardSub", b =>
                 {
                     b.HasOne("IQSMART.Shared.Data.Master.Inventory.Item", "IncomingItem")
@@ -19841,6 +20037,11 @@ namespace IQSMART.Shared.Migrations
             modelBuilder.Entity("IQSMART.Shared.Data.Planning.ComponentRouteCard.RouteCard", b =>
                 {
                     b.Navigation("RouteCardSubs");
+                });
+
+            modelBuilder.Entity("IQSMART.Shared.Data.Planning.ComponentRouteCard.RouteCardRelease", b =>
+                {
+                    b.Navigation("RouteCardReleaseSubs");
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.Production.DailyProductionLog.ProductionLog", b =>

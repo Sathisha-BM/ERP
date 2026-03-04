@@ -434,6 +434,7 @@ namespace IQSMART
             builder.Services.AddScoped<IMaterialReqAnalysisService, MaterialReqAnalysisService>();
             builder.Services.AddScoped<IJobOrderService, JobOrderService>();
 
+            builder.Services.AddScoped<IRcReleaseService, RcReleaseService>();
             builder.Services.AddScoped<IRouteCardService, RouteCardService>();
             builder.Services.AddScoped<IProcessLogService, ProcessLogService>();
 

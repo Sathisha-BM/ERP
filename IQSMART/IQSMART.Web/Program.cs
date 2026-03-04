@@ -431,6 +431,7 @@ builder.Services.AddScoped<IMaterialReqAnalysisService, MaterialReqAnalysisServi
 builder.Services.AddScoped<IJobOrderService, JobOrderService>();
 builder.Services.AddScoped<IProductionIssueAssyService, ProductionIssueAssyService>();
 
+builder.Services.AddScoped<IRcReleaseService, RcReleaseService>();
 builder.Services.AddScoped<IRouteCardService, RouteCardService>();
 builder.Services.AddScoped<IProcessLogService, ProcessLogService>();
 
@@ -459,8 +460,6 @@ builder.Services.AddScoped<IInspectionSettingsService, InspectionSettingsService
 builder.Services.AddScoped<IAssemblyRequirementService, AssemblyRequirementService>();
 
 builder.Services.AddScoped<IApprovalService, ApprovalService>();
-
-
 
 // ===============================
 // App Pipeline

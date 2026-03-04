@@ -252,34 +252,64 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.PlanningService
 
         public async Task<List<ItemVM>> GetAssemblyItemsByPO(int? poId)
         {
+
             try
             {
-                if (!poId.HasValue || poId.Value <= 0)
+                if (!poId.HasValue || poId.Value == 0)
                     return new List<ItemVM>();
-            
-                var tempList = await _unitOfWork.AssyPOCompTrackers.GetQueryable()
-                    .AsNoTracking()
-                    .Include(x => x.Assembly)
-                    .Where(x => x.PoId == poId.Value && x.RemainingQty > 0)
-                    .Select(x => new ItemVM
-                    {
-                        ItemId = x.Assembly.ItemId,
-                        ItemCode = x.Assembly.ItemCode
-                    })
-                    .ToListAsync();
-                       
-                var distinctList = tempList
-                    .DistinctBy(x => x.ItemId)
-                    .OrderBy(x => x.ItemCode)
-                    .ToList();
-            
-                return distinctList;
+
+                return await _unitOfWork.MfgPoSubs.GetQueryable()
+                        .AsNoTracking()
+                        .Where(m =>
+                            m.PoId == poId.Value &&
+                            m.RouteCardBalQty > 0 &&
+                            !m.ItemCancel &&
+                            (m.Item.CategoryCode == 3 || m.Item.CategoryCode == 7) &&
+                            !m.MfgPo.PoTally)
+                        .Select(m => new ItemVM
+                        {
+                            ItemId = m.Item.ItemId,
+                            ItemCode = m.Item.ItemCode
+                        })
+                        .GroupBy(x => x.ItemId)
+                        .Select(g => g.First())
+                        .ToListAsync();
             }
             catch (Exception ex)
             {
-                await _logs.LogDeveloperError(ex, $"GetAssemblyItemsByPO({poId})");
+                await _logs.LogDeveloperError(ex, $"GetComponentItemsByPO({poId})");
                 return new List<ItemVM>();
             }
+
+            //try
+            //{
+            //    if (!poId.HasValue || poId.Value <= 0)
+            //        return new List<ItemVM>();
+            
+            //    var tempList = await _unitOfWork.AssyPOCompTrackers.GetQueryable()
+            //        .AsNoTracking()
+            //        .Include(x => x.Assembly)
+            //        .Where(x => x.PoId == poId.Value && x.RemainingQty > 0)
+            //        .Select(x => new ItemVM
+            //        {
+            //            ItemId = x.Assembly.ItemId,
+            //            ItemCode = x.Assembly.ItemCode
+            //        })
+            //        .ToListAsync();
+                       
+            //    var distinctList = tempList
+            //        .DistinctBy(x => x.ItemId)
+            //        .OrderBy(x => x.ItemCode)
+            //        .ToList();
+            
+            //    return distinctList;
+            //}
+            //catch (Exception ex)
+            //{
+            //    await _logs.LogDeveloperError(ex, $"GetAssemblyItemsByPO({poId})");
+            //    return new List<ItemVM>();
+            //}
+
         }
 
         public async Task<List<ItemVM>> GetComponentItemsByPO(int? poId)
@@ -312,6 +342,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.PlanningService
                 return new List<ItemVM>();
             }
         }
+
         public async Task<List<ItemVM>> GetSubAssyByParentAsync(int parentItemId)
         {
             try
@@ -354,18 +385,18 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.PlanningService
                 if (!items.Any())
                     return new List<ItemVM>();
 
-                var itemIds = items.Select(x => x.ItemId).ToList();
+                //var itemIds = items.Select(x => x.ItemId).ToList();
 
-                var validIds = await _unitOfWork.AssyPOCompTrackers.GetQueryable()
-                    .AsNoTracking()
-                    .Where(x => x.PoId == poId &&
-                                itemIds.Contains(x.ComponentId.Value) &&
-                                x.RemainingQty > 0)
-                    .Select(x => x.ComponentId)
-                    .Distinct()
-                    .ToListAsync();
+                //var validIds = await _unitOfWork.AssyPOCompTrackers.GetQueryable()
+                //    .AsNoTracking()
+                //    .Where(x => x.PoId == poId &&
+                //                itemIds.Contains(x.ComponentId.Value) &&
+                //                x.RemainingQty > 0)
+                //    .Select(x => x.ComponentId)
+                //    .Distinct()
+                //    .ToListAsync();
 
-                return items.Where(x => validIds.Contains(x.ItemId)).ToList();
+                return items;
             }
             catch (Exception ex)
             {

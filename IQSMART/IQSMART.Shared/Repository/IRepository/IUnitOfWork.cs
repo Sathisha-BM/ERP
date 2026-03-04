@@ -250,8 +250,13 @@ namespace IQSMART.Shared.Repository.IRepository
         IApprovalHistoryRepository ApprovalHistories { get; }
         IJobOrderRepository JobOrders { get; }
         IJobOrderSubRepository JobOrderSubs{ get; }
+
+        IRcReleaseRepository RcReleases { get; }
+        IRcReleaseSubRepository RcReleaseSubs { get; }
+
         IRouteCardRepository RouteCards { get; }
         IRouteCardSubRepository RouteCardSubs { get; }
+
 
         IProductionIssueAssyRepository ProductionIssueAssys { get; }
         IProductionIssueAssySubRepository ProductionIssueAssySubs { get; }

@@ -332,6 +332,9 @@ namespace IQSMART.Shared.Repository
         public IJobOrderRepository JobOrders { get; private set; }
         public IJobOrderSubRepository JobOrderSubs { get; private set; }
 
+        public IRcReleaseRepository RcReleases{ get; private set; }
+        public IRcReleaseSubRepository RcReleaseSubs { get; private set; }
+
         public IRouteCardRepository RouteCards { get; private set; }
         public IRouteCardSubRepository RouteCardSubs { get; private set; }
 
@@ -562,6 +565,9 @@ namespace IQSMART.Shared.Repository
             ApprovalHistories = new ApprovalHistoryRepository(_db, loggingService, currentUserService);
             JobOrders = new JobOrderRepository(_db, loggingService);
             JobOrderSubs = new JobOrderSubRepository(_db, loggingService);
+
+            RcReleases = new RcReleaseRepository(_db, loggingService);
+            RcReleaseSubs = new RcReleaseSubRepository(_db, loggingService);
 
             RouteCards = new RouteCardRepository(_db, loggingService);
             RouteCardSubs = new RouteCardSubRepository(_db, loggingService);

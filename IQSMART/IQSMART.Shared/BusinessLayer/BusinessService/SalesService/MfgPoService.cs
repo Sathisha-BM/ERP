@@ -956,8 +956,6 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.SalesService
                             await UpdateCostCenterAsync(subVM.CostId, true, changes);
                     }
 
-                    await UpdateAssemblyComponentTracker(entity);
-
                     changes.AppendLine("Sales Order Created.");
                 }
                 else
@@ -1083,79 +1081,6 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.SalesService
                 throw new InvalidOperationException("Failed to update PO Sub items. Check logs for details.");
             }
         }
-
-
-        private async Task UpdateAssemblyComponentTracker(MfgPo entity)
-        {
-            try
-            {
-                foreach (var sub in entity.MfgPoSubs)
-                {
-                    bool isAssembly = await _unitOfWork.ItemRepositories
-                        .GetQueryable()
-                        .AnyAsync(x => x.ItemId == sub.ItemId &&
-                                       (x.CategoryCode == 3 || x.CategoryCode == 7));
-
-                    if (!isAssembly)
-                        continue;
-
-                    var bomHierarchy = await LoadBomHierarchyAsync(sub.ItemId);
-
-                    foreach (var comp in bomHierarchy)
-                    {
-                        bool isSubOrAssembly = await _unitOfWork.ItemRepositories.GetQueryable()
-                                                .AnyAsync(x => x.ItemId == comp.ItemID &&
-                                                    (x.CategoryCode == 3 || x.CategoryCode == 7));
-
-                        if (isSubOrAssembly)
-                            continue;
-
-                        var maxAllowedQty = sub.Qty * comp.CumulativeUtilQty;
-
-                        var tracker = await _unitOfWork.AssyPOCompTrackers
-                            .GetQueryable()
-                            .FirstOrDefaultAsync(x =>
-                                x.PoId == entity.PoId &&
-                                x.PoSubId == sub.PoSubId &&
-                                x.AssyId == sub.ItemId &&
-                                x.ComponentId == comp.ItemID);
-
-                        if (tracker == null)
-                        {
-                            tracker = new AssemblyPoComponentTracker
-                            {
-                                PoId = entity.PoId,
-                                PoSubId = sub.PoSubId,
-                                AssyId = sub.ItemId,
-                                ComponentId = comp.ItemID,
-                                MaxAllowedQty = maxAllowedQty,
-                                IssuedQty = 0,
-                                RemainingQty = maxAllowedQty,
-                                IsCompleted = false,
-                                LastUpdated = DateTime.Now
-                            };
-
-                            await _unitOfWork.AssyPOCompTrackers.CreateAsync(tracker);
-                        }
-                        else
-                        {
-                            tracker.MaxAllowedQty = maxAllowedQty;
-                            tracker.RemainingQty = tracker.MaxAllowedQty - tracker.IssuedQty;
-                            tracker.IsCompleted = tracker.RemainingQty <= 0;
-                            tracker.LastUpdated = DateTime.Now;
-
-                            await _unitOfWork.AssyPOCompTrackers.UpdateAsync(tracker);
-                        }
-                    }
-                }
-            }
-            catch (Exception ex)
-            {
-                await _logs.LogDeveloperError(ex, $"Failed to update Assembly Component Tracker for PO {entity.PoId}");
-                throw new InvalidOperationException("Failed to update Assembly Component Tracker. Please check logs.");
-            }
-        }
-
 
         private async Task<List<BOMItem>> LoadBomHierarchyAsync(int assemblyId)
         {

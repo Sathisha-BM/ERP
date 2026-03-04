@@ -256,6 +256,11 @@ namespace IQSMART.Shared.Data
         public DbSet<JobOrder> JobOrder { get; set; }
         public DbSet<JobOrderSub> JobOrderSub { get; set; }
 
+
+        public DbSet<RouteCardRelease> RouteCardRelease { get; set; }
+        public DbSet<RouteCardReleaseSub> RouteCardReleaseSub { get; set; }
+
+
         public DbSet<RouteCard> RouteCard { get; set; }
         public DbSet<RouteCardSub> RouteCardSub { get; set; }
 
@@ -514,6 +519,14 @@ namespace IQSMART.Shared.Data
                 .OnDelete(DeleteBehavior.Restrict); // or NoAction
 
 
+            // route card release configuration
+            builder.Entity<RouteCardReleaseSub>()
+                .HasOne(x => x.RouteCardRelease)
+                .WithMany(x => x.RouteCardReleaseSubs)
+                .HasForeignKey(x => x.RouteCardReleaseId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+
 
             //MfgPOSub TracKaer
 
@@ -688,7 +701,9 @@ namespace IQSMART.Shared.Data
                 new Screens { Id = 92, ScreenCode = 92, ScreenName = "Labour GRN", IsPrintRequired = false },
                 new Screens { Id = 93, ScreenCode = 93, ScreenName = "Labour SCN", IsPrintRequired = false },
                 new Screens { Id = 94, ScreenCode = 94, ScreenName = "Labour Delivery Challan", IsPrintRequired = false },
-                new Screens { Id = 95, ScreenCode = 95, ScreenName = "Labour Invoice", IsPrintRequired = false }
+                new Screens { Id = 95, ScreenCode = 95, ScreenName = "Labour Invoice", IsPrintRequired = false },
+
+                new Screens { Id = 96, ScreenCode = 96, ScreenName = "Route Card Release", IsPrintRequired = false }
 
             );
 
@@ -800,7 +815,9 @@ namespace IQSMART.Shared.Data
                 new UserRight { Id = 92, UserId = 1, ScreenCode = 92, CanView = true, CanCreate = true, CanEdit = true, CanDelete = true },
                 new UserRight { Id = 93, UserId = 1, ScreenCode = 93, CanView = true, CanCreate = true, CanEdit = true, CanDelete = true },
                 new UserRight { Id = 94, UserId = 1, ScreenCode = 94, CanView = true, CanCreate = true, CanEdit = true, CanDelete = true },
-                new UserRight { Id = 95, UserId = 1, ScreenCode = 95, CanView = true, CanCreate = true, CanEdit = true, CanDelete = true }
+                new UserRight { Id = 95, UserId = 1, ScreenCode = 95, CanView = true, CanCreate = true, CanEdit = true, CanDelete = true },
+
+                new UserRight { Id = 96, UserId = 1, ScreenCode = 96, CanView = true, CanCreate = true, CanEdit = true, CanDelete = true }
 
             );
 

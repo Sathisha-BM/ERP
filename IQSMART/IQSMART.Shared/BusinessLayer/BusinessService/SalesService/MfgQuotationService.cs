@@ -513,8 +513,6 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.SalesService
             }
         }
 
-       
-
         public async Task<MfgQuoteVM> UpsertQuoteAsync(MfgQuoteVM quoteVM)
         {
             if (quoteVM == null)
@@ -579,7 +577,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.SalesService
 
                 await _unitOfWork.SaveAsync();
 
-                await UpdateQuotationTallyStatusAsync(quoteVM.QuoteId);
+                await UpdateQuotationTallyStatusAsync(entity.QuoteId);
 
                 await transaction.CommitAsync();
 
