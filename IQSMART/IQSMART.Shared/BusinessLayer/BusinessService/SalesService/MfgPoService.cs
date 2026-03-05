@@ -70,8 +70,8 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.SalesService
         public async Task<CustomerVM?> GetCustomerByIdAsync(int custId)
             => await _commonService.GetCustomerByIdAsync(custId);
         // 🔹 Items
-        public async Task<IEnumerable<ItemVM>> SearchItemsAsync(string searchText)
-            => await _commonService.SearchItemsAsync(searchText);
+        public async Task<IEnumerable<ItemVM>> SearchItemsAsync(string searchText, int? custId = null)
+            => await _commonService.SearchItemsAsync(searchText, custId);
         public async Task<ItemVM?> GetItemByItemIdAsync(int? itemId)
             => await _commonService.GetItemByItemIdAsync(itemId);
         // 🔹 Terms

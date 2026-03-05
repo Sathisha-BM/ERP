@@ -26,7 +26,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.ISalesSe
 
         Task<IEnumerable<CustomerVM>> SearchCustomersAsync(string searchText);
 
-        Task<IEnumerable<ItemVM>> SearchItemsAsync(string searchText);
+        Task<IEnumerable<ItemVM>> SearchItemsAsync(string searchText, int? custId = null);
 
         Task<ItemVM?> GetItemByItemIdAsync(int? itemId);
 
@@ -48,9 +48,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.ISalesSe
 
         Task<int> GetScreenCodeByScreenNameAsync(string screenName);
 
-
         // 🔹 DC-specific logic
-
         Task<bool> IsDuplicateDcNoAsync(string DcNo, string suffix, int? currentDcId = null, int? CustId = null);
         Task<(List<MfgDcVM> mfgInvVMs, int TotalCount)> SearchWithDynamicFilterAsync(int pageNumber, int pageSize,
                    Dictionary<string, object>? filters);

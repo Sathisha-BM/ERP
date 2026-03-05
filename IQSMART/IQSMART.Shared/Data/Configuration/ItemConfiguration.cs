@@ -36,6 +36,10 @@ namespace IQSMART.Shared.Data.Configuration
             // ---------- COMPOSITE (GRID OPTIMIZED) ----------
             entity.HasIndex(e => new { e.Hide, e.CreatedDate })
                   .HasDatabaseName("IX_Item_Hide_CreatedDate");
+
+            entity.HasIndex(e => new { e.Hide, e.ItemCode })
+                .HasDatabaseName("IX_Item_Hide_ItemCode");
+
         }
     }
 }

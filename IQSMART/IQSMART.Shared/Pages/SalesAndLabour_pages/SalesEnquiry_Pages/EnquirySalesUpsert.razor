@@ -1552,7 +1552,7 @@ else
     {
         if (string.IsNullOrWhiteSpace(value) || value.Length < 3)
             return Enumerable.Empty<ItemVM>();
-        var results = await enquiryService.SearchItemsAsync(value);
+        var results = await enquiryService.SearchItemsAsync(value,EnquirySalesVM.CustId);
 
         return results.Take(50);
     }

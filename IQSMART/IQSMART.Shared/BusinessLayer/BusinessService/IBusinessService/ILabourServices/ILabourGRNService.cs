@@ -20,6 +20,8 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.ILabourS
     {
 
         //Screens
+
+        Task<IEnumerable<ItemVM>> SearchItemsAsync(string searchText, int? custId = null);
         Task<int> GetScreenCodeByScreenNameAsync(string screenName);
         Task<CustomerVM?> GetCustomerByIdAsync(int CustId);
         Task<IEnumerable<CustomerVM>> SearchCustomersAsync(string searchText);
@@ -27,7 +29,6 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.ILabourS
         Task<(int StoreId, string StoreName)> GetMappedStoreForFormAsync(string formName);
         Task<IEnumerable<Store>> GetAllActiveStoresAsync();
         Task<int> GetCorrespondenceAttachmentsCountAsync(int refId, string refType);
-        Task<IEnumerable<ItemVM>> SearchItemsAsync(string searchText);
         Task<ItemVM?> GetItemByItemIdAsync(int? itemId);
         Task<Companydetails> GetCompanyDetailsAsync();
         Task<int> GetDecimalPlacesAsync();

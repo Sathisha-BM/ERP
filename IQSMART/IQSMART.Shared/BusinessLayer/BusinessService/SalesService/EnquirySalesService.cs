@@ -66,8 +66,8 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.SalesService
             => await _commonService.GetDecimalPlacesAsync();
         public async Task<IEnumerable<CustomerVM>> SearchCustomersAsync(string searchText)
             => await _commonService.SearchCustomersAsync(searchText);
-        public async Task<IEnumerable<ItemVM>> SearchItemsAsync(string searchText)
-            => await _commonService.SearchItemsAsync(searchText);
+        public async Task<IEnumerable<ItemVM>> SearchItemsAsync(string searchText, int? custId = null)
+            => await _commonService.SearchItemsAsync(searchText,custId);
 
         public async Task<CustomerVM?> GetCustomerByIdAsync(int custId)
             => await _commonService.GetCustomerByIdAsync(custId);

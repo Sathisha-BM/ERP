@@ -1837,7 +1837,7 @@ else
 
         try
         {
-            var results = await mfgQuotationService.SearchItemsAsync(value);
+            var results = await mfgQuotationService.SearchItemsAsync(value, MfgQuoteVM.QuoteId);
             return results?.Take(50) ?? Enumerable.Empty<ItemVM>();
         }
         catch (OperationCanceledException)

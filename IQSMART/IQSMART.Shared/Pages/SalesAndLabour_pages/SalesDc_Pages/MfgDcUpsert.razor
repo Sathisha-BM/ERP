@@ -1466,8 +1466,7 @@ else
         }
         catch (Exception ex)
         {
-            await _logs.LogDeveloperError(ex,
-                $"Error while toggling shipping address for CustId={SelectedCustomer?.CustId}");
+            await _logs.LogDeveloperError(ex,$"Error while toggling shipping address for CustId={SelectedCustomer?.CustId}");
         }
     }
 
@@ -1526,7 +1525,7 @@ else
 
         try
         {
-            var results = await mfgDcService.SearchItemsAsync(value);
+            var results = await mfgDcService.SearchItemsAsync(value, MfgDcVMs.CustId);
             return results?.Take(50) ?? Enumerable.Empty<ItemVM>();
         }
         catch (OperationCanceledException)

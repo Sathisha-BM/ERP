@@ -293,17 +293,43 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService
             }
         }
 
-        public async Task<IEnumerable<ItemVM>> SearchItemsAsync(string searchText)
+        public async Task<IEnumerable<ItemVM>> SearchItemsAsync(string searchText, int? customerId = null)
         {
             if (string.IsNullOrWhiteSpace(searchText))
                 return Enumerable.Empty<ItemVM>();
+
             try
             {
-                searchText = searchText.Trim().ToLower();
-                var items = await _unitOfWork.ItemRepositories.GetQueryable()
-                    .Where(i => !i.Hide &&
-                                (EF.Functions.Like(i.ItemCode.ToLower(), $"%{searchText}%") ||
-                                 EF.Functions.Like(i.ItemName.ToLower(), $"%{searchText}%")))
+                searchText = searchText.Trim();
+
+                // Get screen setting
+                bool isRestrictionEnabled = await _unitOfWork.ScreenManagements
+                    .GetQueryable()
+                    .Where(x => x.Display == "Customer-Based Item Restriction"
+                             && x.ScreenName == "Items")
+                    .Select(x => x.Required)
+                    .FirstOrDefaultAsync();
+
+                IQueryable<Item> query = _unitOfWork.ItemRepositories
+                    .GetQueryable()
+                    .Where(i => !i.Hide);
+
+                // Apply customer restriction
+                if (isRestrictionEnabled && customerId.HasValue)
+                {
+                    query = from i in query
+                            join ica in _unitOfWork.ItemCustomerAssigns.GetQueryable()
+                                on i.ItemId equals ica.ItemId
+                            where ica.CustomerId == customerId.Value
+                            select i;
+                }
+
+                var items = await query
+                    .Where(i =>
+                        EF.Functions.Like(i.ItemCode, $"%{searchText}%") ||
+                        EF.Functions.Like(i.ItemName, $"%{searchText}%"))
+                    .OrderBy(i => i.ItemCode)
+                    .Take(50)
                     .Select(i => new ItemVM
                     {
                         ItemId = i.ItemId,
@@ -317,10 +343,11 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService
                         SACCode = i.SACCode,
                         CGST = i.CGST,
                         SGST = i.SGST,
-                        IGST = i.IGST,
-
+                        IGST = i.IGST
                     })
+                    .AsNoTracking()
                     .ToListAsync();
+
                 return items;
             }
             catch (Exception ex)

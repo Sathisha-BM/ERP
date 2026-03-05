@@ -98,10 +98,10 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService
         Task<List<ItemVM>> GetAllItemsByCategoryCode(int Id);
         Task<IEnumerable<ItemVM>> SearchRawMaterialItemsAsync(string searchText);
         Task<List<ItemVM>> GetAllActiveItemsByCategooryAsync(string category);
+        Task<IEnumerable<ItemVM>> SearchItemsAsync(string searchText, int? customerId = null);
         Task<IEnumerable<ItemVM>> SearchComponentItemsAsync(string searchText);
         Task<List<ItemVM>> GetAllActiveItemsAsync();
         Task<ItemVM?> GetItemByItemIdAsync(int? itemId);
-        Task<IEnumerable<ItemVM>> SearchItemsAsync(string searchText);
         Task<IEnumerable<ItemVM>> SearchOnlyAssyItemsAsync(string searchText);
         Task<IEnumerable<ItemVM>> SearchAssyAndSubAssyItemsAsync(string searchText);
         Task<Dictionary<string, int>> GetItemIdsByItemCodesAsync(List<string> itemCodes);

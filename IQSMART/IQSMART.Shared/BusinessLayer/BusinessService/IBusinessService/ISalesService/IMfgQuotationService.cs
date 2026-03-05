@@ -22,8 +22,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.ISalesSe
         Task<CustomerVM?> GetCustomerByIdAsync(int custId);
         Task<IEnumerable<CustomerVM>> SearchCustomersAsync(string searchText);
 
-
-        Task<IEnumerable<ItemVM>> SearchItemsAsync(string searchText);
+        Task<IEnumerable<ItemVM>> SearchItemsAsync(string searchText, int? custId = null);
         Task<ItemVM?> GetItemByItemIdAsync(int? itemId);
         Task<List<TermsAndConditions>> GetTermsAsync();
         Task<List<Currency>> GetCurrenciesAsync();

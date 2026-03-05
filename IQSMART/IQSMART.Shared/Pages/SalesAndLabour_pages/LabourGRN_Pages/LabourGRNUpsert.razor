@@ -1275,7 +1275,7 @@ else
 
         try
         {
-            var results = await _grnService.SearchItemsAsync(value);
+            var results = await _grnService.SearchItemsAsync(value, LabourGRNVMs.CustId);
             return results?.Take(50) ?? Enumerable.Empty<ItemVM>();
         }
         catch (OperationCanceledException)

@@ -7390,6 +7390,15 @@ namespace IQSMART.Shared.Migrations
                             Required = false,
                             ScreenName = "Labour Invoice",
                             Topic = "Rate Lock Setting"
+                        },
+                        new
+                        {
+                            Id = 8,
+                            Description = "When this setting is enabled, transaction screens will load only those items that are allocated to the selected customer in the Item Master (Item Customer Assign). If disabled, all active items will be available for selection regardless of customer allocation.",
+                            Display = "Customer-Based Item Restriction",
+                            Required = false,
+                            ScreenName = "Items",
+                            Topic = "Restrict Item Loading Based on Customer Allocation"
                         });
                 });
 

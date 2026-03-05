@@ -900,7 +900,18 @@ namespace IQSMART.Shared.Data
                      Topic = "Rate Lock Setting",
                      Description = "When this setting is enabled, the Rate field in Labour Invoice becomes non-editable. The system will automatically take the rate from the Reference PO, and the rate cannot be modified.",
                      Required = false
+                 },
+
+                 new ScreenManagement
+                 {
+                    Id = 8,
+                    ScreenName = "Items",
+                    Display = "Customer-Based Item Restriction",
+                    Topic = "Restrict Item Loading Based on Customer Allocation",
+                    Description = "When this setting is enabled, transaction screens will load only those items that are allocated to the selected customer in the Item Master (Item Customer Assign). If disabled, all active items will be available for selection regardless of customer allocation.",
+                    Required = false
                  }
+
             );
 
 

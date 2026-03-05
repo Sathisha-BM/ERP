@@ -1985,7 +1985,7 @@ else
 
         try
         {
-            var results = await mfgPoService.SearchItemsAsync(value);
+            var results = await mfgPoService.SearchItemsAsync(value, MfgPoVMs.CustId);
             return results?.Take(50) ?? Enumerable.Empty<ItemVM>();
         }
         catch (OperationCanceledException)

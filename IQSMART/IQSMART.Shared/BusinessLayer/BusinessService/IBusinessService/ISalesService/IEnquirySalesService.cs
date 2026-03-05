@@ -22,7 +22,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.ISalesSe
         Task<Companydetails> GetCompanyDetailsAsync();
         Task<int> GetDecimalPlacesAsync();
         Task<IEnumerable<CustomerVM>> SearchCustomersAsync(string searchText);
-        Task<IEnumerable<ItemVM>> SearchItemsAsync(string searchText);
+        Task<IEnumerable<ItemVM>> SearchItemsAsync(string searchText, int? custId = null);
         Task<CustomerVM?> GetCustomerByIdAsync(int custId);
         Task<List<ContactPerson>> GetContactPersonsAsync(int custId);
         Task<List<CostCenterVM>> GetCostCenterDetailsByCustId(int custId, HashSet<int> usedCostCenterIds);
@@ -33,6 +33,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.ISalesSe
         Task<byte[]> CreateTemplateAsync(string uploadtype);
 
         #region Enquiry Operations
+
         Task<bool> IsEnquiryTransactionsMatchedAsync(int enquiryId, EnquirySalesVM enqVMs);
         Task<(List<EnquirySalesVM> enquirySalesVMs, int TotalCount)> SearchWithDynamicFilterAsync(int pageNumber, int pageSize, Dictionary<string, object>? filters);
         Task<(bool CanDelete, string Message)> CanDeleteSalesEnquiryAsync(int enqId);
