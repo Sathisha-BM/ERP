@@ -32,6 +32,9 @@ namespace IQSMART.Shared.Data.SalesAndLabour.SalesPo
         [ForeignKey(nameof(ItemId))]
         public virtual Item Item { get; set; }
 
+        [StringLength(500)]
+        public string? ItemSpecification { get; set; }
+
         public int? RefQuoteSubId { get; set; }
         [ForeignKey(nameof(RefQuoteSubId))]
         public virtual MfgQuoteSub MfgQuoteSub { get; set; }

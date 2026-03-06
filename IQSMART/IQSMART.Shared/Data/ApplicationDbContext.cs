@@ -910,10 +910,19 @@ namespace IQSMART.Shared.Data
                     Topic = "Restrict Item Loading Based on Customer Allocation",
                     Description = "When this setting is enabled, transaction screens will load only those items that are allocated to the selected customer in the Item Master (Item Customer Assign). If disabled, all active items will be available for selection regardless of customer allocation.",
                     Required = false
-                 }
+                 },
+
+                new ScreenManagement
+                {
+                    Id = 9,
+                    ScreenName = "Labour GRN",
+                    Display = "Restrict Out Item Same As In Item",
+                    Topic = "Ensure Output Item Matches Input Item in Labour GRN",
+                    Description = "When this setting is enabled, the Output Item in the Labour GRN must be the same as the Input Item selected in the transaction. The system will restrict users from selecting a different Output Item. If disabled, users can select any item as the Output Item in the Labour GRN process.",
+                    Required = false
+                }
 
             );
-
 
             builder.Entity<Category>().HasData(
                 new Category { CategoryCode = 1, CategoryName = "RAW MATERIAL", CategoryDesc = "Basic unprocessed materials used in the manufacturing of products.", IsSystemDefined = true },

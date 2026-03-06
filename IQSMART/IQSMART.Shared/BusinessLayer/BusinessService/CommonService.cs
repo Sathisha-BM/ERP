@@ -327,7 +327,9 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService
                 var items = await query
                     .Where(i =>
                         EF.Functions.Like(i.ItemCode, $"%{searchText}%") ||
-                        EF.Functions.Like(i.ItemName, $"%{searchText}%"))
+                        EF.Functions.Like(i.ItemName, $"%{searchText}%") ||
+                        EF.Functions.Like(i.Specification, $"%{searchText}%"))
+
                     .OrderBy(i => i.ItemCode)
                     .Take(50)
                     .Select(i => new ItemVM
@@ -335,6 +337,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService
                         ItemId = i.ItemId,
                         ItemCode = i.ItemCode,
                         ItemName = i.ItemName,
+                        Specification = i.Specification,
                         Rate = i.Rate,
                         MeasureUnit = i.MeasureUnit,
                         CategoryCode = i.CategoryCode,

@@ -6272,8 +6272,14 @@ namespace IQSMART.Shared.Migrations
                     b.HasIndex("RmId")
                         .HasDatabaseName("IX_Item_RmId");
 
+                    b.HasIndex("Specification")
+                        .HasDatabaseName("IX_Item_Specification");
+
                     b.HasIndex("Hide", "CreatedDate")
                         .HasDatabaseName("IX_Item_Hide_CreatedDate");
+
+                    b.HasIndex("Hide", "ItemCode")
+                        .HasDatabaseName("IX_Item_Hide_ItemCode");
 
                     b.ToTable("Item");
                 });
@@ -7399,6 +7405,15 @@ namespace IQSMART.Shared.Migrations
                             Required = false,
                             ScreenName = "Items",
                             Topic = "Restrict Item Loading Based on Customer Allocation"
+                        },
+                        new
+                        {
+                            Id = 9,
+                            Description = "When this setting is enabled, the Output Item in the Labour GRN must be the same as the Input Item selected in the transaction. The system will restrict users from selecting a different Output Item. If disabled, users can select any item as the Output Item in the Labour GRN process.",
+                            Display = "Restrict Out Item Same As In Item",
+                            Required = false,
+                            ScreenName = "Labour GRN",
+                            Topic = "Ensure Output Item Matches Input Item in Labour GRN"
                         });
                 });
 
@@ -15664,6 +15679,10 @@ namespace IQSMART.Shared.Migrations
 
                     b.Property<int>("ItemId")
                         .HasColumnType("int");
+
+                    b.Property<string>("ItemSpecification")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
 
                     b.Property<decimal>("LineBasicAmount")
                         .HasPrecision(18, 4)

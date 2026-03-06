@@ -20,6 +20,9 @@ namespace IQSMART.Shared.Data.Configuration
             entity.HasIndex(e => e.ItemName)
                   .HasDatabaseName("IX_Item_ItemName");
 
+            entity.HasIndex(e => e.Specification)
+                  .HasDatabaseName("IX_Item_Specification");
+
             entity.HasIndex(e => e.CreatedDate)
                   .HasDatabaseName("IX_Item_CreatedDate");
 

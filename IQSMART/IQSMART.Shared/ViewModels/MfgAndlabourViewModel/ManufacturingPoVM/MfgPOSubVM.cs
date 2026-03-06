@@ -25,6 +25,9 @@ namespace IQSMART.Shared.ViewModels.MfgAndlabourViewModel.ManufacturingPoVM
         public ItemVM? SelectedItem { get; set; }
         public string? ItemCode { get; set; }
         public string? ItemName { get; set; }
+
+        [StringLength(500, ErrorMessage = "Item Specification cannot exceed 500 characters.")]
+        public string? ItemSpecification { get; set; }
         public string? HSNCode { get; set; }
         public string? MeasureUnit { get; set; }
         public int? RefQuoteSubId { get; set; }

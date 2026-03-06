@@ -1,0 +1,289 @@
+@page "/processList"
+@using IQSMART.Shared.Data.Master.Inventory
+
+@inherits BaseUserRightsComponent
+
+@inject CurrentUserService currentUserService
+@inject ILoggingService LoggingService
+@inject IUnitOfWork _unitOfWork
+@inject IJSRuntime _js
+@inject NavigationManager _navigation
+
+<BsModal OnModalConfirmation="confirmDelete_Click"
+         ButtonBootstrapStyle="btn-danger"
+         ButtonText="Delete"
+         Title="Are you sure you want to delete this Process?">
+</BsModal>
+
+@if (isProcessing)
+{
+    <ProcessingOverlay Visible="@isProcessing" Message="Please wait..." />
+}
+else if (!CanView)
+{
+    <RedirectToLogin />
+    return;
+}
+else
+{
+    <div class="container-fluid px-2 px-md-5 mt-4">
+            <div class="card shadow-sm border-1">
+            <!-- Card Header -->
+            <PageHeader TitleText="Process List"
+                TitleIcon="bi bi-ui-checks-grid"
+                Breadcrumbs="@processBreadcrumbs" />
+
+            <div class="card-body">
+                <!-- Filter Controls -->
+                <div class="row g-3 align-items-center mb-3">
+                    <div class="col-12 col-md-4">
+                        <div class="input-group input-group-sm">
+                            <span class="input-group-text bg-white border-end-0">
+                                <i class="bi bi-search text-muted"></i>
+                            </span>
+                            <input type="text"
+                                    class="form-control border-start-0"
+                                    placeholder="Search by Process Name..."
+                                    value="@ProcessNameFilter"
+                                    @oninput="OnSearchChanged" />
+                        </div>
+                    </div>
+
+
+                    <div class="col-6 col-md-2">
+                        <select class="form-select form-select-sm shadow-sm" 
+                            @onchange="OnPageSizeChanged"
+                            title="Select number of records per page">
+                            <option value="10" selected>10 per page</option>
+                            <option value="20">20 per page</option>
+                            <option value="50">50 per page</option>
+                        </select>
+                    </div>
+
+                    @if (CanCreate)
+                    {
+                        <div class="col-12 col-md-2 ms-md-auto text-end">
+                            <a href="/process/create"
+                                class="btn btn-success btn-sm shadow-sm d-block d-md-inline-block w-100 w-md-auto"
+                                title="Create a new Process">
+                                <i class="bi bi-plus-square me-1"></i> Add New Process
+                            </a>
+                        </div>
+                    }
+                </div>
+
+                
+
+                @if (Processes.Any())
+                {
+                    <div class="table-responsive">
+                        <QuickGrid class="table table-striped table-bordered align-middle text-wrap"
+                                   Items="Processes.AsQueryable()"
+                                   ItemKey="@(p => p.ProcessId)"
+                                   Pagination="paginationState">
+
+                            <PropertyColumn Title="Process Name" Property="@(p => p.ProcessName)" Sortable="true" />
+                            <PropertyColumn Title="Hourly Rate" Property="@(p => p.HrlyRate)" Sortable="true" />
+                            <PropertyColumn Title="Created By" Property="@(p => p.CreatedBy)"  Sortable="true" />
+                            <PropertyColumn Title="Created Date" Property="@(p => p.CreatedDate)" Format="dd/MM/yyyy hh:mm tt" Sortable="true" />
+                            <PropertyColumn Title="Modified By" Property="@(p => p.ModifiedBy)" Sortable="true" />
+                            <PropertyColumn Title="Modified Date" Property="@(p => p.ModifiedDate)" Format="dd/MM/yyyy hh:mm tt" Sortable="true" />
+
+                            <TemplateColumn Title="Actions" Context="p">
+                                <div class="d-flex gap-2">
+                                    @if (CanEdit)
+                                    {
+                                        <a href="@($"process/update/{p.ProcessId}")" class="btn btn-sm btn-outline-primary">
+                                            <i class="bi bi-pencil-square"></i>
+                                        </a>
+                                    }
+                                    @if (CanDelete)
+                                    {
+                                        <button class="btn btn-sm btn-outline-danger" @onclick="() => HandleDelete(p.ProcessId)">
+                                            <i class="bi bi-trash3"></i>
+                                        </button>
+                                    }
+                                </div>
+                            </TemplateColumn>
+                        </QuickGrid>
+                    </div>
+
+                    <div class="card-footer bg-white border-0 mt-3">
+                        <Paginator State="paginationState" />
+                    </div>
+                }
+                else
+                {
+                    <p class="text-center mt-4 text-muted">No Process available.</p>
+                }
+            </div>
+        </div>
+    </div>
+}
+
+
+
+
+@code {
+    // User Rights
+    protected override string ScreenName => "Process";
+
+    private bool isProcessing = true;
+    private int DeleteProcessID = 0;
+    private IEnumerable<Process> Processes = new List<Process>();
+    private string? ProcessNameFilter;
+    private PaginationState paginationState = new() { ItemsPerPage = 5 };
+
+    private Timer? debounceTimer;
+
+     private List<PageHeader.BreadcrumbItem> processBreadcrumbs = new()
+    {
+        new PageHeader.BreadcrumbItem { Text = "Master" },
+        new PageHeader.BreadcrumbItem { Text = "Inventory" },
+        new PageHeader.BreadcrumbItem { Text = "Process", IsLast = true }
+    };
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            await LoadRightsAsync();
+
+            if (!CanView)
+            {
+                _navigation.NavigateTo("/access-denied");
+                return;
+            }
+
+            await loadProcess();
+            isProcessing = false;
+        }
+        catch (Exception ex)
+        {
+            
+            await LoggingService.LogDeveloperError(ex, "An error occurred while handling the OnInitializedAsync() event for ProcessList");
+        }
+    }
+
+    private async Task loadProcess()
+    {
+        try
+        {
+            var allProcess = await _unitOfWork.Processes.GetAllAsync();
+
+            if (string.IsNullOrWhiteSpace(ProcessNameFilter))
+            {
+                Processes = allProcess;
+            }
+            else
+            {
+                string keyword = ProcessNameFilter.Trim().ToLower();
+                Processes = allProcess.Where(P =>
+                    (!string.IsNullOrEmpty(P.ProcessName) && P.ProcessName.ToLower().Contains(keyword)) 
+                );
+            }
+
+        }
+        catch (Exception ex)
+        {
+            
+             await LoggingService.LogDeveloperError(ex, "An error occurred while handling the loadProcess() event for ProcessList");
+        }
+    }
+
+    private async Task OnSearchChanged(ChangeEventArgs e)
+    {
+        try
+        {
+            ProcessNameFilter = e.Value?.ToString();
+
+            debounceTimer?.Dispose();
+            debounceTimer = new Timer(async _ =>
+            {
+                await InvokeAsync(async () =>
+                {
+                    await loadProcess();
+                    StateHasChanged();
+                });
+            }, null, 300, Timeout.Infinite); // 300ms debounce
+        }
+        catch (Exception ex)
+        {
+            
+            await LoggingService.LogDeveloperError(ex, "An error occurred while handling the OnSearchChanged() event for ProcessList");
+        }
+    }
+
+    private async Task OnPageSizeChanged(ChangeEventArgs e)
+    {
+        try
+        {
+            if (e.Value is not null)
+            {
+                paginationState.ItemsPerPage = int.Parse((string)e.Value);
+                await loadProcess();
+            }
+
+        }
+        catch (Exception ex)
+        {
+            
+             await LoggingService.LogDeveloperError(ex, "An error occurred while handling the OnPageSizeChanged() Method for ProcessList");
+        }
+    }
+
+    private async Task HandleDelete(int id)
+    {
+        DeleteProcessID = id;
+
+        var factor = await _unitOfWork.Processes.GetAsync(DeleteProcessID);
+       
+        await _js.InvokeVoidAsync("ShowConfirmationModal");
+    }
+
+    private async Task confirmDelete_Click(bool isConfirmed)
+    {
+        try
+        {
+            await _js.InvokeVoidAsync("HideConfirmationModal");
+
+            if (isConfirmed && DeleteProcessID != 0)
+            {
+                isProcessing = true;
+                var proc=await _unitOfWork.Processes.GetAsync(DeleteProcessID);
+
+               
+                var deleted = await _unitOfWork.Processes.DeleteAsync(DeleteProcessID);
+                if (deleted)
+                {
+                    await _unitOfWork.SaveAsync();
+                    await _js.ToastrSuccess("Process deleted successfully.");
+                    await LoggingService.LogUserAction(UserName: await currentUserService.GetUsernameAsync(), Machine: currentUserService.MachineName, IP_Address: currentUserService.IpAddress, 
+                    screen: "ProcessList", action: $" User Deleted a Process. {proc.ProcessName}",
+                    additionalInfo: $"ProcessName: {proc.ProcessName}");
+                }
+                else
+                {
+                    await _js.ToastrError("Error encountered while deleting Process.");
+                }
+
+                await loadProcess();
+                isProcessing = false;
+            }
+
+            DeleteProcessID = 0;
+
+        }
+        catch (Exception ex)
+        {
+            
+            await LoggingService.LogDeveloperError(ex, "An error occurred while handling the confirmDelete_Click() Method for ProcessList");
+        }
+    }
+
+    public void Dispose()
+    {
+        debounceTimer?.Dispose();
+    }
+}
+
