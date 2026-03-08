@@ -14,6 +14,7 @@ namespace IQSMART.Shared.ViewModels.MfgAndlabourViewModel.LabourGRN_VM
     public class LabourGRNSubVM
     {
         public int GRNSubId { get; set; }
+        public int? GroupId { get; set; }
 
         [Required(ErrorMessage = "GRNId is required.")]
         public int GRNId { get; set; }
@@ -29,7 +30,7 @@ namespace IQSMART.Shared.ViewModels.MfgAndlabourViewModel.LabourGRN_VM
         public ItemVM? SelectedItemOut { get; set; }
         public string? ItemCode { get; set; }
         public string? ItemName { get; set; }
-        public string? Specification { get; set; }
+        public string? ItemSpecification { get; set; }
         public string? MeasureUnit { get; set; }
         public string? HSNCode { get; set; }
         public decimal? Weight { get; set; }

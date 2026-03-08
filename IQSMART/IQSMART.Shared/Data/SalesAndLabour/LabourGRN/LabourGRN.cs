@@ -15,8 +15,8 @@ namespace IQSMART.Shared.Data.SalesAndLabour.LabourGRN
     {
         [Key]
         public int GRNId { get; set; }
+        public bool IsOutItemSameAsInItem { get; set; } = false;
 
-     
         [Required(ErrorMessage = "Customer is required.")]
         public int CustId { get; set; }
         [ForeignKey(nameof(CustId))]
@@ -83,7 +83,10 @@ namespace IQSMART.Shared.Data.SalesAndLabour.LabourGRN
         [MaxLength(150)]
         public string? CancelReason { get; set; }
 
-        
+        [StringLength(150)]
+        public string? CancelBy { get; set; }
+
+
         [Required]
         [MaxLength(50)]
         public string CreatedBy { get; set; } = string.Empty;

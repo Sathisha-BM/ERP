@@ -1198,6 +1198,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.MasterService.InventorySe
                 var entity = await _unitOfWork.ItemRepositories
                     .GetQueryable()
                     .Where(x => x.ItemId == itemId)
+                    .Include(x => x.Category)
                     .Include(x => x.ItemCustomerAssigns)
                         .ThenInclude(x => x.Customer)
                     .FirstOrDefaultAsync();

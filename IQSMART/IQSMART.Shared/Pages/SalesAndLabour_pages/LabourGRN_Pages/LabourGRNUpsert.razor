@@ -3,7 +3,6 @@
 @using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.ILabourServices
 @using IQSMART.Shared.Data.SalesAndLabour.LabourGRN
 @using IQSMART.Shared.ViewModels.MasterViewModel.AccountsViewModel
-@using IQSMART.Shared.ViewModels.MasterViewModel.GeneralViewModel
 @using IQSMART.Shared.ViewModels.MfgAndlabourViewModel.LabourGRN_VM
 @using MudBlazor
 
@@ -35,12 +34,15 @@
               OnSelectedItems="OnPoSelectedAsync">
 </DetailsModal>
 
-
 <!-- Shared Modal -->
 <MasterModal IsVisible="isModalVisible" Title="@MasterModalTitle" MaxWidth="1200px" OnClose="CloseModal">
     @if (ActiveModal == "Customer")
     {
         <CustomerUpsert isModelVisible=true OnClose="CloseModal" />
+    }
+    else if (ActiveModal == "ExcelUpload")
+    { 
+        <ExcelUpload isModelVisible=true OnClose="CloseModal" uploadType="LabourGRN" OnUploadCompleted="ReceiveItems"/>
     }
     else if (ActiveModal == "Item")
     {
@@ -115,11 +117,31 @@ else
 
                                 <!-- Header -->
                                 <div class="card-header equal-card-header d-flex justify-content-between align-items-center bg-primary-subtle text-dark">
-                                    <span class="fw-bold fs-6">Customer Information</span>
-                                    <button type="button" class="btn btn-sm btn-success rounded-3"
-                                            @onclick='() => OpenModal("Customer")'>
-                                        <i class="bi bi-person-add me-1"></i> Add Customer
-                                    </button>
+                                    <!-- Title -->
+                                    <span class="fw-bold fs-6 mb-0">Customer Information</span>
+                                    <!-- Right Section -->
+                                    <div class="d-flex align-items-center gap-3">
+
+                                       <!-- Checkbox -->
+                                        <div class="form-check d-flex align-items-center mb-0">
+                                            <input class="form-check-input me-2 mt-0"
+                                                   type="checkbox"
+                                                   id="chkSameItem"
+                                                   style="border:2px solid #6c757d;"
+                                                   @bind="LabourGRNVMs.IsOutItemSameAsInItem"
+                                                   disabled="@(LabourGRNVMs.GRNId > 0 || (LabourGRNVMs.LabourGRNSubVMs?.Any(x => (x.ItemId ?? 0) > 0) ?? false))">
+                                            <label class="form-check-label small mb-0" for="chkSameItem">
+                                                Out Item Same as In Item
+                                            </label>
+                                        </div>
+
+                                        <!-- Button -->
+                                        <button type="button"
+                                                class="btn btn-sm btn-success rounded-3 d-flex align-items-center"
+                                                @onclick='() => OpenModal("Customer")'>
+                                            <i class="bi bi-person-add me-1"></i> Add Customer
+                                        </button>
+                                    </div>
                                 </div>
 
                                 <div class="card-body">
@@ -210,8 +232,6 @@ else
                                             <input type="text" class="form-control form-control-sm rounded-3 w-100" @bind="LabourGRNVMs.TransTo" />
                                         </div>
                                     </div>
-
-
                                 </div>
                             </div>
                         </div>
@@ -225,37 +245,37 @@ else
                                     <span class="fw-bold fs-6">Labour GRN Details</span>
                                     @if (LabourGRNVMs.GRNId > 0)
                                     {
-                                         <div class="d-flex gap-2">
-                                                <button type="button"
-                                                        class="btn btn-sm rounded-3 @(LabourGRNVMs.DcCancel ? "btn-success" : "btn-danger")"
-                                                        @onclick="Cancel">
+                                        <div class="d-flex gap-2">
+                                            <button type="button"
+                                                    class="btn btn-sm rounded-3 @(LabourGRNVMs.DcCancel ? "btn-success" : "btn-danger")"
+                                                    @onclick="Cancel">
 
-                                                    @if (!LabourGRNVMs.DcCancel)
-                                                    {
-                                                        <i class="bi bi-x-circle me-1"></i> <span>Cancel</span>
-                                                    }
-                                                    else
-                                                    {
-                                                        <i class="bi bi-arrow-counterclockwise me-1"></i> <span>Revert</span>
-                                                    }
-                                                </button>
-                                              <!-- Short Close / Re-Open -->
-                                                <button type="button"
-                                                    class="btn btn-sm rounded-3 @(LabourGRNVMs.ShortClose ? "btn-success" : "btn-warning")"
-                                                    @onclick="() => AskToShortCloseAsync(LabourGRNVMs)"
-                                                    disabled="@LabourGRNVMs.DcCancel">
+                                                @if (!LabourGRNVMs.DcCancel)
+                                                {
+                                                    <i class="bi bi-x-circle me-1"></i> <span>Cancel</span>
+                                                }
+                                                else
+                                                {
+                                                    <i class="bi bi-arrow-counterclockwise me-1"></i> <span>Revert</span>
+                                                }
+                                            </button>
+                                            <!-- Short Close / Re-Open -->
+                                            <button type="button"
+                                                class="btn btn-sm rounded-3 @(LabourGRNVMs.ShortClose ? "btn-success" : "btn-warning")"
+                                                @onclick="() => AskToShortCloseAsync(LabourGRNVMs)"
+                                                disabled="@LabourGRNVMs.DcCancel">
 
-                                                    @if (!LabourGRNVMs.ShortClose)
-                                                    {
-                                                        <i class="bi bi-box-seam me-1"></i>
-                                                        <span>Short Close</span>
-                                                    }
-                                                    else
-                                                    {
-                                                        <i class="bi bi-arrow-counterclockwise me-1"></i>
-                                                        <span>Re-Open</span>
-                                                    }
-                                                </button>
+                                                @if (!LabourGRNVMs.ShortClose)
+                                                {
+                                                    <i class="bi bi-box-seam me-1"></i>
+                                                    <span>Short Close</span>
+                                                }
+                                                else
+                                                {
+                                                    <i class="bi bi-arrow-counterclockwise me-1"></i>
+                                                    <span>Re-Open</span>
+                                                }
+                                            </button>
                                         </div>
                                     }
                                 </div>
@@ -331,12 +351,11 @@ else
                                             <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
                                                 <small>Ref. PO</small>
                                             </label>
-                                            <div class="col-12 col-sm-9">
+                                            <div class="col-12 col-sm-9 position-relative">
                                                 <button type="button"
-                                                        class="btn btn-sm rounded-3"
-                                                        style="background-color:#000080; color:white;"
-                                                        @onclick="ShowPoDetails">
-                                                    PO Details
+                                                    class="btn btn-sm btn-primary w-100 d-flex align-items-center justify-content-center"
+                                                    @onclick="ShowPoDetails">
+                                                   <i class="bi bi-list-ul me-1"></i>  PO Details
                                                 </button>
                                             </div>
                                         </div>
@@ -456,14 +475,16 @@ else
                                              <thead class="custom-blue">
                                                  <tr>
                                                     <th style="width:50px;">Sl.No</th>
+                                                    <th style="width:80px;">Group</th>
                                                     <th style="width:90px;">Trans Type</th>
                                                     <th style="width:300px;">Item-Code</th>
                                                     <th style="width:200px;">Item Name</th>
+                                                    <th style="width:300px;">Item Specification</th>
                                                     <th style="width:90px;">UOM</th>
                                                     <th style="width:100px;">DC Qty</th>
                                                    
                                                     <th style="width:100px;">Recd. Qty.</th>
-                                                     @if(LabourGRNVMs.GRNId>0)
+                                                    @if(LabourGRNVMs.GRNId>0)
                                                     {
                                                        <th style="width:110px;">Bal Qty</th>
                                                     } 
@@ -481,7 +502,6 @@ else
                                                     <th style="width:110px;">Batch No.</th>
                                                     <th style="width:110px;">Heat No.</th>
                                                     
-
                                                      @if (!LabourGRNVMs.DcCancel && (GRNId.HasValue || GRNId > 0))
                                                     {
                                                         <th style="width:130px;">Item Cancel</th>
@@ -489,17 +509,33 @@ else
                                                     }
                                                     @if (!LabourGRNVMs.DcCancel && !LabourGRNVMs.ShortClose)
                                                     {
-                                                        <th style="width:90px;" class="freeze-last-col text-end">Action</th>
+                                                        <th style="width:130px;" class="freeze-last-col text-end">Action</th>
                                                     }
-                                                    
-                                                </tr>
+                                                 </tr>
                                              </thead>
+
                                              <tbody class="custom-size">
+
                                                 @foreach (var subitem in LabourGRNVMs.LabourGRNSubVMs)
                                                 {
-                                                  <tr @key="subitem" class="@(subitem.ItemCancel ? "table-danger" : "")">
+                                                     // Hide OUT rows in UI
+                                                     if (subitem.TransType == "Out" && LabourGRNVMs.IsOutItemSameAsInItem)
+                                                     {
+                                                         continue;
+                                                     }
 
-                                                         <td>@subitem.SlNo</td>
+                                                    <tr @key="subitem" class="@(subitem.ItemCancel ? "table-danger" : "")">
+
+                                                        @if(!LabourGRNVMs.IsOutItemSameAsInItem)
+                                                        {
+                                                            <td>@subitem.SlNo</td>
+                                                        }
+                                                        else
+                                                        {
+                                                            <td>@GetDisplaySlNo(subitem)</td>
+                                                        }
+
+                                                        <td>@subitem.GroupId</td>
 
                                                         <!-- Item Code + Attachments -->
                                                         @if (subitem.RefPoSubId==0 || subitem.RefPoSubId==null)
@@ -508,7 +544,7 @@ else
                                                                 <select class="form-select form-select-sm"
                                                                         @bind="subitem.TransType"
                                                                         disabled="@(!subitem.IsEditable && (!GRNId.HasValue || GRNId == 0) )">
-                                                                       @if (LabourGRNVMs.WithoutPoGRN)
+                                                                        @if (LabourGRNVMs.WithoutPoGRN)
                                                                         {
                                                                             <option value="Out">Out</option>
                                                                             <option value="In">In</option>
@@ -526,11 +562,13 @@ else
                                                                 @subitem.TransType
                                                             </td>
                                                         }
+
                                                         <td>
                                                             <div class="row g-1 align-items-center">
                                                                 <div class="col-10">
                                                                     
-                                                                   @if(subitem.IsEditable && subitem.Qty == subitem.BalQty && subitem.RefPoSubId==null)
+                                                                   @if(subitem.IsEditable && subitem.Qty == subitem.BalQty 
+                                                                        && subitem.TransType=="In" && !LabourGRNVMs.IsOutItemSameAsInItem)
                                                                    {
                                                                         <MudAutocomplete T="ItemVM"
                                                                                          Value="subitem.SelectedItemOut"
@@ -563,9 +601,13 @@ else
                                                                 </div>
                                                             </div>
                                                         </td>
+
                                                         <td>@subitem.ItemName</td>
+                                                        <td>@subitem.ItemSpecification</td>
                                                         <td>@subitem.MeasureUnit</td>
-                                                          <td>
+
+                                                        <!--Dc Qty-->
+                                                        <td>
 
                                                             @if (subitem.IsEditable)
                                                             {
@@ -577,17 +619,16 @@ else
                                                                        title="Enter DC Quantity"
                                                                        @bind="subitem.DCQty"
                                                                        @bind:event="oninput" />
-
-                                                           
                                                             }
                                                             else
                                                             {
                                                                 <span>@subitem.DCQty</span>
                                                             }
                                                         </td>
-                                                         <td>
 
-                                                            @if (subitem.IsEditable && subitem.RefPoSubId==null)
+                                                        <!--Qty-->
+                                                        <td>
+                                                            @if (subitem.IsEditable)
                                                             {
                                                                 <input type="number"
                                                                        class="form-control form-control-sm"
@@ -596,7 +637,7 @@ else
                                                                        title="Enter Quantity"
                                                                        @bind="subitem.Qty"
                                                                        @bind:event="oninput"
-                                                                       @onchange="@(e => OnQtyOutChange(e, subitem))" readonly="@(subitem.RefPoSubId > 0)" />
+                                                                       @onchange="@(e => OnQtyOutChange(e, subitem))"/>
                                                                 <ValidationMessage For="@(() => subitem.Qty)" />
                                                             }
                                                             else
@@ -614,7 +655,7 @@ else
                                                             @if (subitem.IsEditable)
                                                             {
                                                                 <input type="number" class="form-control form-control-sm" placeholder="Price" title="Enter Unit Price"
-                                                                       @bind="subitem.UnitPrice" />
+                                                                       @bind="subitem.UnitPrice" readonly="@pricelock"/>
                                                                 <ValidationMessage For="@(() => subitem.UnitPrice)" />
                                                             }
                                                             else
@@ -622,14 +663,16 @@ else
                                                                 @FormatDecimal(subitem.UnitPrice)
                                                             }
                                                         </td>
+
                                                         @if (LabourGRNVMs.LabourGRNSubVMs.Any(x => x.RefPoSubId > 0))
                                                         {
                                                             <td>@subitem.POBalQty</td>
                                                             <td>@subitem.RefPoNo</td>
                                                             <td>@subitem.RefPoDate?.ToString("dd/MM/yyyy")</td>
                                                         }
-                                                       
-                                                         <td>
+                                                        
+                                                        <!--WoNo-->
+                                                        <td>
                                                             @if (subitem.IsEditable)
                                                             {
                                                                 <input @bind="subitem.WONo"
@@ -642,12 +685,15 @@ else
                                                                 @subitem.WONo
                                                             }
                                                         </td>
+                                                        
+                                                        <!--Remarks-->
                                                          <td>
                                                             @if (subitem.IsEditable)
                                                             {
                                                                 <InputTextArea @bind-Value="subitem.RowRemarks"
                                                                                class="form-control form-control-sm"
-                                                                               placeholder="Enter Remarks" />
+                                                                               placeholder="Enter Remarks" 
+                                                                               rows="1"/>
                                                                 <ValidationMessage For="@(() => subitem.RowRemarks)" />
                                                             }
                                                             else
@@ -655,9 +701,10 @@ else
                                                                 @subitem.RowRemarks
                                                             }
                                                         </td>
+
                                                          <!-- Cost Center -->
                                                         <td>
-                                                            @if (subitem.IsEditable && (subitem.RefPoSubId == 0 || subitem.RefPoSubId == null) && subitem.Qty == subitem.BalQty)
+                                                            @if (subitem.IsEditable && LabourGRNVMs.WithoutPoGRN)
                                                             {
                                                                 <select class="form-select form-select-sm" 
                                                                     value="@subitem.CostId"
@@ -676,11 +723,13 @@ else
                                                                 @subitem.ProjectNo
                                                             }
                                                         </td>
-                                                         <td>
+
+                                                        <!--Batch No-->
+                                                        <td>
                                                             @if (subitem.IsEditable)
                                                             {
                                                                 <input type="text"
-                                                                       class="form-control form-control-sm "
+                                                                       class="form-control form-control-sm"
                                                                        placeholder="Batch No"
                                                                        title="Enter Batch No"
                                                                        @bind="subitem.BatchNo"/>
@@ -691,7 +740,8 @@ else
                                                                 @subitem.BatchNo
                                                             }
                                                         </td>
-                                                         <!-- Heat No -->
+
+                                                        <!-- Heat No -->
                                                         <td>
                                                             @if (subitem.IsEditable)
                                                             {
@@ -708,71 +758,85 @@ else
                                                             }
                                                         </td>
 
-                                                             @if (!LabourGRNVMs.DcCancel  && (GRNId.HasValue || GRNId> 0))
-                                                            {
-                                                            <td class="text-center align-middle">
-
-                                                                @if (subitem.TransType == "Out")
-                                                                {
-
-
+                                                          @if (!LabourGRNVMs.DcCancel  && (GRNId.HasValue || GRNId> 0))
+                                                          {
+                                                               <td class="text-center align-middle">
+                                                                    
                                                                     <div class="form-check form-switch d-flex justify-content-center">
-
                                                                         <InputCheckbox 
-                                                                        @bind-Value="subitem.ItemCancel"
-                                                                        @bind-Value:event="onchange"
-                                                                        ValueChanged="@(async (value) => await OnItemCancelChanged(subitem))"
-                                                                        class="form-check-input border border-2 shadow-lg focus-ring focus-ring-primary p-2 fs-4 rounded-pill" />
+                                                                            @bind-Value="subitem.ItemCancel"
+                                                                            @bind-Value:event="onchange"
+                                                                            ValueChanged="@(async (value) => await OnItemCancelChanged(subitem))"
+                                                                            class="form-check-input border border-2 shadow-lg focus-ring focus-ring-primary p-2 fs-4 rounded-pill" />
                                                                     </div>
-                                                                    <ValidationMessage For="@(() => subitem.ItemCancel)" 
-                                                                    class="text-danger fw-semibold small mt-2 d-block" />
-                                                                }
-                                                            </td>
-                                                                 <td>
-                                                                         @subitem.CancelItemReason 
-                                                                 </td>
+                                                                    <ValidationMessage For="@(() => subitem.ItemCancel)" />
+                                                                    
+                                                               </td>
+
+                                                               <td>
+                                                                    @subitem.CancelItemReason 
+                                                                </td>
                                                           }
-                                                         <!-- Action Buttons -->
+
+                                                       <!-- Action Buttons -->
                                                         @if (!LabourGRNVMs.DcCancel && !LabourGRNVMs.ShortClose)
                                                         {
                                                             <td class="position-sticky end-0 bg-light text-end">
+
                                                                 @if (subitem.IsEditable)
                                                                 {
                                                                     <button type="button"
-                                                                    class="btn btn-success btn-sm me-1"
-                                                                    title="Save"
-                                                                    @onclick="async () => await SaveRow(subitem)" disabled="@subitem.ItemCancel">
+                                                                            class="btn btn-success btn-sm me-1"
+                                                                            title="Save"
+                                                                            @onclick="async () => await SaveRow(subitem)"
+                                                                            disabled="@subitem.ItemCancel">
                                                                         <i class="bi bi-check-lg"></i>
                                                                     </button>
 
                                                                     <button type="button"
-                                                                    class="btn btn-secondary btn-sm"
-                                                                    title="Cancel"
-                                                                    @onclick="async () => await CancelEdit(subitem, LabourGRNVMs)" disabled="@subitem.ItemCancel">
+                                                                            class="btn btn-secondary btn-sm"
+                                                                            title="Cancel"
+                                                                            @onclick="async () => await CancelEdit(subitem, LabourGRNVMs)"
+                                                                            disabled="@subitem.ItemCancel">
                                                                         <i class="bi bi-x-lg"></i>
                                                                     </button>
                                                                 }
                                                                 else
                                                                 {
                                                                     <button type="button"
-                                                                    class="btn btn-primary btn-sm me-1"
-                                                                    title="Edit"
-                                                                    @onclick="async () => await EditRowAsync(subitem)" disabled="@subitem.ItemCancel">
+                                                                            class="btn btn-primary btn-sm me-1"
+                                                                            title="Edit"
+                                                                            @onclick="async () => await EditRowAsync(subitem)"
+                                                                            disabled="@subitem.ItemCancel">
                                                                         <i class="bi bi-pencil"></i>
                                                                     </button>
 
                                                                     <button type="button"
-                                                                    class="btn btn-danger btn-sm"
-                                                                    title="Delete"
-                                                                    @onclick="async () => await RemoveRow(subitem)" disabled="@subitem.ItemCancel">
+                                                                            class="btn btn-danger btn-sm"
+                                                                            title="Delete"
+                                                                            @onclick="async () => await RemoveRow(subitem)"
+                                                                            disabled="@subitem.ItemCancel">
                                                                         <i class="bi bi-trash"></i>
                                                                     </button>
                                                                 }
-                                                            </td>
 
-                                                          }
+                                                                @if(subitem.TransType =="Out" )
+                                                                {
+                                                                    <button type="button"
+                                                                            class="btn btn-info btn-icon btn-sm"
+                                                                            title="Add to Group"
+                                                                            @onclick="async () => await AddToGroup(subitem)"
+                                                                            disabled="@subitem.ItemCancel">
+                                                                        <i class="bi bi-plus-lg"></i>
+                                                                    </button>
+                                                                }
+
+                                                            </td>
+                                                        }
+
                                                     </tr>
                                                 }
+
                                             </tbody>
 
                                              <!-- Totals -->
@@ -780,15 +844,41 @@ else
                                             {
                                                 <tfoot class="table-warning text-dark fw-bold">
                                                     <tr>
-                                                        <td colspan="5" class="text-end">Totals:</td>
+                                                        <td colspan="7" class="text-end">Totals:</td>
+
+                                                        <td>@LabourGRNVMs.TotalDnQty</td>
                                                         <td>@LabourGRNVMs.TotalQty</td>
-                                                        <td>@LabourGRNVMs.TotalBalQty</td>
-                                                        <td>Avg: @FormatDecimal(LabourGRNVMs.AverageUnitPrice)</td>
-                                                        @if(LabourGRNVMs.LabourGRNSubVMs.Any(x => x.RefPoSubId > 0))
+
+                                                        @if (LabourGRNVMs.GRNId > 0)
                                                         {
-                                                            <td colspan="5"></td>
+                                                            <td></td>
                                                         }
-                                                        <td colspan="7"></td>
+
+                                                        <td>Avg: @FormatDecimal(LabourGRNVMs.AverageUnitPrice)</td>
+
+                                                        @if (LabourGRNVMs.LabourGRNSubVMs.Any(x => x.RefPoSubId > 0))
+                                                        {
+                                                            <td></td>
+                                                            <td></td>
+                                                            <td></td>
+                                                        }
+
+                                                        <td></td> <!-- WoNo -->
+                                                        <td></td> <!-- Remarks -->
+                                                        <td></td> <!-- Cost Center -->
+                                                        <td></td> <!-- Batch -->
+                                                        <td></td> <!-- Heat -->
+
+                                                        @if (!LabourGRNVMs.DcCancel && (GRNId.HasValue || GRNId > 0))
+                                                        {
+                                                            <td></td>
+                                                            <td></td>
+                                                        }
+
+                                                        @if (!LabourGRNVMs.DcCancel && !LabourGRNVMs.ShortClose)
+                                                        {
+                                                            <td></td>
+                                                        }
                                                     </tr>
                                                 </tfoot>
                                             }
@@ -796,22 +886,17 @@ else
                                          </table>
                                     </div>
 
-                                   @if (LabourGRNVMs.WithoutPoGRN)
-                                   {
+@*                                     @if (LabourGRNVMs.WithoutPoGRN || 
+                                        (!LabourGRNVMs.WithoutPoGRN && LabourGRNVMs.LabourGRNSubVMs.Count > 0 && !LabourGRNVMs.IsOutItemSameAsInItem)) *@
+                                    @if (LabourGRNVMs.WithoutPoGRN)
+                                    {
                                         <div class="mt-2 text-start">
                                             <button type="button" class="btn btn-success btn-sm" @onclick="AddRow">
                                                 <i class="bi bi-plus-circle me-1"></i> Add Item
                                             </button>
                                         </div>
-                                   }
-                                   else if (!LabourGRNVMs.WithoutPoGRN && LabourGRNVMs.LabourGRNSubVMs.Count>0)
-                                   {
-                                        <div class="mt-2 text-start">
-                                            <button type="button" class="btn btn-success btn-sm" @onclick="AddRow">
-                                                <i class="bi bi-plus-circle me-1"></i> Add Item
-                                            </button>
-                                        </div>
-                                   }
+                                    }
+
                                 </div>
 
                           
@@ -864,10 +949,6 @@ else
                                                 </ul>
                                             </div>
                                      </div>
-
-
-
-
                             </div>
                         </div>
 
@@ -950,6 +1031,37 @@ else
                                     <i class="bi bi-arrow-bar-left me-1"></i> Back To List
                                 </a>
                             </div>
+
+                            <!--Newly Added Excel Upload Code-->
+                            @if (GRNId == 0 || GRNId == null)
+                            {
+                                <!-- Download Template -->
+                                <div class="col-12 col-md-3">
+                                    <button type="button"
+                                            class="btn btn-primary w-100 rounded-3 d-flex align-items-center justify-content-center"
+                                            @onclick="DownloadTemplate" disabled="@isProcessing">
+                                        @if (isProcessing)
+                                        {
+                                            <span class="spinner-border spinner-border-sm me-2" role="status"></span>
+                                            <span>Preparing Template...</span>
+                                        }
+                                        else
+                                        {
+                                            <i class="bi bi-download me-2"></i>
+                                            <span>Download Template</span>
+                                        }
+                                    </button>
+                                </div>
+
+                                <!-- Upload Excel -->
+                                <div class="col-12 col-md-3">
+                                      <button type="button" class="btn btn-sm btn-outline-success rounded-pill px-3 w-100" @onclick='() => OpenModal("ExcelUpload")'>
+                                            <i class="bi bi-upload me-1"></i> Import
+                                      </button>
+                                </div>
+                            }
+                              <!--End of Excel Upload Code-->
+
                         </div>
 
                     </div>
@@ -968,6 +1080,7 @@ else
     private int screenCode { get; set; }
     private int poPendingCount = 0;
     private bool IsSomeItemsTransMade { get; set; } = false;
+    private bool pricelock{ get; set; } = false;
 
     private ItemVM? AttachItemSelected = null;
     private Dictionary<int, int> attachmentCounts = new();
@@ -1004,8 +1117,8 @@ else
     // 🔹 Visible Column Titles
     private List<string> PoColumns = new()
     {
-        "PoSubId", "IsOpenPo","Po No", "Suffix", "Po Date","LineId","ItemId",
-        "Item Code", "Item Name", "UOM", "HSN Code",
+        "PoSubId", "IsOpenPo","Po No", "Po Date","ItemId",
+        "Item Code", "Item Name","Item Specification", "UOM", "HSN Code",
         "Qty", "Bal Qty", "Unit Price", "Po Due Date","CostCenterId",
         "Project No", "Remark"
     };
@@ -1013,8 +1126,8 @@ else
     // 🔹 Field Names (backend binding)
     private List<string> PoFields = new()
     {
-        "PoSubId", "IsOpenPo","PoNo", "Suffix", "PoDate","LineId","ItemId",
-        "ItemCode", "ItemName", "UOM", "HSNCode",
+        "PoSubId", "IsOpenPo","PoNo", "PoDate","ItemId",
+        "ItemCode", "ItemName","ItemSpecification", "UOM", "HSNCode",
         "Qty", "BalQty", "UnitPrice", "PoDuedate","CostCenterId",
         "ProjectNo", "Remark"
     };
@@ -1055,6 +1168,7 @@ else
     }
 
     #region Initialization
+
     protected override async Task OnInitializedAsync()
     {
         try
@@ -1067,7 +1181,7 @@ else
                 return;
             }
 
-
+            pricelock = await _grnService.GetPriceLockStatusAsync();    
             screenCode = await _grnService.GetScreenCodeByScreenNameAsync(ScreenName);
 
             if (GRNId.HasValue)
@@ -1077,6 +1191,8 @@ else
             else if (CustId > 0)
             {
                 await InitializeNewGRN(CustId);
+
+                LabourGRNVMs.IsOutItemSameAsInItem = await _grnService.GetIsSameItemasInAsync();    
             }
         }
         catch (Exception ex)
@@ -1121,50 +1237,24 @@ else
         }
     }
 
+
     private async Task<bool> CheckIsTransMade()
     {
         try
         {
-            var list = LabourGRNVMs?.LabourGRNSubVMs;
-            if (list == null || list.Count == 0)
+            if (!GRNId.HasValue)
                 return false;
 
-            decimal totalQty = 0, totalBalQty = 0;
-
-            for (int i = 0; i < list.Count; i++)
-            {
-                totalQty += list[i].Qty.GetValueOrDefault();
-                totalBalQty += list[i].BalQty.Value;
-            }
-
-            return totalQty != totalBalQty;
-
-            return await _grnService.IsLabourGRNTransactionsMatchedAsync(GRNId??0, LabourGRNVMs);
-
-            bool grnCancel = await _grnService.GetLabourGRNByIdIsCancelAsync(GRNId.Value);
-
-            if (!grnCancel)
-                return true;
-
-            if (grnCancel)
-                return true;
-
-            if (grnCancel)
-                return true;
-
-            return false;
-
+            return await _grnService.IsLabourGRNTransactionsMatchedAsync(GRNId.Value, LabourGRNVMs);
         }
         catch (Exception ex)
         {
-
-            await LoggingService.LogDeveloperError(ex, "CheckIsTransMade failed.");
+            await _JS.ToastrError("Failed to check transaction exists.");
+            await LoggingService.LogDeveloperError(ex, "[CheckIsTransMade] failed");
             return false;
-
         }
-
-
     }
+
 
     private async Task InitializeNewGRN(int CustId)
     {
@@ -1275,7 +1365,7 @@ else
 
         try
         {
-            var results = await _grnService.SearchItemsAsync(value, LabourGRNVMs.CustId);
+            var results = await _grnService.SearchItemsAsync(value);
             return results?.Take(50) ?? Enumerable.Empty<ItemVM>();
         }
         catch (OperationCanceledException)
@@ -1303,7 +1393,7 @@ else
                 subitem.ItemName = item.ItemName;
                 subitem.HSNCode = item.HSNCode;
                 subitem.MeasureUnit = item.MeasureUnit;
-                subitem.Specification = item.Specification;
+                subitem.ItemSpecification = item.Specification;
                 subitem.Category = item.CategoryName;
 
                 if (LabourGRNVMs?.CustId != null && subitem.ItemId.HasValue)
@@ -1332,7 +1422,7 @@ else
                 subitem.HSNCode = null;
                 subitem.MeasureUnit = null;
                 subitem.UnitPrice = 0m;
-                subitem.Specification = null;
+                subitem.ItemSpecification = null;
                 subitem.Category = null;
             }
 
@@ -1352,16 +1442,19 @@ else
     #endregion
 
     #region Quantity Handlers
+
     private async Task OnQtyOutChange(ChangeEventArgs e, LabourGRNSubVM SubVM)
     {
         try
         {
-            var isOpenPo =false;//await _grnService.IsOpenPoAsync(SubVM.RefPoSubId.Value == null ? 0 : SubVM.RefPoSubId.Value);
+            var isOpenPo = false;
+
             if (SubVM.RefPoSubId.HasValue)
             {
-                isOpenPo=await _grnService.IsOpenPoAsync(SubVM.RefPoSubId.Value);
+                isOpenPo = await _grnService.IsOpenPoAsync(SubVM.RefPoSubId.Value);
             }
-            // Common validation: Qty must be positive
+
+            // Common validation
             if (!decimal.TryParse(e.Value?.ToString(), out var newQty) || newQty <= 0)
             {
                 SubVM.Qty = 0;
@@ -1370,38 +1463,46 @@ else
                 return;
             }
 
-            // NEW Po line
+            // NEW PO line
             if (SubVM.GRNSubId == 0)
             {
                 if (SubVM.RefPoSubId > 0)
                 {
                     var poBalQty = await _grnService.GetPoItemBalQtyFromPoSubId(SubVM.RefPoSubId.Value);
+
                     if (isOpenPo)
                     {
                         SubVM.Qty = newQty;
                         SubVM.BalQty = newQty;
-                        // SubVM.DNQty = newQty;
-                    }
-                    else if (newQty <= poBalQty)
-                    {
-                        SubVM.Qty = newQty;
-                        SubVM.BalQty = newQty;
-                        //  SubVM.DNQty = newQty;
                     }
                     else
                     {
-                        SubVM.Qty = poBalQty;
-                        SubVM.BalQty = poBalQty;
-                        // SubVM.DNQty = poBalQty;
+                        if (newQty <= poBalQty)
+                        {
+                            SubVM.Qty = newQty;
+                            SubVM.BalQty = newQty;
+                        }
+                        else
+                        {
+                            if (LabourGRNVMs.IsOutItemSameAsInItem || SubVM.TransType == "Out")
+                            {
+                                SubVM.Qty = poBalQty;
+                                SubVM.BalQty = poBalQty;
 
-                        await _JS.ToastrWarning($"Qty can't be greater than PO Balance Qty ({poBalQty}).");
+                                await _JS.ToastrWarning($"Qty can't be greater than PO Balance Qty ({poBalQty}).");
+                            }
+                            else
+                            {
+                                SubVM.Qty = newQty;
+                                SubVM.BalQty = newQty;
+                            }
+                        }
                     }
                 }
                 else
                 {
                     SubVM.Qty = newQty;
                     SubVM.BalQty = newQty;
-                    // SubVM.DNQty = newQty;
                 }
             }
 
@@ -1413,11 +1514,11 @@ else
 
                 var alreadyTransacted = original.Qty - original.BalQty;
 
-                // Cannot decrease below transacted quantity
                 if (newQty < alreadyTransacted)
                 {
                     SubVM.Qty = alreadyTransacted;
                     SubVM.BalQty = 0;
+
                     await _JS.ToastrWarning($"Qty cannot be less than {alreadyTransacted} (already transacted).");
                     return;
                 }
@@ -1431,6 +1532,7 @@ else
                     {
                         SubVM.Qty = maxAllowedQty;
                         SubVM.BalQty = maxAllowedQty.GetValueOrDefault() - alreadyTransacted.GetValueOrDefault();
+
                         await _JS.ToastrWarning($"Qty cannot be greater than {maxAllowedQty}.");
                     }
                     else
@@ -1445,10 +1547,23 @@ else
                     SubVM.BalQty = newQty - alreadyTransacted.GetValueOrDefault();
                 }
             }
-        }
-        catch (Exception ex)
-        {
 
+            // GROUP SYNC LOGIC (ADD THIS PART)  $$ Important For manual &&
+            if (LabourGRNVMs.IsOutItemSameAsInItem && SubVM.GroupId.HasValue)
+            {
+                var groupItems = LabourGRNVMs.LabourGRNSubVMs
+                    .Where(x => x.GroupId == SubVM.GroupId && x != SubVM && x.TransType == "Out")
+                    .ToList();
+
+                foreach (var item in groupItems)
+                {
+                    item.Qty = SubVM.Qty;
+                    item.BalQty = SubVM.BalQty;
+                }
+            }
+        }
+        catch (Exception)
+        {
             throw;
         }
     }
@@ -1457,6 +1572,7 @@ else
     #endregion
 
     #region Row Operations
+
     private async Task<bool> ValidateRowAsync(LabourGRNSubVM row)
     {
         try
@@ -1477,7 +1593,6 @@ else
             if (row.UnitPrice <= 0 && LabourGRNVMs.LabourGRNSubVMs.Count==1)
                 errors.Add("Unit Price must be greater than 0.");
 
-
             if (itemid==0 &&  LabourGRNVMs.LabourGRNSubVMs.Count==1)
             {
                 await _JS.ToastrWarning("Please select item Out");
@@ -1496,7 +1611,6 @@ else
                 return false;
             }
 
-
             // Qty vs PO / Already Transacted validation
             if (row.GRNSubId == 0 && row.RefPoSubId > 0)
             {
@@ -1509,8 +1623,6 @@ else
                     await _JS.ToastrWarning($"Qty cannot exceed Po Balance Qty ({poBalQty}).");
                     return false;
                 }
-
-
             }
             else if (row.GRNSubId > 0)
             {
@@ -1534,12 +1646,7 @@ else
                         row.BalQty = Math.Max(0m, origBalQty + difference);
                     }
                 }
-
-
-
             }
-
-
             if (errors.Any())
             {
                 var message = string.Join("<br>", errors);
@@ -1561,7 +1668,6 @@ else
     {
         try
         {
-
             var lastRow = LabourGRNVMs.LabourGRNSubVMs.LastOrDefault();
 
 
@@ -1586,14 +1692,27 @@ else
         {
             if (!await ValidateLastRowAsync()) return;
 
+            if(LabourGRNVMs.IsOutItemSameAsInItem)
+            {
+                return;
+            }
+
             LabourGRNVMs.LabourGRNSubVMs.Add(new LabourGRNSubVM
             {
 
                 GRNId = LabourGRNVMs.GRNId,
                 IsEditable = true
             });
- 
+
+            if(LabourGRNVMs.WithoutPoGRN)
+            {
+                pricelock=false;
+            }
+
+            RecalculateGroupIds();
+
             await ResetSlno();
+
             StateHasChanged();
         }
         catch (Exception ex)
@@ -1615,6 +1734,11 @@ else
 
             item.IsEditable = false;
 
+            if(LabourGRNVMs.IsOutItemSameAsInItem)
+            {
+                return;
+            }
+
             if (!LabourGRNVMs.LabourGRNSubVMs.Any(x => x.IsEditable))
             {
                 LabourGRNVMs.LabourGRNSubVMs.Add(new LabourGRNSubVM
@@ -1623,6 +1747,8 @@ else
                     IsEditable = true
                 });
             }
+
+            RecalculateGroupIds();
 
             await ResetSlno();
             StateHasChanged();
@@ -1667,6 +1793,7 @@ else
             if (isEmptyOrInvalid)
             {
                 parentDc.LabourGRNSubVMs.Remove(item);
+                RecalculateGroupIds();
                 await ResetSlno();
             }
             else
@@ -1691,9 +1818,38 @@ else
                 return;
             }
 
-            if (item.Qty.GetValueOrDefault() != item.BalQty)
+            // New validation
+            var grnItems = LabourGRNVMs.LabourGRNSubVMs
+                    .Where(x => x.GRNId == item.GRNId)
+                    .ToList();
+
+            int grnCount = grnItems.Count();
+            int inCount = grnItems.Count(x => x.TransType == "In");
+            int outCount = grnItems.Count(x => x.TransType == "Out");
+
+            if (grnCount <= 1 || 
+               (inCount <= 1 && item.TransType == "In") || 
+               (outCount <= 1 && item.TransType == "Out"))
             {
-                await _JS.ToastrWarning("This row cannot be deleted because some transactions are done.");
+                await _JS.ToastrWarning("Cannot delete. At least one In and one Out item required.");
+                return;
+            }
+
+            if (LabourGRNVMs.DcCancel)
+            {
+                await _JS.ToastrError("This Labour GRN is already cancelled. Row deletion is not allowed.");
+                return;
+            }
+
+            if (LabourGRNVMs.ShortClose)
+            {
+                await _JS.ToastrError("This Quotation is already short closed. Row deletion is not allowed.");
+                return;
+            }
+
+            if (item.ItemCancel)
+            {
+                await _JS.ToastrWarning("This item has already been cancelled and cannot be removed.");
                 return;
             }
 
@@ -1703,11 +1859,7 @@ else
                 return;
             }
 
-            if (item.ItemCancel)
-            {
-                await _JS.ToastrWarning("This item has already been cancelled and cannot be removed.");
-                return;
-            }
+
             if (item.ItemId == 0)
             {
                 LabourGRNVMs.LabourGRNSubVMs.Remove(item);
@@ -1718,6 +1870,9 @@ else
                     LabourGRNVMs.LabourGRNSubVMs = new List<LabourGRNSubVM>();
 
                 await ResetSlno();
+
+                RecalculateGroupIds();
+
                 StateHasChanged();
                 return;
             }
@@ -1767,6 +1922,7 @@ else
             ActiveModal = type;
             MasterModalTitle = type switch
             {
+                "ExcelUpload" => "Excel Upload",
                 "Customer" => "Add New Customer",
                 "Item" => "Add New Item",
                 "Attachments" => "Attached Drawings",
@@ -1808,7 +1964,7 @@ else
         {
             if (!GRNId.HasValue || GRNId == 0)
             {
-                await _JS.ToastrError("Quotation cancel is not allowed before saving the enquiry.");
+                await _JS.ToastrError("Labour GRN cancel is not allowed before saving the Labbor GRN.");
                 return;
             }
             if (IsSomeItemsTransMade)
@@ -1829,6 +1985,7 @@ else
                 await _JS.ToastrWarning("GRN cannot be cancelled — one or more items are already cancelled.");
                 return;
             }
+
             if(LabourGRNVMs.DcCancel)
             {
 
@@ -1839,10 +1996,12 @@ else
 
                 foreach (var sub in subs)
                 {
-                    //await _grnService.ValidateGRNBalanceBeforeRevertAsync(sub);
+                    if(sub.TransType =="Out")
+                    {
+                        await _grnService.ValidatePoBalanceBeforeRevertAsync(sub);
+                    }
                 }
             }
-
 
             if (!LabourGRNVMs.DcCancel)
             {
@@ -1863,6 +2022,12 @@ else
 
             await _JS.InvokeVoidAsync("ShowConfirmationModal");
         }
+        catch (InvalidOperationException ex)
+        {
+            LabourGRNVMs= await _grnService.GetLabourGRNByIdAsync(GRNId.Value);
+            await _JS.ToastrWarning(ex.Message);
+            await LoggingService.LogDeveloperError(ex, $"Qty miss-match While cancelling");
+        }
         catch (Exception ex)
         {
             await _JS.ToastrError("An error occurred while processing the Labour GRN.Cancel method");
@@ -1878,14 +2043,12 @@ else
     {
         try
         {
-
-
-            if (!GRNId.HasValue || GRNId == 0)
+            if (subitem.GRNSubId == 0)
             {
-                await _JS.ToastrError("Labour GRN cancel is not allowed before saving the enquiry.");
+                await _JS.ToastrError("Labour GRN cancel is not allowed before saving.");
                 return;
             }
-            if (subitem.Qty != subitem.BalQty)
+            if (subitem.Qty.GetValueOrDefault() != subitem.BalQty.GetValueOrDefault())
             {
                 await _JS.ToastrWarning("Item cannot be cancelled/Revert — some transactions have been made on it.");
                 return;
@@ -1931,6 +2094,12 @@ else
                 await _JS.ToastrError("ItemCode is missing or invalid.");
                 return;
             }
+        }
+        catch (InvalidOperationException ex)
+        {
+            await LoadExistingGRN(GRNId.Value);
+            await _JS.ToastrWarning(ex.Message);
+            await LoggingService.LogDeveloperError(ex, $"Qty miss-match While cancelling Item in Labour GRN");
         }
         catch (Exception ex)
         {
@@ -2017,9 +2186,11 @@ else
             isProcessing = false;
         }
     }
+
     private async Task CancelItem(LabourGRNSubVM rowToCancel)
     {
-        if (rowToCancel == null) return;
+        if (rowToCancel == null  || isProcessing)
+            return;
 
         try
         {
@@ -2057,9 +2228,11 @@ else
                 additionalInfo: $"Reason: {cancelReason}");
             }
 
-            LabourGRNVMs.LabourGRNSubVMs = await _grnService.GetGRNSubByGRNIdAsync(LabourGRNVMs.GRNId);
+            LabourGRNVMs = await _grnService.GetLabourGRNByIdAsync(LabourGRNVMs.GRNId);
 
             await ResetSlno();
+
+            RecalculateGroupIds();
 
             var toastMessage = rowToCancel.ItemCancel
                 ? "Item cancelled successfully."
@@ -2098,6 +2271,8 @@ else
                 LabourGRNVMs.DcCancel = true;
                 LabourGRNVMs.CancelReason = cancelReason;
                 LabourGRNVMs.CancelDate = DateTime.Now;
+                LabourGRNVMs.CancelBy = username;
+
                 await _grnService.UpdatedCancelStatusAndAddOrRevertQty(LabourGRNVMs, screenCode);
 
                 await LoggingService.LogUserAction(
@@ -2115,6 +2290,8 @@ else
             {
                 LabourGRNVMs.DcCancel = false;
                 LabourGRNVMs.CancelReason = string.Empty;
+                LabourGRNVMs.CancelDate = null;
+                LabourGRNVMs.CancelBy = string.Empty;
 
                 await _grnService.UpdatedCancelStatusAndAddOrRevertQty(LabourGRNVMs, screenCode);
 
@@ -2131,6 +2308,12 @@ else
             }
 
             StateHasChanged();
+        }
+        catch (InvalidOperationException ex)
+        {
+            LabourGRNVMs= await _grnService.GetLabourGRNByIdAsync(LabourGRNVMs.GRNId);
+            await _JS.ToastrWarning(ex.Message);
+            await LoggingService.LogDeveloperError(ex, $"CancelGRN failed for GRNId: {LabourGRNVMs.GRNId}");
         }
         catch (Exception ex)
         {
@@ -2159,17 +2342,47 @@ else
 
             if (rowToDelete.GRNSubId > 0)
             {
-                await _grnService.DeleteAndResequenceAsync(rowToDelete, LabourGRNVMs);
+                await _grnService.DeleteAndResequenceAsync(rowToDelete, LabourGRNVMs,screenCode);
 
-                LabourGRNVMs.LabourGRNSubVMs = await _grnService.GetGRNSubByGRNIdAsync(LabourGRNVMs.GRNId);
+                LabourGRNVMs = await _grnService.GetLabourGRNByIdAsync(LabourGRNVMs.GRNId);
             }
             else
             {
-                LabourGRNVMs.LabourGRNSubVMs.Remove(rowToDelete);
+                var list = LabourGRNVMs.LabourGRNSubVMs;
 
-                if (!LabourGRNVMs.LabourGRNSubVMs.Any())
+                var groupItems = list
+                    .Where(x => x.GroupId == rowToDelete.GroupId)
+                    .ToList();
+
+                var outItems = groupItems.Where(x => x.TransType == "Out").ToList();
+                var inItems = groupItems.Where(x => x.TransType == "In").ToList();
+
+                list.Remove(rowToDelete);
+
+                // OUT row deleted
+                if (rowToDelete.TransType == "Out")
                 {
-                    LabourGRNVMs.LabourGRNSubVMs.Add(new LabourGRNSubVM
+                    if (outItems.Count == 1)
+                    {
+                        foreach (var item in inItems)
+                            list.Remove(item);
+                    }
+                }
+
+                // IN row deleted
+                else if (rowToDelete.TransType == "In")
+                {
+                    if (inItems.Count == 1)
+                    {
+                        foreach (var item in outItems)
+                            list.Remove(item);
+                    }
+                }
+
+                // If list empty add new row
+                if (!list.Any())
+                {
+                    list.Add(new LabourGRNSubVM
                     {
                         GRNId = LabourGRNVMs.GRNId,
                         IsEditable = true,
@@ -2178,9 +2391,8 @@ else
                 }
                 else
                 {
-                    // Resequence remaining rows
-                    for (int i = 0; i < LabourGRNVMs.LabourGRNSubVMs.Count; i++)
-                        LabourGRNVMs.LabourGRNSubVMs[i].SlNo = i + 1;
+                    await ResetSlno();
+                    RecalculateGroupIds();
                 }
             }
 
@@ -2259,6 +2471,7 @@ else
     #endregion
 
     #region GRN Operations
+
     private async Task UpsertGRN()
     {
         try
@@ -2287,6 +2500,22 @@ else
                 await _JS.ToastrError("At least one IN item and one OUT item are required.");
                 return;
             }
+
+            // Validate Group-wise IN and OUT
+            var invalidGroups = LabourGRNVMs.LabourGRNSubVMs
+                .GroupBy(x => x.GroupId)
+                .Where(g =>
+                    !g.Any(x => x.TransType?.Equals("Out", StringComparison.OrdinalIgnoreCase) == true) ||
+                    !g.Any(x => x.TransType?.Equals("In", StringComparison.OrdinalIgnoreCase) == true))
+                .Select(g => g.Key)
+                .ToList();
+
+            if (invalidGroups.Any())
+            {
+                await _JS.ToastrError($"Group {string.Join(", ", invalidGroups)} must contain at least one OUT item and one IN item.");
+                return;
+            }
+
 
             if (LabourGRNVMs.AddStoreId == 0)
             {
@@ -2317,7 +2546,6 @@ else
                     await _JS.ToastrWarning($"The same Customer {LabourGRNVMs.CustName} and DC No {LabourGRNVMs.RefDcNo} already exist. Please enter a different DC No.");
                     return;
                 }
-
             }
             try
             {
@@ -2388,19 +2616,14 @@ else
 
         int vendorcode = LabourGRNVMs.CustId;
 
-        // if (selectedItems.Count > 1)
-        // {
-        //     return;
-        // }
-
         if (LabourGRNVMs.AddStoreId == 0)
         {
             await _JS.ToastrWarning("Please select Purchase Store");
             return;
         }
+
         int storeid = LabourGRNVMs.AddStoreId;
 
-        // var selectedStoreName = IssStores.FirstOrDefault(s => s.StoreId == storeid);
         try
         {
 
@@ -2409,7 +2632,6 @@ else
                 .Select(i => Convert.ToInt32(i["ItemId"]))
                 .ToList();
 
-       
             int i = 0;
 
             foreach (var item in selectedItems)
@@ -2427,7 +2649,7 @@ else
                 int? categorycode = GetInt("CategoryCode");
 
                 decimal qty = GetDecimal("Qty");
-         
+
                 decimal lineGross = GetDecimal("LineGross");
                 decimal subDiscPercent = GetDecimal("SubDiscPercent");
                 decimal subDiscAmt = GetDecimal("SubDiscAmt");
@@ -2445,7 +2667,7 @@ else
                 if (LabourGRNVMs.LabourGRNSubVMs.Any(x => x.ItemId == itemId && x.RefPoSubId == GRNSubId))
                     continue;
 
-                         // CALCULATE LANDED COST INCLUDING CURRENCY
+                // CALCULATE LANDED COST INCLUDING CURRENCY
                 decimal stockValue = CalculateLandedStockPrice(
                     qty,
                     totalQty,
@@ -2474,7 +2696,7 @@ else
                     TransType = "Out",
                     ItemCode = item.TryGetValue("ItemCode", out var itemCode) ? itemCode?.ToString() : string.Empty,
                     ItemName = item.TryGetValue("ItemName", out var itemName) ? itemName?.ToString() : string.Empty,
-                    Specification = item.TryGetValue("Specification", out var spec) ? spec?.ToString() : string.Empty,
+                    ItemSpecification = item.TryGetValue("ItemSpecification", out var spec) ? spec?.ToString() : string.Empty,
                     MeasureUnit = item.TryGetValue("UOM", out var uom) ? uom?.ToString() : string.Empty,
                     HSNCode = item.TryGetValue("HSNCode", out var hsn) ? hsn?.ToString() : string.Empty,
                     Category = item.TryGetValue("Category", out var cat) ? cat?.ToString() : string.Empty,
@@ -2489,50 +2711,99 @@ else
                     PoDueDate = item.TryGetValue("PoDuedate", out var dueDate) && DateTime.TryParse(dueDate?.ToString(), out var parsedDueDate)
                                 ? parsedDueDate
                                 : (DateTime?)null,
-                    DCQty=item.TryGetValue("BalQty", out var qtyDcVal) && decimal.TryParse(qtyVal?.ToString(), out var parsedDcQty) ? parsedDcQty : 0m,
+                    DCQty = item.TryGetValue("BalQty", out var qtyDcVal) && decimal.TryParse(qtyDcVal?.ToString(), out var parsedDcQty) ? parsedDcQty : 0m,
                     IsEditable = true
                 };
 
                 LabourGRNVMs.LabourGRNSubVMs.Add(parentVm);
 
-                
-                if ((categorycode == 3 || categorycode == 7) && selectedItems.Count == 1)
+
+                // OUT ITEM SAME AS IN ITEM CONDITION
+                if (LabourGRNVMs.IsOutItemSameAsInItem)
+                {
+                    var childVm = new LabourGRNSubVM
+                    {
+                        SelectedItemOut = await _grnService.GetItemByItemIdAsync(itemId ?? 0),
+
+                        RefPoSubId = parentVm.RefPoSubId,
+                        RefPoNo = parentVm.RefPoNo,
+                        RefPoDate = parentVm.RefPoDate,
+
+                        TransType = "In",
+
+                        ItemId = parentVm.ItemId,
+                        ItemCode = parentVm.ItemCode,
+                        ItemName = parentVm.ItemName,
+                        ItemSpecification = parentVm.ItemSpecification,
+                        MeasureUnit = parentVm.MeasureUnit,
+                        HSNCode = parentVm.HSNCode,
+                        Category = parentVm.Category,
+
+                        Qty = parentVm.Qty,
+                        BalQty = parentVm.Qty,
+                        DCQty = parentVm.Qty,
+
+                        UnitPrice = parentVm.UnitPrice,
+                        CostId = parentVm.CostId,
+                        ProjectNo = parentVm.ProjectNo,
+                        POBalQty = parentVm.POBalQty,
+                        PoDueDate = parentVm.PoDueDate,
+
+                        IsEditable = true
+                    };
+
+                    LabourGRNVMs.LabourGRNSubVMs.Add(childVm);
+                }
+                else  if ((categorycode == 3 || categorycode == 7) && selectedItems.Count == 1)
                 {
                     var asmItems = await _grnService.GetAssemblyItemsAsync(itemId??0);
 
-                    if (asmItems != null)
-                    {
-                        foreach (var rm in asmItems)
-                        {
-                            var childVm = new LabourGRNSubVM
-                            {
-                                SelectedItemOut= await _grnService.GetItemByItemIdAsync(rm.ItemId),
-                                TransType = "In",
-                                ItemId = rm.ItemId,
-                                ItemCode = rm.PartItemCode,
-                                ItemName = rm.PartItemName,
-                                MeasureUnit=rm.UOM,
-                                HSNCode = rm.HSNCode,
-                                Specification = rm.PartSpecification,
-                                Category = rm.CategoryName,
-                                Qty = parentVm.Qty * rm.UtilQty,
-                                BalQty = parentVm.Qty * rm.UtilQty,
-                                DCQty=parentVm.Qty * rm.UtilQty,
-                                IsEditable = true,
-                               
-                            };
+                    // Only non-null ItemIds
+                    var childitemIds = asmItems
+                        .Where(x => x.ItemId.HasValue)   // filter out nulls
+                        .Select(x => x.ItemId.Value)     // convert to int
+                        .ToList();
 
-                            LabourGRNVMs.LabourGRNSubVMs.Add(childVm);
-                        }
+                    // Now childitemIds is List<int>
+                    var unitPrices = await _grnService.GetBulkLastUnitPricesAsync(childitemIds, LabourGRNVMs.CustId);
+
+                    foreach (var rm in asmItems)
+                    {
+                        var childVm = new LabourGRNSubVM
+                        {
+                            SelectedItemOut = await _grnService.GetItemByItemIdAsync(rm.ItemId),
+                            TransType = "In",
+                            ItemId = rm.ItemId,
+                            ItemCode = rm.PartItemCode,
+                            ItemName = rm.PartItemName,
+                            MeasureUnit = rm.UOM,
+                            HSNCode = rm.HSNCode,
+                            ItemSpecification = rm.PartSpecification,
+                            Category = rm.CategoryName,
+                            DCQty = Math.Round(parentVm.Qty.GetValueOrDefault() * rm.UtilQty.GetValueOrDefault(), 3),
+                            Qty = Math.Round(parentVm.Qty.GetValueOrDefault() * rm.UtilQty.GetValueOrDefault(), 3),
+                            BalQty = Math.Round(parentVm.Qty.GetValueOrDefault() * rm.UtilQty.GetValueOrDefault(), 3),
+                            UnitPrice = unitPrices.ContainsKey(rm.ItemId.Value) ? unitPrices[rm.ItemId.Value] : 0,
+                            CostId = parentVm.CostId,
+                            ProjectNo = parentVm.ProjectNo,
+                            IsEditable = true,
+                        };
+                        LabourGRNVMs.LabourGRNSubVMs.Add(childVm);
                     }
                 }
                 else if (categorycode == 2)
                 {
-                    var rawItems = await _grnService.GetRawMaterialItemsAsync(itemId??0);
+                    var rawItems = await _grnService.GetRawMaterialItemsAsync(itemId ?? 0);
                     var rawItem = rawItems?.FirstOrDefault();
 
                     if (rawItem != null)
                     {
+                        // Fetch the last unit price for this raw item
+                        var unitPrices = await _grnService.GetBulkLastUnitPricesAsync(
+                            new List<int> { rawItem.ItemId },
+                            LabourGRNVMs.CustId
+                        );
+
                         var childVm = new LabourGRNSubVM
                         {
                             SelectedItemOut = rawItem,
@@ -2542,25 +2813,27 @@ else
                             ItemName = rawItem.ItemName,
                             HSNCode = rawItem.HSNCode,
                             MeasureUnit = rawItem.MeasureUnit,
-                            Specification = rawItem.Specification,
+                            ItemSpecification = rawItem.Specification,
                             Category = rawItem.CategoryName,
-                            Qty = rawItem.Weight * parentVm.Qty,
-                            BalQty = rawItem.Weight * parentVm.Qty,
+                            Qty = Math.Round(rawItem.Weight * parentVm.Qty.GetValueOrDefault(), 3),
+                            BalQty = Math.Round(rawItem.Weight * parentVm.Qty.GetValueOrDefault(), 3),
+                            DCQty = Math.Round(rawItem.Weight * parentVm.Qty.GetValueOrDefault(), 3),
+                            UnitPrice = unitPrices.ContainsKey(rawItem.ItemId) ? unitPrices[rawItem.ItemId] : 0,
+                            CostId = parentVm.CostId,
+                            ProjectNo = parentVm.ProjectNo,
                             IsEditable = true,
-                           
                         };
 
                         LabourGRNVMs.LabourGRNSubVMs.Add(childVm);
                     }
                 }
-                
             }
 
-            int slNo = 1;
-            foreach (var row in LabourGRNVMs.LabourGRNSubVMs)
-            {
-                row.SlNo = slNo++;
-            }
+            // Recalculate GroupIds
+            RecalculateGroupIds();
+
+            //Reset SlNo
+            await ResetSlno();
 
             StateHasChanged();
 
@@ -2575,7 +2848,7 @@ else
 
 
     #endregion
-    
+
     private decimal CalculateLandedStockPrice(decimal qty, decimal totalQty, decimal itemBasicWithoutDisc,decimal subDiscPercent, 
         decimal subDiscAmt, decimal mainDiscPercent, decimal mainDiscAmt,decimal packingPercent,
         decimal packingAmt, decimal insurancePercent, decimal insuranceAmt, decimal freightAmt, decimal totalBasicAmt, decimal todayVal)
@@ -2631,7 +2904,7 @@ else
     }
     #endregion
 
-     private async Task AskToShortCloseAsync(LabourGRNVM LabourGRNVMs)
+    private async Task AskToShortCloseAsync(LabourGRNVM LabourGRNVMs)
     {
         try
         {
@@ -2686,6 +2959,187 @@ else
         finally
         {
             isProcessing = false;
+        }
+    }
+
+    #region Template Download And Excel Upload
+
+    private async Task DownloadTemplate()
+    {
+        isProcessing = true;
+        StateHasChanged();
+
+        try
+        {
+            // Generate Excel
+            var bytes = await _grnService.CreateTemplateAsync(UploadTypes.LabourGRN);
+
+            var base64 = Convert.ToBase64String(bytes);
+            await _JS.InvokeVoidAsync("downloadExcelFile", base64, "LabourGRNTemplate.xlsx");
+        }
+        finally
+        {
+            isProcessing = false;
+            StateHasChanged();
+        }
+    }
+    #endregion
+
+    #region Receive Items from Excel Upload
+
+    private async Task ReceiveItems(List<ExcelUploadVM> items)
+    {
+        try
+        {
+            if (items == null || !items.Any()) return;
+
+            // Map each ExcelUploadVM to LabourGRNSUB
+            if (LabourGRNVMs.LabourGRNSubVMs == null || LabourGRNVMs.WithoutPoGRN)
+            {
+                LabourGRNVMs.LabourGRNSubVMs = new List<LabourGRNSubVM>();
+            }
+
+            var newItems = items
+           .Where(i => !LabourGRNVMs.LabourGRNSubVMs.Any(e => e.ItemId == i.ItemId))
+           .Select(item => new LabourGRNSubVM
+            {
+                SlNo = item.SlNo,
+                TransType = item.TransType,
+                ItemId = item.ItemId,
+                ItemCode = item.ItemCode,
+                ItemName = item.ItemName,
+                DCQty = item.DCQty,
+                Qty = item.Qty,
+                UnitPrice = item.UnitPrice,
+                MeasureUnit = item.MeasureUnit,
+                HSNCode = item.HSNCode,
+                WONo = item.WONo,
+                RowRemarks = item.RowRemarks,
+                BatchNo = item.BatchNo,
+                HeatNo = item.HeatNo
+            });
+
+            LabourGRNVMs.LabourGRNSubVMs.AddRange(newItems);
+
+            StateHasChanged();
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "ReceiveItems() failed.");
+            await _JS.ToastrError("Error processing ReceiveItems() items.");
+        }
+    }
+    #endregion
+
+
+    #region Display SlNo From In Items
+
+    private int GetDisplaySlNo(LabourGRNSubVM item)
+    {
+        if (!LabourGRNVMs.IsOutItemSameAsInItem)
+            return item.SlNo;
+
+        var list = LabourGRNVMs.LabourGRNSubVMs
+                    .Where(x => x.TransType == "In")
+                    .ToList();
+
+        var index = list.IndexOf(item);
+
+        return index >= 0 ? index + 1 : 0;
+    }
+
+    #endregion 
+
+
+    #region Calculate GroupId For IN and OUT items
+
+    private void RecalculateGroupIds()
+    {
+        try
+        {
+            var list = LabourGRNVMs?.LabourGRNSubVMs;
+
+            if (list == null || !list.Any())
+                return;
+
+            int groupId = 1;
+            bool inStarted = false;
+
+            foreach (var row in list)
+            {
+                if (row.TransType == "Out")
+                {
+                    if (inStarted)
+                    {
+                        groupId++;
+                        inStarted = false;
+                    }
+
+                    row.GroupId = groupId;
+                }
+                else if (row.TransType == "In")
+                {
+                    row.GroupId = groupId;
+                    inStarted = true;
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            LoggingService.LogDeveloperError(ex, "RecalculateGroupIds() failed.");
+        }
+    }
+
+    #endregion
+
+
+    private async Task AddToGroup(LabourGRNSubVM item)
+    {
+        try
+        {
+            if (item == null)
+            {
+                await _JS.ToastrWarning("Invalid row selected.");
+                return;
+            }
+
+            var list = LabourGRNVMs?.LabourGRNSubVMs;
+
+            if (list == null || !list.Any())
+            {
+                await _JS.ToastrWarning("No rows available.");
+                return;
+            }
+
+            if (LabourGRNVMs.IsOutItemSameAsInItem)
+            {
+                await _JS.ToastrWarning("Out Item Same As In Item enabled. Cannot add group row.");
+                return;
+            }
+
+            int insertIndex = list.IndexOf(item);
+
+            if (insertIndex < 0)
+                insertIndex = list.Count - 1;
+
+            var newRow = new LabourGRNSubVM
+            {
+                TransType = "In",
+                IsEditable = true
+            };
+
+            list.Insert(insertIndex + 1, newRow);
+
+            // Recalculate GroupIds based on Out/In logic
+            RecalculateGroupIds();
+
+            await ResetSlno();
+            StateHasChanged();
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, $"AddToGroup() failed. ItemId: {item?.ItemId}");
+            await _JS.ToastrError("Error processing AddToGroup().");
         }
     }
 }

@@ -20,8 +20,6 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.ILabourS
     {
 
         //Screens
-
-        Task<IEnumerable<ItemVM>> SearchItemsAsync(string searchText, int? custId = null);
         Task<int> GetScreenCodeByScreenNameAsync(string screenName);
         Task<CustomerVM?> GetCustomerByIdAsync(int CustId);
         Task<IEnumerable<CustomerVM>> SearchCustomersAsync(string searchText);
@@ -29,6 +27,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.ILabourS
         Task<(int StoreId, string StoreName)> GetMappedStoreForFormAsync(string formName);
         Task<IEnumerable<Store>> GetAllActiveStoresAsync();
         Task<int> GetCorrespondenceAttachmentsCountAsync(int refId, string refType);
+        Task<IEnumerable<ItemVM>> SearchItemsAsync(string searchText);
         Task<ItemVM?> GetItemByItemIdAsync(int? itemId);
         Task<Companydetails> GetCompanyDetailsAsync();
         Task<int> GetDecimalPlacesAsync();
@@ -36,6 +35,8 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.ILabourS
 
 
         //GRN List Operation 
+
+        Task ValidatePoBalanceBeforeRevertAsync(LabourGRNSub sub);
         Task<List<AssemblyDefVM>> GetAssemblyItemsAsync(int assemblyId);
 
         Task<(List<LabourGRNVM> Grns, int TotalCount)> SearchWithDynamicFilterAsync(int pageNumber, int pageSize, Dictionary<string, object>? filters);
@@ -68,7 +69,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.ILabourS
 
         Task UpdatedCancelStatusAndAddOrRevertQty(LabourGRNVM grnVM, int screenCode);
 
-        Task DeleteAndResequenceAsync(LabourGRNSubVM subitem, LabourGRNVM dcVM);
+        Task DeleteAndResequenceAsync(LabourGRNSubVM subitem, LabourGRNVM dcVM, int screenCode);
 
         Task<LabourGRNSubVM?> GetGRNSubItemDetailByGRNSubIdAsync(int GRNSubId);
 
@@ -86,6 +87,9 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.ILabourS
         Task<(bool CanDelete, string Message)> CanDeleteLabourGRNAsync(int GRNId, int screenCode, string refNo);
         Task<List<LabourGRNSub>> GetlabourGRNSubDetailsByDcIdAsync(int DCID);
 
+        Task<byte[]> CreateTemplateAsync(string uploadtype);
 
+        Task<bool> GetPriceLockStatusAsync();
+        Task<bool> GetIsSameItemasInAsync();
     }
 }

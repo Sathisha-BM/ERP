@@ -14,6 +14,8 @@ namespace IQSMART.Shared.ViewModels.MfgAndlabourViewModel.LabourGRN_VM
     {
         public int GRNId { get; set; }
 
+        public bool IsOutItemSameAsInItem { get; set; } = false;
+
         [Required(ErrorMessage = "Customer is required.")]
         [Range(1, int.MaxValue, ErrorMessage = "Please select a valid Customer.")]
         public int CustId { get; set; }
@@ -44,7 +46,6 @@ namespace IQSMART.Shared.ViewModels.MfgAndlabourViewModel.LabourGRN_VM
 
         public DateTime GRNDateNow { get; set; } = DateTime.Now;
 
-
         [Required(ErrorMessage = "Please eneter customer DcNo first.")]
         public string? RefDcNo { get; set; }
 
@@ -56,6 +57,9 @@ namespace IQSMART.Shared.ViewModels.MfgAndlabourViewModel.LabourGRN_VM
         public bool DcCancel { get; set; } = false;
 
         public DateTime? CancelDate { get; set; }
+
+        [StringLength(150)]
+        public string? CancelBy { get; set; }
 
         public bool ShortClose { get; set; } = false;
 
@@ -92,13 +96,28 @@ namespace IQSMART.Shared.ViewModels.MfgAndlabourViewModel.LabourGRN_VM
         public bool IsSelected { get; set; }
 
         // ---------------- Calculated Totals ----------------
-        public decimal TotalQty => LabourGRNSubVMs?.Sum(x => x.Qty ?? 0) ?? 0;
+
+        public decimal TotalDnQty =>
+            LabourGRNSubVMs == null ? 0 :
+            (IsOutItemSameAsInItem
+                ? LabourGRNSubVMs.Where(x => x.TransType == "In").Sum(x => x.DCQty ?? 0)
+                : LabourGRNSubVMs.Sum(x => x.DCQty ?? 0));
+
+        public decimal TotalQty =>
+            LabourGRNSubVMs == null ? 0 :
+            (IsOutItemSameAsInItem
+                ? LabourGRNSubVMs.Where(x => x.TransType == "In").Sum(x => x.Qty ?? 0)
+                : LabourGRNSubVMs.Sum(x => x.Qty ?? 0));
+
 
         public decimal TotalBalQty => LabourGRNSubVMs?.Sum(x => x.BalQty) ?? 0;
 
-        public decimal AverageUnitPrice => LabourGRNSubVMs != null && LabourGRNSubVMs.Count > 0
-            ? LabourGRNSubVMs.Average(x => x.UnitPrice ?? 0)
-            : 0;
+        public decimal AverageUnitPrice =>
+                     LabourGRNSubVMs?
+                         .Where(x => !IsOutItemSameAsInItem || x.TransType == "In")
+                         .Select(x => x.UnitPrice ?? 0)
+                         .DefaultIfEmpty(0)
+                         .Average() ?? 0;
 
 
         [MinLength(1, ErrorMessage = "At least one GRN item is required.")]
@@ -122,8 +141,6 @@ namespace IQSMART.Shared.ViewModels.MfgAndlabourViewModel.LabourGRN_VM
                     "Please Ref DC No must be entered.",
                     new[] { nameof(RefDcNo)});
             }
-
-
 
             // Add store (reinforced although already [Required])
             if (AddStoreId == 0)

@@ -25,13 +25,14 @@ namespace IQSMART.Shared.Mappings.LabourGRN_Profile
                 .ForMember(dest => dest.ItemName, opt => opt.MapFrom(src => src.Item != null ? src.Item.ItemName : string.Empty))
                 .ForMember(dest => dest.HSNCode, opt => opt.MapFrom(src => src.Item != null ? src.Item.HSNCode : string.Empty))
                 .ForMember(dest => dest.MeasureUnit, opt => opt.MapFrom(src => src.Item != null ? src.Item.MeasureUnit : string.Empty))
-                .ForMember(dest => dest.Specification, opt => opt.MapFrom(src => src.Item != null ? src.Item.Specification : string.Empty))
                 .ForMember(dest => dest.Category, opt => opt.MapFrom(src => src.Item != null ? src.Item.Category.CategoryName : string.Empty))
                 .ForMember(dest => dest.CategoryCode, opt => opt.MapFrom(src => src.Item != null ? src.Item.Category.CategoryCode : 0))
 
                 .ForMember(dest => dest.RefPoNo, opt => opt.MapFrom(src => src.MfgPoSub.MfgPo != null ? src.MfgPoSub.MfgPo.PONo : string.Empty))
                 .ForMember(dest => dest.RefPoDate,opt => opt.MapFrom(src => src.MfgPoSub != null && src.MfgPoSub.MfgPo != null ? src.MfgPoSub.MfgPo.PODate: (DateTime?)null))
-                .ForMember(dest => dest.POBalQty,opt => opt.MapFrom(src => src.MfgPoSub.BalQty))
+                .ForMember(dest => dest.POBalQty, opt => opt.MapFrom(src => src.MfgPoSub.BalQty))
+
+                .ForMember(dest => dest.ItemSpecification, opt => opt.MapFrom(src => src.MfgPoSub != null ? src.MfgPoSub.ItemSpecification : string.Empty))
 
                 .ForMember(dest => dest.ProjectNo, opt => opt.MapFrom(src => src.CostCenter != null ? src.CostCenter.ProjectNo : string.Empty));
 

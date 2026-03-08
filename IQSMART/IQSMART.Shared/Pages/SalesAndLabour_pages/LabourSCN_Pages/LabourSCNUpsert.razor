@@ -276,19 +276,19 @@ else
                                         </div>
                                     </div>
 
-                                    <!-- PO Details -->
-                                    @if (GRNPendingCount > 0 && LabourSCNVMs.SCNId==0)
+                                    <!-- GRN Details -->
+                                    @if (GRNPendingCount > 0 && LabourSCNVMs.SCNId == 0)
                                     {
                                         <div class="mb-2 row">
                                             <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
                                                 <small>Ref. GRN</small>
                                             </label>
-                                            <div class="col-12 col-sm-9">
+
+                                            <div class="col-12 col-sm-9 position-relative">
                                                 <button type="button"
-                                                        class="btn btn-sm rounded-3"
-                                                        style="background-color:#000080; color:white;"
+                                                        class="btn btn-sm btn-primary w-100 d-flex align-items-center justify-content-center"
                                                         @onclick="ShowGRNDetails">
-                                                    GRN Details
+                                                    <i class="bi bi-list-ul me-1"></i> GRN Details
                                                 </button>
                                             </div>
                                         </div>
@@ -406,8 +406,10 @@ else
                                             <thead class="custom-blue">
                                                 <tr>
                                                     <th style="width:50px;">Sl.No</th>
-                                                    <th style="width:200px;">Item Code</th>
-                                                    <th style="width:170px;">Item Name</th>
+                                                    <th style="width:300px;">Item Code</th>
+                                                    <th style="width:250px;">Item Name</th>
+                                                    <th style="width:300px;">Item Specification</th>
+
                                                     <th style="width:60px;">UOM</th>
                                                     <th style="width:70px;">HSN</th>
                                                     <th style="width:120px;">Qty Received</th>
@@ -434,7 +436,6 @@ else
                                                     <th style="width:200px;">Remarks</th>
                                                     <th style="width:150px;">Cost-Center</th>
                                              
-                                                    <th style="width:170px;">Specification</th>
                                                     <th style="width:170px;">Category</th>
 
                                                      @if (!LabourSCNVMs.SCNCancel && (SCNId.HasValue || SCNId > 0))
@@ -496,6 +497,7 @@ else
                                                         </td>
 
                                                         <td>@subitem.ItemName</td>
+                                                        <td>@subitem.Specification</td>
                                                         
                                                         <td>@subitem.MeasureUnit</td>
                                                         <td>@subitem.HSNCode</td>
@@ -579,23 +581,11 @@ else
                                                         @if (LabourSCNVMs.SCNId > 0)
                                                         {
                                                             <td>
-
-                                                                <input type="number"
-                                                                class="form-control form-control-sm"
-                                                                placeholder="Bal Qty"
-                                                                step="any"
-                                                                title="Enter Bal"
-                                                                @bind="subitem.BalQty" readonly/>
+                                                                <span>@subitem.BalQty</span>
                                                             </td>
                                                         }
                                                         <td>
-                                                            
-                                                                <input type="number"
-                                                                       class="form-control form-control-sm text-danger"
-                                                                       placeholder="Stock Qty"
-                                                                       step="any"
-                                                                       title="Enter Stock Qty"
-                                                                       @bind="subitem.StockQty" readonly/>
+                                                            <span class="text-danger">@subitem.StockQty</span>
                                                         </td>
 
                                                         <td>
@@ -696,7 +686,8 @@ else
                                                             {
                                                                 <InputTextArea @bind-Value="subitem.Remark"
                                                                                class="form-control form-control-sm"
-                                                                               placeholder="Enter Remarks" />
+                                                                               placeholder="Enter Remarks" 
+                                                                               rows ="1"/>
                                                                 <ValidationMessage For="@(() => subitem.Remark)" />
                                                             }
                                                             else
@@ -725,7 +716,6 @@ else
                                                                 @subitem.ProjectNo
                                                             }
                                                         </td>
-                                                        <td>@subitem.Specification</td>
                                                         <td>@subitem.Category</td>
                                                         @if (!LabourSCNVMs.SCNCancel  && (SCNId.HasValue || SCNId> 0))
                                                         {
@@ -958,16 +948,16 @@ else
 
     private List<string> GRNColumns = new()
     {
-        "GRNSubId","GRNId","GRN No.", "Suffix", "GRN Date","ItemId",
+        "GRNSubId","GRNId","GRN No.", "GRN Date","ItemId",
         "Item Code", "Item Name","Specification","UOM", "HSN Code",
-        "Qty", "Bal Qty", "Unit Price","Stock Qty","Ref Dc No.","Ref DcDate","CostCenterId",
+        "Qty", "Bal Qty", "Unit Price","Stock Qty","Ref Dc No.","Ref DcDate","CostId",
         "Project No", "Remarks","Store Name"
     };
 
     // 🔹 Field Names (backend binding)
     private List<string> GRNFields = new()
     {
-        "GRNSubId","GRNId","GRNNo", "Suffix", "GRNDate","ItemId",
+        "GRNSubId","GRNId","GRNNo", "GRNDate","ItemId",
         "ItemCode", "ItemName","Specification", "UOM", "HSNCode",
         "Qty", "BalQty", "UnitPrice","Stock Qty","RefDcNo","RefDcDate","CostId",
         "ProjectNo", "MainRemarks","Store Name"
@@ -976,7 +966,7 @@ else
     // 🔹 Hidden Columns (IDs and internal refs)
     private List<string> GRNHiddenColumns = new()
     {
-        "PoSubId","ItemId", "CostId","GRNId"
+        "GRNSubId","ItemId", "CostId","GRNId"
     };
 
     private List<PageHeader.BreadcrumbItem> LabourSCNBreadcrumbs = new()

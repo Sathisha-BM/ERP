@@ -842,6 +842,7 @@ namespace IQSMART.Shared.Data
                     Description = "If enabled, the system will check whether the Material Weight is properly assigned for each component when saving an item.",
                     Required = true
                 },
+
                 new ScreenManagement
                 {
                     Id = 2,
@@ -851,6 +852,7 @@ namespace IQSMART.Shared.Data
                     Description = "Enable this option if you want to grant users the ability to manage or lead operations within a specific state or region.",
                     Required = true
                 },
+
                 new ScreenManagement
                 {
                     Id = 3,
@@ -860,7 +862,6 @@ namespace IQSMART.Shared.Data
                     Description = "When enabled, the system will automatically assign a unique SalesOrder number to each new quote created, following a predefined format or sequence.",
                     Required = false
                 },
-
 
                 new ScreenManagement
                 {

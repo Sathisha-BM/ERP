@@ -11,7 +11,7 @@ namespace IQSMART.Shared.Data.MigrationData
             //var connectionString = "Server=154.61.76.112,1533;Database=SECU1_IQ_DB_2025-26;User Id=bspl;Password=U^b1p7j61;TrustServerCertificate=True;MultipleActiveResultSets=true";
             //var connectionString = "Server=154.61.76.112,1533;Database=SNSIQ_TESTING_DB_2025-26;User Id=bspl;Password=U^b1p7j61;TrustServerCertificate=True;MultipleActiveResultSets=true";
             //var connectionString = "Server=154.61.76.112,1533;Database=IQSMARTERP_DB_2025-26;User Id=sa;Password=aDMIN@123;TrustServerCertificate=True;MultipleActiveResultSets=true";
-            var connectionString = "Server =DESKTOP-47PUCC7;Database=IQSmartDb_2025-26;User Id=sa;Password=aDMIN@123;TrustServerCertificate=True;MultipleActiveResultSets=true";
+            var connectionString = "Server =BSPL-15;Database=IQSmartDb_Tarak_2025-26;User Id=sa;Password=aDMIN@123;TrustServerCertificate=True;MultipleActiveResultSets=true";
 
             var optionsBuilder = new DbContextOptionsBuilder<ApplicationDbContext>();
             optionsBuilder.UseSqlServer(connectionString);

@@ -992,7 +992,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.LabourServices
 
                                 ItemCode = i.ItemCode,
                                 ItemName = i.ItemName,
-                                Specification = i.Specification,
+                                Specification = gs.ItemSpecification,
                                 UOM = i.MeasureUnit,
                                 HSN = i.HSNCode,
                                 CategoryName = i.Category != null ? i.Category.CategoryName : null,
@@ -1036,9 +1036,8 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.LabourServices
                         ["Selected"] = false,
 
                         ["GRNSubId"] = r.GRNSubId,
-                        ["GRNNo"] = r.GRNNo,
-                        ["Suffix"] = r.Suffix,
-                        ["GRNDate"] = r.GRNDate,
+                        ["GRNNo"] = $"{r.GRNNo}{r.Suffix}",
+                        ["GRNDate"] = r.GRNDate.ToString("dd/MM/yyyy"),
 
                         ["ItemId"] = r.ItemIdIN,
                         ["ItemCode"] = r.ItemCode ?? "",
@@ -1052,12 +1051,12 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.LabourServices
                         ["BalQty"] = r.BalQty,
                         ["UnitPrice"] = r.UnitPrice,
 
-                        ["Stock Qty"] = stockQty,   // ✅ SAFE
+                        ["Stock Qty"] = stockQty,  
 
                         ["RefDcNo"] = r.RefDcNo,
-                        ["RefDcDate"] = r.RefDcDate,
+                        ["RefDcDate"] = r.RefDcDate?.ToString("dd/MM/yyyy"),
 
-                        ["CostCenterId"] = r.CostCenterId,
+                        ["CostId"] = r.CostCenterId,
                         ["ProjectNo"] = r.ProjectNo ?? "",
 
                         ["Remarks"] = r.Remarks ?? "",

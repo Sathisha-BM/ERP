@@ -17,8 +17,8 @@ namespace IQSMART.Shared.Data.SalesAndLabour.LabourGRN
     {
         [Key]
         public int GRNSubId { get; set; }
+        public int? GroupId { get; set; }
 
-        
         [Required]
         public int GRNId { get; set; }
 
@@ -34,6 +34,9 @@ namespace IQSMART.Shared.Data.SalesAndLabour.LabourGRN
         public int? ItemId { get; set; }
         [ForeignKey(nameof(ItemId))]
         public Item? Item { get; set; } = null;
+
+        [StringLength(500)]
+        public string? ItemSpecification { get; set; }
 
         [Precision(18, 3)]
         [Range(0.001, double.MaxValue, ErrorMessage = "Qty must be greater than zero.")]

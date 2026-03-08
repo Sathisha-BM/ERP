@@ -26,17 +26,17 @@ namespace IQSMART.Shared.Mappings.LabourSCN_Profile
 
             .ForMember(dest => dest.ItemCode, opt => opt.MapFrom(src => src.Item != null ? src.Item.ItemCode : string.Empty))
             .ForMember(dest => dest.ItemName, opt => opt.MapFrom(src => src.Item != null ? src.Item.ItemName : string.Empty))
-            .ForMember(dest => dest.Specification, opt => opt.MapFrom(src => src.Item != null ? src.Item.Specification : string.Empty))
             .ForMember(dest => dest.MeasureUnit, opt => opt.MapFrom(src => src.Item != null ? src.Item.MeasureUnit : string.Empty))
             .ForMember(dest => dest.HSNCode, opt => opt.MapFrom(src => src.Item != null ? src.Item.HSNCode : string.Empty))
             .ForMember(dest => dest.Weight, opt => opt.MapFrom(src => src.Item != null ? src.Item.Weight : (decimal?)null))
             .ForMember(dest => dest.UnitConvert, opt => opt.MapFrom(src => src.Item != null ? src.Item.UnitConvert : (decimal?)null))
             .ForMember(dest => dest.AltRate, opt => opt.MapFrom(src => src.Item != null ? src.Item.AltRate : (decimal?)null))
 
+            //Item Specification From Labour GRN
+            .ForMember(dest => dest.Specification, opt => opt.MapFrom(src => src.LabourGRNSub != null ? src.LabourGRNSub.ItemSpecification : string.Empty))
 
             //Category
             .ForMember(dest => dest.Category, opt => opt.MapFrom(src => src.Item != null ? src.Item.Category.CategoryName : string.Empty));
-
 
             CreateMap<LabourSCNSubVM, LabourSCNSub>()
                 .ForMember(dest => dest.Item, opt => opt.Ignore())

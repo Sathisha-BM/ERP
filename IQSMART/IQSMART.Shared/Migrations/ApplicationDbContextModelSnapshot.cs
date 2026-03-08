@@ -13783,6 +13783,10 @@ namespace IQSMART.Shared.Migrations
                     b.Property<int>("AddStoreId")
                         .HasColumnType("int");
 
+                    b.Property<string>("CancelBy")
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
                     b.Property<DateTime?>("CancelDate")
                         .HasColumnType("datetime2");
 
@@ -13817,6 +13821,9 @@ namespace IQSMART.Shared.Migrations
                         .IsRequired()
                         .HasMaxLength(30)
                         .HasColumnType("nvarchar(30)");
+
+                    b.Property<bool>("IsOutItemSameAsInItem")
+                        .HasColumnType("bit");
 
                     b.Property<string>("KindofAttention")
                         .HasMaxLength(100)
@@ -13908,6 +13915,9 @@ namespace IQSMART.Shared.Migrations
                     b.Property<int>("GRNId")
                         .HasColumnType("int");
 
+                    b.Property<int?>("GroupId")
+                        .HasColumnType("int");
+
                     b.Property<string>("HeatNo")
                         .HasMaxLength(30)
                         .HasColumnType("nvarchar(30)");
@@ -13917,6 +13927,10 @@ namespace IQSMART.Shared.Migrations
 
                     b.Property<int>("ItemId")
                         .HasColumnType("int");
+
+                    b.Property<string>("ItemSpecification")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
 
                     b.Property<decimal>("Qty")
                         .HasPrecision(18, 3)

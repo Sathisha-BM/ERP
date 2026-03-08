@@ -429,7 +429,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.SalesService
         {
             return await _unitOfWork.MfgPos
                 .GetQueryable()
-                .Where(e => e.CustId == custId && e.PoTally == false)
+                .Where(e => e.CustId == custId && e.PoTally == false && e.MfgORLab)
                 .CountAsync();
         }
 
@@ -820,7 +820,9 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.SalesService
 
                     await _unitOfWork.MfgDcs.CreateAsync(entity);
                     await _unitOfWork.SaveAsync();
+
                     int RefPoSubId = 0;
+
                     foreach (var subVM in entity.MfgDcSubs)
                     {
                         int.TryParse(subVM.RefPoSubId.ToString(), out RefPoSubId);
@@ -986,13 +988,13 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.SalesService
                         else
                         {
                             await _stockManagerService.IssueOrUpdateStockAsync(subVM.ItemId.Value, existingDc.IssueStoreId.Value, (subVM.Qty ?? 0), subVM.UnitPrice.Value,
-                                      "", screenCode, subVM.DcSubId, existingDc.DcNo, existingDc.DcDate, null, false);
+                                "", screenCode, subVM.DcSubId, existingDc.DcNo, existingDc.DcDate, null, false);
                         }
                     }
                     else
                     {
                         await _stockManagerService.IssueOrUpdateStockAsync(subVM.ItemId.Value, existingDc.IssueStoreId.Value, (subVM.Qty ?? 0), subVM.UnitPrice.Value,
-                                      "", screenCode, subVM.DcSubId, existingDc.DcNo, existingDc.DcDate, null, false);
+                            "", screenCode, subVM.DcSubId, existingDc.DcNo, existingDc.DcDate, null, false);
 
                         if (existingDc.IsPurchaseReturn)
                         {
@@ -1259,7 +1261,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.SalesService
                                      join ps in _unitOfWork.MfgPoSubs.GetQueryable()
                                          on p.PoId equals ps.PoId
                                      where p.CustId == custId
-                                           && !p.PoTally
+                                           && !p.PoTally && p.MfgORLab
                                            && !p.PoCancl && ps.BalQty > 0 && !ps.ItemCancel
                                      select new
                                      {
