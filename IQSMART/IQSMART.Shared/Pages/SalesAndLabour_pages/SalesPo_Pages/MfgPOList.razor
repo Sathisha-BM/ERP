@@ -957,6 +957,8 @@ else
     {
         try
         {
+            await _JS.InvokeVoidAsync("HideConfirmationModal");
+
             if (!isConfirmed) return;
 
             isProcessing = true;

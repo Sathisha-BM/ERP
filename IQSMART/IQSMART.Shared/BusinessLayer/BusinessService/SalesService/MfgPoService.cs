@@ -733,7 +733,6 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.SalesService
             try
             {
                 var po = await _unitOfWork.MfgPos
-
                     .GetQueryable()
                     .Include(e => e.MfgPoSubs)
                     .FirstOrDefaultAsync(e => e.PoId == poId);

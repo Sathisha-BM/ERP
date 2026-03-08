@@ -322,7 +322,9 @@ else
                                             <small>Add To Store</small> 
                                          </label> 
                                          <div class="col-12 col-sm-9"> 
-                                             <select @bind="LabourSCNVMs.AddStoreId" class="form-select form-select-sm rounded-3 w-100" id="Purchasescn" disabled="@(LabourSCNVMs.SCNId>0)"> 
+                                             <select @bind="LabourSCNVMs.AddStoreId" 
+                                                 class="form-select form-select-sm rounded-3 w-100" 
+                                                 id="Purchasescn" disabled="@(LabourSCNVMs.SCNId>0)"> 
                                                  <option value="0">--Select Add Store--</option> 
                                                  @foreach (var storeid in AddStores)
                                                  { 
@@ -421,7 +423,6 @@ else
                                                        <th style="width:100px;">Bal Qty</th>
                                                     }
                                                     <th style="width:100px;">Stock Qty</th>
-                                                    <th style="width:100px;">DC Bal Qty</th>
                                                     <th style="width:100px;">Qty To Stock</th>
                                                     <th style="width:120px;">Unit Price</th>
                                                     <th style="width:120px;">Ref GRN No.</th>
@@ -503,22 +504,7 @@ else
                                                         <td>@subitem.HSNCode</td>
                                                          <!-- Qty-->
                                                         <td>
-
-                                                            @if (subitem.IsEditable)
-                                                            {
-                                                                <input type="number"
-                                                                       class="form-control form-control-sm"
-                                                                       placeholder="Qty"
-                                                                       title="Enter Quantity"
-                                                                       step="any"
-                                                                       @bind="subitem.RecievedQty"
-                                                                       @bind:event="oninput" readonly/>
-                                                                <ValidationMessage For="@(() => subitem.RecievedQty)"/>
-                                                            }
-                                                            else
-                                                            {
-                                                                <span>@subitem.RecievedQty</span>
-                                                            }
+                                                            <span>@subitem.RecievedQty</span>
                                                         </td>
                                                         
                                                         <td>
@@ -537,7 +523,7 @@ else
                                                             }
                                                             else
                                                             {
-                                                                <span>@subitem.AcceptQty</span>
+                                                                <span>@subitem.AcceptQty?.ToString("0.###")</span>
                                                             }
                                                         </td>
                                                          <td>
@@ -578,22 +564,20 @@ else
                                                                 <span>@subitem.ReworkQty</span>
                                                             }
                                                         </td>
+
                                                         @if (LabourSCNVMs.SCNId > 0)
                                                         {
                                                             <td>
-                                                                <span>@subitem.BalQty</span>
+                                                                <span>@subitem.BalQty?.ToString("0.###")</span>
                                                             </td>
                                                         }
+
                                                         <td>
-                                                            <span class="text-danger">@subitem.StockQty</span>
+                                                            <span class="text-danger">@subitem.StockQty?.ToString("0.###")</span>
                                                         </td>
 
                                                         <td>
-                                                            <span>@subitem.DCBalQty</span>
-                                                        </td>
-
-                                                        <td>
-                                                            <span>@subitem.QtyConvert</span>
+                                                            <span>@subitem.QtyConvert?.ToString("0.###")</span>
                                                         </td>
                                                         
                                                         <!-- Unit Price -->
@@ -1046,44 +1030,19 @@ else
     {
         try
         {
-            var list = LabourSCNVMs?.LabourSCNSubVMs;
-            if (list == null || list.Count == 0)
+            if (!SCNId.HasValue)
                 return false;
 
-            decimal totalQty = 0, totalBalQty = 0;
-
-            for (int i = 0; i < list.Count; i++)
-            {
-                totalQty += list[i].AcceptQty.GetValueOrDefault();
-                totalBalQty += list[i].BalQty.Value;
-            }
-
-            return totalQty != totalBalQty;
-
-            // 2️⃣ Check main and sub cancel flags from DB
-            bool scnCancel = await _scnService.GetLabourSCNByIdIsCancelAsync(SCNId.Value);
-
-            if (!scnCancel)
-                return true; // Not found → invalid
-
-            if (scnCancel)
-                return true; // Main quotation cancelled
-
-            if (scnCancel)
-                return true; // Some sub items cancelled
-
-            // ✅ All good → can delete safely
-            return false;
-
+            return await _scnService.IsSCNTransactionsMatchedAsync(SCNId.Value, LabourSCNVMs);
         }
         catch (Exception ex)
         {
-            await LoggingService.LogDeveloperError(ex, "CheckIsTransMade failed.");
+            await _JS.ToastrError("Failed to check transaction exists.");
+            await LoggingService.LogDeveloperError(ex, "[CheckIsTransMade] failed");
             return false;
         }
-
-
     }
+
 
     private async Task InitializeNewGRN(int CustId)
     {
@@ -1290,6 +1249,7 @@ else
     #endregion
 
     #region Quantity Handlers
+
     private async Task OnQtyChange(ChangeEventArgs e, LabourSCNSubVM SubVM)
     {
         try
@@ -1419,7 +1379,7 @@ else
         }
         finally
         {
-            SubVM.RecievedQty = SubVM.AcceptQty + SubVM.RejectQty + SubVM.ReworkQty;
+            
         }
 
     }
@@ -1443,10 +1403,7 @@ else
             {
                 subVM.AcceptQty = accp;
                 subVM.BalQty = subVM.BalQty;
-                subVM.QtyConvert = subVM.UnitConvert > 0 ? (subVM.AcceptQty * subVM.UnitConvert) : 0;
             }
-
-            subVM.RecievedQty = subVM.AcceptQty + subVM.RejectQty + subVM.ReworkQty;
 
         }
         catch (Exception ex)
@@ -1462,7 +1419,6 @@ else
         {
             case "Accepted":
                 subVM.AcceptQty = max - (rej + rew);
-                subVM.QtyConvert = subVM.UnitConvert > 0 ? (subVM.AcceptQty * subVM.UnitConvert) : 0;
                 break;
 
             case "Rejected":
@@ -1475,8 +1431,6 @@ else
 
                 break;
         }
-
-        subVM.RecievedQty = subVM.AcceptQty + subVM.RejectQty + subVM.ReworkQty;
 
     }
 
@@ -1516,8 +1470,6 @@ else
      {
          alreadyTransacted = 0;
      }
-
-     subVM.DCBalQty = maxAllowed;
 
      if (subVM.SCNSubId > 0 && total < alreadyTransacted)
      {
@@ -1613,7 +1565,6 @@ else
             if (await ValidateAndAdjustAsync(subVM, accp, rej, rew, "Rejected"))
                 subVM.RejectQty = rej;
             
-            subVM.RecievedQty = subVM.AcceptQty + subVM.RejectQty + subVM.ReworkQty;
         }
         catch (Exception ex)
         {
@@ -1640,8 +1591,6 @@ else
 
             if (await ValidateAndAdjustAsync(subVM, accp, rej, rew, "Rework"))
                 subVM.ReworkQty = rew;
-
-          subVM.RecievedQty = subVM.AcceptQty + subVM.RejectQty + subVM.ReworkQty;
 
         }
         catch (Exception ex)
@@ -1816,9 +1765,21 @@ else
                 return;
             }
 
-            if (item.AcceptQty.GetValueOrDefault() != item.BalQty)
+             if (LabourSCNVMs.SCNCancel)
             {
-                await _JS.ToastrWarning("This row cannot be deleted because some transactions are done.");
+                await _JS.ToastrError("This SCN is already cancelled. Row deletion is not allowed.");
+                return;
+            }
+
+            if (LabourSCNVMs.ShortClose)
+            {
+                await _JS.ToastrError("This SCN is already short closed. Row deletion is not allowed.");
+                return;
+            }
+
+            if (item.ItemCancel)
+            {
+                await _JS.ToastrError("This item is already cancelled and cannot be deleted.");
                 return;
             }
 
@@ -1828,11 +1789,6 @@ else
                 return;
             }
 
-            if (item.ItemCancel)
-            {
-                await _JS.ToastrWarning("This item has already been cancelled and cannot be removed.");
-                return;
-            }
             if (item.ItemId == 0)
             {
                 LabourSCNVMs.LabourSCNSubVMs.Remove(item);
@@ -2446,116 +2402,88 @@ else
         if (LabourSCNVMs.LabourSCNSubVMs == null)
             LabourSCNVMs.LabourSCNSubVMs = new List<LabourSCNSubVM>();
 
-        int vendorcode = LabourSCNVMs.CustId.Value;
         int storeid = LabourSCNVMs.StoreIssId.Value;
-        var selectedStoreName = IssStores.FirstOrDefault(s => s.StoreId == storeid);
+        var selectedStore = IssStores.FirstOrDefault(s => s.StoreId == storeid);
 
         try
         {
-            var itemIds = selectedItems
-                .Where(i => i.ContainsKey("ItemId") && i["ItemId"] != null)
-                .Select(i => Convert.ToInt32(i["ItemId"]))
-                .ToList();
-
-
-            decimal qtyrecd = 0, extraqty = 0, StockQty = 0, unitConvert = 0;
             foreach (var item in selectedItems)
             {
-                //-----------------------------
-                string grnStoreName = item.TryGetValue("Store Name", out var storeNameObj)
-                       ? storeNameObj?.ToString()?.Trim() : string.Empty;
+                string grnStoreName = GetString(item, "Store Name").Trim();
 
-
-                if (!string.Equals(grnStoreName, selectedStoreName.StoreName, StringComparison.OrdinalIgnoreCase))
-                {
-                    //await _JS.ToastrError($"You can select GRN items only from '{selectedStoreName.StoreName}' store. '{grnStoreName}' is not allowed.");
-                    continue; // skip this record
-                }
-                //-----------------------------
-
-
-                int itemId = item.ContainsKey("ItemId") && item["ItemId"] != null
-                    ? Convert.ToInt32(item["ItemId"])
-                    : 0;
-
-                int? GRNSubId = item.ContainsKey("GRNSubId") && item["GRNSubId"] != null
-                    ? Convert.ToInt32(item["GRNSubId"])
-                    : (int?)null;
-
-                qtyrecd = 0; extraqty = 0; StockQty = 0; unitConvert = 0;
-
-                if (item.TryGetValue("BalQty", out var balQtyObj))
-                    decimal.TryParse(balQtyObj?.ToString(), out qtyrecd);
-
-                if (item.TryGetValue("Extra Qty", out var rmQtyObj))
-                    decimal.TryParse(rmQtyObj?.ToString(), out extraqty);
-
-                if (item.TryGetValue("Stock Qty", out var stkQtyObj))
-                    decimal.TryParse(stkQtyObj?.ToString(), out StockQty);
-
-                if (item.TryGetValue("UnitConvert", out var UnitConObj))
-                    decimal.TryParse(UnitConObj?.ToString(), out unitConvert);
-
-                if (LabourSCNVMs.LabourSCNSubVMs.Any(x => x.ItemId == itemId && x.RefGRNSubId == GRNSubId))
+                // Store validation
+                if (!string.Equals(grnStoreName, selectedStore?.StoreName, StringComparison.OrdinalIgnoreCase))
                     continue;
+
+                int itemId = GetInt(item, "ItemId");
+                int? grnSubId = GetNullableInt(item, "GRNSubId");
+
+                if (LabourSCNVMs.LabourSCNSubVMs.Any(x => x.ItemId == itemId && x.RefGRNSubId == grnSubId))
+                    continue;
+
+                decimal qtyReceived = GetDecimal(item, "BalQty");
+                decimal extraQty = GetDecimal(item, "Extra Qty");
+                decimal stockQty = GetDecimal(item, "Stock Qty");
+                decimal unitConvert = Math.Max(GetDecimal(item, "UnitConvert"), 1);
+
+                decimal totalQty = qtyReceived + extraQty;
+
+                decimal unitPrice = GetDecimal(item, "UnitPrice");
+                decimal altRate = GetDecimal(item, "AltRate");
+
+                //======== Important==============
+                // If alternate rate is available and conversion > 0, use alternate
+                if (altRate > 0 && unitConvert > 0)
+                {
+                    unitPrice = altRate;
+                }
+
+                //======== Important==============
+                // Qty conversion
+                decimal qtyConvert = (unitConvert > 0) ? qtyReceived * unitConvert : qtyReceived;
+
+                DateTime? grnDate = GetDate(item, "GRNDate");
+                DateTime? dcDate = GetDate(item, "RefDcDate");
 
                 var subVm = new LabourSCNSubVM
                 {
-                    RefGRNSubId = GRNSubId,
-                    RefGRNNo = item.TryGetValue("GRNNo", out var GRNNo) ? GRNNo?.ToString() : string.Empty,
-
-                    RefGRNDate = item.TryGetValue("GRNDate", out var GRNDate) && DateTime.TryParse(GRNDate?.ToString(), out var parsedPoDate)
-                        ? parsedPoDate
-                        : (DateTime?)null,
+                    RefGRNSubId = grnSubId,
+                    RefGRNNo = GetString(item, "GRNNo"),
+                    RefGRNDate = grnDate,
 
                     ItemId = itemId,
-                    ItemCode = item.TryGetValue("ItemCode", out var itemCode) ? itemCode?.ToString() : string.Empty,
-                    ItemName = item.TryGetValue("ItemName", out var itemName) ? itemName?.ToString() : string.Empty,
-                    Specification = item.TryGetValue("Specification", out var Specification) ? Specification?.ToString() : string.Empty,
-                    MeasureUnit = item.TryGetValue("UOM", out var uom) ? uom?.ToString() : string.Empty,
-                    HSNCode = item.TryGetValue("HSNCode", out var hsn) ? hsn?.ToString() : string.Empty,
-                    Category = item.TryGetValue("Category", out var Category) ? Category?.ToString() : string.Empty,
+                    ItemCode = GetString(item, "ItemCode"),
+                    ItemName = GetString(item, "ItemName"),
+                    Specification = GetString(item, "Specification"),
+                    MeasureUnit = GetString(item, "UOM"),
+                    HSNCode = GetString(item, "HSNCode"),
+                    Category = GetString(item, "Category"),
 
-                    QtyReceived = qtyrecd,
-                    AcceptQty = (qtyrecd + extraqty),
-                    BalQty = (qtyrecd + extraqty),
-     
-                    UnitPrice = item.TryGetValue("UnitPrice", out var unitPrice) && decimal.TryParse(unitPrice?.ToString(), out var parsedPrice)
-                        ? parsedPrice
-                        : 0m,
+                    QtyReceived = qtyReceived,
+                    AcceptQty = totalQty,
+                    BalQty = totalQty,
 
-                    CostId = item.TryGetValue("CostCenterId", out var costId) && int.TryParse(costId?.ToString(), out var parsedCostId) && parsedCostId != 0
-                        ? parsedCostId
-                        : (int?)null,
+                    UnitPrice = unitPrice,
 
-                    ProjectNo = item.TryGetValue("ProjectNo", out var projectNo) ? projectNo?.ToString() : string.Empty,
-
-                    RefDcNo = item.TryGetValue("RefDcNo", out var DcNo) ? DcNo?.ToString() : string.Empty,
-                    RefDcDate = item.TryGetValue("RefDcDate", out var RefDcDate) && DateTime.TryParse(RefDcDate?.ToString(), out var parsRefDcDate)
-                        ? parsRefDcDate
-                        : (DateTime?)null,
-
-                    StockQty = StockQty,
-                    AltRate = item.TryGetValue("AltRate", out var altrate) && decimal.TryParse(altrate?.ToString(), out var parsedaltrate)
-                        ? parsedaltrate
-                        : 0m,
+                    StockQty = stockQty,
                     UnitConvert = unitConvert,
-                    QtyConvert = ((qtyrecd + extraqty) * unitConvert),
-                    BatchNo = item.TryGetValue("BatchNo", out var BatchNo) ? BatchNo?.ToString() : string.Empty,
-                    HeatNo = item.TryGetValue("HeatNo", out var HeatNo) ? HeatNo?.ToString() : string.Empty,
+
+                    BatchNo = GetString(item, "BatchNo"),
+                    HeatNo = GetString(item, "HeatNo"),
+
+                    RefDcNo = GetString(item, "RefDcNo"),
+                    RefDcDate = dcDate,
+
+                    CostId = GetNullableInt(item, "CostCenterId"),
+                    ProjectNo = GetString(item, "ProjectNo"),
+
                     IsEditable = true
                 };
-
 
                 LabourSCNVMs.LabourSCNSubVMs.Add(subVm);
             }
 
-            int slNo = 1;
-            foreach (var row in LabourSCNVMs.LabourSCNSubVMs)
-            {
-                row.SlNo = slNo++;
-            }
-
+            await ResetSlno();
             StateHasChanged();
         }
         catch (Exception ex)
@@ -2564,9 +2492,41 @@ else
             await _JS.ToastrError("Error processing selected SCNSelected items.");
         }
     }
+
+    private string GetString(Dictionary<string, object> dic, string key)
+    {
+        return dic.TryGetValue(key, out var val) ? val?.ToString() ?? "" : "";
+    }
+
+    private int GetInt(Dictionary<string, object> dic, string key)
+    {
+        return dic.TryGetValue(key, out var val) && int.TryParse(val?.ToString(), out var result)
+            ? result : 0;
+    }
+
+    private int? GetNullableInt(Dictionary<string, object> dic, string key)
+    {
+        return dic.TryGetValue(key, out var val) && int.TryParse(val?.ToString(), out var result) && result != 0
+            ? result : (int?)null;
+    }
+
+    private decimal GetDecimal(Dictionary<string, object> dic, string key)
+    {
+        return dic.TryGetValue(key, out var val) && decimal.TryParse(val?.ToString(), out var result)
+            ? result : 0;
+    }
+
+    private DateTime? GetDate(Dictionary<string, object> dic, string key)
+    {
+        return dic.TryGetValue(key, out var val) && DateTime.TryParse(val?.ToString(), out var result)
+            ? result : (DateTime?)null;
+    }
+
+
     #endregion
 
     #region Insert Operations
+
     private async Task UpsertSCN()
     {
         try

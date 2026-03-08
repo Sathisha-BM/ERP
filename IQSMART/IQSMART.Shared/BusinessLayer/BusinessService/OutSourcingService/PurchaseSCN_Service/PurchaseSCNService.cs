@@ -572,6 +572,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Purcha
             }
         }
 
+
         public async Task<PurchaseSCNVM> UpsertSCNAsync(PurchaseSCNVM purchscnVM, int screenCode)
         {
             if (purchscnVM == null)

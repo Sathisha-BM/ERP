@@ -41,11 +41,9 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.ILabourS
 
         Task<(List<LabourGRNVM> Grns, int TotalCount)> SearchWithDynamicFilterAsync(int pageNumber, int pageSize, Dictionary<string, object>? filters);
 
-        Task<bool> HasAnyItemOrLabourGRNCancelAsync(int GRNId);
-
         Task<(bool CanDelete, string Message)> ToCheckStockQtyIssued(int GRNId, int screenCode, string refNo);
 
-        Task<bool> DeletePurchaseGRNByIdAsync(int GRNId, int screenCode);
+        Task<bool> DeleteLabourGRNByIdAsync(int GRNId, int screenCode);
         // -----------   Upsert    -----------
         Task<string> GetLastGRNNumberAsync(string suffix);
 
@@ -84,7 +82,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.ILabourS
 
         Task UpsertlabourGRNShortCloseAsync(LabourGRNVM LabourGRnVms);
         Task<bool> IsLabourGRNTransactionsMatchedAsync(int GRNId, LabourGRNVM LabGrn);
-        Task<(bool CanDelete, string Message)> CanDeleteLabourGRNAsync(int GRNId, int screenCode, string refNo);
+        Task<(bool CanDelete, string Message)> CanDeleteLabourGRNAsync(int GRNId, int screenCode);
         Task<List<LabourGRNSub>> GetlabourGRNSubDetailsByDcIdAsync(int DCID);
 
         Task<byte[]> CreateTemplateAsync(string uploadtype);

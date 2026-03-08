@@ -34,7 +34,6 @@ namespace IQSMART.Shared.ViewModels.MfgAndlabourViewModel.LabourSCN_VM
         public string? HSNCode { get; set; }
         public decimal? Weight { get; set; }
         public decimal? UnitConvert { get; set; }
-        public decimal? AltRate { get; set; }
 
         public string? Category { get; set; }
         public string? CategoryName { get; set; }
@@ -44,15 +43,9 @@ namespace IQSMART.Shared.ViewModels.MfgAndlabourViewModel.LabourSCN_VM
         public decimal? AcceptQty { get; set; }
 
         public decimal? BalQty { get; set; }
-        public decimal? RecievedQty { get; set; }
         public decimal? RejectQty { get; set; }
         public decimal? ReworkQty { get; set; }
-
         public decimal? SCNBalQty { get; set; }
-
-
-        public decimal? DCBalQty { get; set; }
-
 
         public decimal? StockQty { get; set; }
 
@@ -76,18 +69,26 @@ namespace IQSMART.Shared.ViewModels.MfgAndlabourViewModel.LabourSCN_VM
         public bool ItemCancel { get; set; } = false;
 
         public string? Remark { get; set; }
-
         public string? InspectionNo { get; set; }
         public string? NCRNo { get; set; }
         public string? CancelItemReason { get; set; }
 
-        public decimal? QtyConvert { get; set; }
         public string? HeatNo { get; set; }
         public string? BatchNo { get; set; }
 
         public bool IsEditable { get; set; } = false;
         public decimal? QtyReceived { get; set; }
         public decimal? UtilQty { get; set; }
+
+
+        //UI Ony isplay 
+        public decimal? RecievedQty => (AcceptQty ?? 0) + (RejectQty ?? 0) + (ReworkQty ?? 0);
+        public decimal? QtyConvert => Math.Round(UnitConvert.GetValueOrDefault() > 0
+                                       ? AcceptQty.GetValueOrDefault() * UnitConvert.GetValueOrDefault()
+                                       : AcceptQty.GetValueOrDefault(),
+                                       3,
+                                       MidpointRounding.AwayFromZero);
+
 
         public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
         {

@@ -147,24 +147,6 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.LabourServices
         }
 
 
-        public async Task<bool> HasAnyItemOrLabourGRNCancelAsync(int GRNId)
-        {
-            try
-            {
-                var isGRNCancelled = await _unitOfWork.LabourGRNs
-                    .AnyAsync(q => q.GRNId == GRNId && q.DcCancel == true);
-
-                var isItemCancelled = await _unitOfWork.LabourGRNSubs
-                    .AnyAsync(i => i.GRNId == GRNId && i.ItemCancel == true);
-
-                return isGRNCancelled || isItemCancelled;
-            }
-            catch (Exception ex)
-            {
-                await _logs.LogDeveloperError(ex, $"Error in HasAnyItemOrLabourGRNCancelAsync for GRNId: {GRNId}");
-                throw;
-            }
-        }
 
         public async Task<(bool CanDelete, string Message)> ToCheckStockQtyIssued(int GRNId, int screenCode, string refNo)
         {
@@ -195,37 +177,36 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.LabourServices
             }
         }
 
-        public async Task<(bool CanDelete, string Message)> CanDeleteLabourGRNAsync(int GRNId, int screenCode, string refNo)
+        public async Task<(bool CanDelete, string Message)> CanDeleteLabourGRNAsync(int GRNId, int screenCode)
         {
             try
             {
-                var quote = await _unitOfWork.LabourGRNs
+                var grn = await _unitOfWork.LabourGRNs
                                 .GetQueryable()
                                 .Include(e => e.LabourGRNSubs)
                                 .Where(e => e.GRNId == GRNId).FirstOrDefaultAsync();
 
-                if (quote == null)
+                if (grn == null)
                     return (true, "Labour GRN can be safely deleted.");
 
-                var quoteSubIds = quote.LabourGRNSubs
+                var grnSubIds = grn.LabourGRNSubs
                     .Select(es => es.GRNSubId)
                     .ToList();
 
-                bool hasPo = await _unitOfWork.LabourSCNSubs
+                bool hasSCN = await _unitOfWork.LabourSCNSubs
                     .GetQueryable()
                     .AnyAsync(qs =>
                         qs.RefGRNSubId.HasValue &&
-                        quoteSubIds.Contains(qs.RefGRNSubId.Value));
+                        grnSubIds.Contains(qs.RefGRNSubId.Value));
 
-                if (hasPo)
+                if (hasSCN)
                     return (false, "Cannot delete this Labour GRN as a Labour SCN exists.");
 
-                if (quote.DcCancel || quote.ShortClose)
-                    return (false, "Cannot delete this Labour GRN as it is Cancelled or Short-Closed.");
-
-
-                if (quote.LabourGRNSubs.Any(es => es.ItemCancel))
+                if (grn.LabourGRNSubs.Any(es => es.ItemCancel))
                     return (false, "Cannot delete this Labour GRN as one or more GRN items are cancelled.");
+
+                if (grn.DcCancel || grn.ShortClose)
+                    return (false, "Cannot delete this Labour GRN as it is Cancelled or Short-Closed.");
 
 
                 var GRNSubIds = await _unitOfWork.LabourGRNSubs
@@ -237,7 +218,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.LabourServices
                 var usedStock = await _unitOfWork.StockAdds.GetQueryable()
                     .Where(sa =>
                         GRNSubIds.Contains(sa.SubItemRefID) &&
-                        sa.ScreenCode == screenCode && sa.RefNo == refNo &&
+                        sa.ScreenCode == screenCode &&
                         sa.BalQty < sa.AddQty)
                     .AnyAsync();
 
@@ -254,7 +235,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.LabourServices
         }
 
 
-        public async Task<bool> DeletePurchaseGRNByIdAsync(int GRNId, int screenCode)
+        public async Task<bool> DeleteLabourGRNByIdAsync(int GRNId, int screenCode)
         {
             using var transaction = await _unitOfWork.BeginTransactionAsync();
             try
@@ -275,20 +256,24 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.LabourServices
                     {
                         await DeleteStockAddAsync(sub.GRNSubId, sub.ItemId.Value, screenCode);
                     }
+                    else if (sub.TransType == "Out" && sub.RefPoSubId.GetValueOrDefault() > 0)
+                    {
+                        await AdjustPoSubBalanceAsync(sub.RefPoSubId, sub.Qty, 0, "Labour GRN Deletion");
+                    }
                 }
-                
-                var deleted = await _unitOfWork.LabourGRNs.DeleteAsync(GRNId);
-                if (!deleted) return false;
+
+                await _unitOfWork.LabourGRNs.DeleteAsync(grn);
 
                 await _unitOfWork.SaveAsync();
+
                 await transaction.CommitAsync();
 
                 await _logs.LogUserAction(
                     UserName: await _currentUserService.GetUsernameAsync(),
                     Machine: _currentUserService.MachineName,
                     IP_Address: _currentUserService.IpAddress,
-                    screen: "Purchase GRN",
-                    action: $"Deleted GRN: {grn.GRNNo}",
+                    screen: "Labour GRN",
+                    action: $"Deleted Labour GRN: {grn.GRNNo}",
                     additionalInfo: $"GRN Id: {grn.GRNId}\n{changes}"
                 );
 

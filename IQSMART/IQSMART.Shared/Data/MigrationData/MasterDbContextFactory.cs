@@ -9,7 +9,7 @@ namespace IQSMART.Shared.Data.MigrationData
         {
             var optionsBuilder = new DbContextOptionsBuilder<MasterDbContext>();
             //optionsBuilder.UseSqlServer("Server=154.61.76.112,1533;Database=IQSmartDb_Master;User Id=bspl;Password=U^b1p7j61;TrustServerCertificate=True;MultipleActiveResultSets=true;");
-            optionsBuilder.UseSqlServer("Server=BSPL-15;Database=IQSmartDb_Master;User Id=sa;Password=aDMIN@123;TrustServerCertificate=True;MultipleActiveResultSets=true;");
+            optionsBuilder.UseSqlServer("Server=DESKTOP-ELJD9FR\\SQLEXPRESS;Database=IQSmartDb_Master;User Id=sa;Password=aDMIN@123;TrustServerCertificate=True;MultipleActiveResultSets=true;");
 
             return new MasterDbContext(optionsBuilder.Options);
         }

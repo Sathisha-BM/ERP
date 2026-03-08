@@ -104,6 +104,54 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.LabourServices
             => await _stockManagerService.GetStockForItemAsync(ItemId, StoreId);
 
         //--------------------LabourSCNList Operation-------------------------------------
+        public async Task<bool> IsSCNTransactionsMatchedAsync(int scnId, LabourSCNVM scnVms)
+        {
+            try
+            {
+                var scnSubIds = await _unitOfWork.LabourSCNSubs
+                    .GetQueryable()
+                    .Where(x => x.SCNId == scnId)
+                    .Select(x => x.SCNSubId)
+                    .ToListAsync();
+
+                bool hasScn = scnSubIds.Any();
+
+                bool hasTransactions = false;
+
+                if (hasScn)
+                {
+                    // Check Manufacturing Quotation references
+                    hasTransactions = await _unitOfWork.LabourDcOutgoingSubs
+                        .GetQueryable()
+                        .AnyAsync(pqs =>
+                            pqs.RefSCNSubId.HasValue &&
+                            scnSubIds.Contains(pqs.RefSCNSubId.Value));
+                }
+
+                // Quantity mismatch check
+                bool qtyMismatch = false;
+
+                var list = scnVms?.LabourSCNSubVMs;
+                if (list != null && list.Any())
+                {
+                    decimal totalQty = list.Sum(x => x.AcceptQty ?? 0);
+                    decimal totalBalQty = list.Sum(x => x.BalQty ?? 0);
+
+                    qtyMismatch = totalQty != totalBalQty;
+                }
+
+                // If either transactions exist OR quantity mismatch → return true
+                return hasTransactions || qtyMismatch;
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, $"Error while checking transactions for ScnId: {scnId}");
+                throw new InvalidOperationException("Failed to verify enquiry transactions.", ex);
+            }
+        }
+
+
+
         public async Task<(List<LabourSCNVM> Scns, int TotalCount)> SearchWithDynamicFilterAsync(int pageNumber, int pageSize, Dictionary<string, object>? filters)
         {
             try
@@ -473,10 +521,6 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.LabourServices
 
                     foreach (var sub in scnVM.LabourSCNSubVMs)
                     { 
-
-                        sub.DCBalQty = await GetGRNItemBalQtyFromGRNSubId(sub.RefGRNSubId!.Value);
-                        sub.RecievedQty = sub.AcceptQty + sub.RejectQty + sub.ReworkQty;
-
                         if (sub.ItemId.HasValue && stockDict.TryGetValue(sub.ItemId ?? 0, out var qty))
                             sub.StockQty = qty;
                         else
@@ -1049,19 +1093,19 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.LabourServices
 
                         ["Qty"] = r.BalQty,
                         ["BalQty"] = r.BalQty,
-                        ["UnitPrice"] = r.UnitPrice,
+                        ["UnitPrice"] = r.UnitPrice.GetValueOrDefault(),
 
                         ["Stock Qty"] = stockQty,  
 
                         ["RefDcNo"] = r.RefDcNo,
                         ["RefDcDate"] = r.RefDcDate?.ToString("dd/MM/yyyy"),
 
-                        ["CostId"] = r.CostCenterId,
+                        ["CostId"] = (int?)r.CostCenterId,
                         ["ProjectNo"] = r.ProjectNo ?? "",
 
                         ["Remarks"] = r.Remarks ?? "",
 
-                        ["UnitConvert"] = r.UnitConvert,
+                        ["UnitConvert"] = (r.UnitConvert == null || r.UnitConvert == 0) ? 1 : r.UnitConvert,
                         ["AltRate"] = r.AltRate,
                         ["Store Name"] = r.StoreName,
 
@@ -1085,6 +1129,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.LabourServices
                 throw new ArgumentNullException(nameof(labourscnVM));
 
             var now = DateTime.Now;
+
             var currentUser = await _currentUserService.GetUsernameAsync();
             var changes = new StringBuilder();
 
@@ -1112,7 +1157,9 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.LabourServices
 
                     await _unitOfWork.LabourSCNs.CreateAsync(entity);
                     await _unitOfWork.SaveAsync();
+
                     decimal altrate = 0, qtyConvert = 0;
+
                     foreach (var sub in entity.LabourSCNSubs)
                     {
                         if (sub.RefGRNSubId > 0)
@@ -1120,30 +1167,24 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.LabourServices
                             await AdjustGRNSubBalanceAsync(sub.RefGRNSubId, 0, (sub.AcceptQty + sub.RejectQty + sub.ReworkQty), "Labour SCN Creation");
                         }
 
-                        await _stockManagerService.IssueOrUpdateStockAsync(sub.ItemId, entity.StoreIssId ?? 0, sub.AcceptQty,
+                        //======= Accecpt=============
+                        if (sub.AcceptQty > 0)
+                        {
+                            await _stockManagerService.IssueOrUpdateStockAsync(sub.ItemId, entity.StoreIssId ?? 0, sub.AcceptQty,
                             sub.UnitPrice, sub.BatchNo, screenCode, sub.SCNSubId, entity.SCNNo, entity.SCNDate, allowMultipleIssue: true);
 
-                        //-----------------Qty Convert.............
-                        var vm = labourscnVM.LabourSCNSubVMs.FirstOrDefault(x => x.ItemId == sub.ItemId);
-                        if (vm != null && vm.QtyConvert > 0)
-                        {
-                            altrate = vm.AltRate.Value;
-                            qtyConvert = vm.QtyConvert.Value;
+                            await _stockManagerService.AddOrUpdateStockAsync(sub.ItemId, entity.AddStoreId.GetValueOrDefault(), sub.QtyConvert.GetValueOrDefault(), sub.UnitPrice,
+                                  sub.BatchNo, screenCode, sub.SCNSubId, entity.SCNNo, entity.SCNDate, sub.Remark, allowMultipleAdd: true);
                         }
-                        //-----------------------------------------------------------------------------
 
-                        await _stockManagerService.AddOrUpdateStockAsync(sub.ItemId, entity.AddStoreId.GetValueOrDefault(), (sub.QtyConvert > 0 ? qtyConvert : sub.AcceptQty), sub.QtyConvert > 0 ? altrate : sub.UnitPrice,
-                              sub.BatchNo, screenCode, sub.SCNSubId, entity.SCNNo, entity.SCNDate, sub.Remark, allowMultipleAdd: true);
-
+                        // ========= Reject ===============
                         if (sub.RejectQty > 0)
                         {
-
                             await _stockManagerService.IssueOrUpdateStockAsync(sub.ItemId, entity.StoreIssId ?? 0, sub.RejectQty,
-                            sub.UnitPrice, sub.BatchNo, screenCode, sub.SCNSubId, entity.SCNNo, entity.SCNDate, allowMultipleIssue: true);
+                                sub.UnitPrice, sub.BatchNo, screenCode, sub.SCNSubId, entity.SCNNo, entity.SCNDate, allowMultipleIssue: true);
 
                             await _stockManagerService.AddOrUpdateStockAsync(sub.ItemId, 6, (sub.RejectQty), sub.UnitPrice,
-                                                                        sub.BatchNo, screenCode, sub.SCNSubId, entity.SCNNo, entity.SCNDate, null, allowMultipleAdd: true);
-                           
+                                sub.BatchNo, screenCode, sub.SCNSubId, entity.SCNNo, entity.SCNDate, null, allowMultipleAdd: true);
                         }
 
                         if (sub.ReworkQty > 0)
@@ -1169,23 +1210,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.LabourServices
                     if (!string.IsNullOrEmpty(parentChanges))
                         changes.AppendLine("Parent Changes:\n" + parentChanges);
 
-
                     _mapper.Map(labourscnVM, entity);
-                    if (!string.IsNullOrEmpty(parentChanges))
-                    {
-                        entity.Authorized = false;
-                        entity.IsLevel1 = false;
-                        entity.IsLevel2 = false;
-                        entity.IsLevel3 = false;
-                        entity.Level1Sign = null;
-                        entity.Level2Sign = null;
-                        entity.Level3Sign = null;
-                        entity.ApprovedBy = null;
-                        entity.IsRejected = false;
-                        entity.RejectReason = null;
-                        changes.AppendLine("Parent Changes:\n" + parentChanges);
-                    }
-
 
                     entity.ModifiedBy = currentUser;
                     entity.ModifiedDate = now;
@@ -1306,11 +1331,11 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.LabourServices
                     }
 
                 }
-                decimal altrate = 0, qtyConvert = 0;
-                // ADD or UPDATE children
+
                 foreach (var subVM in incomingSubVMs)
                 {
                     decimal.TryParse((subVM.AcceptQty.Value).ToString(), out decimal qty);
+
                     if (subVM.SCNSubId == 0)
                     {
                         var newSub = _mapper.Map<LabourSCNSub>(subVM);
@@ -1324,13 +1349,15 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.LabourServices
                             await AdjustGRNSubBalanceAsync(subVM.RefGRNSubId, 0, (subVM.AcceptQty.Value + subVM.RejectQty.Value + subVM.ReworkQty.Value), "SCN Creation");
                         }
                         //---------------Stock Add and Issue---------------------------------------------
-                        await _stockManagerService.IssueOrUpdateStockAsync(subVM.ItemId.Value, existingSCN.StoreIssId ?? 0, subVM.AcceptQty ?? 0,
+
+                        if (subVM.AcceptQty.GetValueOrDefault() > 0)
+                        {
+                            await _stockManagerService.IssueOrUpdateStockAsync(subVM.ItemId.Value, existingSCN.StoreIssId ?? 0, subVM.AcceptQty ?? 0,
                                 subVM.UnitPrice ?? 0, subVM.BatchNo, screenCode, subVM.SCNSubId, existingSCN.SCNNo, existingSCN.SCNDate, allowMultipleIssue: true);
 
-                        subVM.AcceptQty = subVM.QtyConvert > 0 ? (subVM.AcceptQty * subVM.QtyConvert).Value : subVM.AcceptQty;
-                        subVM.UnitPrice = subVM.QtyConvert > 0 ? subVM.AltRate : subVM.UnitPrice;
-                        await _stockManagerService.AddOrUpdateStockAsync(subVM.ItemId ?? 0, existingSCN.AddStoreId.GetValueOrDefault(), (subVM.AcceptQty.Value), subVM.UnitPrice ?? 0,
-                                                                             subVM.BatchNo, screenCode, subVM.SCNSubId, existingSCN.SCNNo, existingSCN.SCNDate, null, allowMultipleAdd: true);
+                            await _stockManagerService.AddOrUpdateStockAsync(subVM.ItemId ?? 0, existingSCN.AddStoreId.GetValueOrDefault(), subVM.QtyConvert.GetValueOrDefault(), subVM.UnitPrice.GetValueOrDefault(),
+                                subVM.BatchNo, screenCode, subVM.SCNSubId, existingSCN.SCNNo, existingSCN.SCNDate, null, allowMultipleAdd: true);
+                        }
 
                         if (subVM.RejectQty > 0)
                         {
@@ -1359,7 +1386,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.LabourServices
                         {
                             if (subVM.RefGRNSubId > 0)
                                 await AdjustGRNSubBalanceAsync(subVM.RefGRNSubId, (existingSub.AcceptQty + existingSub.RejectQty + existingSub.ReworkQty),
-                                                                   (subVM.AcceptQty.Value + subVM.RejectQty.Value + subVM.ReworkQty.Value), "SCN Update");
+                                    (subVM.AcceptQty.Value + subVM.RejectQty.Value + subVM.ReworkQty.Value), "SCN Update");
 
                             //---------------------------------------------Stock Add and Issue------------------
 
@@ -1367,44 +1394,40 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.LabourServices
 
                             await DeleteStockAddAsync(subVM.SCNSubId, subVM.ItemId ?? 0, screenCode);
 
-                            await _stockManagerService.IssueOrUpdateStockAsync(subVM.ItemId ?? 0, existingSCN.StoreIssId.Value, subVM.AcceptQty.Value,
-                                subVM.UnitPrice ?? 0, subVM.BatchNo, screenCode, subVM.SCNSubId, existingSCN.SCNNo, existingSCN.SCNDate, allowMultipleIssue: true);
-
-                            //-----------------Qty Convert.............
-
-                            if (subVM != null && subVM.QtyConvert > 0)
+                            if (subVM.AcceptQty.GetValueOrDefault() > 0)
                             {
-                                altrate = subVM.AltRate.Value;
-                                qtyConvert = subVM.QtyConvert.Value;
+                                await _stockManagerService.IssueOrUpdateStockAsync(subVM.ItemId ?? 0, existingSCN.StoreIssId.Value, subVM.AcceptQty.Value,
+                                    subVM.UnitPrice ?? 0, subVM.BatchNo, screenCode, subVM.SCNSubId, existingSCN.SCNNo, existingSCN.SCNDate, allowMultipleIssue: true);
+
+                                await _stockManagerService.AddOrUpdateStockAsync(subVM.ItemId ?? 0, existingSCN.AddStoreId.GetValueOrDefault(), subVM.QtyConvert.GetValueOrDefault(), subVM.UnitPrice.GetValueOrDefault(),
+                                    subVM.BatchNo, screenCode, subVM.SCNSubId, existingSCN.SCNNo, existingSCN.SCNDate, null, allowMultipleAdd: true);
                             }
-                            //-----------------------------------------------------------------------------
-                            await _stockManagerService.AddOrUpdateStockAsync(subVM.ItemId ?? 0, existingSCN.AddStoreId.GetValueOrDefault(), (subVM.QtyConvert > 0 ? qtyConvert : subVM.AcceptQty.Value), (subVM.QtyConvert > 0 ? altrate : subVM.UnitPrice.Value),
-                                 subVM.BatchNo, screenCode, subVM.SCNSubId, existingSCN.SCNNo, existingSCN.SCNDate, null, allowMultipleAdd: true);
 
                             if (subVM.RejectQty > 0)
                             {
                                 await _stockManagerService.IssueOrUpdateStockAsync(subVM.ItemId.Value, existingSCN.StoreIssId ?? 0, subVM.RejectQty.Value,
-                                subVM.UnitPrice ?? 0, subVM.BatchNo, screenCode, subVM.SCNSubId, existingSCN.SCNNo, existingSCN.SCNDate, allowMultipleIssue: true);
+                                    subVM.UnitPrice ?? 0, subVM.BatchNo, screenCode, subVM.SCNSubId, existingSCN.SCNNo, existingSCN.SCNDate, allowMultipleIssue: true);
 
                                 await _stockManagerService.AddOrUpdateStockAsync(subVM.ItemId ?? 0, 6, (subVM.RejectQty.Value), subVM.UnitPrice.Value,
-                                                                            subVM.BatchNo, screenCode, subVM.SCNSubId, existingSCN.SCNNo, existingSCN.SCNDate, null, allowMultipleAdd: true);
-
-                                
+                                    subVM.BatchNo, screenCode, subVM.SCNSubId, existingSCN.SCNNo, existingSCN.SCNDate, null, allowMultipleAdd: true);
                             }
 
                             if (subVM.ReworkQty > 0)
                             {
                                 await _stockManagerService.IssueOrUpdateStockAsync(subVM.ItemId ?? 0, existingSCN.StoreIssId ?? 0, subVM.ReworkQty.Value,
-                                            subVM.UnitPrice??0, subVM.BatchNo, screenCode, subVM.SCNSubId, existingSCN.SCNNo, existingSCN.SCNDate, allowMultipleIssue: true);
+                                    subVM.UnitPrice??0, subVM.BatchNo, screenCode, subVM.SCNSubId, existingSCN.SCNNo, existingSCN.SCNDate, allowMultipleIssue: true);
 
                                 await _stockManagerService.AddOrUpdateStockAsync(subVM.ItemId ?? 0, 7, (subVM.ReworkQty.Value), subVM.UnitPrice.Value,
-                                                                            subVM.BatchNo, screenCode, subVM.SCNSubId, existingSCN.SCNNo, existingSCN.SCNDate, null, allowMultipleAdd: true);
+                                    subVM.BatchNo, screenCode, subVM.SCNSubId, existingSCN.SCNNo, existingSCN.SCNDate, null, allowMultipleAdd: true);
                             }
                             //--------------------------------------------------------------------------------------------------------------------------------------------
 
                             var subChanges = GetPropertyChanges(existingSub, subVM);
                             if (!string.IsNullOrEmpty(subChanges))
                                 changes.AppendLine($"Child Updated - ItemCode {subVM.ItemCode}:\n{subChanges}");
+
+                            await _unitOfWork.LabourSCNSubs.UpdateAsync(existingSub);
+                            await _unitOfWork.SaveAsync();
 
                             _mapper.Map(subVM, existingSub);
                         }

@@ -393,6 +393,7 @@ else
                                                                         @bind-Value="LabourDcOutgoingVMs.EwayDate" readonly/>
                                                         </div>
                                                     </div>
+
                                                      <!-- Transport ID -->
                                                     <div class="mb-2 row">
                                                         <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
@@ -685,6 +686,7 @@ else
 
                                         </div>
                                     
+
                                         <!-- Issue From Store -->
                                     <div class="mb-2 row mt-1">
                                         <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
@@ -1626,6 +1628,7 @@ else
     }
 
     #region Initialization
+
     protected override async Task OnInitializedAsync()
     {
         try
@@ -2085,6 +2088,7 @@ else
             }
             //Pending PoDetails
             scnPendingCount = await _dcService.GetPendingScnGrnPoCountAsync(customer.CustId);
+
             if (scnPendingCount>0)
             {
                 Pos= await _dcService.GetOpenMfgPosByCustomer(customer.CustId);
@@ -4187,7 +4191,7 @@ else
                                 if(LabourDcOutgoingVMs.SCNRejectReworkReturn)
                                 {
                                         outVm.BalQty = outItem.SCNBalQty??0;
-                                        outVm. Qty = outItem.SCNBalQty;
+                                        outVm.Qty = outItem.SCNBalQty;
                                         outVm.PossibleQty = outItem.SCNBalQty;
                                 }
                                 else

@@ -44,6 +44,8 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.ILabourS
         Task<int> GetDecimalPlacesAsync();
 
         //-------------------------SCNList Operation-------------------------
+
+        Task<bool> IsSCNTransactionsMatchedAsync(int scnId, LabourSCNVM scnVms);
         Task<(List<LabourSCNVM> Scns, int TotalCount)> SearchWithDynamicFilterAsync(int pageNumber, int pageSize, Dictionary<string, object>? filters);
 
         Task<bool> HasAnyItemOrLabourSCNCancelAsync(int SCNId);
