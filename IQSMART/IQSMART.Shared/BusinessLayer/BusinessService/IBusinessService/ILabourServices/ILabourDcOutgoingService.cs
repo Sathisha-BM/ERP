@@ -49,7 +49,15 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.ILabourS
         Task<decimal> GetStockQtyFromStockManager(int ItemId, int StoreId);
         Task<decimal> GetStockForItemRcSubIdAsync(int ItemId, int StoreId, int? RcSubId);
 
-        //--------------------------------------Dc Outgoing operation--------------------
+
+
+
+        Task<List<int>> GetReceivedSCNIdsByRefPoSubId(int refPoSubId);
+        Task<Dictionary<int, int?>> GetPoSubIdByScnSubIdsAsync(List<int> scnSubIds);
+        Task<bool> GetIsSameItemasInAsync();
+        Task<List<LabourGRNVM>> LoadGrnNumbersAsync(List<int> poIds);
+
+
         Task<(List<LabourDcOutgoingVM> Grns, int TotalCount)> SearchWithDynamicFilterAsync(int pageNumber, int pageSize, Dictionary<string, object>? filters);
 
         Task<bool> HasAnyItemOrLabourDcCancelAsync(int DcId);
@@ -60,6 +68,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.ILabourS
 
         //---------------------------------------Dc outgoing operation--------------------------
 
+        Task<decimal?> GetLaboourPoItemBalQtyByPoSubId(int poSubId);
         Task<string> GetLastDcNumberAsync(string suffix);
 
         Task<LabourDcOutgoingVM> GetLabourDcByIdAsync(int DcId);
@@ -113,8 +122,6 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.ILabourS
 
         Task<decimal> GetRawMaterialWeightAsync(int compItemId);
 
-        Task<List<int>> GetReceivedSCNSubIdsByRefPoSubId(int refPoSubId);
-
         Task<List<LabourSCNSubVM>> GetReceivedQtyByScnSubIdsAsync(List<int> scnSubIds);
 
         Task<List<LabourGRNVM>> GeLabourDCByCustomer(int custId);
@@ -146,7 +153,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.ILabourS
         Task<bool> CanlabourDcOutgoingTrasByDcsubIdAsync(List<int> dcSubIds);
 
         Task<List<ItemVM>> GetRawMaterialItemsAsync(int compItemId);
-        Task<decimal?> GetLaboourPoBalQtyByPoSubId(int PoSubId);
+
         Task<List<Dictionary<string, object>>> ScnGrnbyreturnItemRetyurnByCustomer(int custId, List<int> grnIds, int storeIssId,bool SCNRejRewReturn);
 
         Task<LabourDcOutgoingVM> GetPreviousDataAsync(int custId);

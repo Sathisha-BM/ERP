@@ -55,6 +55,9 @@ namespace IQSMART.Shared.ViewModels.MfgAndlabourViewModel.LabourSCN_VM
         public int? AddStoreId { get; set; }
         public string? AddStoreName { get; set; }
 
+        //UI
+        public string? RefCustDcNo { get; set; }
+
         public bool ShortClose { get; set; } = false;
         public bool SCNCancel { get; set; } = false;
         public DateTime? CancelDate { get; set; }

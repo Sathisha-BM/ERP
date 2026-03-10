@@ -151,7 +151,7 @@ else
                                             <th style="width: 150px; font-size: 13px;">Location</th>
                                             <th style="width: 100px; font-size: 13px;">Distance</th>
                                             <th style="width: 180px; font-size: 13px;">Customer SupplyType</th>
-                                            <th style="width: 150px; font-size: 13px;">PAN No.</th>
+                                           @*  <th style="width: 150px; font-size: 13px;">PAN No.</th> *@
                                             <th style="width: 150px; font-size: 13px;">VenderCode</th>
                                             <th style="width: 150px; font-size: 13px;">Contact No.</th>
                                             <th style="width: 150px; font-size: 13px;">Opening Balance</th>
@@ -895,8 +895,8 @@ else
                                     HSNCode = existingHSN?.HSNcode ?? "",
                                     IsServcL = existingHSN?.HSNcode?.StartsWith("99") == true ? "Y" : "N",
                                     IsServcS = existingSAC?.HSNcode?.StartsWith("99") == true ? "Y" : "N",
-                                    Rate = decimal.TryParse(GetValue("Rate", data, columnIndex), out decimal rate) ? rate : 0,
-                                    AltRate = decimal.TryParse(GetValue("Alternative Rate", data, columnIndex), out decimal altrate) ? altrate : 0,
+                                    Rate = decimal.TryParse(GetValue("Rate", data, columnIndex), out decimal rate) ? rate : 1,
+                                    AltRate = decimal.TryParse(GetValue("Alternative Rate", data, columnIndex), out decimal altrate) ? altrate : 1,
                                     SACCode = existingSAC?.HSNcode ?? "",
                                     Shape = GetValue("Shapes", data, columnIndex),
                                     RmId = rmId,

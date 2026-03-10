@@ -769,7 +769,7 @@ else
                 decimal possibleQty = balQty;
 
                 // =====================================================
-                // 🔹 CASE 1: NORMAL FLOW (NOT Return / Rejection)
+                // CASE 1: NORMAL FLOW (NOT Return / Rejection)
                 // =====================================================
                 if (!isReturnOrRejection && sub.RefPoSubId.HasValue && sub.RefPoSubId > 0)
                 {
@@ -784,7 +784,7 @@ else
                         .Where(x => x.ItemId.HasValue)
                         .ToDictionary(x => x.ItemId!.Value, x => x.BalQty ?? 0m);
 
-                    // 🔹 Assembly / Sub-Assembly
+                    // Assembly / Sub-Assembly
                     if (sub.CategoryCode == 3 || sub.CategoryCode == 7)
                     {
                         var bomData = await _unitOfWork.AssmblyDefs
@@ -819,7 +819,7 @@ else
                 }
 
                 // =====================================================
-                // 🔹 CASE 2: RETURN / REJECTION (RC-based)
+                //  CASE 2: RETURN / REJECTION (RC-based)
                 // =====================================================
                 else if (!isReturnOrRejection && sub.RefRcSubId.HasValue && sub.RefRcSubId > 0)
                 {
@@ -850,7 +850,7 @@ else
                 }
 
                 // =====================================================
-                // 🔹 CASE 3: DIRECT ISSUE RETURN (IssueSub based)
+                //  CASE 3: DIRECT ISSUE RETURN (IssueSub based)
                 // =====================================================
                 else if (isReturnOrRejection && sub.RefIssueSubId.HasValue && sub.RefIssueSubId > 0)
                 {
@@ -861,7 +861,7 @@ else
                 }
 
                 // =====================================================
-                // 🔹 FINAL SAFETY
+                //  FINAL SAFETY
                 // =====================================================
                 if (possibleQty < 0)
                     possibleQty = 0;
@@ -2215,6 +2215,7 @@ else
     #endregion
 
     #region Quantity Handlers
+
 
     private async Task OnQtyChange(ChangeEventArgs e, ProductionReturnCompSubVM SubVM)
     {

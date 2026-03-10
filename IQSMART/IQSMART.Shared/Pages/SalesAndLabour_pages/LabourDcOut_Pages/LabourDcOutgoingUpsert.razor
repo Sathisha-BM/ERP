@@ -27,20 +27,16 @@
          ShowReasonBox="@showCancelReasonBox"
          Reason="@cancelReason"
          OnReasonChanged="(value) => cancelReason = value">
-
 </BsModal>
 
-
-
-
 <DetailsModal Title="@(!LabourDcOutgoingVMs.WithoutPoDc ? "PO Details" : "DC Details")"
-              Columns="@(!LabourDcOutgoingVMs.WithoutPoDc ? PoColumns:ScnGrnPoFields)"
-              ColumnFields="@(!LabourDcOutgoingVMs.WithoutPoDc ? PoFields:ScnGrnPoFields)"
-              HiddenColumns="@(!LabourDcOutgoingVMs.WithoutPoDc ? HidePoFields:ScnGrnHiddenColumns)"
-              Data="@(!LabourDcOutgoingVMs.WithoutPoDc ? getPos : ScnGrnData)"
-              IsVisible="@IsPoModalVisible"
-              IsVisibleChanged="@((val) => IsPoModalVisible = val)"
-              OnSelectedItems="@(!LabourDcOutgoingVMs.WithoutPoDc ? OnPoSelectedAsync:OnGRNDCSelectedAsync)">
+        Columns="@(!LabourDcOutgoingVMs.WithoutPoDc ? PoColumns:ScnGrnPoFields)"
+        ColumnFields="@(!LabourDcOutgoingVMs.WithoutPoDc ? PoFields:ScnGrnPoFields)"
+        HiddenColumns="@(!LabourDcOutgoingVMs.WithoutPoDc ? HidePoFields:ScnGrnHiddenColumns)"
+        Data="@(!LabourDcOutgoingVMs.WithoutPoDc ? getPos : ScnGrnData)"
+        IsVisible="@IsPoModalVisible"
+        IsVisibleChanged="@((val) => IsPoModalVisible = val)"
+        OnSelectedItems="@(!LabourDcOutgoingVMs.WithoutPoDc ? OnPoSelectedAsync:OnGRNDCSelectedAsync)">
 </DetailsModal>
 
 
@@ -611,7 +607,7 @@ else
                                                     }
                                                     else
                                                     {
-                                                        @if (scnPendingCount>0)
+                                                        @if (poPendingCount > 0)
                                                         {
                                                             @foreach (var po in FilteredPos)
                                                             {
@@ -649,20 +645,25 @@ else
                                                        @bind="SearchTextSCN"
                                                        @bind:event="oninput" />
 
-                                                <div class="border rounded-3 p-2 po-scroll" style="height: 90px; overflow-y: auto;">
-                                                    @if (scns.Count > 0)
+                                                <div class="border rounded-3 p-2 po-scroll" style="height:90px; overflow-y:auto;">
+                                                    @if (FilteredSCNs != null && FilteredSCNs.Any())
                                                     {
                                                         @foreach (var scn in FilteredSCNs)
                                                         {
                                                             <div class="form-check border-bottom py-1 @(scn.IsSelected ? "bg-light" : "")"
                                                                  @key="scn.SCNId">
+
                                                                 <input type="checkbox"
                                                                        class="form-check-input"
                                                                        id="scn_@scn.SCNId"
-                                                                       @bind="scn.IsSelected" />
+                                                                       @bind="scn.IsSelected"
+                                                                       @bind:event="onchange" />
+
                                                                 <label class="form-check-label ms-1 small fw-semibold"
-                                                                       for="scn_@scn.SCNId"> @scn.SCNNo
+                                                                       for="scn_@scn.SCNId">
+                                                                    @scn.SCNNo - @scn.RefCustDcNo
                                                                 </label>
+
                                                             </div>
                                                         }
                                                     }
@@ -672,6 +673,7 @@ else
                                                             No SCNs available
                                                         </div>
                                                     }
+
                                                 </div>
 
                                                <div class="text-end mt-2">
@@ -875,13 +877,6 @@ else
                                                     <th style="width:120px;">Unit Price</th>
                                                     <th style="width:120px;">Possible Qty</th>
                                                     <th style="width:120px;">Stock Qty</th>
-                                               
-                                                    @if (LabourDcOutgoingVMs.DcId>0 && !LabourDcOutgoingVMs.ReceivedReturnRM)
-                                                    {
-                                                        <th style="width:120px;">Reject Qty</th>
-                                                        <th style="width:120px;">Rework Qty</th>
-                                                        <th style="width:120px;">RejRowRem</th>
-                                                    }
 
                                                     @if (LabourDcOutgoingVMs.LabourDcOutgoingSubVMs.Any(x=>x.RefPoSubId>0))
                                                     {
@@ -899,12 +894,7 @@ else
 
                                                     <th style="width:200px;">Remarks</th>
                                                     <th style="width:150px;">Cost-Center</th>
-                                          
-                                                  @*     @if (!LabourDcOutgoingVMs.DcCancel && (DcId.HasValue || DcId > 0))
-                                                    {
-                                                        <th style="width:130px;">Item Cancel</th>
-                                                        <th style="width:160px;">Cancel Reason</th>
-                                                    } *@
+
                                                     @if (!LabourDcOutgoingVMs.DcCancel && !LabourDcOutgoingVMs.ShortClose)
                                                     {
                                                         <th style="width:90px;" class="freeze-last-col text-end">Action</th>
@@ -994,60 +984,8 @@ else
                                                         </td>
                                                         <td class="text-danger">@subitem.PossibleQty</td>
                                                         <td class="text-danger">@subitem.StockQty</td>
-                                                   @if (LabourDcOutgoingVMs.DcId>0 && !LabourDcOutgoingVMs.ReceivedReturnRM)
-                                                   {
-                                                         <td>
 
-                                                            @if (subitem.IsEditable)
-                                                            {
-                                                                <input type="number"
-                                                                       class="form-control form-control-sm"
-                                                                       placeholder="Reject Qty"
-                                                                       title="Enter RejectQty"
-                                                                       step="any"
-                                                                       @bind="subitem.RejectQty"
-                                                                       @bind:event="oninput"
-                                                                       @onchange="@(e => OnRejQtyChange(subitem.RejectQty, subitem))" disabled="@(subitem.TransType=="In")"/>
-                                                                <ValidationMessage For="@(() => subitem.RejectQty)" />
-                                                            }
-                                                            else
-                                                            {
-                                                                <span>@subitem.RejectQty</span>
-                                                            }
-                                                        </td>
-                                                         <td>
 
-                                                            @if (subitem.IsEditable)
-                                                            {
-                                                                <input type="number"
-                                                                       class="form-control form-control-sm"
-                                                                       placeholder="Rework Qty"
-                                                                       title="Enter ReworkQty"
-                                                                       step="any"
-                                                                       @bind="subitem.ReworkQty"
-                                                                       @bind:event="oninput"
-                                                                       @onchange="@(e => OnRewQtyChange(subitem.ReworkQty, subitem))"  disabled="@(subitem.TransType=="In")"/>
-                                                                <ValidationMessage For="@(() => subitem.ReworkQty)"  />
-                                                            }
-                                                            else
-                                                            {
-                                                                <span>@subitem.ReworkQty</span>
-                                                            }
-                                                        </td>
-                                                          <td>
-                                                            @if (subitem.IsEditable)
-                                                            {
-                                                                <InputTextArea @bind-Value="subitem.RejectRowRem"
-                                                                            class="form-control form-control-sm" 
-                                                                            placeholder="Enter RejRowRem" />
-                                                                <ValidationMessage For="@(() => subitem.RejectRowRem)"  disabled="@(subitem.TransType=="In")"/>
-                                                            }
-                                                            else
-                                                            {
-                                                                @subitem.RejectRowRem
-                                                            }
-                                                        </td>
-                                                   }
                                                         @if (LabourDcOutgoingVMs.LabourDcOutgoingSubVMs.Any(x=>x.RefPoSubId>0))
                                                         {
                                                             <td>@subitem.RefPoNo</td>
@@ -1067,7 +1005,8 @@ else
                                                             {
                                                                  <InputTextArea @bind-Value="subitem.DcRowRem"
                                                                             class="form-control form-control-sm" 
-                                                                            placeholder="Enter Row Remarks" />
+                                                                            placeholder="Enter Row Remarks" 
+                                                                            rows = "1"/>
                                                                 <ValidationMessage For="@(() => subitem.DcRowRem)" />
                                                             }
                                                             else
@@ -1078,24 +1017,7 @@ else
                                                         <td>
                                                             @subitem.ProjectNo
                                                         </td>
-                                                     @*    @if (!LabourDcOutgoingVMs.DcCancel  && (DcId.HasValue || DcId> 0))
-                                                        {
-                                                           disabled="@(IsCancelOutItem && subitem.TransType != "Out")" 
 
-                                                            <td class="text-center align-middle">
-
-                                                                <div class="form-check form-switch d-flex justify-content-center">
-                                                                   <InputCheckbox @bind-Value="subitem.ItemCancel" @bind-Value:event="onchange"
-                                                                    ValueChanged="@(async (value) => await OnItemCancelChanged(subitem))" 
-                                                                    class="form-check-input border border-2 shadow-lg focus-ring focus-ring-primary p-2 fs-4 rounded-pill" />
-                                                                </div>
-                                                                <ValidationMessage For="@(() => subitem.ItemCancel)" 
-                                                                    class="text-danger fw-semibold small mt-2 d-block" />
-                                                            </td>
-                                                             <td>
-                                                                      @subitem.CancelItemReason 
-                                                             </td>
-                                                         } *@
                                                         <!-- Action Buttons -->
                                                           @if (!LabourDcOutgoingVMs.DcCancel && !LabourDcOutgoingVMs.ShortClose)
                                                         {
@@ -1297,138 +1219,138 @@ else
 
 
     </div>
-       @if (ShowReceivedModal)
-        {
-                           <!-- MODAL -->
-                <div class="modal fade show d-block" tabindex="-1"
-                     style="background: rgba(0,0,0,0.45); backdrop-filter: blur(2px);">
 
-                    <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
-                        <div class="modal-content border-0 shadow-lg rounded-4">
+@if (ShowReceivedModal)
+{
+    <!-- MODAL -->
+    <div class="modal fade show d-block" tabindex="-1"
+            style="background: rgba(0,0,0,0.45); backdrop-filter: blur(2px);">
 
-                            <!-- HEADER -->
-                            <div class="modal-header text-white rounded-top-4"
-                                 style="background: linear-gradient(135deg,#0d6efd,#0dcaf0);">
+        <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
+            <div class="modal-content border-0 shadow-lg rounded-4">
 
-                                <div class="d-flex align-items-center gap-2">
-                                    <i class="bi bi-box-seam fs-5"></i>
-                                    <h5 class="modal-title mb-0 fw-semibold">
-                                        Received Item Details
-                                    </h5>
-                                </div>
+                <!-- HEADER -->
+                <div class="modal-header text-white rounded-top-4"
+                        style="background: linear-gradient(135deg,#0d6efd,#0dcaf0);">
 
-                                <button type="button"
-                                        class="btn-close btn-close-white"
-                                        @onclick="CloseReceivedModal">
-                                </button>
-                            </div>
-
-                            <!-- BODY -->
-                            <div class="modal-body p-3 bg-light">
-
-                                <div class="table-responsive rounded-3 border">
-                                    <table class="table table-hover table-sm align-middle mb-0">
-                                        <thead class="table-primary sticky-top">
-                                            <tr class="text-center">
-                                                <th>Item Code</th>
-                                                <th>Item Name</th>
-                                                <th>SCN No</th>
-                                                <th>GRN No</th>
-                                                <th>Received</th>
-                                                <th>Balance</th>
-                                                <th>Utilized</th>
-                                            </tr>
-                                        </thead>
-
-                                        <tbody>
-                                            @if (ViewReceivedItems?.Any() == true)
-                                            {
-                                                @foreach (var r in ViewReceivedItems)
-                                                {
-                                                    <tr>
-                                                        <td class="fw-semibold text-primary">@r.ItemCode</td>
-                                                        <td>@r.ItemName</td>
-                                                        <td class="text-center">@r.SCNId</td>
-                                                        <td class="text-center">@r.RefGRNNo</td>
-
-                                                        <td class="text-center">
-                                                            <span class="badge bg-success-subtle text-success">
-                                                                @r.AcceptQty
-                                                            </span>
-                                                        </td>
-
-                                                        <td class="text-center">
-                                                            <span class="badge bg-warning-subtle text-dark">
-                                                                @r.BalQty
-                                                            </span>
-                                                        </td>
-
-                                                        <td class="text-center">
-                                                            <span class="badge bg-info-subtle text-info">
-                                                                @r.UtilQty
-                                                            </span>
-                                                        </td>
-                                                    </tr>
-                                                }
-                                            }
-                                            else
-                                            {
-                                                <tr>
-                                                    <td colspan="7" class="text-center text-muted py-4">
-                                                        <i class="bi bi-inbox fs-4 d-block"></i>
-                                                        No Received Items Found
-                                                    </td>
-                                                </tr>
-                                            }
-                                        </tbody>
-                                    </table>
-                                    @if (ViewReceivedItems?.Any() == true)
-                                        {
-                                            <div class="row mt-3 text-end fw-bold">
-                                                <div class="col">
-                                                    Total Received : 
-                                                    <span class="badge bg-success">
-                                                        @ViewReceivedItems.Sum(x => x.AcceptQty)
-                                                    </span>
-                                                </div>
-
-                                                <div class="col">
-                                                    Total Balance : 
-                                                    <span class="badge bg-warning text-dark">
-                                                        @ViewReceivedItems.Sum(x => x.BalQty)
-                                                    </span>
-                                                </div>
-
-                                                <div class="col">
-                                                    Total Utilized : 
-                                                    <span class="badge bg-info">
-                                                        @ViewReceivedItems.Sum(x => x.UtilQty)
-                                                    </span>
-                                                </div>
-                                            </div>
-                                        }
-
-                                </div>
-
-                            </div>
-
-                            <!-- FOOTER -->
-                            <div class="modal-footer bg-white rounded-bottom-4 py-2">
-                                <button class="btn btn-outline-secondary btn-sm"
-                                        @onclick="CloseReceivedModal">
-                                    Close
-                                </button>
-                            </div>
-
-                        </div>
+                    <div class="d-flex align-items-center gap-2">
+                        <i class="bi bi-box-seam fs-5"></i>
+                        <h5 class="modal-title mb-0 fw-semibold">
+                            Received Item Details
+                        </h5>
                     </div>
+
+                    <button type="button"
+                            class="btn-close btn-close-white"
+                            @onclick="CloseReceivedModal">
+                    </button>
                 </div>
 
-                <!-- BACKDROP -->
-                <div class="modal-backdrop fade show"></div>
+                <!-- BODY -->
+                <div class="modal-body p-3 bg-light">
 
-        }
+                    <div class="table-responsive rounded-3 border">
+                        <table class="table table-hover table-sm align-middle mb-0">
+                            <thead class="table-primary sticky-top">
+                                <tr class="text-center">
+                                    <th>Item Code</th>
+                                    <th>Item Name</th>
+                                    <th>SCN No</th>
+                                    <th>GRN No</th>
+                                    <th>Received</th>
+                                    <th>Balance</th>
+                                    <th>Utilized</th>
+                                </tr>
+                            </thead>
 
+                            <tbody>
+                                @if (ViewReceivedItems?.Any() == true)
+                                {
+                                    @foreach (var r in ViewReceivedItems)
+                                    {
+                                        <tr>
+                                            <td class="fw-semibold text-primary">@r.ItemCode</td>
+                                            <td>@r.ItemName</td>
+                                            <td class="text-center">@r.SCNId</td>
+                                            <td class="text-center">@r.RefGRNNo</td>
+
+                                            <td class="text-center">
+                                                <span class="badge bg-success-subtle text-success">
+                                                    @r.AcceptQty
+                                                </span>
+                                            </td>
+
+                                            <td class="text-center">
+                                                <span class="badge bg-warning-subtle text-dark">
+                                                    @r.BalQty
+                                                </span>
+                                            </td>
+
+                                            <td class="text-center">
+                                                <span class="badge bg-info-subtle text-info">
+                                                    @r.UtilQty
+                                                </span>
+                                            </td>
+                                        </tr>
+                                    }
+                                }
+                                else
+                                {
+                                    <tr>
+                                        <td colspan="7" class="text-center text-muted py-4">
+                                            <i class="bi bi-inbox fs-4 d-block"></i>
+                                            No Received Items Found
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                        @if (ViewReceivedItems?.Any() == true)
+                            {
+                                <div class="row mt-3 text-end fw-bold">
+                                    <div class="col">
+                                        Total Received : 
+                                        <span class="badge bg-success">
+                                            @ViewReceivedItems.Sum(x => x.AcceptQty)
+                                        </span>
+                                    </div>
+
+                                    <div class="col">
+                                        Total Balance : 
+                                        <span class="badge bg-warning text-dark">
+                                            @ViewReceivedItems.Sum(x => x.BalQty)
+                                        </span>
+                                    </div>
+
+                                    <div class="col">
+                                        Total Utilized : 
+                                        <span class="badge bg-info">
+                                            @ViewReceivedItems.Sum(x => x.UtilQty)
+                                        </span>
+                                    </div>
+                                </div>
+                            }
+
+                    </div>
+
+                </div>
+
+                <!-- FOOTER -->
+                <div class="modal-footer bg-white rounded-bottom-4 py-2">
+                    <button class="btn btn-outline-secondary btn-sm"
+                            @onclick="CloseReceivedModal">
+                        Close
+                    </button>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+    <!-- BACKDROP -->
+    <div class="modal-backdrop fade show"></div>
+
+}
 
 }
 
@@ -1441,7 +1363,9 @@ else
     [Parameter] public int? DcId { get; set; }
     [Parameter] public int CustId { get; set; }
     private int screenCode { get; set; }
-    private int scnPendingCount = 0;
+
+    private int poPendingCount = 0;
+
     private bool IsSomeItemsTransMade { get; set; } = false;
     private bool IsCancelOutItem { get; set; } = false;
     private bool ReduceRejRewQty { get; set; } = false;
@@ -1515,26 +1439,29 @@ else
         : scns.Where(p =>
             p.SCNNo.Contains(SearchTextSCN, StringComparison.OrdinalIgnoreCase));
 
-    // 🔹 Visible Column Titles
+
+    // Column Names (UI Display)
     private List<string> PoColumns = new()
     {
-        "Item Code", "Item Name", "UOM", "HSN Code","Qty", "Bal Qty", "Unit Price","Stock Qty","Ref PoNo","Ref Po Date","ItemId",
-        "CostCenterId","Project No", "Remark","PoSubId","PoId", "IsOpenPo","RefRCSubID"
+        "PoSubId","PoId","Is Open Po","RefRCSubID","ItemId","Ref PoNo","Ref Po Date","Item Code","Item Name","CategoryCode","Category","Item Specification","UOM",
+        "Qty","Bal Qty","Unit Price","Stock Qty","HSN Code","CostCenterId","Project No","Remark"
     };
 
-    // 🔹 Field Names (backend binding)
+    // Field Names (Backend Binding)
     private List<string> PoFields = new()
     {
-         "ItemCode", "ItemName", "UOM", "HSNCode", "Qty", "BalQty", "UnitPrice","Stock Qty","PoNo","PODate","ItemId",
-         "CostCenterId","ProjectNo", "Remark","PoSubId","PoId", "IsOpenPo","RefRCSubID"
+        "PoSubId","PoId","IsOpenPo","RefRCSubID","ItemId","PoNo","PODate","ItemCode","ItemName","CategoryCode","Category","ItemSpecification","UOM","Qty",
+        "BalQty","UnitPrice","StockQty","HSNCode","CostCenterId","ProjectNo","Remark"
     };
 
+    // Hidden Fields
     private List<string> HidePoFields = new()
     {
-         "PoSubId","ItemId", "CostCenterId","PoId","RefRCSubID"
+        "PoSubId","PoId","ItemId","CostCenterId","RefRCSubID","CategoryCode"
     };
 
-    // 🔹 Visible Column Titles
+
+    // Visible Column Titles
     private List<string> ScnGrnPoColumns = new()
     {
         "GRNSubId","GRNId","GRN No.", "Suffix", "GRN Date","Ref Dc No.","Ref Dc Date","ItemId",
@@ -1544,7 +1471,7 @@ else
     };
 
 
-    // 🔹 Field Names (backend binding)
+    // Field Names (backend binding)
     private List<string> ScnGrnPoFields = new()
     {
         "GRNSubId","GRNId", "GRNNo","Suffix","GRNDate","RefDcNo","RefDcDate","ItemId",
@@ -1553,7 +1480,7 @@ else
         "ProjectNo", "Remark","SCNSubId"
     };
 
-    // 🔹 Hidden Columns (IDs and internal refs)
+    // Hidden Columns (IDs and internal refs)
     private List<string> ScnGrnHiddenColumns = new()
     {
         "GRNSubId","ItemId", "CostCenterId","GRNId","SCNSubId"
@@ -1629,6 +1556,7 @@ else
 
     #region Initialization
 
+
     protected override async Task OnInitializedAsync()
     {
         try
@@ -1667,47 +1595,53 @@ else
         try
         {
             LabourDcOutgoingVMs = await _dcService.GetLabourDcByIdAsync(dcid);
+
             if (LabourDcOutgoingVMs == null)
             {
-                await _JS.ToastrWarning("Dc not found.");
+                await _JS.ToastrWarning("DC not found.");
                 return;
             }
 
             await LoadCustomerAsync();
-            await LoadAttachmentsAsync();
 
-            foreach (var sub in LabourDcOutgoingVMs.LabourDcOutgoingSubVMs)
+            if (LabourDcOutgoingVMs.LabourDcOutgoingSubVMs != null)
             {
-                sub.PossibleQty = await CalculatePossibleQtyAsync(sub);
+                foreach (var sub in LabourDcOutgoingVMs.LabourDcOutgoingSubVMs)
+                {
+                    attachmentCounts[sub.ItemId] = await _dcService.GetCorrespondenceAttachmentsCountAsync(sub.ItemId, "Item");
+
+
+                    sub.PossibleQty = await CalculatePossibleQtyAsync(sub);
+                }
             }
 
-            var PoSubIds = LabourDcOutgoingVMs.LabourDcOutgoingSubVMs
-                            .Where(s => s.RefPoSubId.HasValue && s.RefPoSubId > 0)
-                            .Select(s => s.RefPoSubId.Value)
-                            .Distinct()
-                            .ToList();
-            if(PoSubIds.Any())
-            {
-                ReduceRejRewQty = await _dcService.HasRejectReworkPoAsync(PoSubIds);
-            }
+            var poSubIds = LabourDcOutgoingVMs.LabourDcOutgoingSubVMs
+                .Where(x => x.RefPoSubId.HasValue && x.RefPoSubId > 0)
+                .Select(x => x.RefPoSubId.Value)
+                .Distinct()
+                .ToList();
 
-            var DcSubIds=  LabourDcOutgoingVMs.LabourDcOutgoingSubVMs
-                            .Select(s => s.DcSubId)
-                            .Distinct()
-                            .ToList();
+            if (poSubIds.Any())
+                ReduceRejRewQty = await _dcService.HasRejectReworkPoAsync(poSubIds);
 
-            isTrasactionmade = await _dcService.CanlabourDcOutgoingTrasByDcsubIdAsync(DcSubIds);
+            var dcSubIds = LabourDcOutgoingVMs.LabourDcOutgoingSubVMs
+                .Select(x => x.DcSubId)
+                .Distinct()
+                .ToList();
+
+            isTrasactionmade = await _dcService.CanlabourDcOutgoingTrasByDcsubIdAsync(dcSubIds);
 
             IsSomeItemsTransMade = await CheckIsTransMade();
             IsCancelOutItem = await _dcService.GetLabourDcByIdIsCancelOutItemByAsync(dcid);
         }
         catch (Exception ex)
         {
-            await _JS.ToastrError("Failed to load Existing LoadExistingDc.");
-            await LoggingService.LogDeveloperError(ex,
-                $"LoadExistingDc failed in LoadExistingDc for DcId: {dcid}");
+            await _JS.ToastrError("Failed to load DC.");
+            await LoggingService.LogDeveloperError(ex, $"LoadExistingDc failed for DcId: {dcid}");
         }
     }
+
+
     private async Task LoadCustomerAsync()
     {
         try
@@ -1730,86 +1664,107 @@ else
         }
     }
 
-    private async Task LoadAttachmentsAsync()
-    {
-        try
-        {
-            foreach (var sub in LabourDcOutgoingVMs!.LabourDcOutgoingSubVMs.Where(x => x.ItemId > 0))
-            {
-                attachmentCounts[sub.ItemId] =
-                    await _dcService.GetCorrespondenceAttachmentsCountAsync(sub.ItemId, "Item");
-            }
-        }
-        catch (Exception ex) 
-        {
-            await _JS.ToastrError("Failed to load Existing LoadAttachmentsAsync.");
-            await LoggingService.LogDeveloperError(ex,$"LoadExistingDc failed in LoadAttachmentsAsync for Dcid: {DcId}");
 
-        }
-    }
+
     private async Task<decimal> CalculatePossibleQtyAsync(LabourDcOutgoingSubVM sub)
     {
         try
         {
-            decimal balQty = sub.BalQty;
-            decimal possibleQty = balQty;
+            decimal possibleQty = 0;
 
-            // Po Balance Qty 
+            // =============================
+            // PO BASED ITEMS
+            // =============================
             if (sub.RefPoSubId.HasValue && sub.RefPoSubId > 0)
             {
-                if(LabourDcOutgoingVMs.Manual)
+                if (LabourDcOutgoingVMs.Manual)
                 {
-                    possibleQty = (await _dcService .GetLaboourPoBalQtyByPoSubId(sub.RefPoSubId.Value)) .GetValueOrDefault();
-
+                    possibleQty = (await _dcService.GetLaboourPoItemBalQtyByPoSubId(sub.RefPoSubId.Value)).GetValueOrDefault();
                 }
                 else
                 {
-                    possibleQty = await CalculatePoBasedQtyAsync(sub, balQty);
-
+                    possibleQty = await CalculatePoBasedQtyAsync(sub, sub.BalQty);
                 }
-
-
             }
-            // Manul selction 
-            else if (LabourDcOutgoingVMs!.Manual && sub.TransType == "Out" && !LabourDcOutgoingVMs.ReceivedReturnRM)
+
+            // =============================
+            // MANUAL OUT ITEM (GRN)
+            // =============================
+
+            else if (LabourDcOutgoingVMs.Manual &&
+                     sub.TransType == "Out" &&
+                     !LabourDcOutgoingVMs.ReceivedReturnRM)
             {
-                possibleQty = (await _dcService
-                    .GetLaboourGRnBalQtyByGRNSubId(sub.RefGRNSubId ?? 0)) ?? 0m;
+                possibleQty =
+                    (await _dcService.GetLaboourGRnBalQtyByGRNSubId(sub.RefGRNSubId ?? 0))
+                    .GetValueOrDefault();
             }
 
-            sub.StockQty = await _dcService
-                .GetStockQtyFromStockManager(sub.ItemId, LabourDcOutgoingVMs!.StoreIssId!.Value);
-
-            // SCN Balance Qty 
+            // =============================
+            // SCN BASED ITEMS
+            // =============================
             if (sub.TransType == "In" || LabourDcOutgoingVMs.ReceivedReturnRM)
             {
-                possibleQty=(await _dcService.GetSCNBalQtyBySCNSubId(sub.RefSCNSubId ?? 0,LabourDcOutgoingVMs.SCNRejectReworkReturn)) ?? 0m;
+                possibleQty =
+                    (await _dcService.GetSCNBalQtyBySCNSubId(
+                        sub.RefSCNSubId ?? 0,
+                        LabourDcOutgoingVMs.SCNRejectReworkReturn))
+                    .GetValueOrDefault();
             }
 
+            // =============================
+            // STOCK
+            // =============================
+            sub.StockQty = await _dcService.GetStockQtyFromStockManager(
+                sub.ItemId,
+                LabourDcOutgoingVMs.StoreIssId!.Value);
 
             return Math.Max(0, possibleQty);
-
         }
-        catch (Exception ex) 
+        catch (Exception ex)
         {
-            await _JS.ToastrError("Failed to load Existing CalculatePossibleQtyAsync.");
-            await LoggingService.LogDeveloperError(ex,$"LoadExistingDc failed in CalculatePossibleQtyAsync for Dcid: {DcId}");
-            return 0m;
+            await _JS.ToastrError("Failed to calculate possible quantity.");
+            await LoggingService.LogDeveloperError(ex,$"CalculatePossibleQtyAsync failed for DcId: {DcId}");
+
+            return 0;
         }
     }
 
-    private async Task<decimal> CalculatePoBasedQtyAsync(LabourDcOutgoingSubVM sub, decimal balQty)
+    private async Task<decimal> CalculatePoBasedQtyAsync(LabourDcOutgoingSubVM sub,decimal balQty)
     {
         try
         {
-            var scnIds = await _dcService
-                .GetReceivedSCNSubIdsByRefPoSubId(sub.RefPoSubId!.Value);
+            // Get Setting
+            bool IsSameinItemasOutItem = await _dcService.GetIsSameItemasInAsync();
+
+            var scnIds = await _dcService.GetReceivedSCNIdsByRefPoSubId(sub.RefPoSubId!.Value);
+
+            if (IsSameinItemasOutItem)
+            {
+                var scnData = await _dcService.GetLabourSCNQtyByReceivedIdsAsync(scnIds);
+
+                var scnSubIds = scnData.Select(x => x.SCNSubId).ToList();
+
+                var scnPoMap = await _dcService.GetPoSubIdByScnSubIdsAsync(scnSubIds);
+
+                var itemScnBalQty = scnData
+                                    .Where(x =>
+                                        x.ItemId == sub.ItemId &&
+                                        scnPoMap.ContainsKey(x.SCNSubId) &&
+                                        scnPoMap[x.SCNSubId] == sub.RefPoSubId)
+                                    .Sum(x => x.BalQty ?? 0);
+
+                return Math.Min(itemScnBalQty, balQty);
+            }
+
+            // ===============================
+            // NORMAL CATEGORY LOGIC
+            // ===============================
 
             var received = scnIds.Any()
                 ? await _dcService.GetReceivedQtyByScnSubIdsAsync(scnIds)
                 : new List<LabourSCNSubVM>();
 
-            // LOOKUP (keeps duplicates)
             var issuedLookup = received
                 .Where(x => x.ItemId.HasValue)
                 .ToLookup(x => x.ItemId!.Value);
@@ -1817,19 +1772,24 @@ else
             return sub.CategoryCode switch
             {
                 3 or 7 => await CalculateAssemblyQtyAsync(sub, issuedLookup, balQty),
-                2      => await CalculateRawMaterialQtyAsync(sub, issuedLookup, balQty),
-                _      => sub.PoBalQty
+
+                2 => await CalculateRawMaterialQtyAsync(sub, issuedLookup, balQty),
+
+                _ => Math.Min(sub.PoBalQty, balQty)
             };
         }
         catch (Exception ex)
         {
-            await _JS.ToastrError("Failed to load Existing CalculatePoBasedQtyAsync.");
+            await _JS.ToastrError("Failed to calculate PO based quantity.");
             await LoggingService.LogDeveloperError(
                 ex,
-                $"LoadExistingDc failed in CalculatePoBasedQtyAsync for Dcid: {DcId}");
-            return 0m;
+                $"CalculatePoBasedQtyAsync failed for DcId: {DcId}");
+
+            return 0;
         }
     }
+
+
     private async Task<decimal> CalculateAssemblyQtyAsync(LabourDcOutgoingSubVM sub, ILookup<int, LabourSCNSubVM> issuedLookup, decimal balQty)
     {
         try
@@ -1953,10 +1913,7 @@ else
 
             await LoggingService.LogDeveloperError(ex, "CheckIsTransMade failed.");
             return false;
-
         }
-
-
     }
 
     private async Task InitializeNewDc(int CustId)
@@ -1995,14 +1952,13 @@ else
         }
         catch (Exception ex)
         {
-
             throw;
         }
-
     }
     #endregion
 
     #region Customer data Handlers
+
     private async Task<IEnumerable<CustomerVM>> SearchCustomers(string value, CancellationToken token)
     {
         if (string.IsNullOrWhiteSpace(value) || value.Length < 3)
@@ -2086,16 +2042,19 @@ else
                 LabourDcOutgoingVMs.SubSupplyType = 1;
                 LabourDcOutgoingVMs.SubSupplyDesc = "";
             }
-            //Pending PoDetails
-            scnPendingCount = await _dcService.GetPendingScnGrnPoCountAsync(customer.CustId);
 
-            if (scnPendingCount>0)
+            //Pending PoDetails
+            poPendingCount = await _dcService.GetPendingScnGrnPoCountAsync(customer.CustId);
+
+            if (poPendingCount > 0)
             {
                 Pos= await _dcService.GetOpenMfgPosByCustomer(customer.CustId);
-
             }
 
-            Grns = await _dcService.GeLabourDCByCustomer(customer.CustId);
+            if(LabourDcOutgoingVMs.WithoutPoDc)
+            {
+                Grns = await _dcService.GeLabourDCByCustomer(customer.CustId);
+            }
 
             StateHasChanged();
         }
@@ -2125,8 +2084,7 @@ else
         }
         catch (Exception ex)
         {
-            await LoggingService.LogDeveloperError(ex,
-                $"Error while toggling shipping address for CustId={SelectedCustomer?.CustId}");
+            await LoggingService.LogDeveloperError(ex,$"Error while toggling shipping address for CustId={SelectedCustomer?.CustId}");
         }
     }
 
@@ -2270,9 +2228,6 @@ else
     {
         try
         {
-            //var isOpenPo = await _dcService.IsOpenPoAsync(SubVM.RefPoSubId.Value);
-
-
             if (!decimal.TryParse(e.Value?.ToString(), out var newQty) || newQty <= 0)
             {
                 SubVM.Qty = 0;
@@ -2355,7 +2310,8 @@ else
                     if (SubVM.RefPoSubId > 0)
                     {
                         decimal PossibleQty = SubVM.PossibleQty??0;
-                        decimal? poBalQty = await _dcService.GetLaboourPoBalQtyByPoSubId(SubVM.RefPoSubId ?? 0);
+
+                        decimal? poBalQty = await _dcService.GetLaboourPoItemBalQtyByPoSubId(SubVM.RefPoSubId ?? 0);
 
                         decimal originalQty = original.Qty ?? 0m;
                         decimal rejectQty   = original.RejectQty ?? 0m;
@@ -2488,7 +2444,7 @@ else
                     decimal rcstockqty = 0;
                     decimal stockqty = 0;
 
-                    decimal POBalQty = await _dcService.GetLaboourPoBalQtyByPoSubId(row.RefPoSubId ?? 0) ?? 0;
+                    decimal POBalQty = await _dcService.GetLaboourPoItemBalQtyByPoSubId(row.RefPoSubId ?? 0) ?? 0;
 
                     if(row.RcSubIds!="" && row.RcSubIds!=null && (row.CategoryCode==2))
                     {
@@ -2581,7 +2537,7 @@ else
 
                         decimal rcstockqty = 0; 
                         decimal stockqty = 0;
-                        decimal POBalQty = await _dcService.GetLaboourPoBalQtyByPoSubId(row.RefPoSubId ?? 0) ?? 0;
+                        decimal POBalQty = await _dcService.GetLaboourPoItemBalQtyByPoSubId(row.RefPoSubId ?? 0) ?? 0;
 
                         if(row.RcSubIds!="" && row.RcSubIds!=null && row.CategoryCode==2)
                         {
@@ -3456,22 +3412,30 @@ else
 
     #region Show PoDetails
 
-    private async Task OnPoCheckedChanged(MfgPoVM po,bool isChecked)
+    private async Task OnPoCheckedChanged(MfgPoVM po, bool isChecked)
     {
-        po.IsSelected = isChecked;
-
-        var selectedPoIds = FilteredPos
-            .Where(p => p.IsSelected)
-            .Select(p => p.PoId)
-            .ToList();
-
-        if (selectedPoIds.Count > 0)
+        try
         {
-            scns = await _dcService.LoadScnNumbersAsync(selectedPoIds,"PO",LabourDcOutgoingVMs.ReceivedReturnRM);
+            po.IsSelected = isChecked;
+
+            var selectedPoIds = FilteredPos
+                .Where(p => p.IsSelected)
+                .Select(p => p.PoId)
+                .ToList();
+
+            if (selectedPoIds.Any())
+            {
+                scns = await _dcService.LoadScnNumbersAsync(selectedPoIds,"PO",LabourDcOutgoingVMs.ReceivedReturnRM);
+            }
+            else
+            {
+                scns.Clear();
+            }
         }
-        else
+        catch (Exception ex)
         {
-            scns.Clear();
+            await LoggingService.LogDeveloperError(ex, "ShowScnGrnPoDetails failed.");
+            await _JS.ToastrError("Error fetching Show GRN Details details.");
         }
     }
 
@@ -3521,22 +3485,18 @@ else
                                 getPos = await _dcService.LoadPoSubsByReturnMaterialPoIds(selectedPoIds, selectedSCNIds.ToList(), LabourDcOutgoingVMs.StoreIssId.Value,LabourDcOutgoingVMs.SCNRejectReworkReturn);
                             }
                         }
-                        
                     }
                     else
                     {
-
                         if(LabourDcOutgoingVMs.ReceivedReturnRM)
                         {
-                                ScnGrnData = await _dcService.ScnGrnbyreturnItemRetyurnByCustomer(LabourDcOutgoingVMs.CustId.Value,selectedPoIds,LabourDcOutgoingVMs.StoreIssId.Value,LabourDcOutgoingVMs.SCNRejectReworkReturn);
-                         }
+                            ScnGrnData = await _dcService.ScnGrnbyreturnItemRetyurnByCustomer(LabourDcOutgoingVMs.CustId.Value,selectedPoIds,LabourDcOutgoingVMs.StoreIssId.Value,LabourDcOutgoingVMs.SCNRejectReworkReturn);
+                        }
                         else
                         {
-
                             ScnGrnData = await _dcService.ScnGrnPoDetailsByCustomer(LabourDcOutgoingVMs.CustId.Value,selectedPoIds,LabourDcOutgoingVMs.StoreIssId.Value);
                         }
                     }
-
                 }
                 else
                 {
@@ -3561,51 +3521,41 @@ else
         if (LabourDcOutgoingVMs.LabourDcOutgoingSubVMs == null)
             LabourDcOutgoingVMs.LabourDcOutgoingSubVMs = new List<LabourDcOutgoingSubVM>();
 
-        int custid = LabourDcOutgoingVMs.CustId.Value;
-
         if (LabourDcOutgoingVMs.StoreIssId == 0)
         {
             await _JS.ToastrWarning("Please select Purchase Store");
             return;
         }
-        int storeissueid = LabourDcOutgoingVMs.StoreIssId.Value;
 
-        // var selectedStoreName = IssStores.FirstOrDefault(s => s.StoreId == storeid);
+        int storeissueid = LabourDcOutgoingVMs.StoreIssId.Value;
         var selectedSCNIds = scns.Where(p => p.IsSelected).Select(p => p.SCNId).ToList();
 
         try
         {
+            decimal Price = 0, qty = 0, totqty = 0, StockQty = 0;
 
-            var itemIds = selectedItems
-                .Where(i => i.ContainsKey("ItemId") && i["ItemId"] != null)
-                .Select(i => Convert.ToInt32(i["ItemId"]))
-                .ToList();
-
-            decimal Price = 0, subdiscAmt = 0, qty = 0, totqty = 0,StockQty = 0;
-            int i = 0;
-
-            if(!LabourDcOutgoingVMs.ReceivedReturnRM)
+            if (!LabourDcOutgoingVMs.ReceivedReturnRM)
             {
                 foreach (var item in selectedItems)
                 {
-                    Price = 0; subdiscAmt = 0; qty = 0;
+                    Price = 0;
+                    qty = 0;
 
-                    int itemId = item.ContainsKey("ItemId") && item["ItemId"] != null
-                        ? Convert.ToInt32(item["ItemId"])
+                    int itemId = item.TryGetValue("ItemId", out var itemIdObj) && itemIdObj != null
+                        ? Convert.ToInt32(itemIdObj)
                         : 0;
 
-                    int? PoSubId = item.ContainsKey("RefPoSubId") && item["RefPoSubId"] != null
-                        ? Convert.ToInt32(item["RefPoSubId"])
-                        : (int?)null;
-                    string? RefRcSubId = item.ContainsKey("RefRCSubID") && item["RefRCSubID"] != null
-                        ? item["RefRCSubID"].ToString()
-                        : null;
-
-
-                    int? categorycode = item.ContainsKey("CategoryCode") && item["CategoryCode"] != null
-                        ? Convert.ToInt32(item["CategoryCode"])
+                    int? PoSubId = item.TryGetValue("PoSubId", out var poSubObj) && poSubObj != null
+                        ? Convert.ToInt32(poSubObj)
                         : (int?)null;
 
+                    string RefRcSubId = item.TryGetValue("RefRCSubID", out var rcObj)
+                        ? rcObj?.ToString()
+                        : "";
+
+                    int? categorycode = item.TryGetValue("CategoryCode", out var catObj) && catObj != null
+                        ? Convert.ToInt32(catObj)
+                        : (int?)null;
 
                     if (item.TryGetValue("BalQty", out var QtyObj))
                         decimal.TryParse(QtyObj?.ToString(), out qty);
@@ -3616,31 +3566,55 @@ else
                     if (item.TryGetValue("TotalQty", out var TotalQty))
                         decimal.TryParse(TotalQty?.ToString(), out totqty);
 
-                    if (item.TryGetValue("Stock Qty", out var stkQtyObj))
+                    if (item.TryGetValue("StockQty", out var stkQtyObj))
                         decimal.TryParse(stkQtyObj?.ToString(), out StockQty);
 
-                    string suffix = item.TryGetValue("Suffix", out var Suffix) ? Suffix?.ToString():string.Empty;
+                    string suffix = item.TryGetValue("Suffix", out var Suffix)
+                        ? Suffix?.ToString()
+                        : string.Empty;
 
-                    if (LabourDcOutgoingVMs.LabourDcOutgoingSubVMs.Any(x => x.ItemId == itemId && x.RefPoSubId == PoSubId))
-                    {
+                    if (LabourDcOutgoingVMs.LabourDcOutgoingSubVMs
+                        .Any(x => x.ItemId == itemId && x.RefPoSubId == PoSubId))
                         continue;
-                    }
 
                     var receivedData = await _dcService.GetReceivedQtyByScnIdsAsync(selectedSCNIds);
 
-                    var ReceivedLookup = receivedData.GroupBy(x => x.ItemId).ToDictionary(g => g.Key,g => g.Sum(x => x.BalQty ?? 0) );
-
-
-                    selectedscnids = selectedSCNIds;
+                    var ReceivedLookup = receivedData
+                        .GroupBy(x => x.ItemId)
+                        .ToDictionary(g => g.Key, g => g.Sum(x => x.BalQty ?? 0));
 
                     decimal possibleQty = 0;
 
-                    if(!LabourDcOutgoingVMs.Manual)
+                    //To Getting Settings TO Same Item as Out Item
+                    bool IsSameinItemasOutItem = await _dcService.GetIsSameItemasInAsync(); 
+
+                    if (!LabourDcOutgoingVMs.Manual)
                     {
-                        if (categorycode == 3 || categorycode == 7)
+                        if(IsSameinItemasOutItem)
                         {
 
-                            StockQty = await _dcService.GetStockForItemRcSubIdAsync(itemId,storeissueid,null);
+                            var scnData = await _dcService.GetLabourSCNQtyByReceivedIdsAsync(selectedSCNIds);
+
+                            var scnSubIds = scnData.Select(x => x.SCNSubId).ToList();
+
+                            var scnPoMap = await _dcService.GetPoSubIdByScnSubIdsAsync(scnSubIds);
+
+                            var itemScnBalQty = scnData
+                                                .Where(x =>
+                                                    x.ItemId == itemId &&
+                                                    scnPoMap.ContainsKey(x.SCNSubId) &&
+                                                    scnPoMap[x.SCNSubId] == PoSubId)
+                                                .Sum(x => x.BalQty ?? 0);
+
+                            possibleQty = Math.Min(itemScnBalQty, qty);
+
+                            StockQty = await _dcService.GetStockForItemRcSubIdAsync(itemId, storeissueid, null);
+
+                        }
+
+                        else if (categorycode == 3 || categorycode == 7)
+                        {
+                            StockQty = await _dcService.GetStockForItemRcSubIdAsync(itemId, storeissueid, null);
 
                             var bomData = await _dcService.GetAssemblyItemsAsync(itemId);
 
@@ -3648,9 +3622,8 @@ else
 
                             foreach (var bom in bomData)
                             {
-
                                 if (!ReceivedLookup.TryGetValue(bom.ItemId, out decimal receivedQty))
-                                    continue;   
+                                    continue;
 
                                 if (bom.UtilQty <= 0)
                                     continue;
@@ -3661,14 +3634,10 @@ else
                                     minPossible = possible;
                             }
 
-
-
                             possibleQty = Math.Min(minPossible ?? 0, qty);
                         }
                         else if (categorycode == 2)
                         {
-                            decimal weight = await _dcService.GetRawMaterialWeightAsync(itemId);
-
                             var compData = await _dcService.GetRawMaterialItemsAsync(itemId);
 
                             decimal? minPossible = null;
@@ -3676,7 +3645,7 @@ else
                             foreach (var com in compData)
                             {
                                 if (!ReceivedLookup.TryGetValue(com.ItemId, out decimal receivedQty))
-                                    continue;   
+                                    continue;
 
                                 if (com.Weight <= 0)
                                     continue;
@@ -3686,52 +3655,67 @@ else
                                 if (minPossible == null || possible < minPossible)
                                     minPossible = possible;
                             }
+
                             possibleQty = Math.Min(minPossible ?? 0, qty);
-
-
                         }
-
                     }
                     else
                     {
                         possibleQty = qty;
-
                     }
 
-                    var subVm = new LabourDcOutgoingSubVM();
+                    var subVm = new LabourDcOutgoingSubVM
+                    {
+                        TransType = "Out",
 
-                    subVm.TransType = "Out";
+                        ItemId = itemId,
+                        ItemCode = item.TryGetValue("ItemCode", out var itemCode) ? itemCode?.ToString() : "",
+                        ItemName = item.TryGetValue("ItemName", out var itemName) ? itemName?.ToString() : "",
+                        Specification = item.TryGetValue("ItemSpecification", out var spec) ? spec?.ToString() : "",
+                        MeasureUnit = item.TryGetValue("UOM", out var uom) ? uom?.ToString() : "",
+                        HSNCode = item.TryGetValue("HSNCode", out var hsn) ? hsn?.ToString() : "",
+                        Category = item.TryGetValue("Category", out var Category) ? Category?.ToString() : "",
 
-                    subVm.ItemId = itemId;
-                    subVm.ItemCode = item.TryGetValue("ItemCode", out var itemCode) ? itemCode?.ToString() : string.Empty;
-                    subVm.ItemName = item.TryGetValue("ItemName", out var itemName) ? itemName?.ToString() : string.Empty;
-                    subVm.Specification = item.TryGetValue("Specification", out var Specification) ? Specification?.ToString() : string.Empty;
-                    subVm.MeasureUnit = item.TryGetValue("UOM", out var uom) ? uom?.ToString() : string.Empty;
-                    subVm.HSNCode = item.TryGetValue("HSNCode", out var hsn) ? hsn?.ToString() : string.Empty;
-                    subVm.Category = item.TryGetValue("Category", out var Category) ? Category?.ToString() : string.Empty;
-                    subVm.Qty = possibleQty;
-                    subVm.BalQty =possibleQty; 
-                    subVm.UnitPrice = Price;
-                    subVm.CostId = item.TryGetValue("CostCenterId", out var costId) && int.TryParse(costId?.ToString(), out var parsedCostId) && parsedCostId != 0 ? parsedCostId : (int?)null;
-                    subVm.ProjectNo = item.TryGetValue("ProjectNo", out var projectNo) ? projectNo?.ToString() : string.Empty;
-                    subVm.PoBalQty = item.TryGetValue("BalQty", out var POBalQty) && decimal.TryParse(POBalQty?.ToString(), out var pobalQty) ? pobalQty : 0m;
-                    subVm.StockQty = StockQty;
-                    subVm.PossibleQty = possibleQty;
-                    subVm.RefPoSubId = PoSubId;
-                    subVm.RcSubIds = item.ContainsKey("RefRCSubID") ? item["RefRCSubID"]?.ToString() : "";
-                    subVm.RefPoNo = item.TryGetValue("PoNo", out var PONo) ? PONo?.ToString() +""+(PONo==null?"":Suffix) : string.Empty;
-                    subVm.RefPoDate = item.TryGetValue("PODate", out var PODate) && DateTime.TryParse(PODate?.ToString(), out var parsedPODate) ? parsedPODate : (DateTime?)null;
-                    subVm.CategoryCode = categorycode??0;
+                        Qty = possibleQty,
+                        BalQty = possibleQty,
+                        UnitPrice = Price,
 
-                    subVm.IsEditable = true;
+                        CostId = item.TryGetValue("CostCenterId", out var costId) &&
+                                 int.TryParse(costId?.ToString(), out var parsedCostId) &&
+                                 parsedCostId != 0 ? parsedCostId : (int?)null,
+
+                        ProjectNo = item.TryGetValue("ProjectNo", out var projectNo) ? projectNo?.ToString() : "",
+
+                        PoBalQty = item.TryGetValue("BalQty", out var POBalQty) &&
+                                   decimal.TryParse(POBalQty?.ToString(), out var pobalQty)
+                                   ? pobalQty : 0,
+
+                        StockQty = StockQty,
+                        PossibleQty = possibleQty,
+
+                        RefPoSubId = PoSubId,
+                        RcSubIds = RefRcSubId,
+
+                        RefPoNo = item.TryGetValue("PoNo", out var PONo)
+                            ? PONo?.ToString() + (PONo == null ? "" : suffix)
+                            : "",
+
+                        RefPoDate = item.TryGetValue("PODate", out var PODate) &&
+                                    DateTime.TryParse(PODate?.ToString(), out var parsedPODate)
+                            ? parsedPODate
+                            : (DateTime?)null,
+
+                        CategoryCode = categorycode ?? 0,
+                        IsEditable = true
+                    };
 
                     LabourDcOutgoingVMs.LabourDcOutgoingSubVMs.Add(subVm);
-
                 }
             }
 
-            var receivedDatas = selectedSCNIds.Any() ? await _dcService.GetLabourSCNQtyByReceivedIdsAsync(selectedSCNIds) : new List<LabourSCNSubVM>();
-
+            var receivedDatas = selectedSCNIds.Any()
+                ? await _dcService.GetLabourSCNQtyByReceivedIdsAsync(selectedSCNIds)
+                : new List<LabourSCNSubVM>();
 
             var itemIdss = receivedDatas
                 .Where(x => x.ItemId.HasValue)
@@ -3741,158 +3725,57 @@ else
 
             var stockDict = await _stockManagerService.GetStockForItemsAsync(itemIdss, storeissueid);
 
-            // If  Manual 
-            if(LabourDcOutgoingVMs.Manual)
+            if (LabourDcOutgoingVMs.Manual)
             {
-                if (receivedDatas != null && receivedDatas.Any())
+                foreach (var outItem in receivedDatas)
                 {
+                    if (LabourDcOutgoingVMs.LabourDcOutgoingSubVMs
+                        .Any(x => x.ItemId == outItem.ItemId && x.RefSCNSubId == outItem.SCNSubId))
+                        continue;
 
-                    // var receivedData = await _dcService.GetReceivedQtyByScnIdsAsync(selectedSCNIds);
+                    Decimal? stockqty = await _dcService.GetStockForItemRcSubIdAsync(outItem.ItemId ?? 0, storeissueid, null);
 
-                    List<LabourSCNSubVM> receivedData;
+                    var outVm = new LabourDcOutgoingSubVM
+                    {
+                        RefSCNSubId = outItem.SCNSubId,
+                        ItemId = outItem.ItemId ?? 0,
+                        ItemCode = outItem.ItemCode,
+                        ItemName = outItem.ItemName,
+                        MeasureUnit = outItem.MeasureUnit,
+                        HSNCode = outItem.HSNCode,
+                        UnitPrice = outItem.UnitPrice,
+                        ProjectNo = outItem.ProjectNo,
+                        RefGRNSubId = outItem.RefGRNSubId,
+                        IsEditable = false
+                    };
 
                     if (LabourDcOutgoingVMs.ReceivedReturnRM)
                     {
-                        receivedData = await _dcService.GetReceivedQtyreturnByScnIdsAsync(selectedSCNIds);
+                        outVm.TransType = "Out";
+                        outVm.BalQty = outItem.BalQty ?? 0;
+                        outVm.StockQty = stockqty ?? 0;
+                        outVm.Qty = outItem.BalQty;
+                        outVm.PossibleQty = outItem.BalQty;
                     }
                     else
                     {
-                        receivedData = await _dcService.GetReceivedQtyByScnIdsAsync(selectedSCNIds);
+                        outVm.TransType = "In";
+                        outVm.Qty = outItem.BalQty;
+                        outVm.PossibleQty = outItem.BalQty;
                     }
 
-
-                    var receivedLookup = receivedData
-                        .GroupBy(x => x.ItemId)
-                        .ToDictionary(g => g.Key, g => g.Sum(x => x.BalQty ?? 0));
-
-
-                    foreach (var item in selectedItems)
-                    {
-                        int itemId = item.ContainsKey("ItemId") && item["ItemId"] != null
-                            ? Convert.ToInt32(item["ItemId"])
-                            : 0;
-
-                        int? poSubId = item.ContainsKey("RefPoSubId") && item["RefPoSubId"] != null
-                            ? Convert.ToInt32(item["RefPoSubId"])
-                            : (int?)null;
-
-                        int? categoryCode = item.ContainsKey("CategoryCode") && item["CategoryCode"] != null
-                            ? Convert.ToInt32(item["CategoryCode"])
-                            : (int?)null;
-
-
-                        List<int> allowedItemIds = new();
-                        if(!LabourDcOutgoingVMs.ReceivedReturnRM)
-                        {
-                            if (categoryCode == 3 || categoryCode == 7) 
-                            {
-                                var bomData = await _dcService.GetAssemblyItemsAsync(itemId);
-
-                                if(bomData.Any())
-                                    allowedItemIds = bomData.Select(x => x.ItemId.Value).ToList();
-                            }
-                            else if (categoryCode == 2)
-                            {
-                                var compData = await _dcService.GetRawMaterialItemsAsync(itemId);
-
-                                if(compData.Any())
-                                    allowedItemIds = compData.Select(x => x.ItemId).ToList();
-
-                            }
-                        }
-                        // else
-                        // {
-
-                        //     allowedItemIds.Add(itemId);
-                        // }
-
-                        var filteredReceived = !allowedItemIds.Any()
-                            ? receivedDatas.ToList()   
-                            : receivedDatas
-                                .Where(r => r.ItemId.HasValue && allowedItemIds.Contains(r.ItemId.Value))
-                                .ToList();
-
-
-                        // var filteredReceived = receivedDatas
-                        //     .Where(r => r.ItemId.HasValue && allowedItemIds.Contains(r.ItemId.Value))
-                        //     .ToList();
-
-
-                        foreach (var outItem in filteredReceived)
-                        {
-
-                            if (LabourDcOutgoingVMs.LabourDcOutgoingSubVMs
-                                .Any(x => x.ItemId == outItem.ItemId && x.RefSCNSubId == outItem.SCNSubId))
-                                continue;
-
-                            stockDict.TryGetValue(outItem.ItemId ?? 0, out decimal stockQty);
-
-                            Decimal? stockqty = await _dcService.GetStockForItemRcSubIdAsync(outItem.ItemId??0,storeissueid,null);
-
-
-                            var outVm = new LabourDcOutgoingSubVM
-                                    {
-                                        RefSCNSubId = outItem.SCNSubId,
-                                        ItemId = outItem.ItemId ?? 0,
-                                        ItemCode = outItem.ItemCode,
-                                        ItemName = outItem.ItemName,
-                                        MeasureUnit = outItem.MeasureUnit,
-                                        HSNCode = outItem.HSNCode,
-                                        UnitPrice = outItem.UnitPrice,
-
-                                        ProjectNo = outItem.ProjectNo,
-                                        RefGRNSubId = outItem.RefGRNSubId,
-                                        IsEditable = false
-                                    };
-
-                            // 🔹 IN / OUT Logic
-                            if (LabourDcOutgoingVMs.ReceivedReturnRM)
-                            {
-                                outVm.TransType = "Out";
-                                if(LabourDcOutgoingVMs.SCNRejectReworkReturn)
-                                {
-                                        outVm.BalQty = outItem.SCNBalQty ?? 0;
-                                        outVm.StockQty = stockqty??0;
-                                        outVm.Qty = outItem.SCNBalQty;
-                                        outVm.PossibleQty = outItem.SCNBalQty;
-
-                                }
-                                else
-                                {
-                                        outVm.BalQty = outItem.BalQty ?? 0;
-                                        outVm.StockQty = stockqty??0;
-                                        outVm.Qty = outItem.BalQty;
-                                        outVm.PossibleQty = outItem.BalQty;
-                                }
-                               
-                            }
-                            else
-                            {
-                                outVm. Qty = outItem.BalQty;
-                                outVm.PossibleQty = outItem.BalQty;
-                                outVm.TransType = "In";
-                            }
-
-                            LabourDcOutgoingVMs.LabourDcOutgoingSubVMs.Add(outVm);
-                        }
-                    }
+                    LabourDcOutgoingVMs.LabourDcOutgoingSubVMs.Add(outVm);
                 }
-
             }
 
-            int slNo = 1;
-            foreach (var row in LabourDcOutgoingVMs.LabourDcOutgoingSubVMs)
-            {
-                row.SlNo = slNo++;
-            }
+            await ResetSlno();
 
             StateHasChanged();
-
         }
         catch (Exception ex)
         {
             await LoggingService.LogDeveloperError(ex, "OnPoSelectedAsync failed.");
-            await _JS.ToastrError("Error processing selected SCN Selected items.");
+            await _JS.ToastrError("Error processing selected SCN items.");
         }
     }
 
@@ -4247,6 +4130,7 @@ else
 
 
     #region Dc upsert Operations
+
     private async Task UpsertDcOutgoing()
     {
         try
@@ -4336,7 +4220,8 @@ else
     }
     #endregion 
 
-    #region Dc Received Material return 
+    #region Dc Received Material return
+    
     private async Task  OnReceivedMaterialToggle(ChangeEventArgs e)
     {
         bool newValue = e.Value is bool b && b;
@@ -4353,9 +4238,9 @@ else
 
         var pos = await _dcService.GetOpenMfgPosByReturnMaterialCustomer(LabourDcOutgoingVMs.CustId ?? 0);
 
-        scnPendingCount = pos.Count;
+        poPendingCount = pos.Count;
 
-        if (scnPendingCount > 0)
+        if (poPendingCount > 0)
         {
             Pos = pos;
         }
@@ -4653,8 +4538,7 @@ else
 
             if (!LabourDcOutgoingVMs.WithoutPoDc)
             {
-                scnIds = await _dcService
-                    .GetReceivedSCNSubIdsByRefPoSubId(subItem.RefPoSubId ?? 0);
+                scnIds = await _dcService.GetReceivedSCNIdsByRefPoSubId(subItem.RefPoSubId ?? 0);
             }
             else
             {
