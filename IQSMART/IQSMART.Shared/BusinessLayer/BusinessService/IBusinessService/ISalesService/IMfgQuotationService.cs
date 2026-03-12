@@ -43,6 +43,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.ISalesSe
 
         // 🔹 Quotation-specific logic
 
+
         Task ValidateBeforeRevertAsync(int quoteSubId);
         Task ValidateEnquiryBalanceBeforeRevertAsync(MfgQuoteSub sub);
         Task<(bool CanItemCancel, string Message)> CanQuoteItemCancelCheckAsync(MfgQuoteSubVM subItem);
@@ -72,6 +73,8 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.ISalesSe
         Task<MfgQuoteSubVM?> GetQuoteSubItemDetailByQuoteSubIdAsync(int quoteSubId);
         Task<List<MfgQuoteSubVM>> GetDistinctRefEnquiriesByQuoteIdAsync(int quoteId);
         Task UpdatedCancelStatusAndAddOrRevertQty(MfgQuoteVM quoteVM);
+
+        Task<byte[]> CreateTemplateAsync(string uploadtype);
 
     }
 

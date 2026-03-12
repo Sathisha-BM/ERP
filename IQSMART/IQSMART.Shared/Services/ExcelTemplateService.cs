@@ -1,9 +1,11 @@
 ﻿using ClosedXML.Excel;
 using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService;
 using IQSMART.Shared.Data.Master.Inventory;
+using IQSMART.Shared.Data.Master.Inventory_module;
 using IQSMART.Shared.Repository.IRepository;
 using IQSMART.Shared.Utility_Constants;
 using IQSMART.Shared.ViewModels;
+using Microsoft.EntityFrameworkCore;
 using System;
 using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
@@ -19,7 +21,6 @@ namespace IQSMART.Shared.Services
         private readonly ICommonService _commonService;
         private readonly CurrentUserService _currentUserService;
         private readonly ILoggingService _logs;
-
 
         public ExcelTemplateService(
             IUnitOfWork unitOfWork,
@@ -44,33 +45,29 @@ namespace IQSMART.Shared.Services
                 {
                     UploadTypes.EquirySales => new[]
                     {
-                    "Item Code / Part No.", "Item Descriptions",
-                    "UOM","HSN Code", "Qty","Remarks",
-                    "Sac Code","ItemType", "Category", "PurchaseUnit"
+                    "ItemType","Category","Item Code / Part No.", "Item Descriptions","Item Specification",
+                    "UOM","PurchaseUnit","HSN Code","Sac Code","Item Weight","Item Area","Item Remarks","Qty","Remarks"
                     },
 
                     UploadTypes.MfgQuote => new[]
                     {
-                    "Ref. No", "Item Code / Part No.", "Item Descriptions",
-                    "UOM", "HSN Code", "Qty", "Rate", "Discount %","Discount Amount",
-                    "CGST", "SGST", "IGST", "Remarks", "Sac Code",
-                    "ItemType", "Category", "PurchaseUnit"
+                    "Ref. No", "ItemType","Category","Item Code / Part No.", "Item Descriptions","Item Specification",
+                    "UOM","PurchaseUnit","HSN Code","Sac Code","Item Weight","Item Area","Item Remarks","Qty","Rate","Discount %","Discount Amount",
+                    "CGST", "SGST", "IGST", "Remarks"
                     },
 
                     UploadTypes.SalesPo => new[]
                     {
-                    "LineId", "Item Code / Part No.", "Item Descriptions",
-                    "UOM", "HSN Code", "Qty", "Rate", "Discount %","Discount Amount",
-                    "CGST", "SGST", "IGST", "Due Date", "Sac Code",
-                    "ItemType", "Category", "PurchaseUnit"
+                    "LineId","ItemType","Category","Item Code / Part No.", "Item Descriptions",
+                    "Item Specification","UOM","PurchaseUnit", "HSN Code", "Sac Code","Item Weight","Item Area","Item Remarks",
+                    "Qty", "Rate", "Discount %","Discount Amount","CGST", "SGST", "IGST", "Due Date"
                     },
 
                     UploadTypes.LabourGRN => new[]
-                   {
-                    "Trans Type", "Item Code / Part No.", "Item Descriptions",
-                    "UOM","HSN Code", "Qty", "Recd.Qty", "Rate", "Wo No.","Remarks",
-                    "Batch No.", "Heat No.", "Sac Code",
-                    "ItemType", "Category", "PurchaseUnit"
+                    {
+                    "Trans Type","ItemType","Category","Item Code / Part No.","Item Descriptions","Item Specification",
+                    "UOM","PurchaseUnit","HSN Code","Sac Code","Item Weight","Item Area","Item Remarks",
+                    "Qty", "Recd.Qty", "Rate", "Wo No.","Remarks","Batch No.", "Heat No."
                     },
 
                     _ => Array.Empty<string>()
@@ -106,7 +103,7 @@ namespace IQSMART.Shared.Services
                                     .ToList();
 
                 // Generate Excel
-                var bytes = await CreateTemplateAsync($"{uploadType}", headers, uomList: uomList,categoryList: categoryList);
+                var bytes = await CreateTemplateAsync($"{uploadType}", headers, uomList: uomList, categoryList: categoryList);
 
                 return bytes;
 
@@ -128,8 +125,8 @@ namespace IQSMART.Shared.Services
             return "";
         }
 
-        public async Task<Item> GetOrCreateItemByCodeAsync(string itemCode, string itemName = null, string uom = null, string hsn = null,
-                                                                    string scn = null, string itemType = null, int categorycode = 0)
+        public async Task<Item> GetOrCreateItemByCodeAsync(string itemCode, string itemName, string speification, string uom, string hsn,
+                                                           string scn, string itemType, int categorycode = 0, decimal weight = 0, decimal Area = 0, string Remarks = "")
         {
             try
             {
@@ -157,12 +154,16 @@ namespace IQSMART.Shared.Services
                 {
                     ItemCode = itemCode,
                     ItemName = string.IsNullOrWhiteSpace(itemName) ? itemCode : itemName.Trim(),
+                    Specification = speification?.Trim(),
+                    PartWeight = weight,
+                    TotalArea = Area,
                     BtOtorMfg = itemType == "Manufacturing" ? "BtOt" : "Mfg",
                     MeasureUnit = uom,
                     PurchaseUnit = uom,
                     HSNCode = hsn?.Trim() ?? "",
                     SACCode = scn?.Trim() ?? "",
                     CategoryCode = categorycode,
+                    Remarks = Remarks?.Trim(),
                     CreatedDate = DateTime.Now
                 };
 
@@ -189,6 +190,39 @@ namespace IQSMART.Shared.Services
                 throw;
             }
         }
+
+        public async Task AssignItemToCustomer(int customerId, int itemId)
+        {
+            try
+            {
+                var itemAssign = await _unitOfWork.ScreenManagements.GetQueryable()
+                               .Where(x => x.Id == 8)
+                               .Select(x => x.Required)
+                               .FirstOrDefaultAsync();
+                if (itemAssign)
+                {
+                    var exists = await _unitOfWork.ItemCustomerAssigns
+                                 .AnyAsync(x => x.CustomerId == customerId && x.ItemId == itemId);
+
+                    if (!exists)
+                    {
+                        var custItem = new ItemCustomerAssign
+                        {
+                            CustomerId = customerId,
+                            ItemId = itemId
+                        };
+                        await _unitOfWork.ItemCustomerAssigns.CreateAsync(custItem);
+                        await _unitOfWork.SaveAsync();
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, $"Error in GetItemsByCodesAsync");
+                throw;
+            }
+        }
+
         public async Task<List<Item>> GetItemsByCodesAsync(List<string> itemCodes)
         {
             try
@@ -250,7 +284,8 @@ namespace IQSMART.Shared.Services
                     code = new HSNMaster
                     {
                         HSNcode = HSN.Trim(),
-                        HSNCategoryCode = HSN.Substring(0, 2)
+                        HSNCategoryCode = HSN.Substring(0, 2),
+                        Required = true
                     };
                     await _unitOfWork.HSNMasters.CreateAsync(code);
                     await _unitOfWork.SaveAsync(); // Save changes
@@ -466,6 +501,21 @@ namespace IQSMART.Shared.Services
                     validation.ErrorTitle = "Invalid Item Type";
                     validation.ErrorMessage = "Select 'Brought-Out' or 'Manufacturing'.";
                 }
+
+                //new Code
+                if (string.Equals(header, "Trans Type", StringComparison.OrdinalIgnoreCase))
+                {
+                    var allowedValues = new List<string> { "In", "Out" };
+                    var validation = ws.Range(2, i + 1, 500, i + 1).CreateDataValidation();
+                    validation.List($"\"{string.Join(",", allowedValues)}\"");
+                    validation.IgnoreBlanks = true;
+                    validation.InCellDropdown = true;
+                    validation.ShowErrorMessage = true;
+                    validation.ErrorTitle = "Invalid Transaction Type";
+                    validation.ErrorMessage = "Select 'In' or 'Out'.";
+                }
+                //End New Code
+
                 else if (string.Equals(header, "UOM", StringComparison.OrdinalIgnoreCase) && uomList != null && uomList.Any())
                 {
                     var validation = ws.Range(2, i + 1, 500, i + 1).CreateDataValidation();
@@ -476,6 +526,20 @@ namespace IQSMART.Shared.Services
                     validation.ErrorTitle = "Invalid UOM";
                     validation.ErrorMessage = "Select a valid UOM from the dropdown.";
                 }
+
+                //new Code 
+                else if (string.Equals(header, "PurchaseUnit", StringComparison.OrdinalIgnoreCase) && uomList != null && uomList.Any())
+                {
+                    var validation = ws.Range(2, i + 1, 500, i + 1).CreateDataValidation();
+                    validation.List("=UOMList");
+                    validation.IgnoreBlanks = true;
+                    validation.InCellDropdown = true;
+                    validation.ShowErrorMessage = true;
+                    validation.ErrorTitle = "Invalid UOM";
+                    validation.ErrorMessage = "Select a valid Units from the dropdown.";
+                }
+                //end
+
                 else if (string.Equals(header, "Category", StringComparison.OrdinalIgnoreCase) && categoryList != null && categoryList.Any())
                 {
                     var validation = ws.Range(2, i + 1, 500, i + 1).CreateDataValidation();
@@ -501,4 +565,6 @@ namespace IQSMART.Shared.Services
         }
 
     }
+
+
 }

@@ -81,5 +81,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.ISalesSe
         Task<string> GetNextOANumberAsync(string suffix);
         Task<string> GetLastOATermsAsync();
         Task<List<MfgPoSubVM>> GetDistinctRefQuoteByPoIdAsync(int poId);
+        Task<byte[]> CreateTemplateAsync(string uploadtype);
+
     }
 }

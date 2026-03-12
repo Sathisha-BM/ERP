@@ -41,6 +41,10 @@
     {
         <CustomerUpsert isCustModelVisible=true OnClose="CloseModal" />
     }
+    else if (ActiveModal == "ExcelUpload")
+    { 
+        <ExcelUpload isModelVisible=true CustomerId=CustId OnClose="CloseModal" uploadType="MfgQuote" OnUploadCompleted="ReceiveItems"/>
+    }
     else if (ActiveModal == "Item")
     {
         <ItemUpsert isModelVisible=true OnClose="CloseModal" />
@@ -1436,6 +1440,36 @@ else
                                 <i class="bi bi-arrow-bar-left me-1"></i> Back To List
                             </a>
                         </div>
+
+                        @if (QuoteId == 0 || QuoteId == null)
+                        {
+                            <!-- Download Template -->
+                            <div class="col-12 col-md-3">
+                                <button type="button"
+                                class="btn btn-primary w-100 rounded-3 d-flex align-items-center justify-content-center"
+                                @onclick="DownloadTemplate" disabled="@isProcessing">
+                                    @if (isProcessing)
+                                    {
+                                        <span class="spinner-border spinner-border-sm me-2" role="status"></span>
+                                        <span>Preparing Template...</span>
+                                    }
+                                    else
+                                    {
+                                        <i class="bi bi-download me-2"></i>
+                                        <span>Download Template</span>
+                                    }
+                                </button>
+                            </div>
+
+                            <!-- Upload Excel -->
+                            <div class="col-12 col-md-3">
+                                <button type="button" class="btn btn-sm btn-outline-success rounded-pill px-3 w-100" @onclick='() => OpenModal("ExcelUpload")'>
+                                    <i class="bi bi-upload me-1"></i> Import
+                                </button>
+                            </div>
+                        }
+
+
                     </div>
                    
                 </EditForm>
@@ -2252,9 +2286,17 @@ else
     {
         try
         {
+            //Sathish
+            if (type == "ExcelUpload" && SelectedCustomer == null)
+            {
+                await _js.ToastrWarning("Please select a customer before importing.");
+                return;
+            }
+
             ActiveModal = type;
             MasterModalTitle = type switch
             {
+                "ExcelUpload" => "Excel Upload",
                 "Customer" => "Add New Customer",
                 "Item" => "Add New Item",
                 "Terms" => "Add New Terms and Conditions",
@@ -3235,6 +3277,73 @@ else
         return value?.ToString($"F{DecimalPlaces}") ?? (0m).ToString($"F{DecimalPlaces}");
     }
 
-    
     #endregion
+
+
+    #region Template Download And Excel Upload
+
+    private async Task DownloadTemplate()
+    {
+        isProcessing = true;
+        StateHasChanged();
+
+        try
+        {
+            // Generate Excel
+            var bytes = await mfgQuotationService.CreateTemplateAsync(UploadTypes.MfgQuote);
+
+            var base64 = Convert.ToBase64String(bytes);
+            await _js.InvokeVoidAsync("downloadExcelFile", base64, "MfgQuoteTemplate.xlsx");
+        }
+        finally
+        {
+            isProcessing = false;
+            StateHasChanged();
+        }
+    }
+
+    #endregion
+
+    #region Receive Items from Excel Upload
+
+    private async Task ReceiveItems(List<ExcelUploadVM> items)
+    {
+        try
+        {
+            if (items == null || !items.Any()) return;
+
+            // Map each ExcelUploadVM to MfgPoSubVM
+            MfgQuoteVM.MfgQuoteSubVM = items.Select(item => new MfgQuoteSubVM
+            {
+                SlNo = item.SlNo,
+                RFQ = item.RFQ,
+                ItemId = item.ItemId,
+                ItemCode = item.ItemCode,
+                ItemName = item.ItemName,
+                Qty = item.Qty,
+                UnitPrice = item.UnitPrice,
+                MeasureUnit = item.MeasureUnit,
+                HsnCode = item.HSNCode,
+                LineDiscountAmount = item.LineDiscountAmount,
+                LineDiscountPercent = item.LineDiscountPercent,
+                LineCGSTRate = item.LineCGSTRate,
+                LineSGSTRate = item.LineSGSTRate,
+                LineIGSTRate = item.LineIGSTRate,
+            }).ToList();
+
+            // Update totals
+            await _calculationService.UpdateTotalsAsync(MfgQuoteVM);
+
+            StateHasChanged();
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "ReceiveItems() failed.");
+            await _js.ToastrError("Error processing ReceiveItems() items.");
+        }
+    }
+
+    #endregion
+
+
 }

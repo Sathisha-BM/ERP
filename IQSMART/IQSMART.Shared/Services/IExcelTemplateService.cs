@@ -32,10 +32,13 @@ namespace IQSMART.Shared.Services
 
         Task<Category> EnsureCategoryExists(string Category);
 
-        Task<Item> GetOrCreateItemByCodeAsync(string itemCode, string itemName = null, string uom = null, string hsn = null,
-                                                                    string scn = null, string itemType = null, int categorycode = 0);
+        Task<Item> GetOrCreateItemByCodeAsync(string itemCode, string itemName, string speification, string uom, string hsn,
+                                              string scn, string itemType, int categorycode = 0, decimal weight = 0, decimal Area = 0, string Remarks = "");
+
+        Task AssignItemToCustomer(int customerId, int itemId);
 
         Task<List<Item>> GetItemsByCodesAsync(List<string> itemCodes);
 
     }
 }
+

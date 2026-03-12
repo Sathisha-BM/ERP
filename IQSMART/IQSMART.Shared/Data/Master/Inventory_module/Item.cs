@@ -81,6 +81,10 @@
         [Range(0, (double)decimal.MaxValue, ErrorMessage = "Part Weight must be a non-negative number.")]
         public decimal PartWeight { get; set; }
 
+        [Precision(18, 3)]
+        [Range(0, (double)decimal.MaxValue, ErrorMessage = "Total Area must be a non-negative number.")]
+        public decimal TotalArea { get; set; }
+
         public string? BinLocation { get; set; }
         public bool ConsiderAsRm { get; set; }
 

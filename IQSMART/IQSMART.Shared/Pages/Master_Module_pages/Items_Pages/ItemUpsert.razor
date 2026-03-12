@@ -827,6 +827,24 @@ else
                                                         </div>
                                                     </div>
 
+                                                      <!--Total Area-->
+                                                    <div class="col-12 col-md-6">
+                                                        <div class="input-group">
+                                                            <div class="form-floating flex-grow-1">
+                                                                <InputNumber @bind-Value="Items.TotalArea"
+                                                                             class="form-control rounded-3"
+                                                                             id="PartArea"
+                                                                             step="any"
+                                                                             placeholder="Part Total Area" />
+                                                                <label for="Total Area">Total Area</label>
+                                                            </div>
+                                                            <span class="input-group-text">Sq Ft</span>
+                                                        </div>
+                                                        <ValidationMessage For="@(() => Items.TotalArea)" />
+                                                    </div>
+
+
+
                                                      <div class="col-12 col-md-6">
                                                         <div class="form-floating">
                                                             <InputTextArea class="form-control" @bind-Value="Items.Remarks" placeholder="Remarks" />

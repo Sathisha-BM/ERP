@@ -123,6 +123,9 @@ namespace IQSMART.Shared.ViewModels
 
         public string? BatchNo { get; set; }
 
+        [Precision(18, 3)]
+        [Range(0, (double)decimal.MaxValue, ErrorMessage = "Total Area must be a non-negative number.")]
+        public decimal TotalArea { get; set; }
 
         // Rates
         [Precision(18, 4)]

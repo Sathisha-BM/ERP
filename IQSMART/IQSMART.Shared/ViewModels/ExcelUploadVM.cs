@@ -19,15 +19,19 @@ namespace IQSMART.Shared.ViewModels
         public int? ItemId { get; set; }
         public string? ItemCode { get; set; }
         public string? ItemName { get; set; }
+        public string ItemSpeification { get; set; }
         public string? HSNCode { get; set; }
         public string? MeasureUnit { get; set; }
-
         public string? SACCode { get; set; }
         public string? ItemType { get; set; }
         public string? Category { get; set; }
         public int? categorycode { get; set; }
         public string? PurchaseUnits { get; set; }
+        public decimal? ItemWeight { get; set; }
+        public decimal? ItemArea { get; set; }
+        public string? Remarks { get; set; }
         public decimal? DCQty { get; set; }
+        public decimal? RecievedQty { get; set; }
         public decimal? Qty { get; set; }
 
         [Range(0, double.MaxValue)]
@@ -56,7 +60,7 @@ namespace IQSMART.Shared.ViewModels
         public string? BatchNo { get; set; }
 
         public string? HeatNo { get; set; }
-        public DateTime DueDate { get; set; } = DateTime.Now;
+        public DateTime? DueDate { get; set; }
 
         public string TransType { get; set; }
 

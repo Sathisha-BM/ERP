@@ -3351,9 +3351,9 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.LabourServices
                         foreach (var scnId in issueSubs.Where(x => x.SCNId > 0).Select(x => x.SCNId).Distinct())
                         {
                             var totalBalQty = await _unitOfWork.LabourSCNSubs
-                                    .GetQueryable()
-                                    .Where(x => x.SCNId == scnId)
-                                    .SumAsync(x => x.BalQty);
+                                            .GetQueryable()
+                                            .Where(x => x.SCNId == scnId)
+                                            .SumAsync(x => x.BalQty);
 
                             var issueHead = await _unitOfWork.LabourSCNs.GetAsync(scnId);
                             if (issueHead != null)
@@ -3372,93 +3372,87 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.LabourServices
                         if(SCNRejRew)
                         {
                             receiveSubs = await _unitOfWork.LabourSCNSubs
-                                   .GetQueryable()
-                                   .Where(x =>
-                                          x.SCNId > 0
-                                       && grnSubIds.Contains(x.RefGRNSubId ?? 0)
-                                       && x.SCNBalQty > 0)
-                                   .OrderBy(x => x.SCNId)
-                                   .ToListAsync();
+                                .GetQueryable()
+                                .Where(x =>
+                                        x.SCNId > 0
+                                    && grnSubIds.Contains(x.RefGRNSubId ?? 0)
+                                    && x.SCNBalQty > 0)
+                                .OrderBy(x => x.SCNId)
+                                .ToListAsync();
 
                         }
                         else
                         {
                             receiveSubs = await _unitOfWork.LabourSCNSubs
-                                   .GetQueryable()
-                                   .Where(x =>
-                                          x.SCNId > 0
-                                       && grnSubIds.Contains(x.RefGRNSubId ?? 0)
-                                       && x.BalQty > 0)
-                                   .OrderBy(x => x.SCNId)
-                                   .ToListAsync();
+                                .GetQueryable()
+                                .Where(x =>
+                                        x.SCNId > 0
+                                    && grnSubIds.Contains(x.RefGRNSubId ?? 0)
+                                    && x.BalQty > 0)
+                                .OrderBy(x => x.SCNId)
+                                .ToListAsync();
                         }
 
+                        foreach (var issue in receiveSubs)
+                        {
+                            if (componentNeeded <= 0)
+                                break;
 
-                            foreach (var issue in receiveSubs)
+                            decimal availableQty = 0;
+                            decimal takeQty = 0;
+
+                            if (SCNRejRew)
                             {
-                                if (componentNeeded <= 0)
-                                    break;
-
-                                decimal availableQty = 0;
-                                decimal takeQty = 0;
-
-                               if (SCNRejRew)
-                                {
-                                  
-                                     availableQty = issue.SCNBalQty;
-                                    takeQty = Math.Min(availableQty, componentNeeded);
-
-                               }
-                               else
-                               {
-                                    availableQty = issue.BalQty;
-                                    takeQty = Math.Min(availableQty, componentNeeded);
-                                }
-                               
-
-                                if (takeQty <= 0)
-                                    continue;
-
-                                var track = new LabourDcReturnCompTrack
-                                {
-                                    RefDcSubId = dcSubId,
-                                    RefGRNSubId = issue.RefGRNSubId.Value,
-                                    RefSCNSubId = issue.SCNSubId,
-                                    RefPoSubId = RefPoSubId > 0 ? RefPoSubId : null,
-
-                                    // Incoming → Component
-                                    ItemIdOut = itemId,
-                                    QtyOut = qty,
-
-                                    // Outgoing → Raw Material
-                                    ItemIdIn = compData.RawMaterialItemId,
-                                    QtyIn = takeQty,
-
-                                    CreatedBy = currentUser,
-                                    CreatedDate = now
-                                };
-
-                                await _unitOfWork.LabourDcReturnCompTracks.CreateAsync(track);
-                                await _unitOfWork.SaveAsync();
-
-                                    if(SCNRejRew)
-                                    {
-                                        issue.SCNBalQty = availableQty - takeQty;
-                                    }
-                                    else
-                                    {
-                                        issue.BalQty = availableQty - takeQty;
-                                    }
-                               
-                               
-
-                                if (issue.BalQty < 0) issue.BalQty = 0;
-                                if (issue.SCNBalQty < 0) issue.SCNBalQty = 0;
-
-                                await _unitOfWork.LabourSCNSubs.UpdateAsync(issue);
-                                await _unitOfWork.SaveAsync();
-                                componentNeeded -= takeQty;
+                                availableQty = issue.SCNBalQty;
+                                takeQty = Math.Min(availableQty, componentNeeded);
                             }
+                            else
+                            {
+                                availableQty = issue.BalQty;
+                                takeQty = Math.Min(availableQty, componentNeeded);
+                            }
+
+                            if (takeQty <= 0)
+                                continue;
+
+                            var track = new LabourDcReturnCompTrack
+                            {
+                                RefDcSubId = dcSubId,
+                                RefGRNSubId = issue.RefGRNSubId.Value,
+                                RefSCNSubId = issue.SCNSubId,
+                                RefPoSubId = RefPoSubId > 0 ? RefPoSubId : null,
+
+                                // Incoming → Component
+                                ItemIdOut = itemId,
+                                QtyOut = qty,
+
+                                // Outgoing → Raw Material
+                                ItemIdIn = compData.RawMaterialItemId,
+                                QtyIn = takeQty,
+
+                                CreatedBy = currentUser,
+                                CreatedDate = now
+                            };
+
+                            await _unitOfWork.LabourDcReturnCompTracks.CreateAsync(track);
+                            await _unitOfWork.SaveAsync();
+
+                            if(SCNRejRew)
+                            {
+                                issue.SCNBalQty = availableQty - takeQty;
+                            }
+                            else
+                            {
+                                issue.BalQty = availableQty - takeQty;
+                            }
+
+                            if (issue.BalQty < 0) issue.BalQty = 0;
+                            if (issue.SCNBalQty < 0) issue.SCNBalQty = 0;
+
+                            await _unitOfWork.LabourSCNSubs.UpdateAsync(issue);
+                            await _unitOfWork.SaveAsync();
+                            componentNeeded -= takeQty;
+                        }
 
                         foreach (var scnId in receiveSubs.Where(x => x.SCNId > 0).Select(x => x.SCNId).Distinct())
                         {
@@ -3475,10 +3469,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.LabourServices
                                 await _unitOfWork.SaveAsync();
                             }
                         }
-
                     }
-
-
                     await _unitOfWork.SaveAsync();
                 }
 

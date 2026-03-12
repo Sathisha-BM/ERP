@@ -39,7 +39,7 @@
     }
     else if (ActiveModal == "ExcelUpload")
     {
-        <ExcelUpload isModelVisible=true OnClose="CloseModal" uploadType="EquirySales" OnUploadCompleted="ReceiveItems"/>
+        <ExcelUpload isModelVisible=true CustomerId="@(CustId ?? 0)" OnClose="CloseModal" uploadType="EquirySales" OnUploadCompleted="ReceiveItems" />
     }
     else if (ActiveModal == "Item")
     {

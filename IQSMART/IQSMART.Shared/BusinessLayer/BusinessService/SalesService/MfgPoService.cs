@@ -31,19 +31,22 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.SalesService
         private readonly CurrentUserService _currentUserService;
         private readonly ILoggingService _logs;
         private readonly IMapper _mapper;
+        private readonly IExcelTemplateService _excelTemplateService;
 
         public MfgPoService(
             IUnitOfWork unitOfWork,
             ICommonService commonService,
             CurrentUserService userService,
             ILoggingService logs,
-            IMapper mapper)
+            IMapper mapper,
+            IExcelTemplateService excelTemplateService)
         {
             _unitOfWork = unitOfWork;
             _commonService = commonService;
             _currentUserService = userService;
             _logs = logs;
             _mapper = mapper;
+            _excelTemplateService = excelTemplateService;
         }
 
 
@@ -1693,6 +1696,22 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.SalesService
                 })
                 .ToListAsync();
         }
+
+        public async Task<byte[]> CreateTemplateAsync(string uploadtype)
+        {
+            try
+            {
+                var bytes = await _excelTemplateService.DownloadTemplate(uploadtype);
+                return bytes;
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, "Error creating Excel template");
+                return Array.Empty<byte>();
+            }
+        }
+
+
 
     }
 

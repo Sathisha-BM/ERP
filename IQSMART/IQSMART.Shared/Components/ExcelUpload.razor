@@ -1,5 +1,4 @@
-﻿
-@inherits BaseUserRightsComponent
+﻿@inherits BaseUserRightsComponent
 @inject ILoggingService LoggingService
 
 @inject NavigationManager _navigationManager
@@ -48,7 +47,7 @@ else
                                 <label class="form-label fw-bold text-primary">
                                     <i class="bi bi-table me-2"></i>Select Excel Sheet
                                 </label>
-                            <select class="form-select" value="@SelectedSheet" @onchange="OnSheetSelected">
+                                <select class="form-select" value="@SelectedSheet" @onchange="OnSheetSelected">
                                     <option value="-1">-- Select Sheet --</option>
                                     @foreach (var sheet in SheetNames)
                                     {
@@ -81,28 +80,37 @@ else
                                     {
                                         <th style="width: 60px; background-color:#2883c1; color: white;">Trans Type</th>
                                     }
-                                    else if(IsMfgQuote)
+                                    else if (IsMfgQuote)
                                     {
-                                            <th style="width: 60px; background-color:#2883c1; color: white;">Ref No</th>
+                                        <th style="width: 60px; background-color:#2883c1; color: white;">Ref No</th>
                                     }
-
+                                    <th style="width: 120px; background-color:#2883c1; color: white;">Item Type</th>
+                                    <th style="width: 100px; background-color:#2883c1; color: white;">Category</th>
                                     <th style="width: 180px; background-color:#2883c1; color: white;">Item Code</th>
                                     <th style="width: 180px; background-color:#2883c1; color: white;">Item Description</th>
+                                    <th style="width: 180px; background-color:#2883c1; color: white;">Item Specification</th>
                                     <th style="width: 60px; background-color:#2883c1; color: white;">UOM</th>
-                                    <th style="width: 60px; background-color:#2883c1; color: white;">HSN Code</th>
-                                    <th style="width: 60px; background-color:#2883c1; color: white;">DC Qty</th> 
+                                    <th style="width: 100px; background-color:#2883c1; color: white;">Purchase Units</th>
+                                    <th style="width: 140px; background-color:#2883c1; color: white;">HSN Code</th>
+                                    <th style="width: 150px; background-color:#2883c1; color: white;">Sac Code</th>
+                                    <th style="width: 100px; background-color:#2883c1; color: white;">Item Weight</th>
+                                    <th style="width: 100px; background-color:#2883c1; color: white;">Item Area</th>
+                                    @if (IsLabourGRN)
+                                    {
+                                        <th style="width: 60px; background-color:#2883c1; color: white;">DC Qty</th>
+                                    }
                                     <th style="width: 80px; background-color:#2883c1; color: white;">QTY</th>
                                     <th style="width: 80px; background-color:#2883c1; color: white;">Rate</th>
 
                                     @if (IsSalesPo || IsMfgQuote)
                                     {
                                         <th style="width: 80px; background-color:#2883c1; color: white;">Discount %</th>
-                                        <th style="width: 80px; background-color:#2883c1; color: white;">Discount Amt</th>
+                                        <th style="width: 100px; background-color:#2883c1; color: white;">Discount Amt</th>
                                         <th style="width: 80px; background-color:#2883c1; color: white;">CGST</th>
                                         <th style="width: 80px; background-color:#2883c1; color: white;">SGST</th>
                                         <th style="width: 80px; background-color:#2883c1; color: white;">IGST</th>
                                     }
-                                    @if(IsSalesPo)
+                                    @if (IsSalesPo)
                                     {
                                         <th style="width: 120px; background-color:#2883c1; color: white;">DueDate</th>
                                     }
@@ -114,10 +122,7 @@ else
                                         <th style="width: 80px; background-color:#2883c1; color: white;">Batch No.</th>
                                         <th style="width: 80px; background-color:#2883c1; color: white;">Heat No.</th>
                                     }
-                                    <th style="width: 150px; background-color:#2883c1; color: white;">Sac Code</th>
-                                    <th style="width: 120px; background-color:#2883c1; color: white;">Item Type</th>
-                                    <th style="width: 100px; background-color:#2883c1; color: white;">Category</th>
-                                    <th style="width: 100px; background-color:#2883c1; color: white;">Purchase Units</th>
+
                                 </tr>
                             </thead>
                             <tbody style="word-break: break-word;">
@@ -129,14 +134,34 @@ else
                                         {
                                             <td>@row.LineNo</td>
                                         }
-                                        else if(IsLabourGRN)
+                                        else if (IsLabourGRN)
                                         {
                                             <td>@row.TransType</td>
                                         }
-                                        else if(IsMfgQuote)
+                                        else if (IsMfgQuote)
                                         {
                                             <td>@row.RFQ</td>
                                         }
+
+                                        <td class="@GetCellClass(row, "ItemType")">
+                                            @row.ItemType
+                                            @if (row.ColumnErrors?.TryGetValue("ItemType", out var typeerror) == true)
+                                            {
+                                                <div class="text-danger small">
+                                                    @typeerror
+                                                </div>
+                                            }
+                                        </td>
+
+                                        <td class="@GetCellClass(row, "Category")">
+                                            @row.Category
+                                            @if (row.ColumnErrors?.TryGetValue("Category", out var cateerror) == true)
+                                            {
+                                                <div class="text-danger small">
+                                                    @cateerror
+                                                </div>
+                                            }
+                                        </td>
 
                                         <td class="@GetCellClass(row, "Item Code / Part No.")">
 
@@ -160,14 +185,26 @@ else
                                             }
                                         </td>
 
+                                        <td>@row.ItemSpeification</td>
+
                                         <td class="@GetCellClass(row, "UOM")">
                                             @row.MeasureUnit
                                             @if (row.ColumnErrors?.TryGetValue("UOM", out var UOMerror) == true)
-                                                {
-                                                    <div class="text-danger small">
+                                            {
+                                                <div class="text-danger small">
                                                     @UOMerror
-                                                    </div>
-                                                }
+                                                </div>
+                                            }
+                                        </td>
+
+                                        <td class="@GetCellClass(row, "PurchaseUnit")">
+                                            @row.PurchaseUnits
+                                            @if (row.ColumnErrors?.TryGetValue("PurchaseUnit", out var purcherror) == true)
+                                            {
+                                                <div class="text-danger small">
+                                                    @purcherror
+                                                </div>
+                                            }
                                         </td>
 
                                         <td class="@GetCellClass(row, "HSN Code")">
@@ -179,15 +216,31 @@ else
                                                 </div>
                                             }
                                         </td>
-                                         
-                                        <td>@row.DCQty</td>
+
+                                        <td class="@GetCellClass(row, "Sac Code")">
+
+                                            @row.SACCode
+
+                                            @if (row.ColumnErrors?.TryGetValue("Sac Code", out var sacerror) == true)
+                                            {
+                                                <div class="text-danger small">
+                                                    @sacerror
+                                                </div>
+                                            }
+                                        </td>
+                                        <td>@row.ItemWeight</td>
+                                        <td>@row.ItemArea</td>
+                                        @if (IsLabourGRN)
+                                        {
+                                            <td>@row.DCQty</td>
+                                        }
 
                                         <td class="@GetCellClass(row, "Qty")">
                                             @row.Qty
                                             @if (row.ColumnErrors?.TryGetValue("Qty", out var qtyerror) == true)
                                             {
                                                 <div class="text-danger small">
-                                                        @qtyerror
+                                                    @qtyerror
                                                 </div>
                                             }
                                         </td>
@@ -211,7 +264,7 @@ else
                                             <td>@row.LineIGSTRate</td>
                                         }
 
-                                        @if(IsSalesPo)
+                                        @if (IsSalesPo)
                                         {
                                             <td>@row.DueDate</td>
                                         }
@@ -224,48 +277,6 @@ else
                                             <td>@row.BatchNo</td>
                                             <td>@row.HeatNo</td>
                                         }
-
-                                        <td class="@GetCellClass(row, "Sac Code")">
-
-                                            @row.SACCode
-
-                                            @if (row.ColumnErrors?.TryGetValue("Sac Code", out var sacerror) == true)
-                                            {
-                                                <div class="text-danger small">
-                                                    @sacerror
-                                                </div>
-                                            }
-                                        </td>
-
-                                        <td class="@GetCellClass(row, "ItemType")">
-                                            @row.ItemType 
-                                            @if (row.ColumnErrors?.TryGetValue("ItemType", out var typeerror) == true)
-                                            {
-                                                <div class="text-danger small">
-                                                    @typeerror
-                                                </div>
-                                            }
-                                        </td>
-
-                                        <td class="@GetCellClass(row, "Category")">
-                                            @row.Category
-                                            @if (row.ColumnErrors?.TryGetValue("Category", out var cateerror) == true)
-                                            {
-                                                <div class="text-danger small">
-                                                @cateerror
-                                                </div>
-                                            }
-                                        </td>
-
-                                        <td class="@GetCellClass(row, "PurchaseUnit")">
-                                            @row.PurchaseUnits
-                                            @if (row.ColumnErrors?.TryGetValue("PurchaseUnit", out var purcherror) == true)
-                                            {
-                                                <div class="text-danger small">
-                                                    @purcherror
-                                                </div>
-                                            }
-                                        </td>
                                     </tr>
                                 }
                             </tbody>
@@ -274,7 +285,7 @@ else
 
                     <div class="text-end mt-4">
                         <button class="btn btn-outline-success d-inline-flex align-items-center border border-2"
-                            disabled="@ExcelUploadList.Any(x => x.ColumnErrors.Any())" @onclick="confirmSave_Click">
+                                disabled="@ExcelUploadList.Any(x => x.ColumnErrors.Any())" @onclick="confirmSave_Click">
                             <i class="bi bi-cloud-arrow-up-fill fs-4"></i>
                             <span class="fw-semibold">Upload</span>
                             <span class="ms-2 badge bg-success-subtle text-dark">@ExcelUploadList.Count</span>
@@ -293,6 +304,7 @@ else
 
     [Parameter] public EventCallback<List<ExcelUploadVM>> OnUploadCompleted { get; set; }
 
+
     [Parameter]
     public bool isModelVisible { get; set; } = false;
 
@@ -300,7 +312,10 @@ else
     public EventCallback OnClose { get; set; }
 
     [Parameter]
-    public string uploadType { get; set; } 
+    public string uploadType { get; set; }
+
+    [Parameter]
+    public int CustomerId { get; set; }
 
     bool IsSalesPo => uploadType == UploadTypes.SalesPo;
     bool IsLabourGRN => uploadType == UploadTypes.LabourGRN;
@@ -343,7 +358,7 @@ else
     {
         try
         {
-            ExpectedHeaders= await uploadExcelService.LoadHeadings(uploadType);
+            ExpectedHeaders = await uploadExcelService.LoadHeadings(uploadType);
         }
         catch (Exception ex)
         {
@@ -600,18 +615,23 @@ else
                     ? i
                     : (int?)null;
             }
+
+            DateTime? GetDate(string name) => actualHeaders.TryGetValue(name, out int index)
+                        && index - 1 < values.Count && DateTime.TryParse(values[index - 1]?.Trim(), out var date)
+                        ? date : null;
+
             var sac = Get("Sac Code");
             var hsn = Get("HSN Code");
             var existingHSN = await uploadExcelService.EnsureHsnExists(hsn.Trim());
             var existingSAC = await uploadExcelService.EnsureHsnExists(sac.Trim());
-            var categoryName = Get("Category"); 
+            var categoryName = Get("Category");
             var parts = categoryName.Split('-', 2);
 
             if (parts.Length > 0)
                 int.TryParse(parts[0].Trim(), out var categoryNumber);
             var categryName = string.Empty;
             if (parts.Length > 1)
-                 categoryName = parts[1].Trim();
+                categoryName = parts[1].Trim();
 
             var existingCategory = await uploadExcelService.EnsureCategoryExists(categoryName.Trim());
             var CategoryCode = existingCategory?.CategoryCode ?? 0;
@@ -626,15 +646,16 @@ else
             return new ExcelUploadVM
             {
                 SlNo = slNo,
-                RFQ =Get("Ref. No"),
+                RFQ = Get("Ref. No"),
                 LineNo = GetInt("LineId"),
                 TransType = Get("Trans Type"),
                 ItemCode = Get("Item Code / Part No."),
                 ItemName = Get("Item Descriptions"),
                 MeasureUnit = Get("UOM"),
                 HSNCode = Get("HSN Code"),
-                DCQty =qty,
-                Qty = GetDecimal("Recd.Qty"),
+                DCQty = qty,
+                RecievedQty = GetDecimal("Recd.Qty"),
+                Qty = GetDecimal("Qty"),
                 UnitPrice = rate,
                 LineDiscountPercent = discountPercent,
                 LineDiscountAmount = discountAmount,
@@ -645,12 +666,17 @@ else
                 RowRemarks = Get("Remarks"),
                 ProjectNo = Get("Cost Center"),
                 BatchNo = Get("Batch No"),
+                DueDate = GetDate("Due Date"),
                 HeatNo = Get("Heat No"),
                 SACCode = Get("Sac Code"),
                 ItemType = Get("ItemType"),
                 Category = categoryName,
                 categorycode = CategoryCode,
                 PurchaseUnits = Get("PurchaseUnit"),
+                ItemSpeification = Get("Item Specification"),
+                ItemWeight = GetDecimal("Item Weight"),
+                ItemArea = GetDecimal("Item Area"),
+                Remarks = Get("Item Remarks")
             };
         }
         catch (Exception ex)
@@ -661,22 +687,25 @@ else
                 SlNo = slNo,
                 ItemCode = $"[Error in row {slNo}]"
             };
-           
+
         }
     }
 
     private async Task confirmSave_Click()
     {
+        // Begin Transaction
+        using var transaction = await _unitOfWork.BeginTransactionAsync();
+        
         try
-        { 
+        {
             isProcessing = true;
+
             if (ExcelUploadList == null || !ExcelUploadList.Any())
             {
                 await _js.ToastrWarning("No items to upload.");
                 return;
             }
 
-            // Process all items in parallel
             foreach (var row in ExcelUploadList)
             {
                 if (string.IsNullOrWhiteSpace(row.ItemCode))
@@ -684,28 +713,42 @@ else
 
                 var item = await uploadExcelService.GetOrCreateItemByCodeAsync(
                     row.ItemCode,
-                    row.ItemName,
-                    row.MeasureUnit,
-                    row.HSNCode,
-                    row.SACCode,
-                    row.ItemType,
-                    row.categorycode ?? 0);
+                    row.ItemName ?? "",
+                    row.ItemSpeification,
+                    row.MeasureUnit ?? "",
+                    row.HSNCode ?? "",
+                    row.SACCode ?? "",
+                    row.ItemType ?? "",
+                    row.categorycode ?? 0,
+                    row.ItemWeight ?? 0,
+                    row.ItemArea ?? 0,
+                    row.Remarks ?? ""
+                );
 
                 row.ItemId = item.ItemId;
+
+                await uploadExcelService.AssignItemToCustomer(CustomerId, item.ItemId);
             }
 
-            // Fire callback and close
+            // Commit Transaction
+            await transaction.CommitAsync();
+
             await OnUploadCompleted.InvokeAsync(ExcelUploadList);
             await _js.ToastrSuccess($"{ExcelUploadList.Count} items Uploaded successfully");
             await OnClose.InvokeAsync();
         }
         catch (Exception ex)
         {
+            // Rollback Transaction
+            await transaction.RollbackAsync();
+
             await _js.ToastrError("An error occurred while uploading Items.");
             await LoggingService.LogDeveloperError(ex, "An error occurred while uploading Items.");
         }
         finally
         {
+            await transaction.RollbackAsync();
+
             isProcessing = false;
         }
     }

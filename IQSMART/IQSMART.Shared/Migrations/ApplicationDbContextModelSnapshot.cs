@@ -6229,6 +6229,10 @@ namespace IQSMART.Shared.Migrations
                         .HasPrecision(18, 3)
                         .HasColumnType("decimal(18,3)");
 
+                    b.Property<decimal>("TotalArea")
+                        .HasPrecision(18, 3)
+                        .HasColumnType("decimal(18,3)");
+
                     b.Property<decimal?>("UnitConvert")
                         .HasPrecision(18, 4)
                         .HasColumnType("decimal(18,4)");
