@@ -16,6 +16,7 @@ namespace IQSMART.Shared.Data.SalesAndLabour.LabourDC
 
         [Key]
         public int DcId { get; set; }
+        public bool IsOutItemSameAsInItem { get; set; } = false;
 
         [Required(ErrorMessage = "Customer is required.")]
         public int CustId { get; set; }

@@ -86,6 +86,7 @@ namespace IQSMART.Shared.ViewModels.MfgAndlabourViewModel.LabourGRN_VM
 
         public bool IsEditable { get; set; } = false;
 
+        public bool CanEditItem => (Qty ?? 0) == (BalQty ?? 0) && !ItemCancel;
         public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
         {
             // Qty vs BalQty

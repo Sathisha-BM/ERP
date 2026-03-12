@@ -208,19 +208,18 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.LabourServices
                 if (grn.DcCancel || grn.ShortClose)
                     return (false, "Cannot delete this Labour GRN as it is Cancelled or Short-Closed.");
 
-
                 var GRNSubIds = await _unitOfWork.LabourGRNSubs
-                   .GetQueryable()
-                   .Where(s => s.GRNId == GRNId)
-                   .Select(s => s.GRNSubId)
-                   .ToListAsync();
+                               .GetQueryable()
+                               .Where(s => s.GRNId == GRNId)
+                               .Select(s => s.GRNSubId)
+                               .ToListAsync();
 
                 var usedStock = await _unitOfWork.StockAdds.GetQueryable()
-                    .Where(sa =>
-                        GRNSubIds.Contains(sa.SubItemRefID) &&
-                        sa.ScreenCode == screenCode &&
-                        sa.BalQty < sa.AddQty)
-                    .AnyAsync();
+                                .Where(sa =>
+                                    GRNSubIds.Contains(sa.SubItemRefID) &&
+                                    sa.ScreenCode == screenCode &&
+                                    sa.BalQty < sa.AddQty)
+                                .AnyAsync();
 
                 if (usedStock)
                     return (false, "Cannot delete Labour GRN. Some sub-items have already been transacted/issued.");
@@ -1349,12 +1348,17 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.LabourServices
         {
             try
             {
+                var poQuery = _unitOfWork.MfgPoSubs.GetQueryable();
+
                 var result = await (from p in _unitOfWork.MfgPos.GetQueryable()
-                                    join ps in _unitOfWork.MfgPoSubs.GetQueryable()
-                                        on p.PoId equals ps.PoId
+                                    join ps in poQuery on p.PoId equals ps.PoId
                                     where p.CustId == CustId
-                                          && !p.PoTally && p.MfgORLab == false
-                                          && !p.PoCancl && !ps.ItemCancel && ps.BalQty > 0
+                                          && !p.PoTally
+                                          && !p.PoCancl
+                                          && !ps.ItemCancel
+                                          && p.MfgORLab == false
+                                          && ((!p.IsOpenPO && ps.BalQty > 0) || (p.IsOpenPO))
+
                                     select new
                                     {
                                         ps.PoSubId,
@@ -1363,25 +1367,31 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.LabourServices
                                         p.PONo,
                                         p.Suffix,
                                         p.PODate,
-                                        ps.LineNo,
+
                                         ps.ItemId,
                                         ps.Item.ItemCode,
                                         ps.Item.ItemName,
                                         ps.ItemSpecification,
                                         ps.Item.MeasureUnit,
                                         ps.Item.HSNCode,
-                                        ps.Item.Category.CategoryName,
+
+                                        CategoryName = ps.Item.Category != null
+                                            ? ps.Item.Category.CategoryName
+                                            : string.Empty,
+
                                         ps.Item.CategoryCode,
+
                                         ps.Qty,
                                         ps.BalQty,
                                         ps.UnitPrice,
                                         ps.DueDate,
-                                        p.MainRemark,
-                                        // Optional cost center
+
                                         CostCenterId = ps.CostId == 0 ? (int?)null : ps.CostId,
                                         ProjectNo = ps.CostCenter != null ? ps.CostCenter.ProjectNo : string.Empty,
 
-                                        // MAIN PO LEVEL VALUES
+                                        p.MainRemark,
+
+                                        // MAIN PO LEVEL
                                         p.DiscountPercent,
                                         p.DiscountAmount,
                                         p.PackingPercent,
@@ -1393,17 +1403,16 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.LabourServices
                                         p.TotalGrossAmount,
                                         p.TotalBasicAmount,
 
-                                        // SUB ITEM VALUES
+                                        // SUB LEVEL
                                         ps.LineGross,
                                         ps.LineDiscountPercent,
                                         ps.LineDiscountAmount,
                                         ps.LineBasicAmount,
 
-                                        TotalQty = _unitOfWork.PurchPoSubs.GetQueryable().Where(x => x.PoId == p.PoId).Sum(x => x.Qty)
-
-
+                                        TotalQty = poQuery
+                                            .Where(x => x.PoId == p.PoId)
+                                            .Sum(x => x.Qty)
                                     }).ToListAsync();
-
 
                 return result.Select(r => new Dictionary<string, object>
                 {
@@ -1412,7 +1421,8 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.LabourServices
                     ["PoId"] = r.PoId,
                     ["IsOpenPo"] = r.IsOpenPO ? "Yes" : "No",
                     ["PoNo"] = $"{r.PONo}{r.Suffix}",
-                    ["PoDate"] = r.PODate?.ToString("dd/MM/yyyy"),
+                    ["PoDate"] = r.PODate,
+
                     ["ItemId"] = r.ItemId,
                     ["ItemCode"] = r.ItemCode ?? string.Empty,
                     ["ItemName"] = r.ItemName ?? string.Empty,
@@ -1420,15 +1430,17 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.LabourServices
                     ["UOM"] = r.MeasureUnit ?? string.Empty,
                     ["HSNCode"] = r.HSNCode ?? string.Empty,
                     ["Category"] = r.CategoryName ?? string.Empty,
+
                     ["Qty"] = r.BalQty,
                     ["BalQty"] = r.BalQty,
                     ["UnitPrice"] = r.UnitPrice,
-                    ["PoDuedate"] = r.DueDate.ToString("dd/MM/yyyy"),
+                    ["PoDuedate"] = r.DueDate,
+
                     ["CostCenterId"] = r.CostCenterId,
                     ["ProjectNo"] = r.ProjectNo ?? string.Empty,
                     ["Remark"] = r.MainRemark ?? string.Empty,
 
-                    // MAIN PO LEVEL VALUES MAPPED TO UI
+                    // MAIN PO VALUES
                     ["MainDiscPercent"] = r.DiscountPercent,
                     ["MainDiscAmt"] = r.DiscountAmount,
                     ["PackingPercent"] = r.PackingPercent,
@@ -1441,17 +1453,14 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.LabourServices
                     ["TotalGrossAmt"] = r.TotalGrossAmount,
                     ["TotalBasicAmt"] = r.TotalBasicAmount,
 
-                    // SUB ITEM LEVEL VALUES
+                    // SUB ITEM VALUES
                     ["LineGross"] = r.LineGross,
                     ["SubDiscPercent"] = r.LineDiscountPercent,
                     ["SubDiscAmt"] = r.LineDiscountAmount,
                     ["LineBasicAmt"] = r.LineBasicAmount,
 
                     ["TotalQty"] = r.TotalQty,
-                    ["CategoryCode"] = r.CategoryCode,
-
-
-
+                    ["CategoryCode"] = r.CategoryCode
                 }).ToList();
             }
             catch (Exception ex)

@@ -169,18 +169,41 @@ else
                         </div>
                        
                     </div>
+
                     <div class="row g-3 mb-2">
                         <!-- =================== Customer Information Card =================== -->
                         <div class="col-12 col-lg-6 mb-2">
                             <div class="card h-100 shadow-sm">
+
                                 <!-- Header -->
                                 <div class="card-header equal-card-header d-flex justify-content-between align-items-center bg-primary-subtle text-dark">
-                                    <span class="fw-bold fs-6">Customer Information</span>
-                                    <button type="button" class="btn btn-sm btn-success rounded-3"
-                                            @onclick='() => OpenModal("Customer")'>
-                                        <i class="bi bi-person-add me-1"></i> Add Customer
-                                    </button>
+                                    <!-- Title -->
+                                    <span class="fw-bold fs-6 mb-0">Customer Information</span>
+                                    <!-- Right Section -->
+                                    <div class="d-flex align-items-center gap-3">
+
+                                       <!-- Checkbox -->
+                                        <div class="form-check d-flex align-items-center mb-0">
+                                            <input class="form-check-input me-2 mt-0"
+                                                   type="checkbox"
+                                                   id="chkSameItem"
+                                                   style="border:2px solid #6c757d;"
+                                                   @bind="LabourDcOutgoingVMs.IsOutItemSameAsInItem"
+                                                   disabled="@(LabourDcOutgoingVMs.DcId > 0 || (LabourDcOutgoingVMs.LabourDcOutgoingSubVMs?.Any(x => x.ItemId > 0) ?? false))">
+                                            <label class="form-check-label small mb-0" for="chkSameItem">
+                                                Out Item Same as In Item
+                                            </label>
+                                        </div>
+
+                                        <!-- Button -->
+                                        <button type="button"
+                                                class="btn btn-sm btn-success rounded-3 d-flex align-items-center"
+                                                @onclick='() => OpenModal("Customer")'>
+                                            <i class="bi bi-person-add me-1"></i> Add Customer
+                                        </button>
+                                    </div>
                                 </div>
+
                                 <div class="card-body">
                                     <!-- Customer Autocomplete -->
                                     <div class="mb-2 row">
@@ -1577,6 +1600,8 @@ else
             else if (CustId > 0)
             {
                 await InitializeNewDc(CustId);
+
+                LabourDcOutgoingVMs.IsOutItemSameAsInItem = await _dcService.GetIsSameItemasInAsync();    
             }
         }
         catch (Exception ex)
@@ -1683,7 +1708,7 @@ else
                 }
                 else
                 {
-                    possibleQty = await CalculatePoBasedQtyAsync(sub, sub.BalQty);
+                    possibleQty = await CalculatePoBasedQtyAsync(sub, sub.BalQty, LabourDcOutgoingVMs.IsOutItemSameAsInItem);
                 }
             }
 
@@ -1730,12 +1755,10 @@ else
         }
     }
 
-    private async Task<decimal> CalculatePoBasedQtyAsync(LabourDcOutgoingSubVM sub,decimal balQty)
+    private async Task<decimal> CalculatePoBasedQtyAsync(LabourDcOutgoingSubVM sub,decimal balQty, bool IsSameinItemasOutItem)
     {
         try
         {
-            // Get Setting
-            bool IsSameinItemasOutItem = await _dcService.GetIsSameItemasInAsync();
 
             var scnIds = await _dcService.GetReceivedSCNIdsByRefPoSubId(sub.RefPoSubId!.Value);
 
@@ -3585,12 +3608,10 @@ else
 
                     decimal possibleQty = 0;
 
-                    //To Getting Settings TO Same Item as Out Item
-                    bool IsSameinItemasOutItem = await _dcService.GetIsSameItemasInAsync(); 
 
                     if (!LabourDcOutgoingVMs.Manual)
                     {
-                        if(IsSameinItemasOutItem)
+                        if(LabourDcOutgoingVMs.IsOutItemSameAsInItem)
                         {
 
                             var scnData = await _dcService.GetLabourSCNQtyByReceivedIdsAsync(selectedSCNIds);

@@ -888,7 +888,7 @@ else
                                 {
                                     ItemCode = GetValue("Item Code / Part No.", data, columnIndex).Trim(),
                                     ItemName = GetValue("Item Descriptions", data, columnIndex),
-                                    BtOtorMfg = type == "Mfg-Manufacturing" ? "BtOt" : "Mfg",
+                                    BtOtorMfg = type == "Mfg-Manufacturing" ? "Mfg":"BtOt",
                                     CategoryCode = existingCategory?.CategoryCode ?? 0,
                                     MeasureUnit = uom,
                                     PurchaseUnit = punit,

@@ -14,6 +14,7 @@ namespace IQSMART.Shared.ViewModels.MfgAndlabourViewModel.LabourDc_VM
     public class LabourDcOutgoingVM
     {
         public int DcId { get; set; }
+        public bool IsOutItemSameAsInItem { get; set; } = false;
 
         [Required(ErrorMessage = "Customer is required.")]
         public int? CustId { get; set; }
