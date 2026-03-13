@@ -1183,7 +1183,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Purcha
                         await DeleteStockAddAsync(subitem.SCNSubId, subitem.ItemId.Value, screenCode);
                     }
 
-                    await _unitOfWork.PurchaseSCNSubs.DeleteAsync(entity.SCNSubId);
+                    await _unitOfWork.PurchaseSCNSubs.DeleteAsync(entity);
                     await _unitOfWork.SaveAsync();
 
                     await _logs.LogUserAction(await _currentUserService.GetUsernameAsync(),
@@ -1416,15 +1416,14 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Purcha
             {
                 await transaction.RollbackAsync();
                 await _logs.LogDeveloperError(ex, "[UpsertSCNShortCloseAsync] Validation issue");
-                throw;
             }
             catch (Exception ex)
             {
                 await transaction.RollbackAsync();
                 await _logs.LogDeveloperError(ex, "[UpsertSCNShortCloseAsync] Unexpected error");
-                throw new InvalidOperationException("Failed to update short-Close/re-open status. Please contact support.");
             }
         }
+
 
         public async Task UpdateItemCancelAndAddorRevertAsync(PurchaseSCNSubVM subItem, PurchaseSCNVM scnVM ,int screenCode)
         {
@@ -1530,9 +1529,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Purcha
 
             if (ExactQty < sub.AcceptQty)
             {
-                throw new InvalidOperationException(
-                    $"Cannot revert because GRN balance ({ExactQty}) is less than required quantity ({sub.AcceptQty})."
-                );
+                throw new InvalidOperationException($"Cannot revert because GRN balance ({ExactQty}) is less than required quantity ({sub.AcceptQty}).");
             }
         }
 

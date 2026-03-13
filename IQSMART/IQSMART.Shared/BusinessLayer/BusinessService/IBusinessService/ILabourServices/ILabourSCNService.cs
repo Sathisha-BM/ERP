@@ -45,6 +45,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.ILabourS
 
         //-------------------------SCNList Operation-------------------------
 
+        Task ValidateBeforeRevertAsync(int scnSubId);
         Task<bool> IsSCNTransactionsMatchedAsync(int scnId, LabourSCNVM scnVms);
         Task<(List<LabourSCNVM> Scns, int TotalCount)> SearchWithDynamicFilterAsync(int pageNumber, int pageSize, Dictionary<string, object>? filters);
 

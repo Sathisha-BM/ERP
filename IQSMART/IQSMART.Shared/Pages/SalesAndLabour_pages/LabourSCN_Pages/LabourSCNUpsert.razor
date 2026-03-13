@@ -1379,7 +1379,7 @@ else
         }
         finally
         {
-            
+
         }
 
     }
@@ -1435,115 +1435,115 @@ else
     }
 
 
-   private async Task<bool> ValidateAndAdjustAsync( LabourSCNSubVM subVM,  decimal newAccp,  decimal newRej,  decimal newRew,  string fieldName)
- {
-     var grnBalQty = await _scnService
-         .GetGRNItemBalQtyFromGRNSubId(subVM.RefGRNSubId!.Value);
+    private async Task<bool> ValidateAndAdjustAsync( LabourSCNSubVM subVM,  decimal newAccp,  decimal newRej,  decimal newRew,  string fieldName)
+    {
+        var grnBalQty = await _scnService
+            .GetGRNItemBalQtyFromGRNSubId(subVM.RefGRNSubId!.Value);
 
-     var original = subVM.SCNSubId > 0
-         ? await _scnService.GetSCNSubItemDetailBySCNSubIdAsync(subVM.SCNSubId)
-         : null;
+        var original = subVM.SCNSubId > 0
+            ? await _scnService.GetSCNSubItemDetailBySCNSubIdAsync(subVM.SCNSubId)
+            : null;
 
-     decimal origAccp = original?.AcceptQty ?? 0;
-     decimal origRej  = original?.RejectQty ?? 0;
-     decimal origRew  = original?.ReworkQty ?? 0;
-     decimal origBal  = original?.BalQty ?? 0;
-     decimal origSCnBal  = original?.SCNBalQty ?? 0;
+        decimal origAccp = original?.AcceptQty ?? 0;
+        decimal origRej  = original?.RejectQty ?? 0;
+        decimal origRew  = original?.ReworkQty ?? 0;
+        decimal origBal  = original?.BalQty ?? 0;
+        decimal origSCnBal  = original?.SCNBalQty ?? 0;
 
-     decimal originalTotal = origAccp + origRej + origRew;
-     decimal maxAllowed = grnBalQty + originalTotal;
-     decimal total = newAccp + newRej + newRew;
-     decimal totalRejRew =  newRej + newRew;
+        decimal originalTotal = origAccp + origRej + origRew;
+        decimal maxAllowed = grnBalQty + originalTotal;
+        decimal total = newAccp + newRej + newRew;
+        decimal totalRejRew =  newRej + newRew;
 
 
-     decimal originalRejRewTotal =  origRej + origRew;
+        decimal originalRejRewTotal =  origRej + origRew;
 
-     decimal alreadyTransacted = 0;
-     decimal alreadyTransactedSCN = 0;
+        decimal alreadyTransacted = 0;
+        decimal alreadyTransactedSCN = 0;
 
-     if( original != null)
-     {
-         alreadyTransacted = originalTotal - (origBal + origRej + origRew);
-         alreadyTransactedSCN=originalRejRewTotal - origSCnBal;
-     }
-     else
-     {
-         alreadyTransacted = 0;
-     }
+        if( original != null)
+        {
+            alreadyTransacted = originalTotal - (origBal + origRej + origRew);
+            alreadyTransactedSCN=originalRejRewTotal - origSCnBal;
+        }
+        else
+        {
+            alreadyTransacted = 0;
+        }
 
-     if (subVM.SCNSubId > 0 && total < alreadyTransacted)
-     {
-         alreadyTransacted = alreadyTransacted + origRej + origRew;
+        if (subVM.SCNSubId > 0 && total < alreadyTransacted)
+        {
+            alreadyTransacted = alreadyTransacted + origRej + origRew;
 
-         await AdjustQty(subVM, fieldName, alreadyTransacted, newAccp, newRej, newRew);
-         subVM.BalQty = 0m;
+            await AdjustQty(subVM, fieldName, alreadyTransacted, newAccp, newRej, newRew);
+            subVM.BalQty = 0m;
 
-         if(originalRejRewTotal < alreadyTransactedSCN)
-         {
-             subVM.SCNBalQty = 0m;
-         }
+            if(originalRejRewTotal < alreadyTransactedSCN)
+            {
+                subVM.SCNBalQty = 0m;
+            }
 
-         await _JS.ToastrWarning(
-             $"Total Qty cannot be less than {alreadyTransacted} (already transacted).");
-         return false;
-     }
-     if(subVM.SCNSubId > 0 && totalRejRew < alreadyTransactedSCN)
-     {
-         alreadyTransactedSCN = originalTotal - alreadyTransactedSCN;
+            await _JS.ToastrWarning(
+                $"Total Qty cannot be less than {alreadyTransacted} (already transacted).");
+            return false;
+        }
+        if(subVM.SCNSubId > 0 && totalRejRew < alreadyTransactedSCN)
+        {
+            alreadyTransactedSCN = originalTotal - alreadyTransactedSCN;
 
-         await AdjustQty(subVM, fieldName, alreadyTransactedSCN, newAccp, newRej, newRew);
-         subVM.SCNBalQty = 0m;
+            await AdjustQty(subVM, fieldName, alreadyTransactedSCN, newAccp, newRej, newRew);
+            subVM.SCNBalQty = 0m;
 
-         await _JS.ToastrWarning(
-             $"Total Qty cannot be less than {alreadyTransacted} (already transacted).");
-         return false;
-     }
+            await _JS.ToastrWarning(
+                $"Total Qty cannot be less than {alreadyTransacted} (already transacted).");
+            return false;
+        }
 
-     if (total > maxAllowed)
-     {
-         await AdjustQty(subVM, fieldName, maxAllowed, newAccp, newRej, newRew);
+        if (total > maxAllowed)
+        {
+            await AdjustQty(subVM, fieldName, maxAllowed, newAccp, newRej, newRew);
 
-         if (original != null)
-         {
-             var diff = subVM.AcceptQty.GetValueOrDefault() - origAccp;
-             subVM.BalQty = Math.Max(0m, origBal + diff);
+            if (original != null)
+            {
+                var diff = subVM.AcceptQty.GetValueOrDefault() - origAccp;
+                subVM.BalQty = Math.Max(0m, origBal + diff);
 
-             var Diffrej =(subVM.RejectQty.GetValueOrDefault() + subVM.ReworkQty.GetValueOrDefault()) - originalRejRewTotal;
-             subVM.SCNBalQty = Math.Max(0m, alreadyTransactedSCN + Diffrej);
-             
+                var Diffrej =(subVM.RejectQty.GetValueOrDefault() + subVM.ReworkQty.GetValueOrDefault()) - originalRejRewTotal;
+                subVM.SCNBalQty = Math.Max(0m, alreadyTransactedSCN + Diffrej);
 
-         }
-         else
-         {
-             subVM.BalQty = subVM.AcceptQty;
-               subVM.SCNBalQty =
-                  subVM.RejectQty.GetValueOrDefault()
-                 + subVM.ReworkQty.GetValueOrDefault();
 
-         }
+            }
+            else
+            {
+                subVM.BalQty = subVM.AcceptQty;
+                subVM.SCNBalQty =
+                   subVM.RejectQty.GetValueOrDefault()
+                  + subVM.ReworkQty.GetValueOrDefault();
 
-         await _JS.ToastrWarning($"{fieldName} change exceeded limit. Max allowed total is {maxAllowed}.");
-         return false;
-     }
+            }
 
-     if (original != null)
-     {
-         var diff = subVM.AcceptQty.GetValueOrDefault() - origAccp;
+            await _JS.ToastrWarning($"{fieldName} change exceeded limit. Max allowed total is {maxAllowed}.");
+            return false;
+        }
 
-          subVM.BalQty = Math.Max(0m, origBal + diff);
+        if (original != null)
+        {
+            var diff = subVM.AcceptQty.GetValueOrDefault() - origAccp;
 
-          var Diffrej =(subVM.RejectQty.GetValueOrDefault() + subVM.ReworkQty.GetValueOrDefault()) - originalRejRewTotal;
-          subVM.SCNBalQty = Math.Max(0m, alreadyTransactedSCN + Diffrej);
+            subVM.BalQty = Math.Max(0m, origBal + diff);
 
-     }
-     else
-     {
-         subVM.BalQty = subVM.AcceptQty;
-         subVM.SCNBalQty =subVM.RejectQty.GetValueOrDefault() + subVM.ReworkQty.GetValueOrDefault();
-     }
+            var Diffrej =(subVM.RejectQty.GetValueOrDefault() + subVM.ReworkQty.GetValueOrDefault()) - originalRejRewTotal;
+            subVM.SCNBalQty = Math.Max(0m, alreadyTransactedSCN + Diffrej);
 
-     return true;
- }
+        }
+        else
+        {
+            subVM.BalQty = subVM.AcceptQty;
+            subVM.SCNBalQty =subVM.RejectQty.GetValueOrDefault() + subVM.ReworkQty.GetValueOrDefault();
+        }
+
+        return true;
+    }
 
 
 
@@ -1564,7 +1564,7 @@ else
 
             if (await ValidateAndAdjustAsync(subVM, accp, rej, rew, "Rejected"))
                 subVM.RejectQty = rej;
-            
+
         }
         catch (Exception ex)
         {
@@ -1581,7 +1581,7 @@ else
             if (rew < 0)
             {
                 subVM.ReworkQty = 0;
-           
+
                 await _JS.ToastrWarning("Rework Qty must be positive.");
                 return;
             }
@@ -1765,7 +1765,7 @@ else
                 return;
             }
 
-             if (LabourSCNVMs.SCNCancel)
+            if (LabourSCNVMs.SCNCancel)
             {
                 await _JS.ToastrError("This SCN is already cancelled. Row deletion is not allowed.");
                 return;
@@ -1889,7 +1889,7 @@ else
         {
             if (!SCNId.HasValue || SCNId == 0)
             {
-                await _JS.ToastrError("Labour SCN cancel is not allowed before saving the enquiry.");
+                await _JS.ToastrError("Labour SCN cancel is not allowed before saving the Labour SCN.");
                 return;
             }
             if (IsSomeItemsTransMade)
@@ -1966,9 +1966,10 @@ else
     {
         try
         {
-            if (subitem.AcceptQty != subitem.BalQty)
+
+            if(subitem.SCNSubId ==0 )
             {
-                await _JS.ToastrError("Item cannot be cancelled/Revert — some transactions have been made on it.");
+                await _JS.ToastrError("Kindly save the item before cancelling.");
                 return;
             }
 
@@ -1978,26 +1979,23 @@ else
                 return;
             }
 
+            if (subitem.AcceptQty.GetValueOrDefault() != subitem.BalQty.GetValueOrDefault())
+            {
+                await _JS.ToastrError("Item cannot be cancelled/Revert — some transactions have been made on it.");
+                return;
+            }
+
+            if(subitem.ItemCancel)
+                await _scnService.ValidateBeforeRevertAsync(subitem.SCNSubId);
+
+
             var (canDelete, message) = await _scnService.CanCancelAndRevokelabourSCNAsync(subitem.SCNId,subitem.SCNSubId);
             if (!canDelete)
             {
                 await _JS.ToastrWarning(message);
                 return;
             }
-            var entity = new LabourSCNSub
-            {
-                SCNSubId = subitem.SCNSubId,
-                RefGRNSubId = subitem.RefGRNSubId,
-                AcceptQty=subitem.AcceptQty??0,
-              
-                BalQty = subitem.BalQty??0,
-            };
 
-            if(subitem.ItemCancel)
-            {
-                await _scnService.ValidateGRNBalanceBeforeRevertAsync(entity);
-            }
-            
             if (subitem.ItemId.HasValue)
             {
                 if (!subitem.ItemCancel)
@@ -2028,7 +2026,7 @@ else
         }
         catch (InvalidOperationException ex)
         {
-            LabourSCNVMs = await _scnService.GetLabourSCNByIdAsync(LabourSCNVMs.SCNId);
+            await LoadExistingSCN(SCNId.Value);
             await _JS.ToastrError( "Cannot revert SCN. Issued quantity exceeds the available GRN balance Qty.");
             await LoggingService.LogDeveloperError(ex, "Error in Labour SCN  Cancel() method");
 
@@ -2098,6 +2096,7 @@ else
         try
         {
             isProcessing = true;
+
             LabourSCNVMs.ShortClose = !LabourSCNVMs.ShortClose;
             await _scnService.UpsertlabourSCNShortCloseAsync(LabourSCNVMs);
 
@@ -2106,6 +2105,7 @@ else
             string msg = LabourSCNVMs.ShortClose
                  ? "Labour SCN ShortClose Successfully!"
                  : "Labour SCN ReOpen Successfully!";
+
             await _JS.ToastrSuccess(msg);
         }
         catch (Exception ex)
@@ -2121,7 +2121,8 @@ else
 
     private async Task CancelItem(LabourSCNSubVM rowToCancel)
     {
-        if (rowToCancel == null) return;
+        if (rowToCancel == null || isProcessing)
+            return;
 
         try
         {
@@ -2131,58 +2132,46 @@ else
             var machine = _userService.MachineName;
             var ip = _userService.IpAddress;
 
-            if (!rowToCancel.ItemCancel)
+            bool isCancelling = !rowToCancel.ItemCancel;
+
+            if (isCancelling && string.IsNullOrWhiteSpace(cancelReason))
             {
-                rowToCancel.ItemCancel = true;
-                rowToCancel.CancelItemReason = cancelReason;
-
-                await _scnService.UpdateItemCancelAndAddorRevertAsync(rowToCancel, screenCode, LabourSCNVMs.SCNNo, LabourSCNVMs.AddStoreId.Value, LabourSCNVMs.SCNDate);
-                await LoggingService.LogUserAction(
-                UserName: username,
-                Machine: machine,
-                IP_Address: ip,
-                screen: "Labour SCN",
-                action: $"Cancelled Labour SCN No:{LabourSCNVMs.SCNNo} And ItemCode: {rowToCancel.ItemCode}",
-                additionalInfo: $"SCN No: {LabourSCNVMs.SCNNo}");
-
-            }
-            else
-            {
-                rowToCancel.ItemCancel = false;
-                rowToCancel.CancelItemReason = string.Empty; ;
-                await _scnService.UpdateItemCancelAndAddorRevertAsync(rowToCancel, screenCode, LabourSCNVMs.SCNNo, LabourSCNVMs.AddStoreId.Value, LabourSCNVMs.SCNDate);
-
-                await LoggingService.LogUserAction(
-                username, machine, ip,
-                screen: "Labour SCN",
-                action: $"Reverted Labour SCN No: {LabourSCNVMs.SCNNo} And ItemCode: {rowToCancel.ItemCode}",
-                additionalInfo: $"Reason: {cancelReason}");
+                await _JS.ToastrWarning("Cancel reason is required.");
+                return;
             }
 
-            LabourSCNVMs.LabourSCNSubVMs = await _scnService.GetSCNSubBySCNIdAsync(LabourSCNVMs.SCNId);
+            rowToCancel.ItemCancel = isCancelling;
+            rowToCancel.CancelItemReason = isCancelling ? cancelReason : string.Empty;
+
+            await _scnService.UpdateItemCancelAndAddorRevertAsync(rowToCancel, screenCode, LabourSCNVMs.SCNNo, LabourSCNVMs.AddStoreId.Value, LabourSCNVMs.SCNDate);
+
+            string actionText = isCancelling ? "Cancelled" : "Reverted";
+
+            await LoggingService.LogUserAction(
+                username,
+                machine,
+                ip,
+                screen: "Labour SCN",
+                action: $"{actionText} SCN No: {LabourSCNVMs.SCNNo}, ItemCode: {rowToCancel.ItemCode}",
+                additionalInfo: $"Reason: {(isCancelling ? cancelReason : "Reverted")}"
+            );
+
+            LabourSCNVMs = await _scnService.GetLabourSCNByIdAsync(LabourSCNVMs.SCNId);
 
             await ResetSlno();
 
-            var toastMessage = rowToCancel.ItemCancel
-                ? "Item cancelled successfully."
-                : "Item has been reverted successfully.";
+            await _JS.ToastrSuccess($"Item has been {actionText.ToLower()} successfully.");
 
-            await _JS.ToastrSuccess(toastMessage);
-            rowToCancel = null;
-
-            LabourSCNVMs = await _scnService.GetLabourSCNByIdAsync(LabourSCNVMs.SCNId);
+            cancelReason = string.Empty;
             StateHasChanged();
         }
         catch (InvalidOperationException ex)
         {
             LabourSCNVMs = await _scnService.GetLabourSCNByIdAsync(LabourSCNVMs.SCNId);
-            await _JS.ToastrError("An error occurred while CancelItem the Item.");
-            await LoggingService.LogDeveloperError(ex, "[UpdateItemCancelAndAddorRevertAsync] Validation issue");
-            throw;
+            await _JS.ToastrWarning(ex.Message);
         }
         catch (Exception ex)
         {
-            rowToCancel = null;
             await _JS.ToastrError("An error occurred while cancelling/reverting the Item.");
             await LoggingService.LogDeveloperError(ex, $"Item Cancel/Reverse failed for SCNId: {LabourSCNVMs.SCNId}");
         }
@@ -2224,7 +2213,10 @@ else
             else
             {
                 LabourSCNVMs.SCNCancel = false;
+                LabourSCNVMs.CancelDate = null;
                 LabourSCNVMs.CancelReason = string.Empty;
+                LabourSCNVMs.CanceledBy = string.Empty;
+
                 await _scnService.UpdatedCancelStatusAndAddOrRevertQty(LabourSCNVMs, screenCode);
 
                 await LoggingService.LogUserAction(
@@ -2240,6 +2232,14 @@ else
             }
 
             StateHasChanged();
+        }
+        catch (InvalidOperationException ex)
+        {
+            if(SCNId.HasValue && SCNId>0)
+                await LoadExistingSCN(SCNId.Value);
+
+            await _JS.ToastrWarning(ex.Message);
+            await LoggingService.LogDeveloperError(ex, $"CancelSCN failed for SCNId: {LabourSCNVMs.SCNId}");
         }
         catch (Exception ex)
         {
@@ -2270,7 +2270,8 @@ else
             {
                 await _scnService.DeleteAndResequenceAsync(rowToDelete, LabourSCNVMs, screenCode);
 
-                LabourSCNVMs.LabourSCNSubVMs = await _scnService.GetSCNSubBySCNIdAsync(LabourSCNVMs.SCNId);
+                if(SCNId.HasValue && SCNId>0)
+                    await LoadExistingSCN(SCNId.Value);
             }
             else
             {
@@ -2287,9 +2288,7 @@ else
                 }
                 else
                 {
-                    // Resequence remaining rows
-                    for (int i = 0; i < LabourSCNVMs.LabourSCNSubVMs.Count; i++)
-                        LabourSCNVMs.LabourSCNSubVMs[i].SlNo = i + 1;
+                    await ResetSlno();
                 }
             }
 
@@ -2302,7 +2301,7 @@ else
         }
         finally
         {
-            // rowToDelete = null;
+            rowToDelete = null;
             StateHasChanged();
         }
     }
@@ -2661,8 +2660,6 @@ else
                     await _JS.ToastrWarning($"Qty cannot exceed SCN Balance Qty ({grnBalQty}).");
                     return false;
                 }
-
-
             }
             else if (line.SCNSubId > 0)
             {
@@ -2781,7 +2778,7 @@ else
                 return;
             }
 
-            if (!LabourSCNVMs.SCNCancel)
+            if (!LabourSCNVMs.ShortClose)
             {
                 ModalTitle = "Are you sure you want to Short-Close this Labour SCN?";
                 btnText = "Short Close";

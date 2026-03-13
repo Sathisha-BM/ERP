@@ -1644,7 +1644,7 @@ else
     {
         try
         {
-            if (PurchaseSCNVMs.PurchaseSCNSubVMs.Count == 1 && PurchaseSCNVMs.SCNId > 0)
+            if (PurchaseSCNVMs.PurchaseSCNSubVMs.Count == 1 && item.SCNSubId > 0)
             {
                 await _JS.ToastrWarning("At least one item must be present in the Purchase SCN.");
                 return;
@@ -1832,7 +1832,7 @@ else
         {
             if (!SCNId.HasValue || SCNId == 0)
             {
-                await _JS.ToastrError("SCN cancel is not allowed before saving the enquiry.");
+                await _JS.ToastrError("SCN cancel is not allowed before saving the Labour SCN.");
                 return;
             }
 
@@ -2030,6 +2030,7 @@ else
             await _JS.ToastrError("No Sales Quotation selected.");
             return;
         }
+
         try
         {
             isProcessing = true;

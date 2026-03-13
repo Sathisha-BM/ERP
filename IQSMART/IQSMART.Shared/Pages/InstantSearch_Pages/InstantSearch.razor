@@ -511,7 +511,6 @@ else
             },
 
 
-
             // Labour
 
             string s when s.Equals("Labour GRN", StringComparison.OrdinalIgnoreCase) => new()
@@ -522,6 +521,20 @@ else
                 new("ItemCode", "Item Code", "text"),
                 new("ItemName", "Item Name", "text"),
                 new("PoNo", "Sales Order No", "text"),
+                new("CreatedBy", "Created By", "text"),
+                new("Status", "Status", "dropdown", new() { "Completed", "Pending", "Cancelled","Short Closed" }),
+                new("FromDate", "From Date", "date"),
+                new("ToDate", "To Date", "date")
+            },
+
+
+            string s when s.Equals("Labour SCN", StringComparison.OrdinalIgnoreCase) => new()
+            {
+                new("SCNNo", "SCN No", "text"),
+                new("Customer", "Customer Name", "text"),
+                new("ItemCode", "Item Code", "text"),
+                new("ItemName", "Item Name", "text"),
+                new("GRNNo", "Ref GRN No", "text"),
                 new("CreatedBy", "Created By", "text"),
                 new("Status", "Status", "dropdown", new() { "Completed", "Pending", "Cancelled","Short Closed" }),
                 new("FromDate", "From Date", "date"),
@@ -850,8 +863,8 @@ else
                 var s when s.Contains("Contract Review CheckList", StringComparison.OrdinalIgnoreCase) => "contractReviewCheckList",
                 var s when s.Contains("Performa Invoice", StringComparison.OrdinalIgnoreCase) => "PerformaInvList",
 
-
                 var s when s.Contains("Labour GRN", StringComparison.OrdinalIgnoreCase) => "labourGRNList",
+                var s when s.Contains("Labour SCN", StringComparison.OrdinalIgnoreCase) => "labourSCNList",
 
 
 

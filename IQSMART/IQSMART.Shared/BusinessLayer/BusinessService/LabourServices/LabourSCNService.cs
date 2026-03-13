@@ -688,42 +688,45 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.LabourServices
 
                 subEntity.ItemCancel = subItem.ItemCancel;
                 subEntity.CancelItemReason = subItem.CancelItemReason;
+
                 await _unitOfWork.LabourSCNSubs.UpdateAsync(subEntity);
                 await _unitOfWork.SaveAsync();
 
                 if (subItem.ItemCancel)
                 {
                     await AdjustGRNSubBalanceAsync(subEntity.RefGRNSubId, (subEntity.AcceptQty + subEntity.RejectQty + subEntity.ReworkQty), 0, $"Labour SCN Item Cancel - {subItem.ItemCode}");
+
                     await DeleteStockIssueAndTrackAsync(subItem.SCNSubId, subItem.ItemId ?? 0, screenCode);
+                    await DeleteStockAddAsync(subItem.SCNSubId, subItem.ItemId.Value, screenCode);
                 }
                 else
                 {
                     await AdjustGRNSubBalanceAsync(subEntity.RefGRNSubId, 0, (subEntity.AcceptQty + subEntity.RejectQty + subEntity.ReworkQty), $"Labour SCN Revert Cancel - {subItem.ItemCode}");
 
                     await _stockManagerService.IssueOrUpdateStockAsync(subItem.ItemId??0, existingSCN.StoreIssId ?? 0, subItem.AcceptQty ?? 0,
-                            subItem.UnitPrice ?? 0, subItem.BatchNo, screenCode, subItem.SCNSubId, existingSCN.SCNNo, existingSCN.SCNDate);
+                        subItem.UnitPrice ?? 0, subItem.BatchNo, screenCode, subItem.SCNSubId, existingSCN.SCNNo, existingSCN.SCNDate);
 
                     await _stockManagerService.AddOrUpdateStockAsync(subItem.ItemId ?? 0, AddStoreId, subItem.AcceptQty ?? 0,      subItem.UnitPrice ?? 0,
-                                                                        subItem.BatchNo, screenCode, subItem.SCNSubId, SCNNo, SCNDate, subItem.Remark);
+                        subItem.BatchNo, screenCode, subItem.SCNSubId, SCNNo, SCNDate, subItem.Remark);
 
                     if (subItem.RejectQty > 0)
                     {
 
                         await _stockManagerService.IssueOrUpdateStockAsync(subItem.ItemId ?? 0, existingSCN.StoreIssId ?? 0, subItem.RejectQty.Value,
-                        subItem.UnitPrice ?? 0, subItem.BatchNo, screenCode, subItem.SCNSubId, existingSCN.SCNNo, existingSCN.SCNDate, allowMultipleIssue: true);
+                            subItem.UnitPrice ?? 0, subItem.BatchNo, screenCode, subItem.SCNSubId, existingSCN.SCNNo, existingSCN.SCNDate, allowMultipleIssue: true);
 
                         await _stockManagerService.AddOrUpdateStockAsync(subItem.ItemId ?? 0, 6, (subItem.RejectQty.Value), subItem.UnitPrice ?? 0,
-                                                                    subItem.BatchNo, screenCode, subItem.SCNSubId, existingSCN.SCNNo, existingSCN.SCNDate, null, allowMultipleAdd: true);
+                            subItem.BatchNo, screenCode, subItem.SCNSubId, existingSCN.SCNNo, existingSCN.SCNDate, null, allowMultipleAdd: true);
 
                     }
 
                     if (subItem.ReworkQty > 0)
                     {
                         await _stockManagerService.IssueOrUpdateStockAsync(subItem.ItemId ?? 0, existingSCN.StoreIssId ?? 0, subItem.ReworkQty.Value,
-                        subItem.UnitPrice ?? 0, subItem.BatchNo, screenCode, subItem.SCNSubId, existingSCN.SCNNo, existingSCN.SCNDate, allowMultipleIssue: true);
+                            subItem.UnitPrice ?? 0, subItem.BatchNo, screenCode, subItem.SCNSubId, existingSCN.SCNNo, existingSCN.SCNDate, allowMultipleIssue: true);
 
                         await _stockManagerService.AddOrUpdateStockAsync(subItem.ItemId ?? 0, 7, (subItem.ReworkQty.Value), subItem.UnitPrice ?? 0,
-                                                                    subItem.BatchNo, screenCode, subItem.SCNSubId, existingSCN.SCNNo, existingSCN.SCNDate, null, allowMultipleAdd: true);
+                            subItem.BatchNo, screenCode, subItem.SCNSubId, existingSCN.SCNNo, existingSCN.SCNDate, null, allowMultipleAdd: true);
                     }
                 }
 
@@ -746,6 +749,32 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.LabourServices
             }
         }
 
+
+        public async Task ValidateBeforeRevertAsync(int scnSubId)
+        {
+            try
+            {
+                var sub = await _unitOfWork.LabourSCNSubs.GetAsync(scnSubId);
+
+                if (sub == null)
+                    throw new InvalidOperationException("Sales PO Item not found.");
+
+                if (sub.RefGRNSubId > 0)
+                    await ValidateGRNBalanceBeforeRevertAsync(sub);
+            }
+            catch (InvalidOperationException)
+            {
+                throw;
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, "[ValidateBeforeRevertAsync]");
+                throw new InvalidOperationException("Failed to validate item cancel/revert. Please contact support.");
+            }
+        }
+
+
+
         public async Task ValidateGRNBalanceBeforeRevertAsync(LabourSCNSub sub)
         {
             if (sub.RefGRNSubId.GetValueOrDefault() <= 0)
@@ -757,9 +786,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.LabourServices
 
             if (entity.BalQty < sub.AcceptQty && entity.TransType=="In")
             {
-                throw new InvalidOperationException(
-                    $"Cannot revert because GRN balance ({entity.BalQty}) is less than required quantity ({sub.AcceptQty})."
-                );
+                throw new InvalidOperationException($"Cannot revert because GRN balance ({entity.BalQty}) is less than required quantity ({sub.AcceptQty}).");
             }
 
         }
@@ -773,18 +800,22 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.LabourServices
                     .Where(x => x.SCNId == scnId && !x.ItemCancel)
                     .SumAsync(x => (decimal?)x.BalQty) ?? 0;
 
-                var quotation = await _unitOfWork.LabourSCNs.GetAsync(scnId);
-                if (quotation == null)
+                var labourSCN = await _unitOfWork.LabourSCNs.GetAsync(scnId);
+
+                if (labourSCN == null)
                     return;
 
-                quotation.SCNTally = (totalBalQty == 0);
+                if (labourSCN.ShortClose || labourSCN.SCNCancel)
+                    return;
 
-                await _unitOfWork.LabourSCNs.UpdateAsync(quotation);
+                labourSCN.SCNTally = (totalBalQty == 0);
+
+                await _unitOfWork.LabourSCNs.UpdateAsync(labourSCN);
                 await _unitOfWork.SaveAsync();
             }
             catch (Exception ex)
             {
-                await _logs.LogDeveloperError(ex, $"[UpdateGRNTallyStatusAsync] Error updating SCN:- {scnId}");
+                await _logs.LogDeveloperError(ex, $"[UpdateSCNTallyStatusAsync] Error updating SCN:- {scnId}");
                 throw new InvalidOperationException("Failed to update Labour SCN Tally status. Please contact support.");
             }
         }
@@ -834,6 +865,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.LabourServices
             }
         }
 
+
         //SCN Cancel
         public async Task UpdatedCancelStatusAndAddOrRevertQty(LabourSCNVM scnVM, int screenCode)
         {
@@ -859,6 +891,9 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.LabourServices
 
                 existingSCN.SCNCancel = scnVM.SCNCancel;
                 existingSCN.CancelReason = scnVM.CancelReason;
+                existingSCN.CancelDate = scnVM.CancelDate;
+                existingSCN.CanceledBy = scnVM.CanceledBy;
+
                 await _unitOfWork.LabourSCNs.UpdateAsync(existingSCN);
                 await _unitOfWork.SaveAsync();
 
@@ -884,27 +919,26 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.LabourServices
                             sub.UnitPrice, sub.BatchNo, screenCode, sub.SCNSubId, existingSCN.SCNNo, existingSCN.SCNDate);
 
                         await _stockManagerService.AddOrUpdateStockAsync(sub.ItemId, existingSCN.AddStoreId ?? 0, sub.AcceptQty, sub.UnitPrice,
-                                                                        sub.BatchNo, screenCode, sub.SCNSubId, existingSCN.SCNNo, existingSCN.SCNDate, sub.Remark);
+                            sub.BatchNo, screenCode, sub.SCNSubId, existingSCN.SCNNo, existingSCN.SCNDate, sub.Remark);
                        
                         
                         if (sub.RejectQty > 0)
                         {
 
                             await _stockManagerService.IssueOrUpdateStockAsync(sub.ItemId, existingSCN.StoreIssId ?? 0, sub.RejectQty,
-                            sub.UnitPrice, sub.BatchNo, screenCode, sub.SCNSubId, existingSCN.SCNNo, existingSCN.SCNDate, allowMultipleIssue: true);
+                                sub.UnitPrice, sub.BatchNo, screenCode, sub.SCNSubId, existingSCN.SCNNo, existingSCN.SCNDate, allowMultipleIssue: true);
 
                             await _stockManagerService.AddOrUpdateStockAsync(sub.ItemId, 6, (sub.RejectQty), sub.UnitPrice,
-                                                                        sub.BatchNo, screenCode, sub.SCNSubId, existingSCN.SCNNo, existingSCN.SCNDate, null, allowMultipleAdd: true);
-
+                                sub.BatchNo, screenCode, sub.SCNSubId, existingSCN.SCNNo, existingSCN.SCNDate, null, allowMultipleAdd: true);
                         }
 
                         if (sub.ReworkQty > 0)
                         {
                             await _stockManagerService.IssueOrUpdateStockAsync(sub.ItemId, existingSCN.StoreIssId ?? 0, sub.ReworkQty,
-                            sub.UnitPrice, sub.BatchNo, screenCode, sub.SCNSubId, existingSCN.SCNNo, existingSCN.SCNDate, allowMultipleIssue: true);
+                                sub.UnitPrice, sub.BatchNo, screenCode, sub.SCNSubId, existingSCN.SCNNo, existingSCN.SCNDate, allowMultipleIssue: true);
 
                             await _stockManagerService.AddOrUpdateStockAsync(sub.ItemId, 7, (sub.ReworkQty), sub.UnitPrice,
-                                                                        sub.BatchNo, screenCode, sub.SCNSubId, existingSCN.SCNNo, existingSCN.SCNDate, null, allowMultipleAdd: true);
+                                sub.BatchNo, screenCode, sub.SCNSubId, existingSCN.SCNNo, existingSCN.SCNDate, null, allowMultipleAdd: true);
                         }
                     }
                 }
@@ -963,7 +997,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.LabourServices
                     }
                     
                     // Delete from DB
-                    await _unitOfWork.LabourSCNSubs.DeleteAsync(entity.SCNSubId);
+                    await _unitOfWork.LabourSCNSubs.DeleteAsync(entity);
                     await _unitOfWork.SaveAsync();
 
                     // Log action
@@ -997,6 +1031,9 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.LabourServices
                 }
 
                 await _unitOfWork.SaveAsync();
+
+                await UpdateSCNTallyStatusAsync(scnVM.SCNId);
+
                 await transaction.CommitAsync();
             }
             catch
@@ -1455,11 +1492,9 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.LabourServices
                     action: action,
                     additionalInfo: changes.ToString()
                 );
-
             }
             catch (Exception ex)
             {
-
                 await _logs.LogDeveloperError(ex, $"Failed to LogChangesAsync in Purchase SCN");
             }
         }
@@ -1477,24 +1512,26 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.LabourServices
                 switch (field)
                 {
                     case "SCNNo":
-                        return query.Where(x => x.SCNNo.Contains(val.ToString()));
+                        {
+                            string part1 = val;
+                            string part2 = string.Empty;
+
+                            int slashIndex = val.IndexOf('/');
+                            if (slashIndex > -1)
+                            {
+                                part1 = val[..slashIndex].Trim();
+                                part2 = val[(slashIndex + 1)..].Trim();
+                            }
+
+                            return query.Where(x => (string.IsNullOrEmpty(part1) || x.SCNNo.StartsWith(part1)) &&
+                                (string.IsNullOrEmpty(part2) || (x.Suffix != null && x.Suffix.Contains(part2)))
+                            );
+                        }
+
                     case "Customer":
                         return query.Where(x => x.Customer.CustName.Contains(val.ToString()));
-                    case "ItemCode":
-                        return query.Where(x => x.LabourSCNSubs.Any(s => s.Item.ItemCode.Contains(val.ToString())));
-                    case "ItemName":
-                        return query.Where(x => x.LabourSCNSubs.Any(s => s.Item.ItemName.Contains(val.ToString())));
-                    case "CreatedBy":
-                        return query.Where(x => x.CreatedBy.Contains(val.ToString()));
 
-                    case "FromDate":
-                        return query.Where(x => x.CreatedDate >= DateTime.Parse(val.ToString()));
-
-                    case "ToDate":
-                        return query.Where(x => x.CreatedDate <= DateTime.Parse(val.ToString()));
-                    case "Status":
-                        return ApplyStatusFilter(query, val.ToString());
-                    case "DcNo":
+                    case "GRNNo":
                         {
                             string part1 = val;
                             string part2 = string.Empty;
@@ -1517,6 +1554,26 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.LabourServices
                                 )
                             );
                         }
+
+                    case "ItemCode":
+                        return query.Where(x => x.LabourSCNSubs.Any(s => s.Item.ItemCode.Contains(val.ToString())));
+
+
+                    case "ItemName":
+                        return query.Where(x => x.LabourSCNSubs.Any(s => s.Item.ItemName.Contains(val.ToString())));
+
+                    case "CreatedBy":
+                        return query.Where(x => x.CreatedBy.Contains(val.ToString()));
+
+                    case "FromDate":
+                        return query.Where(x => x.CreatedDate >= DateTime.Parse(val.ToString()));
+
+                    case "ToDate":
+                        return query.Where(x => x.CreatedDate <= DateTime.Parse(val.ToString()));
+
+                    case "Status":
+                        return ApplyStatusFilter(query, val.ToString());
+                    
                 }
 
                 return query;
@@ -1541,7 +1598,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.LabourServices
                         "Cancelled" =>
                             query.Where(x => x.SCNCancel),
 
-                        "Short-Closed" =>
+                        "Short Closed" =>
                             query.Where(x => x.ShortClose),
 
                         _ => query
@@ -1554,40 +1611,21 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.LabourServices
             }
         }
 
-        public async Task<(bool CanDelete, string Message)> CanCancelAndRevokelabourSCNAsync( int scnId, int scnSubId)
+        public async Task<(bool CanDelete, string Message)> CanCancelAndRevokelabourSCNAsync(int scnId, int scnSubId)
         {
             try
             {
-               
-                var scnSubIds = await _unitOfWork.LabourSCNSubs
+                bool hasTransaction = await _unitOfWork.LabourDcReturnCompTracks
                     .GetQueryable()
-                    .Where(x => x.SCNId == scnId &&
-                               (scnSubId == 0 || x.SCNSubId == scnSubId))
-                    .Select(x => x.SCNSubId)
-                    .ToListAsync();
+                    .AnyAsync(x => x.RefSCNSubId == scnSubId);
 
-                if (!scnSubIds.Any())
-                    return (true, "Labour SCN can be safely deleted.");
-
-               
-                bool hasTransaction = await _unitOfWork.LabourDcOutgoingSubs
-                    .GetQueryable()
-                    .AnyAsync(x =>
-                        x.RefSCNSubId.HasValue &&
-                        scnSubIds.Contains(x.RefSCNSubId ?? 0));
-
-                if (hasTransaction)
-                    return (false, "Cannot cancel Labour SCN because transactions are already made.");
-
-
-
-                return (true, "Labour SCN can be safely deleted.");
+                return hasTransaction
+                    ? (false, "Cannot cancel Labour SCN because transactions are already made.")
+                    : (true, "Labour SCN can be safely deleted.");
             }
             catch (Exception ex)
             {
-                await _logs.LogDeveloperError(
-                    ex, $"Error in CanCancelAndRevokelabourSCNAsync for SCNId: {scnId}");
-
+                await _logs.LogDeveloperError(ex, $"Error in CanCancelAndRevokelabourSCNAsync for SCNId: {scnId}");
                 return (false, "Error while validating Labour SCN.");
             }
         }

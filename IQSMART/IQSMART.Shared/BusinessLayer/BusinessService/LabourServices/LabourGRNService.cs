@@ -1533,14 +1533,31 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.LabourServices
                 {
 
                     case "GRNNo":
-                        return query.Where(x => x.GRNNo.Contains(val.ToString()));
+                        {
+                            string part1 = val;
+                            string part2 = string.Empty;
+
+                            int slashIndex = val.IndexOf('/');
+                            if (slashIndex > -1)
+                            {
+                                part1 = val[..slashIndex].Trim();
+                                part2 = val[(slashIndex + 1)..].Trim();
+                            }
+
+                            return query.Where(x => (string.IsNullOrEmpty(part1) || x.GRNNo.StartsWith(part1)) &&
+                                (string.IsNullOrEmpty(part2) || (x.Suffix != null && x.Suffix.Contains(part2)))
+                            );
+                        }
 
                     case "RefDcNo":
                         return query.Where(x => x.RefDcNo.Contains(val.ToString()));
+
                     case "Customer":
                         return query.Where(x => x.Customer.CustName.Contains(val.ToString()));
+
                     case "ItemCode":
                         return query.Where(x => x.LabourGRNSubs.Any(s => s.Item.ItemCode.Contains(val.ToString())));
+
                     case "ItemName":
                         return query.Where(x => x.LabourGRNSubs.Any(s => s.Item.ItemName.Contains(val.ToString())));
 

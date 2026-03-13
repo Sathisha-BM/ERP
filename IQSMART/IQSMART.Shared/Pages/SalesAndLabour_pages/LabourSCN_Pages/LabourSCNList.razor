@@ -103,10 +103,10 @@ else
                                 @onchange="OnStatusChanged"
                                 title="Select status of records">
                             <option value="">-- Select Status --</option>
-                            <option value="Completed">SCN Completed</option>
+                            <option value="Completed">Completed</option>
                             <option value="Pending">Pending</option>
-                            <option value="Short-Closed">Short-Closed</option>
                             <option value="Cancelled">Cancelled</option>
+                            <option value="Short Closed">Short Closed</option>
                         </select>
                     </div>
 
@@ -131,33 +131,31 @@ else
 
                             @if (Columns.Count(c => c.IsVisible) >= 1)
                             {
+
                                 @foreach (var col in Columns.Where(c => c.IsVisible))
                                 {
                                     <div>
                                         @switch (col.Field)
                                         {
-                                            // 🔹 Keys & Main Info
                                             case "SCNId":
                                                 <PropertyColumn Title="SCN ID" Property="@(c => c.SCNId)" />
                                                 break;
-                                            case "SCNNo":
-                                                <PropertyColumn Title="SCN No" Property="@(c => c.SCNNo)" Sortable="true" />
-                                                break;
 
-                                            case "Suffix":
-                                                <PropertyColumn Title="Suffix" Property="@(c => c.Suffix)" />
+                                            case "SCNNo":
+                                                <PropertyColumn Title="SCN No." Property="@(c => $"{c.SCNNo}{c.Suffix}")" Sortable="true" />
                                                 break;
 
                                             case "SCNDate":
-                                                <PropertyColumn Title="GRN Date" Property="@(c => c.SCNDate)" Format="dd/MM/yyyy" />
+                                                <PropertyColumn Title="SCN Date" Property="@(c => c.SCNDate)" Format="dd/MM/yyyy" />
                                                 break;
+
                                             case "SCNDateNow":
-                                                <PropertyColumn Title="SCN Date Now" Property="@(c => c.SCNDateNow)" Format="dd/MM/yyyy" />
+                                                <PropertyColumn Title="SCN Date (System)" Property="@(c => c.SCNDateNow)" Format="dd/MM/yyyy" />
                                                 break;
 
                                             // 🔹 Customer
                                             case "CustId":
-                                                <PropertyColumn Title="Cust ID" Property="@(c => c.CustId)" />
+                                                <PropertyColumn Title="Customer ID" Property="@(c => c.CustId)" />
                                                 break;
 
                                             case "CustName":
@@ -169,7 +167,7 @@ else
                                                 break;
 
                                             case "CustGst":
-                                                <PropertyColumn Title="Customer GSTIN" Property="@(c => c.CustGst)" />
+                                                <PropertyColumn Title="Customer GST No" Property="@(c => c.CustGst)" />
                                                 break;
 
                                             case "CustContactNo":
@@ -180,106 +178,156 @@ else
                                                 <PropertyColumn Title="Kind Attention" Property="@(c => c.KindofAttention)" />
                                                 break;
 
-
-                                            // 🔹 Store
-                                            case "AddStoreId":
-                                                <PropertyColumn Title="Add Store ID" Property="@(c => c.AddStoreId)" />
+                                            // 🔹 Shipping
+                                            case "ShippingName":
+                                                <PropertyColumn Title="Shipping Name" Property="@(c => c.ShippingName)" />
                                                 break;
 
+                                            case "ShippingAddress":
+                                                <PropertyColumn Title="Shipping Address" Property="@(c => c.ShippingAddress)" />
+                                                break;
+
+                                            case "ShippingGstin":
+                                                <PropertyColumn Title="Shipping GSTIN" Property="@(c => c.ShippingGstin)" />
+                                                break;
+
+                                            case "ShippingContactNo":
+                                                <PropertyColumn Title="Shipping Contact No" Property="@(c => c.ShippingContactNo)" />
+                                                break;
+
+                                            // 🔹 Stores
                                             case "AddStoreName":
-                                                <PropertyColumn Title="Add StoreName" Property="@(c => c.AddStoreName)" />
+                                                <PropertyColumn Title="Add Store" Property="@(c => c.AddStoreName)" />
                                                 break;
 
-                                                // 🔹 Store
-                                            case "StoreIssId":
-                                                <PropertyColumn Title="StoreIssue ID" Property="@(c => c.StoreIssId)" />
-                                                break;
                                             case "IssueStoreName":
-                                                <PropertyColumn Title="Issue StoreName" Property="@(c => c.IssueStoreName)" />
+                                                <PropertyColumn Title="Issue Store" Property="@(c => c.IssueStoreName)" />
                                                 break;
 
-                                            // 🔹 Flags
-                                            case "SCNTally":
+                                            case "NoOfItems":
+                                                <PropertyColumn Title="No. of Items" Property="@(c => c.NoOfItems)" />
+                                                break;
+
+                                            case "TotalQty":
+                                                <PropertyColumn Title="Total Qty" Property="@(c => c.TotalQty)" />
+                                                break;
+
+                                            case "AverageUnitPrice":
+                                                <PropertyColumn Title="Avg Unit Price" Property="@(c => c.AverageUnitPrice)" />
+                                                break;
+
+                                            case "MainRemarks":
+                                                <PropertyColumn Title="Main Remarks" Property="@(c => c.MainRemarks)" />
+                                                break;
+
+                                            case "Status":
                                                 <TemplateColumn Title="SCN Status" Context="c">
                                                     @if (c.SCNCancel)
                                                     {
-                                                        <span class="badge bg-danger rounded-pill px-3">
+                                                        <span class="badge text-bg-danger bg-gradient shadow-sm px-3 py-1 rounded-pill">
                                                             <i class="bi bi-x-circle me-1"></i> Cancelled
                                                         </span>
                                                     }
                                                     else if (c.ShortClose)
                                                     {
-                                                        <span class="badge bg-secondary rounded-pill px-3">
+                                                        <span class="badge text-bg-secondary bg-gradient shadow-sm px-3 py-1 rounded-pill">
                                                             <i class="bi bi-slash-circle me-1"></i> Short Closed
                                                         </span>
                                                     }
                                                     else if (c.SCNTally)
                                                     {
-                                                        <span class="badge bg-success rounded-pill px-3">
+                                                        <span class="badge text-bg-success bg-gradient shadow-sm px-3 py-1 rounded-pill">
                                                             <i class="bi bi-check-circle me-1"></i> Completed
                                                         </span>
                                                     }
                                                     else
                                                     {
-                                                        <span class="badge bg-warning text-dark rounded-pill px-3">
+                                                        <span class="badge text-bg-warning bg-gradient shadow-sm px-3 py-1 rounded-pill">
                                                             <i class="bi bi-hourglass-split me-1"></i> Pending
                                                         </span>
                                                     }
                                                 </TemplateColumn>
                                                 break;
-                                            case "SCNCancel":
-                                                <PropertyColumn Title="SCN Cancel" Property="@(c => c.SCNCancel)" />
-                                                break;
-                                            case "NoOfItems":
-                                                <PropertyColumn Title="No Of Items" Property="@(c => c.NoOfItems)" />
-                                                break;
-                                            case "MainRemarks":
-                                                <PropertyColumn Title="SCN Remark" Property="@(c => c.MainRemarks)" />
-                                                break;
+
+                                            // 🔹 Cancel Info
                                             case "CancelReason":
                                                 <PropertyColumn Title="Cancel Reason" Property="@(c => c.CancelReason)" />
                                                 break;
-                                            case "IsLevel1":
-                                                <PropertyColumn Title="Authorized Level 1" Property="@(c => c.IsLevel1)" />
-                                                break;
-                                            case "IsLevel2":
-                                                 <PropertyColumn Title="Authorized Level 2" Property="@(c => c.IsLevel2)" />
-                                                break;
-                                            case "IsLevel3":
-                                                  <PropertyColumn Title="Authorized Level 3" Property="@(c => c.IsLevel3)" />
-                                                break;
-                                            case "IsLevel4":
-                                                  <PropertyColumn Title="Authorized Level 4" Property="@(c => c.IsLevel4)" />
-                                                break;
-                                            case "Level1Sign":
-                                                   <PropertyColumn Title="Authorized By Level 1" Property="@(c => c.Level1Sign)" />
-                                                break;
-                                            case "Level2Sign":
-                                                   <PropertyColumn Title="Authorized By Level 2" Property="@(c => c.Level2Sign)" />
-                                                break;
-                                            case "Level3Sign":
-                                                  <PropertyColumn Title="Authorized By Level 3" Property="@(c => c.Level3Sign)" />
-                                                break;
-                                            case "Level4Sign":
-                                                  <PropertyColumn Title="Authorized By Level 4" Property="@(c => c.Level4Sign)" />
-                                                break;
-                                            case "Authorized":
-                                                  <PropertyColumn Title="Authorized" Property="@(c => c.Authorized)" />
-                                                break;
-                                            case "ApprovedBy":
-                                                  <PropertyColumn Title="Authorized By Level 4" Property="@(c => c.ApprovedBy)" />
-                                                break;
-                                            case "ApprovalDate":
-                                                  <PropertyColumn Title="Approval Date" Property="@(c => c.ApprovalDate)" Format="dd/MM/yyyy" />
+
+                                            case "CancelDate":
+                                                <PropertyColumn Title="Cancel Date" Property="@(c => c.CancelDate)" Format="dd/MM/yyyy" />
                                                 break;
 
-                                            case "IsRejected":
-                                                  <PropertyColumn Title="Is Rejected" Property="@(c => c.IsRejected)"  />
+                                            case "CanceledBy":
+                                                <PropertyColumn Title="Cancel By" Property="@(c => c.CanceledBy)" />
                                                 break;
+
+                                            // 🔹 Approval
+                                            case "LevelStatus":
+                                                <TemplateColumn Title="Level Status" Context="c">
+                                                    @{
+                                                        string levelText = "-";
+                                                        if (c.IsLevel3) levelText = "Level 3";
+                                                        else if (c.IsLevel2) levelText = "Level 2";
+                                                        else if (c.IsLevel1) levelText = "Level 1";
+                                                    }
+                                                    <span class="badge bg-primary">@levelText</span>
+                                                </TemplateColumn>
+                                                break;
+
+                                            case "Level1Sign":
+                                                <PropertyColumn Title="L1 Approved By" Property="@(c => c.Level1Sign)" />
+                                                break;
+
+                                            case "Level2Sign":
+                                                <PropertyColumn Title="L2 Approved By" Property="@(c => c.Level2Sign)" />
+                                                break;
+
+                                            case "Level3Sign":
+                                                <PropertyColumn Title="L3 Approved By" Property="@(c => c.Level3Sign)" />
+                                                break;
+
+                                            case "Level4Sign":
+                                                <PropertyColumn Title="L4 Approved By" Property="@(c => c.Level4Sign)" />
+                                                break;
+
+                                            case "ApprovalStatus":
+                                                <TemplateColumn Title="Approval Status" Context="c">
+                                                    @if (c.Authorized)
+                                                    {
+                                                        <span class="badge text-bg-success bg-gradient shadow-sm px-3 py-1 rounded-pill">
+                                                            <i class="bi bi-check-circle me-1"></i> Authorized
+                                                        </span>
+                                                    }
+                                                    else if (c.IsRejected)
+                                                    {
+                                                        <span class="badge text-bg-danger bg-gradient shadow-sm px-3 py-1 rounded-pill">
+                                                            <i class="bi bi-x-circle me-1"></i> Rejected
+                                                        </span>
+                                                    }
+                                                    else
+                                                    {
+                                                        <span class="badge text-bg-warning bg-gradient shadow-sm px-3 py-1 rounded-pill">
+                                                            <i class="bi bi-hourglass-split me-1"></i> Pending
+                                                        </span>
+                                                    }
+                                                </TemplateColumn>
+                                                break;
+
+                                            case "ApprovedBy":
+                                                <PropertyColumn Title="Approved By" Property="@(c => c.ApprovedBy)" />
+                                                break;
+
+                                            case "ApprovalDate":
+                                                <PropertyColumn Title="Approval Date" Property="@(c => c.ApprovalDate)" Format="dd/MM/yyyy" />
+                                                break;
+
                                             case "RejectReason":
-                                                  <PropertyColumn Title="Reject Reason" Property="@(c => c.RejectReason)"  />
+                                                <PropertyColumn Title="Reject Reason" Property="@(c => c.RejectReason)" />
                                                 break;
-                                            // 🔹 Audit Info
+
+
+                                            // 🔹 Audit
                                             case "CreatedBy":
                                                 <PropertyColumn Title="Created By" Property="@(c => c.CreatedBy)" />
                                                 break;
@@ -287,48 +335,18 @@ else
                                             case "CreatedDate":
                                                 <PropertyColumn Title="Created Date" Property="@(c => c.CreatedDate)" Format="dd/MM/yyyy" />
                                                 break;
+
+                                            case "ModifiedBy":
+                                                <PropertyColumn Title="Modified By" Property="@(c => c.ModifiedBy)" />
+                                                break;
+
+                                            case "ModifiedDate":
+                                                <PropertyColumn Title="Modified Date" Property="@(c => c.ModifiedDate)" Format="dd/MM/yyyy" />
+                                                break;
                                         }
                                     </div>
                                 }
-                            }
 
-                            else
-                            {
-                                <!-- Default minimal PO grid -->
-                                <PropertyColumn Title="SCN No" Property="@(c => c.SCNNo)" Sortable="true" />
-                                <PropertyColumn Title="Suffix" Property="@(c => c.Suffix)" />
-                                <PropertyColumn Title="SCN Date" Property="@(c => c.SCNDate)" Format="dd/MM/yyyy" />
-                                <PropertyColumn Title="Customer Name" Property="@(c => c.CustName)" Sortable="true" />
-                                <TemplateColumn Title="SCN Status" Context="c">
-                                                    @if (c.SCNCancel)
-                                                    {
-                                                        <span class="badge bg-danger rounded-pill px-3">
-                                                            <i class="bi bi-x-circle me-1"></i> Cancelled
-                                                        </span>
-                                                    }
-                                                    else if (c.ShortClose)
-                                                    {
-                                                        <span class="badge bg-secondary rounded-pill px-3">
-                                                            <i class="bi bi-slash-circle me-1"></i> Short Closed
-                                                        </span>
-                                                    }
-                                                    else if (c.SCNTally)
-                                                    {
-                                                        <span class="badge bg-success rounded-pill px-3">
-                                                            <i class="bi bi-check-circle me-1"></i> Completed
-                                                        </span>
-                                                    }
-                                                    else
-                                                    {
-                                                        <span class="badge bg-warning text-dark rounded-pill px-3">
-                                                            <i class="bi bi-hourglass-split me-1"></i> Pending
-                                                        </span>
-                                                    }
-                                </TemplateColumn>
-
-                                <PropertyColumn Title="Remarks" Property="@(c => c.MainRemarks)" />
-                                <PropertyColumn Title="Created By" Property="@(c => c.CreatedBy)" />
-                                <PropertyColumn Title="Created Date" Property="@(c => c.CreatedDate)" Format="dd/MM/yyyy" />
                             }
 
                             <!-- Actions -->
@@ -445,6 +463,7 @@ else
         new PageHeader.BreadcrumbItem { Text = "Labour" },
         new PageHeader.BreadcrumbItem { Text = "Store Credit Note", IsLast = true }
     };
+
     protected override async Task OnInitializedAsync()
     {
         try
@@ -486,70 +505,79 @@ else
             isProcessing = false;
         }
     }
+
     public async Task InitializeColumns(bool Hidden)
     {
         try
         {
+
             Columns = new List<GridColumn>
             {
-
                 new() { Title = "SCN ID", Field = "SCNId", IsVisible = false },
-                 new() { Title = "Suffix", Field = "Suffix", IsVisible = true },
-                new() { Title = "SCN No", Field = "SCNNo", IsVisible = true },
+
+                new() { Title = "SCN No.", Field = "SCNNo", IsVisible = true },
+
                 new() { Title = "SCN Date", Field = "SCNDate", IsVisible = true },
-                new() { Title = "SCN Date Now", Field = "SCNDateNow", IsVisible = false },
-                new() { Title = "SCN Status", Field = "SCNTally", IsVisible = false },
+                new() { Title = "SCN Date (System)", Field = "SCNDateNow", IsVisible = false },
 
-                new() { Title = "CustId", Field = "CustId", IsVisible = false },
-                new() { Title = "Customer Name", Field = "CustName", IsVisible = false },
-                new() { Title = "Customer GSTIN", Field = "CustGst", IsVisible = false },
+                // 🔹 Customer
+                new() { Title = "Customer ID", Field = "CustId", IsVisible = false },
+                new() { Title = "Customer Name", Field = "CustName", IsVisible = true },
                 new() { Title = "Customer Address", Field = "CustAddress", IsVisible = false },
-                new() { Title = "Customer ContactNo", Field = "CustContactNo", IsVisible = false },
-                new() { Title = "Kind of Attention", Field = "KindOfAttention", IsVisible = false },
+                new() { Title = "Customer GST No", Field = "CustGst", IsVisible = false },
+                new() { Title = "Customer Contact No", Field = "CustContactNo", IsVisible = false },
 
-                new() { Title = "No of Items", Field = "NoOfItems", IsVisible = false },
-                new() { Title = "Remarks", Field = "MainRemarks", IsVisible = false },
+                new() { Title = "Kind Attention", Field = "KindofAttention", IsVisible = false },
 
-                new() { Title = "SCN Cancel", Field = "SCNCancel", IsVisible = false },
+                // 🔹 Shipping
+                new() { Title = "Shipping Name", Field = "ShippingName", IsVisible = false },
+                new() { Title = "Shipping Address", Field = "ShippingAddress", IsVisible = false },
+                new() { Title = "Shipping GSTIN", Field = "ShippingGstin", IsVisible = false },
+                new() { Title = "Shipping Contact No", Field = "ShippingContactNo", IsVisible = false },
+
+                // 🔹 Stores
+                new() { Title = "Add Store", Field = "AddStoreName", IsVisible = true },
+                new() { Title = "Issue Store", Field = "IssueStoreName", IsVisible = true },
+
+                new() { Title = "No. of Items", Field = "NoOfItems", IsVisible = true },
+
+                new() { Title = "Total Qty", Field = "TotalQty", IsVisible = true },
+                new() { Title = "Avg Unit Price", Field = "AverageUnitPrice", IsVisible = false },
+
+                new() { Title = "Main Remarks", Field = "MainRemarks", IsVisible = false },
+
+                new() { Title = "SCN Status", Field = "Status", IsVisible = true },
+
+                // 🔹 Cancel Info
                 new() { Title = "Cancel Reason", Field = "CancelReason", IsVisible = false },
+                new() { Title = "Cancel Date", Field = "CancelDate", IsVisible = false },
+                new() { Title = "Cancel By", Field = "CanceledBy", IsVisible = false },
 
-                new() { Title = "Add Store Id", Field = "AddStoreId", IsVisible = false },
-                new() { Title = "Add StoreName", Field = "AddStoreName", IsVisible = false },
+                // 🔹 Approval
+                new() { Title = "Level Status", Field = "LevelStatus", IsVisible = false },
 
-                new() { Title = "Issue Store Id", Field = "StoreIssId", IsVisible = false },
-                new() { Title = "Issue StoreName", Field = "IssueStoreName", IsVisible = false },
+                new() { Title = "L1 Approved By", Field = "Level1Sign", IsVisible = false },
+                new() { Title = "L2 Approved By", Field = "Level2Sign", IsVisible = false },
+                new() { Title = "L3 Approved By", Field = "Level3Sign", IsVisible = false },
+                new() { Title = "L4 Approved By", Field = "Level4Sign", IsVisible = false },
 
+                new() { Title = "Approval Status", Field = "ApprovalStatus", IsVisible = true },
+                new() { Title = "Approved By", Field = "ApprovedBy", IsVisible = false },
+                new() { Title = "Approval Date", Field = "ApprovalDate", IsVisible = false },
 
-                 new() { Title = "Authorized Level 1", Field = "IsLevel1", IsVisible = false },
-                 new() { Title = "Authorized Level 2", Field = "IsLevel2", IsVisible = false },
-                 new() { Title = "Authorized Level 3", Field = "IsLevel3", IsVisible = false },
-                 new() { Title = "Authorized Level 4", Field = "IsLevel4", IsVisible = false },
+                new() { Title = "Reject Reason", Field = "RejectReason", IsVisible = false },
 
-                 new() { Title = "Authorized By Level 1", Field = "Level1Sign", IsVisible = false },
-                 new() { Title = "Authorized By Level 2", Field = "Level2Sign", IsVisible = false },
-                 new() { Title = "Authorized By Level 3", Field = "Level3Sign", IsVisible = false },
-                 new() { Title = "Authorized By Level 4", Field = "Level4Sign", IsVisible = false },
-
-                 new() { Title = "Authorized", Field = "Authorized", IsVisible = false },
-
-                 new() { Title = "Approved By", Field = "ApprovedBy", IsVisible = false },
-                 new() { Title = "ApprovalDate", Field = "ApprovalDate", IsVisible = false },
-                 new() { Title = "Is Rejected", Field = "IsRejected", IsVisible = false },
-                 new() { Title = "Reject Reason", Field = "RejectReason", IsVisible = false },
-                 
-                new() { Title = "Created By", Field = "CreatedBy", IsVisible = false },
-                new() { Title = "Created Date", Field = "CreatedDate", IsVisible = false },
-                
+                // 🔹 Audit
+                new() { Title = "Created By", Field = "CreatedBy", IsVisible = true },
+                new() { Title = "Created Date", Field = "CreatedDate", IsVisible = true },
+                new() { Title = "Modified By", Field = "ModifiedBy", IsVisible = false },
+                new() { Title = "Modified Date", Field = "ModifiedDate", IsVisible = false }
             };
+
 
             if (!Hidden)
             {
-                Columns.AddRange(new[]
-                {
-                    new GridColumn { Title = "Modified By", Field = "ModifiedBy", IsVisible = false },
-                    new GridColumn { Title = "Modified Date", Field = "ModifiedDate", IsVisible = false },
 
-                });
             }
         }
         catch (Exception ex)
@@ -568,7 +596,6 @@ else
             var result = await _scnService.SearchWithDynamicFilterAsync(pageNumber: currentPage, pageSize: pageSize, filters: SearchFilters);
             LabourSCNVMs = result.Scns;
             totalItems = result.TotalCount;
-
         }
         catch (Exception ex)
         {
@@ -581,6 +608,7 @@ else
             isProcessing = false;
         }
     }
+
     private async Task HandleColumnChange(List<GridColumn> updated)
     {
         try

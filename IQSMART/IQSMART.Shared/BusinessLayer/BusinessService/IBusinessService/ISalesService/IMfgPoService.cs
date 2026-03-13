@@ -48,7 +48,8 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.ISalesSe
 
 
         // 🔹 PO-specific logic
-        Task ValidateBeforeRevertAsync(int quoteSubId);
+
+        Task ValidateBeforeRevertAsync(int poSubID);
         Task ValidateQuotationBalanceBeforeRevertAsync(MfgPoSub? sub);
         Task<bool> IsPoTransactionsMatchedAsync(int poId, MfgPoVM mfgPoVMs);
         Task UpsertSalesOrderShortCloseAsync(MfgPoVM mfgPoVM);

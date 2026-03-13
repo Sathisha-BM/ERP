@@ -507,11 +507,11 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.SalesService
             }
         }
 
-        public async Task ValidateBeforeRevertAsync(int quoteSubId)
+        public async Task ValidateBeforeRevertAsync(int poSubID)
         {
             try
             {
-                var sub = await _unitOfWork.MfgPoSubs.GetAsync(quoteSubId);
+                var sub = await _unitOfWork.MfgPoSubs.GetAsync(poSubID);
 
                 if (sub == null)
                     throw new InvalidOperationException("Sales PO Item not found.");
