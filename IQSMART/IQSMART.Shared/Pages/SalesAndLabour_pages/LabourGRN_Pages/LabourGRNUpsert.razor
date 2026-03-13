@@ -2708,23 +2708,24 @@ else
     {
         decimal qty = GetDecimal(item, "Qty");
         decimal totalQty = GetDecimal(item, "TotalQty");
+        decimal unitPrice =  GetDecimal(item, "UnitPrice");
 
-        decimal stockValue = CalculateLandedStockPrice(
-            qty,
-            totalQty,
-            GetDecimal(item, "LineGross"),
-            GetDecimal(item, "SubDiscPercent"),
-            GetDecimal(item, "SubDiscAmt"),
-            GetDecimal(item, "MainDiscPercent"),
-            GetDecimal(item, "MainDiscAmt"),
-            GetDecimal(item, "PackingPercent"),
-            GetDecimal(item, "PackingAmt"),
-            GetDecimal(item, "InsurancePercent"),
-            GetDecimal(item, "InsuranceAmt"),
-            GetDecimal(item, "FreightAmt"),
-            GetDecimal(item, "TotalBasicAmt"),
-            GetDecimal(item, "TodayVal")
-        );
+        // decimal stockValue = CalculateLandedStockPrice(
+        //     qty,
+        //     totalQty,
+        //     GetDecimal(item, "LineGross"),
+        //     GetDecimal(item, "SubDiscPercent"),
+        //     GetDecimal(item, "SubDiscAmt"),
+        //     GetDecimal(item, "MainDiscPercent"),
+        //     GetDecimal(item, "MainDiscAmt"),
+        //     GetDecimal(item, "PackingPercent"),
+        //     GetDecimal(item, "PackingAmt"),
+        //     GetDecimal(item, "InsurancePercent"),
+        //     GetDecimal(item, "InsuranceAmt"),
+        //     GetDecimal(item, "FreightAmt"),
+        //     GetDecimal(item, "TotalBasicAmt"),
+        //     GetDecimal(item, "TodayVal")
+        // );
 
         return new LabourGRNSubVM
         {
@@ -2746,7 +2747,7 @@ else
             BalQty = GetDecimal(item, "BalQty"),
             DCQty = GetDecimal(item, "BalQty"),
 
-            UnitPrice = stockValue,
+            UnitPrice = unitPrice,
 
             CostId = GetInt(item, "CostCenterId"),
             ProjectNo = GetString(item, "ProjectNo"),

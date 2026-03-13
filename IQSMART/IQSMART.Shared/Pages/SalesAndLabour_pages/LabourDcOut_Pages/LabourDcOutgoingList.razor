@@ -132,33 +132,53 @@ else
 
                             @if (Columns.Count(c => c.IsVisible) >= 1)
                             {
+
                                 @foreach (var col in Columns.Where(c => c.IsVisible))
                                 {
                                     <div>
                                         @switch (col.Field)
                                         {
-                                            // 🔹 Keys & Main Info
+                                            // 🔹 Main
                                             case "DcId":
                                                 <PropertyColumn Title="Dc ID" Property="@(c => c.DcId)" />
                                                 break;
+
                                             case "Prefix":
-                                                <PropertyColumn Title="Prefix" Property="@(c => c.Prefix)" Sortable="true" />
-                                                break;
-                                            case "DcNo":
-                                                <PropertyColumn Title="Dc No." Property="@(c => c.DcNo)" Sortable="true" />
+                                                <PropertyColumn Title="Prefix" Property="@(c => c.Prefix)" />
                                                 break;
 
-                                            case "Suffix":
-                                                <PropertyColumn Title="Suffix" Property="@(c => c.Suffix)" />
+                                            case "DcNo":
+                                                <PropertyColumn Title="Dc No." Property="@(c => $"{c.DcNo}{c.Suffix}")" Sortable="true" />
                                                 break;
 
                                             case "DcDate":
                                                 <PropertyColumn Title="Dc Date" Property="@(c => c.DcDate)" Format="dd/MM/yyyy" />
                                                 break;
-                                           
+
+                                            case "NoOfItems":
+                                                <PropertyColumn Title="No Of Items" Property="@(c => c.NoOfItems)" />
+                                                break;
+
+                                            case "Remarks":
+                                                <PropertyColumn Title="Remarks" Property="@(c => c.Remarks)" />
+                                                break;
+
+                                            case "Manual":
+                                                <TemplateColumn Title="Manual DC" Context="c">
+                                                    @(c.Manual ? "Yes" : "No")
+                                                </TemplateColumn>
+                                                break;
+
+                                            case "NonReturnDc":
+                                                <TemplateColumn Title="Non Return DC" Context="c">
+                                                    @(c.NonReturnDc ? "Yes" : "No")
+                                                </TemplateColumn>
+                                                break;
+
+
                                             // 🔹 Customer
                                             case "CustId":
-                                                <PropertyColumn Title="CustId ID" Property="@(c => c.CustId)" />
+                                                <PropertyColumn Title="Customer ID" Property="@(c => c.CustId)" />
                                                 break;
 
                                             case "CustName":
@@ -170,28 +190,22 @@ else
                                                 break;
 
                                             case "CustGstNo":
-                                                <PropertyColumn Title="GSTIN" Property="@(c => c.CustGstNo)" />
+                                                <PropertyColumn Title="Customer GST No" Property="@(c => c.CustGstNo)" />
                                                 break;
 
                                             case "ContactNo":
-                                                <PropertyColumn Title="Customer Contact No" Property="@(c => c.ContactNo)" />
+                                                <PropertyColumn Title="Contact No" Property="@(c => c.ContactNo)" />
                                                 break;
 
                                             case "KindofAttention":
-                                                <PropertyColumn Title="Kind Attention" Property="@(c => c.KindofAttention)" />
+                                                <PropertyColumn Title="Kind of Attention" Property="@(c => c.KindofAttention)" />
                                                 break;
+
 
                                             // 🔹 Shipping
                                             case "IsSameAsShipping":
                                                 <TemplateColumn Title="Same As Shipping" Context="c">
-                                                    @if (c.IsSameAsShipping)
-                                                    {
-                                                        <span class="badge bg-success">Yes</span>
-                                                    }
-                                                    else
-                                                    {
-                                                        <span class="badge bg-danger">No</span>
-                                                    }
+                                                    @(c.IsSameAsShipping ? "Yes" : "No")
                                                 </TemplateColumn>
                                                 break;
 
@@ -215,6 +229,7 @@ else
                                                 <PropertyColumn Title="Shipping Phone" Property="@(c => c.ShippingPhone)" />
                                                 break;
 
+
                                             // 🔹 Store
                                             case "StoreIssId":
                                                 <PropertyColumn Title="Issue Store ID" Property="@(c => c.StoreIssId)" />
@@ -224,91 +239,79 @@ else
                                                 <PropertyColumn Title="Store Name" Property="@(c => c.StoreName)" />
                                                 break;
 
-                                            case "Remarks":
-                                                <PropertyColumn Title="Dc Remark" Property="@(c => c.Remarks)" />
-                                                break;
-                                            case "CancelReason":
-                                                <PropertyColumn Title="Cancel Reason" Property="@(c => c.CancelReason)" />
+
+                                            // 🔹 Transport
+                                            case "TransportMode":
+                                                <PropertyColumn Title="Transport Mode" Property="@(c => c.TransportMode)" />
                                                 break;
 
-                                            case "TransportMode":
-                                                <PropertyColumn Title="Mode of Transport" Property="@(c => c.TransportMode)" />
-                                            break;
                                             case "VehicleNo":
-                                                <PropertyColumn Title="Vehicle No." Property="@(c => c.VehicleNo)" />
-                                            break;
+                                                <PropertyColumn Title="Vehicle No" Property="@(c => c.VehicleNo)" />
+                                                break;
+
                                             case "TransFrom":
                                                 <PropertyColumn Title="Transport From" Property="@(c => c.TransFrom)" />
-                                            break;
+                                                break;
 
                                             case "TransTo":
                                                 <PropertyColumn Title="Transport To" Property="@(c => c.TransTo)" />
-                                            break;
-
-                                            case "EwayNo":
-                                                <PropertyColumn Title="E-Way No." Property="@(c => c.EwayNo)" />
-                                            break;
-
-                                            case "EwayDate":
-                                                <PropertyColumn Title="E-Way Date" Property="@(c => c.EwayDate)" Format="dd/MM/yyyy"  />
-                                            break;
+                                                break;
 
                                             case "TransId":
-                                                <PropertyColumn Title="Transporter Id" Property="@(c => c.TransId)" />
-                                            break;
-                                             case "TransDocNo":
-                                                <PropertyColumn Title="Transporter DocNo." Property="@(c => c.TransDocNo)" />
-                                            break;
+                                                <PropertyColumn Title="Transport Id" Property="@(c => c.TransId)" />
+                                                break;
+
+                                            case "TransDocNo":
+                                                <PropertyColumn Title="Transport Doc No" Property="@(c => c.TransDocNo)" />
+                                                break;
+
                                             case "TransName":
-                                                <PropertyColumn Title="Transporter Name" Property="@(c => c.TransName)" />
-                                            break;
+                                                <PropertyColumn Title="Transport Name" Property="@(c => c.TransName)" />
+                                                break;
+
+
+                                            // 🔹 EWay
                                             case "SubSupplyType":
                                                 <PropertyColumn Title="Sub Supply Type" Property="@(c => c.SubSupplyType)" />
-                                            break;
+                                                break;
 
-                                            case "DcSign":
-                                                <PropertyColumn Title="Signed and Returned" Property="@(c => c.DcSign)" />
-                                            break;
+                                            case "SubSupplyDesc":
+                                                <PropertyColumn Title="Sub Supply Desc" Property="@(c => c.SubSupplyDesc)" />
+                                                break;
 
-                                            case "ReceivedReturnRM":
-                                                <PropertyColumn Title="Received Return RM" Property="@(c => c.ReceivedReturnRM)" />
-                                            break;
+                                            case "EwayNo":
+                                                <PropertyColumn Title="E-Way Bill No" Property="@(c => c.EwayNo)" />
+                                                break;
 
-                                            case "ChkNR":
-                                                <PropertyColumn Title="Non Returnable" Property="@(c => c.NonReturnDc)" />
-                                            break;
+                                            case "EwayDate":
+                                                <PropertyColumn Title="E-Way Bill Date" Property="@(c => c.EwayDate)" Format="dd/MM/yyyy" />
+                                                break;
 
-                                              // 🔹 Flags
-                                            case "DcTally":
-                                                <TemplateColumn Title="Dc Status" Context="c">
-                                                   @if (c.DcCancel)
+
+                                            // 🔹 Status
+                                            case "Status":
+                                                <TemplateColumn Title="DC Status" Context="c">
+                                                    @if (c.DcCancel)
                                                     {
-                                                        <span class="badge bg-danger rounded-pill px-3">
-                                                            <i class="bi bi-x-circle me-1"></i> Cancelled
-                                                        </span>
+                                                        <span class="badge bg-danger">Cancelled</span>
                                                     }
                                                     else if (c.ShortClose)
                                                     {
-                                                        <span class="badge bg-secondary rounded-pill px-3">
-                                                            <i class="bi bi-slash-circle me-1"></i> Short Closed
-                                                        </span>
+                                                        <span class="badge bg-secondary">Short Closed</span>
                                                     }
                                                     else if (c.DcTally || c.ReceivedReturnRM)
                                                     {
-                                                        <span class="badge bg-success rounded-pill px-3">
-                                                            <i class="bi bi-check-circle me-1"></i> Completed
-                                                        </span>
+                                                        <span class="badge bg-success">Completed</span>
                                                     }
                                                     else
                                                     {
-                                                        <span class="badge bg-warning text-dark rounded-pill px-3">
-                                                            <i class="bi bi-hourglass-split me-1"></i> Pending
-                                                        </span>
+                                                        <span class="badge bg-warning text-dark">Pending</span>
                                                     }
                                                 </TemplateColumn>
                                                 break;
 
-                                            // 🔹 Audit Info
+
+                                            // 🔹 Audit
                                             case "CreatedBy":
                                                 <PropertyColumn Title="Created By" Property="@(c => c.CreatedBy)" />
                                                 break;
@@ -316,48 +319,17 @@ else
                                             case "CreatedDate":
                                                 <PropertyColumn Title="Created Date" Property="@(c => c.CreatedDate)" Format="dd/MM/yyyy" />
                                                 break;
+
+                                            case "ModifiedBy":
+                                                <PropertyColumn Title="Modified By" Property="@(c => c.ModifiedBy)" />
+                                                break;
+
+                                            case "ModifiedDate":
+                                                <PropertyColumn Title="Modified Date" Property="@(c => c.ModifiedDate)" Format="dd/MM/yyyy" />
+                                                break;
                                         }
                                     </div>
                                 }
-                            }
-                            else
-                            {
-                                <!-- Default minimal Dc grid -->
-                                <PropertyColumn Title="Prefix" Property="@(c => c.Prefix)" Sortable="true" />
-                                <PropertyColumn Title="Dc No" Property="@(c => c.DcNo)" Sortable="true" />
-                                <PropertyColumn Title="Suffix" Property="@(c => c.Suffix)" />
-                                <PropertyColumn Title="Dc Date" Property="@(c => c.DcDate)" Format="dd/MM/yyyy" />
-                             
-                                <TemplateColumn Title="Dc Status" Sortable="true"  Context="c">
-                                            @if (c.DcCancel)
-                                            {
-                                                <span class="badge bg-danger rounded-pill px-3">
-                                                    <i class="bi bi-x-circle me-1"></i> Cancelled
-                                                </span>
-                                            }
-                                            else if (c.ShortClose)
-                                            {
-                                                <span class="badge bg-secondary rounded-pill px-3">
-                                                    <i class="bi bi-slash-circle me-1"></i> Short Closed
-                                                </span>
-                                            }
-                                            else if (c.DcTally)
-                                            {
-                                                <span class="badge bg-success rounded-pill px-3">
-                                                    <i class="bi bi-check-circle me-1"></i> Completed
-                                                </span>
-                                            }
-                                            else
-                                            {
-                                                <span class="badge bg-warning text-dark rounded-pill px-3">
-                                                    <i class="bi bi-hourglass-split me-1"></i> Pending
-                                                </span>
-                                            }
-                                </TemplateColumn>
-
-                                <PropertyColumn Title="Remarks" Property="@(c => c.Remarks)" />
-                                <PropertyColumn Title="Created By" Property="@(c => c.CreatedBy)" />
-                                <PropertyColumn Title="Created Date" Property="@(c => c.CreatedDate)" Format="dd/MM/yyyy" />
                             }
 
                             <!-- Actions -->
@@ -526,25 +498,30 @@ else
     {
         try
         {
+
             Columns = new List<GridColumn>
             {
                 new() { Title = "Dc ID", Field = "DcId", IsVisible = false },
+                new() { Title = "Prefix", Field = "Prefix", IsVisible = false },
                 new() { Title = "Dc No.", Field = "DcNo", IsVisible = true },
                 new() { Title = "Dc Date", Field = "DcDate", IsVisible = true },
-                new() { Title = "Prefix", Field = "Prefix", IsVisible = false},
-                new() { Title = "Suffix", Field = "Suffix", IsVisible = false },
+
                 new() { Title = "No of Items", Field = "NoOfItems", IsVisible = false },
                 new() { Title = "Remarks", Field = "Remarks", IsVisible = false },
-            
-               // 🔹 Customer
+                
+                new() { Title = "Manual", Field = "Manual", IsVisible = false },
+
+                new() { Title = "Non Return DC", Field = "NonReturnDc", IsVisible = false },
+
+                // Customer
                 new() { Title = "Customer ID", Field = "CustId", IsVisible = false },
                 new() { Title = "Customer Name", Field = "CustName", IsVisible = true },
                 new() { Title = "Customer Address", Field = "CustAddress", IsVisible = false },
                 new() { Title = "Customer GST No", Field = "CustGstNo", IsVisible = false },
                 new() { Title = "Customer Contact No", Field = "ContactNo", IsVisible = false },
-                new() { Title = "Kind of Attention", Field = "KindOfAttention", IsVisible = false },
+                new() { Title = "Kind of Attention", Field = "KindofAttention", IsVisible = false },
 
-                // 🔹 Shipping
+                // Shipping
                 new() { Title = "Same As Shipping", Field = "IsSameAsShipping", IsVisible = false },
                 new() { Title = "Shipping ID", Field = "ShippingId", IsVisible = false },
                 new() { Title = "Shipping Name", Field = "ShippingName", IsVisible = false },
@@ -552,13 +529,12 @@ else
                 new() { Title = "Shipping GST", Field = "ShippingGstNo", IsVisible = false },
                 new() { Title = "Shipping Phone", Field = "ShippingPhone", IsVisible = false },
 
-                // 🔹 Store
+                // Store
                 new() { Title = "Issue Store ID", Field = "StoreIssId", IsVisible = false },
                 new() { Title = "Store Name", Field = "StoreName", IsVisible = true },
-               
-               
-                // 🔹 Transport
-                new() { Title = "Mode of Transport", Field = "ModeofTrasnport", IsVisible = false },
+
+                // Transport
+                new() { Title = "Transport Mode", Field = "TransportMode", IsVisible = false },
                 new() { Title = "Vehicle No", Field = "VehicleNo", IsVisible = false },
                 new() { Title = "Transport From", Field = "TransFrom", IsVisible = false },
                 new() { Title = "Transport To", Field = "TransTo", IsVisible = false },
@@ -566,25 +542,27 @@ else
                 new() { Title = "Transport Doc No", Field = "TransDocNo", IsVisible = false },
                 new() { Title = "Transport Name", Field = "TransName", IsVisible = false },
 
-                new() { Title = "Sub Supply Type", Field = "SubSuppType", IsVisible = false },
-                new() { Title = "E-Way Bill No", Field = "EwayBillNo", IsVisible = false },
-                new() { Title = "E-Way Bill Date", Field = "EwayBillDate", IsVisible = false },
-                new() { Title = "Dc Status", Field = "DcTally", IsVisible = false },
+                // EWay
+                new() { Title = "Sub Supply Type", Field = "SubSupplyType", IsVisible = false },
+                new() { Title = "Sub Supply Desc", Field = "SubSupplyDesc", IsVisible = false },
 
-                new() { Title = "Created By", Field = "CreatedBy", IsVisible = false },
-                new() { Title = "Created Date", Field = "CreatedDate", IsVisible = false },
-               
+                new() { Title = "E-Way Bill No", Field = "EwayNo", IsVisible = false },
+                new() { Title = "E-Way Bill Date", Field = "EwayDate", IsVisible = false },
+
+                // Status
+                new() { Title = "DC Status", Field = "Status", IsVisible = true },
+
+
+                // Audit
+                new() { Title = "Created By", Field = "CreatedBy", IsVisible = true },
+                new() { Title = "Created Date", Field = "CreatedDate", IsVisible = true },
+                new() { Title = "Modified By", Field = "ModifiedBy", IsVisible = false },
+                new() { Title = "Modified Date", Field = "ModifiedDate", IsVisible = false }
             };
 
             if (!Hidden)
             {
-                Columns.AddRange(new[]
-                {
-                    // 🔹 Audit
 
-                    new GridColumn { Title = "Modified By", Field = "ModifiedBy", IsVisible = false },
-                    new GridColumn { Title = "Modified Date", Field = "ModifiedDate", IsVisible = false },
-                });
             }
         }
         catch (Exception ex)
