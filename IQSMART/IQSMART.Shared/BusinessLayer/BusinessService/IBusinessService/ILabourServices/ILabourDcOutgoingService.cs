@@ -51,10 +51,9 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.ILabourS
 
 
 
-
+        Task<bool> CheckIsSameAsOutItemByPoSubId(int poSubId);
         Task<List<int>> GetReceivedSCNIdsByRefPoSubId(int refPoSubId);
         Task<Dictionary<int, int?>> GetPoSubIdByScnSubIdsAsync(List<int> scnSubIds);
-        Task<bool> GetIsSameItemasInAsync();
         Task<List<LabourGRNVM>> LoadGrnNumbersAsync(List<int> poIds);
 
 

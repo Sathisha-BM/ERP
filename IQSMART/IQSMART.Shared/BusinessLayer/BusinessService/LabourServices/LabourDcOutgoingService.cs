@@ -125,22 +125,6 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.LabourServices
 
         //--------------------------------Dc List operations--------------------------------
 
-        public async Task<bool> GetIsSameItemasInAsync()
-        {
-            try
-            {
-                return await _unitOfWork.ScreenManagements.GetQueryable()
-                    .Where(x => x.Display == "Restrict Out Item Same As In Item" && x.ScreenName == "Labour GRN")
-                    .Select(x => x.Required)
-                    .FirstOrDefaultAsync();
-            }
-            catch (Exception ex)
-            {
-                await _logs.LogDeveloperError(ex, "Error fetching price lock status for Labour GRN");
-                return false;
-            }
-        }
-
         public async Task<(List<LabourDcOutgoingVM> Grns, int TotalCount)> SearchWithDynamicFilterAsync(int pageNumber, int pageSize, Dictionary<string, object>? filters)
         {
             try
@@ -1242,7 +1226,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.LabourServices
                             if (!dcVM.Manual)
                             {
                                 await CreateTracksForSubsAndReduceIssueAndUpdateIssueTallyAsync(sub.DcSubId, sub.RefPoSubId ?? 0,
-                                    sub.ItemId, sub.Qty, screenCode, currentUser, now, sub.RefGRNSubId ?? 0,dcVM.SCNRejectReworkReturn, dcVM.IsOutItemSameAsInItem);
+                                    sub.ItemId, sub.Qty, screenCode, currentUser, now, sub.RefGRNSubId ?? 0,dcVM.SCNRejectReworkReturn);
                             }
                         }
 
@@ -1445,7 +1429,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.LabourServices
                     {
                         await CreateTracksForSubsAndReduceIssueAndUpdateIssueTallyAsync(subItem.DcSubId, subItem.RefPoSubId ?? 0,
                                 subItem.ItemId, subItem.Qty ?? 0, screenCode, currentUser, now, subItem.RefGRNSubId ?? 0,
-                                outgoingVM.SCNRejectReworkReturn, outgoingVM.IsOutItemSameAsInItem);
+                                outgoingVM.SCNRejectReworkReturn);
                     }
 
                     if (subItem.TransType == "Out")
@@ -2397,7 +2381,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.LabourServices
                             if (!labourDcVM.Manual)
                             {
                                 await CreateTracksForSubsAndReduceIssueAndUpdateIssueTallyAsync(sub.DcSubId, refpoid,
-                                       sub.ItemId, sub.Qty, screenCode, currentUser, now, grnsubidIn, labourDcVM.SCNRejectReworkReturn, labourDcVM.IsOutItemSameAsInItem);
+                                       sub.ItemId, sub.Qty, screenCode, currentUser, now, grnsubidIn, labourDcVM.SCNRejectReworkReturn);
                             }
 
                         }
@@ -2740,7 +2724,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.LabourServices
                             if (!existingDc.Manual)
                             {
                                 await CreateTracksForSubsAndReduceIssueAndUpdateIssueTallyAsync(subVM.DcSubId, subVM.RefPoSubId ?? 0,
-                                    subVM.ItemId, subVM.Qty ?? 0, screenCode, currentUser, now, subVM.RefGRNSubId ?? 0,existingDc.SCNRejectReworkReturn, existingDc.IsOutItemSameAsInItem);
+                                    subVM.ItemId, subVM.Qty ?? 0, screenCode, currentUser, now, subVM.RefGRNSubId ?? 0,existingDc.SCNRejectReworkReturn);
 
                             }
 
@@ -2821,7 +2805,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.LabourServices
                                 {
                                     await CreateTracksForSubsAndReduceIssueAndUpdateIssueTallyAsync(subVM.DcSubId, subVM.RefPoSubId ?? 0,
                                            subVM.ItemId, subVM.Qty ?? 0, screenCode, currentUser, now, subVM.RefGRNSubId ?? 0,
-                                           existingDc.SCNRejectReworkReturn, existingDc.IsOutItemSameAsInItem);
+                                           existingDc.SCNRejectReworkReturn);
                                 }
                             }
 
@@ -3009,7 +2993,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.LabourServices
         }
 
         private async Task CreateTracksForSubsAndReduceIssueAndUpdateIssueTallyAsync(int dcSubId, int RefPoSubId, int itemId, decimal qty,
-            int screenCode, string currentUser, DateTime now, int RefGRNId, bool SCNRejRew , bool isSameItem)
+            int screenCode, string currentUser, DateTime now, int RefGRNId, bool SCNRejRew)
         {
             if (RefPoSubId == 0 && RefGRNId == 0)
                 return;
@@ -3033,6 +3017,8 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.LabourServices
             }
 
             var categoryCode = await _commonService.GetItemCategoryCodeByItemIdAsync(itemId);
+
+            bool isSameItem = await CheckIsSameAsOutItemByPoSubId(RefPoSubId);
 
             if (isSameItem)
             {
@@ -3499,6 +3485,15 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.LabourServices
             return await query.ToDictionaryAsync(x => x.SCNSubId, x => x.RefPoSubId);
         }
 
+        public async Task<bool> CheckIsSameAsOutItemByPoSubId(int poSubId)
+        {
+            return await _unitOfWork.LabourGRNSubs
+                .GetQueryable()
+                .AsNoTracking()
+                .Where(x => x.RefPoSubId == poSubId)
+                .Select(x => x.LabourGRN.IsOutItemSameAsInItem)
+                .FirstOrDefaultAsync();
+        }
         public async Task<List<LabourSCNSubVM>> GetLabourSCNQtyByReceivedIdsAsync(List<int> ReceivedIds)
         {
             if (ReceivedIds == null || !ReceivedIds.Any())

@@ -36,6 +36,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.ILabourS
 
         //GRN List Operation 
 
+        Task<ItemVM?> GetRawMaterialItemAsync(int compItemId);
         Task ValidatePoBalanceBeforeRevertAsync(LabourGRNSub sub);
         Task<List<AssemblyDefVM>> GetAssemblyItemsAsync(int assemblyId);
 
@@ -76,7 +77,6 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.ILabourS
         Task<LabourGRNVM> UpsertGRNAsync(LabourGRNVM labourgrnVM, int screenCode);
 
         Task<List<Dictionary<string, object>>> GetPoDetailsByVendorCode(int CustId);
-        Task<List<ItemVM>> GetRawMaterialItemsAsync(int compItemId);
 
         Task<(bool CanItemCancel, string Message)> CanLabourGRNItemCancelCheckAsync(LabourGRNSubVM subItem);
 

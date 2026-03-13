@@ -123,18 +123,23 @@ else
                                     <div class="d-flex align-items-center gap-3">
 
                                        <!-- Checkbox -->
-                                        <div class="form-check d-flex align-items-center mb-0">
-                                            <input class="form-check-input me-2 mt-0"
-                                                   type="checkbox"
-                                                   id="chkSameItem"
-                                                   style="border:2px solid #6c757d;"
-                                                   @bind="LabourGRNVMs.IsOutItemSameAsInItem"
-                                                   disabled="@(LabourGRNVMs.GRNId > 0 || (LabourGRNVMs.LabourGRNSubVMs?.Any(x => (x.ItemId ?? 0) > 0) ?? false))">
-                                            <label class="form-check-label small mb-0" for="chkSameItem">
-                                                Out Item Same as In Item
-                                            </label>
-                                        </div>
+                                        @if(!LabourGRNVMs.WithoutPoGRN)
+                                        {
+                                            <div class="form-check d-flex align-items-center mb-0">
+                                                <input class="form-check-input me-2 mt-0"
+                                                        type="checkbox"
+                                                        id="chkSameItem"
+                                                        style="border:2px solid #6c757d;"
+                                                        checked="@LabourGRNVMs.IsOutItemSameAsInItem"
+                                                        @onchange="OnSameItemChanged"
+                                                        disabled="@(LabourGRNVMs.GRNId > 0 || (LabourGRNVMs.LabourGRNSubVMs?.Any(x => (x.ItemId ?? 0) > 0) ?? false))">
 
+                                                <label class="form-check-label small mb-0" for="chkSameItem">
+                                                    Out Item Same as In Item
+                                                </label>
+                                            </div>                                   
+                                        }
+                                        
                                         <!-- Button -->
                                         <button type="button"
                                                 class="btn btn-sm btn-success rounded-3 d-flex align-items-center"
@@ -280,7 +285,9 @@ else
                                     }
                                 </div>
                                 <div class="card-body">
-                                    @if (LabourGRNVMs?.LabourGRNSubVMs == null || !LabourGRNVMs.LabourGRNSubVMs.Any(x => !string.IsNullOrEmpty(x.RefPoNo)))
+
+                                    @if (LabourGRNVMs?.LabourGRNSubVMs == null
+                                            || !LabourGRNVMs.LabourGRNSubVMs.Any(x => !string.IsNullOrEmpty(x.RefPoNo)))
                                     {
                                         <div class="row g-2 mb-2 align-items-stretch">
                                                <div class="col-12 col-sm-6">
@@ -486,25 +493,27 @@ else
                                                     <th style="width:100px;">DC Qty</th>
                                                    
                                                     <th style="width:100px;">Recd. Qty.</th>
-                                                    @if(LabourGRNVMs.GRNId>0)
-                                                    {
-                                                       <th style="width:110px;">Bal Qty</th>
-                                                    } 
+                                                     @if(LabourGRNVMs.GRNId>0)
+                                                     {
+                                                        <th style="width:110px;">Bal Qty</th>
+                                                     } 
                                                  
                                                     <th style="width:110px;">Unit Price</th>
+
                                                     @if (LabourGRNVMs.LabourGRNSubVMs.Any(x => x.RefPoSubId > 0))
                                                     {
                                                         <th style="width:110px;">PO Bal.Qty</th>
                                                         <th style="width:110px;">Ref. PO No</th>
                                                         <th style="width:110px;">Ref. PO Dt.</th>
                                                     }
+
                                                     <th style="width:120px;">WoNo.</th>
                                                     <th style="width:150px;">Remarks</th>
                                                     <th style="width:130px;">Cost Center</th>
                                                     <th style="width:110px;">Batch No.</th>
                                                     <th style="width:110px;">Heat No.</th>
                                                     
-                                                     @if (!LabourGRNVMs.DcCancel && (GRNId.HasValue || GRNId > 0))
+                                                    @if (!LabourGRNVMs.DcCancel && (GRNId.HasValue || GRNId > 0))
                                                     {
                                                         <th style="width:130px;">Item Cancel</th>
                                                         <th style="width:160px;">Cancel Reason</th>
@@ -530,7 +539,7 @@ else
 
                                                         @if(!LabourGRNVMs.IsOutItemSameAsInItem)
                                                         {
-                                                            <td>@subitem.SlNo</td>
+                                                        <td>@subitem.SlNo</td>
                                                         }
                                                         else
                                                         {
@@ -540,21 +549,23 @@ else
                                                         <td>@subitem.GroupId</td>
 
                                                         <!-- Item Code + Attachments -->
-                                                        @if (subitem.RefPoSubId==0 || subitem.RefPoSubId==null)
+                                                        @if ((subitem.RefPoSubId == 0 || subitem.RefPoSubId == null) && subitem.IsEditable)
                                                         {
                                                             <td style="width:120px;">
                                                                 <select class="form-select form-select-sm"
                                                                         @bind="subitem.TransType"
-                                                                        disabled="@(!subitem.IsEditable && (!GRNId.HasValue || GRNId == 0) )">
-                                                                        @if (LabourGRNVMs.WithoutPoGRN)
-                                                                        {
-                                                                            <option value="Out">Out</option>
-                                                                            <option value="In">In</option>
-                                                                        }
-                                                                        else
-                                                                        {
-                                                                            <option value="In">In</option>
-                                                                        }
+                                                                        @bind:after="() => OnTransTypeChanged(subitem)">
+
+                                                                    @if (LabourGRNVMs.WithoutPoGRN)
+                                                                    {
+                                                                        <option value="Out">Out</option>
+                                                                        <option value="In">In</option>
+                                                                    }
+                                                                    else
+                                                                    {
+                                                                        <option value="In">In</option>
+                                                                    }
+
                                                                 </select>
                                                             </td>
                                                         }
@@ -1120,7 +1131,7 @@ else
     private string MasterModalTitle = "";
 
 
-    // 🔹 Visible Column Titles
+    // Visible Column Titles
     private List<string> PoColumns = new()
     {
         "Selected","PoSubId","PoId","Is Open Po","Po No","Po Date","ItemId","Item Code","Item Name","Item Specification","UOM","HSN Code","Category","Qty",
@@ -1129,7 +1140,7 @@ else
         "Total Qty","CategoryCode"
     };
 
-    // 🔹 Field Names (backend binding)
+    // Field Names (backend binding)
     private List<string> PoFields = new()
     {
         "Selected","PoSubId","PoId","IsOpenPo","PoNo","PoDate","ItemId","ItemCode","ItemName","ItemSpecification","UOM","HSNCode","Category","Qty",
@@ -1137,7 +1148,7 @@ else
         "InsurancePercent","InsuranceAmt","FreightAmt","TodayVal","TotalGrossAmt","TotalBasicAmt","LineGross","SubDiscPercent","SubDiscAmt","LineBasicAmt","TotalQty","CategoryCode"
     };
 
-    // 🔹 Hidden Columns (IDs and internal refs)
+    // Hidden Columns (IDs and internal refs)
     private List<string> PoHiddenColumns = new()
     {
         "PoSubId","PoId","ItemId", "CostCenterId","CategoryCode"
@@ -1149,27 +1160,49 @@ else
         new PageHeader.BreadcrumbItem { Text = "Goods Received Note cum DC", IsLast = true }
     };
 
-    private void ToggleGRN(bool isWithoutPo)
+
+    #region OnSameItemChanged
+
+    private async Task OnSameItemChanged(ChangeEventArgs e)
     {
-        if (isWithoutPo)
-        {
-            // If already selected, unselect
-            if (LabourGRNVMs.WithoutPoGRN)
-            {
-                LabourGRNVMs.WithoutPoGRN = false;
-            }
-            else
-            {
-                LabourGRNVMs.WithoutPoGRN = true;
-                LabourGRNVMs.LabourGRNSubVMs.Clear();
-            }
-        }
-        else
-        {
+        bool isChecked = Convert.ToBoolean(e.Value);
 
+        if (isChecked && LabourGRNVMs.WithoutPoGRN)
+        {
+            LabourGRNVMs.IsOutItemSameAsInItem = false;
+
+            await _JS.ToastrWarning("'Out Item Same as In Item' cannot be used when 'Without PO GRN' is enabled.");
+            return;
+        }
+
+        LabourGRNVMs.IsOutItemSameAsInItem = isChecked;
+    }
+
+    #endregion
+
+    private async Task OnTransTypeChanged(LabourGRNSubVM subitem)
+    {
+        if (subitem.TransType == "Out" && LabourGRNVMs.IsOutItemSameAsInItem)
+        {
+            await _JS.ToastrWarning("Out Item cannot be selected when 'Out Item Same as In Item' is enabled.");
+
+            subitem.TransType = "In";
+        }
+    }
+
+    private async Task ToggleGRN(bool isWithoutPo)
+    {
+        if (LabourGRNVMs.IsOutItemSameAsInItem)
+        {
             LabourGRNVMs.WithoutPoGRN = false;
-
+            await _JS.ToastrWarning("Cannot enable 'Without PO GRN' when 'Out Item Same as In Item' is active.");
+            return;
         }
+
+        LabourGRNVMs.WithoutPoGRN = isWithoutPo && !LabourGRNVMs.WithoutPoGRN;
+
+        if (LabourGRNVMs.WithoutPoGRN)
+            LabourGRNVMs.LabourGRNSubVMs.Clear();
     }
 
     #region Initialization
@@ -1716,6 +1749,8 @@ else
                 pricelock=false;
             }
 
+            RecalculateGroupIds();
+
             await ResetSlno();
             StateHasChanged();
         }
@@ -1832,9 +1867,12 @@ else
             int inCount = grnItems.Count(x => x.TransType == "In");
             int outCount = grnItems.Count(x => x.TransType == "Out");
 
-            if (grnCount <= 1 || 
-               (inCount <= 1 && item.TransType == "In") || 
-               (outCount <= 1 && item.TransType == "Out"))
+            bool isOnlyOneGRN = grnCount <= 1;
+            bool isOnlyOneInItem = inCount <= 1 && item.TransType == "In";
+            bool isOnlyOneOutItem = outCount <= 1 && item.TransType == "Out";
+            bool isExistingGRNSub = item.GRNSubId > 0;
+
+            if ((isOnlyOneGRN || isOnlyOneInItem || isOnlyOneOutItem) && isExistingGRNSub)
             {
                 await _JS.ToastrWarning("Cannot delete. At least one In and one Out item required.");
                 return;
@@ -2585,6 +2623,7 @@ else
     #endregion
 
     #region Show PoDetails
+
     private async Task ShowPoDetails()
     {
         if (LabourGRNVMs?.CustId != 0)
@@ -2617,7 +2656,7 @@ else
     private async Task OnPoSelectedAsync(List<Dictionary<string, object>> selectedItems)
     {
         if (LabourGRNVMs.LabourGRNSubVMs == null)
-            LabourGRNVMs.LabourGRNSubVMs = new List<LabourGRNSubVM>();
+            LabourGRNVMs.LabourGRNSubVMs = new();
 
         if (LabourGRNVMs.AddStoreId == 0)
         {
@@ -2627,168 +2666,35 @@ else
 
         try
         {
-            decimal GetDecimal(Dictionary<string, object> item, string key) =>
-                item.TryGetValue(key, out var val) && decimal.TryParse(val?.ToString(), out var parsed)
-                    ? parsed : 0;
-
-            int? GetInt(Dictionary<string, object> item, string key) =>
-                item.TryGetValue(key, out var val) && int.TryParse(val?.ToString(), out var parsed)
-                    ? parsed : (int?)null;
-
             foreach (var item in selectedItems)
             {
-                int? itemId = GetInt(item, "ItemId");
-                int? poSubId = GetInt(item, "PoSubId");
-                int? categoryCode = GetInt(item, "CategoryCode");
-
-                decimal qty = GetDecimal(item, "Qty");
-
-                decimal lineGross = GetDecimal(item, "LineGross");
-                decimal subDiscPercent = GetDecimal(item, "SubDiscPercent");
-                decimal subDiscAmt = GetDecimal(item, "SubDiscAmt");
-                decimal mainDiscPercent = GetDecimal(item, "MainDiscPercent");
-                decimal mainDiscAmt = GetDecimal(item, "MainDiscAmt");
-                decimal packingPercent = GetDecimal(item, "PackingPercent");
-                decimal packingAmt = GetDecimal(item, "PackingAmt");
-                decimal insurancePercent = GetDecimal(item, "InsurancePercent");
-                decimal insuranceAmt = GetDecimal(item, "InsuranceAmt");
-                decimal freightAmt = GetDecimal(item, "FreightAmt");
-                decimal totalBasicAmt = GetDecimal(item, "TotalBasicAmt");
-                decimal todayVal = GetDecimal(item, "TodayVal");
-                decimal totalQty = GetDecimal(item, "TotalQty");
+                var itemId = GetInt(item, "ItemId");
+                var poSubId = GetInt(item, "PoSubId");
+                var categoryCode = GetInt(item, "CategoryCode");
 
                 if (LabourGRNVMs.LabourGRNSubVMs.Any(x => x.ItemId == itemId && x.RefPoSubId == poSubId))
                     continue;
 
-                decimal stockValue = CalculateLandedStockPrice(qty,totalQty,lineGross,subDiscPercent,subDiscAmt,mainDiscPercent,mainDiscAmt,
-                    packingPercent,packingAmt,insurancePercent,insuranceAmt,freightAmt,totalBasicAmt,todayVal);
-
-                var parentVm = new LabourGRNSubVM
-                {
-                    RefPoSubId = poSubId,
-                    RefPoNo = item.TryGetValue("PoNo", out var poNo) ? poNo?.ToString() : string.Empty,
-
-                    RefPoDate = item.TryGetValue("PoDate", out var poDate) &&
-                                DateTime.TryParse(poDate?.ToString(), out var parsedPoDate)
-                                ? parsedPoDate : (DateTime?)null,
-
-                    ItemId = itemId,
-                    TransType = "Out",
-
-                    ItemCode = item.TryGetValue("ItemCode", out var itemCode) ? itemCode?.ToString() : string.Empty,
-                    ItemName = item.TryGetValue("ItemName", out var itemName) ? itemName?.ToString() : string.Empty,
-                    ItemSpecification = item.TryGetValue("ItemSpecification", out var spec) ? spec?.ToString() : string.Empty,
-                    MeasureUnit = item.TryGetValue("UOM", out var uom) ? uom?.ToString() : string.Empty,
-                    HSNCode = item.TryGetValue("HSNCode", out var hsn) ? hsn?.ToString() : string.Empty,
-                    Category = item.TryGetValue("Category", out var cat) ? cat?.ToString() : string.Empty,
-
-                    Qty = GetDecimal(item, "BalQty"),
-                    BalQty = GetDecimal(item, "BalQty"),
-                    DCQty = GetDecimal(item, "BalQty"),
-
-                    UnitPrice = stockValue,
-
-                    CostId = GetInt(item, "CostCenterId"),
-                    ProjectNo = item.TryGetValue("ProjectNo", out var project) ? project?.ToString() : string.Empty,
-
-                    POBalQty = GetDecimal(item, "BalQty"),
-
-                    PoDueDate = item.TryGetValue("PoDuedate", out var dueDate) &&
-                                DateTime.TryParse(dueDate?.ToString(), out var parsedDueDate)
-                                ? parsedDueDate : (DateTime?)null,
-
-                    IsEditable = true
-                };
+                var parentVm = CreateParentVM(item, itemId, poSubId);
 
                 LabourGRNVMs.LabourGRNSubVMs.Add(parentVm);
 
-                // SAME ITEM IN & OUT
                 if (LabourGRNVMs.IsOutItemSameAsInItem)
                 {
-                    var childVm = new LabourGRNSubVM
-                    {
-                        SelectedItemOut = await _grnService.GetItemByItemIdAsync(itemId ?? 0),
-
-                        RefPoSubId = parentVm.RefPoSubId,
-                        RefPoNo = parentVm.RefPoNo,
-                        RefPoDate = parentVm.RefPoDate,
-
-                        TransType = "In",
-
-                        ItemId = parentVm.ItemId,
-                        ItemCode = parentVm.ItemCode,
-                        ItemName = parentVm.ItemName,
-                        ItemSpecification = parentVm.ItemSpecification,
-                        MeasureUnit = parentVm.MeasureUnit,
-                        HSNCode = parentVm.HSNCode,
-                        Category = parentVm.Category,
-
-                        Qty = parentVm.Qty,
-                        BalQty = parentVm.Qty,
-                        DCQty = parentVm.Qty,
-
-                        UnitPrice = parentVm.UnitPrice,
-                        CostId = parentVm.CostId,
-                        ProjectNo = parentVm.ProjectNo,
-                        POBalQty = parentVm.POBalQty,
-                        PoDueDate = parentVm.PoDueDate,
-
-                        IsEditable = true
-                    };
-
-                    LabourGRNVMs.LabourGRNSubVMs.Add(childVm);
+                    await AddSameItemChildAsync(parentVm);
                 }
-
-                // ASSEMBLY ITEMS
-                else if ((categoryCode == 3 || categoryCode == 7) && selectedItems.Count == 1)
+                else if (categoryCode == 3 || categoryCode == 7)
                 {
-                    var asmItems = await _grnService.GetAssemblyItemsAsync(itemId ?? 0);
-
-                    var childIds = asmItems
-                        .Where(x => x.ItemId.HasValue)
-                        .Select(x => x.ItemId.Value)
-                        .ToList();
-
-                    var unitPrices = await _grnService.GetBulkLastUnitPricesAsync(childIds, LabourGRNVMs.CustId);
-
-                    foreach (var rm in asmItems)
-                    {
-                        var qtyCalc = Math.Round(parentVm.Qty.GetValueOrDefault() * rm.UtilQty.GetValueOrDefault(), 3);
-
-                        var childVm = new LabourGRNSubVM
-                        {
-                            SelectedItemOut = await _grnService.GetItemByItemIdAsync(rm.ItemId),
-
-                            TransType = "In",
-                            ItemId = rm.ItemId,
-                            ItemCode = rm.PartItemCode,
-                            ItemName = rm.PartItemName,
-                            MeasureUnit = rm.UOM,
-                            HSNCode = rm.HSNCode,
-                            ItemSpecification = rm.PartSpecification,
-                            Category = rm.CategoryName,
-
-                            DCQty = qtyCalc,
-                            Qty = qtyCalc,
-                            BalQty = qtyCalc,
-
-                            UnitPrice = unitPrices.ContainsKey(rm.ItemId.Value)
-                                ? unitPrices[rm.ItemId.Value]
-                                : 0,
-
-                            CostId = parentVm.CostId,
-                            ProjectNo = parentVm.ProjectNo,
-                            IsEditable = true
-                        };
-
-                        LabourGRNVMs.LabourGRNSubVMs.Add(childVm);
-                    }
+                    await AddAssemblyChildrenAsync(parentVm, itemId);
+                }
+                else if (categoryCode == 2)
+                {
+                    await AddRawMaterialChildAsync(parentVm, itemId);
                 }
             }
 
             RecalculateGroupIds();
             await ResetSlno();
-
             StateHasChanged();
         }
         catch (Exception ex)
@@ -2798,6 +2704,192 @@ else
         }
     }
 
+    private LabourGRNSubVM CreateParentVM(Dictionary<string, object> item, int? itemId, int? poSubId)
+    {
+        decimal qty = GetDecimal(item, "Qty");
+        decimal totalQty = GetDecimal(item, "TotalQty");
+
+        decimal stockValue = CalculateLandedStockPrice(
+            qty,
+            totalQty,
+            GetDecimal(item, "LineGross"),
+            GetDecimal(item, "SubDiscPercent"),
+            GetDecimal(item, "SubDiscAmt"),
+            GetDecimal(item, "MainDiscPercent"),
+            GetDecimal(item, "MainDiscAmt"),
+            GetDecimal(item, "PackingPercent"),
+            GetDecimal(item, "PackingAmt"),
+            GetDecimal(item, "InsurancePercent"),
+            GetDecimal(item, "InsuranceAmt"),
+            GetDecimal(item, "FreightAmt"),
+            GetDecimal(item, "TotalBasicAmt"),
+            GetDecimal(item, "TodayVal")
+        );
+
+        return new LabourGRNSubVM
+        {
+            RefPoSubId = poSubId,
+            RefPoNo = GetString(item, "PoNo"),
+            RefPoDate = GetDate(item, "PoDate"),
+
+            ItemId = itemId,
+            TransType = "Out",
+
+            ItemCode = GetString(item, "ItemCode"),
+            ItemName = GetString(item, "ItemName"),
+            ItemSpecification = GetString(item, "ItemSpecification"),
+            MeasureUnit = GetString(item, "UOM"),
+            HSNCode = GetString(item, "HSNCode"),
+            Category = GetString(item, "Category"),
+
+            Qty = GetDecimal(item, "BalQty"),
+            BalQty = GetDecimal(item, "BalQty"),
+            DCQty = GetDecimal(item, "BalQty"),
+
+            UnitPrice = stockValue,
+
+            CostId = GetInt(item, "CostCenterId"),
+            ProjectNo = GetString(item, "ProjectNo"),
+
+            POBalQty = GetDecimal(item, "BalQty"),
+            PoDueDate = GetDate(item, "PoDuedate"),
+
+            IsEditable = true
+        };
+    }
+
+    private decimal GetDecimal(Dictionary<string, object> item, string key)
+    {
+        return item.TryGetValue(key, out var val) && decimal.TryParse(val?.ToString(), out var parsed)
+            ? parsed
+            : 0;
+    }
+
+    private int? GetInt(Dictionary<string, object> item, string key)
+    {
+        return item.TryGetValue(key, out var val) && int.TryParse(val?.ToString(), out var parsed)
+            ? parsed
+            : (int?)null;
+    }
+
+    private string GetString(Dictionary<string, object> item, string key)
+    {
+        return item.TryGetValue(key, out var val)
+            ? val?.ToString() ?? string.Empty
+            : string.Empty;
+    }
+
+    private DateTime? GetDate(Dictionary<string, object> item, string key)
+    {
+        return item.TryGetValue(key, out var val) && DateTime.TryParse(val?.ToString(), out var parsed)
+            ? parsed
+            : (DateTime?)null;
+    }
+
+    private async Task AddSameItemChildAsync(LabourGRNSubVM parentVm)
+    {
+        var item = await _grnService.GetItemByItemIdAsync(parentVm.ItemId ?? 0);
+
+        LabourGRNVMs.LabourGRNSubVMs.Add(new LabourGRNSubVM
+        {
+            SelectedItemOut = item,
+
+            RefPoSubId = parentVm.RefPoSubId,
+            RefPoNo = parentVm.RefPoNo,
+            RefPoDate = parentVm.RefPoDate,
+
+            TransType = "In",
+           
+            ItemId = parentVm.ItemId,
+            ItemCode = parentVm.ItemCode,
+            ItemName = parentVm.ItemName,
+            ItemSpecification = parentVm.ItemSpecification,
+            MeasureUnit = parentVm.MeasureUnit,
+            HSNCode = parentVm.HSNCode,
+            Category = parentVm.Category,
+
+            Qty = parentVm.Qty,
+            BalQty = parentVm.Qty,
+            DCQty = parentVm.Qty,
+
+            UnitPrice = parentVm.UnitPrice,
+            CostId = parentVm.CostId,
+            ProjectNo = parentVm.ProjectNo,
+            IsEditable = true
+        });
+    }
+
+    private async Task AddAssemblyChildrenAsync(LabourGRNSubVM parentVm, int? itemId)
+    {
+        var asmItems = await _grnService.GetAssemblyItemsAsync(itemId ?? 0);
+
+        var ids = asmItems.Where(x => x.ItemId.HasValue).Select(x => x.ItemId.Value).ToList();
+
+        var prices = await _grnService.GetBulkLastUnitPricesAsync(ids, LabourGRNVMs.CustId);
+
+        foreach (var rm in asmItems)
+        {
+            var qtyCalc = Math.Round(parentVm.Qty.GetValueOrDefault() * rm.UtilQty.GetValueOrDefault(), 3);
+
+            LabourGRNVMs.LabourGRNSubVMs.Add(new LabourGRNSubVM
+            {
+                TransType = "In",
+
+                SelectedItemOut = await _grnService.GetItemByItemIdAsync(rm.ItemId),
+
+                ItemId = rm.ItemId,
+                ItemCode = rm.PartItemCode,
+                ItemName = rm.PartItemName,
+                MeasureUnit = rm.UOM,
+                ItemSpecification = rm.PartSpecification,
+                Category = rm.CategoryName,
+
+                Qty = qtyCalc,
+                BalQty = qtyCalc,
+                DCQty = qtyCalc,
+
+                UnitPrice = prices.ContainsKey(rm.ItemId.Value) ? prices[rm.ItemId.Value] : 0,
+
+                CostId = parentVm.CostId,
+                ProjectNo = parentVm.ProjectNo,
+                IsEditable = true
+            });
+        }
+    }
+
+    private async Task AddRawMaterialChildAsync(LabourGRNSubVM parentVm, int? itemId)
+    {
+        var rmItem = await _grnService.GetRawMaterialItemAsync(itemId ?? 0);
+
+        if (rmItem == null) return;
+
+        var prices = await _grnService.GetBulkLastUnitPricesAsync(new List<int> { rmItem.ItemId }, LabourGRNVMs.CustId);
+
+        var qtyCalc = Math.Round(parentVm.Qty.GetValueOrDefault() * rmItem.Weight, 3);
+
+        LabourGRNVMs.LabourGRNSubVMs.Add(new LabourGRNSubVM
+        {
+            SelectedItemOut = rmItem,
+
+            TransType = "In",
+            ItemId = rmItem.ItemId,
+            ItemCode = rmItem.ItemCode,
+            ItemName = rmItem.ItemName,
+            MeasureUnit = rmItem.MeasureUnit,
+            ItemSpecification = rmItem.Specification,
+            Category = rmItem.CategoryName,
+
+            Qty = qtyCalc,
+            BalQty = qtyCalc,
+            DCQty = qtyCalc,
+
+            UnitPrice = prices.ContainsKey(rmItem.ItemId) ? prices[rmItem.ItemId] : 0,
+
+            CostId = parentVm.CostId,
+            ProjectNo = parentVm.ProjectNo,
+            IsEditable = true
+        });
+    }
 
     #endregion
 
@@ -2999,9 +3091,7 @@ else
 
         return index >= 0 ? index + 1 : 0;
     }
-
-    #endregion 
-
+    #endregion
 
     #region Calculate GroupId For IN and OUT items
 

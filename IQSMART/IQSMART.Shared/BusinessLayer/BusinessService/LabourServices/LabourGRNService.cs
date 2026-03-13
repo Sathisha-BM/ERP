@@ -1499,25 +1499,24 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.LabourServices
             }
         }
 
-
-        public async Task<List<ItemVM>> GetRawMaterialItemsAsync(int compItemId)
+        public async Task<ItemVM?> GetRawMaterialItemAsync(int compItemId)
         {
-            return await (
-                 from i in _unitOfWork.ItemRepositories.GetQueryable().AsNoTracking()
-                 join c in _unitOfWork.CompMasters.GetQueryable().AsNoTracking()
-                     on i.ItemId equals c.RMId
-                 where c.CompItemId == compItemId
-                 orderby c.IsDefaultRM descending
-                 select new ItemVM
-                 {
-                     ItemId = c.RMId.Value,
-                     ItemCode = i.ItemCode,
-                     ItemName = i.ItemName,
-                     MeasureUnit = i.MeasureUnit,
-                     Specification = i.Specification,
-                     CategoryName = i.Category.CategoryName,
-                     Weight = c.Weight
-                 }).ToListAsync();
+            return await _unitOfWork.CompMasters
+                .GetQueryable()
+                .AsNoTracking()
+                .Where(c => c.CompItemId == compItemId && c.RMId.HasValue)
+                .OrderByDescending(c => c.IsDefaultRM)
+                .Select(c => new ItemVM
+                {
+                    ItemId = c.RMId.Value,
+                    ItemCode = c.RawMaterial.ItemCode,
+                    ItemName = c.RawMaterial.ItemName,
+                    MeasureUnit = c.RawMaterial.MeasureUnit,
+                    Specification = c.RawMaterial.Specification,
+                    CategoryName = c.RawMaterial.Category.CategoryName,
+                    Weight = c.Weight
+                })
+                .FirstOrDefaultAsync();
         }
 
 
@@ -1535,6 +1534,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.LabourServices
 
                     case "GRNNo":
                         return query.Where(x => x.GRNNo.Contains(val.ToString()));
+
                     case "RefDcNo":
                         return query.Where(x => x.RefDcNo.Contains(val.ToString()));
                     case "Customer":
@@ -1543,16 +1543,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.LabourServices
                         return query.Where(x => x.LabourGRNSubs.Any(s => s.Item.ItemCode.Contains(val.ToString())));
                     case "ItemName":
                         return query.Where(x => x.LabourGRNSubs.Any(s => s.Item.ItemName.Contains(val.ToString())));
-                    case "CreatedBy":
-                        return query.Where(x => x.CreatedBy.Contains(val.ToString()));
 
-                    case "FromDate":
-                        return query.Where(x => x.CreatedDate >= DateTime.Parse(val.ToString()));
-
-                    case "ToDate":
-                        return query.Where(x => x.CreatedDate <= DateTime.Parse(val.ToString()));
-                    case "Status":
-                        return ApplyStatusFilter(query, val.ToString());
                     case "PoNo":
                         {
                             string part1 = val;
@@ -1576,6 +1567,19 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.LabourServices
                                 )
                             );
                         }
+
+                    case "CreatedBy":
+                        return query.Where(x => x.CreatedBy.Contains(val.ToString()));
+
+                    case "FromDate":
+                        return query.Where(x => x.CreatedDate >= DateTime.Parse(val.ToString()));
+
+                    case "ToDate":
+                        return query.Where(x => x.CreatedDate <= DateTime.Parse(val.ToString()));
+
+                    case "Status":
+                        return ApplyStatusFilter(query, val.ToString());
+                  
                 }
 
                 return query;
@@ -1599,7 +1603,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.LabourServices
                         "Cancelled" =>
                             query.Where(x => x.DcCancel),
 
-                        "Short-Closed" =>
+                        "Short Closed" =>
                             query.Where(x => x.ShortClose),
 
                         _ => query

@@ -181,20 +181,6 @@ else
                                     <span class="fw-bold fs-6 mb-0">Customer Information</span>
                                     <!-- Right Section -->
                                     <div class="d-flex align-items-center gap-3">
-
-                                       <!-- Checkbox -->
-                                        <div class="form-check d-flex align-items-center mb-0">
-                                            <input class="form-check-input me-2 mt-0"
-                                                   type="checkbox"
-                                                   id="chkSameItem"
-                                                   style="border:2px solid #6c757d;"
-                                                   @bind="LabourDcOutgoingVMs.IsOutItemSameAsInItem"
-                                                   disabled="@(LabourDcOutgoingVMs.DcId > 0 || (LabourDcOutgoingVMs.LabourDcOutgoingSubVMs?.Any(x => x.ItemId > 0) ?? false))">
-                                            <label class="form-check-label small mb-0" for="chkSameItem">
-                                                Out Item Same as In Item
-                                            </label>
-                                        </div>
-
                                         <!-- Button -->
                                         <button type="button"
                                                 class="btn btn-sm btn-success rounded-3 d-flex align-items-center"
@@ -668,36 +654,42 @@ else
                                                        @bind="SearchTextSCN"
                                                        @bind:event="oninput" />
 
-                                                <div class="border rounded-3 p-2 po-scroll" style="height:90px; overflow-y:auto;">
-                                                    @if (FilteredSCNs != null && FilteredSCNs.Any())
-                                                    {
-                                                        @foreach (var scn in FilteredSCNs)
+                                                    <div class="border rounded-3 p-2 po-scroll" style="height:90px; overflow-y:auto;">
+
+                                                        @if (isProcessing)
                                                         {
-                                                            <div class="form-check border-bottom py-1 @(scn.IsSelected ? "bg-light" : "")"
-                                                                 @key="scn.SCNId">
-
-                                                                <input type="checkbox"
-                                                                       class="form-check-input"
-                                                                       id="scn_@scn.SCNId"
-                                                                       @bind="scn.IsSelected"
-                                                                       @bind:event="onchange" />
-
-                                                                <label class="form-check-label ms-1 small fw-semibold"
-                                                                       for="scn_@scn.SCNId">
-                                                                    @scn.SCNNo - @scn.RefCustDcNo
-                                                                </label>
-
+                                                            <div class="text-center py-3">
+                                                                <div class="spinner-border spinner-border-sm text-primary"></div>
+                                                                <div class="small text-muted mt-1">Loading SCN...</div>
                                                             </div>
                                                         }
-                                                    }
-                                                    else
-                                                    {
-                                                        <div class="text-muted small text-center py-3">
-                                                            No SCNs available
-                                                        </div>
-                                                    }
+                                                        else if (FilteredSCNs != null && FilteredSCNs.Any())
+                                                        {
+                                                            @foreach (var scn in FilteredSCNs)
+                                                            {
+                                                                <div class="form-check border-bottom py-1 @(scn.IsSelected ? "bg-light" : "")" @key="scn.SCNId">
 
-                                                </div>
+                                                                    <input type="checkbox"
+                                                                           class="form-check-input"
+                                                                           id="scn_@scn.SCNId"
+                                                                           @bind="scn.IsSelected"
+                                                                           @bind:event="onchange" />
+
+                                                                    <label class="form-check-label ms-1 small fw-semibold" for="scn_@scn.SCNId">
+                                                                        @scn.SCNNo - @scn.RefCustDcNo
+                                                                    </label>
+
+                                                                </div>
+                                                            }
+                                                        }
+                                                        else
+                                                        {
+                                                            <div class="text-muted small text-center py-3">
+                                                                No SCNs available
+                                                            </div>
+                                                        }
+
+                                                    </div>
 
                                                <div class="text-end mt-2">
                                                     <button type="button"
@@ -1601,7 +1593,6 @@ else
             {
                 await InitializeNewDc(CustId);
 
-                LabourDcOutgoingVMs.IsOutItemSameAsInItem = await _dcService.GetIsSameItemasInAsync();    
             }
         }
         catch (Exception ex)
@@ -1702,13 +1693,15 @@ else
             // =============================
             if (sub.RefPoSubId.HasValue && sub.RefPoSubId > 0)
             {
+                bool IsOutItemSameAsInItem = await _dcService.CheckIsSameAsOutItemByPoSubId(sub.RefPoSubId.Value);
+
                 if (LabourDcOutgoingVMs.Manual)
                 {
                     possibleQty = (await _dcService.GetLaboourPoItemBalQtyByPoSubId(sub.RefPoSubId.Value)).GetValueOrDefault();
                 }
                 else
                 {
-                    possibleQty = await CalculatePoBasedQtyAsync(sub, sub.BalQty, LabourDcOutgoingVMs.IsOutItemSameAsInItem);
+                    possibleQty = await CalculatePoBasedQtyAsync(sub, sub.BalQty, IsOutItemSameAsInItem);
                 }
             }
 
@@ -3413,6 +3406,7 @@ else
     #endregion
 
     #region CostCenter And terms
+
     private Task OnCostCenterChanged(ChangeEventArgs e, LabourDcOutgoingSubVM row)
     {
         if (e?.Value != null && int.TryParse(e.Value.ToString(), out int selectedId))
@@ -3437,8 +3431,12 @@ else
 
     private async Task OnPoCheckedChanged(MfgPoVM po, bool isChecked)
     {
+        if (isProcessing) return;
+
         try
         {
+            isProcessing = true;
+
             po.IsSelected = isChecked;
 
             var selectedPoIds = FilteredPos
@@ -3446,38 +3444,67 @@ else
                 .Select(p => p.PoId)
                 .ToList();
 
+            scns.Clear();
+
             if (selectedPoIds.Any())
             {
-                scns = await _dcService.LoadScnNumbersAsync(selectedPoIds,"PO",LabourDcOutgoingVMs.ReceivedReturnRM);
-            }
-            else
-            {
-                scns.Clear();
+                var result = await _dcService.LoadScnNumbersAsync(
+                    selectedPoIds, 
+                    "PO", 
+                    LabourDcOutgoingVMs.ReceivedReturnRM);
+
+                scns = result
+                    .GroupBy(x => x.SCNId)
+                    .Select(g => g.First())
+                    .ToList();
             }
         }
         catch (Exception ex)
         {
             await LoggingService.LogDeveloperError(ex, "ShowScnGrnPoDetails failed.");
-            await _JS.ToastrError("Error fetching Show GRN Details details.");
+            await _JS.ToastrError("Error fetching SCN details.");
+        }
+        finally
+        {
+            isProcessing = false;
+            StateHasChanged();
         }
     }
 
-    private async Task OnDCCheckedChanged(LabourGRNVM dc,bool isChecked)
+    private async Task OnDCCheckedChanged(LabourGRNVM dc, bool isChecked)
     {
-        dc.IsSelected = isChecked;
+        if (isProcessing) return;
 
-        var selectedGRNIds = FilteredDc
-            .Where(p => p.IsSelected)
-            .Select(p => p.GRNId)
-            .ToList();
+        try
+        {
+            isProcessing = true;
 
-        if (selectedGRNIds.Count > 0)
-        {
-            scns = await _dcService.LoadScnNumbersAsync(selectedGRNIds,"GRN",LabourDcOutgoingVMs.ReceivedReturnRM);
-        }
-        else
-        {
+            dc.IsSelected = isChecked;
+
+            var selectedGRNIds = FilteredDc
+                .Where(p => p.IsSelected)
+                .Select(p => p.GRNId)
+                .ToList();
+
             scns.Clear();
+
+            if (selectedGRNIds.Any())
+            {
+                var result = await _dcService.LoadScnNumbersAsync(
+                    selectedGRNIds,
+                    "GRN",
+                    LabourDcOutgoingVMs.ReceivedReturnRM);
+
+                scns = result
+                    .GroupBy(x => x.SCNId)
+                    .Select(g => g.First())
+                    .ToList();
+            }
+        }
+        finally
+        {
+            isProcessing = false;
+            StateHasChanged();
         }
     }
 
@@ -3611,7 +3638,9 @@ else
 
                     if (!LabourDcOutgoingVMs.Manual)
                     {
-                        if(LabourDcOutgoingVMs.IsOutItemSameAsInItem)
+                        bool IsOutItemSameAsInItem = await _dcService.CheckIsSameAsOutItemByPoSubId(PoSubId.Value); 
+
+                        if(IsOutItemSameAsInItem)
                         {
 
                             var scnData = await _dcService.GetLabourSCNQtyByReceivedIdsAsync(selectedSCNIds);

@@ -107,9 +107,9 @@ else
                                 @onchange="OnStatusChanged"
                                 title="Select status of records">
                             <option value="">-- Select Status --</option>
-                            <option value="Completed">GRN Completed</option>
+                            <option value="Completed">Completed</option>
                             <option value="Pending">Pending</option>
-                            <option value="Short-Closed">Short-Closed</option>
+                            <option value="Short Closed">Short Closed</option>
                             <option value="Cancelled">Cancelled</option>
                         </select>
                     </div>
@@ -129,6 +129,7 @@ else
                 @if (LabourGRNVMs.Any())
                 {
                     <div class="table-responsive">
+
                         <QuickGrid Items="@LabourGRNVMs.AsQueryable()"
                                    Pagination="@pagination"
                                    Class="quickgrid table table-bordered text-wrap">
@@ -144,12 +145,11 @@ else
                                             case "GRNId":
                                                 <PropertyColumn Title="GRN ID" Property="@(c => c.GRNId)" />
                                                 break;
-                                            case "GRNNo":
-                                                <PropertyColumn Title="GRN No" Property="@(c => c.GRNNo)" Sortable="true" />
-                                                break;
 
-                                            case "Suffix":
-                                                <PropertyColumn Title="Suffix" Property="@(c => c.Suffix)" />
+                                            case "GRNNo":
+                                                <PropertyColumn Title="GRN No"
+                                                                Property="@(c => $"{c.GRNNo}{c.Suffix}")"
+                                                                Sortable="true" />
                                                 break;
 
                                             case "GRNDate":
@@ -159,13 +159,14 @@ else
                                             case "RefDcNo":
                                                 <PropertyColumn Title="Reference DC No" Property="@(c => c.RefDcNo)" />
                                                 break;
+
                                             case "RefDcDate":
                                                 <PropertyColumn Title="Reference DC Date" Property="@(c => c.RefDcDate)" Format="dd/MM/yyyy" />
                                                 break;
-                                           
+
                                             // 🔹 Customer
                                             case "CustId":
-                                                <PropertyColumn Title="CustId ID" Property="@(c => c.CustId)" />
+                                                <PropertyColumn Title="Customer Id" Property="@(c => c.CustId)" />
                                                 break;
 
                                             case "CustName":
@@ -184,24 +185,23 @@ else
                                                 <PropertyColumn Title="Customer Contact No" Property="@(c => c.CustContactNo)" />
                                                 break;
 
-                                            case "KindofAttention":
-                                                <PropertyColumn Title="Kind Attention" Property="@(c => c.KindofAttention)" />
+                                            case "KindOfAttention":
+                                                <PropertyColumn Title="Kind Of Attention" Property="@(c => c.KindOfAttention)" />
                                                 break;
-
 
                                             // 🔹 Store
                                             case "AddStoreId":
-                                                <PropertyColumn Title="Add Store ID" Property="@(c => c.AddStoreId)" />
+                                                <PropertyColumn Title="Store Id" Property="@(c => c.AddStoreId)" />
                                                 break;
 
                                             case "StoreName":
                                                 <PropertyColumn Title="Store Name" Property="@(c => c.StoreName)" />
                                                 break;
 
-                                            // 🔹 Flags
+                                            // 🔹 Status
                                             case "DcTally":
                                                 <TemplateColumn Title="GRN Status" Context="c">
-                                                  @if (c.DcCancel)
+                                                    @if (c.DcCancel)
                                                     {
                                                         <span class="badge bg-danger rounded-pill px-3">
                                                             <i class="bi bi-x-circle me-1"></i> Cancelled
@@ -227,38 +227,33 @@ else
                                                     }
                                                 </TemplateColumn>
                                                 break;
-                                            case "DcCancel":
-                                                <PropertyColumn Title="GRN Canceled" Property="@(c => c.DcCancel)" />
-                                                break;
 
-                                             case "NoOfItems":
-                                                <PropertyColumn Title="No of Items" Property="@(c => c.NoOfItems)" />
+                                            // 🔹 Other Info
+                                            case "NoOfItems":
+                                                <PropertyColumn Title="No Of Items" Property="@(c => c.NoOfItems)" />
                                                 break;
 
                                             case "Remarks":
-                                                <PropertyColumn Title="GRN Remark" Property="@(c => c.Remarks)" />
+                                                <PropertyColumn Title="Remarks" Property="@(c => c.Remarks)" />
                                                 break;
-                                             case "WithoutPoGRN":
-                                                <PropertyColumn Title="Without Po GRN" Property="@(c => c.WithoutPoGRN)" />
-                                                break;
-                                             case "CancelReason":
-                                                <PropertyColumn Title="Cancel Reason" Property="@(c => c.CancelReason)" />
-                                                break;
+
                                             case "TransportMode":
-                                                <PropertyColumn Title="Mode of Transport" Property="@(c => c.TransportMode)" />
-                                            break;
+                                                <PropertyColumn Title="Transport Mode" Property="@(c => c.TransportMode)" />
+                                                break;
+
                                             case "VehicleNo":
-                                                <PropertyColumn Title="Vehicle No." Property="@(c => c.VehicleNo)" />
-                                            break;
+                                                <PropertyColumn Title="Vehicle No" Property="@(c => c.VehicleNo)" />
+                                                break;
+
                                             case "TransFrom":
                                                 <PropertyColumn Title="Transport From" Property="@(c => c.TransFrom)" />
-                                            break;
+                                                break;
 
                                             case "TransTo":
                                                 <PropertyColumn Title="Transport To" Property="@(c => c.TransTo)" />
-                                            break;
+                                                break;
 
-                                            // 🔹 Audit Info
+                                            // 🔹 Audit
                                             case "CreatedBy":
                                                 <PropertyColumn Title="Created By" Property="@(c => c.CreatedBy)" />
                                                 break;
@@ -266,50 +261,17 @@ else
                                             case "CreatedDate":
                                                 <PropertyColumn Title="Created Date" Property="@(c => c.CreatedDate)" Format="dd/MM/yyyy" />
                                                 break;
+
+                                            case "ModifiedBy":
+                                                <PropertyColumn Title="Modified By" Property="@(c => c.ModifiedBy)" />
+                                                break;
+
+                                            case "ModifiedDate":
+                                                <PropertyColumn Title="Modified Date" Property="@(c => c.ModifiedDate)" Format="dd/MM/yyyy" />
+                                                break;
                                         }
                                     </div>
                                 }
-                            }
-                            else
-                            {
-                                <!-- Default minimal PO grid -->
-                                <PropertyColumn Title="GRN No" Property="@(c => c.GRNNo)" Sortable="true" />
-                                <PropertyColumn Title="Suffix" Property="@(c => c.Suffix)" />
-                                <PropertyColumn Title="GRN Date" Property="@(c => c.GRNDate)" Format="dd/MM/yyyy" />
-                             
-                                <PropertyColumn Title="Customer Name" Property="@(c => c.CustName)" Sortable="true" />
-
-
-                                <TemplateColumn Title="GRN Status" Context="c">
-                                      @if (c.DcCancel)
-                                        {
-                                            <span class="badge bg-danger rounded-pill px-3">
-                                                <i class="bi bi-x-circle me-1"></i> Cancelled
-                                            </span>
-                                        }
-                                        else if (c.ShortClose)
-                                        {
-                                            <span class="badge bg-secondary rounded-pill px-3">
-                                                <i class="bi bi-slash-circle me-1"></i> Short Closed
-                                            </span>
-                                        }
-                                        else if (c.DcTally)
-                                        {
-                                            <span class="badge bg-success rounded-pill px-3">
-                                                <i class="bi bi-check-circle me-1"></i> Completed
-                                            </span>
-                                        }
-                                        else
-                                        {
-                                            <span class="badge bg-warning text-dark rounded-pill px-3">
-                                                <i class="bi bi-hourglass-split me-1"></i> Pending
-                                            </span>
-                                        }
-                                </TemplateColumn>
-
-                                <PropertyColumn Title="Remarks" Property="@(c => c.Remarks)" />
-                                <PropertyColumn Title="Created By" Property="@(c => c.CreatedBy)" />
-                                <PropertyColumn Title="Created Date" Property="@(c => c.CreatedDate)" Format="dd/MM/yyyy" />
                             }
 
                             <!-- Actions -->
@@ -371,7 +333,6 @@ else
 
                         </div>
                     </div>
-
 
                 }
                 else
@@ -490,48 +451,47 @@ else
                 new() { Title = "GRN No", Field = "GRNNo", IsVisible = true },
                 new() { Title = "GRN Date", Field = "GRNDate", IsVisible = true },
 
-                new() { Title = "Reference Dc No", Field = "RefDcNo", IsVisible = false},
-                new() { Title = "Reference Dc Date", Field = "RefDcDate", IsVisible = false },
+                new() { Title = "Reference Dc No", Field = "RefDcNo", IsVisible = true },
+                new() { Title = "Reference Dc Date", Field = "RefDcDate", IsVisible = true },
 
-                new() { Title = "CustId", Field = "CustId", IsVisible = true },
+                new() { Title = "Customer Id", Field = "CustId", IsVisible = false },
                 new() { Title = "Customer Name", Field = "CustName", IsVisible = true },
 
-                new() { Title = "Customer Address", Field = "CustAddress", IsVisible = true },
-                new() { Title = "Customer GSTIN", Field = "CustGst", IsVisible = true },
-                new() { Title = "Customer ContactNo.", Field = "CustContactNo", IsVisible = true },
+                new() { Title = "Customer Address", Field = "CustAddress", IsVisible = false },
+                new() { Title = "Customer GSTIN", Field = "CustGst", IsVisible = false },
+                new() { Title = "Customer Contact No", Field = "CustContactNo", IsVisible = false },
 
-                new() { Title = "No of Items", Field = "NoOfItems", IsVisible = false },
-                new() { Title = "Remarks", Field = "Remarks", IsVisible = false },
-                new() { Title = "Kind of Attention", Field = "KindOfAttention", IsVisible = false },
+                new() { Title = "Kind Of Attention", Field = "KindOfAttention", IsVisible = false },
 
-                new() { Title = "GRN Status", Field = "DcTally", IsVisible = false },
+                new() { Title = "No Of Items", Field = "NoOfItems", IsVisible = true },
 
-                new() { Title = "StoreId", Field = "AddStoreId", IsVisible = false },
-                new() { Title = "Store Name", Field = "StoreName", IsVisible = false },
+                new() { Title = "Store Id", Field = "AddStoreId", IsVisible = false },
+                new() { Title = "Store Name", Field = "StoreName", IsVisible = true },
 
-                new() { Title = "Mode of Transport", Field = "ModeofTrasnport", IsVisible = false },
+                new() { Title = "Transport Mode", Field = "TransportMode", IsVisible = false },
                 new() { Title = "Vehicle No", Field = "VehicleNo", IsVisible = false },
                 new() { Title = "Transport From", Field = "TransFrom", IsVisible = false },
                 new() { Title = "Transport To", Field = "TransTo", IsVisible = false },
 
-                new() { Title = "Created By", Field = "CreatedBy", IsVisible = false },
-                new() { Title = "Created Date", Field = "CreatedDate", IsVisible = false },
+                new() { Title = "Remarks", Field = "Remarks", IsVisible = false },
+
+                new() { Title = "GRN Status", Field = "DcTally", IsVisible = true },
+
+                new() { Title = "Created By", Field = "CreatedBy", IsVisible = true },
+                new() { Title = "Created Date", Field = "CreatedDate", IsVisible = true },
+
+                new() { Title = "Modified By", Field = "ModifiedBy", IsVisible = false },
+                new() { Title = "Modified Date", Field = "ModifiedDate", IsVisible = false },
 
             };
 
             if (!Hidden)
             {
-                Columns.AddRange(new[]
-                {
-                   new GridColumn { Title = "Modified By", Field = "ModifiedBy", IsVisible = false },
-                   new GridColumn { Title = "Modified Date", Field = "ModifiedDate", IsVisible = false },
 
-                });
             }
         }
         catch (Exception ex)
         {
-
             await LoggingService.LogDeveloperError(ex, "An error occurred while handling the LabourGRNList InitializeColumns() method");
             await _JS.ToastrError("An error occurred while handling the LabourGRNList InitializeColumns() method");
         }

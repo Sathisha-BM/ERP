@@ -13507,9 +13507,6 @@ namespace IQSMART.Shared.Migrations
                         .HasMaxLength(20)
                         .HasColumnType("nvarchar(20)");
 
-                    b.Property<bool>("IsOutItemSameAsInItem")
-                        .HasColumnType("bit");
-
                     b.Property<bool>("IsSameAsShipping")
                         .HasColumnType("bit");
 
