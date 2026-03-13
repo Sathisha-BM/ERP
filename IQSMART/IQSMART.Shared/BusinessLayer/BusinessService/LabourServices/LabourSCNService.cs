@@ -324,14 +324,10 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.LabourServices
                     if (sub.RefGRNSubId > 0)
                     {
                         await AdjustGRNSubBalanceAsync(sub.RefGRNSubId, (sub.AcceptQty + sub.RejectQty + sub.ReworkQty), 0, "SCN Deletion");
-                        
                     }
+
                     await DeleteStockIssueAndTrackAsync(sub.SCNSubId, sub.ItemId, screenCode);
-
                     await DeleteStockAddAsync(sub.SCNSubId, sub.ItemId, screenCode);
-
-
-
                 }
 
                 var deleted = await _unitOfWork.LabourSCNs.DeleteAsync(SCNId);
@@ -364,10 +360,10 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.LabourServices
             try
             {
                 var issueIds = await _unitOfWork.StockIssues
-                .GetQueryable()
-                .Where(s => s.SubItemRefID == ScnSubId && s.ItemId == itemId && s.ScreenCode == screenCode)
-                .Select(s => s.IssueId)
-                .ToListAsync();
+                            .GetQueryable()
+                            .Where(s => s.SubItemRefID == ScnSubId && s.ItemId == itemId && s.ScreenCode == screenCode)
+                            .Select(s => s.IssueId)
+                            .ToListAsync();
 
                 foreach (var issueid in issueIds)
                 {
@@ -631,8 +627,6 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.LabourServices
                                 .SumAsync();
 
                 return sum;
-
-
             }
             catch (Exception ex)
             {
@@ -711,13 +705,11 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.LabourServices
 
                     if (subItem.RejectQty > 0)
                     {
-
                         await _stockManagerService.IssueOrUpdateStockAsync(subItem.ItemId ?? 0, existingSCN.StoreIssId ?? 0, subItem.RejectQty.Value,
                             subItem.UnitPrice ?? 0, subItem.BatchNo, screenCode, subItem.SCNSubId, existingSCN.SCNNo, existingSCN.SCNDate, allowMultipleIssue: true);
 
                         await _stockManagerService.AddOrUpdateStockAsync(subItem.ItemId ?? 0, 6, (subItem.RejectQty.Value), subItem.UnitPrice ?? 0,
                             subItem.BatchNo, screenCode, subItem.SCNSubId, existingSCN.SCNNo, existingSCN.SCNDate, null, allowMultipleAdd: true);
-
                     }
 
                     if (subItem.ReworkQty > 0)
@@ -748,7 +740,6 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.LabourServices
                 throw new InvalidOperationException("Failed to update Item cancel/revert status. Please contact support.");
             }
         }
-
 
         public async Task ValidateBeforeRevertAsync(int scnSubId)
         {
@@ -993,7 +984,10 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.LabourServices
                     if (entity.RefGRNSubId > 0)
                     {
                         await AdjustGRNSubBalanceAsync(subitem.RefGRNSubId, entity.AcceptQty, 0, "SCN Deletion");
+
                         await DeleteStockIssueAndTrackAsync(subitem.SCNSubId, subitem.ItemId ?? 0, screenCode);
+                        await DeleteStockAddAsync(subitem.SCNSubId, subitem.ItemId ?? 0, screenCode);
+
                     }
                     
                     // Delete from DB
@@ -1381,6 +1375,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.LabourServices
                         await _unitOfWork.SaveAsync();
 
                         changes.AppendLine($"Child Added - ItemCode: {subVM.ItemCode}, Qty: {subVM.AcceptQty}");
+
                         if (subVM.RefGRNSubId > 0)
                         {
                             await AdjustGRNSubBalanceAsync(subVM.RefGRNSubId, 0, (subVM.AcceptQty.Value + subVM.RejectQty.Value + subVM.ReworkQty.Value), "SCN Creation");
@@ -1403,7 +1398,6 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.LabourServices
 
                             await _stockManagerService.AddOrUpdateStockAsync(subVM.ItemId ?? 0, 6, (subVM.RejectQty.Value), subVM.UnitPrice ?? 0,
                                                                         subVM.BatchNo, screenCode, subVM.SCNSubId, existingSCN.SCNNo, existingSCN.SCNDate, null, allowMultipleAdd: true);
-
                         }
 
                         if (subVM.ReworkQty > 0)
