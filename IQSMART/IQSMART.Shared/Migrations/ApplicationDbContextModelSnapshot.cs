@@ -19469,7 +19469,7 @@ namespace IQSMART.Shared.Migrations
                         .OnDelete(DeleteBehavior.Restrict);
 
                     b.HasOne("IQSMART.Shared.Data.SalesAndLabour.LabourDC.LabourDcOutgoingSub", "LabourDcOutgoingSub")
-                        .WithMany()
+                        .WithMany("LabourDcReturnCompTracks")
                         .HasForeignKey("RefDcSubId")
                         .OnDelete(DeleteBehavior.Restrict);
 
@@ -20344,6 +20344,11 @@ namespace IQSMART.Shared.Migrations
                 {
                     b.Navigation("LabourDcOutgoingSubs");
 
+                    b.Navigation("LabourDcReturnCompTracks");
+                });
+
+            modelBuilder.Entity("IQSMART.Shared.Data.SalesAndLabour.LabourDC.LabourDcOutgoingSub", b =>
+                {
                     b.Navigation("LabourDcReturnCompTracks");
                 });
 

@@ -14,7 +14,6 @@ namespace IQSMART.Shared.ViewModels.MfgAndlabourViewModel.LabourDc_VM
 
         [Required]
         public int? RefDcSubId { get; set; }
-        public string? DcOutgoingNo { get; set; }
 
         public int? RefSCNSubId { get; set; }
         public string? SCNNo { get; set; }

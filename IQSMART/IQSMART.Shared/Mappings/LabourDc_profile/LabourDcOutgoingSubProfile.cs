@@ -92,6 +92,32 @@ namespace IQSMART.Shared.Mappings.LabourDc_profile
                         ? s.LabourGRNSub.LabourGRN.RefDcDate
                         : (DateTime?)null))
 
+
+                // List Of DcNos
+                .ForMember(d => d.RefDcNos,
+                    o => o.MapFrom(s =>
+                        s.LabourDcReturnCompTracks != null
+                        ? s.LabourDcReturnCompTracks
+                            .Where(x => x.LabourGRNSub != null && x.LabourGRNSub.LabourGRN != null)
+                            .Select(x => x.LabourGRNSub.LabourGRN.RefDcNo ?? "")
+                            .Distinct()
+                            .ToList()
+                        : new List<string>()))
+
+                // List Of DcDates
+                .ForMember(d => d.RefDCDates,
+                    o => o.MapFrom(s =>
+                        s.LabourDcReturnCompTracks != null
+                        ? s.LabourDcReturnCompTracks
+                            .Where(x => x.LabourGRNSub != null && x.LabourGRNSub.LabourGRN != null)
+                            .Select(x => x.LabourGRNSub.LabourGRN.RefDcDate.HasValue
+                                ? x.LabourGRNSub.LabourGRN.RefDcDate.Value.ToString("dd/MM/yyyy")
+                                : "")
+                            .Distinct()
+                            .ToList()
+                        : new List<string>()))
+
+
                 // Cost Center
                 .ForMember(dest => dest.ProjectNo,
                     opt => opt.MapFrom(src => src.CostCenter != null

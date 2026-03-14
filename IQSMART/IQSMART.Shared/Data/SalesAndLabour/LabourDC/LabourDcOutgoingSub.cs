@@ -94,7 +94,8 @@ namespace IQSMART.Shared.Data.SalesAndLabour.LabourDC
         // public string? TypeOfPo { get; set; }
 
 
-
+        // ✅ Navigation Property for Return Component Track
+        public ICollection<LabourDcReturnCompTrack>? LabourDcReturnCompTracks { get; set; }
 
     }
 

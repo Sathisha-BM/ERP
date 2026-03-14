@@ -28,13 +28,6 @@ namespace IQSMART.Shared.Mappings.LabourDc_profile
             // ===================== Entity → VM =====================
             CreateMap<LabourDcReturnCompTrack, LabourDcReturnCompTrackVM>()
 
-                // DC Outgoing No
-                .ForMember(dest => dest.DcOutgoingNo,
-                    opt => opt.MapFrom(src =>
-                        src.LabourDcOutgoingSub != null
-                            ? src.LabourDcOutgoingSub.LabourDcOutgoing.DcNo +
-                              src.LabourDcOutgoingSub.LabourDcOutgoing.Suffix
-                            : null))
 
                 // SCN
                 .ForMember(dest => dest.SCNNo,

@@ -125,61 +125,79 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.LabourServices
 
         //--------------------------------Dc List operations--------------------------------
 
-        public async Task<(List<LabourDcOutgoingVM> Grns, int TotalCount)> SearchWithDynamicFilterAsync(int pageNumber, int pageSize, Dictionary<string, object>? filters)
+        public async Task<(List<LabourDcOutgoingVM> Grns, int TotalCount)> SearchWithDynamicFilterAsync(
+            int pageNumber,
+            int pageSize,
+            Dictionary<string, object>? filters)
         {
             try
             {
-                var baseQuery = _unitOfWork.LabourDcOutgoings.GetQueryable().AsNoTracking().AsQueryable();
+                var query = _unitOfWork.LabourDcOutgoings
+                    .GetQueryable()
+                    .AsNoTracking();
 
-                if (filters != null)
+                // Apply Dynamic Filters
+                if (filters?.Any() == true)
                 {
-                    foreach (var f in filters)
+                    foreach (var filter in filters)
                     {
-                       
-                            baseQuery = DynamicWhereBuilder.ApplyFilter(
-                                baseQuery, f.Key, f.Value);
-                        
+                        query = DynamicWhereBuilder.ApplyFilter(query, filter.Key, filter.Value);
                     }
                 }
 
-                var total = await baseQuery.CountAsync();
+                // Total count
+                var totalCount = await query.CountAsync();
 
-                if (total == 0)
+                if (totalCount == 0)
                     return (new List<LabourDcOutgoingVM>(), 0);
 
-                var grnIds = await baseQuery
+                // Get Page Ids
+                var dcIds = await query
                     .OrderByDescending(x => x.DcId)
                     .Skip((pageNumber - 1) * pageSize)
                     .Take(pageSize)
                     .Select(x => x.DcId)
                     .ToListAsync();
 
-                var grnList = await _unitOfWork.LabourDcOutgoings.GetQueryable()
-                                .AsNoTracking()
-                                .AsSplitQuery()
-                                .Where(x => grnIds.Contains(x.DcId))
-                                .Include(j => j.LabourDcOutgoingSubs)
-                                    .ThenInclude(s => s.Item)
-                                .Include(j => j.LabourDcOutgoingSubs)
-                                  .ThenInclude(s => s.LabourSCNSub)
-                                    .ThenInclude(g => g.LabourGRNSub)
-                                        .ThenInclude(p => p.MfgPoSub)
-                                            .ThenInclude(p => p.MfgPo)
-                                .Include(j => j.Customer)
-                                .Include(j => j.Store)
-                                .OrderByDescending(x => x.DcId)
-                                .ToListAsync();
+                // Fetch full data
+                var dcEntities = await _unitOfWork.LabourDcOutgoings
+                    .GetQueryable()
+                    .AsNoTracking()
+                    .AsSplitQuery()
+                    .Where(x => dcIds.Contains(x.DcId))
+
+                    // Subs + Item
+                    .Include(x => x.LabourDcOutgoingSubs)
+                        .ThenInclude(s => s.Item)
+
+                    // SCN → GRN → PO
+                    .Include(x => x.LabourDcOutgoingSubs)
+                        .ThenInclude(s => s.LabourSCNSub)
+                            .ThenInclude(scn => scn.LabourGRNSub)
+                                .ThenInclude(grn => grn.MfgPoSub)
+                                    .ThenInclude(po => po.MfgPo)
 
 
-                var vmList = _mapper.Map<List<LabourDcOutgoingVM>>(grnList);
+                    // Master Tables
+                    .Include(x => x.Customer)
+                    .Include(x => x.Store)
 
-                return (vmList, total);
+                    .OrderByDescending(x => x.DcId)
+                    .ToListAsync();
+
+                // Maintain same order as paging
+                dcEntities = dcEntities
+                    .OrderByDescending(x => x.DcId)
+                    .ToList();
+
+                // Map to VM
+                var vmList = _mapper.Map<List<LabourDcOutgoingVM>>(dcEntities);
+
+                return (vmList, totalCount);
             }
             catch (Exception ex)
             {
-                await _logs.LogDeveloperError(
-                    ex, "Error in SearchWithDynamicFilterAsync");
-
+                await _logs.LogDeveloperError(ex, "Error in SearchWithDynamicFilterAsync");
                 return (new List<LabourDcOutgoingVM>(), 0);
             }
         }
@@ -509,41 +527,57 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.LabourServices
             }
         }
 
-        public async Task<LabourDcOutgoingVM> GetLabourDcByIdAsync(int DcId)
+        public async Task<LabourDcOutgoingVM?> GetLabourDcByIdAsync(int DcId)
         {
             try
             {
-                var entity = await _unitOfWork.LabourDcOutgoings.GetQueryable()
-                                    .AsNoTracking()
-                                    .AsSplitQuery()
+                var entity = await _unitOfWork.LabourDcOutgoings
+                    .GetQueryable()
+                    .AsNoTracking()
+                    .AsSplitQuery()
 
-                                    .Include(g => g.LabourDcOutgoingSubs)
-                                        .ThenInclude(s => s.Item)
-                                            .ThenInclude(i => i.Category)
+                    // Subs + Item + Category
+                    .Include(g => g.LabourDcOutgoingSubs)
+                        .ThenInclude(s => s.Item)
+                            .ThenInclude(i => i.Category)
 
-                                    .Include(g => g.LabourDcOutgoingSubs)
-                                        .ThenInclude(s => s.MfgPoSub)
-                                            .ThenInclude(p => p.MfgPo)
+                    // Return Component Tracks
+                    .Include(g => g.LabourDcOutgoingSubs)
+                        .ThenInclude(s => s.LabourDcReturnCompTracks)
+                            .ThenInclude(t => t.LabourGRNSub)
+                                .ThenInclude(grn => grn.LabourGRN)
 
-                                    .Include(g => g.LabourDcOutgoingSubs)
-                                        .ThenInclude(s => s.LabourSCNSub)
-                                            .ThenInclude(scn => scn.LabourSCN)
+                    // PO
+                    .Include(g => g.LabourDcOutgoingSubs)
+                        .ThenInclude(s => s.MfgPoSub)
+                            .ThenInclude(p => p.MfgPo)
 
-                                    .Include(g => g.LabourDcOutgoingSubs)
-                                        .ThenInclude(s => s.LabourGRNSub)
-                                            .ThenInclude(grnSub => grnSub.LabourGRN)
+                    // SCN
+                    .Include(g => g.LabourDcOutgoingSubs)
+                        .ThenInclude(s => s.LabourSCNSub)
+                            .ThenInclude(scn => scn.LabourSCN)
 
-                                    .Include(g => g.LabourDcOutgoingSubs)
-                                        .ThenInclude(s => s.CostCenter)
+                    // GRN
+                    .Include(g => g.LabourDcOutgoingSubs)
+                        .ThenInclude(s => s.LabourGRNSub)
+                            .ThenInclude(grnSub => grnSub.LabourGRN)
 
-                                    .Include(g => g.Customer)
-                                    .Include(g => g.Store)
+                    // Cost Center
+                    .Include(g => g.LabourDcOutgoingSubs)
+                        .ThenInclude(s => s.CostCenter)
 
-                                    .FirstOrDefaultAsync(g => g.DcId == DcId);
+                    // Master Tables
+                    .Include(g => g.Customer)
+                    .Include(g => g.Store)
 
-                return _mapper.Map<LabourDcOutgoingVM?>(entity);
+                    .FirstOrDefaultAsync(g => g.DcId == DcId);
 
+                if (entity == null)
+                    return null;
 
+                var vm = _mapper.Map<LabourDcOutgoingVM>(entity);
+
+                return vm;
             }
             catch (Exception ex)
             {
@@ -551,6 +585,8 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.LabourServices
                 return null;
             }
         }
+
+
         public async Task<List<MfgPoVM>> GetOpenMfgPosByReturnMaterialCustomer(int custId)
         {
             var query =
@@ -1337,9 +1373,14 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.LabourServices
                         );
                     }
                 }
+
                 if (sub.RefPoSubId.GetValueOrDefault() > 0)
                 {
-                    var entity = await _unitOfWork.MfgPoSubs.GetAsync(sub.RefPoSubId ?? 0);
+
+                    var entity = await _unitOfWork.LabourGRNSubs
+                                 .GetQueryable()
+                                 .FirstOrDefaultAsync(x => x.RefPoSubId == sub.RefPoSubId && x.TransType == "Out");
+
                     if (entity == null)
                         throw new InvalidOperationException($"Labour MfgPo not found for RefGRNSubId: {sub.RefPoSubId}");
 
@@ -2138,12 +2179,11 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.LabourServices
             }
             catch (Exception ex)
             {
-                await _logs.LogDeveloperError(
-                    ex,
-                    $"Error fetching SCN / GRN / PO details for CustId: {custId}");
+                await _logs.LogDeveloperError(ex,$"Error fetching SCN / GRN / PO details for CustId: {custId}");
                 throw;
             }
         }
+
         public async Task<List<Dictionary<string, object>>> ScnGrnPoDetailsByCustomer(int custId, List<int> grnIds, int storeIssId)
         {
             try
@@ -2309,6 +2349,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.LabourServices
         {
             try
             {
+                
                 return await _unitOfWork.LabourDcOutgoingSubs
                     .GetQueryable()
                     .AsNoTracking()
@@ -2320,6 +2361,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.LabourServices
                         BalQty = q.BalQty
                     })
                     .FirstOrDefaultAsync();
+
             }
             catch (Exception ex)
             {
@@ -2347,70 +2389,102 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.LabourServices
                 {
                     entity = _mapper.Map<LabourDcOutgoing>(labourDcVM);
 
-                    //if (!entity.NonReturnDc)
-                    //{
-                        entity.DcNo = await _unitOfWork.LabourDcOutgoings.GetLastDcNoAsync(entity.Suffix);
-                    //    entity.DcNo = await _commonService.GenerateAutoRunningNoAsync("LABOURDCOUTGOING", entity.Suffix);
-                    //}
-                    //else
-                    //{
-                    //    entity.DcNo = await _unitOfWork.LabourDcOutgoings.GetNextNrDcNoAsync(entity.Suffix);
-                    //}
-
-                    //entity.DcNo = NextNumber;
+                    entity.DcNo = await _unitOfWork.LabourDcOutgoings.GetLastDcNoAsync(entity.Suffix);
 
                     entity.CreatedBy = currentUser;
                     entity.CreatedDate = now;
                     entity.NoOfItems = labourDcVM.LabourDcOutgoingSubVMs.Count();
-                    entity.LabourDcOutgoingSubs = labourDcVM.LabourDcOutgoingSubVMs.Select(s => _mapper.Map<LabourDcOutgoingSub>(s)).ToList();
+
+                    entity.LabourDcOutgoingSubs = labourDcVM.LabourDcOutgoingSubVMs
+                        .Select(s => _mapper.Map<LabourDcOutgoingSub>(s))
+                        .ToList();
 
                     await _unitOfWork.LabourDcOutgoings.CreateAsync(entity);
                     await _unitOfWork.SaveAsync();
-                    int refpoid = 0, grnsubidIn = 0, i = 0;
 
                     foreach (var sub in entity.LabourDcOutgoingSubs)
                     {
-                        var row1 = labourDcVM.LabourDcOutgoingSubVMs?.ElementAtOrDefault(i);
-                        int.TryParse(sub.RefPoSubId.ToString(), out refpoid);
-                        int.TryParse(row1?.GRNSubIdIn.ToString(), out grnsubidIn);
+                        int refPoSubId = sub.RefPoSubId ?? 0;
+                        int refGrnSubId = sub.RefGRNSubId ?? 0;
 
-                        if (refpoid > 0 || grnsubidIn > 0)
+                        // ================= TRACK CREATION =================
+
+                        if ((refPoSubId > 0 || refGrnSubId > 0) &&
+                            sub.TransType == "Out" &&
+                            !labourDcVM.Manual)
                         {
-                            if (!labourDcVM.Manual)
-                            {
-                                await CreateTracksForSubsAndReduceIssueAndUpdateIssueTallyAsync(sub.DcSubId, refpoid,
-                                       sub.ItemId, sub.Qty, screenCode, currentUser, now, grnsubidIn, labourDcVM.SCNRejectReworkReturn);
-                            }
-
+                            await CreateTracksForSubsAndReduceIssueAndUpdateIssueTallyAsync(
+                                sub.DcSubId,
+                                refPoSubId,
+                                sub.ItemId,
+                                sub.Qty,
+                                screenCode,
+                                currentUser,
+                                now,
+                                refGrnSubId,
+                                labourDcVM.SCNRejectReworkReturn);
                         }
 
-                        if (labourDcVM.Manual)
-                        {
-                            if (sub.TransType == "Out")
-                                await CreateTrackAndReduceIssueAndUpadteIssueTallyManualAsync(sub.DcSubId, sub.ItemId, sub.Qty, currentUser, now, labourDcVM.LabourDcOutgoingSubVMs, labourDcVM.ReceivedReturnRM,labourDcVM.SCNRejectReworkReturn);
-                       
-                        }
-                        if (labourDcVM.WithoutPoDc)
-                            await UpsertLabourGRNQtyAsync(sub.RefGRNSubId ?? 0, sub.ItemId, 0, sub.Qty, "Labour GRN create   ");
+                        // ================= MANUAL TRACK =================
 
-                        if (sub.RefPoSubId > 0)
+                        if (labourDcVM.Manual && sub.TransType == "Out")
                         {
-                            await AdjustGrnOutBalanceAsync(sub.RefPoSubId, 0, sub.Qty, "Labour Dc Create");
+                            await CreateTrackAndReduceIssueAndUpadteIssueTallyManualAsync(
+                                sub.DcSubId,
+                                sub.ItemId,
+                                sub.Qty,
+                                currentUser,
+                                now,
+                                labourDcVM.LabourDcOutgoingSubVMs,
+                                labourDcVM.ReceivedReturnRM,
+                                labourDcVM.SCNRejectReworkReturn);
                         }
+
+                        // ================= STOCK ISSUE =================
 
                         if (sub.TransType == "Out")
                         {
-                            if ((refpoid > 0 && sub.RcSubIds != "") && row1.CategoryCode==2)
+                            if (refPoSubId > 0 &&
+                                !string.IsNullOrWhiteSpace(sub.RcSubIds) &&
+                                sub.Item?.Category?.CategoryCode == 2)
                             {
-                                await IssueStockBySeqLogicAsync(sub, entity, screenCode);                                  
+                                await IssueStockBySeqLogicAsync(sub, entity, screenCode);
                             }
                             else
                             {
-                                await _stockManagerService.IssueOrUpdateStockAsync(sub.ItemId, entity.StoreIssId ?? 0, sub.BalQty,
-                                                    sub.UnitPrice, sub.BatchNo, screenCode, sub.DcSubId, entity.DcNo, entity.DcDate);
+                                await _stockManagerService.IssueOrUpdateStockAsync(
+                                    sub.ItemId,
+                                    entity.StoreIssId ?? 0,
+                                    sub.BalQty,
+                                    sub.UnitPrice,
+                                    sub.BatchNo,
+                                    screenCode,
+                                    sub.DcSubId,
+                                    entity.DcNo,
+                                    entity.DcDate);
                             }
                         }
-                        i++;
+
+                        // ================= BALANCE UPDATE =================
+
+                        if (refPoSubId > 0)
+                        {
+                            await AdjustGrnOutBalanceAsync(
+                                refPoSubId,
+                                0,
+                                sub.Qty,
+                                "Labour Dc Create");
+                        }
+
+                        if (labourDcVM.WithoutPoDc && refGrnSubId > 0)
+                        {
+                            await UpsertLabourGRNQtyAsync(
+                                refGrnSubId,
+                                sub.ItemId,
+                                0,
+                                sub.Qty,
+                                "Labour GRN create");
+                        }
                     }
 
                     changes.AppendLine("Labour Dc Created.");
@@ -2431,21 +2505,15 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.LabourServices
                     entity.ModifiedDate = now;
                     entity.NoOfItems = entity.LabourDcOutgoingSubs.Count();
 
-                    if (entity.DcCancel)
-                    {
-                        foreach (var sub in entity.LabourDcOutgoingSubs)
-                        {
-                            await ValidateLabourSCNBalanceBeforeRevertAsync(sub, labourDcVM);
-                        }
-                    }
-
                     await HandleChildUpdatesAsync(entity, labourDcVM.LabourDcOutgoingSubVMs, changes, screenCode);
 
                     changes.AppendLine("Labour Dc Updated.");
                 }
 
                 await _unitOfWork.SaveAsync();
+
                 await UpdateDcTallyStatusAsync(labourDcVM.DcId);
+
                 await transaction.CommitAsync();
 
                 await LogChangesAsync(changes, labourDcVM.DcId == 0 ? "Labour Dc Created" : "Labour Dc  Updated");
@@ -2453,7 +2521,9 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.LabourServices
                 var savedEntity = await _unitOfWork.LabourDcOutgoings.GetQueryable()
                     .AsNoTracking()
                     .AsSplitQuery()
-                    .Include(q => q.LabourDcOutgoingSubs).ThenInclude(s => s.Item).ThenInclude(c => c.Category)
+                    .Include(q => q.LabourDcOutgoingSubs)
+                        .ThenInclude(s => s.Item)
+                        .ThenInclude(c => c.Category)
                     .Include(q => q.Customer)
                     .Include(q => q.Store)
                     .FirstOrDefaultAsync(q => q.DcId == entity.DcId);
@@ -2674,6 +2744,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.LabourServices
                     if (sub.DcSubId > 0)
                     {
                         await RollbackTracksAddIssueQtyAsync(sub.DcSubId, existingDc.SCNRejectReworkReturn);
+
                         if (existingDc.WithoutPoDc)
                             await UpsertLabourGRNQtyAsync(sub.RefGRNSubId ?? 0, sub.ItemId, sub.Qty, 0, "Labour GRN create   ");
 
@@ -2712,56 +2783,97 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.LabourServices
                     {
                         var newSub = _mapper.Map<LabourDcOutgoingSub>(subVM);
                         newSub.DcId = existingDc.DcId;
+
                         await _unitOfWork.LabourDcOutgoingSubs.CreateAsync(newSub);
                         await _unitOfWork.SaveAsync();
 
+                        int newDcSubId = newSub.DcSubId;
+
                         changes.AppendLine($"Child Added - ItemCode: {subVM.ItemCode}, Qty: {subVM.Qty}");
 
-                        if (subVM.RefPoSubId > 0 || subVM.RefGRNSubId > 0)
-                        {
-                            if (!existingDc.Manual)
-                            {
-                                await CreateTracksForSubsAndReduceIssueAndUpdateIssueTallyAsync(subVM.DcSubId, subVM.RefPoSubId ?? 0,
-                                    subVM.ItemId, subVM.Qty ?? 0, screenCode, currentUser, now, subVM.RefGRNSubId ?? 0,existingDc.SCNRejectReworkReturn);
+                        // ================= TRACK CREATION =================
 
-                            }
-
-                        }
-                        if (existingDc.Manual)
+                        if ((subVM.RefPoSubId > 0 || subVM.RefGRNSubId > 0) && !existingDc.Manual)
                         {
-                            if (subVM.TransType == "Out")
-                                await CreateTrackAndReduceIssueAndUpadteIssueTallyManualAsync(subVM.DcSubId, subVM.ItemId, subVM.Qty ?? 0, currentUser, now, incomingSubVMs, existingDc.ReceivedReturnRM,existingDc.SCNRejectReworkReturn);
+                            await CreateTracksForSubsAndReduceIssueAndUpdateIssueTallyAsync(
+                                newDcSubId,
+                                subVM.RefPoSubId ?? 0,
+                                subVM.ItemId,
+                                subVM.Qty ?? 0,
+                                screenCode,
+                                currentUser,
+                                now,
+                                subVM.RefGRNSubId ?? 0,
+                                existingDc.SCNRejectReworkReturn);
                         }
+
+                        // ================= MANUAL TRACK =================
+
+                        if (existingDc.Manual && subVM.TransType == "Out")
+                        {
+                            await CreateTrackAndReduceIssueAndUpadteIssueTallyManualAsync(
+                                newDcSubId,
+                                subVM.ItemId,
+                                subVM.Qty ?? 0,
+                                currentUser,
+                                now,
+                                incomingSubVMs,
+                                existingDc.ReceivedReturnRM,
+                                existingDc.SCNRejectReworkReturn);
+                        }
+
+                        // ================= GRN UPDATE =================
+
                         if (existingDc.WithoutPoDc)
-                            await UpsertLabourGRNQtyAsync(subVM.RefGRNSubId ?? 0, subVM.ItemId, 0, subVM.Qty ?? 0, "Labour GRN create   ");
+                        {
+                            await UpsertLabourGRNQtyAsync(
+                                subVM.RefGRNSubId ?? 0,
+                                subVM.ItemId,
+                                0,
+                                subVM.Qty ?? 0,
+                                "Labour GRN create");
+                        }
+
+                        // ================= BALANCE UPDATE =================
 
                         if (subVM.RefPoSubId > 0)
                         {
-                             rejRetrack = await HasRejectReworkPoByPoSubidAsync(subVM.RefPoSubId ?? 0);
+                            rejRetrack = await HasRejectReworkPoByPoSubidAsync(subVM.RefPoSubId ?? 0);
 
                             if (rejRetrack)
-                            {
                                 newAcceptedQty = subVM.Qty.GetValueOrDefault() - subVM.RejectQty.GetValueOrDefault();
-
-                            }
                             else
-                            {
                                 newAcceptedQty = subVM.Qty.GetValueOrDefault();
-                            }
 
-                            await AdjustGrnOutBalanceAsync(subVM.RefPoSubId, 0,newAcceptedQty, "Labour Dc Create");
-
+                            await AdjustGrnOutBalanceAsync(
+                                subVM.RefPoSubId,
+                                0,
+                                newAcceptedQty,
+                                "Labour Dc Create");
                         }
+
+                        // ================= STOCK ISSUE =================
+
                         if (subVM.TransType == "Out")
                         {
-                            if (subVM.RefPoSubId > 0 && subVM.RcSubIds != "" && subVM.CategoryCode==2)
-                            {    
+                            if (subVM.RefPoSubId > 0 &&
+                                !string.IsNullOrWhiteSpace(subVM.RcSubIds) &&
+                                subVM.CategoryCode == 2)
+                            {
                                 await IssueStockBySeqLogicAsync(newSub, existingDc, screenCode);
                             }
                             else
                             {
-                                await _stockManagerService.IssueOrUpdateStockAsync(subVM.ItemId, existingDc.StoreIssId ?? 0, subVM.BalQty,
-                                    subVM.UnitPrice ?? 0, subVM.BatchNo, screenCode, subVM.DcSubId, existingDc.DcNo, existingDc.DcDate);
+                                await _stockManagerService.IssueOrUpdateStockAsync(
+                                    subVM.ItemId,
+                                    existingDc.StoreIssId ?? 0,
+                                    subVM.BalQty,
+                                    subVM.UnitPrice ?? 0,
+                                    subVM.BatchNo,
+                                    screenCode,
+                                    newDcSubId,
+                                    existingDc.DcNo,
+                                    existingDc.DcDate);
                             }
                         }
                     }
@@ -3921,6 +4033,8 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.LabourServices
                 .GetQueryable()
                 .CountAsync();
         }
+
+
         private async Task IssueStockBySeqLogicAsync(LabourDcOutgoingSub sub, LabourDcOutgoing parent, int screenCode)
         {
             decimal remainingQty = sub.Qty;

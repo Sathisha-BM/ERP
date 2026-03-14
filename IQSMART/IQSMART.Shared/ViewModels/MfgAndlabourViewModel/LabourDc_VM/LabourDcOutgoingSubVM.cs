@@ -93,6 +93,9 @@ namespace IQSMART.Shared.ViewModels.MfgAndlabourViewModel.LabourDc_VM
         public string? RefDcNo { get; set; }
         public DateTime? RefDcDate { get; set; }
 
+        public List<string> RefDcNos { get; set; } 
+        public List<string> RefDCDates { get; set; }
+
 
         public string? BatchNo { get; set; }
         public string? WONo { get; set; }

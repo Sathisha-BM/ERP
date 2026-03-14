@@ -898,13 +898,16 @@ else
                                                      
                                                         <th style="width:110px;">Ref PO No.</th>
                                                         <th style="width:110px;">Ref PO Dt.</th>
+
+                                                        <th style="width:110px;">Ref Dc No.</th>
+                                                        <th style="width:110px;">Ref Dc Dt.</th>
+
                                                     }
                                                     else
                                                     {
                                                          <th style="width:110px;">Ref GRN No.</th>
                                                          <th style="width:110px;">Ref GRN Dt.</th>
-                                                         <th style="width:110px;">Ref Dc No.</th>
-                                                         <th style="width:110px;">Ref Dc Dt.</th>
+ 
                                                     }
 
                                                     <th style="width:200px;">Remarks</th>
@@ -924,16 +927,18 @@ else
                                                     <tr @key="subitem">
                                                         <td>@subitem.SlNo</td>
                                                        
-                                                            <td style="width:120px;">
-                                                                @subitem.TransType
-                                                            </td>
+                                                        <td style="width:120px;">
+                                                            @subitem.TransType
+                                                        </td>
                                                     
-                                                         <!-- Item Code + Attachments -->
+                                                        <!-- Item Code + Attachments -->
                                                         <td>
                                                             <div class="row g-1 align-items-center">
+
                                                                 <div class="col-10">
                                                                     @subitem.ItemCode 
                                                                 </div>
+
                                                                 @if(subitem.TransType=="Out")
                                                                 {
                                                                     <div class="col-2 text-center">
@@ -944,7 +949,8 @@ else
                                                                                            Edge="Edge.End"
                                                                                            Title="View Item Details" />
                                                                       </div>
-                                                                  }
+                                                                }
+
                                                                 <div class="col-2 text-center">
                                                                     @if (subitem.ItemId > 0
                                                                             && attachmentCounts.TryGetValue(subitem.ItemId, out var count) && count > 0)
@@ -957,6 +963,7 @@ else
                                                                                         Title=@($"This Item has {count} attachment(s). Click to view.") />
                                                                     }
                                                                 </div>
+
                                                             </div>
                                                         </td>
                                                         <td>@subitem.ItemName</td>
@@ -1005,13 +1012,25 @@ else
                                                         {
                                                             <td>@subitem.RefPoNo</td>
                                                             <td>@subitem.RefPoDate?.ToString("dd/MM/yyyy")</td>
+
+                                                            @if(subitem.TransType == "Out")
+                                                            {
+                                                                <td>@(subitem.RefDcNos != null ? string.Join(", ", subitem.RefDcNos) : "")</td>
+                                                                <td>@(subitem.RefDCDates != null ? string.Join(", ", subitem.RefDCDates) : "")</td>
+                                                            }
+                                                            else
+                                                            {
+                                                                <td>@subitem.RefDcNo</td>
+                                                                <td>@subitem.RefDcDate?.ToString("dd/MM/yyyy")</td>
+                                                            }
+                                                           
+
                                                         }
                                                         else
                                                         {
                                                             <td>@subitem.RefGRNNo</td>
                                                             <td>@subitem.RefGRNDate?.ToString("dd/MM/yyyy")</td>
-                                                            <td>@subitem.RefDcNo</td>
-                                                            <td>@subitem.RefDcDate?.ToString("dd/MM/yyyy")</td>
+                                                           
                                                         }
 
                                                             
@@ -2950,12 +2969,6 @@ else
 
                 }
             }
-
-            // if (IsSomeItemsTransMade)
-            // {
-            //     await _JS.ToastrError("Some Items Transaction Are Made!.. You Can't Cancel the Complete Sales DC");
-            //     return;
-            // }
 
             if (!LabourDcOutgoingVMs.DcCancel)
             {
