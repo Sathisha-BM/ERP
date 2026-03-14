@@ -947,6 +947,8 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.SalesService
                     entity.CreatedDate = now;
                     entity.MfgPoSubs = mfgPoVM.MfgPOSubVMs.Select(s => _mapper.Map<MfgPoSub>(s)).ToList();
 
+                    await SetSalesPoAuthorizationStatusAsync(entity, currentUser);
+
                     await _unitOfWork.MfgPos.CreateAsync(entity);
                     await _unitOfWork.SaveAsync();
 
@@ -974,6 +976,8 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.SalesService
                     _mapper.Map(mfgPoVM, entity);
                     entity.ModifiedBy = currentUser;
                     entity.ModifiedDate = now;
+
+                    await SetSalesPoAuthorizationStatusAsync(entity, currentUser);
 
                     await HandleChildUpdatesAsync(entity, mfgPoVM.MfgPOSubVMs, changes);
 
@@ -1512,7 +1516,8 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.SalesService
                 var result = await (from q in _unitOfWork.MfgQuotes.GetQueryable()
                                     join qs in _unitOfWork.MfgQuoteSubs.GetQueryable()
                                         on q.QuoteId equals qs.QuoteId
-                                    where q.CustId == custId && !q.QuotationTally && !q.IsCancel && !q.ShortClose && qs.BalQty > 0 && !qs.ItemCancel && q.MfgOrLab == mfgOrLab
+                                    where q.CustId == custId && !q.QuotationTally && !q.IsCancel && !q.ShortClose && qs.BalQty > 0 
+                                    && !qs.ItemCancel && q.MfgOrLab == mfgOrLab && q.IsAuthorized == true
                                     select new
                                     {
                                         qs.QuoteSubId,
@@ -1711,6 +1716,35 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.SalesService
             }
         }
 
+        private async Task SetSalesPoAuthorizationStatusAsync(MfgPo entity, string currentUser)
+        {
+            var prAuthorityExists = await _unitOfWork.UserAuthorities
+                .AnyAsync(x => x.IsSalesPo == true);
+
+            if (!prAuthorityExists)
+            {
+                entity.IsAuthorized = true;
+                entity.LastApproved = currentUser;
+                entity.ApprovedDate = DateTime.Now;
+            }
+            else
+            {
+                entity.IsAuthorized = false;
+                entity.LastApproved = null;
+                entity.ApprovedDate = null;
+
+                entity.IsLevel1 = false;
+                entity.IsLevel2 = false;
+                entity.IsLevel3 = false;
+
+                entity.Level1Sign = null;
+                entity.Level2Sign = null;
+                entity.Level3Sign = null;
+            }
+
+            entity.IsRejected = false;
+            entity.RejectReason = string.Empty;
+        }
 
 
     }

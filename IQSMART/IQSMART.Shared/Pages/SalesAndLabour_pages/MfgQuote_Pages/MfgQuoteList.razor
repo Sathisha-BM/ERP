@@ -13,12 +13,11 @@
 <MasterModal IsVisible="isModalVisible" Title="@MasterModalTitle" MaxWidth="800px" OnClose="CloseModal">
     @if (ActiveModal == "InstantSearch")
     {
-        <InstantSearch 
-            isModelVisible="true" 
-            Screen="@ScreenName" 
-            Filters="SearchFilters"
-            OnClose="CloseModal"
-            OnSearch="ApplySearchFilters" />
+        <InstantSearch isModelVisible="true"
+                       Screen="@ScreenName"
+                       Filters="SearchFilters"
+                       OnClose="CloseModal"
+                       OnSearch="ApplySearchFilters" />
     }
 </MasterModal>
 
@@ -51,7 +50,7 @@ else
 
             <div class="card-body p-4">
 
-                 <div class="row g-2 g-md-3 mb-3">
+                <div class="row g-2 g-md-3 mb-3">
                     <!-- Column Settings -->
                     <div class="col-6 col-md-2">
                         <ColumnMenu Columns="Columns"
@@ -63,7 +62,7 @@ else
 
                     <div class="col-6 col-md-2">
                         <button type="button" class="btn btn-outline-danger btn-sm w-100 shadow-sm"
-                                 @onclick='() => OpenModal("InstantSearch")'>
+                                @onclick='() => OpenModal("InstantSearch")'>
                             <i class="bi bi-search"></i> Search
                         </button>
                     </div>
@@ -87,7 +86,7 @@ else
 
                     <div class="col-6 col-md-2">
                         <select class="form-select form-select-sm shadow-sm"
-                                 value="@selectedStatus"
+                                value="@selectedStatus"
                                 @onchange="OnStatusChanged"
                                 title="Select item status">
 
@@ -101,12 +100,12 @@ else
 
                     @if (CanCreate)
                     {
-                       <div class="col-6 col-md-2 ms-md-auto text-end">
+                        <div class="col-6 col-md-2 ms-md-auto text-end">
                             <button class="btn btn-success btn-sm shadow-sm d-block d-md-inline-block w-100 w-md-auto"
                                     @onclick="AddNewQuote">
                                 <i class="bi bi-plus-square me-1"></i> Add New
                             </button>
-                       </div>
+                        </div>
                     }
 
                 </div>
@@ -408,6 +407,67 @@ else
                                                                 Property="@(x => x.Details)" />
                                                 break;
 
+                                            <!--New Code-->
+                                            case "LevelStatus":
+                                                <TemplateColumn Title="Level Status" Context="c">
+                                                    @{
+                                                        string levelText = "-";
+                                                        if (c.IsLevel3) levelText = "Level 3";
+                                                        else if (c.IsLevel2) levelText = "Level 2";
+                                                        else if (c.IsLevel1) levelText = "Level 1";
+                                                    }
+                                                    <span class="badge bg-primary">@levelText</span>
+                                                </TemplateColumn>
+                                                break;
+
+                                            case "Level1Sign":
+                                                <PropertyColumn Title="L1 Approved By" Property="@(c => c.Level1Sign)" />
+                                                break;
+
+                                            case "Level2Sign":
+                                                <PropertyColumn Title="L2 Approved By" Property="@(c => c.Level2Sign)" />
+                                                break;
+
+                                            case "Level3Sign":
+                                                <PropertyColumn Title="L3 Approved By" Property="@(c => c.Level3Sign)" />
+                                                break;
+
+                                            case "LastApproved":
+                                                <PropertyColumn Title="Last Approved" Property="@(c => c.LastApproved)" />
+                                                break;
+
+                                            case "ApprovedDate":
+                                                <PropertyColumn Title="Approved Date" Property="@(c => c.ApprovedDate)" Format="dd/MM/yyyy" />
+                                                break;
+
+                                            case "ApprovalStatus":
+                                                <TemplateColumn Title="Approval Status" Context="c">
+                                                    @if (c.IsAuthorized)
+                                                    {
+                                                        <span class="badge text-bg-success bg-gradient shadow-sm px-3 py-1 rounded-pill">
+                                                            <i class="bi bi-check-circle me-1"></i> Authorized
+                                                        </span>
+                                                    }
+                                                    else if (c.IsRejected)
+                                                    {
+                                                        <span class="badge text-bg-danger bg-gradient shadow-sm px-3 py-1 rounded-pill">
+                                                            <i class="bi bi-x-circle me-1"></i> Rejected
+                                                        </span>
+                                                    }
+                                                    else
+                                                    {
+                                                        <span class="badge text-bg-warning bg-gradient shadow-sm px-3 py-1 rounded-pill">
+                                                            <i class="bi bi-hourglass-split me-1"></i> Pending
+                                                        </span>
+                                                    }
+                                                </TemplateColumn>
+                                                break;
+
+                                            <!--End of Code-->
+                                            case "RejectReason":
+                                                <PropertyColumn Title="Reject Reason" Property="@(c => c.RejectReason)" />
+                                                break;
+
                                             case "QuotationStatus":
                                                 <TemplateColumn Title="Quotation Status" Context="x">
                                                     @if (x.IsCancel)
@@ -444,9 +504,9 @@ else
 
                                             case "CancelDate":
                                                 <PropertyColumn Title="Cancel Date"
-                                                            Property="@(c => c.CancelDate)"
-                                                            Format="dd/MM/yyyy" />
-                                            break;
+                                                                Property="@(c => c.CancelDate)"
+                                                                Format="dd/MM/yyyy" />
+                                                break;
                                             case "CancelBy":
                                                 <PropertyColumn Title="Cancel By"
                                                                 Property="@(x => x.CancelBy)" />
@@ -477,7 +537,7 @@ else
                                     </div>
                                 }
                             }
-                            
+
                             <TemplateColumn Title="Actions" Context="c">
                                 <div class="d-flex gap-2">
                                     @if (CanEdit)
@@ -493,7 +553,7 @@ else
                                         <a href="@($"quote/details/{c.QuoteId}")"
                                            class="btn btn-sm btn-outline-info"
                                            title="View Quotation">
-                                           <i class="bi bi-eye"></i>
+                                            <i class="bi bi-eye"></i>
                                         </a>
                                     }
                                     @if (CanDelete)
@@ -585,7 +645,7 @@ else
     public string? cancelReason { get; set; }
 
     // Instant Search filter parameter
-    [Parameter,SupplyParameterFromQuery] public string? Filter { get; set; }
+    [Parameter, SupplyParameterFromQuery] public string? Filter { get; set; }
     private Dictionary<string, object>? SearchFilters { get; set; } = new();
 
     private List<PageHeader.BreadcrumbItem> QuoteBreadcrumbs = new()
@@ -767,6 +827,20 @@ else
                 new() { Title = "Delivery Terms", Field = "DeliveryTems", IsVisible = false },
                 new() { Title = "Remarks", Field = "MainRemark", IsVisible = false },
                 new() { Title = "Details", Field = "Details", IsVisible = false },
+
+                //Authorized Status
+                new() { Title = "Level Status", Field = "LevelStatus", IsVisible = false },
+
+                new() { Title = "L1 Approved By", Field = "Level1Sign", IsVisible = false },
+                new() { Title = "L2 Approved By", Field = "Level2Sign", IsVisible = false },
+                new() { Title = "L3 Approved By", Field = "Level3Sign", IsVisible = false },
+
+
+                new() { Title = "Approval Status", Field = "ApprovalStatus", IsVisible = true },
+                new() { Title = "Reject Reason", Field = "RejectReason", IsVisible = false },
+
+                new() { Title = "Last Approved", Field = "LastApproved", IsVisible = false },
+                new() { Title = "Approved Date", Field = "ApprovedDate", IsVisible = false },
 
                 // =========================
                 // STATUS
@@ -1012,7 +1086,7 @@ else
             if (!isConfirmed) return;
 
             isProcessing = true;
-           
+
             var deleted = await mfgQuotationService.DeleteQuotationByQuoteIdAsync(DeleteQuoteId);
 
             if (deleted)
@@ -1140,7 +1214,7 @@ else
             SearchFilters = new();
             selectedStatus = e.Value?.ToString() ?? "";
 
-           if (string.IsNullOrWhiteSpace(selectedStatus))
+            if (string.IsNullOrWhiteSpace(selectedStatus))
                 SearchFilters.Remove("Status");
             else
                 SearchFilters["Status"] = selectedStatus;
@@ -1160,6 +1234,6 @@ else
         }
     }
 
-    #endregion 
+    #endregion
 
 }

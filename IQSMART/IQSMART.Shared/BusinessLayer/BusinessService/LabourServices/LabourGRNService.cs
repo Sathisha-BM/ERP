@@ -1357,6 +1357,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.LabourServices
                                           && !p.PoCancl
                                           && !ps.ItemCancel
                                           && p.MfgORLab == false
+                                          && p.IsAuthorized == true
                                           && ((!p.IsOpenPO && ps.BalQty > 0) || (p.IsOpenPO))
 
                                     select new

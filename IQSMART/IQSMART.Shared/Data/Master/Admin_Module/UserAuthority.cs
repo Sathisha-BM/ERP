@@ -56,6 +56,10 @@ namespace IQSMART.Shared.Data.Master.Admin_Module
         public bool IsRc { get; set; } = false;
         public string? IsRcLevel { get; set; }
 
+        //Sales Po
+        public bool IsSalesPo { get; set; } = false;
+        public string? IsSalesPoLevel { get; set; }
+
         public string? CreatedBy { get; set; }
         public DateTime CreatedDate { get; set; } = DateTime.Now;
         public string? ModifiedBy { get; set; }

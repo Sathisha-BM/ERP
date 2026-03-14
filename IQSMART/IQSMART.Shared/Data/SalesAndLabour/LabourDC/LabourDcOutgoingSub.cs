@@ -97,4 +97,6 @@ namespace IQSMART.Shared.Data.SalesAndLabour.LabourDC
 
 
     }
+
+
 }

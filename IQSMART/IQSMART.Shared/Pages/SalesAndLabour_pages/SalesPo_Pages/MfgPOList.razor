@@ -366,6 +366,67 @@ else
                                             case "OARemarks":
                                                 <PropertyColumn Title="OA Remarks" Property="@(x => x.OARemarks)" />
                                                 break;
+    
+                                            case "LevelStatus":
+                                                <TemplateColumn Title="Level Status" Context="c">
+                                                @{
+                                                    string levelText = "-";
+                                                    if (c.IsLevel3) levelText = "Level 3";
+                                                    else if (c.IsLevel2) levelText = "Level 2";
+                                                    else if (c.IsLevel1) levelText = "Level 1";
+                                                }
+                                                <span class="badge bg-primary">@levelText</span>
+                                                </TemplateColumn>
+                                            break;
+
+                                            case "Level1Sign":
+                                                <PropertyColumn Title="L1 Approved By" Property="@(c => c.Level1Sign)" />
+                                                break;
+
+                                            case "Level2Sign":
+                                                <PropertyColumn Title="L2 Approved By" Property="@(c => c.Level2Sign)" />
+                                                break;
+
+                                            case "Level3Sign":
+                                                <PropertyColumn Title="L3 Approved By" Property="@(c => c.Level3Sign)" />
+                                                break;
+
+                                            case "LastApproved":
+                                                <PropertyColumn Title="Last Approved" Property="@(c => c.LastApproved)" />
+                                                break;
+
+                                            case "ApprovedDate":
+                                                <PropertyColumn Title="Approved Date" Property="@(c => c.ApprovedDate)" Format="dd/MM/yyyy" />
+                                                break;
+
+                                            case "ApprovalStatus":
+                                                <TemplateColumn Title="Approval Status" Context="c">
+                                                    @if (c.IsAuthorized)
+                                                    {
+                                                        <span class="badge text-bg-success bg-gradient shadow-sm px-3 py-1 rounded-pill">
+                                                            <i class="bi bi-check-circle me-1"></i> Authorized
+                                                        </span>
+                                                    }
+                                                    else if (c.IsRejected)
+                                                    {
+                                                        <span class="badge text-bg-danger bg-gradient shadow-sm px-3 py-1 rounded-pill">
+                                                            <i class="bi bi-x-circle me-1"></i> Rejected
+                                                        </span>
+                                                    }
+                                                    else
+                                                    {
+                                                        <span class="badge text-bg-warning bg-gradient shadow-sm px-3 py-1 rounded-pill">
+                                                            <i class="bi bi-hourglass-split me-1"></i> Pending
+                                                        </span>
+                                                    }
+                                                </TemplateColumn>
+                                                break;
+
+
+                                            case "RejectReason":
+                                                <PropertyColumn Title="Reject Reason" Property="@(c => c.RejectReason)" />
+                                                break;
+
 
                                             case "IsOpenPO":
                                                 <TemplateColumn Title="Open PO" Context="x">
@@ -710,6 +771,19 @@ else
                 new() { Title = "Payment Terms", Field = "PayTerms", IsVisible = false },
                 new() { Title = "Delivery Terms", Field = "DeliveryTerms", IsVisible = false },
                 new() { Title = "Remarks", Field = "MainRemark", IsVisible = false },
+
+                new() { Title = "Level Status", Field = "LevelStatus", IsVisible = false },
+
+                new() { Title = "L1 Approved By", Field = "Level1Sign", IsVisible = false },
+                new() { Title = "L2 Approved By", Field = "Level2Sign", IsVisible = false },
+                new() { Title = "L3 Approved By", Field = "Level3Sign", IsVisible = false },
+
+
+                new() { Title = "Approval Status", Field = "ApprovalStatus", IsVisible = true },
+                new() { Title = "Reject Reason", Field = "RejectReason", IsVisible = false },
+
+                new() { Title = "Last Approved", Field = "LastApproved", IsVisible = false },
+                new() { Title = "Approved Date", Field = "ApprovedDate", IsVisible = false },
 
 
                 new() { Title = "Open PO", Field = "IsOpenPO", IsVisible = false },

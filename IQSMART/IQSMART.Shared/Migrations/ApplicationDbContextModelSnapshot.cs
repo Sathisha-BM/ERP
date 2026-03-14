@@ -3876,6 +3876,12 @@ namespace IQSMART.Shared.Migrations
                     b.Property<string>("IsRcLevel")
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<bool>("IsSalesPo")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("IsSalesPoLevel")
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<bool>("IsSubConSCN")
                         .HasColumnType("bit");
 
@@ -15434,6 +15440,15 @@ namespace IQSMART.Shared.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("PoId"));
 
+                    b.Property<DateTime?>("ApprovalDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("ApprovedBy")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime?>("ApprovedDate")
+                        .HasColumnType("datetime2");
+
                     b.Property<decimal>("CGstRate")
                         .HasPrecision(18, 3)
                         .HasColumnType("decimal(18,3)");
@@ -15498,10 +15513,25 @@ namespace IQSMART.Shared.Migrations
                         .HasPrecision(18, 4)
                         .HasColumnType("decimal(18,4)");
 
+                    b.Property<bool>("IsAuthorized")
+                        .HasColumnType("bit");
+
                     b.Property<bool>("IsItemWiseDiscAmtOrPerReq")
                         .HasColumnType("bit");
 
+                    b.Property<bool>("IsLevel1")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsLevel2")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsLevel3")
+                        .HasColumnType("bit");
+
                     b.Property<bool>("IsOpenPO")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsRejected")
                         .HasColumnType("bit");
 
                     b.Property<bool>("IsRoundOffEnabled")
@@ -15512,6 +15542,22 @@ namespace IQSMART.Shared.Migrations
 
                     b.Property<string>("KindOfAttention")
                         .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("LastApproved")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("Level1Sign")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("Level2Sign")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("Level3Sign")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
 
                     b.Property<string>("MainRemark")
                         .HasMaxLength(500)
@@ -15590,6 +15636,10 @@ namespace IQSMART.Shared.Migrations
 
                     b.Property<bool>("RejAndRet")
                         .HasColumnType("bit");
+
+                    b.Property<string>("RejectReason")
+                        .HasMaxLength(250)
+                        .HasColumnType("nvarchar(250)");
 
                     b.Property<decimal>("RoundOff")
                         .HasPrecision(18, 4)
@@ -16137,6 +16187,15 @@ namespace IQSMART.Shared.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("QuoteId"));
 
+                    b.Property<DateTime?>("ApprovalDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("ApprovedBy")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime?>("ApprovedDate")
+                        .HasColumnType("datetime2");
+
                     b.Property<decimal>("CGstRate")
                         .HasPrecision(18, 3)
                         .HasColumnType("decimal(18,3)");
@@ -16201,10 +16260,25 @@ namespace IQSMART.Shared.Migrations
                         .HasPrecision(18, 4)
                         .HasColumnType("decimal(18,4)");
 
+                    b.Property<bool>("IsAuthorized")
+                        .HasColumnType("bit");
+
                     b.Property<bool>("IsCancel")
                         .HasColumnType("bit");
 
                     b.Property<bool>("IsItemWiseDiscAmtOrPerReq")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsLevel1")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsLevel2")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsLevel3")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsRejected")
                         .HasColumnType("bit");
 
                     b.Property<bool>("IsRoundOffEnabled")
@@ -16215,6 +16289,22 @@ namespace IQSMART.Shared.Migrations
 
                     b.Property<string>("KindOfAttention")
                         .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("LastApproved")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("Level1Sign")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("Level2Sign")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("Level3Sign")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
 
                     b.Property<string>("MainRemark")
                         .HasColumnType("nvarchar(max)");
@@ -16265,6 +16355,10 @@ namespace IQSMART.Shared.Migrations
                     b.Property<string>("QuoteNo")
                         .IsRequired()
                         .HasColumnType("nvarchar(450)");
+
+                    b.Property<string>("RejectReason")
+                        .HasMaxLength(250)
+                        .HasColumnType("nvarchar(250)");
 
                     b.Property<decimal>("RoundOff")
                         .HasPrecision(18, 4)

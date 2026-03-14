@@ -9,25 +9,54 @@ using System.Threading.Tasks;
 
 namespace IQSMART.Shared.Mappings.LabourDc_profile
 {
-    public class LabourDcReturnCompTrackProfile:Profile
+    public class LabourDcReturnCompTrackProfile : Profile
     {
         public LabourDcReturnCompTrackProfile()
         {
-            // VM → Entity
+            // ===================== VM → Entity =====================
             CreateMap<LabourDcReturnCompTrackVM, LabourDcReturnCompTrack>()
+
+                // Ignore navigation properties (EF will manage them)
                 .ForMember(dest => dest.LabourDcOutgoingSub, opt => opt.Ignore())
                 .ForMember(dest => dest.LabourSCNSub, opt => opt.Ignore())
                 .ForMember(dest => dest.LabourGRNSub, opt => opt.Ignore())
                 .ForMember(dest => dest.MfgPoSub, opt => opt.Ignore())
                 .ForMember(dest => dest.InComingItem, opt => opt.Ignore())
                 .ForMember(dest => dest.OutgoingItem, opt => opt.Ignore());
-                
 
-            // Entity → VM
+
+            // ===================== Entity → VM =====================
             CreateMap<LabourDcReturnCompTrack, LabourDcReturnCompTrackVM>()
-                .ForMember(dest => dest.SCNNo, opt => opt.MapFrom(src => src.LabourSCNSub != null ? src.LabourSCNSub.LabourSCN.SCNNo : null))
-                .ForMember(dest => dest.GRNNo, opt => opt.MapFrom(src => src.LabourGRNSub != null ? src.LabourGRNSub.LabourGRN.GRNNo : null))
-                .ForMember(dest => dest.PoNo, opt => opt.MapFrom(src => src.MfgPoSub != null ? src.MfgPoSub.MfgPo.PONo : null));
+
+                // DC Outgoing No
+                .ForMember(dest => dest.DcOutgoingNo,
+                    opt => opt.MapFrom(src =>
+                        src.LabourDcOutgoingSub != null
+                            ? src.LabourDcOutgoingSub.LabourDcOutgoing.DcNo +
+                              src.LabourDcOutgoingSub.LabourDcOutgoing.Suffix
+                            : null))
+
+                // SCN
+                .ForMember(dest => dest.SCNNo,
+                    opt => opt.MapFrom(src =>
+                        src.LabourSCNSub != null
+                            ? src.LabourSCNSub.LabourSCN.SCNNo
+                            : null))
+
+                // GRN
+                .ForMember(dest => dest.GRNNo,
+                    opt => opt.MapFrom(src =>
+                        src.LabourGRNSub != null
+                            ? src.LabourGRNSub.LabourGRN.GRNNo +
+                              src.LabourGRNSub.LabourGRN.Suffix
+                            : null))
+
+                // PO
+                .ForMember(dest => dest.PoNo,
+                    opt => opt.MapFrom(src =>
+                        src.MfgPoSub != null
+                            ? src.MfgPoSub.MfgPo.PONo
+                            : null));
         }
     }
 }

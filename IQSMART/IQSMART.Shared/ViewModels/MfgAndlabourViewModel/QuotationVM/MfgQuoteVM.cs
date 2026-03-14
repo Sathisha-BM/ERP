@@ -154,10 +154,33 @@ namespace IQSMART.Shared.ViewModels.MfgAndlabourViewModel.QuotationVM
         public int? TermsId { get; set; }
         public string? Details { get; set; }
 
+        public bool IsLevel1 { get; set; } = false;
+        public bool IsLevel2 { get; set; } = false;
+        public bool IsLevel3 { get; set; } = false;
+        public bool IsAuthorized { get; set; } = false;
+
+        [StringLength(100)]
+        public string? Level1Sign { get; set; }
+        [StringLength(100)]
+        public string? Level2Sign { get; set; }
+        [StringLength(100)]
+        public string? Level3Sign { get; set; }
+        public bool IsRejected { get; set; } = false;
+        [StringLength(250)]
+        public string? RejectReason { get; set; }
+
+        [StringLength(100)]
+        public string? LastApproved { get; set; }
+        public DateTime? ApprovedDate { get; set; }
+
+        public string? ApprovedBy { get; set; }
+        public DateTime? ApprovalDate { get; set; }
+
         public string? CreatedBy { get; set; }
         public DateTime? CreatedDate { get; set; }
         public string? ModifiedBy { get; set; }
         public DateTime? ModifiedDate { get; set; }
+
 
 
         [MinLength(1, ErrorMessage = "At least one quote item is required.")]

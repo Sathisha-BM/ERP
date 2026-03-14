@@ -555,6 +555,8 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService
                     ItemName = i.ItemName,
                     MeasureUnit = i.MeasureUnit,
                     ItemCode = i.ItemCode,
+                    HSNCode = i.HSNCode,
+                    SACCode = i.SACCode,
 
                 })
                 .ToListAsync();

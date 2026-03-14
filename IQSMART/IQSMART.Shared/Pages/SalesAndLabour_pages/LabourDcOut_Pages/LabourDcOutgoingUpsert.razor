@@ -4222,6 +4222,7 @@ else
 
             // Save
             var isNewDc = LabourDcOutgoingVMs.DcId == 0;
+
             if (isNewDc)
             {
                 if (await _dcService.IsDuplicateDcNoAsync(LabourDcOutgoingVMs.CustId.Value, LabourDcOutgoingVMs.DcNo, LabourDcOutgoingVMs.Suffix))
@@ -4229,7 +4230,6 @@ else
                     await _JS.ToastrWarning($"The same Customer {LabourDcOutgoingVMs.CustName} and DC No {LabourDcOutgoingVMs.DcNo} already exist. Please enter a different DC No.");
                     return;
                 }
-
             }
             try
             {

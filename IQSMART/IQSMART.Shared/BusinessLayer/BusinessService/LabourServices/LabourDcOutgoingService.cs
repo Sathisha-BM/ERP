@@ -482,24 +482,24 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.LabourServices
         {
             try
             {
-                //var lastGrn = await _unitOfWork.LabourDcOutgoings
-                //                 .GetQueryable()
-                //                 .Where(q => q.Suffix == suffix && q.DcNo != null)
-                //                 .OrderByDescending(q => Convert.ToInt32(q.DcNo))
-                //                 .FirstOrDefaultAsync();
+                var lastGrn = await _unitOfWork.LabourDcOutgoings
+                                 .GetQueryable()
+                                 .Where(q => q.Suffix == suffix && q.DcNo != null)
+                                 .OrderByDescending(q => Convert.ToInt32(q.DcNo))
+                                 .FirstOrDefaultAsync();
 
-                //int nextNumber = 1;
-                //if (lastGrn != null)
-                //{
-                //    var parts = lastGrn.DcNo.Split('/');
-                //    if (int.TryParse(parts[0], out int lastNumber))
-                //        nextNumber = lastNumber + 1;
-                //}
+                int nextNumber = 1;
+                if (lastGrn != null)
+                {
+                    var parts = lastGrn.DcNo.Split('/');
+                    if (int.TryParse(parts[0], out int lastNumber))
+                        nextNumber = lastNumber + 1;
+                }
 
-                //return $"{nextNumber}";
+                return $"{nextNumber}";
 
-                var lastDc = await _commonService.GenerateAutoRunningNoAsync("LABOURDCOUTGOING", suffix);
-                return $"{lastDc}";
+                //var lastDc = await _commonService.GenerateAutoRunningNoAsync("LABOURDCOUTGOING", suffix);
+                //return $"{lastDc}";
 
             }
             catch (Exception ex)
@@ -2284,9 +2284,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.LabourServices
             }
             catch (Exception ex)
             {
-                await _logs.LogDeveloperError(
-                    ex,
-                    $"Error fetching SCN / GRN / PO details for CustId: {custId}");
+                await _logs.LogDeveloperError(ex,$"Error fetching SCN / GRN / PO details for CustId: {custId}");
                 throw;
             }
         }
@@ -2349,15 +2347,15 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.LabourServices
                 {
                     entity = _mapper.Map<LabourDcOutgoing>(labourDcVM);
 
-                    if (!entity.NonReturnDc)
-                    {
-                        //entity.DcNo = await _unitOfWork.LabourDcOutgoings.GetLastDcNoAsync(entity.Suffix);
-                        entity.DcNo = await _commonService.GenerateAutoRunningNoAsync("LABOURDCOUTGOING", entity.Suffix);
-                    }
-                    else
-                    {
-                        entity.DcNo = await _unitOfWork.LabourDcOutgoings.GetNextNrDcNoAsync(entity.Suffix);
-                    }
+                    //if (!entity.NonReturnDc)
+                    //{
+                        entity.DcNo = await _unitOfWork.LabourDcOutgoings.GetLastDcNoAsync(entity.Suffix);
+                    //    entity.DcNo = await _commonService.GenerateAutoRunningNoAsync("LABOURDCOUTGOING", entity.Suffix);
+                    //}
+                    //else
+                    //{
+                    //    entity.DcNo = await _unitOfWork.LabourDcOutgoings.GetNextNrDcNoAsync(entity.Suffix);
+                    //}
 
                     //entity.DcNo = NextNumber;
 

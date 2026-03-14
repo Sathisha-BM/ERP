@@ -216,4 +216,6 @@ namespace IQSMART.Shared.ViewModels.MfgAndlabourViewModel.LabourDc_VM
         
       }
     }
+
+
 }

@@ -2,6 +2,7 @@
 @using IQSMART.Shared.Pages.OutSourcing_Module_pages.MaterialRequisition_pages
 @using IQSMART.Shared.Pages.OutSourcing_Module_pages.PurchOrSubConPO_Pages
 @using IQSMART.Shared.Pages.OutSourcing_Module_pages.PurchaseSCN_Pages
+@using IQSMART.Shared.Pages.SalesAndLabour_pages.MfgQuote_Pages
 @inject IApprovalService _approvalService
 @inject ICommonService _commonService
 @inject CurrentUserService _userService
@@ -15,11 +16,11 @@
 {
     <div class="modal d-block"
          style="
-                 background-color: rgba(0,0,0,0.3);
-                 backdrop-filter: blur(5px);
-                 -webkit-backdrop-filter: blur(5px);
-                 z-index:1050;
-               ">
+                     background-color: rgba(0,0,0,0.3);
+                     backdrop-filter: blur(5px);
+                     -webkit-backdrop-filter: blur(5px);
+                     z-index:1050;
+                   ">
         <div class="modal-dialog modal-dialog-scrollable"
              style="max-width:700px; width:95%; margin:0 auto; top:70px; position:relative;">
             <div class="modal-content">
@@ -30,23 +31,30 @@
 
                 <div class="modal-body" style="max-height: calc(90vh - 100px); overflow-y:auto;">
 
-                    @if(SelectedType =="Leave")
+                    @if (SelectedType == "Leave")
                     {
                         <LeaveDetails leaveAppId="@SelectedRecord.ID" isOtherScreen="true" />
                     }
-                    else if(SelectedType =="Purchase Requisition")
+                    else if (SelectedType == "Purchase Requisition")
                     {
                         <MaterialReqDetails MReqId="@SelectedRecord.ID" isOtherScreen="true" />
                     }
-                    else if(SelectedType=="PO")
+                    else if (SelectedType == "PO")
                     {
                         <PurchasePoDetails poid="@SelectedRecord.ID" isOtherScreen="true" />
                     }
-                    else if (SelectedType=="PurchaseSCN")
+                    else if (SelectedType == "PurchaseSCN")
                     {
                         <PurchaseSCNDetails SCNId="@SelectedRecord.ID" isOtherScreen="true" />
                     }
-
+                    else if (SelectedType == "Sales Po")
+                    {
+                        <MfgPODetails PoId="@SelectedRecord.ID" isOtherScreen="true" />
+                    }
+                    else if (SelectedType == "Sales Quotation")
+                    {
+                        <MfgQuoteDetails QuoteId="@SelectedRecord.ID" isOtherScreen="true" />
+                    }
 
                     @if (IsRejecting)
                     {
@@ -92,6 +100,7 @@
                     <label class="form-label">Reason for Rejection:</label>
                     <textarea class="form-control" @bind="RejectReason"></textarea>
                 </div>
+
                 <div class="modal-footer">
                     <button class="btn btn-secondary px-4" @onclick="() => ShowBulkRejectModal = false">Cancel</button>
                     <button class="btn btn-danger px-4" @onclick="RejectSelectedAsync">Confirm Reject</button>
@@ -179,14 +188,31 @@ else
                                             <th>From</th>
                                             <th>To</th>
                                         }
-                                         else if (SelectedType == "PurchaseSCN")
-                                         {
-                                             <th>SCN No</th>
-                                             <th>SCN Date</th>
-                                             <th>Supplier</th>
-                                             <th>Total Amount</th>
-                                             <th>Requested By</th>
-                                         }
+                                        else if (SelectedType == "PurchaseSCN")
+                                        {
+                                            <th>SCN No</th>
+                                            <th>SCN Date</th>
+                                            <th>Supplier</th>
+                                            <th>Total Amount</th>
+                                            <th>Requested By</th>
+                                        }
+
+                                        else if (SelectedType == "Sales Po")
+                                        {
+                                            <th>PO No</th>
+                                            <th>PO Date</th>
+                                            <th>Customer</th>
+                                            <th>No Of items</th>
+                                            <th>Requested By</th>
+                                        }
+                                        else if (SelectedType == "Sales Quotation")
+                                        {
+                                            <th>Quotation No</th>
+                                            <th>Quotation Date</th>
+                                            <th>Customer</th>
+                                            <th>No Of items</th>
+                                            <th>Requested By</th>
+                                        }
 
                                         <th>Status</th>
                                     </tr>
@@ -237,14 +263,31 @@ else
                                                 <td>@item.FromDate?.ToString("dd/MM/yyyy")</td>
                                                 <td>@item.ToDate?.ToString("dd/MM/yyyy")</td>
                                             }
-                                             else if (SelectedType == "PurchaseSCN")
-                                             {
-                                                 <td>@item.DocNo</td>
-                                                 <td>@item.DocDate?.ToString("dd/MM/yyyy")</td>
-                                                 <td>@item.Supplier</td>
-                                                 <td>@item.Amount</td>
-                                                 <td>@item.RequestedBy</td>
-                                             }
+                                            else if (SelectedType == "PurchaseSCN")
+                                            {
+                                                <td>@item.DocNo</td>
+                                                <td>@item.DocDate?.ToString("dd/MM/yyyy")</td>
+                                                <td>@item.Supplier</td>
+                                                <td>@item.Amount</td>
+                                                <td>@item.RequestedBy</td>
+                                            }
+                                            else if (SelectedType == "Sales Po")
+                                            {
+                                                <td>@item.DocNo</td>
+                                                <td>@item.DocDate?.ToString("dd/MM/yyyy")</td>
+                                                <td>@item.Supplier</td>
+                                                <td>@item.NoOfItems</td>
+                                                <td>@item.RequestedBy</td>
+                                            }
+
+                                            else if (SelectedType == "Sales Quotation")
+                                            {
+                                                <td>@item.DocNo</td>
+                                                <td>@item.DocDate?.ToString("dd/MM/yyyy")</td>
+                                                <td>@item.Supplier</td>
+                                                <td>@item.NoOfItems</td>
+                                                <td>@item.RequestedBy</td>
+                                            }
 
                                             <td><span class="badge bg-warning text-dark">Pending</span></td>
                                         </tr>
@@ -306,14 +349,27 @@ else
                                             <p><b>Reason:</b> @item.Reason</p>
                                             <p><b>From:</b> @item.FromDate?.ToString("dd/MM/yyyy") → <b>To:</b> @item.ToDate?.ToString("dd/MM/yyyy")</p>
                                         }
-                                        else if (SelectedType=="PurchaseSCN")
+                                        else if (SelectedType == "PurchaseSCN")
                                         {
                                             <p><b>SCN Date:</b> @item.DocDate?.ToString("dd/MM/yyyy")</p>
                                             <p><b>Vendor:</b> @item.Supplier</p>
                                             <p><b>Amount:</b> @item.Amount</p>
                                             <p><b>Requested By:</b> @item.RequestedBy</p>
                                         }
-
+                                        else if (SelectedType == "Sales Po")
+                                        {
+                                            <p><b>PO Date:</b> @item.DocDate?.ToString("dd/MM/yyyy")</p>
+                                            <p><b>Supplier:</b> @item.Supplier</p>
+                                            <p><b>No of items:</b> @item.NoOfItems</p>
+                                            <p><b>Requested By:</b> @item.RequestedBy</p>
+                                        }
+                                        else if (SelectedType == "Sales Quotation")
+                                        {
+                                            <p><b>PO Date:</b> @item.DocDate?.ToString("dd/MM/yyyy")</p>
+                                            <p><b>Supplier:</b> @item.Supplier</p>
+                                            <p><b>No of items::</b> @item.NoOfItems</p>
+                                            <p><b>Requested By:</b> @item.RequestedBy</p>
+                                        }
                                         <span class="badge bg-warning text-dark mb-2">Pending</span>
                                         <button class="btn btn-info btn-sm w-100" @onclick="() => OnViewDetailsClick(item)">
                                             View Details
@@ -384,6 +440,8 @@ else
                 if (UserAuthority.IsPR) AvailableApprovalTypes.Add("Purchase Requisition");
                 if (UserAuthority.IsRc) AvailableApprovalTypes.Add("RouteCard");
                 if (UserAuthority.IsPurchSCN) AvailableApprovalTypes.Add("PurchaseSCN");
+                if (UserAuthority.IsSalesPo) AvailableApprovalTypes.Add("Sales Po");
+                if (UserAuthority.IsMfgQuote) AvailableApprovalTypes.Add("Sales Quotation");
             }
         }
         catch (Exception ex)
@@ -400,7 +458,7 @@ else
     private async Task OnViewClick()
     {
 
-        if(SelectedType == null)
+        if (SelectedType == null)
         {
             await _js.ToastrWarning("Approval Type Selection is Required!..");
             return;
@@ -418,7 +476,7 @@ else
             }
 
             PendingData = await _approvalService.GetPendingApprovalsAsync(SelectedType, level, currentuser);
-            
+
             if (PendingData == null || !PendingData.Any())
             {
                 PendingData = new List<ApprovalVM>();
@@ -444,6 +502,9 @@ else
         "Purchase Requisition" => UserAuthority?.IsPRLevel,
         "RouteCard" => UserAuthority?.IsRcLevel,
         "PurchaseSCN" => UserAuthority?.IsPurchSCNLevel,
+        "Sales Po" => UserAuthority?.IsSalesPoLevel,
+        "Sales Quotation" => UserAuthority?.IsMfgQuoteLevel,
+
         _ => null
     };
 

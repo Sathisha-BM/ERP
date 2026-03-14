@@ -16,12 +16,11 @@
 <MasterModal IsVisible="isModalVisible" Title="@MasterModalTitle" MaxWidth="800px" OnClose="CloseModal">
     @if (ActiveModal == "InstantSearch")
     {
-        <InstantSearch 
-            isModelVisible="true" 
-            Screen="@ScreenName" 
-            Filters="SearchFilters"
-            OnClose="CloseModal"
-            OnSearch="ApplySearchFilters" />
+        <InstantSearch isModelVisible="true"
+                       Screen="@ScreenName"
+                       Filters="SearchFilters"
+                       OnClose="CloseModal"
+                       OnSearch="ApplySearchFilters" />
     }
 </MasterModal>
 
@@ -54,7 +53,7 @@ else
 
             <div class="card-body p-4">
 
-                 <div class="row g-2 g-md-3 mb-3">
+                <div class="row g-2 g-md-3 mb-3">
                     <!-- Column Settings -->
                     <div class="col-6 col-md-2">
                         <ColumnMenu Columns="Columns"
@@ -66,7 +65,7 @@ else
 
                     <div class="col-6 col-md-2">
                         <button type="button" class="btn btn-outline-danger btn-sm w-100 shadow-sm"
-                                 @onclick='() => OpenModal("InstantSearch")'>
+                                @onclick='() => OpenModal("InstantSearch")'>
                             <i class="bi bi-search"></i> Search
                         </button>
                     </div>
@@ -89,17 +88,16 @@ else
                     </div>
 
                     <div class="col-6 col-md-2">
-
                     </div>
 
                     @if (CanCreate)
                     {
-                       <div class="col-6 col-md-2 ms-md-auto text-end">
+                        <div class="col-6 col-md-2 ms-md-auto text-end">
                             <button class="btn btn-success btn-sm shadow-sm d-block d-md-inline-block w-100 w-md-auto"
                                     @onclick="AddNewUser">
                                 <i class="bi bi-plus-square me-1"></i> Add New
                             </button>
-                       </div>
+                        </div>
                     }
                 </div>
 
@@ -188,11 +186,11 @@ else
                                                 }
                                             </TemplateColumn>
                                             break;
-                                        
+
                                         // ===== SubCon SCN =====
                                         case "IsSubConSCNLevel":
                                             <TemplateColumn Title="SubCon SCN Level" Context="x">
-                                                 @if (!string.IsNullOrWhiteSpace(x.IsSubConSCNLevel))
+                                                @if (!string.IsNullOrWhiteSpace(x.IsSubConSCNLevel))
                                                 {
                                                     var badge = GetLevelBadgeInfo(x.IsSubConSCNLevel);
 
@@ -237,7 +235,7 @@ else
                                         // ===== Labour =====
                                         case "IsLabourSCNLevel":
                                             <TemplateColumn Title="Labour Level" Context="x">
-                                               @if (!string.IsNullOrWhiteSpace(x.IsLabourSCNLevel))
+                                                @if (!string.IsNullOrWhiteSpace(x.IsLabourSCNLevel))
                                                 {
                                                     var badge = GetLevelBadgeInfo(x.IsLabourSCNLevel);
 
@@ -278,7 +276,22 @@ else
                                                 }
                                             </TemplateColumn>
                                             break;
-            
+
+                                        case "IsSalespoLevel":
+                                            <TemplateColumn Title="Sales PO Level" Context="x">
+                                                @if (!string.IsNullOrWhiteSpace(x.IsSalesPoLevel))
+                                                {
+                                                    var badge = GetLevelBadgeInfo(x.IsSalesPoLevel);
+
+                                                    <span class="@badge.CssClass">
+                                                        <i class="bi @badge.Icon"></i>
+                                                        @x.IsSalesPoLevel
+                                                    </span>
+                                                }
+                                            </TemplateColumn>
+                                            break;
+
+
                                     }
                                 }
                             }
@@ -386,7 +399,7 @@ else
     public string? cancelReason { get; set; }
 
     // Instant Search filter parameter
-    [Parameter,SupplyParameterFromQuery] public string? Filter { get; set; }
+    [Parameter, SupplyParameterFromQuery] public string? Filter { get; set; }
     private Dictionary<string, object>? SearchFilters { get; set; } = new();
 
     private List<PageHeader.BreadcrumbItem> UserBreadcrumbs = new()
@@ -445,16 +458,16 @@ else
 
     #region Badge colour
 
-private (string CssClass, string Icon) GetLevelBadgeInfo(string? level)
-{
-    return level?.Trim() switch
+    private (string CssClass, string Icon) GetLevelBadgeInfo(string? level)
     {
-        "Level1" => ("badge bg-primary d-inline-flex align-items-center gap-1", "bi-person-fill"),
-        "Level2" => ("badge bg-warning text-dark d-inline-flex align-items-center gap-1", "bi-shield-check"),
-        "Level3" => ("badge bg-success d-inline-flex align-items-center gap-1", "bi-patch-check"),
-        _ => ("badge bg-secondary", "bi-question-circle")
-    };
-}
+        return level?.Trim() switch
+        {
+            "Level1" => ("badge bg-primary d-inline-flex align-items-center gap-1", "bi-person-fill"),
+            "Level2" => ("badge bg-warning text-dark d-inline-flex align-items-center gap-1", "bi-shield-check"),
+            "Level3" => ("badge bg-success d-inline-flex align-items-center gap-1", "bi-patch-check"),
+            _ => ("badge bg-secondary", "bi-question-circle")
+        };
+    }
 
 
     #endregion
@@ -526,9 +539,11 @@ private (string CssClass, string Icon) GetLevelBadgeInfo(string? level)
                 new() { Title = "Leave Level", Field = "IsLeaveLevel", IsVisible = false },
 
                 // ===== Route Card =====
-                new() { Title = "Route Card Level", Field = "IsRcLevel", IsVisible = false }
-            };
+                new() { Title = "Route Card Level", Field = "IsRcLevel", IsVisible = false },
 
+                //===== Sales Po ====
+                new() { Title = "Sales PO Level", Field = "IsSalespoLevel", IsVisible = false }
+            };
 
             if (!Hidden)
             {
@@ -736,7 +751,7 @@ private (string CssClass, string Icon) GetLevelBadgeInfo(string? level)
         }
         catch (Exception ex)
         {
-            await LoggingService.LogDeveloperError(ex,$"Error initiating delete for Access Level Authority Id: {id}");
+            await LoggingService.LogDeveloperError(ex, $"Error initiating delete for Access Level Authority Id: {id}");
 
             await _JS.ToastrError("Failed to initiate delete operation.");
         }
@@ -750,7 +765,7 @@ private (string CssClass, string Icon) GetLevelBadgeInfo(string? level)
             if (!isConfirmed) return;
 
             isProcessing = true;
-           
+
             var deleted = await userAuthorityService.DeleteUserAuthByIdAsync(DeleteId);
 
             if (deleted)

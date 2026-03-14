@@ -545,6 +545,8 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.SalesService
                     entity.CreatedDate = now;
                     entity.MfgQuoteSub = quoteVM.MfgQuoteSubVM.Select(s => _mapper.Map<MfgQuoteSub>(s)).ToList();
 
+                    await SetSalesQuoteAuthorizationStatusAsync(entity, currentUser);
+
                     await _unitOfWork.MfgQuotes.CreateAsync(entity);
                     await _unitOfWork.SaveAsync();
 
@@ -572,6 +574,8 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.SalesService
                     _mapper.Map(quoteVM, entity);
                     entity.ModifiedBy = currentUser;
                     entity.ModifiedDate = now;
+
+                    await SetSalesQuoteAuthorizationStatusAsync(entity, currentUser);
 
                     await HandleChildUpdatesAsync(entity, quoteVM.MfgQuoteSubVM, changes);
 
@@ -1374,6 +1378,38 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.SalesService
                 return Array.Empty<byte>();
             }
         }
+
+
+        private async Task SetSalesQuoteAuthorizationStatusAsync(MfgQuote entity, string currentUser)
+        {
+            var prAuthorityExists = await _unitOfWork.UserAuthorities
+                .AnyAsync(x => x.IsMfgQuote == true);
+
+            if (!prAuthorityExists)
+            {
+                entity.IsAuthorized = true;
+                entity.LastApproved = currentUser;
+                entity.ApprovedDate = DateTime.Now;
+            }
+            else
+            {
+                entity.IsAuthorized = false;
+                entity.LastApproved = null;
+                entity.ApprovedDate = null;
+
+                entity.IsLevel1 = false;
+                entity.IsLevel2 = false;
+                entity.IsLevel3 = false;
+
+                entity.Level1Sign = null;
+                entity.Level2Sign = null;
+                entity.Level3Sign = null;
+            }
+
+            entity.IsRejected = false;
+            entity.RejectReason = string.Empty;
+        }
+
 
 
     }

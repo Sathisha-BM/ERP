@@ -98,8 +98,12 @@ else
                                     @if (IsLabourGRN)
                                     {
                                         <th style="width: 60px; background-color:#2883c1; color: white;">DC Qty</th>
+                                        <th style="width: 60px; background-color:#2883c1; color: white;">Recieved Qty</th>
                                     }
-                                    <th style="width: 80px; background-color:#2883c1; color: white;">QTY</th>
+                                    else
+                                    {
+                                        <th style="width: 80px; background-color:#2883c1; color: white;">QTY</th>
+                                    }
                                     <th style="width: 80px; background-color:#2883c1; color: white;">Rate</th>
 
                                     @if (IsSalesPo || IsMfgQuote)
@@ -233,17 +237,20 @@ else
                                         @if (IsLabourGRN)
                                         {
                                             <td>@row.DCQty</td>
+                                            <td>@row.RecievedQty</td>
                                         }
-
-                                        <td class="@GetCellClass(row, "Qty")">
-                                            @row.Qty
-                                            @if (row.ColumnErrors?.TryGetValue("Qty", out var qtyerror) == true)
-                                            {
-                                                <div class="text-danger small">
-                                                    @qtyerror
-                                                </div>
-                                            }
-                                        </td>
+                                        else
+                                        {
+                                            <td class="@GetCellClass(row, "Qty")">
+                                                @row.Qty
+                                                @if (row.ColumnErrors?.TryGetValue("Qty", out var qtyerror) == true)
+                                                {
+                                                    <div class="text-danger small">
+                                                        @qtyerror
+                                                    </div>
+                                                }
+                                            </td>
+                                        }
 
                                         <td class="@GetCellClass(row, "Rate")">
                                             @row.UnitPrice
@@ -542,7 +549,6 @@ else
     {
         try
         {
-
             ExcelUploadList.Clear();
 
             // 1️⃣ Collect all item codes first
@@ -551,22 +557,25 @@ else
                            .Distinct(StringComparer.OrdinalIgnoreCase)
                            .ToList();
 
-            // 2️⃣ Fetch all existing items in ONE DB call
-            var existingItems = await uploadExcelService.GetItemsByCodesAsync(itemCodes);
+            // 2️⃣ Get ItemIds from common service
+            var itemCodeIdDict = await uploadExcelService.GetItemIdsByItemCodesAsync(itemCodes);
 
-            // Convert to HashSet for O(1) lookup
-            var existingItemSet = existingItems
-                .Select(x => x.ItemCode)
-                .ToHashSet(StringComparer.OrdinalIgnoreCase);
+            // 3️⃣ Fetch ItemVMs using ItemIds
+            var itemIds = itemCodeIdDict.Values.ToList();
+            var itemVMs = await uploadExcelService.GetItemVMsByItemIdsAsync(itemIds);
+
+            // 4️⃣ Convert to dictionary for fast lookup
+            var itemDict = itemVMs.ToDictionary(x => x.ItemCode, x => x, StringComparer.OrdinalIgnoreCase);
 
             int sl = 1;
 
             foreach (var values in rows)
             {
-                var model = await MapToBomViewModel(values, actualHeaders, sl);
+                // 5️⃣ Pass item dictionary to mapping method
+                var model = await MapToBomViewModel(values, actualHeaders, sl, itemDict);
 
-                // 3️⃣ Local check instead of DB call
-                model.IsNewItem = !existingItemSet.Contains(model.ItemCode);
+                // 6️⃣ Check if item exists
+                model.IsNewItem = !itemDict.ContainsKey(model.ItemCode);
 
                 var columnErrors = await uploadExcelService.ItemValidation(model);
 
@@ -592,7 +601,9 @@ else
         }
     }
 
-    private async Task<ExcelUploadVM> MapToBomViewModel(List<string> values, Dictionary<string, int> actualHeaders, int slNo)
+    //Changed method
+    private async Task<ExcelUploadVM> MapToBomViewModel(List<string> values,
+                            Dictionary<string, int> actualHeaders, int slNo, Dictionary<string, ItemVM> itemDict)
     {
         try
         {
@@ -610,32 +621,44 @@ else
             int? GetInt(string name)
             {
                 var str = Get(name);
-
                 return int.TryParse(str, NumberStyles.Any, CultureInfo.InvariantCulture, out var i)
                     ? i
                     : (int?)null;
             }
 
-            DateTime? GetDate(string name) => actualHeaders.TryGetValue(name, out int index)
-                        && index - 1 < values.Count && DateTime.TryParse(values[index - 1]?.Trim(), out var date)
-                        ? date : null;
+            DateTime? GetDate(string name) =>
+                actualHeaders.TryGetValue(name, out int index)
+                && index - 1 < values.Count
+                && DateTime.TryParse(values[index - 1]?.Trim(), out var date)
+                    ? date
+                    : null;
+
+            // Read ItemCode from Excel
+            var itemCode = Get("Item Code / Part No.");
+            itemDict.TryGetValue(itemCode, out var existingItem);
+
+            // Fetch existing item using common service
+            // var existingItem = await uploadExcelService.GetItemByItemCode(itemCode.Trim());
 
             var sac = Get("Sac Code");
             var hsn = Get("HSN Code");
+
             var existingHSN = await uploadExcelService.EnsureHsnExists(hsn.Trim());
             var existingSAC = await uploadExcelService.EnsureHsnExists(sac.Trim());
+
             var categoryName = Get("Category");
             var parts = categoryName.Split('-', 2);
 
             if (parts.Length > 0)
                 int.TryParse(parts[0].Trim(), out var categoryNumber);
-            var categryName = string.Empty;
+
             if (parts.Length > 1)
                 categoryName = parts[1].Trim();
 
             var existingCategory = await uploadExcelService.EnsureCategoryExists(categoryName.Trim());
             var CategoryCode = existingCategory?.CategoryCode ?? 0;
-            decimal qty = IsLabourGRN ? GetDecimal("Recd.Qty") : GetDecimal("Qty");
+
+            decimal qty = IsLabourGRN ? GetDecimal("Dc Qty") : GetDecimal("Qty");
             decimal rate = GetDecimal("Rate");
             decimal discountPercent = GetDecimal("Discount %");
             decimal discountAmount = GetDecimal("Discount Amount");
@@ -643,69 +666,78 @@ else
             decimal finalDiscount = discountPercent > 0
                 ? Math.Round(qty * rate * discountPercent / 100, 2)
                 : Math.Round(discountAmount, 2);
+
             return new ExcelUploadVM
             {
                 SlNo = slNo,
                 RFQ = Get("Ref. No"),
                 LineNo = GetInt("LineId"),
                 TransType = Get("Trans Type"),
-                ItemCode = Get("Item Code / Part No."),
-                ItemName = Get("Item Descriptions"),
-                MeasureUnit = Get("UOM"),
-                HSNCode = Get("HSN Code"),
+                ItemType = Get("ItemType"),
+
+                Category = existingItem?.CategoryName ?? categoryName,
+                categorycode = existingItem?.CategoryCode ?? CategoryCode,
+
+                ItemCode = itemCode,
+
+                ItemName = existingItem?.ItemName ?? Get("Item Descriptions"),
+                ItemSpeification = existingItem?.Specification ?? Get("Item Specification"),
+                MeasureUnit = existingItem?.MeasureUnit ?? Get("UOM"),
+                PurchaseUnits = existingItem?.PurchaseUnit ?? Get("PurchaseUnit"),
+
+                HSNCode = existingItem?.HSNCode ?? Get("HSN Code"),
+                SACCode = existingItem?.SACCode ?? Get("Sac Code"),
+
+                ItemWeight = existingItem?.Weight ?? GetDecimal("Item Weight"),
+                ItemArea = existingItem?.TotalArea ?? GetDecimal("Item Area"),
+
+                Remarks = Get("Item Remarks"),
+
                 DCQty = qty,
                 RecievedQty = GetDecimal("Recd.Qty"),
                 Qty = GetDecimal("Qty"),
+
                 UnitPrice = rate,
+
                 LineDiscountPercent = discountPercent,
                 LineDiscountAmount = discountAmount,
+
                 LineCGSTRate = GetDecimal("CGST"),
                 LineSGSTRate = GetDecimal("SGST"),
                 LineIGSTRate = GetDecimal("IGST"),
+
                 WONo = Get("WO No"),
                 RowRemarks = Get("Remarks"),
                 ProjectNo = Get("Cost Center"),
                 BatchNo = Get("Batch No"),
                 DueDate = GetDate("Due Date"),
-                HeatNo = Get("Heat No"),
-                SACCode = Get("Sac Code"),
-                ItemType = Get("ItemType"),
-                Category = categoryName,
-                categorycode = CategoryCode,
-                PurchaseUnits = Get("PurchaseUnit"),
-                ItemSpeification = Get("Item Specification"),
-                ItemWeight = GetDecimal("Item Weight"),
-                ItemArea = GetDecimal("Item Area"),
-                Remarks = Get("Item Remarks")
+                HeatNo = Get("Heat No")
             };
         }
         catch (Exception ex)
         {
             await LoggingService.LogDeveloperError(ex, $"Error in MapToBomViewModel row {slNo}");
+
             return new ExcelUploadVM
             {
                 SlNo = slNo,
                 ItemCode = $"[Error in row {slNo}]"
             };
-
         }
     }
 
     private async Task confirmSave_Click()
     {
-        // Begin Transaction
-        using var transaction = await _unitOfWork.BeginTransactionAsync();
-        
         try
         {
             isProcessing = true;
-
             if (ExcelUploadList == null || !ExcelUploadList.Any())
             {
                 await _js.ToastrWarning("No items to upload.");
                 return;
             }
 
+            // Process all items in parallel
             foreach (var row in ExcelUploadList)
             {
                 if (string.IsNullOrWhiteSpace(row.ItemCode))
@@ -724,31 +756,22 @@ else
                     row.ItemArea ?? 0,
                     row.Remarks ?? ""
                 );
-
                 row.ItemId = item.ItemId;
-
                 await uploadExcelService.AssignItemToCustomer(CustomerId, item.ItemId);
             }
 
-            // Commit Transaction
-            await transaction.CommitAsync();
-
+            // Fire callback and close
             await OnUploadCompleted.InvokeAsync(ExcelUploadList);
             await _js.ToastrSuccess($"{ExcelUploadList.Count} items Uploaded successfully");
             await OnClose.InvokeAsync();
         }
         catch (Exception ex)
         {
-            // Rollback Transaction
-            await transaction.RollbackAsync();
-
             await _js.ToastrError("An error occurred while uploading Items.");
             await LoggingService.LogDeveloperError(ex, "An error occurred while uploading Items.");
         }
         finally
         {
-            await transaction.RollbackAsync();
-
             isProcessing = false;
         }
     }

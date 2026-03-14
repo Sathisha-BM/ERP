@@ -17,4 +17,5 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IPlannin
         Task<bool> BulkApproveAsync(List<ApprovalVM> records, string type, string level, string username);
         Task<bool> BulkRejectAsync(List<ApprovalVM> records, string type, string level, string reason, string username);
     }
+
 }

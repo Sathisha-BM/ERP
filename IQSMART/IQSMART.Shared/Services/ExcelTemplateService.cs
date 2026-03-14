@@ -67,7 +67,7 @@ namespace IQSMART.Shared.Services
                     {
                     "Trans Type","ItemType","Category","Item Code / Part No.","Item Descriptions","Item Specification",
                     "UOM","PurchaseUnit","HSN Code","Sac Code","Item Weight","Item Area","Item Remarks",
-                    "Qty", "Recd.Qty", "Rate", "Wo No.","Remarks","Batch No.", "Heat No."
+                    "Dc Qty", "Recd.Qty", "Rate", "Wo No.","Remarks","Batch No.", "Heat No."
                     },
 
                     _ => Array.Empty<string>()
@@ -193,33 +193,25 @@ namespace IQSMART.Shared.Services
 
         public async Task AssignItemToCustomer(int customerId, int itemId)
         {
-            try
-            {
-                var itemAssign = await _unitOfWork.ScreenManagements.GetQueryable()
+            var itemAssign = await _unitOfWork.ScreenManagements.GetQueryable()
                                .Where(x => x.Id == 8)
                                .Select(x => x.Required)
                                .FirstOrDefaultAsync();
-                if (itemAssign)
-                {
-                    var exists = await _unitOfWork.ItemCustomerAssigns
-                                 .AnyAsync(x => x.CustomerId == customerId && x.ItemId == itemId);
-
-                    if (!exists)
-                    {
-                        var custItem = new ItemCustomerAssign
-                        {
-                            CustomerId = customerId,
-                            ItemId = itemId
-                        };
-                        await _unitOfWork.ItemCustomerAssigns.CreateAsync(custItem);
-                        await _unitOfWork.SaveAsync();
-                    }
-                }
-            }
-            catch (Exception ex)
+            if (itemAssign)
             {
-                await _logs.LogDeveloperError(ex, $"Error in GetItemsByCodesAsync");
-                throw;
+                var exists = await _unitOfWork.ItemCustomerAssigns
+                             .AnyAsync(x => x.CustomerId == customerId && x.ItemId == itemId);
+
+                if (!exists)
+                {
+                    var custItem = new ItemCustomerAssign
+                    {
+                        CustomerId = customerId,
+                        ItemId = itemId
+                    };
+                    await _unitOfWork.ItemCustomerAssigns.CreateAsync(custItem);
+                    await _unitOfWork.SaveAsync();
+                }
             }
         }
 
@@ -334,10 +326,22 @@ namespace IQSMART.Shared.Services
                     errors["Category"] = "required";
 
                 if (string.IsNullOrWhiteSpace(Model.HSNCode))
+                {
                     errors["HSN Code"] = "required";
+                }
+                else if (!System.Text.RegularExpressions.Regex.IsMatch(Model.HSNCode, @"^\d{4,}$"))
+                {
+                    errors["HSN Code"] = "HSN Code must be greater than or equal to 4 digits";
+                }
 
                 if (string.IsNullOrWhiteSpace(Model.SACCode))
+                {
                     errors["Sac Code"] = "required";
+                }
+                else if (!System.Text.RegularExpressions.Regex.IsMatch(Model.SACCode, @"^\d{4,}$"))
+                {
+                    errors["Sac Code"] = "SAC Code must be greater than or equal to 4 digits";
+                }
 
                 if (!string.IsNullOrWhiteSpace(Model.MeasureUnit))
                 {
@@ -365,6 +369,12 @@ namespace IQSMART.Shared.Services
 
             return errors;
         }
+
+        public async Task<Dictionary<string, int>> GetItemIdsByItemCodesAsync(List<string> itemCodes)
+              => await _commonService.GetItemIdsByItemCodesAsync(itemCodes);
+
+        public async Task<List<ItemVM>> GetItemVMsByItemIdsAsync(List<int> itemIds)
+            => await _commonService.GetItemVMsByItemIdsAsync(itemIds);
         #endregion
 
         public async Task<byte[]> CreateTemplateAsync(
@@ -376,6 +386,7 @@ namespace IQSMART.Shared.Services
             IEnumerable<UOM>? uomList = null,
             IEnumerable<string>? categoryList = null
         )
+
         {
             using var workbook = new XLWorkbook();
             var ws = workbook.AddWorksheet(sheetName);

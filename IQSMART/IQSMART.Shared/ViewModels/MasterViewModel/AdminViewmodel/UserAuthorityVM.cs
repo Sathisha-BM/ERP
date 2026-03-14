@@ -55,6 +55,9 @@ namespace IQSMART.Shared.ViewModels.MasterViewModel.AdminViewmodel
         public bool IsRc { get; set; }
         public string? IsRcLevel { get; set; }
 
+        // ===== Mfg PO  =====
+        public bool IsSalesPo { get; set; } = false;
+        public string? IsSalesPoLevel { get; set; }
 
         // ================= CONDITIONAL VALIDATION =================
         public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)

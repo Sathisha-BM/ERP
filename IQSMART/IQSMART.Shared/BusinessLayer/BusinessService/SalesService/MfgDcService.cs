@@ -429,7 +429,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.SalesService
         {
             return await _unitOfWork.MfgPos
                 .GetQueryable()
-                .Where(e => e.CustId == custId && e.PoTally == false && e.MfgORLab)
+                .Where(e => e.CustId == custId && e.PoTally == false && e.MfgORLab && e.IsAuthorized == true)
                 .CountAsync();
         }
 
@@ -1262,7 +1262,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.SalesService
                                          on p.PoId equals ps.PoId
                                      where p.CustId == custId
                                            && !p.PoTally && p.MfgORLab
-                                           && !p.PoCancl && ps.BalQty > 0 && !ps.ItemCancel
+                                           && !p.PoCancl && ps.BalQty > 0 && !ps.ItemCancel && p.IsAuthorized
                                      select new
                                      {
                                          ps.PoId,

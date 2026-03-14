@@ -39,6 +39,13 @@ namespace IQSMART.Shared.Services
 
         Task<List<Item>> GetItemsByCodesAsync(List<string> itemCodes);
 
+        Task<Dictionary<string, int>> GetItemIdsByItemCodesAsync(List<string> itemCodes);
+
+        Task<List<ItemVM>> GetItemVMsByItemIdsAsync(List<int> itemIds);
+
     }
+
+
 }
+
 

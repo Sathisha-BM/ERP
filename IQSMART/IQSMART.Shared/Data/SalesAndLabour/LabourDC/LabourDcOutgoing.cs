@@ -130,4 +130,6 @@ namespace IQSMART.Shared.Data.SalesAndLabour.LabourDC
         public virtual ICollection<LabourDcOutgoingSub> LabourDcOutgoingSubs { get; set; } = new List<LabourDcOutgoingSub>();
         public virtual ICollection<LabourDcReturnCompTrack> LabourDcReturnCompTracks { get; set; } = new List<LabourDcReturnCompTrack>();
     }
+
+
 }
