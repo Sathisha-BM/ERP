@@ -1317,6 +1317,28 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.PlanningService
                 throw;
             }
         }
+        public async Task<List<MfgPoVM>> GetPendingAssyPOsByCustomerAsync(int custId)
+        {
+            try
+            {
+                return await _unitOfWork.RcReleases.GetQueryable()
+                    .Where(p => p.CustId == custId
+                                && !p.RcReleaseTally
+                                && p.MfgPo != null)
+                    .Select(p => new MfgPoVM
+                    {
+                        PoId = p.MfgPo!.PoId,
+                        PONo = (p.MfgPo.PONo ?? "") + (p.MfgPo.Suffix ?? "")
+                    })
+                    .Distinct()
+                    .ToListAsync();
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, "Failed to GetPendingAssyPOsByCustomerAsync");
+                throw;
+            }
+        }
 
         public async Task<List<JobOrderAssyPoItemVM>> GetAssemblyItemsByPoIdAsync(int poId)
         {

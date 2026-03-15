@@ -313,8 +313,39 @@ else
                                             </div>
                                         </div>
 
+                                         @if (RouteCardVMs.CustId.HasValue || RouteCardVMs.CustId > 0)
+                                         {
+                                            <div class="mb-2 row">
+                                                <label class="col-sm-3 col-form-label text-dark"><small>Item Type</small></label>
+                                                <div class="col-sm-9 d-flex align-items-center">
+                                                    <!-- Assembly -->
+                                                    <div class="form-check me-4">
+                                                        <input type="radio" class="form-check-input"
+                                                                value="ASSY"
+                                                                checked="@("ASSY" == RouteCardVMs.SelectedItemType)"
+                                                                disabled="@(RouteCardVMs.RCId > 0)"
+                                                                @onchange='() => OnItemTypeChanged("ASSY")'
+                                                                />
+                                                        <label class="form-check-label">Assembly</label>
+                                                    </div>
+
+                                                    <!-- Component -->
+                                                    <div class="form-check">
+                                                        <input type="radio" class="form-check-input"
+                                                                value="COMP"
+                                                                checked="@("COMP" == RouteCardVMs.SelectedItemType)"
+                                                                disabled="@(RouteCardVMs.RCId > 0)"
+                                                                @onchange='() => OnItemTypeChanged("COMP")' />
+                                                        <label class="form-check-label">Component</label>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                         }
+
                                         <!-- Customer PO -->
-                                        @if(CustomerPendingPOs.Any() && RouteCardVMs.RCId == 0)
+                                        @if (CustomerPendingPOs?.Any() == true 
+                                            && RouteCardVMs?.RCId == 0 
+                                            && RouteCardVMs?.SelectedItemType?.Any() == true)
                                         {
                                             <div class="mb-2 row">
                                                 <label class="col-12 col-sm-3 col-form-label text-dark">
@@ -352,32 +383,6 @@ else
 
                                         @if (RouteCardVMs.RefPoId != null)
                                         {
-                                            <div class="mb-2 row">
-                                                <label class="col-sm-3 col-form-label text-dark"><small>Item Type</small></label>
-                                                <div class="col-sm-9 d-flex align-items-center">
-                                                    <!-- Assembly -->
-                                                    <div class="form-check me-4">
-                                                        <input type="radio" class="form-check-input"
-                                                                value="ASSY"
-                                                                checked="@("ASSY" == RouteCardVMs.SelectedItemType)"
-                                                                disabled="@(RouteCardVMs.RCId > 0)"
-                                                                @onchange='() => OnItemTypeChanged("ASSY")'
-                                                                />
-                                                        <label class="form-check-label">Assembly</label>
-                                                    </div>
-
-                                                    <!-- Component -->
-                                                    <div class="form-check">
-                                                        <input type="radio" class="form-check-input"
-                                                                value="COMP"
-                                                                checked="@("COMP" == RouteCardVMs.SelectedItemType)"
-                                                                disabled="@(RouteCardVMs.RCId > 0)"
-                                                                @onchange='() => OnItemTypeChanged("COMP")' />
-                                                        <label class="form-check-label">Component</label>
-                                                    </div>
-                                                </div>
-                                            </div>
-
                                             <!-- Load Assembly/SubAssy/Component Items -->
                                             @if(!string.IsNullOrEmpty(RouteCardVMs.SelectedItemType))
                                             {
@@ -1089,36 +1094,36 @@ else
     #region  Row Lock Logic
 
     public bool IsManualEditable(RouteCardVM main, RouteCardSubVM sub)
-        {
-            return sub.IsEditable && main.RcType == 2;
-        }
+    {
+        return sub.IsEditable && main.RcType == 2;
+    }
 
-        public bool IsProcessLocked(RouteCardSubVM sub)
-        {
-            return (sub.IssuedQty + sub.AccQty + sub.RejQty + sub.RewQty) > 0
-                   || sub.ProcessStatus >= 1;
-        }
+    public bool IsProcessLocked(RouteCardSubVM sub)
+    {
+        return (sub.IssuedQty + sub.AccQty + sub.RejQty + sub.RewQty) > 0
+               || sub.ProcessStatus >= 1;
+    }
 
-        public bool IsNextProcessStarted(List<RouteCardSubVM> list, int index)
-        {
-            if (index >= list.Count - 1)
-                return false;
+    public bool IsNextProcessStarted(List<RouteCardSubVM> list, int index)
+    {
+        if (index >= list.Count - 1)
+            return false;
 
-            var next = list[index + 1];
+        var next = list[index + 1];
 
-            return (next.IssuedQty > 0)
-                || (next.AccQty > 0)
-                || (next.RejQty > 0)
-                || (next.RewQty > 0)
-                || (next.WipQty > 0);
-        }
+        return (next.IssuedQty > 0)
+            || (next.AccQty > 0)
+            || (next.RejQty > 0)
+            || (next.RewQty > 0)
+            || (next.WipQty > 0);
+    }
 
-        public bool IsRowLocked(RouteCardVM main, List<RouteCardSubVM> list, int index)
-        {
-            var sub = list[index];
+    public bool IsRowLocked(RouteCardVM main, List<RouteCardSubVM> list, int index)
+    {
+        var sub = list[index];
 
-            return IsProcessLocked(sub) || IsNextProcessStarted(list, index);
-        }
+        return IsProcessLocked(sub) || IsNextProcessStarted(list, index);
+    }
 
     #endregion
 
@@ -1887,7 +1892,11 @@ else
 
             if (value == "ASSY")
             {
-                await LoadAssemblyItemsAsync();
+                CustomerPendingPOs = await rcService.GetPendingAssyPOsByCustomerAsync(RouteCardVMs.CustId.Value);
+
+                RouteCardVMs.CompItemId = null;
+                RouteCardVMs.CompItemVMs = new();
+                //await LoadAssemblyItemsAsync();
             }
             else
             {
@@ -1901,7 +1910,8 @@ else
                 RouteCardVMs.SubAssyItemVM2s = new();
                 RouteCardVMs.SubAssyItemVM3s = new();
 
-                await LoadComponentItemsAsync();
+                CustomerPendingPOs = await rcService.GetPendingAssyPOsByCustomerAsync(RouteCardVMs.CustId.Value);
+                //await LoadComponentItemsAsync();
             }
         }
         catch (Exception ex)

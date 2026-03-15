@@ -34,6 +34,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IPlannin
 
         // Route card specific logic
 
+        Task<List<MfgPoVM>> GetPendingAssyPOsByCustomerAsync(int custId);
         Task<(bool CanDelete, string Message)> CanDeleteRoutecardAsync(int rcId);
         Task<bool> DeleteRouteCardByRCIdAsync(int rcId);
         Task<bool> HasAnyRCCancelAsync(int rcId);

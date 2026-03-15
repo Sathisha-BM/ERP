@@ -204,8 +204,8 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.PlanningService
                     entity.ReleasedDate = now;
 
                     entity.RouteCardReleaseSubs = releaseVM.RouteCardReleaseSubs
-                        .Select(s => _mapper.Map<RouteCardReleaseSub>(s))
-                        .ToList();
+                                                  .Select(s => _mapper.Map<RouteCardReleaseSub>(s))
+                                                  .ToList();
 
                     await _unitOfWork.RcReleases.CreateAsync(entity);
                     await _unitOfWork.SaveAsync();

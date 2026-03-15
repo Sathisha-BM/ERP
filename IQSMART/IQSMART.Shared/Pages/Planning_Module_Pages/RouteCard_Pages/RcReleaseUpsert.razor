@@ -552,7 +552,7 @@ else
                 return;
             }
 
-            var isNewTCIssue = RcReleaseVMs.RouteCardReleaseId == 0;
+            var isNewRcRelease = RcReleaseVMs.RouteCardReleaseId == 0;
 
             try
             {
@@ -564,7 +564,7 @@ else
                 return;
             }
 
-            if (isNewTCIssue)
+            if (isNewRcRelease)
                 await _JS.ToastrSuccess("Route Card Release saved successfully.");
             else
                 await _JS.ToastrSuccess("Route Card Release updated successfully.");
