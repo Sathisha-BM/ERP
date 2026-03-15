@@ -3467,26 +3467,20 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.LabourServices
 
                 switch (field)
                 {
+
+                //    new("DcNo", "DC No", "text"),
+                //new("Customer", "Customer Name", "text"),
+                //new("ItemCode", "Item Code", "text"),
+                //new("ItemName", "Item Name", "text"),
+                //new("PoNo", "PO No.", "text"),
+                //new("DCNo", "Customer DC No.", "text"),
+                //new("SCNNo", "SCN No.", "text"),
+                //new("CreatedBy", "Created By", "text"),
+                //new("Status", "Status", "dropdown", new() { "Completed", "Pending", "Cancelled", "Short Closed" }),
+                //new("FromDate", "From Date", "date"),
+                //new("ToDate", "To Date", "date")
+
                     case "DcNo":
-                        return query.Where(x => x.DcNo.Contains(val.ToString()));
-                    case "Customer":
-                        return query.Where(x => x.Customer.CustName.Contains(val.ToString()));
-                    case "ItemCode":
-                        return query.Where(x => x.LabourDcOutgoingSubs.Any(s => s.Item.ItemCode.Contains(val.ToString())));
-                    case "ItemName":
-                        return query.Where(x => x.LabourDcOutgoingSubs.Any(s => s.Item.ItemName.Contains(val.ToString())));
-                    case "CreatedBy":
-                        return query.Where(x => x.CreatedBy.Contains(val.ToString()));
-
-                    case "FromDate":
-                        return query.Where(x => x.CreatedDate >= DateTime.Parse(val.ToString()));
-
-                    case "ToDate":
-                        return query.Where(x => x.CreatedDate <= DateTime.Parse(val.ToString()));
-                    case "Status":
-                        return ApplyStatusFilter(query, val.ToString());
-
-                    case "RefDcNo":
                         {
                             string part1 = val;
                             string part2 = string.Empty;
@@ -3498,17 +3492,15 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.LabourServices
                                 part2 = val[(slashIndex + 1)..].Trim();
                             }
 
-                            return query.Where(x =>
-                                x.LabourDcOutgoingSubs.Any(s =>
-                                    s.LabourGRNSub != null &&
-                                    s.LabourGRNSub.LabourGRN != null &&
-                                    (string.IsNullOrEmpty(part1) ||
-                                        s.LabourGRNSub.LabourGRN.RefDcNo.StartsWith(part1)) &&
-                                    (string.IsNullOrEmpty(part2) ||
-                                        (x.Suffix != null && x.Suffix.Contains(part2)))
-                                )
+                            return query.Where(x => (string.IsNullOrEmpty(part1) || x.DcNo.StartsWith(part1)) &&
+                                (string.IsNullOrEmpty(part2) || (x.Suffix != null && x.Suffix.Contains(part2)))
                             );
                         }
+
+                    case "Customer":
+                        return query.Where(x => x.Customer.CustName.Contains(val.ToString()));
+
+
                     case "PoNo":
                         {
                             string part1 = val;
@@ -3532,6 +3524,65 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.LabourServices
                                 )
                             );
                         }
+
+                    case "DCNo":
+                        {
+                            string dcNo = val?.Trim() ?? "";
+
+                            return query.Where(x =>
+                                x.LabourDcOutgoingSubs.Any(s =>
+                                    s.LabourDcReturnCompTracks != null &&
+                                    s.LabourGRNSub != null &&
+                                    s.LabourGRNSub.LabourGRN != null &&
+                                    (string.IsNullOrEmpty(dcNo) ||
+                                     s.LabourGRNSub.LabourGRN.RefDcNo.StartsWith(dcNo))
+                                )
+                            );
+                        }
+
+                    case "SCNNo":
+                        {
+                            string part1 = val;
+                            string part2 = string.Empty;
+
+                            int slashIndex = val.IndexOf('/');
+                            if (slashIndex > -1)
+                            {
+                                part1 = val[..slashIndex].Trim();
+                                part2 = val[(slashIndex + 1)..].Trim();
+                            }
+
+                            return query.Where(x =>
+                                x.LabourDcOutgoingSubs.Any(s =>
+                                    s.LabourSCNSub != null &&
+                                    s.LabourSCNSub.LabourSCN != null &&
+                                    (string.IsNullOrEmpty(part1) ||
+                                        s.LabourSCNSub.LabourSCN.SCNNo.StartsWith(part1)) &&
+                                    (string.IsNullOrEmpty(part2) ||
+                                        (x.Suffix != null && x.Suffix.Contains(part2)))
+                                )
+                            );
+                        }
+
+
+                    case "ItemCode":
+                        return query.Where(x => x.LabourDcOutgoingSubs.Any(s => s.Item.ItemCode.Contains(val.ToString())));
+
+                    case "ItemName":
+                        return query.Where(x => x.LabourDcOutgoingSubs.Any(s => s.Item.ItemName.Contains(val.ToString())));
+
+                    case "CreatedBy":
+                        return query.Where(x => x.CreatedBy.Contains(val.ToString()));
+
+                    case "FromDate":
+                        return query.Where(x => x.CreatedDate >= DateTime.Parse(val.ToString()));
+
+                    case "ToDate":
+                        return query.Where(x => x.CreatedDate <= DateTime.Parse(val.ToString()));
+
+                    case "Status":
+                        return ApplyStatusFilter(query, val.ToString());
+
                 }
 
                 return query;
@@ -3556,7 +3607,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.LabourServices
                     "Cancelled" =>
                         query.Where(x => x.DcCancel),
 
-                    "Short-Closed" =>
+                    "Short Closed" =>
                         query.Where(x => x.ShortClose),
 
                     _ => query

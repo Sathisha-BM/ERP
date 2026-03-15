@@ -18,11 +18,28 @@ namespace IQSMART.Shared.Mappings.MfgQuotation
             // ===================== Entity -> VM =====================
 
             CreateMap<LabInvSub, LabInvSubVM>()
+
+
+                .ForMember(dest => dest.RefDcNo, opt => opt.MapFrom(src =>
+                    src.LabourDcOutgoingSub != null
+                        ? src.LabourDcOutgoingSub.LabourDcOutgoing.DcNo + src.LabourDcOutgoingSub.LabourDcOutgoing.Suffix
+                        : string.Empty))
+
+                .ForMember(dest => dest.RefDcDate, opt => opt.MapFrom(src =>
+                    src.LabourDcOutgoingSub != null
+                        ? src.LabourDcOutgoingSub.LabourDcOutgoing.DcDate
+                        : (DateTime?)null))
+
+
                 .ForMember(dest => dest.ItemCode, opt => opt.MapFrom(src => src.Item != null ? src.Item.ItemCode : string.Empty))
                 .ForMember(dest => dest.ItemName, opt => opt.MapFrom(src => src.Item != null ? src.Item.ItemName : string.Empty))
                 .ForMember(dest => dest.SACCode, opt => opt.MapFrom(src => src.Item != null ? src.Item.HSNCode : string.Empty))
                 .ForMember(dest => dest.MeasureUnit, opt => opt.MapFrom(src => src.Item != null ? src.Item.MeasureUnit : string.Empty))
                 .ForMember(dest => dest.ProjectNo, opt => opt.MapFrom(src => src.CostCenter != null ? src.CostCenter.ProjectNo : string.Empty));
+
+
+
+
 
 
             // ===================== VM -> Entity =====================

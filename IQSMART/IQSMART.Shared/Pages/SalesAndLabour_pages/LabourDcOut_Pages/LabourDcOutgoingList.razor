@@ -44,9 +44,7 @@
 
 @if (isProcessing)
 {
-    <div class="position-absolute w-75 h-75 d-flex flex-column align-items-center bg-white justify-content-center">
-        <img src="/_content/IQSMART.Shared/images/loading.gif" alt="loading.." />
-    </div>
+    <ProcessingOverlay Visible="@isProcessing" Message="Please wait..." />
 }
 else if (!CanView)
 {
@@ -104,10 +102,10 @@ else
                                 @onchange="OnStatusChanged"
                                 title="Select status of records">
                             <option value="">-- Select Status --</option>
-                            <option value="Completed">DC Completed</option>
+                            <option value="Completed">Completed</option>
                             <option value="Pending">Pending</option>
-                            <option value="Short-Closed">Short-Closed</option>
                             <option value="Cancelled">Cancelled</option>
+                            <option value="Short Closed">Short Closed</option>
                         </select>
                     </div>
 

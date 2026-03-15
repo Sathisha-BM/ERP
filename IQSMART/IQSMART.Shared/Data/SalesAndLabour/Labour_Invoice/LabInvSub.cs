@@ -29,8 +29,6 @@ namespace IQSMART.Shared.Data.SalesAndLabour_Module
 
         public LabourDcOutgoingSub? LabourDcOutgoingSub { get; set; }
 
-        public string? RefDcNo { get; set; }
-        public DateTime? RefDcDate { get; set; }
 
         [Required(ErrorMessage = "Please select ItemCode")]
         public int? ItemId { get; set; }

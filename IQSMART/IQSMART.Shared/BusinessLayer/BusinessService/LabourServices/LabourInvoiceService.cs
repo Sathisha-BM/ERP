@@ -9,6 +9,7 @@ using IQSMART.Shared.Data.Master.Inventory;
 using IQSMART.Shared.Data.Master.MasterScreeenManagement_Module;
 using IQSMART.Shared.Data.OutSourcing.Purchase_Invoice;
 using IQSMART.Shared.Data.SalesAndLabour.Labour_SCN;
+using IQSMART.Shared.Data.SalesAndLabour.LabourDC;
 using IQSMART.Shared.Data.SalesAndLabour.LabourGRN;
 using IQSMART.Shared.Data.SalesAndLabour.SalesDC;
 using IQSMART.Shared.Data.SalesAndLabour_Module;
@@ -139,6 +140,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.LabourServices
             {
                 var entity = await _unitOfWork.LabInvs.GetQueryable()
                     .Include(q => q.LabInvSubs)
+                    .Include(q => q.LabInvSubs).ThenInclude( s=> s.LabourDcOutgoingSub).ThenInclude(h=> h.LabourDcOutgoing)
                     .Include(q => q.LabInvSubs).ThenInclude(s => s.Item)
                     .Include(q => q.LabInvSubs).ThenInclude(s => s.CostCenter)
                     .Include(q => q.Customer).ThenInclude(c => c.CustomerIndirects)
@@ -847,19 +849,20 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.LabourServices
                 return null;
             }
         }
-        public async Task<List<LabInvSubVM>> GetDistinctRefEnquiriesByQuoteIdAsync(int quoteId)
-        {
-            return await _unitOfWork.LabInvSubs
-                .GetQueryable()
-                .Where(s => s.LabInvId == quoteId)
-                .GroupBy(s => new { s.RefDcNo, s.RefDcDate })
-                .Select(g => new LabInvSubVM
-                {
-                    RefDcNo = g.Key.RefDcNo,
-                    RefDcDate = g.Key.RefDcDate
-                })
-                .ToListAsync();
-        }
+
+        //public async Task<List<LabInvSubVM>> GetDistinctRefEnquiriesByQuoteIdAsync(int quoteId)
+        //{
+        //    return await _unitOfWork.LabInvSubs
+        //        .GetQueryable()
+        //        .Where(s => s.LabInvId == quoteId)
+        //        .GroupBy(s => new { s.RefDcNo, s.RefDcDate })
+        //        .Select(g => new LabInvSubVM
+        //        {
+        //            RefDcNo = g.Key.RefDcNo,
+        //            RefDcDate = g.Key.RefDcDate
+        //        })
+        //        .ToListAsync();
+        //}
 
         public async Task<(List<LabInvVM> LabInv, int TotalCount)> SearchWithDynamicFilterAsync(int pageNumber, int pageSize,
                     Dictionary<string, object>? filters)
@@ -911,7 +914,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.LabourServices
 
                 switch (field)
                 {
-                    case "LabInvNo":
+                    case "InvNo":
                         {
                             string input = val;
                             if (string.IsNullOrEmpty(input))
@@ -934,7 +937,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.LabourServices
                             );
                         }
 
-                    case "DCNO":
+                    case "DCNo":
                         {
                             string input = val;
                             if (string.IsNullOrEmpty(input))
@@ -967,14 +970,15 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.LabourServices
                     case "ItemName":
                         return query.Where(x => x.LabInvSubs
                             .Any(s => s.Item.ItemName.Contains(val)));
+
                     case "Customer":
                         return query.Where(x => x.Customer.CustName.Contains(value.ToString()));
 
-                    case "Status":
-                        return ApplyStatusFilter(query, val);
-
                     case "CreatedBy":
                         return query.Where(x => x.CreatedBy.Contains(val));
+
+                    case "Status":
+                        return ApplyStatusFilter(query, val);
 
                     case "FromDate":
                         if (DateTime.TryParse(val, out var fromDate))
@@ -1009,7 +1013,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.LabourServices
                         "Cancelled" =>
                             query.Where(x => x.InvCancel),
 
-                        "Short-Closed" =>
+                        "Short Closed" =>
                             query.Where(x => x.ShortClose),
 
                         _ => query
