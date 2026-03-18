@@ -55,6 +55,10 @@
         <CorrespondenceListByReference refType="Item" refId="@AttachItemSelected.ItemId"
                                        refName="@AttachItemSelected.ItemCode" docType="Drawing" isModelVisible="true" />
     }
+    else if (ActiveModal == "Eway")
+    {
+         <EwayDcListModel isDcListDetailsModelVisible=true CustId=@LabourDcOutgoingVMs.CustId.Value Customer=@LabourDcOutgoingVMs.CustName DcType="LabourDc" OnClose="CloseModal" />
+    }
 
 </MasterModal>
 
@@ -1228,7 +1232,7 @@ else
                             {
                                 @if(!LabourDcOutgoingVMs.DcCancel)
                                 {
-                                    <div class="col-6 col-md-3 mt-3">
+                                    <div class="col-4 col-md-3 mt-3">
                                         <button type="submit" class="btn btn-primary w-100 rounded-3" disabled="@isProcessing">
                                             <i class="bi bi-floppy2-fill me-1"></i> @(LabourDcOutgoingVMs.DcId > 0 ? "Update" : "Create")
                                         </button>
@@ -1237,7 +1241,17 @@ else
                                 }
                             }
 
-                            <div class="col-6 col-md-3 mt-3">
+                            @if(LabourDcOutgoingVMs.DcId>0 && string.IsNullOrEmpty(LabourDcOutgoingVMs.EwayNo))
+                            {
+                                 <div class="col-4 col-md-3 mt-3">
+                                    <button type="button" class="btn  btn-success w-100 rounded-3 rounded-3" @onclick='() => OpenModal("Eway")'>
+                                        <i class="bi bi-person-add me-1"></i> E-Way
+                                    </button>
+                            
+                                 </div>
+                            }
+
+                            <div class="col-4 col-md-3 mt-3">
                                 <a href="/labourDcoutgoingList" class="btn btn-secondary w-100 rounded-3" disabled="@isProcessing">
                                     <i class="bi bi-arrow-bar-left me-1"></i> Back To List
                                 </a>
@@ -2804,6 +2818,12 @@ else
                 return;
             }
 
+            if(!string.IsNullOrEmpty(LabourDcOutgoingVMs.EwayNo))
+            {
+                await _JS.ToastrWarning("This Item cannot be delete because Eway transactions are done.");
+                return;
+            }
+
             if(LabourDcOutgoingVMs.Manual)
             {
                 int OutCount = LabourDcOutgoingVMs.LabourDcOutgoingSubVMs
@@ -2892,6 +2912,7 @@ else
                 "Customer" => "Add New Customer",
                 "Item" => "Add New Item",
                 "Attachments" => "Attached Drawings",
+                "Eway"=>"E-Way Settings",
                 _ => "Modal"
             };
             isModalVisible = true;
@@ -2950,6 +2971,13 @@ else
             if (LabourDcOutgoingVMs.LabourDcOutgoingSubVMs.Any(s => s.ItemCancel))
             {
                 await _JS.ToastrWarning("Labour Dc Outgoing cannot be cancelled — one or more items are already cancelled.");
+                return;
+            }
+
+
+            if(!string.IsNullOrEmpty(LabourDcOutgoingVMs.EwayNo))
+            {
+                await _JS.ToastrWarning("This Dc cannot be cancel because Eway transactions are done.");
                 return;
             }
 
@@ -3019,6 +3047,12 @@ else
             if (LabourDcOutgoingVMs.DcCancel)
             {
                 await _JS.ToastrWarning("Item cannot be cancelled — Labour Dc Outging is already cancelled.");
+                return;
+            }
+
+            if(!string.IsNullOrEmpty(LabourDcOutgoingVMs.EwayNo))
+            {
+                await _JS.ToastrWarning("This Item cannot be cancel because Eway transactions are done.");
                 return;
             }
 

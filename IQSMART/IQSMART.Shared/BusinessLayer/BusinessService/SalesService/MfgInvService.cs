@@ -3,6 +3,7 @@ using DocumentFormat.OpenXml.Vml.Office;
 using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService;
 using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IInventoryService;
 using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.ISalesService;
+using IQSMART.Shared.Data.InvoiceAutoRunning;
 using IQSMART.Shared.Data.Master.Accounts;
 using IQSMART.Shared.Data.Master.Accounts_Module;
 using IQSMART.Shared.Data.Master.Company_Module;
@@ -18,8 +19,10 @@ using IQSMART.Shared.Data.SalesAndLabour_Module.SalesQuotation;
 using IQSMART.Shared.Repository.IRepository;
 using IQSMART.Shared.Services;
 using IQSMART.Shared.ViewModels;
+using IQSMART.Shared.ViewModels.EWayModel;
 using IQSMART.Shared.ViewModels.MasterViewModel.AccountsViewModel;
 using IQSMART.Shared.ViewModels.MasterViewModel.GeneralViewModel;
+using IQSMART.Shared.ViewModels.MfgAndlabourViewModel.CreditNote_VM;
 using IQSMART.Shared.ViewModels.MfgAndlabourViewModel.MfgInvVM;
 using IQSMART.Shared.ViewModels.MfgAndlabourViewModel.QuotationVM;
 using IQSMART.Shared.ViewModels.OutSourcingViewModel.PurchaseInvoiceVM;
@@ -140,6 +143,16 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.SalesService
 
         public async Task<IEnumerable<Store>> GetAllActiveStoresAsync()
            => await _commonService.GetAllActiveStoresAsync();
+
+        //GenerateQrCode
+        public async Task<string> GenerateQrBase64(string signedQrText)
+          => await _commonService.GenerateQrBase64(signedQrText);
+
+        public async Task<bool> CheckPrefixValid(string ScreenName)
+            => await _commonService.CheckPrefixValid(ScreenName);
+
+        public async Task<bool> CheckEwayRequired(string ScreenName)
+            => await _commonService.CheckEwayRequired(ScreenName);
 
 
         // 🔹 Mfg Invoice operations
@@ -294,6 +307,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.SalesService
                     .Include(q => q.Customer).ThenInclude(c => c.CustomerIndirects)
                     .Include(q => q.Currency)
                     .Include(s => s.StoreIssue)
+                    .Include(j => j.MfgInvSubs).ThenInclude(ps => ps.CreditNoteSubs).ThenInclude(p => p.CreditNote)
                     .FirstOrDefaultAsync(q => q.InvId == InvId);
 
                 return _mapper.Map<MfgInvVM?>(entity);
@@ -363,8 +377,39 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.SalesService
                     //var NextNumber = await _unitOfWork.MfgInvs.GetLastInvNoAsync(entity.Suffix);
                     //entity.InvNo = NextNumber;
 
-                    var NextNumber = await _commonService.GenerateInvoiceAutoRunningNoAsync("MFGINV", entity.Suffix);
-                    entity.InvNo = NextNumber;
+                    //--------AutoDcrunning-------------------------------------------------
+                    if (invoiceVM.IsManualInvNo ?? true)
+                    {
+                        var runningRow = await _unitOfWork.InvoiceAutoRunningNumbers
+                            .GetQueryable()
+                            .FirstOrDefaultAsync(x =>
+                                x.InvoiceType == "MFGINV" &&
+                                x.Suffix == entity.Suffix);
+
+                        if (runningRow == null)
+                        {
+                            var dcrunn = new InvoiceAutoRunningNumber
+                            {
+                                LastNumber = Convert.ToInt64(entity.InvNo),
+                                InvoiceType = "MFGINV",
+                                Suffix = entity.Suffix
+                            };
+
+                            await _unitOfWork.InvoiceAutoRunningNumbers.CreateAsync(runningRow);
+                        }
+                        else
+                        {
+                            runningRow.LastNumber = Convert.ToInt64(entity.InvNo);
+                            await _unitOfWork.InvoiceAutoRunningNumbers.UpdateAsync(runningRow);
+                        }
+
+                        await _unitOfWork.SaveAsync();
+                    }
+                    else
+                    {
+                        entity.InvNo = await _commonService.GenerateInvoiceAutoRunningNoAsync("MFGINV", entity.Suffix);
+                    }
+                    //-------------------------------------------------------------------------------------------------
 
                     bool check = await IsDuplicateMfgInvoiceNoAsync(entity.InvNo, entity.Suffix, entity.InvId, entity.CustId);
                     if (check)
@@ -1225,23 +1270,23 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.SalesService
         {
             try
             {
-                //var lastQuote = await _unitOfWork.MfgInvs
-                //    .GetQueryable()
-                //    .Where(q => q.Suffix == suffix)
-                //    .OrderByDescending(q => q.InvNo)
-                //    .FirstOrDefaultAsync();
+                var lastQuote = await _unitOfWork.MfgInvs
+                    .GetQueryable()
+                    .Where(q => q.Suffix == suffix)
+                    .OrderByDescending(q => Convert.ToInt32(q.InvNo))
+                    .FirstOrDefaultAsync();
 
-                //int nextNumber = 1;
-                //if (lastQuote != null)
-                //{
-                //    var parts = lastQuote.InvNo.Split('/');
-                //    if (int.TryParse(parts[0], out int lastNumber))
-                //        nextNumber = lastNumber + 1;
-                //}
+                int nextNumber = 1;
+                if (lastQuote != null)
+                {
+                    var parts = lastQuote.InvNo.Split('/');
+                    if (int.TryParse(parts[0], out int lastNumber))
+                        nextNumber = lastNumber + 1;
+                }
 
-                //return $"{nextNumber}";
-                var lastInvoice = await _commonService.GenerateInvoiceAutoRunningNoAsync("MFGINV", suffix);
-                return $"{lastInvoice}";
+                return $"{nextNumber}";
+                //var lastInvoice = await _commonService.GenerateInvoiceAutoRunningNoAsync("MFGINV", suffix);
+                //return $"{lastInvoice}";
             }
             catch (Exception ex)
             {
@@ -1892,6 +1937,61 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.SalesService
                 throw;
             }
 
+        }
+
+        public async Task<bool> HasAnyItemOrInvoiceCreditNoteAsync(int RefSubInvId)
+        {
+            try
+            {
+                var isExist = await (from inv in _unitOfWork.CreditNotes.GetQueryable()
+                                     join sub in _unitOfWork.CreditNoteSubs.GetQueryable()
+                                     on inv.CrId equals sub.CrId
+                                     where sub.RefInvSubId == RefSubInvId && inv.Sales==true
+                                     select inv.CrId).AnyAsync();
+
+                return isExist;
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, $"Error in HasAnyItemOrInvoiceCreditNoteAsync for RefSubInvId: {RefSubInvId}");
+                throw;
+            }
+        }
+
+       
+
+        //------------**********Invoice Details for EWAY *****-----------------------\\
+
+        public async Task<List<EWayDocument>> GetMfgInvByCustidAsync(int custId)
+        {
+            try
+            {
+                var data = await _unitOfWork.MfgInvs.GetQueryable()
+                    .AsNoTracking()
+                    .Where(dc =>
+                        dc.CustId == custId &&
+                        !string.IsNullOrEmpty(dc.InvNo) && dc.DcCumInv &&
+                        (dc.EWayNo == null || dc.EWayNo == "0" || dc.EWayNo == "")
+                    )
+                    .OrderBy(dc => dc.InvId)
+                    .Select(dc => new EWayDocument
+                    {
+                        Id = dc.InvId,
+                        DocNo = dc.InvNo + dc.Suffix,
+                        Suffix = dc.Suffix,
+                        DocDate = dc.InvDate,
+                        CustName = dc.Customer.CustName
+                    })
+                    .ToListAsync();
+
+
+                return data;
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, $"GetMfgInvByCustidAsync({custId})");
+                return new List<EWayDocument>();
+            }
         }
     }
 }

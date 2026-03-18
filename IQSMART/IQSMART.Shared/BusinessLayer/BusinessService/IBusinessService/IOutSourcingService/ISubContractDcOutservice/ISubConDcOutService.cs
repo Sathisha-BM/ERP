@@ -3,6 +3,7 @@ using IQSMART.Shared.Data.Master.General_Module;
 using IQSMART.Shared.Data.Master.Inventory;
 using IQSMART.Shared.Data.OutSourcing.SubContractDC;
 using IQSMART.Shared.ViewModels;
+using IQSMART.Shared.ViewModels.EWayModel;
 using IQSMART.Shared.ViewModels.MasterViewModel.GeneralViewModel;
 using IQSMART.Shared.ViewModels.MasterViewModel.InventoryViewModel;
 using IQSMART.Shared.ViewModels.OutSourcingViewModel.SubContractViewModel;
@@ -83,5 +84,10 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSour
         Task UpdateDcTallyStatusAsync(int QuoteId);
 
         Task<SubConDcOut> UpsertPurchaseQuoteShortCloseAsync(SubConDcOutVM dcSubCon);
+
+
+        //------------**********Dc Details for EWAY *****-----------------------\\
+
+        Task<List<EWayDocument>> GetSubConDcByVendorCodeAsync(int VendorCode);
     }
 }

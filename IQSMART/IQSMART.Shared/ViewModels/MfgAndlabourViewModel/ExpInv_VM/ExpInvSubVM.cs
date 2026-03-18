@@ -1,4 +1,5 @@
 ﻿using IQSMART.Shared.Utility_Constants;
+using Microsoft.EntityFrameworkCore;
 using System;
 using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
@@ -48,6 +49,9 @@ namespace IQSMART.Shared.ViewModels.MfgAndlabourViewModel.ExpInv_VM
         [Range(0, double.MaxValue, ErrorMessage = "Balance quantity cannot be negative.")]
         public decimal? BalQty { get; set; }
 
+        [Precision(18, 3)]
+        public decimal? CrBalQty { get; set; }
+
         [Required(ErrorMessage = "Unit price is required.")]
         [Range(0.0001, double.MaxValue, ErrorMessage = "Unit price must be non-negative.")]
         public decimal? UnitPrice { get; set; }
@@ -83,6 +87,9 @@ namespace IQSMART.Shared.ViewModels.MfgAndlabourViewModel.ExpInv_VM
 
         public string? PackateDetails { get; set; }
 
+        public List<string> CreditNos { get; set; }
+        public List<DateTime> CreditDates { get; set; }
+
         // ===== Computed properties =====
         public decimal LineGross => (Qty ?? 0m) * (UnitPrice ?? 0m);
         public decimal LineBasicAmount => LineGross - (LineDiscountAmount ?? 0m);
@@ -113,8 +120,7 @@ namespace IQSMART.Shared.ViewModels.MfgAndlabourViewModel.ExpInv_VM
             if (BalQty > Qty)
                 yield return new ValidationResult("BalQty cannot exceed Qty.", new[] { nameof(BalQty) });
 
-            if (string.IsNullOrWhiteSpace(TypeOfPo))
-                yield return new ValidationResult("Type Of PO is required.", new[] { nameof(TypeOfPo) });
+            
         }
     }
 }

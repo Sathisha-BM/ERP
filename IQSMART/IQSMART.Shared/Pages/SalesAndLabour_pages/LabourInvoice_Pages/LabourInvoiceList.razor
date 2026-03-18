@@ -462,7 +462,7 @@ else
     private string searchTerm;
     private int totalPages => (int)Math.Ceiling((double)totalItems / pageSize);
 
-     // Modal state
+    // Modal state
     private bool isModalVisible = false;
     private string ActiveModal = "";
     private string MasterModalTitle = "";
@@ -507,7 +507,7 @@ else
             DecimalPlaces = await _LabourInvoiceService.GetDecimalPlacesAsync();
             UserName = await _userService.GetUsernameAsync();
 
-             if (!string.IsNullOrEmpty(Filter))
+            if (!string.IsNullOrEmpty(Filter))
             {
                 SearchFilters = JsonSerializer.Deserialize<Dictionary<string, object>>(Filter);
             }
@@ -540,18 +540,18 @@ else
         isProcessing = true;
         try
         {
-        
-             var result = await _LabourInvoiceService.SearchWithDynamicFilterAsync(
-                pageNumber: currentPage,
-                pageSize: pageSize,
-                filters: SearchFilters
-            );
+
+            var result = await _LabourInvoiceService.SearchWithDynamicFilterAsync(
+               pageNumber: currentPage,
+               pageSize: pageSize,
+               filters: SearchFilters
+           );
 
             LabourInvoiceVMs = result.LabInv;
             totalItems = result.TotalCount;
-        
 
-       
+
+
         }
         catch (Exception ex)
         {
@@ -698,12 +698,12 @@ else
     {
         _navigation.NavigateTo("/Customer/Select?ReturnUrl=LabourInvoice/create/{id}");
     }
-    
+
     private async Task OnStatusChanged(ChangeEventArgs e)
     {
         selectedStatus = e.Value?.ToString() ?? "";
 
-       if (string.IsNullOrWhiteSpace(selectedStatus))
+        if (string.IsNullOrWhiteSpace(selectedStatus))
             SearchFilters.Remove("Status");
         else
             SearchFilters["Status"] = selectedStatus;
@@ -717,9 +717,9 @@ else
     {
         try
         {
-           var totalQty = labInv.LabourInvoiceSubVM.Sum(s => s.Qty);
+            var totalQty = labInv.LabourInvoiceSubVM.Sum(s => s.Qty);
 
-             var totalBalQty = labInv.LabourInvoiceSubVM.Sum(s => s.BalQty);
+            var totalBalQty = labInv.LabourInvoiceSubVM.Sum(s => s.BalQty);
 
             if (labInv.GrandTotal!=labInv.Balance)
             {
@@ -739,6 +739,24 @@ else
                 await _js.ToastrWarning("Cannot delete this Labour Invoice as it or one of its items has been cancelled.");
                 return;
             }
+
+            bool exist = false;
+            foreach (var refId in labInv.LabourInvoiceSubVM)
+            {
+                exist = await _LabourInvoiceService.HasAnyItemOrInvoiceCreditNoteAsync(refId.LabInvSubId);
+                if (exist)
+                {
+                    await _js.ToastrWarning("Cannot delete this invoice. Credit Note already exists for this invoice or its items.");
+                    return;
+                }
+            }
+
+            if (!string.IsNullOrEmpty(labInv.ACKNO) && !string.IsNullOrEmpty(labInv.IRNNo))
+            {
+                await _js.ToastrWarning("Cannot delete this invoice. E-Invoice  already exists for this invoice or its items.");
+                return;
+            }
+
 
             DeleteQuoteID = labInv.LabInvId;
             await _js.InvokeVoidAsync("ShowConfirmationModal");
@@ -769,6 +787,9 @@ else
             {
                 await _js.ToastrWarning("Quotation could not be deleted. It may not exist or have dependencies.");
             }
+
+           
+
         }
         catch (Exception ex)
         {

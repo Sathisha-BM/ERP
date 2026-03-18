@@ -655,6 +655,12 @@ else
                 return;
             }
 
+            if(!string.IsNullOrEmpty(dc.EwayNo))
+            {
+                await _JS.ToastrWarning("This Dc cannot be delete because Eway transactions are done.");
+                return;
+            }
+
             var (canDelete, message) = await _dcService.CanDeleteLabourDcOutgoingAsync(dc.DcId, screenCode, dc.DcNo);
 
             if (!canDelete)

@@ -1,6 +1,7 @@
 ﻿@page "/mfgInv/create/{CustId:int}"
 @page "/mfgInv/update/{InvId:int}"
 
+@using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IEInvoiceAPI
 @using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.ISalesService
 @using IQSMART.Shared.Data.Master.MasterScreeenManagement_Module
 @using IQSMART.Shared.Pages.Master_Module_pages.Currency_Pages
@@ -21,6 +22,8 @@
 
 @inject NavigationManager _navigationManager
 @inject IJSRuntime _js
+
+@inject IEinvoiceDatabaseService _einvoiceService
 
 
 <BsModal OnModalConfirmation="HandleModalConfirmation"
@@ -61,6 +64,9 @@
     {
         <CorrespondenceListByReference refType="Item" refId="@AttachItemSelected.ItemId"
                                        refName="@AttachItemSelected.ItemCode" docType="Drawing" isModelVisible="true" />
+    }else if (ActiveModal == "Eway")
+    {
+         <EwayDcListModel isDcListDetailsModelVisible=true CustId=@MfgInvVMs.CustId.Value Customer=@MfgInvVMs.CustName DcType="MfgInv" OnClose="CloseModal" />
     }
 </MasterModal>
 
@@ -365,6 +371,39 @@ else
                                              <ValidationMessage For="@(() => MfgInvVMs.DriverNo)" />
                                         </div>
 
+                                        <!-- Sub Supply Type -->
+                                        <div class="mb-2 row">
+                                            <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
+                                                <small>Sub Supply Type</small>
+                                            </label>
+                                            <div class="col-12 col-sm-9">
+                                                <select @bind="MfgInvVMs.SubSupplyType"
+                                                        class="form-select form-select-sm rounded-3 w-100">
+                                                                   
+                                                    <option value="1">Supply</option
+                                                    <option value="5">ForOwnUse</option>
+                                                    <option value="8">Others</option>
+                                                </select>
+                                                <ValidationMessage For="@(() => MfgInvVMs.SubSupplyType)" />
+                                            </div>
+                                        </div>
+
+                                        if (MfgInvVMs.SubSupplyType==8)
+                                        {
+                                                <div class="mb-2 row">
+                                                <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
+                                                    <small>Sub Supply Desc.</small>
+                                                </label>
+                                                <div class="col-12 col-sm-9">
+                                                    <textarea class="form-control form-control-sm rounded-3 w-100"
+                                                                rows="1"
+                                                                @bind="MfgInvVMs.SubSupplyDesc"></textarea>
+                                                    <ValidationMessage For="@(() => MfgInvVMs.SubSupplyDesc)" />
+                                                </div>
+                                            </div>
+                                        }
+
+
                                         <div class="accordion mb-3" id="transportAccordion">
                                             <div class="accordion-item border-0 shadow-sm rounded-3">
                                                 <h2 class="accordion-header" id="headingTransport">
@@ -405,22 +444,7 @@ else
                                                                             @bind-Value="MfgInvVMs.EWayDate" readonly/>
                                                             </div>
                                                         </div>
-                                                        <!-- Sub Supply Type -->
-                                                        <div class="mb-2 row">
-                                                            <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
-                                                                <small>Sub Supply Type</small>
-                                                            </label>
-                                                            <div class="col-12 col-sm-9">
-                                                                <select @bind="MfgInvVMs.SubSupplyType"
-                                                                        class="form-select form-select-sm rounded-3 w-100">
-                                                                   
-                                                                    <option value="1">Supply</option
-                                                                    <option value="5">ForOwnUse</option>
-                                                                    <option value="8">Others</option>
-                                                                </select>
-                                                                <ValidationMessage For="@(() => MfgInvVMs.SubSupplyType)" />
-                                                            </div>
-                                                        </div>
+                                                        
                                                          <!-- Transport ID -->
                                                         <div class="mb-2 row">
                                                             <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
@@ -454,6 +478,89 @@ else
                                                                 <InputText class="form-control form-control-sm rounded-3 w-100"
                                                                            @bind-Value="MfgInvVMs.TransName" />
                                                                 <ValidationMessage For="@(() => MfgInvVMs.TransName)" />
+                                                            </div>
+                                                        </div>
+
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                    }
+
+                                    @if(!string.IsNullOrEmpty(MfgInvVMs.ACKNO) && !string.IsNullOrEmpty(MfgInvVMs.IRNNo))
+                                    {
+                                        <div class="accordion mb-3" id="transportEinvoice">
+                                            <div class="accordion-item border-0 shadow-sm rounded-3">
+
+                                                <h2 class="accordion-header" id="headingEInvoice">
+                                                    <button class="accordion-button collapsed fw-semibold text-primary"
+                                                            type="button"
+                                                            data-bs-toggle="collapse"
+                                                            data-bs-target="#collapseEInvoice"
+                                                            aria-expanded="false"
+                                                            aria-controls="collapseEInvoice">
+                                                        <i class="bi bi-truck me-2"></i> E-Invoice Details
+                                                    </button>
+                                                </h2>
+
+                                                <div id="collapseEInvoice"
+                                                     class="accordion-collapse collapse"
+                                                     aria-labelledby="headingEInvoice"
+                                                     data-bs-parent="#transportEinvoice">
+
+                                                    <div class="accordion-body">
+
+                                                        <!-- ACK No -->
+                                                        <div class="mb-2 row">
+                                                            <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
+                                                                <small>ACK No.</small>
+                                                            </label>
+                                                            <div class="col-12 col-sm-9">
+                                                                <input type="text"
+                                                                       class="form-control form-control-sm rounded-3 w-100"
+                                                                       @bind="MfgInvVMs.ACKNO"
+                                                                       readonly />
+                                                            </div>
+                                                        </div>
+
+                                                        <!-- ACK Date -->
+                                                        <div class="mb-2 row">
+                                                            <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
+                                                                <small>ACK Date</small>
+                                                            </label>
+                                                            <div class="col-12 col-sm-9">
+                                                                <InputDate class="form-control form-control-sm rounded-3 w-100"
+                                                                           @bind-Value="MfgInvVMs.ACKNODate"
+                                                                           disabled />
+                                                            </div>
+                                                        </div>
+
+                                                        <!-- IRN No -->
+                                                        <div class="mb-2 row">
+                                                            <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
+                                                                <small>IRN No.</small>
+                                                            </label>
+                                                            <div class="col-12 col-sm-9">
+                                                                <InputText class="form-control form-control-sm rounded-3 w-100"
+                                                                           @bind-Value="MfgInvVMs.IRNNo" />
+                                                                <ValidationMessage For="@(() => MfgInvVMs.IRNNo)" />
+                                                            </div>
+                                                        </div>
+
+                                                        <!-- QR Code -->
+                                                        <div class="mb-2 row align-items-center">
+                                                            <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
+                                                                <small>QR Code</small>
+                                                            </label>
+
+                                                            <div class="col-12 col-sm-9">
+                                                                @if (!string.IsNullOrEmpty(MfgInvVMs.SignedInvoiceQrCode))
+                                                                {
+                                                                     <img src="@($"data:image/png;base64,{MfgInvVMs.SignedInvoiceQrCode}")"
+                                                                         class="bg-white p-2"
+                                                                         style="width:150px;height:auto;" />
+                                                                }
                                                             </div>
                                                         </div>
 
@@ -511,6 +618,20 @@ else
                                 </div>
 
                                 <div class="card-body">
+
+                                     <div class="row mb-2">
+                                        <div class="col-12 d-flex justify-content-end">
+                                            <div class="form-check d-flex align-items-center gap-2">
+                                                    <input type="checkbox"
+                                                        class="form-check-input"
+                                                        style="border:2px solid #000;"
+                                                        @bind="MfgInvVMs.IsManualInvNo" @onclick="()=>ToggleAutoInvNo()" readonly="@MfgInvVMs.InvId>0" />
+                                                <label class="form-check-label text-dark">
+                                                    <small>Is Manual Invoice No.</small>
+                                                </label>
+                                            </div>
+                                        </div>
+                                    </div>
 
                                     <!-- Invoice No -->
                                     <div class="mb-2 row">
@@ -914,6 +1035,10 @@ else
                                                     }
 
                                                     <th style="width:150px;">Cost-Center</th>
+                                                     <th style="width:150px;">CreditNote No.</th>
+                                                    <th style="width:150px;">CreditNote Date</th>
+
+                                                    
                                                    @*  @if (!MfgInvVMs.IsCancel)
                                                     {
                                                         <th style="width:130px;">Item Cancel</th>
@@ -1142,6 +1267,16 @@ else
                                                                 @subitem.ProjectNo
                                                             }
                                                         </td>
+
+                                                        @if(subitem.CreditNos.Count>0)
+                                                        {
+                                                             <td>@string.Join(", ", subitem.CreditNos)</td>
+                                                             <td>@string.Join(", ", subitem.CreditDates.Select(d => d.ToString("dd/MM/yyyy")))</td>
+                                                        }else
+                                                        {
+                                                            <td></td>
+                                                            <td></td>
+                                                        }
 
                                                        @*  @if (!MfgInvVMs.IsCancel)
                                                         {
@@ -1639,6 +1774,28 @@ else
                            
                         }
 
+                        @if(MfgInvVMs.InvId>0 && string.IsNullOrEmpty(MfgInvVMs.EWayNo) && MfgInvVMs.DcCumInv)
+                        {
+                                <div class="col-4 col-md-3 mt-3">
+                                <button type="button" class="btn  btn-success w-100 rounded-3 rounded-3" @onclick='() => OpenModal("Eway")'>
+                                    <i class="bi bi-person-add me-1"></i> E-Way
+                                </button>
+                            
+                                </div>
+                        }
+
+                        @if(MfgInvVMs.InvId>0 && string.IsNullOrEmpty(MfgInvVMs.ACKNO) && string.IsNullOrEmpty(MfgInvVMs.IRNNo) 
+                        && !MfgInvVMs.IsCancel && !MfgInvVMs.PoShortClose)
+                        {
+                                <div class="col-4 col-md-3 mt-3">
+                                <button type="button" class="btn  btn-success w-100 rounded-3 rounded-3" @onclick='() => ConfirmEinvoice()'>
+                                    <i class="bi bi-person-add me-1"></i> E-Invoice
+                                </button>
+                            
+                                </div>
+                        }
+
+
                         <div class="col-6 col-md-3 mt-3">
                             <a href="/mfgInvList" class="btn btn-secondary w-100 rounded-3" disabled="@isProcessing">
                                 <i class="bi bi-arrow-bar-left me-1"></i> Back To List
@@ -1759,6 +1916,14 @@ else
 
     #endregion
 
+    public bool IsInvNoReadonly =>!(MfgInvVMs.IsManualInvNo ?? false) || InvId == 0;
+    private async Task ToggleAutoInvNo()
+    {
+        if (MfgInvVMs.IsManualInvNo??false)
+        {
+            MfgInvVMs.InvNo = await mfgInvService.GetInvoiceNumberAsync(MfgInvVMs.Suffix);
+        }
+    }
 
     #region Initialization
 
@@ -2258,6 +2423,7 @@ else
             {
                 SubVM.Qty = 0;
                 SubVM.BalQty = 0;
+                SubVM.CrBalQty=0;
                 await _js.ToastrWarning("Qty must be a positive number.");
                 return;
             }
@@ -2273,11 +2439,13 @@ else
                     {
                         SubVM.Qty = newQty;
                         SubVM.BalQty = newQty;
+                        SubVM.CrBalQty = newQty;
                     }
                     else
                     {
                         SubVM.Qty = dcBalQty;
                         SubVM.BalQty = dcBalQty;
+                        SubVM.CrBalQty = dcBalQty;
                         await _js.ToastrWarning($"Qty can't be greater than Dc Balance Qty ({dcBalQty}).");
                         return;
                     }
@@ -2308,11 +2476,13 @@ else
                     {
                         SubVM.Qty = newQty;
                         SubVM.BalQty = newQty;
+                        SubVM.CrBalQty = newQty;
                     }
                     else
                     {
                         SubVM.Qty = possibleQty;
                         SubVM.BalQty = possibleQty;
+                        SubVM.CrBalQty = possibleQty;
                         await _js.ToastrWarning($"Qty cannot exceed Available Po Bal Qty ({possibleQty}). " + $"[Stock Qty: {stkqty}");
                         return;
                     }
@@ -2322,6 +2492,7 @@ else
                 {
                     SubVM.Qty = newQty;
                     SubVM.BalQty = newQty;
+                    SubVM.CrBalQty = newQty;
                 }
 
 
@@ -2353,6 +2524,7 @@ else
                     {
                         SubVM.Qty = maxAllowedQty;
                         SubVM.BalQty = maxAllowedQty - alreadyTransacted;
+                        SubVM.CrBalQty = SubVM.BalQty;
                         await _js.ToastrWarning($"Qty cannot be greater than {maxAllowedQty}.");
                         return ;
                     }
@@ -2360,6 +2532,7 @@ else
                     {
                         SubVM.Qty = newQty;
                         SubVM.BalQty = newQty - alreadyTransacted;
+                        SubVM.CrBalQty = SubVM.BalQty;
                     }
                 }
                 else
@@ -2377,6 +2550,7 @@ else
                     {
                         SubVM.Qty = maxAllowedQty;
                         SubVM.BalQty = maxAllowedQty - alreadyTransacted;
+                        SubVM.CrBalQty = SubVM.BalQty;
                         await _js.ToastrWarning($"Qty cannot be greater than {maxAllowedQty}.");
                         return ;
                     }
@@ -2384,12 +2558,14 @@ else
                     {
                         SubVM.Qty = newQty;
                         SubVM.BalQty = newQty - alreadyTransacted;
+                        SubVM.CrBalQty = SubVM.BalQty;
                     }
                 }
                 else
                 {
                     SubVM.Qty = newQty;
                     SubVM.BalQty = newQty - alreadyTransacted;
+                    SubVM.CrBalQty = SubVM.BalQty;
                 }
             }
             await _calculationService.UpdateTotalsAsync(MfgInvVMs);
@@ -2599,6 +2775,19 @@ else
                 return;
             }
 
+            bool exist = false;
+
+            exist = await mfgInvService.HasAnyItemOrInvoiceCreditNoteAsync(item.InvSubId);
+            if (exist)
+            {
+                await _js.ToastrWarning("Cannot delete this Item. Credit Note already exists for this   item.");
+                return;
+            }
+
+
+
+
+
             if (item.ItemId == 0)
             {
                 MfgInvVMs.MfgSubInvVMs.Remove(item);
@@ -2662,6 +2851,7 @@ else
                 "Item" => "Add New Item",
                 "Terms" => "Add New Terms and Conditions",
                 "Attachments" => "Attached Drawings",
+                "Eway"=>"E-Way Settings",
                 _ => "Modal"
             };
             isModalVisible = true;
@@ -2731,6 +2921,25 @@ else
             {
                 await _js.ToastrError("Sales invoice is already short closed. You can't cancel it.");
                 return;
+            }
+
+
+            
+            bool exist = false;
+            foreach (var refId in MfgInvVMs.MfgSubInvVMs)
+            {
+                exist = await mfgInvService.HasAnyItemOrInvoiceCreditNoteAsync(refId.InvSubId);
+                if (exist)
+                {
+                    await _js.ToastrWarning("Cannot delete this invoice. Credit Note already exists for this invoice or its items.");
+                    return;
+                }
+            }
+
+            if(!string.IsNullOrEmpty(MfgInvVMs.ACKNO) && !string.IsNullOrEmpty(MfgInvVMs.IRNNo))
+            {
+                 await _js.ToastrWarning("Cannot delete this invoice. E-Invoice already exists for this invoice or its items.");
+                 return;
             }
 
 
@@ -2818,6 +3027,9 @@ else
                     break;
                 case "Short-Close":
                     await ShortClose();
+                    break;
+                case "EInvoice":
+                    await GenerateEInvoice();
                     break;
 
                 default:
@@ -3369,6 +3581,7 @@ else
                     {
                         line.Qty = dcBalQty;
                         line.BalQty = dcBalQty;
+                        line.CrBalQty = dcBalQty;
                         await _js.ToastrWarning($"Qty cannot exceed Dc Balance Qty ({dcBalQty}).");
                         return false;
                     }
@@ -3396,6 +3609,7 @@ else
                     {
                         line.Qty = PoBalQty;
                         line.BalQty = PoBalQty;
+                        line.CrBalQty = PoBalQty;
                         await _js.ToastrWarning($"Qty cannot exceed Available Po Bal Qty ({possibleQty}). " + $"[Stock Qty: {stkqty}");
                         return false;
                     }
@@ -3406,6 +3620,14 @@ else
             }
             else if (line.InvSubId > 0)
             {
+                bool exist = false;
+                exist = await mfgInvService.HasAnyItemOrInvoiceCreditNoteAsync(line.InvSubId);
+                if (exist)
+                {
+                    await _js.ToastrWarning("Cannot modify this invoice. Credit Note already exists for this invoice or its items.");
+                    return false;
+                }
+
                 var original = await mfgInvService.GetInvSubItemDetailByInvSubIdAsync(line.InvSubId);
                 if (original != null)
                 {
@@ -3417,6 +3639,7 @@ else
                     {
                         line.Qty = alreadyTransacted;
                         line.BalQty = 0m;
+                        line.CrBalQty = 0m;
                         await _js.ToastrWarning($"Qty cannot be less than {alreadyTransacted} (already transacted).");
                         return false;
                     }
@@ -3424,6 +3647,7 @@ else
                     {
                         var difference = line.Qty.GetValueOrDefault() - origQty;
                         line.BalQty = Math.Max(0m, origBalQty + difference);
+                        line.CrBalQty = line.BalQty;
                     }
                 }
             }
@@ -3548,6 +3772,7 @@ else
                     ItemName = item.ContainsKey("ItemName") ? item["ItemName"]?.ToString() : "",
                     Qty = balQty,
                     BalQty = balQty,
+                    CrBalQty=balQty,
                     UnitPrice =  priceDict.TryGetValue(itemId, out var price) ? price : poUnitPrice,
 
                     CostId = item.ContainsKey("CostCenterId") && item["CostCenterId"] != null
@@ -3560,6 +3785,9 @@ else
                     HsnCode = item.ContainsKey("HSNCode") ? item["HSNCode"]?.ToString() : "",
                     DcBalQty=balQty,
                     Category = item.ContainsKey("Category") ? item["Category"]?.ToString() : "",
+
+                    CreditNos = new List<string>(),    
+                    CreditDates = new List<DateTime>(),
 
                     LineDiscountPercent = poDiscPercent,
                     LineDiscountAmount = recalculatedDiscount, 
@@ -3653,7 +3881,7 @@ else
                     Qty = balQty,
                     BalQty = balQty,
                     UnitPrice = priceDict.TryGetValue(itemId, out var price) ? price : poUnitPrice,
-
+                    CrBalQty=balQty,
                     CostId = item.ContainsKey("CostCenterId") && item["CostCenterId"] != null
                             ? (Convert.ToInt32(item["CostCenterId"]) == 0 ? (int?)null : Convert.ToInt32(item["CostCenterId"]))
                             : (int?)null,
@@ -3668,7 +3896,10 @@ else
                     StockQty=item.ContainsKey("StockQty") && item["StockQty"] != null ? Convert.ToInt32(item["StockQty"]) : 0,
                     RcSubIds = item.ContainsKey("RcSubId") ? item["RcSubId"]?.ToString() : "",
 
-                     LineDiscountPercent = poDiscPercent,
+                     CreditNos = new List<string>(),    
+                     CreditDates = new List<DateTime>(),
+
+                    LineDiscountPercent = poDiscPercent,
                     LineDiscountAmount = recalculatedDiscount, 
 
                     LineCGSTRate = CommonConstants.GetGST(poCgstRate),
@@ -3959,6 +4190,73 @@ else
         finally
         {
             isProcessing = false;
+        }
+    }
+
+
+    //-------------E-Invoice------------------------
+    private async Task ConfirmEinvoice()
+    {
+        try
+        {
+            if(await mfgInvService.CheckPrefixValid(ScreenName)  && string.IsNullOrEmpty(MfgInvVMs.Prefix))
+            {
+                await _js.ToastrWarning($"Prefix is required for the {ScreenName}  number because 'Prefix Required' is enabled in Screen Management.");
+                return;
+            }
+
+            if(await mfgInvService.CheckPrefixValid(ScreenName))
+            {
+                if (string.IsNullOrEmpty(MfgInvVMs.TransId))
+                {
+                    await _js.ToastrWarning("Eway Transaction ID Should Not be Empty");
+                    return;
+                }else if (string.IsNullOrEmpty(MfgInvVMs.TransName))
+                {
+                    await _js.ToastrWarning("Eway Transaction Name Should Not be Empty");
+                    return;
+                }else if (MfgInvVMs.TransportMode<=0)
+                {
+                    await _js.ToastrWarning("Eway Mode of Transportation Should Not be");
+                    return;
+                }
+                else if (string.IsNullOrEmpty(MfgInvVMs.VehicleNo))
+                {
+                    await _js.ToastrWarning("Vehicle No. Should Not be Empty");
+                    return;
+                }
+            }
+
+            ModalTitle = "Are you sure you want to generate the E-Invoice for this invoice?";
+            btnColor = "btn-success";
+            btnText = "Yes!";
+            confirmation = "EInvoice";
+
+            await _js.InvokeVoidAsync("ShowConfirmationModal");
+
+        }
+        catch (Exception ex)
+        {
+
+            throw;
+        }   
+    }
+
+    private async Task GenerateEInvoice()
+    {
+        try
+        {
+             await _einvoiceService.GetRequiredDetailsFromDb(MfgInvVMs.InvNo, "Sales", false);
+             await _js.ToastrSuccess("E-Invoice generated successfully.");
+        }
+        catch (InvalidOperationException ex)
+        {
+            await _js.ToastrWarning(ex.Message);
+        }
+        catch (Exception ex)
+        {
+            
+             await _js.ToastrError("Something went wrong: " + ex.Message);
         }
     }
 }

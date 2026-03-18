@@ -742,6 +742,12 @@ else
                 return;
             }
 
+            if(!string.IsNullOrEmpty(dc.EwayBillNo))
+            {
+                await _js.ToastrWarning("This Dc cannot be delete because Eway transactions are done.");
+                return;
+            }
+
             ModalTitle = "Are you sure you want to delete this mfg dc?";
             btnColor = "btn-danger";
             btnText = "Yes, Delete";

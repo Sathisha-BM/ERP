@@ -165,5 +165,21 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.MasterService
                 return (false, "Failed to delete file.");
             }
         }
+
+        public async Task<(bool success, string message)> UpdateEwayUserAsync(Companydetails company)
+        {
+            try
+            {
+                await _unitOfWork.Companies.UpdateAsync(company);
+                await _unitOfWork.SaveAsync();
+                var successMessage = company.CompanyId == 0 ? "Company Created Successfully" : "Company Updated Successfully";
+                return (true, successMessage);
+            }
+            catch (Exception ex)
+            {
+
+                throw;
+            }
+        }
     }
 }

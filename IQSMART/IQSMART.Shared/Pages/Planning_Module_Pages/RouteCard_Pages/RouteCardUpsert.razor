@@ -1896,6 +1896,7 @@ else
 
                 RouteCardVMs.CompItemId = null;
                 RouteCardVMs.CompItemVMs = new();
+
                 //await LoadAssemblyItemsAsync();
             }
             else
@@ -1910,7 +1911,8 @@ else
                 RouteCardVMs.SubAssyItemVM2s = new();
                 RouteCardVMs.SubAssyItemVM3s = new();
 
-                CustomerPendingPOs = await rcService.GetPendingAssyPOsByCustomerAsync(RouteCardVMs.CustId.Value);
+                CustomerPendingPOs = await rcService.GetPendingPOsByCustomerAsync(RouteCardVMs.CustId.Value);
+
                 //await LoadComponentItemsAsync();
             }
         }

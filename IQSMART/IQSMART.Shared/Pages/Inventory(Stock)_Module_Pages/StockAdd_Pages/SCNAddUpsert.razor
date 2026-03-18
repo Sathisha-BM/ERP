@@ -480,7 +480,7 @@ else
                                                                        title="Enter Quantity"
                                                                        @bind="subitem.Qty"
                                                                        @bind:event="oninput"
-                                                                       @onchange="@(e => OnQtyChange(e, subitem))" />
+                                                                       @onchange="@(e => OnQtyChange(e, subitem))" step="any" />
                                                                 <ValidationMessage For="@(() => subitem.Qty)" />
                                                             }
                                                             else
@@ -499,7 +499,7 @@ else
                                                             @if (subitem.IsEditable)
                                                             {
                                                                 <input type="number" class="form-control form-control-sm" placeholder="Price" title="Enter Unit Price"
-                                                                       @bind="subitem.UnitPrice" @bind:event="oninput" />
+                                                                       @bind="subitem.UnitPrice" @bind:event="oninput" step="any" />
                                                                 <ValidationMessage For="@(() => subitem.UnitPrice)" />
                                                             }
                                                             else

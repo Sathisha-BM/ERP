@@ -92,6 +92,9 @@
     {
         <CorrespondenceListByReference refType="Item" refId="@AttachItemSelected.ItemId"
                                        refName="@AttachItemSelected.ItemCode" docType="Drawing" isModelVisible="true" />
+    }else if (ActiveModal == "Eway")
+    {
+         <EwayDcListModel isDcListDetailsModelVisible=true CustId=@SubConDcOutVMs.VendorCode.Value Customer=@SubConDcOutVMs.VendorName DcType="SubConDc" OnClose="CloseModal" />
     }
 </MasterModal>
 
@@ -1752,6 +1755,11 @@ else
                 return;
             }
 
+            if(!string.IsNullOrEmpty(SubConDcOutVMs.EwayBillNumber))
+            {
+                await _JS.ToastrWarning("This Dc cannot be delete because Eway transactions are done.");
+                return;
+            }
 
             var (canDelete, message) = await subConDcOutService.CanRemoveSubConDcOutAsync(item.DcId.Value,item.DcSubId);
             if (!canDelete)
@@ -1967,6 +1975,7 @@ else
                 "Vendor" => "Add New Vendor",
                 "Item" => "Add New Item",
                 "Attachments" => "Attached Drawings",
+
                 _ => "Modal"
             };
             isModalVisible = true;
@@ -2967,6 +2976,12 @@ else
             if(IsSomeItemsTransMade)
             {
                 await _JS.ToastrWarning("Some Items Transaction Are Made!.. You Can't Cancel the Complete DcSubConOutgoing");
+                return;
+            }
+
+            if(!string.IsNullOrEmpty(SubConDcOutVMs.EwayBillNumber))
+            {
+                await _JS.ToastrWarning("This Dc cannot be cancel because Eway transactions are done.");
                 return;
             }
 

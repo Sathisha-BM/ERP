@@ -568,14 +568,6 @@ else
                 new("ToDate", "To Date", "date")
             },
 
-
-
-
-
-
-
-
-
             string s when s.Equals("Stock-Add", StringComparison.OrdinalIgnoreCase) => new()
             {
                 new("SCNNo", "SCN Gen No.", "text"),
@@ -831,6 +823,54 @@ else
                  new("ToDate", "To Date", "date")
             },
 
+            string s when s.Equals("Manufacturing Invoice", StringComparison.OrdinalIgnoreCase) => new()
+            {
+                 new("InvNo", "Invoice No", "text"),
+                 new("Customer", "Customer", "text"),
+                 new("RefPoNo", "Ref Po No.", "text"),
+                 new("RefDcNo", "Ref Dc No.", "text"),
+                 new("ItemCode", "Item Code", "text"),
+                 new("ItemName", "Item Name", "text"),
+                 new("CreatedBy", "Created By", "text"),
+                 new("FromDate", "From Date", "date"),
+                 new("ToDate", "To Date", "date")
+            },
+
+            string s when s.Equals("Export Invoice", StringComparison.OrdinalIgnoreCase) => new()
+            {
+                 new("ExpInvNo", "Export Invoice No", "text"),
+                 new("Customer", "Customer", "text"),
+                 new("RefPoNo", "Ref Po No.", "text"),
+                 new("RefDcNo", "Ref Dc No.", "text"),
+                 new("ItemCode", "Item Code", "text"),
+                 new("ItemName", "Item Name", "text"),
+                 new("CreatedBy", "Created By", "text"),
+                 new("FromDate", "From Date", "date"),
+                 new("ToDate", "To Date", "date")
+            },
+            string s when s.Equals("Manufacturing DC", StringComparison.OrdinalIgnoreCase) => new()
+            {
+                 new("DcNo", "Dc No", "text"),
+                 new("Customer", "Customer", "text"),
+                 new("ItemCode", "Item Code", "text"),
+                 new("ItemName", "Item Name", "text"),
+                 new("PoNo", "Sales Order Number", "text"),
+                 new("CreatedBy", "Created By", "text"),
+                 new("FromDate", "From Date", "date"),
+                 new("ToDate", "To Date", "date")
+            },
+            string s when s.Equals("Credit Note", StringComparison.OrdinalIgnoreCase) => new()
+            {
+                 new("InvNo", "Credit Note No.", "text"),
+                 new("Customer", "Customer", "text"),
+                 new("RefInvNo", "Ref Invoice No.", "text"),
+                 new("ItemCode", "Item Code", "text"),
+                 new("ItemName", "Item Name", "text"),
+                 new("CreatedBy", "Created By", "text"),
+                 new("FromDate", "From Date", "date"),
+                 new("ToDate", "To Date", "date")
+            },
+
             _ => new()
         };
     }
@@ -919,6 +959,12 @@ else
 
                 var s when s.Contains("Route Card", StringComparison.OrdinalIgnoreCase) => "routeCardList",
                 var s when s.Contains("Invoice", StringComparison.OrdinalIgnoreCase) => "Invoice",
+
+                var s when s.Contains("Mfg Invoice", StringComparison.OrdinalIgnoreCase) => "mfgInvList",
+                var s when s.Contains("Export Invoice", StringComparison.OrdinalIgnoreCase) => "expInvList",
+                var s when s.Contains("Mfg Dc", StringComparison.OrdinalIgnoreCase) => "mfgDcList",
+                var s when s.Contains("Credit Note", StringComparison.OrdinalIgnoreCase) => "creditNoteList",
+
                 _ => selected.ScreenName
             };
 

@@ -56,6 +56,23 @@ namespace IQSMART.Shared.Mappings.ExpInv_Profile
                 .ForMember(dest => dest.PartWeight, opt => opt.MapFrom(src => src.Item != null ? src.Item.PartWeight : 0))
                 .ForMember(dest => dest.Category, opt => opt.MapFrom(src => src.Item != null ? src.Item.Category.CategoryName : string.Empty))
 
+                .ForMember(dest => dest.CreditNos,
+                    opt => opt.MapFrom(src => src.CreditNoteSubs
+                            .Where(x => x.RefInvSubId == src.ExpInvSubId)
+                            .Select(x => x.CreditNote.CreditNo + x.CreditNote.Suffix)
+                            .Distinct()
+                            .ToList()))
+
+                .ForMember(dest => dest.CreditDates,
+                    opt => opt.MapFrom(src =>
+                        src.CreditNoteSubs
+                            .Where(x => x.RefInvSubId == src.ExpInvSubId)
+                            .Select(x => x.CreditNote.CreditDate)
+                            .Distinct()
+                            .ToList()))
+
+
+
                 .ForMember(dest => dest.SelectedItem, opt => opt.MapFrom(src => src.Item != null ? new ItemVM
                 {
                     ItemId = src.Item.ItemId,
@@ -74,6 +91,7 @@ namespace IQSMART.Shared.Mappings.ExpInv_Profile
                 .ForMember(dest => dest.MfgPoSub, opt => opt.Ignore())
                 .ForMember(dest => dest.MfgDcSub, opt => opt.Ignore())
                 .ForMember(dest => dest.ExpInv, opt => opt.Ignore())
+                .ForMember(dest => dest.CreditNoteSubs, opt => opt.Ignore())
                 .ForMember(dest => dest.CostCenter, opt => opt.Ignore());
         }
     }

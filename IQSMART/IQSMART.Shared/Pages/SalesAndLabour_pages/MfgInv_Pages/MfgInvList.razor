@@ -941,6 +941,25 @@ else
                 return;
             }
 
+            bool exist = false;
+            foreach (var refId in inv.MfgSubInvVMs)
+            {
+                exist = await mfgInvService.HasAnyItemOrInvoiceCreditNoteAsync(refId.InvSubId);
+                if (exist)
+                {
+                     await _JS.ToastrWarning("Cannot delete this invoice. Credit Note already exists for this invoice or its items.");
+                     return;
+                }
+            }
+
+            if(!string.IsNullOrEmpty(inv.ACKNO) && !string.IsNullOrEmpty(inv.IRNNo))
+            {
+                 await _JS.ToastrWarning("Cannot delete this invoice. E-Invoice already exists for this invoice or its items.");
+                 return;
+            }
+
+
+
             ModalTitle = "Are you sure you want to delete this mfg invoice?";
             btnColor = "btn-danger";
             btnText = "Yes, Delete";

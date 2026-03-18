@@ -53,6 +53,9 @@ namespace IQSMART.Shared.ViewModels.MfgAndlabourViewModel.MfgInvVM
         [Range(0, double.MaxValue, ErrorMessage = "Balance quantity cannot be negative.")]
         public decimal? BalQty { get; set; }
 
+        [Precision(18, 3)]
+        public decimal? CrBalQty { get; set; }
+
         [Required(ErrorMessage = "Unit price is required.")]
         [Range(0.0001, double.MaxValue, ErrorMessage = "Unit price must be non-negative.")]
         public decimal? UnitPrice { get; set; }
@@ -84,6 +87,9 @@ namespace IQSMART.Shared.ViewModels.MfgAndlabourViewModel.MfgInvVM
         public decimal? StockQty { get; set; }
 
         public string? RcSubIds { get; set; }
+
+        public List<string> CreditNos { get; set; }
+        public List<DateTime> CreditDates { get; set; }
 
         // ===== Computed properties =====
         public decimal LineGross => (Qty ?? 0m) * (UnitPrice ?? 0m);

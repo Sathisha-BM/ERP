@@ -12,6 +12,7 @@ using IQSMART.Shared.Data.Production.ProductionComponent;
 using IQSMART.Shared.Repository.IRepository;
 using IQSMART.Shared.Services;
 using IQSMART.Shared.ViewModels;
+using IQSMART.Shared.ViewModels.EWayModel;
 using IQSMART.Shared.ViewModels.MasterViewModel.GeneralViewModel;
 using IQSMART.Shared.ViewModels.MasterViewModel.InventoryViewModel;
 using IQSMART.Shared.ViewModels.OutSourcingViewModel.SubContractViewModel;
@@ -2282,6 +2283,40 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
             }
 
         }
-        ///
+
+
+        //------------**********Dc Details for EWAY *****-----------------------\\
+
+        public async Task<List<EWayDocument>> GetSubConDcByVendorCodeAsync(int VendorCode)
+        {
+            try
+            {
+                var data = await _unitOfWork.SubConDCOuts.GetQueryable()
+                    .AsNoTracking()
+                    .Where(dc =>
+                        dc.VendorCode == VendorCode &&
+                        !string.IsNullOrEmpty(dc.DcNo) &&
+                        (dc.EwayBillNumber == null || dc.EwayBillNumber == "0" || dc.EwayBillNumber == "")
+                    )
+                    .OrderBy(dc => dc.DcId)
+                    .Select(dc => new EWayDocument
+                    {
+                        Id = dc.DcId,
+                        DocNo = dc.DcNo + dc.Suffix,
+                        Suffix = dc.Suffix,
+                        DocDate = dc.DcDate,
+                        CustName = dc.Vendor.VendorName
+                    })
+                    .ToListAsync();
+
+
+                return data;
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, $"GetSubConDcByVendorCodeAsync({VendorCode})");
+                return new List<EWayDocument>();
+            }
+        }
     }
 }

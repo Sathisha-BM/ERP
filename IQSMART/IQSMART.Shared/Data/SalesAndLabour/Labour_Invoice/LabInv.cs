@@ -71,6 +71,24 @@ namespace IQSMART.Shared.Data.SalesAndLabour_Module
         public string? PayTerms { get; set; }
         public string? DeliveryTems { get; set; }
 
+        public bool? IsManualInvNo { get; set; } = false;
+
+
+        //For E-Invoice
+        [StringLength(53)]
+        public string? ACKNO { get; set; }
+
+        [StringLength(160)]
+        public string? IRNNo { get; set; }
+
+        public string? SignedInvoiceQrCode { get; set; }
+
+        public DateTime? ACKNODate { get; set; }
+
+        [StringLength(5)]
+        public string? InvType { get; set; }
+
+
         // Calculation fields
         [Precision(18, 4)]
         public decimal TotalGrossAmount { get; set; }

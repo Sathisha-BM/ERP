@@ -63,7 +63,8 @@ namespace IQSMART.Shared.Data.SalesAndLabour.SalesDC
 
         [StringLength(20)]
         public int? SubSuppType { get; set; } = 1;
-
+        [StringLength(100)]
+        public string? SubSupplyDesc { get; set; }
 
         public string? EwayBillNo { get; set; }
         public DateTime? EwayBillDate { get; set; }
@@ -104,6 +105,8 @@ namespace IQSMART.Shared.Data.SalesAndLabour.SalesDC
         public bool DcTally {  get; set; }= false;
 
         public bool ReduceInvAsPerRej { get; set; } = false;
+
+        public bool? IsManualDcNo { get; set; } = false;
 
         public string? CreatedBy { get; set; }
         public DateTime? CreatedDate { get; set; }

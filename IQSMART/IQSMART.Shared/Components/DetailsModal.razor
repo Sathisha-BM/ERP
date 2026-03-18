@@ -133,17 +133,28 @@
 
     private async Task ConfirmSelection()
     {
-        if (WrappedData != null)
+        try
         {
-            var selectedItems = WrappedData
-                .Where(w => w.Selected)
-                .Select(w => w.Data)
-                .ToList();
+            if (WrappedData != null)
+            {
+                var selectedItems = WrappedData
+                    .Where(w => w.Selected)
+                    .Select(w => w.Data)
+                    .ToList();
 
-            await OnSelectedItems.InvokeAsync(selectedItems);
+                if (selectedItems == null)
+                    throw new InvalidOperationException("Please select  Dc from the list."); ;
+
+                await OnSelectedItems.InvokeAsync(selectedItems);
+            }
+
+            Close();
+
         }
-
-        Close();
+        catch(InvalidOperationException ex)
+        {
+            throw;
+        }
     }
 
     private class DictionaryRow

@@ -5,6 +5,7 @@ using IQSMART.Shared.Data.GeneralSettingsMaster;
 using IQSMART.Shared.Data.Master.Admin;
 using IQSMART.Shared.Data.Planning;
 using IQSMART.Shared.Data.Utilities;
+using IQSMART.Shared.Repository.DcRunningNoRep;
 using IQSMART.Shared.Repository.InspectionRepository.FinalInspectionRepository;
 using IQSMART.Shared.Repository.InspectionRepository.IncominInspectionRepository;
 using IQSMART.Shared.Repository.InspectionRepository.MasterInspectionRepository;
@@ -14,7 +15,9 @@ using IQSMART.Shared.Repository.InventoryStockRepository.StockAdditionRepository
 using IQSMART.Shared.Repository.InventoryStockRepository.StoreInterTransferRepository;
 using IQSMART.Shared.Repository.InventoryStockRepository.TooCribIssueRepo;
 using IQSMART.Shared.Repository.InventoryStockRepository.ToolCribReturnRepo;
+using IQSMART.Shared.Repository.InvoiceAutoRunnNo;
 using IQSMART.Shared.Repository.IRepository;
+using IQSMART.Shared.Repository.IRepository.IDcRunninigNo;
 using IQSMART.Shared.Repository.IRepository.IInspectionRepository.IFinalInspection;
 using IQSMART.Shared.Repository.IRepository.IInspectionRepository.IIncomingInspectionRepository;
 using IQSMART.Shared.Repository.IRepository.IInspectionRepository.IMasterInspection;
@@ -24,6 +27,7 @@ using IQSMART.Shared.Repository.IRepository.IInventoryStockRepository.IStockAddi
 using IQSMART.Shared.Repository.IRepository.IInventoryStockRepository.IStoreInterTransferRepository;
 using IQSMART.Shared.Repository.IRepository.IInventoryStockRepository.IToolCribIssueRepo;
 using IQSMART.Shared.Repository.IRepository.IInventoryStockRepository.IToolCribReturnRepo;
+using IQSMART.Shared.Repository.IRepository.IinvoiceRunningNo;
 using IQSMART.Shared.Repository.IRepository.IMaintenanceRepository.IBreakdownMaintenance;
 using IQSMART.Shared.Repository.IRepository.IMaintenanceRepository.ICalibrationHistoryAndMaintenance;
 using IQSMART.Shared.Repository.IRepository.IMaintenanceRepository.IMaintenanceProcess;
@@ -62,6 +66,7 @@ using IQSMART.Shared.Repository.IRepository.IProductionRepository.IProductionSCN
 using IQSMART.Shared.Repository.IRepository.IPurchaseAndSubConRepository.IPurchQuote;
 using IQSMART.Shared.Repository.IRepository.ISalesAndLabourRepository;
 using IQSMART.Shared.Repository.IRepository.ISalesAndLabourRepository.IContractReviewRepository;
+using IQSMART.Shared.Repository.IRepository.ISalesAndLabourRepository.ICreditNote_Repository;
 using IQSMART.Shared.Repository.IRepository.ISalesAndLabourRepository.IExportInvoiceRepository;
 using IQSMART.Shared.Repository.IRepository.ISalesAndLabourRepository.ILabourDcOutgoing_Repository;
 using IQSMART.Shared.Repository.IRepository.ISalesAndLabourRepository.ILabourGRN_Repository;
@@ -113,6 +118,7 @@ using IQSMART.Shared.Repository.ProductionRepository.ProuctionCompRepo;
 using IQSMART.Shared.Repository.PurchaseAndSubConRepository.PurchaseQuotation;
 using IQSMART.Shared.Repository.SalesAndLabourRepository;
 using IQSMART.Shared.Repository.SalesAndLabourRepository.ContractReviewRepository;
+using IQSMART.Shared.Repository.SalesAndLabourRepository.CreditNote_Repository;
 using IQSMART.Shared.Repository.SalesAndLabourRepository.ExportInvoiceRepository;
 using IQSMART.Shared.Repository.SalesAndLabourRepository.LabourDcOutgoing_Repository;
 using IQSMART.Shared.Repository.SalesAndLabourRepository.LabourGRN_Repository;
@@ -268,6 +274,9 @@ namespace IQSMART.Shared.Repository
         public ILabInvRepository LabInvs { get; private set; }
         public ILabInvSubRepository LabInvSubs { get; private set; }
 
+        //CreditNote--------------------
+        public ICreditNoteRepository CreditNotes { get; private set; }
+        public ICreditNoteSubRepository CreditNoteSubs { get; private set; }
 
 
 
@@ -382,6 +391,13 @@ namespace IQSMART.Shared.Repository
         public IFinalInspectionRefRepository FinalInspectionRefs { get; private set; }
         public IIncomingInspectionRepository IncomingInspections { get; private set; }
         public IIncomingInspectionRefRepository IncomingInspectionRefs { get; private set; }
+
+
+        //-------------------------------------------------------------
+        public IDcRunningNumberRepository DcRunningNumbers { get; private set; } 
+        public IInvoiceAutoRunningNumberRepository InvoiceAutoRunningNumbers { get; private set; }
+
+
 
         public UnitOfWork(ITenantDbContextFactory dbFactory, IPasswordHasher<User> passwordHasher, ILoggingService loggingService,
                             CurrentUserService currentUserService)
@@ -507,8 +523,13 @@ namespace IQSMART.Shared.Repository
             LabInvSubs = new LabInvSubRepository(_db, loggingService, currentUserService);
 
 
+            //CreditNote------------------------------
+            CreditNotes = new CreditNoteRepository(_db, loggingService, currentUserService);
+            CreditNoteSubs = new CreditNoteSubRepository(_db, loggingService, currentUserService);
+            //-------------------------------------------
 
-            //OutSourcing
+         
+        //OutSourcing
             MaterialReqs = new MaterialReqRepository(_db, loggingService);
             MaterialReqSubs = new MaterialReqSubRepository(_db, loggingService);
 
@@ -620,6 +641,13 @@ namespace IQSMART.Shared.Repository
 
             //Correspondence
             Correspondances = new CorrespondanceRepository(_db, loggingService, currentUserService);
+
+
+
+            DcRunningNumbers = new DcRunningNumberRepository(_db, loggingService, currentUserService);
+
+            InvoiceAutoRunningNumbers = new InvoiceAutoRunningNumberRepository(_db, loggingService, currentUserService);
+
 
         }
 

@@ -3,6 +3,7 @@ using DocumentFormat.OpenXml.InkML;
 using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService;
 using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IInventoryService;
 using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.ISalesService;
+using IQSMART.Shared.Data.InvoiceAutoRunning;
 using IQSMART.Shared.Data.Master.Accounts;
 using IQSMART.Shared.Data.Master.Company_Module;
 using IQSMART.Shared.Data.Master.General;
@@ -133,6 +134,18 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.SalesService
 
         public async Task<IEnumerable<Store>> GetAllActiveStoresAsync()
            => await _commonService.GetAllActiveStoresAsync();
+
+
+        //--------------------------------------------------------
+        public async Task<string> GenerateQrBase64(string signedQrText)
+           => await _commonService.GenerateQrBase64(signedQrText);
+
+        public async Task<bool> CheckPrefixValid(string ScreenName)
+           => await _commonService.CheckPrefixValid(ScreenName);
+
+        public async Task<bool> CheckEwayRequired(string ScreenName)
+            => await _commonService.CheckEwayRequired(ScreenName);
+        //-------------------------------------------------------
 
 
         // 🔹 Export Invoice operations
@@ -387,6 +400,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.SalesService
                     .Include(q => q.Customer).ThenInclude(c => c.CustomerIndirects)
                     .Include(q => q.Currency)
                     .Include(s => s.StoreIssue)
+                    .Include(j => j.ExpInvSubs).ThenInclude(ps => ps.CreditNoteSubs).ThenInclude(p => p.CreditNote)
                     .FirstOrDefaultAsync(q => q.ExpInvId == ExpInvId);
 
                 return _mapper.Map<ExpInvVM?>(entity);
@@ -475,26 +489,26 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.SalesService
         {
             try
             {
-                //var lastQuote = await _unitOfWork.ExpInvs
-                //    .GetQueryable()
-                //    .Where(q => q.Suffix == suffix)
-                //    .OrderByDescending(q => q.ExpInvNo)
-                //    .FirstOrDefaultAsync();
+                var lastQuote = await _unitOfWork.ExpInvs
+                    .GetQueryable()
+                    .Where(q => q.Suffix == suffix)
+                    .OrderByDescending(q => Convert.ToInt32(q.ExpInvNo))
+                    .FirstOrDefaultAsync();
 
-                //int nextNumber = 1;
-                //if (lastQuote != null)
-                //{
-                //    var parts = lastQuote.ExpInvNo.Split('/');
-                //    if (int.TryParse(parts[0], out int lastNumber))
-                //        nextNumber = lastNumber + 1;
-                //}
+                int nextNumber = 1;
+                if (lastQuote != null)
+                {
+                    var parts = lastQuote.ExpInvNo.Split('/');
+                    if (int.TryParse(parts[0], out int lastNumber))
+                        nextNumber = lastNumber + 1;
+                }
 
-                //return $"{nextNumber}";
-             
-                var lastInvoice = await _commonService.GenerateInvoiceAutoRunningNoAsync("EXPINV", suffix);
-                return $"{lastInvoice}";
-                
-                
+                return $"{nextNumber}";
+
+                //var lastInvoice = await _commonService.GenerateInvoiceAutoRunningNoAsync("EXPINV", suffix);
+                //return $"{lastInvoice}";
+
+
             }
             catch (Exception ex)
             {
@@ -1168,8 +1182,39 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.SalesService
                     //var NextNumber = await _unitOfWork.ExpInvs.GetLastExpInvNoAsync(entity.Suffix);
                     //entity.ExpInvNo = NextNumber;
 
-                    var NextNumber = await _commonService.GenerateInvoiceAutoRunningNoAsync("EXPINV", entity.Suffix);
-                    entity.ExpInvNo = NextNumber;
+                    //--------AutoDcrunning-------------------------------------------------
+                    if (invoiceVM.IsManualInvNo ?? true)
+                    {
+                        var runningRow = await _unitOfWork.InvoiceAutoRunningNumbers
+                            .GetQueryable()
+                            .FirstOrDefaultAsync(x =>
+                                x.InvoiceType == "EXPINV" &&
+                                x.Suffix == entity.Suffix);
+
+                        if (runningRow == null)
+                        {
+                            var dcrunn = new InvoiceAutoRunningNumber
+                            {
+                                LastNumber = Convert.ToInt64(entity.ExpInvNo),
+                                InvoiceType = "EXPINV",
+                                Suffix = entity.Suffix
+                            };
+
+                            await _unitOfWork.InvoiceAutoRunningNumbers.CreateAsync(runningRow);
+                        }
+                        else
+                        {
+                            runningRow.LastNumber = Convert.ToInt64(entity.ExpInvNo);
+                            await _unitOfWork.InvoiceAutoRunningNumbers.UpdateAsync(runningRow);
+                        }
+
+                        await _unitOfWork.SaveAsync();
+                    }
+                    else
+                    {
+                        entity.ExpInvNo = await _commonService.GenerateInvoiceAutoRunningNoAsync("EXPINV", entity.Suffix);
+                    }
+                    //-------------------------------------------------------------------------------------------------
 
                     bool check = await IsDuplicateExportNoAsync(entity.ExpInvNo, entity.Suffix, entity.ExpInvId, entity.CustId);
                     if (check)
@@ -1303,7 +1348,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.SalesService
                     {
                         await AdjustMfgPoBalanceAsync(subVM.RefPoSubId, 0, subVM.Qty ?? 0, "Export Invoice Creation");
 
-                        if (subVM.RcSubIds != "" || subVM.RcSubIds != null)
+                        if (subVM.RcSubIds != "" && subVM.RcSubIds != null)
                         {
                             await IssueStockBySeqLogicAsync(newSub, existingInv, screenCode);
                         }
@@ -1336,7 +1381,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.SalesService
                         {
                             await AdjustMfgPoBalanceAsync(subVM.RefPoSubId, existingSub.Qty, subVM.Qty ?? 0, "Export Invoice Update");
 
-                            if (subVM.RcSubIds != "" || subVM.RcSubIds != null)
+                            if (subVM.RcSubIds != "" && subVM.RcSubIds != null)
                             {
                                 existingSub.Qty = subVM.Qty ?? existingSub.Qty;
                                 await IssueStockBySeqLogicAsync(existingSub, existingInv, screenCode);
@@ -1574,6 +1619,26 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.SalesService
             catch (Exception ex)
             {
                 await _logs.LogDeveloperError(ex, "UpdatePackingInvoiceDetailsAsync failed");
+                throw;
+            }
+        }
+
+
+        public async Task<bool> HasAnyItemOrInvoiceCreditNoteAsync(int RefSubInvId)
+        {
+            try
+            {
+                var isExist = await (from inv in _unitOfWork.CreditNotes.GetQueryable()
+                                     join sub in _unitOfWork.CreditNoteSubs.GetQueryable()
+                                     on inv.CrId equals sub.CrId
+                                     where sub.ExpInvSubId == RefSubInvId && inv.Export==true
+                                     select inv.CrId).AnyAsync();
+
+                return isExist;
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, $"Error in HasAnyItemOrInvoiceCreditNoteAsync for RefSubInvId: {RefSubInvId}");
                 throw;
             }
         }

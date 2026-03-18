@@ -43,6 +43,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.PlanningService
             _mapper = mapper;
         }
 
+
         #region Common Service Methods
 
         public async Task<IEnumerable<CustomerVM>> SearchCustomersAsync(string searchText)

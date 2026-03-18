@@ -225,5 +225,14 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService
 
         Task<string> GenerateInvoiceAutoRunningNoAsync(string invType, string Suffix);
         #endregion
+
+
+        #region Converting Base64 to QR Code
+        Task<string> GenerateQrBase64(string signedQrText);
+
+        Task<bool> CheckPrefixValid(string ScreenName);
+
+        Task<bool> CheckEwayRequired(string ScreenName);
+        #endregion
     }
 }

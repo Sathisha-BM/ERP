@@ -254,6 +254,7 @@
     {
         try
         {
+
             bool confirmed = await _js.InvokeAsync<bool>("showUpdateConfirm");
 
             if (!confirmed)
@@ -349,6 +350,7 @@
 
         return true;
     }
+
     private async Task OnRejQtyChange(decimal? newValue, MfgDcSubVM subVM)
     {
         try

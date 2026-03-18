@@ -57,6 +57,9 @@
     }else if (ActiveModal == "RejectionRework")
     {
          <RejectionReworkDcModel isRejectReworkDetailsModelVisible=true DcId=@MfgDcVMs.DcId DcType="MfgDc" OnClose="CloseModal" />
+    }else if (ActiveModal == "Eway")
+    {
+         <EwayDcListModel isDcListDetailsModelVisible=true CustId=@MfgDcVMs.CustId.Value Customer=@MfgDcVMs.CustName DcType="MfgDc" OnClose="CloseModal" />
     }
 
 </MasterModal>
@@ -547,6 +550,20 @@ else
                                     </div>
                                 }
 
+                                <div class="row mb-2">
+                                    <div class="col-12 d-flex justify-content-end">
+                                        <div class="form-check d-flex align-items-center gap-2">
+                                                <input type="checkbox"
+                                                    class="form-check-input"
+                                                    style="border:2px solid #000;"
+                                                    @bind="MfgDcVMs.IsManualDcNo" @onclick="()=>ToggleAutoDcNo()" readonly="@MfgDcVMs.DcId>0" />
+                                            <label class="form-check-label text-dark">
+                                                <small>Is Manual Dc No.</small>
+                                            </label>
+                                        </div>
+                                    </div>
+                                </div>
+
                                 <!-- Dc No -->
                                 <div class="mb-2 row">
                                     <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
@@ -703,12 +720,27 @@ else
                                                 class="form-select form-select-sm rounded-3 w-100">
                                             <option value="1">Supply</option>
                                             <option value="1">Supply</option>
-                                            <option value="2">ForOwnUse</option>
-                                            <option value="3">Others</option>
+                                            <option value="5">ForOwnUse</option>
+                                            <option value="8">Others</option>
                                         </select>
                                         <ValidationMessage For="@(() => MfgDcVMs.SubSuppType)" />
                                     </div>
                                 </div>
+
+                                @if (MfgDcVMs.SubSuppType==8)
+                                {
+                                    <div class="mb-2 row">
+                                        <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
+                                            <small>Sub Supply Desc.</small>
+                                        </label>
+                                        <div class="col-12 col-sm-9">
+                                            <textarea class="form-control form-control-sm rounded-3 w-100"
+                                                        rows="1"
+                                                        @bind="MfgDcVMs.SubSupplyDesc"></textarea>
+                                            <ValidationMessage For="@(() => MfgDcVMs.SubSupplyDesc)" />
+                                        </div>
+                                    </div>
+                                }
 
                                 <!-- E-Way Bill No -->
                                 <div class="mb-2 row">
@@ -1046,7 +1078,7 @@ else
                             {
                                 @if(!MfgDcVMs.DcCancel)
                                 {
-                                    <div class="col-6 col-md-3 mt-3">
+                                    <div class="col-4 col-md-3 mt-3">
                                         <button type="submit" class="btn btn-primary w-100 rounded-3" disabled="@isProcessing">
                                             <i class="bi bi-floppy2-fill me-1"></i> @(MfgDcVMs.DcId > 0 ? "Update" : "Create")
                                         </button>
@@ -1055,7 +1087,17 @@ else
                                 }
                             }
 
-                            <div class="col-6 col-md-3 mt-3">
+                            @if(MfgDcVMs.DcId>0 && string.IsNullOrEmpty(MfgDcVMs.EwayBillNo))
+                            {
+                                 <div class="col-4 col-md-3 mt-3">
+                                    <button type="button" class="btn  btn-success w-100 rounded-3 rounded-3" @onclick='() => OpenModal("Eway")'>
+                                        <i class="bi bi-person-add me-1"></i> E-Way
+                                    </button>
+                            
+                                 </div>
+                            }
+
+                            <div class="col- col-md-3 mt-3">
                                 <a href="/mfgDcList" class="btn btn-secondary w-100 rounded-3" disabled="@isProcessing">
                                     <i class="bi bi-arrow-bar-left me-1"></i> Back To List
                                 </a>
@@ -1185,6 +1227,15 @@ else
     private int DecimalPlaces { get; set; } = 2;
 
     #endregion
+
+    public bool IsDcNoReadonly =>!(MfgDcVMs.IsManualDcNo ?? false) || DcId == 0;
+    private async Task ToggleAutoDcNo()
+    {
+        if (MfgDcVMs.IsManualDcNo??false)
+        {
+            MfgDcVMs.DcNo = await mfgDcService.GetDcOutgoingNoAsync(MfgDcVMs.Suffix);
+        }
+    }
 
 
     #region  ToggleDc
@@ -1952,6 +2003,12 @@ else
                 return;
             }
 
+            if(!string.IsNullOrEmpty(MfgDcVMs.EwayBillNo))
+            {
+                await _js.ToastrWarning("This row cannot be deleted because Eway transactions are done.");
+                return;
+            }
+
             if (item.ItemId == 0)
             {
                 MfgDcVMs.MfgDcSubVMs.Remove(item);
@@ -2009,6 +2066,7 @@ else
                 "Item" => "Add New Item",
                 "Attachments" => "Attached Drawings",
                 "RejectionRework"=>"Rejection/Rework Details",
+                "Eway"=>"E-Way Settings",
                 _ => "Modal"
             };
             isModalVisible = true;
@@ -2070,6 +2128,13 @@ else
                 await _js.ToastrError("Sales Dc is already short closed. You can't cancel it.");
                 return;
             }
+
+            if(!string.IsNullOrEmpty(MfgDcVMs.EwayBillNo))
+            {
+                await _js.ToastrWarning("This Dc cannot be Cancel because Eway transactions are done.");
+                return;
+            }
+
 
             if(MfgDcVMs.DcCancel)
             {
@@ -2145,6 +2210,12 @@ else
             if (MfgDcVMs.DcCancel)
             {
                 await _js.ToastrError("Sales Dc is already cancelled. So You can't cancel it.");
+                return;
+            }
+
+            if(!string.IsNullOrEmpty(MfgDcVMs.EwayBillNo))
+            {
+                await _js.ToastrWarning("This Item cannot be Cancel because Eway transactions are done.");
                 return;
             }
 
@@ -2657,7 +2728,7 @@ else
 
             if (!MfgDcVMs.IsPurchaseReturn)
             {
-                if(SelectedCustomer.LineId)
+                if(string.IsNullOrEmpty(SelectedCustomer.LineId.ToString()))
                 {
                     await _js.ToastrWarning($"Item {line.ItemCode}: Line No is Required");
                     return false;

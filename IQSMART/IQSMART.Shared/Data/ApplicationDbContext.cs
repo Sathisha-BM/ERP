@@ -1,6 +1,7 @@
 ﻿using IQSMART.Shared.Data.Configuration;
 using IQSMART.Shared.Data.Configuration.MasterConfiguration;
 using IQSMART.Shared.Data.DataSeeder;
+using IQSMART.Shared.Data.DcAutoRunning;
 using IQSMART.Shared.Data.Enum;
 using IQSMART.Shared.Data.GeneralSettingsMaster;
 using IQSMART.Shared.Data.Inspection.FinalInspection;
@@ -11,6 +12,7 @@ using IQSMART.Shared.Data.Inventory_Stock_.InterStoreTransfer;
 using IQSMART.Shared.Data.Inventory_Stock_.MaterialIssueNote;
 using IQSMART.Shared.Data.Inventory_Stock_.StoreTransferNote;
 using IQSMART.Shared.Data.Inventory_Stock_.ToolCrib;
+using IQSMART.Shared.Data.InvoiceAutoRunning;
 using IQSMART.Shared.Data.Maintenance.BreakdownMaintenance;
 using IQSMART.Shared.Data.Maintenance.CalibrationHistoryAndMaintenance;
 using IQSMART.Shared.Data.Maintenance.Maintenance_Process;
@@ -48,6 +50,7 @@ using IQSMART.Shared.Data.Production.ProductionReturnGrnAssy;
 using IQSMART.Shared.Data.Production.ProductionSCNAssembly;
 using IQSMART.Shared.Data.PurchaseAndSubcontract.Purchase_Quote;
 using IQSMART.Shared.Data.SalesAndLabour.ContractReview;
+using IQSMART.Shared.Data.SalesAndLabour.Credit_Note;
 using IQSMART.Shared.Data.SalesAndLabour.Export;
 using IQSMART.Shared.Data.SalesAndLabour.Fesibility;
 using IQSMART.Shared.Data.SalesAndLabour.Labour_SCN;
@@ -196,6 +199,8 @@ namespace IQSMART.Shared.Data
         public DbSet<LabInv> LabInv { get; set; }
         public DbSet<LabInvSub> LabInvSub { get; set; }
 
+        public DbSet<CreditNote> CreditNote { get; set; }
+        public DbSet<CreditNoteSub> CreditNoteSub { get; set; }
 
         //Inventory(Stock)
         public DbSet<SCNGen> SCNGen { get; set; }
@@ -310,6 +315,13 @@ namespace IQSMART.Shared.Data
         public DbSet<IncomingInspectionRef> IncomingInspectionRef { get; set; }
 
 
+
+        //For Auto running number
+        public DbSet<DcRunningNumber> DcRunningNumber { get; set; }
+
+        public DbSet<InvoiceAutoRunningNumber> InvoiceAutoRunningNumber { get; set; }
+
+
         protected override void OnModelCreating(ModelBuilder builder)
         {
             //Configurations
@@ -332,6 +344,13 @@ namespace IQSMART.Shared.Data
                 .WithMany()
                 .HasForeignKey(m => m.CustId)
                 .OnDelete(DeleteBehavior.Restrict);
+
+            //CreditNote
+            builder.Entity<CreditNote>()
+               .HasOne(c => c.Customer)
+               .WithMany()
+               .HasForeignKey(c => c.CustId)
+               .OnDelete(DeleteBehavior.Restrict);
 
             //Feasibility
             builder.Entity<EnquiryFeasibility>()
@@ -568,7 +587,24 @@ namespace IQSMART.Shared.Data
                 .HasForeignKey(x => x.StoreIssId)
                 .OnDelete(DeleteBehavior.Restrict);
 
+            //CreditNote
+            builder.Entity<CreditNoteSub>()
+                .HasOne(x => x.MfgInvSub)
+                .WithMany()
+                .HasForeignKey(x => x.RefInvSubId)
+                .OnDelete(DeleteBehavior.Restrict);
 
+            builder.Entity<CreditNoteSub>()
+                .HasOne(x => x.LabInvSub)
+                .WithMany()
+                .HasForeignKey(x => x.LabInvSubId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            builder.Entity<CreditNoteSub>()
+                .HasOne(x => x.ExpInvSub)
+                .WithMany()
+                .HasForeignKey(x => x.ExpInvSubId)
+                .OnDelete(DeleteBehavior.Restrict);
 
             // --- Global Restrict for all FKs unless explicitly set ---
             foreach (var relationship in builder.Model.GetEntityTypes()
@@ -704,7 +740,9 @@ namespace IQSMART.Shared.Data
                 new Screens { Id = 95, ScreenCode = 95, ScreenName = "Labour Invoice", IsPrintRequired = false },
 
                 new Screens { Id = 96, ScreenCode = 96, ScreenName = "Route Card Release", IsPrintRequired = false },
-                new Screens { Id = 97, ScreenCode = 97, ScreenName = "Excel Upload", IsPrintRequired = false }
+                new Screens { Id = 97, ScreenCode = 97, ScreenName = "Excel Upload", IsPrintRequired = false },
+
+                 new Screens { Id = 98, ScreenCode = 96, ScreenName = "Credit Note", IsPrintRequired = false }
 
             );
 
@@ -819,7 +857,8 @@ namespace IQSMART.Shared.Data
                 new UserRight { Id = 95, UserId = 1, ScreenCode = 95, CanView = true, CanCreate = true, CanEdit = true, CanDelete = true },
 
                 new UserRight { Id = 96, UserId = 1, ScreenCode = 96, CanView = true, CanCreate = true, CanEdit = true, CanDelete = true },
-                new UserRight { Id = 97, UserId = 1, ScreenCode = 97, CanView = true, CanCreate = true, CanEdit = true, CanDelete = true }
+                new UserRight { Id = 97, UserId = 1, ScreenCode = 97, CanView = true, CanCreate = true, CanEdit = true, CanDelete = true },
+                new UserRight { Id = 98, UserId = 1, ScreenCode = 98, CanView = true, CanCreate = true, CanEdit = true, CanDelete = true }
 
             );
 
@@ -920,6 +959,56 @@ namespace IQSMART.Shared.Data
                     Display = "Restrict Out Item Same As In Item",
                     Topic = "Ensure Output Item Matches Input Item in Labour GRN",
                     Description = "When this setting is enabled, the Output Item in the Labour GRN must be the same as the Input Item selected in the transaction. The system will restrict users from selecting a different Output Item. If disabled, users can select any item as the Output Item in the Labour GRN process.",
+                    Required = false
+                },
+
+                 new ScreenManagement
+                 {
+                     Id = 10,
+                     ScreenName = "Manufacturing Invoice",
+                     Display = "E-Way Bill",
+                     Topic = "E-Way Bill Auto-Generation After E-Invoice",
+                     Description = "When enabled, the E-Way Bill will be generated automatically after successful generation of the E-Invoice, eliminating the need for manual E-Way Bill creation.",
+                     Required = false
+                 },
+
+                new ScreenManagement
+                {
+                    Id = 11,
+                    ScreenName = "Manufacturing Invoice",
+                    Display = "Prefix",
+                    Topic = "Document Number Prefix Requirement",
+                    Description = "When enabled, a prefix must be defined for the document number. The system will not allow saving or generating the invoice without a valid prefix.",
+                    Required = false
+                },
+
+                new ScreenManagement
+                {
+                    Id = 12,
+                    ScreenName = "Export Invoice",
+                    Display = "E-Way Bill",
+                    Topic = "E-Way Bill Auto-Generation After E-Invoice",
+                    Description = "When enabled, the E-Way Bill will be generated automatically after successful generation of the E-Invoice, eliminating the need for manual E-Way Bill creation.",
+                    Required = false
+                },
+
+                new ScreenManagement
+                {
+                    Id = 13,
+                    ScreenName = "Export Invoice",
+                    Display = "Prefix",
+                    Topic = "Document Number Prefix Requirement",
+                    Description = "When enabled, a prefix must be defined for the document number. The system will not allow saving or generating the invoice without a valid prefix.",
+                    Required = false
+                },
+
+                new ScreenManagement
+                {
+                    Id =14 ,
+                    ScreenName = "Labour Invoice",
+                    Display = "Prefix",
+                    Topic = "Document Number Prefix Requirement",
+                    Description = "When enabled, a prefix must be defined for the document number. The system will not allow saving or generating the invoice without a valid prefix.",
                     Required = false
                 }
 

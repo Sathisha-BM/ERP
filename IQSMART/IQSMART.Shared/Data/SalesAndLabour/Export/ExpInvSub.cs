@@ -1,5 +1,6 @@
 ﻿using IQSMART.Shared.Data.Master.Accounts_Module;
 using IQSMART.Shared.Data.Master.Inventory;
+using IQSMART.Shared.Data.SalesAndLabour.Credit_Note;
 using IQSMART.Shared.Data.SalesAndLabour.SalesDC;
 using IQSMART.Shared.Data.SalesAndLabour.SalesInvoice;
 using IQSMART.Shared.Data.SalesAndLabour.SalesPo;
@@ -55,6 +56,9 @@ namespace IQSMART.Shared.Data.SalesAndLabour.Export
         [Precision(18, 3)]
         public decimal BalQty { get; set; }
 
+        [Precision(18, 3)]
+        public decimal? CrBalQty { get; set; }
+
         [Required(ErrorMessage = "Please Enter the Price")]
         [Range(0.0001, double.MaxValue, ErrorMessage = "Price must be greater than 0.")]
         [Precision(18, 4)]
@@ -95,5 +99,7 @@ namespace IQSMART.Shared.Data.SalesAndLabour.Export
 
         public decimal? WeightPerPiece { get; set; }
         public string? PackateDetails { get; set; }
+
+        public ICollection<CreditNoteSub> CreditNoteSubs { get; set; }
     }
 }

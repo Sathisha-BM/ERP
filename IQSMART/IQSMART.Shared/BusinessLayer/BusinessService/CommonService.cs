@@ -3,7 +3,9 @@ using AutoMapper;
 using AutoMapper.QueryableExtensions;
 using DocumentFormat.OpenXml.InkML;
 using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService;
+using IQSMART.Shared.Data.DcAutoRunning;
 using IQSMART.Shared.Data.GeneralSettingsMaster;
+using IQSMART.Shared.Data.InvoiceAutoRunning;
 using IQSMART.Shared.Data.Master.Accounts;
 using IQSMART.Shared.Data.Master.Accounts_Module;
 using IQSMART.Shared.Data.Master.Admin;
@@ -26,6 +28,7 @@ using IQSMART.Shared.ViewModels.InspectionViewModel.MasterInspectionVM;
 using IQSMART.Shared.ViewModels.MasterViewModel.AccountsViewModel;
 using IQSMART.Shared.ViewModels.MasterViewModel.GeneralViewModel;
 using Microsoft.EntityFrameworkCore;
+using QRCoder;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -1555,98 +1558,309 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService
 
         #region DC Outgoing Type(For Generating Auto Running No.)
 
-        public async Task<string> GenerateAutoRunningNoAsync(string dcType, string Suffix)
-        {
-            try
-            {
-                DateTime now = DateTime.Now;
-                int currentYear = now.Month > 3 ? now.Year : now.Year - 1;
+        //public async Task<string> GenerateAutoRunningNoAsync(string dcType, string Suffix)
+        //{
+        //    try
+        //    {
+        //        DateTime now = DateTime.Now;
+        //        int currentYear = now.Month > 3 ? now.Year : now.Year - 1;
 
-                DateTime startDate = new DateTime(currentYear, 4, 1);
-                DateTime endDate = new DateTime(currentYear + 1, 3, 31, 23, 59, 59);
+        //        DateTime startDate = new DateTime(currentYear, 4, 1);
+        //        DateTime endDate = new DateTime(currentYear + 1, 3, 31, 23, 59, 59);
 
-                byte bookTypeDc = await _unitOfWork.Companies
-                                        .GetQueryable()
-                                        .Select(c => c.BookTypeDc)
-                                        .FirstOrDefaultAsync();
+        //        byte bookTypeDc = await _unitOfWork.Companies
+        //                                .GetQueryable()
+        //                                .Select(c => c.BookTypeDc)
+        //                                .FirstOrDefaultAsync();
 
-                dcType = dcType.ToUpper();
+        //        dcType = dcType.ToUpper();
 
-                string mfg = await _unitOfWork.MfgDcs.GetLastDcNoAsync(Suffix);
-                long mfgNumber = 0;
-                if (!string.IsNullOrWhiteSpace(mfg))
-                {
-                    var numberPart = mfg.Split('/')[0];
-                    long.TryParse(numberPart, out mfgNumber);
-                }
+        //        string mfg = await _unitOfWork.MfgDcs.GetLastDcNoAsync(Suffix);
+        //        long mfgNumber = 0;
+        //        if (!string.IsNullOrWhiteSpace(mfg))
+        //        {
+        //            var numberPart = mfg.Split('/')[0];
+        //            long.TryParse(numberPart, out mfgNumber);
+        //        }
 
-                string labour = await _unitOfWork.LabourDcOutgoings.GetLastDcNoAsync(Suffix);
-                long labNumber = 0;
-                if (!string.IsNullOrWhiteSpace(labour))
-                {
-                    var numberPart = labour.Split('/')[0];
-                    long.TryParse(numberPart, out labNumber);
-                }
+        //        string labour = await _unitOfWork.LabourDcOutgoings.GetLastDcNoAsync(Suffix);
+        //        long labNumber = 0;
+        //        if (!string.IsNullOrWhiteSpace(labour))
+        //        {
+        //            var numberPart = labour.Split('/')[0];
+        //            long.TryParse(numberPart, out labNumber);
+        //        }
 
 
-                string subcon = await _unitOfWork.LabourDcOutgoings.GetLastDcNoAsync(Suffix);
-                long subconNumber = 0;
-                if (!string.IsNullOrWhiteSpace(labour))
-                {
-                    var numberPart = subcon.Split('/')[0];
-                    long.TryParse(numberPart, out subconNumber);
-                }
+        //        string subcon = await _unitOfWork.LabourDcOutgoings.GetLastDcNoAsync(Suffix);
+        //        long subconNumber = 0;
+        //        if (!string.IsNullOrWhiteSpace(labour))
+        //        {
+        //            var numberPart = subcon.Split('/')[0];
+        //            long.TryParse(numberPart, out subconNumber);
+        //        }
 
-                long result = 0;
+        //        long result = 0;
 
-                switch (bookTypeDc)
-                {
-                    // Sales, Labour, SubContract - ALL SEPARATE BOOKS
-                    case 1:
-                        result = dcType switch
-                        {
-                            "MFGDC" => mfgNumber,
-                            "LABOURDCOUTGOING" => labNumber,
-                            "SUBCONDCOUT" => subconNumber,
-                            _ => 0
-                        };
+        //        switch (bookTypeDc)
+        //        {
+        //            // Sales, Labour, SubContract - ALL SEPARATE BOOKS
+        //            case 1:
+        //                result = dcType switch
+        //                {
+        //                    "MFGDC" => mfgNumber,
+        //                    "LABOURDCOUTGOING" => labNumber,
+        //                    "SUBCONDCOUT" => subconNumber,
+        //                    _ => 0
+        //                };
 
-                        break;
+        //                break;
 
-                    // Sales + Labour - ONE COMBINED BOOK
-                    // SubContract - Separate
-                    case 2:
+        //            // Sales + Labour - ONE COMBINED BOOK
+        //            // SubContract - Separate
+        //            case 2:
 
-                        result = dcType switch
-                        {
-                            "MFGDC" => Math.Max(mfgNumber, labNumber),
-                            "LABOURDCOUTGOING" => Math.Max(mfgNumber, labNumber),
-                            "SUBCONDCOUT" => subconNumber,
-                            _ => 0
-                        };
+        //                result = dcType switch
+        //                {
+        //                    "MFGDC" => Math.Max(mfgNumber, labNumber),
+        //                    "LABOURDCOUTGOING" => Math.Max(mfgNumber, labNumber),
+        //                    "SUBCONDCOUT" => subconNumber,
+        //                    _ => 0
+        //                };
 
-                        break;
+        //                break;
 
-                    // Sales, Labour, SubContract - ALL IN ONE BOOK
-                    case 3:
-                        result = Math.Max(Math.Max(mfgNumber, labNumber), subconNumber);
-                        break;
-                }
+        //            // Sales, Labour, SubContract - ALL IN ONE BOOK
+        //            case 3:
+        //                result = Math.Max(Math.Max(mfgNumber, labNumber), subconNumber);
+        //                break;
+        //        }
 
-                return result == 0 ? (result + 1).ToString() : result.ToString();
-            }
-            catch (Exception ex)
-            {
-                await _loggingService.LogDeveloperError(ex, "Error generating auto running number.");
-                return null;
-            }
-        }
+        //        return result == 0 ? (result + 1).ToString() : result.ToString();
+        //    }
+        //    catch (Exception ex)
+        //    {
+        //        await _loggingService.LogDeveloperError(ex, "Error generating auto running number.");
+        //        return null;
+        //    }
+        //}
 
 
         #endregion
 
 
         #region Outgoing Invoice and Export Invoice (For Generating auto Running No)
+        //public async Task<string> GenerateInvoiceAutoRunningNoAsync(string invType, string Suffix)
+        //{
+        //    try
+        //    {
+        //        DateTime now = DateTime.Now;
+        //        int currentYear = now.Month > 3 ? now.Year : now.Year - 1;
+
+        //        DateTime startDate = new DateTime(currentYear, 4, 1);
+        //        DateTime endDate = new DateTime(currentYear + 1, 3, 31, 23, 59, 59);
+
+        //        byte bookTypeDc = await _unitOfWork.Companies
+        //                                .GetQueryable()
+        //                                .Select(c => c.BookTypeInvoice)
+        //                                .FirstOrDefaultAsync();
+
+        //        invType = invType.ToUpper();
+
+        //        string mfg = await _unitOfWork.MfgInvs.GetLastInvNoAsync(Suffix);
+
+        //        long mfgNumber = 0;
+        //        if (!string.IsNullOrWhiteSpace(mfg))
+        //        {
+        //            var numberPart = mfg.Split('/')[0];
+        //            long.TryParse(numberPart, out mfgNumber);
+        //        }
+
+        //        string labour = await _unitOfWork.LabInvs.GetLastLabInvoiceNoAsync(Suffix);
+        //        long labNumber = 0;
+        //        if (!string.IsNullOrWhiteSpace(labour))
+        //        {
+        //            var numberPart = labour.Split('/')[0];
+        //            long.TryParse(numberPart, out labNumber);
+        //        }
+
+
+        //        string expinv = await _unitOfWork.ExpInvs.GetLastExpInvNoAsync(Suffix);
+        //        long expNumber = 0;
+        //        if (!string.IsNullOrWhiteSpace(labour))
+        //        {
+        //            var numberPart = expinv.Split('/')[0];
+        //            long.TryParse(numberPart, out expNumber);
+        //        }
+
+        //        long result = 0;
+
+        //        switch (bookTypeDc)
+        //        {
+        //            // Sales, Labour, Export - ALL SEPARATE BOOKS
+        //            case 2:
+        //                result = invType switch
+        //                {
+        //                    "MFGINV" => mfgNumber,
+        //                    "LABINV" => labNumber,
+        //                    "EXPINV" => expNumber,
+        //                    _ => 0
+        //                };
+
+        //                break;
+
+        //            // Sales + Labour - ONE COMBINED BOOK
+        //            // SubContract - Separate
+        //            case 1:
+
+        //                result = invType switch
+        //                {
+        //                    "MFGINV" => Math.Max(mfgNumber, labNumber),
+        //                    "LABINV" => Math.Max(mfgNumber, labNumber),
+        //                    "EXPINV" => expNumber,
+        //                    _ => 0
+        //                };
+
+        //                break;
+
+        //            // Sales, Labour, Export - ALL IN ONE BOOK
+        //            case 3:
+        //                result = Math.Max(Math.Max(mfgNumber, labNumber), expNumber);
+        //                break;
+        //        }
+
+        //        return result == 0 ? (result + 1).ToString() : result.ToString();
+        //    }
+        //    catch (Exception ex)
+        //    {
+        //        await _loggingService.LogDeveloperError(ex, "Error generating Invoice auto running number.");
+        //        return null;
+        //    }
+        //}
+
+        #endregion
+
+        public async Task<string> GenerateAutoRunningNoAsync(string dcType, string suffix)
+        {
+            try
+            {
+                DateTime now = DateTime.Now;
+                int currentYear = now.Month > 3 ? now.Year : now.Year - 1;
+                string financialYear = $"{currentYear % 100:D2}-{(currentYear + 1) % 100:D2}";
+
+                dcType = dcType.ToUpper();
+
+                byte bookTypeDc = await _unitOfWork.Companies
+                                        .GetQueryable()
+                                        .Select(c => c.BookTypeDc)
+                                        .FirstOrDefaultAsync();
+
+                long startNumber = 1;
+
+                var mfg = await _unitOfWork.DcRunningNumbers
+                            .GetQueryable()
+                            .Where(x => x.DcType == "MFGDC"
+                                     && x.Suffix == suffix)
+                            .Select(x => x.LastNumber)
+                            .FirstOrDefaultAsync();
+
+                var lab = await _unitOfWork.DcRunningNumbers
+                            .GetQueryable()
+                            .Where(x => x.DcType == "LABOURDCOUTGOING"
+                                     && x.Suffix == suffix)
+                            .Select(x => x.LastNumber)
+                            .FirstOrDefaultAsync();
+
+                var subcon = await _unitOfWork.DcRunningNumbers
+                            .GetQueryable()
+                            .Where(x => x.DcType == "SUBCONDCOUT"
+                                     && x.Suffix == suffix)
+                            .Select(x => x.LastNumber)
+                            .FirstOrDefaultAsync();
+
+                if (bookTypeDc == 1 && dcType == "MFGDC")
+                {
+                    startNumber = mfg;
+                }
+                else if (bookTypeDc == 1 && dcType == "LABOURDCOUTGOING")
+                {
+                    startNumber = lab;
+                }
+                else if (bookTypeDc == 1 && dcType == "SUBCONDCOUT")
+                {
+                    startNumber = subcon;
+                }
+                else if (bookTypeDc == 2)
+                {
+                    startNumber = Math.Max(mfg, lab) + 1;
+                }
+                else if (bookTypeDc == 3)
+                {
+
+                    startNumber = Math.Max(Math.Max(mfg, lab), subcon) + 1;
+                }
+
+                var runningRow = await _unitOfWork.DcRunningNumbers
+                    .GetQueryable()
+                    .FirstOrDefaultAsync(x =>
+                        x.DcType == dcType &&
+                        x.Suffix == suffix);
+
+                if (runningRow == null)
+                {
+                    runningRow = new DcRunningNumber
+                    {
+                        DcType = dcType,
+                        Suffix = suffix,
+                        LastNumber = startNumber
+                    };
+
+                    await _unitOfWork.DcRunningNumbers.CreateAsync(runningRow);
+                }
+                else
+                {
+                    if (bookTypeDc <= 0)
+                    {
+                        if (dcType == "MFGDC")
+                        {
+                            startNumber = mfg + 1;
+                        }
+                        else if (dcType == "LABOURDCOUTGOING")
+                        {
+                            startNumber = lab + 1;
+                        }
+                        else if (dcType == "SUBCONDCOUT")
+                        {
+                            startNumber = subcon + 1;
+                        }
+                        runningRow.LastNumber = startNumber;
+                        await _unitOfWork.DcRunningNumbers.UpdateAsync(runningRow);
+                    }
+                    else
+                    {
+                        runningRow.LastNumber = startNumber;
+                        await _unitOfWork.DcRunningNumbers.UpdateAsync(runningRow);
+                    }
+
+                }
+
+                await _unitOfWork.SaveAsync();
+
+                return $"{runningRow.LastNumber}";
+            }
+            catch (Exception ex)
+            {
+                await _loggingService.LogDeveloperError(ex, "Error generating auto running number.");
+                return null;
+            }
+            
+        }
+
+        
+
+
+        #region Outgoing Invoice and Export Invoice (For Generating auto Running No)
+
         public async Task<string> GenerateInvoiceAutoRunningNoAsync(string invType, string Suffix)
         {
             try
@@ -1664,77 +1878,157 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService
 
                 invType = invType.ToUpper();
 
-                string mfg = await _unitOfWork.MfgInvs.GetLastInvNoAsync(Suffix);
+                long startNumber = 1;
 
-                long mfgNumber = 0;
-                if (!string.IsNullOrWhiteSpace(mfg))
+                var mfg = await _unitOfWork.InvoiceAutoRunningNumbers
+                            .GetQueryable()
+                            .Where(x => x.InvoiceType == "MFGINV"
+                                     && x.Suffix == Suffix)
+                            .Select(x => x.LastNumber)
+                            .FirstOrDefaultAsync();
+
+                var lab = await _unitOfWork.InvoiceAutoRunningNumbers
+                           .GetQueryable()
+                           .Where(x => x.InvoiceType == "LABINV"
+                                    && x.Suffix == Suffix)
+                           .Select(x => x.LastNumber)
+                           .FirstOrDefaultAsync();
+
+                var expinv = await _unitOfWork.InvoiceAutoRunningNumbers
+                            .GetQueryable()
+                            .Where(x => x.InvoiceType == "EXPINV"
+                                     && x.Suffix == Suffix)
+                            .Select(x => x.LastNumber)
+                            .FirstOrDefaultAsync();
+
+
+                if (bookTypeDc == 2 && invType == "MFGINV")
                 {
-                    var numberPart = mfg.Split('/')[0];
-                    long.TryParse(numberPart, out mfgNumber);
+                    startNumber = mfg;
+                }
+                else if (bookTypeDc == 2 && invType == "LABINV")
+                {
+                    startNumber = lab;
+                }
+                else if (bookTypeDc == 2 && invType == "EXPINV")
+                {
+                    startNumber = expinv;
+                }
+                else if (bookTypeDc == 1)
+                {
+                    startNumber = Math.Max(mfg, lab) + 1;
+                }
+                else if (bookTypeDc == 3)
+                {
+
+                    startNumber = Math.Max(Math.Max(mfg, lab), expinv) + 1;
                 }
 
-                string labour = await _unitOfWork.LabInvs.GetLastLabInvoiceNoAsync(Suffix);
-                long labNumber = 0;
-                if (!string.IsNullOrWhiteSpace(labour))
+                var runningRow = await _unitOfWork.InvoiceAutoRunningNumbers
+                    .GetQueryable()
+                    .FirstOrDefaultAsync(x =>
+                        x.InvoiceType == invType &&
+                        x.Suffix == Suffix);
+
+                if (runningRow == null)
                 {
-                    var numberPart = labour.Split('/')[0];
-                    long.TryParse(numberPart, out labNumber);
+                    runningRow = new InvoiceAutoRunningNumber
+                    {
+                        InvoiceType = invType,
+                        Suffix = Suffix,
+                        LastNumber = startNumber
+                    };
+
+                    await _unitOfWork.InvoiceAutoRunningNumbers.CreateAsync(runningRow);
                 }
-
-
-                string expinv = await _unitOfWork.ExpInvs.GetLastExpInvNoAsync(Suffix);
-                long expNumber = 0;
-                if (!string.IsNullOrWhiteSpace(labour))
+                else
                 {
-                    var numberPart = expinv.Split('/')[0];
-                    long.TryParse(numberPart, out expNumber);
-                }
-
-                long result = 0;
-
-                switch (bookTypeDc)
-                {
-                    // Sales, Labour, Export - ALL SEPARATE BOOKS
-                    case 2:
-                        result = invType switch
+                    if (bookTypeDc <= 0)
+                    {
+                        if (invType == "MFGINV")
                         {
-                            "MFGINV" => mfgNumber,
-                            "LABINV" => labNumber,
-                            "EXPINV" => expNumber,
-                            _ => 0
-                        };
-
-                        break;
-
-                    // Sales + Labour - ONE COMBINED BOOK
-                    // SubContract - Separate
-                    case 1:
-
-                        result = invType switch
+                            startNumber = mfg + 1;
+                        }
+                        else if (invType == "LABINV")
                         {
-                            "MFGINV" => Math.Max(mfgNumber, labNumber),
-                            "LABINV" => Math.Max(mfgNumber, labNumber),
-                            "EXPINV" => expNumber,
-                            _ => 0
-                        };
+                            startNumber = lab + 1;
+                        }
+                        else if (invType == "EXPINV")
+                        {
+                            startNumber = expinv + 1;
+                        }
+                        runningRow.LastNumber = startNumber;
+                        await _unitOfWork.InvoiceAutoRunningNumbers.UpdateAsync(runningRow);
+                    }
+                    else
+                    {
+                        runningRow.LastNumber = startNumber;
+                        await _unitOfWork.InvoiceAutoRunningNumbers.UpdateAsync(runningRow);
+                    }
 
-                        break;
-
-                    // Sales, Labour, Export - ALL IN ONE BOOK
-                    case 3:
-                        result = Math.Max(Math.Max(mfgNumber, labNumber), expNumber);
-                        break;
                 }
 
-                return result == 0 ? (result + 1).ToString() : result.ToString();
+                await _unitOfWork.SaveAsync();
+
+                return $"{runningRow.LastNumber}";
+
+
             }
             catch (Exception ex)
             {
                 await _loggingService.LogDeveloperError(ex, "Error generating Invoice auto running number.");
                 return null;
             }
+            
         }
 
+        #endregion
+
+
+        #region Converting Base64 to QR Code
+        public async Task<string> GenerateQrBase64(string signedQrText)
+        {
+            try
+            {
+                if (string.IsNullOrWhiteSpace(signedQrText))
+                    return null;
+
+                using var qrGenerator = new QRCodeGenerator();
+                using var qrData = qrGenerator.CreateQrCode(
+                    signedQrText,
+                    QRCodeGenerator.ECCLevel.Q);
+
+                var qrCode = new PngByteQRCode(qrData);
+
+                byte[] qrBytes = qrCode.GetGraphic(25); // clean + sharp
+
+                return Convert.ToBase64String(qrBytes);
+
+            }
+            catch (Exception ex)
+            {
+
+                throw;
+            }
+        }
+
+        public async Task<bool> CheckPrefixValid(string ScreenName)
+        {
+            bool IsPrefix = await _unitOfWork.ScreenManagements.GetQueryable()
+                                .Where(x => x.ScreenName == ScreenName && x.Display == "Prefix")
+                                .Select(x => x.Required)
+                                .FirstOrDefaultAsync();
+            return IsPrefix;
+        }
+
+        public async Task<bool> CheckEwayRequired(string ScreenName)
+        {
+            bool IsEway = await _unitOfWork.ScreenManagements.GetQueryable()
+                                 .Where(x => x.ScreenName == ScreenName && x.Display == "E-Way Bill")
+                                 .Select(x => x.Required)
+                                 .FirstOrDefaultAsync();
+            return IsEway;
+        }
         #endregion
 
     }

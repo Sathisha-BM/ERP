@@ -2,6 +2,7 @@
 using DocumentFormat.OpenXml.Bibliography;
 using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService;
 using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.ILabourServices;
+using IQSMART.Shared.Data.InvoiceAutoRunning;
 using IQSMART.Shared.Data.Master.Accounts;
 using IQSMART.Shared.Data.Master.Company_Module;
 using IQSMART.Shared.Data.Master.General;
@@ -124,6 +125,20 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.LabourServices
         public async Task<Companydetails?> GetCompanyDetailsAsync()
             => await _commonService.GetCompanyDetailsAsync();
 
+
+        //-----------------------------------------------------------------
+        public async Task<string> GenerateQrBase64(string signedQrText)
+          => await _commonService.GenerateQrBase64(signedQrText);
+
+        public async Task<bool> CheckPrefixValid(string ScreenName)
+           => await _commonService.CheckPrefixValid(ScreenName);
+
+        public async Task<bool> CheckEwayRequired(string ScreenName)
+            => await _commonService.CheckEwayRequired(ScreenName);
+        //----------------------------------------------------------------------
+
+
+
         // 🔹 Quotation operations
 
         public async Task<int> GetPendingLabourDcOutCountAsync(int custId)
@@ -145,6 +160,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.LabourServices
                     .Include(q => q.LabInvSubs).ThenInclude(s => s.CostCenter)
                     .Include(q => q.Customer).ThenInclude(c => c.CustomerIndirects)
                     .Include(q => q.Currency)
+                    .Include(j => j.LabInvSubs).ThenInclude(ps => ps.CreditNoteSubs).ThenInclude(p => p.CreditNote)
                     .FirstOrDefaultAsync(q => q.LabInvId == LabInvId);
 
                 return _mapper.Map<LabInvVM?>(entity);
@@ -206,9 +222,42 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.LabourServices
 
 
                     // 🔹 Get last number with locking from repository
-                    var NextNumber = await _unitOfWork.LabInvs.GetLastLabInvoiceNoAsync(entity.Suffix);
-                    entity.LabInvNo = NextNumber;
+                    //var NextNumber = await _unitOfWork.LabInvs.GetLastLabInvoiceNoAsync(entity.Suffix);
+                    //entity.LabInvNo = NextNumber;
 
+                    //--------AutoDcrunning-------------------------------------------------
+                    if (labourInvVM.IsManualInvNo ?? true)
+                    {
+                        var runningRow = await _unitOfWork.InvoiceAutoRunningNumbers
+                            .GetQueryable()
+                            .FirstOrDefaultAsync(x =>
+                                x.InvoiceType == "LABINV" &&
+                                x.Suffix == entity.Suffix);
+
+                        if (runningRow == null)
+                        {
+                            var dcrunn = new InvoiceAutoRunningNumber
+                            {
+                                LastNumber = Convert.ToInt64(entity.LabInvNo),
+                                InvoiceType = "LABINV",
+                                Suffix = entity.Suffix
+                            };
+
+                            await _unitOfWork.InvoiceAutoRunningNumbers.CreateAsync(runningRow);
+                        }
+                        else
+                        {
+                            runningRow.LastNumber = Convert.ToInt64(entity.LabInvNo);
+                            await _unitOfWork.InvoiceAutoRunningNumbers.UpdateAsync(runningRow);
+                        }
+
+                        await _unitOfWork.SaveAsync();
+                    }
+                    else
+                    {
+                        entity.LabInvNo = await _commonService.GenerateInvoiceAutoRunningNoAsync("LABINV", entity.Suffix);
+                    }
+                    //-------------------------------------------------------------------------------------------------
 
                     entity.CreatedBy = currentUser;
                     entity.CreatedDate = now;
@@ -1423,6 +1472,26 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.LabourServices
                     RefDcDate = g.Key.DcDate
                 })
                 .ToListAsync();
+        }
+
+
+        public async Task<bool> HasAnyItemOrInvoiceCreditNoteAsync(int RefSubInvId)
+        {
+            try
+            {
+                var isExist = await (from inv in _unitOfWork.CreditNotes.GetQueryable()
+                                     join sub in _unitOfWork.CreditNoteSubs.GetQueryable()
+                                     on inv.CrId equals sub.CrId
+                                     where sub.LabInvSubId == RefSubInvId && inv.Labour==true
+                                     select inv.CrId).AnyAsync();
+
+                return isExist;
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, $"Error in HasAnyItemOrInvoiceCreditNoteAsync for RefSubInvId: {RefSubInvId}");
+                throw;
+            }
         }
     }
 }

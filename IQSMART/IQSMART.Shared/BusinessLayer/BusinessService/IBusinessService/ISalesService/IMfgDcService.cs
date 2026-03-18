@@ -7,6 +7,7 @@ using IQSMART.Shared.Data.OutSourcing.PurchaseGRN;
 using IQSMART.Shared.Data.SalesAndLabour.SalesDC;
 using IQSMART.Shared.Data.SalesAndLabour.SalesPo;
 using IQSMART.Shared.ViewModels;
+using IQSMART.Shared.ViewModels.EWayModel;
 using IQSMART.Shared.ViewModels.MasterViewModel.GeneralViewModel;
 using IQSMART.Shared.ViewModels.MfgAndlabourViewModel.ManufacturingPoVM;
 using IQSMART.Shared.ViewModels.MfgAndlabourViewModel.QuotationVM;
@@ -112,5 +113,11 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.ISalesSe
         Task<int> GetRejectionCountAsync(int vendorCode);
         Task<List<Dictionary<string, object>>> GetGRNDetailsByVendorCode(int VendorCode, int storeIssId);
         Task<decimal> GetSCNItemBalQtyFromSCNSubId(int ScnSubId);
+
+
+
+        //------------**********DC Details for EWAY *****-----------------------\\
+
+        Task<List<EWayDocument>> GetMfgDcByCustidAsync(int custId);
     }
 }

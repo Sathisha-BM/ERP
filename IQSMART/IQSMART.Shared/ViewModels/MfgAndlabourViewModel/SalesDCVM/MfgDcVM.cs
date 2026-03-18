@@ -68,6 +68,9 @@ namespace IQSMART.Shared.ViewModels.MfgAndlabourViewModel.SalesDCVM
         [Required(ErrorMessage = "Select the Sub Supply type for E-Way Bill generation.")]
         public int? SubSuppType { get; set; } = 1;
 
+        [StringLength(100, ErrorMessage = "SubSupply Description  cannot exceed 100 characters.")]
+        public string? SubSupplyDesc { get; set; }
+
         public string? EwayBillNo { get; set; }
         public DateTime? EwayBillDate { get; set; }
 
@@ -107,6 +110,10 @@ namespace IQSMART.Shared.ViewModels.MfgAndlabourViewModel.SalesDCVM
         public bool DcTally { get; set; }= false;
 
         public bool ReduceInvAsPerRej { get; set; }= false;
+
+        public bool? IsManualDcNo { get; set; } = false;
+
+        public bool Selected { get; set; } = false;
 
         public string? CreatedBy { get; set; }
         public DateTime CreatedDate { get; set; } = DateTime.Now;

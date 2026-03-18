@@ -1,4 +1,5 @@
 ﻿@page "/Customer/Select"
+@page "/Customer/Select/{IsExport:bool}"
 
 @using IQSMART.Shared.Pages.Master_Module_pages.Customer_Pages
 @using IQSMART.Shared.ViewModels.MasterViewModel.GeneralViewModel
@@ -86,6 +87,7 @@
     [SupplyParameterFromQuery]
     public string? ReturnUrl { get; set; }
 
+    [Parameter] public bool IsExport { get; set; }
 
     private CustomerVM? SelectedCustomer { get; set; }
     private List<CustomerVM> Customers = new();
@@ -116,7 +118,14 @@
     {
         try
         {
-            Customers = await _commonService.GetAllActiveCustomersAsync();
+           // Customers = await _commonService.GetAllActiveCustomersAsync();
+            if (!IsExport)
+
+                Customers = await _commonService.GetAllActiveCustomersAsync();
+
+            else
+
+                Customers = await _commonService.GetExportAllActiveCustomersAsync();
         }
         catch (Exception ex)
         {

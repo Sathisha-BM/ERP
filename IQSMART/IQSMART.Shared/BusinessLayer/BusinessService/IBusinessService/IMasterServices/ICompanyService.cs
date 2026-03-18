@@ -18,5 +18,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IMasterS
         Task<BankDetailsResponse> GetBankDetailsByIFSCAsync(string ifscCode);
         Task<(bool success, string filePath, string fileUrl)> UploadFileAsync(IBrowserFile file, string target, long maxFileSize);
         Task<(bool success, string message)> DeleteFileAsync(string path);
+
+        Task<(bool success, string message)> UpdateEwayUserAsync(Companydetails company);
     }
 }

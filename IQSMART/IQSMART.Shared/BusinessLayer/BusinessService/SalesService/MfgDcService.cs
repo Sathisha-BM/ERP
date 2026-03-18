@@ -7,6 +7,7 @@ using FastReport.Data;
 using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService;
 using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IInventoryService;
 using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.ISalesService;
+using IQSMART.Shared.Data.DcAutoRunning;
 using IQSMART.Shared.Data.Master.Accounts;
 using IQSMART.Shared.Data.Master.Company_Module;
 using IQSMART.Shared.Data.Master.General;
@@ -20,6 +21,7 @@ using IQSMART.Shared.Data.SalesAndLabour.SalesPo;
 using IQSMART.Shared.Repository.IRepository;
 using IQSMART.Shared.Services;
 using IQSMART.Shared.ViewModels;
+using IQSMART.Shared.ViewModels.EWayModel;
 using IQSMART.Shared.ViewModels.MasterViewModel.GeneralViewModel;
 using IQSMART.Shared.ViewModels.MfgAndlabourViewModel.ManufacturingPoVM;
 using IQSMART.Shared.ViewModels.MfgAndlabourViewModel.MfgInvVM;
@@ -275,23 +277,22 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.SalesService
         {
             try
             {
-                //var lastQuote = await _unitOfWork.MfgDcs
-                //    .GetQueryable()
-                //    .Where(q => q.Suffix == suffix)
-                //    .OrderByDescending(q => Convert.ToInt32(q.DcNo))
-                //    .FirstOrDefaultAsync();
+                var lastQuote = await _unitOfWork.MfgDcs
+                    .GetQueryable()
+                    .Where(q => q.Suffix == suffix)
+                    .OrderByDescending(q => Convert.ToInt32(q.DcNo))
+                    .FirstOrDefaultAsync();
 
-                //int nextNumber = 1;
-                //if (lastQuote != null)
-                //{
-                //    var parts = lastQuote.DcNo.Split('/');
-                //    if (int.TryParse(parts[0], out int lastNumber))
-                //        nextNumber = lastNumber + 1;
-                //}
+                int nextNumber = 1;
+                if (lastQuote != null)
+                {
+                    var parts = lastQuote.DcNo.Split('/');
+                    if (int.TryParse(parts[0], out int lastNumber))
+                        nextNumber = lastNumber + 1;
+                }
 
-                //return $"{nextNumber}";
-                var lastDc = await _commonService.GenerateAutoRunningNoAsync("MFGDC", suffix);
-                return $"{lastDc}";
+                return $"{nextNumber}";
+               
             }
             catch (Exception ex)
             {
@@ -805,7 +806,40 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.SalesService
                     entity = _mapper.Map<MfgDc>(mfgDcVM);
 
                     // entity.DcNo = await _unitOfWork.MfgDcs.GetLastDcNoAsync(entity.Suffix);
-                    entity.DcNo = await _commonService.GenerateAutoRunningNoAsync("MFGDC", entity.Suffix);
+
+                    //--------AutoDcrunning
+                    if (mfgDcVM.IsManualDcNo ?? true)
+                    {
+                        var runningRow = await _unitOfWork.DcRunningNumbers
+                            .GetQueryable()
+                            .FirstOrDefaultAsync(x =>
+                                x.DcType == "MFGDC" &&
+                                x.Suffix == entity.Suffix);
+
+                        if (runningRow == null)
+                        {
+                            var dcrunn = new DcRunningNumber
+                            {
+                                LastNumber = Convert.ToInt64(entity.DcNo),
+                                DcType = "MFGDC",
+                                Suffix = entity.Suffix
+                            };
+
+                            await _unitOfWork.DcRunningNumbers.CreateAsync(runningRow);
+                        }
+                        else
+                        {
+                            runningRow.LastNumber = Convert.ToInt64(entity.DcNo);
+                            await _unitOfWork.DcRunningNumbers.UpdateAsync(runningRow);
+                        }
+
+                        await _unitOfWork.SaveAsync();
+                    }
+                    else
+                    {
+                        entity.DcNo = await _commonService.GenerateAutoRunningNoAsync("MFGDC", entity.Suffix);
+                    }
+                    //-----------------------------------------------------------------------------------------
 
                     bool check = await IsDuplicateDcNoAsync(entity.DcNo, entity.Suffix, entity.DcId, entity.CustId);
                     if (check)
@@ -2018,6 +2052,43 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.SalesService
             {
                 await _logs.LogDeveloperError(ex, $"Error fetching BalQty for SCNSubId: {ScnSubId}");
                 throw new InvalidOperationException("Failed to retrieve PO balance quantity.");
+            }
+        }
+
+
+
+        //------------**********DC Details for EWAY *****-----------------------\\
+
+        public async Task<List<EWayDocument>> GetMfgDcByCustidAsync(int custId)
+        {
+            try
+            {
+                var data = await _unitOfWork.MfgDcs.GetQueryable()
+                    .AsNoTracking()
+                    .Where(dc =>
+                        dc.CustId == custId &&
+                        !string.IsNullOrEmpty(dc.DcNo) &&
+                        (dc.EwayBillNo == null || dc.EwayBillNo == "0" || dc.EwayBillNo == "")
+
+                    )
+                    .OrderBy(dc => dc.DcId)
+                    .Select(dc => new EWayDocument
+                    {
+                        DcId = dc.DcId,
+                        DocNo = dc.DcNo + dc.Suffix,
+                        Suffix = dc.Suffix,
+                        DocDate = dc.DcDate,
+                        CustName = dc.Customer.CustName
+                    })
+                    .ToListAsync();
+
+
+                return data;
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, $"GetMfgDcByCustidAsync({custId})");
+                return new List<EWayDocument>();
             }
         }
 

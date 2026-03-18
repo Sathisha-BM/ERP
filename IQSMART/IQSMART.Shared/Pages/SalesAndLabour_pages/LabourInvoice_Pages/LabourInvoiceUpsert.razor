@@ -1,6 +1,7 @@
 ﻿@page "/LabourInvoice/create/{CustId:int}"
 @page "/LabourInvoice/update/{LabInvId:int}"
 
+@using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IEInvoiceAPI
 @using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.ILabourServices
 @using IQSMART.Shared.Data.Master.MasterScreeenManagement_Module
 @using IQSMART.Shared.Pages.Master_Module_pages.Currency_Pages
@@ -18,6 +19,8 @@
 @inject ICalculationService _calculationService
 @inject ILabourInvoiceService _LabourInvoiceService
 @inject ILoggingService LoggingService
+
+@inject IEinvoiceDatabaseService _einvoiceService
 
 @inject NavigationManager _navigationManager
 @inject IJSRuntime _js
@@ -277,6 +280,91 @@ else
                                             </div>
                                         }
                                     }
+
+                                    @if(!string.IsNullOrEmpty(LabourInvoiceVM.ACKNO) && !string.IsNullOrEmpty(LabourInvoiceVM.IRNNo))
+                                    {
+                                        <div class="accordion mb-3" id="transportEinvoice">
+                                            <div class="accordion-item border-0 shadow-sm rounded-3">
+
+                                                <h2 class="accordion-header" id="headingEInvoice">
+                                                    <button class="accordion-button collapsed fw-semibold text-primary"
+                                                            type="button"
+                                                            data-bs-toggle="collapse"
+                                                            data-bs-target="#collapseEInvoice"
+                                                            aria-expanded="false"
+                                                            aria-controls="collapseEInvoice">
+                                                        <i class="bi bi-truck me-2"></i> E-Invoice Details
+                                                    </button>
+                                                </h2>
+
+                                                <div id="collapseEInvoice"
+                                                     class="accordion-collapse collapse"
+                                                     aria-labelledby="headingEInvoice"
+                                                     data-bs-parent="#transportEinvoice">
+
+                                                    <div class="accordion-body">
+
+                                                        <!-- ACK No -->
+                                                        <div class="mb-2 row">
+                                                            <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
+                                                                <small>ACK No.</small>
+                                                            </label>
+                                                            <div class="col-12 col-sm-9">
+                                                                <input type="text"
+                                                                       class="form-control form-control-sm rounded-3 w-100"
+                                                                       @bind="LabourInvoiceVM.ACKNO"
+                                                                       readonly />
+                                                            </div>
+                                                        </div>
+
+                                                        <!-- ACK Date -->
+                                                        <div class="mb-2 row">
+                                                            <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
+                                                                <small>ACK Date</small>
+                                                            </label>
+                                                            <div class="col-12 col-sm-9">
+                                                                <InputDate class="form-control form-control-sm rounded-3 w-100"
+                                                                           @bind-Value="LabourInvoiceVM.ACKNODate"
+                                                                           disabled />
+                                                            </div>
+                                                        </div>
+
+                                                        <!-- IRN No -->
+                                                        <div class="mb-2 row">
+                                                            <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
+                                                                <small>IRN No.</small>
+                                                            </label>
+                                                            <div class="col-12 col-sm-9">
+                                                                <InputText class="form-control form-control-sm rounded-3 w-100"
+                                                                           @bind-Value="LabourInvoiceVM.IRNNo" />
+                                                                <ValidationMessage For="@(() => LabourInvoiceVM.IRNNo)" />
+                                                            </div>
+                                                        </div>
+
+                                                        <!-- QR Code -->
+                                                        <div class="mb-2 row align-items-center">
+                                                            <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
+                                                                <small>QR Code</small>
+                                                            </label>
+
+                                                            <div class="col-12 col-sm-9">
+                                                                @if (!string.IsNullOrEmpty(LabourInvoiceVM.SignedInvoiceQrCode))
+                                                                {
+                                                                     <img src="@($"data:image/png;base64,{LabourInvoiceVM.SignedInvoiceQrCode}")"
+                                                                         class="bg-white p-2"
+                                                                         style="width:150px;height:auto;" />
+                                                                }
+                                                            </div>
+                                                        </div>
+
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                    }
+
+
                                 </div>
                             </div>
                         </div>
@@ -327,6 +415,19 @@ else
 
                                 <div class="card-body">
 
+                                     <div class="row mb-2">
+                                        <div class="col-12 d-flex justify-content-end">
+                                            <div class="form-check d-flex align-items-center gap-2">
+                                                    <input type="checkbox"
+                                                        class="form-check-input"
+                                                        style="border:2px solid #000;"
+                                                        @bind="LabourInvoiceVM.IsManualInvNo" @onclick="()=>ToggleAutoDcNo()" readonly="@LabourInvoiceVM.LabInvId>0" />
+                                                <label class="form-check-label text-dark">
+                                                    <small>Is Manual Inv No.</small>
+                                                </label>
+                                            </div>
+                                        </div>
+                                    </div>
                                     <!-- Invoice No -->
                                     <div class="mb-2 row">
                                         <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
@@ -572,6 +673,10 @@ else
                                                     <th style="width:110px;">Ref DC No.</th>
                                                     <th style="width:110px;">Ref Dc Date</th>
                                                     <th style="width:150px;">Cost-Center</th>
+
+                                                    <th style="width:150px;">CreditNote No.</th> 
+                                                    <th style="width:150px;">CreditNote Date</th>
+
                                                     @if (!LabourInvoiceVM.InvCancel && !LabourInvoiceVM.ShortClose)
                                                     {
                                                         <th style="width:90px;" class="freeze-last-col text-end">Action</th>
@@ -802,6 +907,12 @@ else
                                                                 @subitem.ProjectNo
                                                             }
                                                         </td>
+
+                                                        @if(subitem.CreditNos.Count>0)
+                                                        {
+                                                             <td>@string.Join(", ", subitem.CreditNos)</td>
+                                                             <td>@string.Join(", ", subitem.CreditDates.Select(d => d.ToString("dd/MM/yyyy")))</td>
+                                                        }
                                                        
                                                         <!-- Action Buttons -->
                                                         <td class="freeze-last-col text-end">
@@ -1317,7 +1428,7 @@ else
                         {
                             @if(!LabourInvoiceVM.InvCancel)
                             {
-                                 <div class="col-6 col-md-3 mt-3">
+                                 <div class="col-4 col-md-3 mt-3">
                                     <button type="submit" class="btn btn-primary w-100 rounded-3" disabled="@isProcessing">
                                         <i class="bi bi-floppy2-fill me-1"></i> @(LabourInvoiceVM.LabInvId > 0 ? "Update" : "Create")
                                     </button>
@@ -1325,8 +1436,18 @@ else
                             }
                            
                         }
+                         @if(LabourInvoiceVM.LabInvId>0 && string.IsNullOrEmpty(LabourInvoiceVM.ACKNO) 
+                        && string.IsNullOrEmpty(LabourInvoiceVM.IRNNo) && !LabourInvoiceVM.InvCancel && !LabourInvoiceVM.ShortClose)
+                        {
+                                <div class="col-4 col-md-3 mt-3">
+                                <button type="button" class="btn  btn-success w-100 rounded-3 rounded-3" @onclick='() => ConfirmEinvoice()'>
+                                    <i class="bi bi-person-add me-1"></i> E-Invoice
+                                </button>
+                            
+                                </div>
+                        }
 
-                        <div class="col-6 col-md-3 mt-3">
+                        <div class="col-4 col-md-3 mt-3">
                             <a href="/LabourInvoiceList" class="btn btn-secondary w-100 rounded-3" disabled="@isProcessing">
                                 <i class="bi bi-arrow-bar-left me-1"></i> Back To List
                             </a>
@@ -1402,6 +1523,18 @@ else
     public string? cancelReason { get; set; }
 
     #endregion
+
+    public bool IsDcNoReadonly =>!(LabourInvoiceVM.IsManualInvNo ?? false) || LabInvId == 0;
+    private async Task ToggleAutoDcNo()
+    {
+        if (LabourInvoiceVM.IsManualInvNo??false)
+        {
+            LabourInvoiceVM.LabInvNo = await _LabourInvoiceService.GetInvoiceNumberAsync(LabourInvoiceVM.Suffix);
+        }
+    }
+
+
+
 
 
     #region Initialization
@@ -1479,35 +1612,35 @@ else
 
     private async Task<bool> CheckIsTransMade()
     {
-           var list = LabourInvoiceVM?.LabourInvoiceSubVM;
-            if (list == null || list.Count == 0)
-                return false;
-
-            decimal totalQty = 0, totalBalQty = 0;
-
-            for (int i = 0; i < list.Count; i++)
-            {
-                totalQty += list[i].Qty.GetValueOrDefault();
-                totalBalQty += list[i].BalQty.Value;
-            }
-
-            return totalQty != totalBalQty;
-
-            return LabourInvoiceVM.GrandTotal != LabourInvoiceVM.Balance;
-
-          
-            bool InvCancel = await _LabourInvoiceService.GetLabourInvoiceByIdIsCancelAsync(LabInvId.Value);
-
-            if (!InvCancel)
-                return true; 
-
-            if (InvCancel)
-                return true; 
-
-            if (InvCancel)
-                return true; 
-
+        var list = LabourInvoiceVM?.LabourInvoiceSubVM;
+        if (list == null || list.Count == 0)
             return false;
+
+        decimal totalQty = 0, totalBalQty = 0;
+
+        for (int i = 0; i < list.Count; i++)
+        {
+            totalQty += list[i].Qty.GetValueOrDefault();
+            totalBalQty += list[i].BalQty.Value;
+        }
+
+        return totalQty != totalBalQty;
+
+        return LabourInvoiceVM.GrandTotal != LabourInvoiceVM.Balance;
+
+
+        bool InvCancel = await _LabourInvoiceService.GetLabourInvoiceByIdIsCancelAsync(LabInvId.Value);
+
+        if (!InvCancel)
+            return true; 
+
+        if (InvCancel)
+            return true; 
+
+        if (InvCancel)
+            return true; 
+
+        return false;
     }
 
 
@@ -1791,7 +1924,7 @@ else
                 {
 
 
-                     decimal fetchedPrice = await _LabourInvoiceService.GetBulkLastUnitPricesItemIdAsync( subitem.ItemId ?? 0, LabourInvoiceVM.CustId,subitem.RefDcSubId ?? 0);
+                    decimal fetchedPrice = await _LabourInvoiceService.GetBulkLastUnitPricesItemIdAsync( subitem.ItemId ?? 0, LabourInvoiceVM.CustId,subitem.RefDcSubId ?? 0);
 
                     if (fetchedPrice > 0)
                     {
@@ -1810,7 +1943,7 @@ else
                         subitem.UnitPrice = rate;
                     }
 
-                   
+
                 }
 
                 if (subitem.ItemId > 0)
@@ -1860,6 +1993,7 @@ else
             {
                 SubVM.Qty = 0;
                 SubVM.BalQty = 0;
+                SubVM.CrBalQty = 0;
                 await _js.ToastrWarning("Qty must be a positive number.");
                 return;
             }
@@ -1875,11 +2009,13 @@ else
                     {
                         SubVM.Qty = newQty;
                         SubVM.BalQty = newQty;
+                        SubVM.CrBalQty = newQty;
                     }
                     else
                     {
                         SubVM.Qty = enqBalQty;
                         SubVM.BalQty = enqBalQty;
+                        SubVM.CrBalQty = enqBalQty;
                         await _js.ToastrWarning($"Qty can't be greater than Enquiry Balance Qty ({enqBalQty}).");
                     }
                 }
@@ -1887,6 +2023,7 @@ else
                 {
                     SubVM.Qty = newQty;
                     SubVM.BalQty = newQty;
+                    SubVM.CrBalQty = newQty;
                 }
             }
             // EXISTING quote line
@@ -1902,6 +2039,7 @@ else
                 {
                     SubVM.Qty = alreadyTransacted;
                     SubVM.BalQty = 0;
+                    SubVM.CrBalQty = 0;
                     await _js.ToastrWarning($"Qty cannot be less than {alreadyTransacted} (already transacted).");
                     return;
                 }
@@ -1915,18 +2053,21 @@ else
                     {
                         SubVM.Qty = maxAllowedQty;
                         SubVM.BalQty = maxAllowedQty - alreadyTransacted;
+                        SubVM.CrBalQty = SubVM.BalQty;
                         await _js.ToastrWarning($"Qty cannot be greater than {maxAllowedQty}.");
                     }
                     else
                     {
                         SubVM.Qty = newQty;
                         SubVM.BalQty = newQty - alreadyTransacted;
+                        SubVM.CrBalQty = SubVM.BalQty;
                     }
                 }
                 else
                 {
                     SubVM.Qty = newQty;
                     SubVM.BalQty = newQty - alreadyTransacted;
+                    SubVM.CrBalQty = SubVM.BalQty;
                 }
             }
             await _calculationService.UpdateTotalsAsync(LabourInvoiceVM);
@@ -2114,6 +2255,16 @@ else
                 return;
             }
 
+            bool exist = false;
+
+            exist = await _LabourInvoiceService.HasAnyItemOrInvoiceCreditNoteAsync(item.LabInvSubId);
+            if (exist)
+            {
+                await _js.ToastrWarning("Cannot delete this invoice. Credit Note already exists for this invoice or its items.");
+                return;
+            }
+
+
 
             if (item.ItemId == 0)
             {
@@ -2248,6 +2399,25 @@ else
 
             }
 
+            bool exist = false;
+            foreach (var refId in LabourInvoiceVM.LabourInvoiceSubVM)
+            {
+                exist = await _LabourInvoiceService.HasAnyItemOrInvoiceCreditNoteAsync(refId.LabInvSubId);
+                if (exist)
+                {
+                    await _js.ToastrWarning("Cannot Cancel this invoice. Credit Note already exists for this invoice or its items.");
+                    return;
+                }
+            }
+
+            if(!string.IsNullOrEmpty(LabourInvoiceVM.ACKNO) && !string.IsNullOrEmpty(LabourInvoiceVM.IRNNo))
+            {
+                 await _js.ToastrWarning("Cannot delete this invoice. E-Invoice already exists for this invoice or its items.");
+                 return;
+            }
+
+
+
             if(LabourInvoiceVM.InvCancel)
             {
                 var subs = await _LabourInvoiceService.GetLabInvSubDetailsByInvIdAsync(LabourInvoiceVM.LabInvId);
@@ -2287,7 +2457,7 @@ else
 
             await _js.InvokeVoidAsync("ShowConfirmationModal");
         }
-          catch (InvalidOperationException ex)
+        catch (InvalidOperationException ex)
         {
             LabourInvoiceVM = await _LabourInvoiceService.GetLabourInvByLabInvIdAsync(LabourInvoiceVM.LabInvId);
             await _js.ToastrError( "Cannot revert Labour Invoice. Invoice quantity exceeds the available Labour DC Outgoing balance Qty.");
@@ -2336,6 +2506,9 @@ else
                     break;
                 case "TDS":
                     await UpdateTDS();
+                    break;
+                case "EInvoice":
+                    await GenerateEInvoice();
                     break;
 
                 default:
@@ -2863,11 +3036,22 @@ else
                 {
                     line.Qty = enqBalQty;
                     line.BalQty = enqBalQty;
+                    line.CrBalQty = enqBalQty;
                     await _js.ToastrWarning($"Qty cannot exceed Enquiry Balance Qty ({enqBalQty}).");
+                    return false;
                 }
             }
             else if (line.LabInvSubId > 0)
             {
+                bool exist = false;
+                exist = await _LabourInvoiceService.HasAnyItemOrInvoiceCreditNoteAsync(line.LabInvSubId);
+                if (exist)
+                {
+                    await _js.ToastrWarning("Cannot modify this invoice. Credit Note already exists for this invoice or its items.");
+                    return false;
+                }
+                
+
                 var original = await _LabourInvoiceService.GetInvoiceSubItemDetailByinvoiceSubIdAsync(line.LabInvSubId);
                 if (original != null)
                 {
@@ -2879,12 +3063,15 @@ else
                     {
                         line.Qty = alreadyTransacted;
                         line.BalQty = 0m;
+                        line.CrBalQty = 0m;
                         await _js.ToastrWarning($"Qty cannot be less than {alreadyTransacted} (already transacted).");
+                        return false;
                     }
                     else
                     {
                         var difference = line.Qty.GetValueOrDefault() - origQty;
                         line.BalQty = Math.Max(0m, origBalQty + difference);
+                        line.CrBalQty = line.BalQty;
                     }
                 }
             }
@@ -2978,11 +3165,16 @@ else
                     // "DC Qty","Invoice Qty"
                     Qty = item.ContainsKey("BalQty") && item["BalQty"] != null ? Convert.ToInt32(item["BalQty"]) : 0,
                     BalQty = item.ContainsKey("BalQty") && item["BalQty"] != null ? Convert.ToInt32(item["BalQty"]) : 0,
+                    CrBalQty=item.ContainsKey("BalQty") && item["BalQty"] != null ? Convert.ToInt32(item["BalQty"]) : 0,
                     UnitPrice = finalUnitPrice,
                     CostId = item.ContainsKey("CostCenterId") && item["CostCenterId"] != null
                             ? (Convert.ToInt32(item["CostCenterId"]) == 0 ? (int?)null : Convert.ToInt32(item["CostCenterId"]))
                             : (int?)null,
                     ProjectNo = item.ContainsKey("ProjectNo") ? item["ProjectNo"]?.ToString() : "",
+
+                    CreditNos = new List<string>(),    
+                    CreditDates = new List<DateTime>(),
+
                     IsEditable = false
                 };
 
@@ -3114,7 +3306,7 @@ else
 
     #endregion
 
-     private async Task TDS()
+    private async Task TDS()
     {
         try
         {
@@ -3142,4 +3334,50 @@ else
             isProcessing = false;
         }
     }
+
+
+    //-------------E-Invoice------------------------
+    private async Task ConfirmEinvoice()
+    {
+        try
+        {
+            if(await _LabourInvoiceService.CheckPrefixValid(ScreenName)  && string.IsNullOrEmpty(LabourInvoiceVM.Prefix))
+            {
+                await _js.ToastrWarning($"Prefix is required for the {ScreenName}  number because 'Prefix Required' is enabled in Screen Management.");
+                return;
+            }
+
+            ModalTitle = "Are you sure you want to generate the E-Invoice for this invoice?";
+            btnColor = "btn-success";
+            btnText = "Yes!";
+            confirmation = "EInvoice";
+
+            await _js.InvokeVoidAsync("ShowConfirmationModal");
+
+        }
+        catch (Exception ex)
+        {
+
+            throw;
+        }   
+    }
+
+    private async Task GenerateEInvoice()
+    {
+        try
+        {
+             await _einvoiceService.GetRequiredDetailsFromDb(LabourInvoiceVM.LabInvNo, "Labour", false);
+             await _js.ToastrSuccess("E-Invoice generated successfully.");
+        }
+        catch (InvalidOperationException ex)
+        {
+            await _js.ToastrWarning(ex.Message);
+        }
+        catch (Exception ex)
+        {
+            
+             await _js.ToastrError("Something went wrong: " + ex.Message);
+        }
+    }
+
 }

@@ -1,4 +1,5 @@
 ﻿using IQSMART.Shared.Data.Planning;
+using IQSMART.Shared.Repository.IRepository.IDcRunninigNo;
 using IQSMART.Shared.Repository.IRepository.IInspectionRepository.IFinalInspection;
 using IQSMART.Shared.Repository.IRepository.IInspectionRepository.IIncomingInspectionRepository;
 using IQSMART.Shared.Repository.IRepository.IInspectionRepository.IMasterInspection;
@@ -8,6 +9,7 @@ using IQSMART.Shared.Repository.IRepository.IInventoryStockRepository.IStockAddi
 using IQSMART.Shared.Repository.IRepository.IInventoryStockRepository.IStoreInterTransferRepository;
 using IQSMART.Shared.Repository.IRepository.IInventoryStockRepository.IToolCribIssueRepo;
 using IQSMART.Shared.Repository.IRepository.IInventoryStockRepository.IToolCribReturnRepo;
+using IQSMART.Shared.Repository.IRepository.IinvoiceRunningNo;
 using IQSMART.Shared.Repository.IRepository.IMaintenanceRepository.IBreakdownMaintenance;
 using IQSMART.Shared.Repository.IRepository.IMaintenanceRepository.ICalibrationHistoryAndMaintenance;
 using IQSMART.Shared.Repository.IRepository.IMaintenanceRepository.IMaintenanceProcess;
@@ -46,6 +48,7 @@ using IQSMART.Shared.Repository.IRepository.IProductionRepository.IProductionSCN
 using IQSMART.Shared.Repository.IRepository.IPurchaseAndSubConRepository.IPurchQuote;
 using IQSMART.Shared.Repository.IRepository.ISalesAndLabourRepository;
 using IQSMART.Shared.Repository.IRepository.ISalesAndLabourRepository.IContractReviewRepository;
+using IQSMART.Shared.Repository.IRepository.ISalesAndLabourRepository.ICreditNote_Repository;
 using IQSMART.Shared.Repository.IRepository.ISalesAndLabourRepository.IExportInvoiceRepository;
 using IQSMART.Shared.Repository.IRepository.ISalesAndLabourRepository.ILabourDcOutgoing_Repository;
 using IQSMART.Shared.Repository.IRepository.ISalesAndLabourRepository.ILabourGRN_Repository;
@@ -191,6 +194,10 @@ namespace IQSMART.Shared.Repository.IRepository
         ILabInvRepository LabInvs { get; }
         ILabInvSubRepository LabInvSubs { get; }
 
+        //CreditNote--------------------------
+        ICreditNoteRepository CreditNotes { get; }
+        ICreditNoteSubRepository CreditNoteSubs { get; }
+
 
         //Out-Sourcing
         IMaterialReqRepository MaterialReqs { get; }
@@ -301,5 +308,8 @@ namespace IQSMART.Shared.Repository.IRepository
         IIncomingInspectionRefRepository IncomingInspectionRefs { get; }
 
 
+        IDcRunningNumberRepository DcRunningNumbers { get; }
+
+        IInvoiceAutoRunningNumberRepository InvoiceAutoRunningNumbers { get; }
     }
 }

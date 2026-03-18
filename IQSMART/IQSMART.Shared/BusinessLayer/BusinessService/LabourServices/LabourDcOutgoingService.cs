@@ -21,6 +21,7 @@ using IQSMART.Shared.Data.SalesAndLabour.SalesPo;
 using IQSMART.Shared.Repository.IRepository;
 using IQSMART.Shared.Services;
 using IQSMART.Shared.ViewModels;
+using IQSMART.Shared.ViewModels.EWayModel;
 using IQSMART.Shared.ViewModels.MasterViewModel.GeneralViewModel;
 using IQSMART.Shared.ViewModels.MasterViewModel.InventoryViewModel;
 using IQSMART.Shared.ViewModels.MfgAndlabourViewModel.LabourDc_VM;
@@ -515,9 +516,6 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.LabourServices
                 }
 
                 return $"{nextNumber}";
-
-                //var lastDc = await _commonService.GenerateAutoRunningNoAsync("LABOURDCOUTGOING", suffix);
-                //return $"{lastDc}";
 
             }
             catch (Exception ex)
@@ -3897,7 +3895,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.LabourServices
             {
                 var existingGRN = await _unitOfWork.LabourDcOutgoings.GetAsync(LabourDcOutgoingVMs.DcId);
                 if (existingGRN == null)
-                    throw new InvalidOperationException("Sales Enquiry not found.");
+                    throw new InvalidOperationException("Sales GRN not found.");
 
                 existingGRN.ShortClose = LabourDcOutgoingVMs.ShortClose;
 
@@ -4151,6 +4149,41 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.LabourServices
             if (remainingQty > 0)
                 throw new InvalidOperationException(
                     $"Insufficient RC stock after adjustment. Remaining Qty: {remainingQty}");
+        }
+
+
+        //------------**********Dc Details for EWAY *****-----------------------\\
+
+        public async Task<List<EWayDocument>> GetLabourDcByCustidAsync(int custId)
+        {
+            try
+            {
+                var data = await _unitOfWork.LabourDcOutgoings.GetQueryable()
+                    .AsNoTracking()
+                    .Where(dc =>
+                        dc.CustId == custId &&
+                        !string.IsNullOrEmpty(dc.DcNo) &&
+                        (dc.EwayNo == null || dc.EwayNo == "0" || dc.EwayNo == "")
+                    )
+                    .OrderBy(dc => dc.DcId)
+                    .Select(dc => new EWayDocument
+                    {
+                        Id = dc.DcId,
+                        DocNo = dc.DcNo+ dc.Suffix,
+                        Suffix = dc.Suffix,
+                        DocDate = dc.DcDate,
+                        CustName = dc.Customer.CustName
+                    })
+                    .ToListAsync();
+
+
+                return data;
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, $"GetLabourDcByCustidAsync({custId})");
+                return new List<EWayDocument>();
+            }
         }
     }
 }

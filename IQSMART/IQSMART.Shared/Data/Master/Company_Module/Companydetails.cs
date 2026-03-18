@@ -201,6 +201,8 @@ namespace IQSMART.Shared.Data.Master.Company_Module
         public string? CustomBusinessType { get; set; }
         public string? CustomIndustryType { get; set; }
 
+        public string? APIEinvoiceLicenseKey { get; set; }
+
         public bool IsActive { get; set; } = true;
 
         public int DecimalPlaces { get; set; } = 2;
@@ -227,6 +229,24 @@ namespace IQSMART.Shared.Data.Master.Company_Module
 
         //Option 3, Sales,Export,Labour-ONE COMBINE BOOK
         //***********************************************************************
+
+        [StringLength(80)]
+        public string? EwayUser { get; set; }
+
+        [StringLength(80)]
+        public string? EwayPassword { get; set; }
+
+        [StringLength(30)]
+        public string? EwayCommodityCode { get; set; }
+
+        [StringLength(200)]
+        public string? EwayURL { get; set; }
+
+        [StringLength(250)]
+        public string? GSTAddress { get; set; }
+
+        [StringLength(150)]
+        public string? LegalName { get; set; }
 
 
         [MaxLength(100, ErrorMessage = "CreatedBy cannot exceed 100 characters.")]

@@ -5,6 +5,7 @@ using IQSMART.Shared.Data.SalesAndLabour.LabourDC;
 using IQSMART.Shared.Data.SalesAndLabour.LabourGRN;
 using IQSMART.Shared.Data.SalesAndLabour.SalesPo;
 using IQSMART.Shared.ViewModels;
+using IQSMART.Shared.ViewModels.EWayModel;
 using IQSMART.Shared.ViewModels.MasterViewModel.GeneralViewModel;
 using IQSMART.Shared.ViewModels.MasterViewModel.InventoryViewModel;
 using IQSMART.Shared.ViewModels.MfgAndlabourViewModel.LabourDc_VM;
@@ -164,5 +165,11 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.ILabourS
         Task<int> GetCountAsync();
         Task<List<LabourSCNSubVM>> GetReceivedQtyreturnByScnIdsAsync(List<int> scnIds);
         Task<List<Dictionary<string, object>>> LoadPoSubsByReturnMaterialRejRewPoIds(List<int> poIds, List<int> scnIds, int storeIssId);
+
+
+
+        //------------**********Dc Details for EWAY *****-----------------------\\
+
+        Task<List<EWayDocument>> GetLabourDcByCustidAsync(int custId);
     }
 }

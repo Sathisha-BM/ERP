@@ -80,5 +80,17 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.ILabourS
         Task<decimal> GetBulkLastUnitPricesItemIdAsync(int itemId, int custId, int refdcsubid);
 
         Task<List<LabInvSubVM>> GetDistinctRefDcNosByInvIdIdAsync(int LabinvId);
+
+
+
+        //--------------------------------------------------
+        Task<string> GenerateQrBase64(string signedQrText);
+
+        Task<bool> CheckPrefixValid(string ScreenName);
+
+        Task<bool> CheckEwayRequired(string ScreenName);
+        //---------------------------------------------------
+
+        Task<bool> HasAnyItemOrInvoiceCreditNoteAsync(int RefSubInvId);
     }
 }

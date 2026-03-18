@@ -6,6 +6,7 @@ using IQSMART.Shared.Data.Master.MasterScreeenManagement_Module;
 using IQSMART.Shared.Data.SalesAndLabour.SalesInvoice;
 using IQSMART.Shared.Data.SalesAndLabour_Module.SalesQuotation;
 using IQSMART.Shared.ViewModels;
+using IQSMART.Shared.ViewModels.EWayModel;
 using IQSMART.Shared.ViewModels.MasterViewModel.AccountsViewModel;
 using IQSMART.Shared.ViewModels.MasterViewModel.GeneralViewModel;
 using IQSMART.Shared.ViewModels.MfgAndlabourViewModel.MfgInvVM;
@@ -58,6 +59,15 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.ISalesSe
         Task<(int StoreId, string StoreName)> GetMappedStoreForFormAsync(string formName);
 
         Task<IEnumerable<Store>> GetAllActiveStoresAsync();
+
+
+
+        Task<string> GenerateQrBase64(string signedQrText);
+
+        Task<bool> CheckPrefixValid(string ScreenName);
+
+        Task<bool> CheckEwayRequired(string ScreenName);
+
 
         // 🔹 Mfg Invoice -specific logic
 
@@ -121,5 +131,14 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.ISalesSe
         Task<decimal> GetAvailableStockByItemIdAndRcAndScreenAsync(int itemId, int? storeId, int rcSubId);
 
         Task<MfgInvVM> UpdateMfgInvShortCloseAsync(MfgInvVM mfgInvVM);
+
+
+
+        Task<bool> HasAnyItemOrInvoiceCreditNoteAsync(int RefSubInvId);
+
+
+        //------------**********Invoice Details for EWAY *****-----------------------\\
+
+        Task<List<EWayDocument>> GetMfgInvByCustidAsync(int custId);
     }
 }

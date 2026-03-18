@@ -1,7 +1,9 @@
 using DocumentFormat.OpenXml.Office2016.Drawing.ChartDrawing;
 using IQSMART.Shared.Authentication;
 using IQSMART.Shared.BusinessLayer.BusinessService;
+using IQSMART.Shared.BusinessLayer.BusinessService.EInvoiceAPIService;
 using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService;
+using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IEInvoiceAPI;
 using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IInspectionService;
 using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IInventoryService;
 using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.ILabourServices;
@@ -399,6 +401,8 @@ builder.Services.AddScoped<ILabourGRNService, LabourGRNService>();
 builder .Services.AddScoped<ILabourSCNService, LabourSCNService>();
 builder .Services.AddScoped<ILabourInvoiceService, LabourInvoiceService>();
 
+builder .Services.AddScoped<ICreditNoteService, CreditNoteService>();
+
 //OutSourcing Service
 builder.Services.AddScoped<IMaterialReqService, MaterialReqService>();
 
@@ -460,6 +464,12 @@ builder.Services.AddScoped<IInspectionSettingsService, InspectionSettingsService
 builder.Services.AddScoped<IAssemblyRequirementService, AssemblyRequirementService>();
 
 builder.Services.AddScoped<IApprovalService, ApprovalService>();
+
+//Eway
+builder.Services.AddScoped<IEWayDatabaseService, EWayDatabaseService>();
+//EInvoice
+builder.Services.AddScoped<IEinvoiceDatabaseService, EinvoiceDatabaseService>();
+
 
 // ===============================
 // App Pipeline

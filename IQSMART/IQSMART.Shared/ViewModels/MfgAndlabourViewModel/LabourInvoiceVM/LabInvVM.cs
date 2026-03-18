@@ -153,6 +153,16 @@ namespace IQSMART.Shared.ViewModels.MfgAndlabourViewModel.QuotationVM
         public int? TermsId { get; set; }
         public string? Details { get; set; }
 
+        //For E-Invoice
+        public bool? IsManualInvNo { get; set; } = false;
+
+        public string? ACKNO { get; set; }
+        public string? IRNNo { get; set; }
+        public string? SignedInvoiceQrCode { get; set; }
+        public DateTime? ACKNODate { get; set; }
+        public string? InvType { get; set; } = "INV";
+        //--------------------------------------------
+
         public string? CreatedBy { get; set; }
         public DateTime? CreatedDate { get; set; }
         public string? ModifiedBy { get; set; }

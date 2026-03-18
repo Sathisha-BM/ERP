@@ -115,5 +115,12 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.ISalesSe
         Task<ExpInvVM> UpdatePackingInvoiceDetailsAsync(ExpInvVM expinv);
 
 
+        Task<string> GenerateQrBase64(string signedQrText);
+
+        Task<bool> CheckPrefixValid(string ScreenName);
+
+        Task<bool> CheckEwayRequired(string ScreenName);
+
+        Task<bool> HasAnyItemOrInvoiceCreditNoteAsync(int RefSubInvId);
     }
 }
