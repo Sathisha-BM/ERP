@@ -51,7 +51,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.ILabourS
         Task<decimal> GetStockForItemRcSubIdAsync(int ItemId, int StoreId, int? RcSubId);
 
 
-
+        Task<bool> GetPriceLockStatusAsync();
         Task<bool> CheckIsSameAsOutItemByPoSubId(int poSubId);
         Task<List<int>> GetReceivedSCNIdsByRefPoSubId(int refPoSubId);
         Task<Dictionary<int, int?>> GetPoSubIdByScnSubIdsAsync(List<int> scnSubIds);

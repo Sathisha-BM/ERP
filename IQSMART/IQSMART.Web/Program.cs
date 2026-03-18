@@ -189,12 +189,15 @@ builder.Services.AddHttpClient();
 builder.Services.AddAuthorizationCore();
 
 //Report service
-builder.Services.AddScoped<ReportService>(sp =>
-{
-    var tenantProvider = sp.GetRequiredService<ITenantProvider>();
-    var common = sp.GetRequiredService<ICommonService>();
-    return new ReportService(tenantProvider, common);
-});
+
+builder.Services.AddScoped<ReportService>();
+
+//builder.Services.AddScoped<ReportService>(sp =>
+//{
+//    var tenantProvider = sp.GetRequiredService<ITenantProvider>();
+//    var common = sp.GetRequiredService<ICommonService>();
+//    return new ReportService(tenantProvider, common);
+//});
 
 builder.Services.AddScoped<AuthenticationStateProvider, CustomAuthStateProvider>();
 builder.Services.AddScoped<CurrentUserService>();

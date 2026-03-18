@@ -34,7 +34,10 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IPlannin
 
         // Route card specific logic
 
-        Task<List<MfgPoVM>> GetPendingAssyPOsByCustomerAsync(int custId);
+        Task<decimal> GetRemainingQtyByAssyPoCompTrack(int rcReleaseId, int assyId, int compItemId);
+        Task<List<ItemVM>> GetComponentsByParentAsync(int parentItemId, int rcReleaseId);
+        Task<List<RouteCardReleaseVM>> GetPendingAssyRcReleasesByCustomerAsync(int custId);
+        Task<List<ItemVM>> GetAssemblyItemsByRcRelease(int? rcReleaseId);
         Task<(bool CanDelete, string Message)> CanDeleteRoutecardAsync(int rcId);
         Task<bool> DeleteRouteCardByRCIdAsync(int rcId);
         Task<bool> HasAnyRCCancelAsync(int rcId);
@@ -43,7 +46,6 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IPlannin
         Task<List<RouteCardSubVM>> GetRouteCardSubsByRCIdAsync(int rcId);
         Task UpsertRouteCardSubAsync(RouteCardSubVM subVM);
         Task<decimal?> GetExistingRCQtyByRoutecard(int rcId);
-        Task<decimal> GetRemainingQtyByAssyPoCompTrack(int poId, int assyId, int compItemId);
         Task<decimal?> GetRcSubProcessBalQtyByRcId(int rcId);
         Task<decimal?> GetMfgPoRCBalQtyByRefPoIdAndItemId(int poId, int itemId);
         Task<List<ProcessFlowChart>> GetProcessFlowAsync(int compItemId, int rmId);
@@ -55,14 +57,11 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IPlannin
 
         Task<RMDetailsVM?> GetRMDetails(int rmId, int compItemId, decimal rcQty);
 
-        Task<List<ItemVM>> GetAssemblyItemsByPO(int? poId);
 
         Task<List<ItemVM>> GetComponentItemsByPO(int? poId);
         Task<RouteCardVM?> GetRouteCardByRCIdAsync(int rcId);
 
         Task<List<ItemVM>> GetSubAssyByParentAsync(int parentItemId);
-        Task<List<ItemVM>> GetComponentsByParentAsync(int parentItemId, int poId);
-
         Task<int> GetPreviewRcNoAsync(string suffix);
         Task<List<Dictionary<string, object>>> GetLatestBOMFromAssemblyDefAsync(int AssyId);
         Task<bool> UpdatedCancelStatusAsync(JobOrderVM jobVM, string cancelReason);
@@ -70,11 +69,11 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IPlannin
         Task<List<JobOrder>> GetReferenceJobListByParentJobId(int parentJobId, int refPoSubId);
         Task<bool> CancelJobOrdersRecursiveAsync(List<int> jobIds, JobOrderVM ParentJobOrderVM, string cancelReason);
 
-        Task AdjustPoRouteCardBalanceAsync(int? poId,int? compItemId, decimal oldQty, decimal newQty, string context);
+        Task AdjustPoRouteCardBalanceAsync(int? poId, int? compItemId, decimal oldQty, decimal newQty, string context);
 
 
         Task<(List<RouteCardVM> routeCardVMs, int TotalCount)> SearchWithDynamicFilterAsync(int pageNumber, int pageSize, Dictionary<string, object>? filters);
-        
+
         //Task<List<int>> GetBomItemIdsWithCategory7Async(List<int> itemIds);
         //Task<int?> GetJobIdByMfgPoAndItemIdAsync(int poId, int poSubId, int itemId);
 

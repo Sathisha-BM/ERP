@@ -25,6 +25,17 @@ namespace IQSMART.Shared.Mappings.PlanningMappingProfile.RouteCardMappingProfile
                  opt => opt.MapFrom(src => src.MfgPo != null ? src.MfgPo.PODate : (DateTime?)null))
 
 
+             // ---------------- Rc Release NO -------------
+
+             .ForMember(dest => dest.RefRcReleaseNo,
+                 opt => opt.MapFrom(src => src.RcRelease != null
+                     ? (src.RcRelease.RcReleaseNo + src.RcRelease.Suffix)
+                     : string.Empty))
+
+             .ForMember(dest => dest.RefRcReleaseDate,
+                 opt => opt.MapFrom(src => src.RcRelease != null ? src.RcRelease.RcReleaseDate : (DateTime?)null))
+
+
              // ---------------- ITEM CODES ----------------
              .ForMember(dest => dest.AssyCode,
                  opt => opt.MapFrom(src => src.AssemblyItem != null ? src.AssemblyItem.ItemCode : string.Empty))

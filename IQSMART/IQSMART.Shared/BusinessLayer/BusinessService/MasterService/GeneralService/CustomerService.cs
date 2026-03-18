@@ -39,20 +39,6 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.MasterService.GeneralServ
             _fkChecker = foreignKeyUsageChecker;
         }
 
-        public async Task<bool> CheckGstinExists(string gstNo)
-        {
-            if (string.IsNullOrWhiteSpace(gstNo))
-                return false;
-
-            gstNo = gstNo.Trim();
-
-            var query = _unitOfWork.Customers
-                .GetQueryable()
-                .AsNoTracking()
-                .Where(x => x.GSTNo != null && x.GSTNo == gstNo);
-
-            return await query.AnyAsync();
-        }
 
         public async Task<(List<CustomerVM> customerVMs, int TotalCount)>SearchWithDynamicFilterAsync(int pageNumber,int pageSize,Dictionary<string, object>? filters)
         {

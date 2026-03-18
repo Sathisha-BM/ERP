@@ -157,7 +157,7 @@ namespace IQSMART.Shared.Services
                     Specification = speification?.Trim(),
                     PartWeight = weight,
                     TotalArea = Area,
-                    BtOtorMfg = itemType == "Manufacturing" ? "BtOt" : "Mfg",
+                    BtOtorMfg = itemType == "Manufacturing" ? "Mfg" : "BtOt",
                     MeasureUnit = uom,
                     PurchaseUnit = uom,
                     HSNCode = hsn?.Trim() ?? "",
@@ -576,6 +576,5 @@ namespace IQSMART.Shared.Services
         }
 
     }
-
 
 }

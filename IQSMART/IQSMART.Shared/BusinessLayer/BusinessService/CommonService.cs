@@ -320,11 +320,19 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService
                 // Apply customer restriction
                 if (isRestrictionEnabled && customerId.HasValue)
                 {
-                    query = from i in query
-                            join ica in _unitOfWork.ItemCustomerAssigns.GetQueryable()
-                                on i.ItemId equals ica.ItemId
-                            where ica.CustomerId == customerId.Value
-                            select i;
+                    var assignedQuery = _unitOfWork.ItemCustomerAssigns
+                        .GetQueryable()
+                        .Where(x => x.CustomerId == customerId.Value);
+
+                    bool hasAssignments = await assignedQuery.AnyAsync();
+
+                    if (hasAssignments)
+                    {
+                        query = from i in query
+                                join ica in assignedQuery
+                                    on i.ItemId equals ica.ItemId
+                                select i;
+                    }
                 }
 
                 var items = await query

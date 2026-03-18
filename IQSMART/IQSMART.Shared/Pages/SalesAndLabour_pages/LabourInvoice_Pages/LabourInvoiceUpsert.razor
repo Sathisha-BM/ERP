@@ -760,7 +760,7 @@ else
                                                             {
                                                                 <input type="number" class="form-control form-control-sm" placeholder="Price" title="Enter Unit Price"
                                                                         @bind="subitem.UnitPrice" @bind:event="oninput"
-                                                                        @bind:after='() => _calculationService.UpdateTotalsAsync(LabourInvoiceVM)' />
+                                                                        @bind:after='() => _calculationService.UpdateTotalsAsync(LabourInvoiceVM)' readonly="@pricelock"/>
                                                                 <ValidationMessage For="@(() => subitem.UnitPrice)" />
                                                             }
                                                             else
@@ -1479,6 +1479,7 @@ else
     private LabInvSubVM? rowToDelete;
     private LabInvSubVM? rowToCancel;
 
+    private bool pricelock{ get; set; } = false;
 
 
     private int DcPendingCount = 0;
@@ -1551,6 +1552,7 @@ else
                 return;
             }
 
+            pricelock = await _LabourInvoiceService.GetPriceLockStatusAsync();    
             Currencies = await _LabourInvoiceService.GetCurrenciesAsync();
             TermsList = await _LabourInvoiceService.GetTermsAsync();
             DecimalPlaces = await _LabourInvoiceService.GetDecimalPlacesAsync();

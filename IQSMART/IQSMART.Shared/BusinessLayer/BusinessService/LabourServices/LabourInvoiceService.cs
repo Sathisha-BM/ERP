@@ -139,8 +139,23 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.LabourServices
 
 
 
-        // 🔹 Quotation operations
+        // 🔹 Labour Invoice operations
 
+        public async Task<bool> GetPriceLockStatusAsync()
+        {
+            try
+            {
+                return await _unitOfWork.ScreenManagements.GetQueryable()
+                    .Where(x => x.Display == "Rate Control" && x.ScreenName == "Labour Invoice")
+                    .Select(x => x.Required)
+                    .FirstOrDefaultAsync();
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, "Error fetching price lock status for Labour Invoice");
+                return false;
+            }
+        }
         public async Task<int> GetPendingLabourDcOutCountAsync(int custId)
         {
             return await _unitOfWork.LabourDcOutgoings

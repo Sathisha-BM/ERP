@@ -1353,16 +1353,16 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.SalesService
                 return;
 
             var entity = await _unitOfWork.EnquirySalesSubs.GetAsync(sub.RefEnqSubId.Value);
+
             if (entity == null)
                 throw new InvalidOperationException($"enquiry not found for RefEnqSubId: {sub.RefEnqSubId}");
 
             if (entity.BalQty < sub.Qty && !entity.ItemCancel)
             {
-                throw new InvalidOperationException(
-                    $"Cannot revert because Enquiry balance ({entity.BalQty}) is less than required quantity ({sub.Qty})."
-                );
+                throw new InvalidOperationException($"Cannot revert because Enquiry balance ({entity.BalQty}) is less than required quantity ({sub.Qty}).");
             }
         }
+
 
 
         public async Task<byte[]> CreateTemplateAsync(string uploadtype)

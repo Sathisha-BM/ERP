@@ -14,12 +14,11 @@
 <MasterModal IsVisible="isModalVisible" Title="@MasterModalTitle" MaxWidth="800px" OnClose="CloseModal">
     @if (ActiveModal == "InstantSearch")
     {
-        <InstantSearch 
-            isModelVisible="true" 
-            Screen="@ScreenName" 
-            Filters="SearchFilters"
-            OnClose="CloseModal"
-            OnSearch="ApplySearchFilters" />
+        <InstantSearch isModelVisible="true"
+                       Screen="@ScreenName"
+                       Filters="SearchFilters"
+                       OnClose="CloseModal"
+                       OnSearch="ApplySearchFilters" />
     }
 </MasterModal>
 
@@ -64,7 +63,7 @@ else
 
                     <div class="col-6 col-md-2">
                         <button type="button" class="btn btn-outline-danger btn-sm w-100 shadow-sm"
-                                 @onclick='() => OpenModal("InstantSearch")'>
+                                @onclick='() => OpenModal("InstantSearch")'>
                             <i class="bi bi-search"></i> Search
                         </button>
                     </div>
@@ -88,7 +87,7 @@ else
 
                     <div class="col-6 col-md-2">
                         <select class="form-select form-select-sm shadow-sm"
-                                 value="@selectedStatus"
+                                value="@selectedStatus"
                                 @onchange="OnStatusChanged"
                                 title="Select item status">
 
@@ -103,13 +102,13 @@ else
 
                     @if (CanCreate)
                     {
-                       <div class="col-12 col-md-2 ms-md-auto text-end">
+                        <div class="col-12 col-md-2 ms-md-auto text-end">
                             <a href="rcRelease/create"
                                class="btn btn-success btn-sm shadow-sm d-block d-md-inline-block w-100 w-md-auto"
                                title="Create New">
                                 <i class="bi-box-seam"></i> Add New
                             </a>
-                       </div>
+                        </div>
                     }
 
                 </div>
@@ -118,112 +117,95 @@ else
                 {
                     <div class="table-responsive">
 
-                    <QuickGrid Items="RcReleaseVMs.AsQueryable()"
-                               Class="quickgrid table table-bordered text-wrap">
+                        <QuickGrid Items="RcReleaseVMs.AsQueryable()"
+                                   Class="quickgrid table table-bordered text-wrap">
 
-                        @foreach (var col in Columns.Where(c => c.IsVisible))
-                        {
-                            <div>
-                                @switch (col.Field)
-                                {
-                                    case "RouteCardReleaseId":
-                                        <PropertyColumn Title="Release ID" Property="@(c => c.RouteCardReleaseId)" />
-                                        break;
+                            @foreach (var col in Columns.Where(c => c.IsVisible))
+                            {
+                                <div>
+                                    @switch (col.Field)
+                                    {
+                                        case "RouteCardReleaseId":
+                                            <PropertyColumn Title="Release ID" Property="@(c => c.RouteCardReleaseId)" />
+                                            break;
 
-                                    case "RcReleaseNo":
-                                        <PropertyColumn Title="Release No"
-                                                        Property="@(c => $"{c.RcReleaseNo}-{c.Suffix}")"
-                                                        Sortable="true" />
-                                        break;
+                                        case "RcReleaseNo":
+                                            <PropertyColumn Title="Release No"
+                                                            Property="@(c => $"{c.RcReleaseNo}-{c.Suffix}")"
+                                                            Sortable="true" />
+                                            break;
 
-                                    case "Suffix":
-                                        <PropertyColumn Title="Suffix"
-                                                        Property="@(c => c.Suffix)" />
-                                        break;
+                                        case "Suffix":
+                                            <PropertyColumn Title="Suffix"
+                                                            Property="@(c => c.Suffix)" />
+                                            break;
 
-                                    case "RcReleaseDate":
-                                        <PropertyColumn Title="Release Date"
-                                                        Property="@(c => c.RcReleaseDate)"
-                                                        Format="dd/MM/yyyy"
-                                                        Sortable="true" />
-                                        break;
+                                        case "RcReleaseDate":
+                                            <PropertyColumn Title="Release Date"
+                                                            Property="@(c => c.RcReleaseDate)"
+                                                            Format="dd/MM/yyyy"
+                                                            Sortable="true" />
+                                            break;
 
-                                    case "PoNumber":
-                                        <PropertyColumn Title="PO Number"
-                                                        Property="@(c => c.PoNumber)" />
-                                        break;
+                                        case "PoNumber":
+                                            <PropertyColumn Title="PO Number"
+                                                            Property="@(c => c.PoNumber)" />
+                                            break;
 
-                                    case "AssemblyItemName":
-                                        <PropertyColumn Title="Assembly Item"
-                                                        Property="@(c => c.AssemblyItemCode)" />
-                                        break;
+                                        case "AssemblyItemName":
+                                            <PropertyColumn Title="Assembly Item"
+                                                            Property="@(c => c.AssemblyItemCode)" />
+                                            break;
 
-                                    case "PoQty":
-                                        <PropertyColumn Title="PO Qty"
-                                                        Property="@(c => c.PoQty)" />
-                                        break;
+                                        case "PoQty":
+                                            <PropertyColumn Title="PO Qty"
+                                                            Property="@(c => c.PoQty)" />
+                                            break;
 
-                                    case "ReleaseQty":
-                                        <PropertyColumn Title="Release Qty"
-                                                        Property="@(c => c.ReleaseQty)" />
-                                        break;
+                                        case "ReleaseQty":
+                                            <PropertyColumn Title="Release Qty"
+                                                            Property="@(c => c.ReleaseQty)" />
+                                            break;
 
-                                    case "ReleaseBalQty":
-                                        <TemplateColumn Title="Balance Qty" Context="c">
-                                            @if (c.ReleaseBalQty > 0)
-                                            {
-                                                <span class="badge text-bg-warning px-3 py-1">
-                                                    @c.ReleaseBalQty
-                                                </span>
-                                            }
-                                            else
-                                            {
-                                                <span class="badge text-bg-success px-3 py-1">
-                                                    0
-                                                </span>
-                                            }
-                                        </TemplateColumn>
-                                        break;
+                                        case "ReleasedBy":
+                                            <PropertyColumn Title="Released By"
+                                                            Property="@(c => c.ReleasedBy)" />
+                                            break;
 
-                                    case "ReleasedBy":
-                                        <PropertyColumn Title="Released By"
-                                                        Property="@(c => c.ReleasedBy)" />
-                                        break;
-
-                                    case "ReleasedDate":
-                                        <PropertyColumn Title="Released Date"
-                                                        Property="@(c => c.ReleasedDate)"
-                                                        Format="dd/MM/yyyy" />
-                                        break;
-                                }
-                            </div>
-                        }
+                                        case "ReleasedDate":
+                                            <PropertyColumn Title="Released Date"
+                                                            Property="@(c => c.ReleasedDate)"
+                                                            Format="dd/MM/yyyy" />
+                                            break;
+                                    }
+                                </div>
+                            }
 
 
-                        <TemplateColumn Title="Actions" Context="c">
-                            <div class="d-flex gap-2">
-                                @if (CanEdit)
-                                {
-                                    <a href="@($"rcRelease/update/{c.RouteCardReleaseId}")" class="btn btn-sm btn-outline-primary">
-                                        <i class="bi bi-pencil-square"></i>
-                                    </a>
-                                }
-                                @if (CanView)
-                                {
-                                    <a href="@($"rcRelease/details/{c.RouteCardReleaseId}")" class="btn btn-sm btn-outline-info">
-                                        <i class="bi bi-eye"></i>
-                                    </a>
-                                }
-                                @if (CanDelete)
-                                {
-                                    <button class="btn btn-sm btn-outline-danger" @onclick="() => HandleDelete(c.RouteCardReleaseId)">
-                                        <i class="bi bi-trash3"></i>
-                                    </button>
-                                }
-                            </div>
-                        </TemplateColumn>
+                            <TemplateColumn Title="Actions" Context="c">
+                                <div class="d-flex gap-2">
+                                    @if (CanEdit)
+                                    {
+                                        <a href="@($"rcRelease/update/{c.RouteCardReleaseId}")" class="btn btn-sm btn-outline-primary">
+                                            <i class="bi bi-pencil-square"></i>
+                                        </a>
+                                    }
+                                    @if (CanView)
+                                    {
+                                        <a href="@($"rcRelease/details/{c.RouteCardReleaseId}")" class="btn btn-sm btn-outline-info">
+                                            <i class="bi bi-eye"></i>
+                                        </a>
+                                    }
+                                    @if (CanDelete)
+                                    {
+                                        <button class="btn btn-sm btn-outline-danger" @onclick="() => HandleDelete(c.RouteCardReleaseId)">
+                                            <i class="bi bi-trash3"></i>
+                                        </button>
+                                    }
+                                </div>
+                            </TemplateColumn>
 
-                    </QuickGrid>
+                        </QuickGrid>
 
                     </div>
 
@@ -303,7 +285,7 @@ else
     public string? cancelReason { get; set; }
 
     // Instant Search filter parameter
-    [Parameter,SupplyParameterFromQuery] public string? Filter { get; set; }
+    [Parameter, SupplyParameterFromQuery] public string? Filter { get; set; }
     private Dictionary<string, object>? SearchFilters { get; set; } = new();
 
     private List<PageHeader.BreadcrumbItem> rcBreadcrumbs = new()
@@ -409,7 +391,6 @@ else
                 // Quantity Details
                 new() { Title = "PO Qty", Field = "PoQty", IsVisible = true },
                 new() { Title = "Release Qty", Field = "ReleaseQty", IsVisible = true },
-                new() { Title = "Release Balance Qty", Field = "ReleaseBalQty", IsVisible = true },
 
                 // Release Info
                 new() { Title = "Released By", Field = "ReleasedBy", IsVisible = true },
@@ -762,7 +743,7 @@ else
             SearchFilters = new();
             selectedStatus = e.Value?.ToString() ?? "";
 
-           if (string.IsNullOrWhiteSpace(selectedStatus))
+            if (string.IsNullOrWhiteSpace(selectedStatus))
                 SearchFilters.Remove("Status");
             else
                 SearchFilters["Status"] = selectedStatus;
@@ -782,6 +763,6 @@ else
         }
     }
 
-    #endregion 
+    #endregion
 
 }

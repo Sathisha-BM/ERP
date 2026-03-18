@@ -1484,12 +1484,6 @@ else
     {
         try
         {
-            var isOpenPo = false;
-
-            if (SubVM.RefPoSubId.HasValue)
-            {
-                isOpenPo = await _grnService.IsOpenPoAsync(SubVM.RefPoSubId.Value);
-            }
 
             // Common validation
             if (!decimal.TryParse(e.Value?.ToString(), out var newQty) || newQty <= 0)
@@ -1507,7 +1501,7 @@ else
                 {
                     var poBalQty = await _grnService.GetPoItemBalQtyFromPoSubId(SubVM.RefPoSubId.Value);
 
-                    if (isOpenPo)
+                    if (SubVM.isOpenPo)
                     {
                         SubVM.Qty = newQty;
                         SubVM.BalQty = newQty;
@@ -1560,7 +1554,7 @@ else
                     return;
                 }
 
-                if (SubVM.RefPoSubId > 0)
+                if (SubVM.RefPoSubId > 0 && !SubVM.isOpenPo)
                 {
                     var poBalQty = await _grnService.GetPoItemBalQtyFromPoSubId(SubVM.RefPoSubId.Value);
                     var maxAllowedQty = original.Qty + poBalQty;
@@ -1649,7 +1643,7 @@ else
             }
 
             // Qty vs PO / Already Transacted validation
-            if (row.GRNSubId == 0 && row.RefPoSubId > 0)
+            if (row.GRNSubId == 0 && row.RefPoSubId > 0 && !row.isOpenPo)
             {
                 var poBalQty = await _grnService.GetPoItemBalQtyFromPoSubId(row.RefPoSubId.Value);
 
@@ -2733,6 +2727,10 @@ else
             ItemId = itemId,
             TransType = "Out",
 
+            isOpenPo = item.ContainsKey("IsOpenPo") &&
+                       item["IsOpenPo"] != null &&
+                       item["IsOpenPo"].ToString().Trim().ToLower() == "yes",
+
             ItemCode = GetString(item, "ItemCode"),
             ItemName = GetString(item, "ItemName"),
             ItemSpecification = GetString(item, "ItemSpecification"),
@@ -2797,6 +2795,8 @@ else
             RefPoDate = parentVm.RefPoDate,
 
             TransType = "In",
+
+            isOpenPo = parentVm.isOpenPo,
            
             ItemId = parentVm.ItemId,
             ItemCode = parentVm.ItemCode,
@@ -3052,7 +3052,8 @@ else
                 ItemName = item.ItemName,
                 ItemSpecification=item.ItemSpeification,
                 DCQty = item.DCQty,
-                Qty = item.RecievedQty,
+                Qty = item.Qty,
+                BalQty=item.RecievedQty,
                 UnitPrice = item.UnitPrice,
                 MeasureUnit = item.MeasureUnit,
                 HSNCode = item.HSNCode,

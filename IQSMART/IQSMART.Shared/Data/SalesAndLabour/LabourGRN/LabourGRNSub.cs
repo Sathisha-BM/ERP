@@ -25,7 +25,8 @@ namespace IQSMART.Shared.Data.SalesAndLabour.LabourGRN
         [ForeignKey(nameof(GRNId))]
         public LabourGRN? LabourGRN { get; set; }
 
-        
+        public bool isOpenPo { get; set; } = false;
+
         [Required]
         public int SlNo { get; set; }
 

@@ -997,7 +997,7 @@ else
                                                             @if (subitem.IsEditable)
                                                             {
                                                                 <input type="number" class="form-control form-control-sm" placeholder="Price" step="0.001" title="Enter Unit Price"
-                                                                        @bind="subitem.UnitPrice"/>
+                                                                        @bind="subitem.UnitPrice" readonly="@pricelock"/>
                                                                 <ValidationMessage For="@(() => subitem.UnitPrice)" />
                                                             }
                                                             else
@@ -1468,6 +1468,9 @@ else
     public List<int> selectedscnids { get; set; } = new();
     private int SelectedItemId,RefPosubidc,refGrnSubid;
 
+    private bool pricelock{ get; set; } = false;
+
+
     IEnumerable<MfgPoVM> FilteredPos =>
        string.IsNullOrWhiteSpace(SearchTextPo)
        ? Pos
@@ -1616,6 +1619,8 @@ else
                 _navigation.NavigateTo("/access-denied");
                 return;
             }
+
+            pricelock = await _dcService.GetPriceLockStatusAsync();   
             screenCode = await _dcService.GetScreenCodeByScreenNameAsync(ScreenName);
 
             if (DcId.HasValue)

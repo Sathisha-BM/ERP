@@ -19,10 +19,13 @@ namespace IQSMART.Shared.Data.Planning.ComponentRouteCard
 
         [Required]
         public string RCNo { get; set; }
+
         [Required]
         public string Suffix { get; set; }
+
         [Required]
         public DateTime RCDate { get; set; } = DateTime.Now;
+
         public DateTime? RCDateNow { get; set; } = DateTime.Now;
 
         [Required]
@@ -40,6 +43,10 @@ namespace IQSMART.Shared.Data.Planning.ComponentRouteCard
         public int? RefPoId { get; set; }
         [ForeignKey(nameof(RefPoId))]
         public virtual MfgPo? MfgPo { get; set; }
+
+        public int? RefRcReleseId { get; set; }
+        [ForeignKey(nameof(RefRcReleseId))]
+        public virtual RouteCardRelease? RcRelease { get; set; }
 
         public string? SelectedItemType { get; set; } = string.Empty;
 
@@ -71,7 +78,7 @@ namespace IQSMART.Shared.Data.Planning.ComponentRouteCard
         [Precision(18, 3)]
         public decimal RMReqQty { get; set; }
 
-        [Precision (18, 3)]
+        [Precision(18, 3)]
         public decimal RMWeight { get; set; }
         public string? RMBatchNo { get; set; }
 

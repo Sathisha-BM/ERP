@@ -14,8 +14,10 @@
 <BsModal OnModalConfirmation="ConfirmDelete_Click"
          ButtonBootstrapStyle="btn-danger"
          ButtonText="Delete"
-         Title="Are you sure you want to delete this LabourInvoice?">
+         Title="Are you sure you want to delete this Labour Invoice?">
 </BsModal>
+
+
 <MasterModal IsVisible="isModalVisible" Title="@MasterModalTitle" MaxWidth="1200px" OnClose="CloseModal">
 
     @if (ActiveModal == "InstantSearch")
@@ -779,29 +781,27 @@ else
             bool deleted = await _LabourInvoiceService.DeleteLabourInvoiceByLabInvIdAsync(DeleteQuoteID);
             if (deleted)
             {
-                await _js.ToastrSuccess("Quotation deleted successfully.");
+                await _js.ToastrSuccess("Labour Invoice Deleted successfully.");
                 await LoadAllLabourInvoiceAsync();
                 await InvokeAsync(StateHasChanged);
             }
             else
             {
-                await _js.ToastrWarning("Quotation could not be deleted. It may not exist or have dependencies.");
+                await _js.ToastrWarning("Labour Invoice could not be deleted. It may not exist or have dependencies.");
             }
-
-           
-
         }
         catch (Exception ex)
         {
-            await _logs.LogDeveloperError(ex, $"Error deleting QuotationId: {DeleteQuoteID}");
-            await _js.ToastrError("Failed to delete quotation.");
+            await _logs.LogDeveloperError(ex, $"Error deleting Labour Inv Id: {DeleteQuoteID}");
+            await _js.ToastrError("Failed to delete Labour Invoice.");
         }
         finally
         {
             DeleteQuoteID = 0;
         }
     }
-      private async Task FirstPage()
+
+    private async Task FirstPage()
     {
         if (currentPage != 1)
         {

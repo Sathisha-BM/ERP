@@ -12,6 +12,9 @@ namespace IQSMART.Shared.ViewModels.PlanningViewModel.RouteCardViewModel
     {
         public int RouteCardReleaseId { get; set; }
 
+        public bool IsCancel { get; set; } = false;
+        public bool ShortClose { get; set; } = false;
+
         // -------------------- Release Details --------------------
 
         [Required(ErrorMessage = "Release No is required.")]
@@ -62,11 +65,15 @@ namespace IQSMART.Shared.ViewModels.PlanningViewModel.RouteCardViewModel
         [Range(0.01, double.MaxValue, ErrorMessage = "Release Quantity must be greater than 0.")]
         public decimal ReleaseQty { get; set; }
 
-        [Range(0, double.MaxValue, ErrorMessage = "Release Balance Quantity cannot be negative.")]
-        public decimal ReleaseBalQty { get; set; }
+
+
+        public string? CancelReason { get; set; }
+        public DateTime? CancelDate { get; set; }
+        public string? CancelBy { get; set; }
+
 
         // -------------------- Audit --------------------
-        
+
         [StringLength(50, ErrorMessage = "Released By cannot exceed 50 characters.")]
         public string? ReleasedBy { get; set; }
 

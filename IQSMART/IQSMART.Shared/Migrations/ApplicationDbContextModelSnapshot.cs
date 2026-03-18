@@ -4478,14 +4478,11 @@ namespace IQSMART.Shared.Migrations
 
                     SqlServerIndexBuilderExtensions.IncludeProperties(b.HasIndex("CustName"), new[] { "GSTNo", "ContactNo", "StateId", "CurrId", "Inactive" });
 
-                    b.HasIndex("GSTNo")
-                        .IsUnique();
+                    b.HasIndex("GSTNo");
 
                     b.HasIndex("Inactive");
 
-                    b.HasIndex("PANNo")
-                        .IsUnique()
-                        .HasFilter("[PANNo] IS NOT NULL");
+                    b.HasIndex("PANNo");
 
                     b.HasIndex("StateId");
 
@@ -11103,6 +11100,9 @@ namespace IQSMART.Shared.Migrations
                     b.Property<int?>("RefPoId")
                         .HasColumnType("int");
 
+                    b.Property<int?>("RefRcReleseId")
+                        .HasColumnType("int");
+
                     b.Property<string>("SelectedItemType")
                         .HasColumnType("nvarchar(max)");
 
@@ -11137,6 +11137,8 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasIndex("RefPoId");
 
+                    b.HasIndex("RefRcReleseId");
+
                     b.HasIndex("SubAssyId");
 
                     b.HasIndex("SubAssyId2");
@@ -11157,8 +11159,20 @@ namespace IQSMART.Shared.Migrations
                     b.Property<int>("AssemblyItemId")
                         .HasColumnType("int");
 
+                    b.Property<string>("CancelBy")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime?>("CancelDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("CancelReason")
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<int>("CustId")
                         .HasColumnType("int");
+
+                    b.Property<bool>("IsCancel")
+                        .HasColumnType("bit");
 
                     b.Property<string>("ModifiedBy")
                         .HasColumnType("nvarchar(max)");
@@ -11186,10 +11200,6 @@ namespace IQSMART.Shared.Migrations
                     b.Property<bool>("RcReleaseTally")
                         .HasColumnType("bit");
 
-                    b.Property<decimal>("ReleaseBalQty")
-                        .HasPrecision(18, 3)
-                        .HasColumnType("decimal(18,3)");
-
                     b.Property<decimal>("ReleaseQty")
                         .HasPrecision(18, 3)
                         .HasColumnType("decimal(18,3)");
@@ -11200,6 +11210,9 @@ namespace IQSMART.Shared.Migrations
 
                     b.Property<DateTime>("ReleasedDate")
                         .HasColumnType("datetime2");
+
+                    b.Property<bool>("ShortClose")
+                        .HasColumnType("bit");
 
                     b.Property<string>("Suffix")
                         .IsRequired()
@@ -14471,6 +14484,9 @@ namespace IQSMART.Shared.Migrations
                     b.Property<string>("WONo")
                         .HasMaxLength(30)
                         .HasColumnType("nvarchar(30)");
+
+                    b.Property<bool>("isOpenPo")
+                        .HasColumnType("bit");
 
                     b.HasKey("GRNSubId");
 
@@ -18997,6 +19013,11 @@ namespace IQSMART.Shared.Migrations
                         .HasForeignKey("RefPoId")
                         .OnDelete(DeleteBehavior.Restrict);
 
+                    b.HasOne("IQSMART.Shared.Data.Planning.ComponentRouteCard.RouteCardRelease", "RcRelease")
+                        .WithMany()
+                        .HasForeignKey("RefRcReleseId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("IQSMART.Shared.Data.Master.Inventory.Item", "SubAssemblyItem")
                         .WithMany()
                         .HasForeignKey("SubAssyId")
@@ -19027,6 +19048,8 @@ namespace IQSMART.Shared.Migrations
                     b.Navigation("MfgPo");
 
                     b.Navigation("RawMaterialItem");
+
+                    b.Navigation("RcRelease");
 
                     b.Navigation("SubAssemblyItem");
 

@@ -126,6 +126,21 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.LabourServices
 
         //--------------------------------Dc List operations--------------------------------
 
+        public async Task<bool> GetPriceLockStatusAsync()
+        {
+            try
+            {
+                return await _unitOfWork.ScreenManagements.GetQueryable()
+                    .Where(x => x.Display == "Rate Control" && x.ScreenName == "Labour Delivery Challan")
+                    .Select(x => x.Required)
+                    .FirstOrDefaultAsync();
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, "Error fetching price lock status for Labour Delivery Challan");
+                return false;
+            }
+        }
         public async Task<(List<LabourDcOutgoingVM> Grns, int TotalCount)> SearchWithDynamicFilterAsync(
             int pageNumber,
             int pageSize,

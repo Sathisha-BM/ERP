@@ -12,6 +12,14 @@
 @inject NavigationManager _navigationManager
 @inject IJSRuntime _JS
 
+<BsModal OnModalConfirmation="HandleModalConfirmation"
+         Title="@ModalTitle"
+         ButtonBootstrapStyle="@btnColor"
+         ButtonText="@btnText"
+         ShowReasonBox="@showCancelReasonBox"
+         Reason="@cancelReason"
+         OnReasonChanged="(value) => cancelReason = value">
+</BsModal>
 
 @if (isProcessing)
 {
@@ -25,6 +33,16 @@ else
 {
     <div class="container-fluid px-2 px-md-5 mt-4">
         <div class="card shadow-sm border-1">
+
+            <!-- Cancelled Watermark -->
+            @if (RcReleaseVMs.IsCancel)
+            {
+                <div class="cancelWatermark">CANCELLED</div>
+            }
+            else if (RcReleaseVMs.ShortClose)
+            {
+                <div class="cancelWatermark">SHORT CLOSED</div>
+            }
 
             <PageHeader TitleText="@(RcReleaseVMs.RouteCardReleaseId > 0 ? "Update Route Card Release" : "Create Route Card Release")"
                         TitleIcon="bi bi-tag"
@@ -42,10 +60,9 @@ else
                         <div class="col-12  d-flex justify-content-end align-items-center">
                             @if (RcReleaseVMs.RouteCardReleaseId > 0 && !string.IsNullOrWhiteSpace(RcReleaseVMs.RcReleaseNo))
                             {
-                                <CorrespondenceStatus 
-                                    ReferenceType="@ScreenName"
-                                    ReferenceId="@RcReleaseVMs.RouteCardReleaseId"
-                                    ReferenceTypeName="@RcReleaseVMs.RcReleaseNo" />
+                                <CorrespondenceStatus ReferenceType="@ScreenName"
+                                                      ReferenceId="@RcReleaseVMs.RouteCardReleaseId"
+                                                      ReferenceTypeName="@RcReleaseVMs.RcReleaseNo" />
                             }
                         </div>
                     </div>
@@ -63,85 +80,119 @@ else
 
                                 <div class="card-body">
 
-                                        <!-- Customer Autocomplete -->
+                                    <!-- Customer Autocomplete -->
                                     <div class="mb-2 row">
                                         <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
                                             <small>M/S.*</small>
                                         </label>
                                         <div class="col-12 col-sm-9">
                                             <MudAutocomplete T="CustomerVM"
-                                                Value="RcReleaseVMs.SelectedCustomer"
-                                                ValueChanged="@(async c => await OnCustomerChanged(c))"
-                                                ToStringFunc="@(c => c?.CustName ?? string.Empty)"
-                                                SearchFunc="SearchCustomers"
-                                                Dense="true"
-                                                Variant="Variant.Outlined"
-                                                Placeholder="Search Customer"
-                                                Title="Search atleast 3 letters in Customer"
-                                                Class="w-100 autocomplete-sm"
-                                                MaxItems="50"
-                                                Clearable="true"
-                                                ResetValueOnEmptyText="true"
-                                                Required="true"
-                                                AvoidSubmit="true"
-                                                Disabled="@(IsEditMode || IsSomeItemsTransMade)" />
+                                                             Value="RcReleaseVMs.SelectedCustomer"
+                                                             ValueChanged="@(async c => await OnCustomerChanged(c))"
+                                                             ToStringFunc="@(c => c?.CustName ?? string.Empty)"
+                                                             SearchFunc="SearchCustomers"
+                                                             Dense="true"
+                                                             Variant="Variant.Outlined"
+                                                             Placeholder="Search Customer"
+                                                             Title="Search atleast 3 letters in Customer"
+                                                             Class="w-100 autocomplete-sm"
+                                                             MaxItems="50"
+                                                             Clearable="true"
+                                                             ResetValueOnEmptyText="true"
+                                                             Required="true"
+                                                             AvoidSubmit="true"
+                                                             Disabled="@(IsEditMode || IsSomeItemsTransMade)" />
                                         </div>
                                     </div>
 
-                                    @if (RcReleaseVMs.CustId.HasValue || RcReleaseVMs.CustId > 0)
+                                    @if (RcReleaseVMs.CustId.HasValue && RcReleaseVMs.CustId > 0)
                                     {
+                                        <!-- PO Selection -->
                                         <div class="mb-2 row">
                                             <label class="col-12 col-sm-3 col-form-label text-dark">
                                                 <small>PO No.</small>
                                             </label>
 
-                                            <div class="col-12 col-sm-9">
-                                                <select class="form-select form-select-sm rounded-3"
-                                                        value="@RcReleaseVMs.PoId"
-                                                        @onchange="OnPoChanged"
-                                                        disabled="@IsEditMode">
-                                                    <option value="">--- Select PO ---</option>
-                                                    @foreach (var po in CustomerPendingPOs)
-                                                    {
-                                                        <option value="@po.PoId">@po.PONo</option>
-                                                    }
-                                                </select>
+                                            @if (!RcReleaseId.HasValue || RcReleaseId == 0)
+                                            {
+                                                <div class="col-12 col-sm-9">
+                                                    <select class="form-select form-select-sm rounded-3"
+                                                            value="@RcReleaseVMs.PoId"
+                                                            @onchange="OnPoChanged"
+                                                            disabled="@IsEditMode">
+                                                        <option value="">--- Select PO ---</option>
 
-                                                <ValidationMessage For="@(() => RcReleaseVMs.PoId)" />
-                                            </div>
+                                                        @foreach (var po in CustomerPendingPOs)
+                                                        {
+                                                            <option value="@po.PoId">@po.PONo</option>
+                                                        }
+                                                    </select>
+
+                                                    <ValidationMessage For="@(() => RcReleaseVMs.PoId)" />
+                                                </div>
+                                            }
+                                            else
+                                            {
+                                                <div class="col-12 col-sm-9">
+                                                    <input type="text"
+                                                           class="form-control form-control-sm rounded-3"
+                                                           @bind="RcReleaseVMs.PoNumber"
+                                                           readonly />
+
+                                                    <ValidationMessage For="@(() => RcReleaseVMs.PoNumber)" />
+                                                </div>
+                                            }
                                         </div>
 
+                                        <!-- Assembly Item -->
                                         <div class="mb-2 row">
                                             <label class="col-12 col-sm-3 col-form-label text-dark">
-                                                <small>Assy ItemCode</small>
+                                                <small>Assembly Item</small>
+                                            </label>
+
+                                            @if (!RcReleaseId.HasValue || RcReleaseId == 0)
+                                            {
+                                                <div class="col-12 col-sm-9">
+                                                    <select class="form-select form-select-sm rounded-3"
+                                                            value="@RcReleaseVMs.AssemblyItemId"
+                                                            @onchange="OnAssyChanged"
+                                                            disabled="@IsEditMode">
+                                                        <option value="">--- Select Assembly ---</option>
+
+                                                        @foreach (var assy in AssyItems)
+                                                        {
+                                                            <option value="@assy.ItemId">@assy.ItemCode</option>
+                                                        }
+                                                    </select>
+
+                                                    <ValidationMessage For="@(() => RcReleaseVMs.AssemblyItemId)" />
+                                                </div>
+                                            }
+                                            else
+                                            {
+                                                <div class="col-12 col-sm-9">
+                                                    <input type="text"
+                                                           class="form-control form-control-sm rounded-3"
+                                                           @bind="RcReleaseVMs.AssemblyItemCode"
+                                                           readonly />
+                                                </div>
+                                            }
+                                        </div>
+
+                                        <!-- PO Quantity -->
+                                        <div class="mb-2 row">
+                                            <label class="col-12 col-sm-3 col-form-label text-dark">
+                                                <small>PO Qty.</small>
                                             </label>
 
                                             <div class="col-12 col-sm-9">
-                                                <select class="form-select form-select-sm rounded-3"
-                                                        value="@RcReleaseVMs.AssemblyItemId"
-                                                        @onchange="OnAssyChanged"
-                                                        disabled="@IsEditMode">
-                                                    <option value="">--- Select Assembly ---</option>
-                                                    @foreach (var assy in AssyItems)
-                                                    {
-                                                        <option value="@assy.ItemId">@assy.ItemCode</option>
-                                                    }
-                                                </select>
-
-                                                <ValidationMessage For="@(() => RcReleaseVMs.PoId)" />
-                                            </div>
-                                        </div>
-
-                                        <div class="mb-2 row">
-                                            <label class="col-sm-3 col-form-label"><small>PO Qty.</small></label>
-
-                                            <div class="col-sm-9">
                                                 <input type="number"
-                                                    class="form-control form-control-sm"
-                                                    placeholder="PO Qty"
-                                                    step="any"
-                                                    @bind="RcReleaseVMs.PoQty" 
-                                                    readonly/>
+                                                       class="form-control form-control-sm rounded-3"
+                                                       placeholder="PO Qty"
+                                                       step="any"
+                                                       @bind="RcReleaseVMs.PoQty"
+                                                       readonly />
+
                                                 <ValidationMessage For="@(() => RcReleaseVMs.PoQty)" />
                                             </div>
                                         </div>
@@ -151,13 +202,13 @@ else
 
                                             <div class="col-sm-9">
                                                 <input type="number"
-                                                    class="form-control form-control-sm"
-                                                    placeholder="Release Qty"
-                                                    step="any"
-                                                    title="Enter release Quantity"
-                                                    @bind="RcReleaseVMs.ReleaseQty"
-                                                    @bind:event="oninput"
-                                                    @onchange="@(e => OnRcQtyChanged(e, RcReleaseVMs))" />
+                                                       class="form-control form-control-sm"
+                                                       placeholder="Release Qty"
+                                                       step="any"
+                                                       title="Enter release Quantity"
+                                                       @bind="RcReleaseVMs.ReleaseQty"
+                                                       @bind:event="oninput"
+                                                       @onchange="@(e => OnRcQtyChanged(e, RcReleaseVMs))" />
                                                 <ValidationMessage For="@(() => RcReleaseVMs.ReleaseQty)" />
                                             </div>
                                         </div>
@@ -176,6 +227,50 @@ else
                                 <!-- Header -->
                                 <div class="card-header d-flex justify-content-between align-items-center bg-primary-subtle text-dark">
                                     <span class="fw-bold fs-6">Route Card Release Details</span>
+
+                                    @if (RcReleaseVMs.RouteCardReleaseId > 0)
+                                    {
+                                        <div class="d-flex gap-2">
+
+                                            <!-- Cancel / Revert -->
+                                            <button type="button"
+                                                    class="btn btn-sm rounded-3 @(RcReleaseVMs.IsCancel ? "btn-success" : "btn-danger")"
+                                                    @onclick="Cancel"
+                                                    disabled="@RcReleaseVMs.ShortClose">
+
+                                                @if (!RcReleaseVMs.IsCancel)
+                                                {
+                                                    <i class="bi bi-x-circle me-1"></i>
+                                                    <span>Cancel</span>
+                                                }
+                                                else
+                                                {
+                                                    <i class="bi bi-arrow-counterclockwise me-1"></i>
+                                                    <span>Revert</span>
+                                                }
+                                            </button>
+
+                                            <!-- Short Closed / Re-Open -->
+                                            <button type="button"
+                                                    class="btn btn-sm rounded-3 @(RcReleaseVMs.ShortClose ? "btn-success" : "btn-warning")"
+                                                    @onclick="() => AskToShortCloseAsync(RcReleaseVMs)"
+                                                    disabled="@RcReleaseVMs.IsCancel">
+
+                                                @if (!RcReleaseVMs.ShortClose)
+                                                {
+                                                    <i class="bi bi-box-seam me-1"></i>
+                                                    <span>Short Closed</span>
+                                                }
+                                                else
+                                                {
+                                                    <i class="bi bi-arrow-counterclockwise me-1"></i>
+                                                    <span>Re-Open</span>
+                                                }
+                                            </button>
+
+                                        </div>
+                                    }
+
                                 </div>
 
 
@@ -189,10 +284,10 @@ else
                                         <div class="col-12 col-sm-9">
                                             <div class="input-group input-group-sm w-100 rounded-3">
                                                 <InputText class="form-control form-control-sm rounded-3"
-                                                            placeholder="RC Release No."
-                                                            maxlength="30"
-                                                            @bind-Value="@RcReleaseVMs.RcReleaseNo" 
-                                                            readonly />
+                                                           placeholder="RC Release No."
+                                                           maxlength="30"
+                                                           @bind-Value="@RcReleaseVMs.RcReleaseNo"
+                                                           readonly />
                                                 <span class="input-group-text rounded-3">@RcReleaseVMs.Suffix</span>
                                             </div>
                                             <ValidationMessage For="@(() => RcReleaseVMs.RcReleaseNo)" />
@@ -206,7 +301,7 @@ else
                                         </label>
                                         <div class="col-12 col-sm-9">
                                             <InputDate class="form-control form-control-sm rounded-3"
-                                                        @bind-Value="@RcReleaseVMs.RcReleaseDate" />
+                                                       @bind-Value="@RcReleaseVMs.RcReleaseDate" />
                                             <ValidationMessage For="@(() => RcReleaseVMs.RcReleaseDate)" />
                                         </div>
                                     </div>
@@ -307,6 +402,8 @@ else
     private string btnText = string.Empty;
     private string confirmation = string.Empty;
     private string btnColor = string.Empty;
+    private bool showCancelReasonBox = false;
+    public string? cancelReason { get; set; }
 
     private ItemVM? AttachItemSelected = null;
     private Dictionary<int, int> attachmentCounts = new();
@@ -374,7 +471,7 @@ else
                 await _JS.ToastrWarning("Route Card Release not found.");
                 return;
             }
-            
+
             RcReleaseVMs.SelectedCustomer = await rcReleaseService.GetCustomerByIdAsync(RcReleaseVMs.CustId.GetValueOrDefault());
 
             // Load Customer Pending POs
@@ -389,31 +486,31 @@ else
                 AssyItems = await rcReleaseService.GetPendingPoItemsAsync(RcReleaseVMs.PoId.Value);
             }
 
-            IsSomeItemsTransMade = CheckIsTransMade();
+            IsSomeItemsTransMade = await CheckIsTransMade();
 
         }
         catch (Exception ex)
         {
             await _JS.ToastrError("Failed to load existing Route Card Release.");
-            await LoggingService.LogDeveloperError(ex,$"LoadExistingRcRelease failed for RcReleaseId: {RcReleaseId}");
+            await LoggingService.LogDeveloperError(ex, $"LoadExistingRcRelease failed for RcReleaseId: {RcReleaseId}");
         }
     }
 
-    private bool CheckIsTransMade()
+    private async Task<bool> CheckIsTransMade()
     {
-        var list = RcReleaseVMs?.RouteCardReleaseSubs;
-        if (list == null || list.Count == 0)
-            return false;
-
-        decimal totalQty = 0, totalBalQty = 0;
-
-        for (int i = 0; i < list.Count; i++)
+        try
         {
-            totalQty += list[i].RequiredQty;
-            totalBalQty += list[i].RemainingQty;
-        }
+            if (!RcReleaseId.HasValue)
+                return false;
 
-        return totalQty != totalBalQty;
+            return await rcReleaseService.IsRcReleaseTransactionsMatchedAsync(RcReleaseId.Value, RcReleaseVMs);
+        }
+        catch (Exception ex)
+        {
+            await _JS.ToastrError("Failed to check transaction exists.");
+            await LoggingService.LogDeveloperError(ex, "[CheckIsTransMade] failed");
+            return false;
+        }
     }
 
 
@@ -487,11 +584,10 @@ else
                 {
                     RcReleaseVMs.PoSubId = selectedItem.PoSubId;
                     RcReleaseVMs.PoQty = selectedItem.Qty.GetValueOrDefault();
-                    RcReleaseVMs.ReleaseBalQty = selectedItem.RouteCardBalQty;
                     RcReleaseVMs.ReleaseQty = selectedItem.RouteCardBalQty;
 
                     // 🔥 Load Components
-                    RcReleaseVMs.RouteCardReleaseSubs =await rcReleaseService.GetAssemblyComponentsForReleaseAsync(assyId,RcReleaseVMs.ReleaseQty);
+                    RcReleaseVMs.RouteCardReleaseSubs = await rcReleaseService.GetAssemblyComponentsForReleaseAsync(assyId, RcReleaseVMs.ReleaseQty);
                 }
             }
             else
@@ -499,7 +595,6 @@ else
                 RcReleaseVMs.AssemblyItemId = 0;
                 RcReleaseVMs.PoQty = 0;
                 RcReleaseVMs.ReleaseQty = 0;
-                RcReleaseVMs.ReleaseBalQty = 0;
 
                 RcReleaseVMs.RouteCardReleaseSubs.Clear();
             }
@@ -576,7 +671,7 @@ else
             await LoggingService.LogDeveloperError(ex, "Upsert Route Card Release failed.");
             await _JS.ToastrError("Error saving UpsertRCRelease.");
         }
-        finally 
+        finally
         {
             isProcessing = false;
         }
@@ -589,7 +684,7 @@ else
 
     private async Task<IEnumerable<CustomerVM>> SearchCustomers(string value, CancellationToken token)
     {
-        if (string.IsNullOrWhiteSpace(value) || value.Length < 3) 
+        if (string.IsNullOrWhiteSpace(value) || value.Length < 3)
             return Enumerable.Empty<CustomerVM>();
 
         try
@@ -671,34 +766,51 @@ else
 
         if (newQty < 0)
         {
-            model.ReleaseQty = 0;
+            newQty = 0;
             await _JS.ToastrWarning("Rc Release Qty cannot be negative.");
-            return;
         }
 
-        if (newQty > model.ReleaseBalQty)
+        // 🔹 Minimum Restriction (Already Transacted Qty)
+        decimal minReleaseQty = CalculateMinReleaseQty(model.RouteCardReleaseSubs);
+
+        if (newQty < minReleaseQty)
         {
-            await _JS.ToastrWarning("Rc Release Qty cannot be greater than Release Balance Qty.");
-            model.ReleaseQty = model.ReleaseBalQty;
-            newQty = model.ReleaseBalQty;
-        }
-        else
-        {
-            model.ReleaseQty = newQty;
+            await _JS.ToastrWarning($"Release Qty cannot be less than already transacted qty ({minReleaseQty}).");
+            newQty = minReleaseQty;
         }
 
-        //Important: Check Assembly exists
-        if (model.AssemblyItemId == null)
-        {
-            await _JS.ToastrWarning("Please select Assembly first.");
-            return;
-        }
+        model.ReleaseQty = newQty;
 
-        //  Recalculate Sub Components based on NEW Qty
-        model.RouteCardReleaseSubs = await rcReleaseService.GetAssemblyComponentsForReleaseAsync(model.AssemblyItemId.Value, model.ReleaseQty);
+        // 🔹 Recalculate components using corrected qty
+        model.RouteCardReleaseSubs =
+            await rcReleaseService.GetAssemblyComponentsForReleaseAsync(
+                model.AssemblyItemId.Value,
+                model.ReleaseQty);
 
         StateHasChanged();
     }
+
+    private decimal CalculateMinReleaseQty(List<RouteCardReleaseSubVM> subs)
+    {
+        if (subs == null || !subs.Any())
+            return 0;
+
+        decimal minReleaseQty = 0;
+
+        foreach (var s in subs)
+        {
+            if (s.IssuedQty > 0 && s.CumulativeUtilQty > 0)
+            {
+                decimal qty = s.IssuedQty / s.CumulativeUtilQty;
+
+                if (qty > minReleaseQty)
+                    minReleaseQty = qty;
+            }
+        }
+
+        return Math.Ceiling(minReleaseQty);
+    }
+
 
     #endregion
 
@@ -709,6 +821,285 @@ else
     {
         return value?.ToString($"F{DecimalPlaces}") ?? (0m).ToString($"F{DecimalPlaces}");
     }
+
+    #endregion
+
+
+    #region RouteCar Release Cancel
+
+    private async Task Cancel()
+    {
+        try
+        {
+            if (!RcReleaseId.HasValue || RcReleaseId == 0)
+            {
+                await _JS.ToastrError("RouteCard Release cancel is not allowed before saving the RouteCard Release.");
+                return;
+            }
+
+            if (IsSomeItemsTransMade)
+            {
+                await _JS.ToastrError("Some Items Transaction Are Made!.. You Can't Cancel the Complete Route Card Release");
+                return;
+            }
+
+            if (RcReleaseVMs.ShortClose)
+            {
+                await _JS.ToastrError("Route Card Release is already short closed. You can't cancel it.");
+                return;
+            }
+
+            if (RcReleaseVMs.IsCancel && RcReleaseVMs.PoSubId.HasValue)
+            {
+                var poSubId = RcReleaseVMs.PoSubId.Value;
+
+                var poRcBalQty = await rcReleaseService.GetPendingRcBalQtyByPoSubIdAsync(poSubId);
+
+                if (RcReleaseVMs.ReleaseQty > poRcBalQty)
+                {
+                    await _JS.ToastrError(
+                        $"Released Qty ({RcReleaseVMs.ReleaseQty}) cannot be greater than PO RouteCard Balance Qty ({poRcBalQty}). Revert not allowed."
+                    );
+                    return;
+                }
+            }
+
+            if (!RcReleaseVMs.IsCancel)
+            {
+                ModalTitle = "Are you sure you want to Cancel this Route Card Release?";
+                btnColor = "btn-danger";
+                btnText = "Yes! Cancel";
+                confirmation = "Cancel";
+                showCancelReasonBox = true;
+            }
+            else
+            {
+                ModalTitle = "Are you sure you want to Revert this Route Card Release?";
+                btnColor = "btn-success";
+                btnText = "Yes! Revert";
+                confirmation = "Revert";
+                showCancelReasonBox = false;
+            }
+
+            await _JS.InvokeVoidAsync("ShowConfirmationModal");
+        }
+        catch (InvalidOperationException ex)
+        {
+            RcReleaseVMs = await rcReleaseService.GetRcReleaseByRcIdAsync(RcReleaseVMs.RouteCardReleaseId);
+            await _JS.ToastrWarning(ex.Message);
+            await LoggingService.LogDeveloperError(ex, $"Qty miss-match While cancelling");
+        }
+        catch (Exception ex)
+        {
+            await _JS.ToastrError("An error occurred while processing the Route card Release.Cancel method");
+            await LoggingService.LogDeveloperError(ex, "Error in Route card Release Cancel() method");
+        }
+        finally
+        {
+            isProcessing = false;
+        }
+    }
+
+
+    private async Task AskToShortCloseAsync(RouteCardReleaseVM RcreleaseVM)
+    {
+        try
+        {
+            if (RcreleaseVM == null)
+            {
+                await _JS.ToastrError("Invalid Route Card Release selected.");
+                return;
+            }
+
+            if (!RcReleaseId.HasValue || RcReleaseId == 0)
+            {
+                await _JS.ToastrError("Route Card Release Short Closed is not allowed before saving the Route Card Release.");
+                return;
+            }
+
+            if (RcreleaseVM.RcReleaseTally)
+            {
+                await _JS.ToastrWarning("This Route Card Relase is already completed. Short-close or reopen action is not allowed.");
+                return;
+            }
+
+            if (RcreleaseVM.IsCancel)
+            {
+                await _JS.ToastrWarning("This Route Card Release is already cancelled. Short-close or reopen action is not allowed.");
+                return;
+            }
+
+            if (!RcreleaseVM.ShortClose)
+            {
+                ModalTitle = "Are you sure you want to Short-Close this Route Card Release?";
+                btnText = "Short Closed";
+                btnColor = "btn-danger";
+                confirmation = "ShortClose";
+                showCancelReasonBox = false;
+            }
+            else
+            {
+                showCancelReasonBox = false;
+                ModalTitle = "Do you want to ReOpen this Route Card Release?";
+                btnText = "Open";
+                btnColor = "btn-success";
+                confirmation = "ShortClose";
+            }
+
+            await _JS.InvokeVoidAsync("ShowConfirmationModal");
+        }
+        catch (Exception ex)
+        {
+            await _JS.ToastrError("An error occurred while AskToShortCloseAsync Route Card Release.");
+            await LoggingService.LogDeveloperError(ex, "Error in AskToShortCloseAsync()");
+        }
+        finally
+        {
+            isProcessing = false;
+        }
+    }
+
+
+
+    #region Model Handlers
+
+    private async Task HandleModalConfirmation(bool isConfirmed)
+    {
+        try
+        {
+            await _JS.InvokeVoidAsync("HideConfirmationModal");
+
+            if (!isConfirmed)
+                return;
+
+            switch (confirmation)
+            {
+                case "Cancel":
+                case "Revert":
+                    await CancelRcRelease();
+                    break;
+
+                case "ShortClose":
+                    await ShortCloseRcRelease();
+                    break;
+
+                default:
+                    await _JS.ToastrWarning("Unknown confirmation action.");
+                    break;
+            }
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, $"HandleModalConfirmation failed for action: {confirmation}");
+            await _JS.ToastrError("An error occurred while processing your action. Please try again.");
+        }
+    }
+
+
+    #endregion
+
+
+    private async Task CancelRcRelease()
+    {
+        try
+        {
+            isProcessing = true;
+
+            var username = await _userService.GetUsernameAsync();
+            var machine = _userService.MachineName;
+            var ip = _userService.IpAddress;
+
+            if (!RcReleaseVMs.IsCancel)
+            {
+                RcReleaseVMs.IsCancel = true;
+                RcReleaseVMs.CancelDate = DateTime.Now;
+                RcReleaseVMs.CancelReason = cancelReason;
+                RcReleaseVMs.CancelBy = username;
+
+                await rcReleaseService.UpdatedCancelStatusAndAddOrRevertQty(RcReleaseVMs);
+
+                await LoggingService.LogUserAction(
+                    UserName: username,
+                    Machine: machine,
+                    IP_Address: ip,
+                    screen: "Route Card Release",
+                    action: $"Cancelled RouteCard Release: {RcReleaseVMs.RcReleaseNo}",
+                    additionalInfo: $"RouteCardreleaseId: {RcReleaseVMs.RouteCardReleaseId}"
+                );
+
+                await _JS.ToastrSuccess("RouteCard Release cancelled successfully.");
+            }
+            else
+            {
+                RcReleaseVMs.IsCancel = false;
+                RcReleaseVMs.CancelDate = null;
+                RcReleaseVMs.CancelReason = string.Empty;
+                RcReleaseVMs.CancelBy = string.Empty;
+
+                await rcReleaseService.UpdatedCancelStatusAndAddOrRevertQty(RcReleaseVMs);
+
+                await LoggingService.LogUserAction(
+                    UserName: username,
+                    Machine: machine,
+                    IP_Address: ip,
+                    screen: "Route Card Release",
+                    action: $"Reverted Route card Release: {RcReleaseVMs.RcReleaseNo}",
+                    additionalInfo: $"RouteCardRelease Id: {RcReleaseVMs.RouteCardReleaseId}"
+                );
+
+                await _JS.ToastrSuccess("RouteCard Release has been reverted successfully.");
+            }
+            StateHasChanged();
+        }
+        catch (InvalidOperationException ex)
+        {
+            RcReleaseVMs = await rcReleaseService.GetRcReleaseByRcIdAsync(RcReleaseVMs.RouteCardReleaseId);
+            await _JS.ToastrWarning(ex.Message);
+            await LoggingService.LogDeveloperError(ex, $"CancelRcRelease failed for RouteCardReleaseId: {RcReleaseVMs.RouteCardReleaseId}");
+        }
+        catch (Exception ex)
+        {
+            await _JS.ToastrError("An error occurred while cancelling/reverting the Route Card Relase.");
+            await LoggingService.LogDeveloperError(ex, $"CancelRcRelease failed for RouteCard relase Id: {RcReleaseVMs.RouteCardReleaseId}");
+        }
+        finally
+        {
+            isProcessing = false;
+        }
+    }
+
+
+    private async Task ShortCloseRcRelease()
+    {
+        if (RcReleaseVMs == null)
+        {
+            await _JS.ToastrError("No Route Card Release selected.");
+            return;
+        }
+        try
+        {
+            isProcessing = true;
+            RcReleaseVMs.ShortClose = !RcReleaseVMs.ShortClose;
+            await rcReleaseService.UpsertRcReleaseShortCloseAsync(RcReleaseVMs);
+            StateHasChanged();
+
+            string msg = RcReleaseVMs.ShortClose
+                 ? "Route Card Release ShortClose Successfully!"
+                 : "Route card release ReOpen Successfully!";
+            await _JS.ToastrSuccess(msg);
+        }
+        catch (Exception ex)
+        {
+            await _JS.ToastrError("An error occurred while updating ShortClose.Route Card Release");
+            await LoggingService.LogDeveloperError(ex, "Error in ShortClose() Route Card Release");
+        }
+        finally
+        {
+            isProcessing = false;
+        }
+    }
+
+
 
     #endregion
 }

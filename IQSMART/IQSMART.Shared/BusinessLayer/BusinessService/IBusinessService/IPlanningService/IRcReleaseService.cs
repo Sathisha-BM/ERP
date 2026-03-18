@@ -1,4 +1,5 @@
-﻿using IQSMART.Shared.ViewModels.MasterViewModel.GeneralViewModel;
+﻿using IQSMART.Shared.Data.Planning.ComponentRouteCard;
+using IQSMART.Shared.ViewModels.MasterViewModel.GeneralViewModel;
 using IQSMART.Shared.ViewModels.MfgAndlabourViewModel.ManufacturingPoVM;
 using IQSMART.Shared.ViewModels.PlanningViewModel.RouteCardViewModel;
 using System;
@@ -14,8 +15,11 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IPlannin
         Task<CustomerVM?> GetCustomerByIdAsync(int custId);
 
 
-
-
+        Task<decimal> GetPendingRcBalQtyByPoSubIdAsync(int poSubId);
+        Task<bool> IsRcReleaseTransactionsMatchedAsync(int RcreleaseId, RouteCardReleaseVM rcReleaseVMs);
+        Task UpsertRcReleaseShortCloseAsync(RouteCardReleaseVM rcRelaseVM);
+        Task UpdatedCancelStatusAndAddOrRevertQty(RouteCardReleaseVM RcReleaseVM);
+        Task<List<RouteCardReleaseSub>> GetRcReleaseSubByRcReleaseIdAsync(int RcReleaseId);
         Task<RouteCardReleaseVM?> GetRcReleaseByRcIdAsync(int rcReleaseId);
         Task<RouteCardReleaseVM> UpsertRouteCardReleaseAsync(RouteCardReleaseVM releaseVM);
         Task<IEnumerable<CustomerVM>> SearchCustomersAsync(string searchText);

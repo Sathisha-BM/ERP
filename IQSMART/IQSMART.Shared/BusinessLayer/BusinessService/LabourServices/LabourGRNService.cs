@@ -255,7 +255,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.LabourServices
                     {
                         await DeleteStockAddAsync(sub.GRNSubId, sub.ItemId.Value, screenCode);
                     }
-                    else if (sub.TransType == "Out" && sub.RefPoSubId.GetValueOrDefault() > 0)
+                    else if (sub.TransType == "Out" && sub.RefPoSubId.GetValueOrDefault() > 0 && !sub.isOpenPo)
                     {
                         await AdjustPoSubBalanceAsync(sub.RefPoSubId, sub.Qty, 0, "Labour GRN Deletion");
                     }
@@ -654,7 +654,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.LabourServices
                     // ------ Cancel OUT item ------
                     if (entity.TransType == "Out")
                     {
-                        if (entity.RefPoSubId.GetValueOrDefault() > 0)
+                        if (entity.RefPoSubId.GetValueOrDefault() > 0 && !entity.isOpenPo)
                         {
                             await AdjustPoSubBalanceAsync(entity.RefPoSubId,entity.Qty,0,$"Labour GRN Cancel");
                         }
@@ -686,7 +686,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.LabourServices
                             {
                                 outItem.ItemCancel = true;
 
-                                if (outItem.RefPoSubId.GetValueOrDefault() > 0)
+                                if (outItem.RefPoSubId.GetValueOrDefault() > 0 && !outItem.isOpenPo)
                                 {
                                     await AdjustPoSubBalanceAsync(outItem.RefPoSubId,outItem.Qty,0,$"Labour GRN Cancel - related OUT");
                                 }
@@ -703,7 +703,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.LabourServices
                     // ------ Revert OUT item ------
                     if (entity.TransType == "Out")
                     {
-                        if (entity.RefPoSubId.GetValueOrDefault() > 0)
+                        if (entity.RefPoSubId.GetValueOrDefault() > 0 && !entity.isOpenPo)
                         {
                             await AdjustPoSubBalanceAsync(entity.RefPoSubId,0,entity.Qty,$"Labour GRN Revert Cancel");
                         }
@@ -856,7 +856,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.LabourServices
                 {
                     if (existingGRN.DcCancel)
                     {
-                        if (sub.RefPoSubId.GetValueOrDefault() > 0 && sub.TransType == "Out")
+                        if (sub.RefPoSubId.GetValueOrDefault() > 0 && sub.TransType == "Out" && !sub.isOpenPo)
                         {
                             await AdjustPoSubBalanceAsync(sub.RefPoSubId.Value, sub.Qty, 0, $"Labour GRN Cancelled - {existingGRN.GRNNo}");
                         }
@@ -868,7 +868,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.LabourServices
                     }
                     else
                     {
-                        if (sub.RefPoSubId.GetValueOrDefault() > 0 && sub.TransType == "Out")
+                        if (sub.RefPoSubId.GetValueOrDefault() > 0 && sub.TransType == "Out" && !sub.isOpenPo)
                         {
                             await AdjustPoSubBalanceAsync(sub.RefPoSubId.Value, 0, sub.Qty, $"Labour GRN Reverted - {existingGRN.GRNNo}");
                         }
@@ -926,7 +926,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.LabourServices
                                         x.TransType == "In")
                             .ToListAsync();
 
-                        if (entity.TransType == "Out" && entity.RefPoSubId.GetValueOrDefault() > 0)
+                        if (entity.TransType == "Out" && entity.RefPoSubId.GetValueOrDefault() > 0 && !entity.isOpenPo)
                         {
                             await AdjustPoSubBalanceAsync(entity.RefPoSubId.GetValueOrDefault(), entity.Qty, 0, "Labour GRN Deletion");
                         }
@@ -970,7 +970,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.LabourServices
                         {
                             foreach (var outItem in outItems)
                             {
-                                if (outItem.TransType == "Out" && outItem.RefPoSubId.GetValueOrDefault() > 0)
+                                if (outItem.TransType == "Out" && outItem.RefPoSubId.GetValueOrDefault() > 0 && !outItem.isOpenPo)
                                 {
                                     await AdjustPoSubBalanceAsync(outItem.RefPoSubId.GetValueOrDefault(), outItem.Qty, 0, "Labour GRN Deletion");
                                 }
@@ -1110,7 +1110,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.LabourServices
 
                     foreach (var sub in entity.LabourGRNSubs)
                     {
-                        if (sub.TransType == "Out" && sub.RefPoSubId.GetValueOrDefault() > 0)
+                        if (sub.TransType == "Out" && sub.RefPoSubId.GetValueOrDefault() > 0 && !sub.isOpenPo)
                         {
                             await AdjustPoSubBalanceAsync(sub.RefPoSubId.Value, 0, sub.Qty, "Labour GRN Creation");
                         }
@@ -1277,7 +1277,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.LabourServices
             // DELETE removed children
             foreach (var sub in existingGRN.LabourGRNSubs.Where(s => !incomingSubIds.Contains(s.GRNSubId)).ToList())
             {
-                if (sub.TransType == "Out" && sub.RefPoSubId.GetValueOrDefault() > 0)
+                if (sub.TransType == "Out" && sub.RefPoSubId.GetValueOrDefault() > 0 && !sub.isOpenPo)
                 {
                     await AdjustPoSubBalanceAsync(sub.RefPoSubId.GetValueOrDefault(), sub.Qty, 0, "Labour GRN Deletion");
                 }
@@ -1306,7 +1306,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.LabourServices
 
                     changes.AppendLine($"Child Added - ItemCode: {subVM.ItemCode}, Qty: {subVM.Qty}");
 
-                    if (subVM.TransType == "Out" && subVM.RefPoSubId.GetValueOrDefault() > 0)
+                    if (subVM.TransType == "Out" && subVM.RefPoSubId.GetValueOrDefault() > 0 && !subVM.isOpenPo)
                     {
                         await AdjustPoSubBalanceAsync(subVM.RefPoSubId.GetValueOrDefault(), 0, subVM.Qty.GetValueOrDefault(), "Labour GRN Creation");
                     }
@@ -1323,7 +1323,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.LabourServices
                     var existingSub = existingGRN.LabourGRNSubs.FirstOrDefault(s => s.GRNSubId == subVM.GRNSubId);
                     if (existingSub != null)
                     {
-                        if (subVM.TransType == "Out" && subVM.RefPoSubId.GetValueOrDefault() > 0)
+                        if (subVM.TransType == "Out" && subVM.RefPoSubId.GetValueOrDefault() > 0 && !subVM.isOpenPo)
                         {
                             await AdjustPoSubBalanceAsync(subVM.RefPoSubId.GetValueOrDefault(), existingSub.Qty, subVM.Qty.GetValueOrDefault(), "Labour GRN Update");
                         }

@@ -11,13 +11,15 @@ using System.Threading.Tasks;
 
 namespace IQSMART.Shared.ViewModels.MfgAndlabourViewModel.LabourGRN_VM
 {
-    public class LabourGRNSubVM
+    public class LabourGRNSubVM : IValidatableObject
     {
         public int GRNSubId { get; set; }
         public int? GroupId { get; set; }
 
         [Required(ErrorMessage = "GRNId is required.")]
         public int GRNId { get; set; }
+
+        public bool isOpenPo { get; set; } = false;
 
         [Required(ErrorMessage = "Sl No is required.")]
         [Range(1, int.MaxValue, ErrorMessage = "Sl No must be greater than 0.")]
@@ -85,8 +87,19 @@ namespace IQSMART.Shared.ViewModels.MfgAndlabourViewModel.LabourGRN_VM
         public DateTime? PoDueDate { get; set; }
 
         public bool IsEditable { get; set; } = false;
-
         public bool CanEditItem => (Qty ?? 0) == (BalQty ?? 0) && !ItemCancel;
+
+
+
+        // Validation properties
+        public bool HasValidQty => Qty > 0;
+        public bool HasAnyValidQty => HasValidQty;
+        public bool HasAnyData => ItemId > 0 || ItemId.HasValue || Qty > 0;
+        public bool HasValidINData => ItemId > 0 && Qty > 0;
+        public bool HasValidData => (HasValidINData) && UnitPrice > 0;
+        public bool IsEmptyRow => !HasAnyData;
+        public bool HasPartialData => HasAnyData && !HasValidData;
+
         public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
         {
             // Qty vs BalQty
@@ -96,15 +109,19 @@ namespace IQSMART.Shared.ViewModels.MfgAndlabourViewModel.LabourGRN_VM
             if (BalQty > Qty)
                 yield return new ValidationResult("BalQty cannot exceed Qty.", new[] { nameof(BalQty) });
 
-        }
+            // Conditional DCQty validation
+            bool skipDcQtyValidation = isOpenPo && TransType == "Out";
 
-        // Validation properties
-        public bool HasValidQty => Qty > 0;
-        public bool HasAnyValidQty => HasValidQty;
-        public bool HasAnyData => ItemId > 0 || ItemId.HasValue || Qty > 0 ;
-        public bool HasValidINData => ItemId > 0 && Qty > 0;
-        public bool HasValidData => (HasValidINData ) && UnitPrice > 0;
-        public bool IsEmptyRow => !HasAnyData;
-        public bool HasPartialData => HasAnyData && !HasValidData;
+            if (!skipDcQtyValidation)
+            {
+                if (DCQty == null || DCQty <= 0)
+                {
+                    yield return new ValidationResult(
+                        "DC Qty must be greater than zero.",
+                        new[] { nameof(DCQty) });
+                }
+            }
+        }
+        
     }
 }

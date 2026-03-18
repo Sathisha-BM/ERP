@@ -965,14 +965,6 @@ else
                 return;
             }
 
-            bool isDuplicateGst = await customerService.CheckGstinExists(Customer.GSTNo);
-            if (isDuplicateGst)
-            {
-                await _js.ToastrError("GSTIN name already exists.");
-                isProcessing = false;
-                return;
-            }
-
             var errors = ValidateCustomer(Customer);
             if (errors.Any())
             {

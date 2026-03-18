@@ -447,7 +447,7 @@ else
             <a href="@($"/LabourInvoice/update/{LabInvId}")" class="btn btn-outline-primary">
                 <i class="bi bi-pencil-square"></i> Modify
             </a>
-            <button class="btn btn-outline-success" onclick="window.print()">
+            <button class="btn btn-outline-success" @onclick="GenerateAndOpenPdf">
                 <i class="bi bi-printer"></i> Print
             </button>
         </div>
@@ -459,6 +459,8 @@ else
     protected override string ScreenName => "Labour Invoice";
     [Parameter]
     public int LabInvId { get; set; }
+
+    private string? pdfBase64;
 
     private bool isProcessing { get; set; } = true;
     private LabInvVM LabInvVMs { get; set; } = new LabInvVM();
@@ -509,6 +511,30 @@ else
         {
             await LoggingService.LogDeveloperError(ex, $"LoadQInvoice({LabInvId})");
 
+        }
+    }
+
+    private async Task GenerateAndOpenPdf()
+    {
+        try
+        {
+            isProcessing = true;
+            pdfBase64 = null;
+            var pdfBytes = await reportService.Generate_Report(LabInvId, "LabInvoice.frx", "LabInvId", LabInvVMs.InvCancel, "Labour Invoice", "Sp_Print_LabourInv");
+            if (pdfBytes != null && pdfBytes.Length > 0)
+            {
+                pdfBase64 = Convert.ToBase64String(pdfBytes);
+                await _js.InvokeVoidAsync("openPdfFromBase64", pdfBase64);
+            }
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "Error in GenerateAndOpenPdf Labour Invoice");
+            await _js.ToastrError("An unexpected error occurred while generating the PDF in Labour Invoice.");
+        }
+        finally
+        {
+            isProcessing = false;
         }
     }
 }

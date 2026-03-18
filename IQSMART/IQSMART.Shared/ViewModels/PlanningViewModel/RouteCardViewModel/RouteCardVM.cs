@@ -50,6 +50,11 @@ namespace IQSMART.Shared.ViewModels.PlanningViewModel.RouteCardViewModel
         public DateTime? RefPoDate { get; set; }
 
 
+        public int? RefRcReleseId { get; set; }
+        public string? RefRcReleaseNo { get; set; }
+        public DateTime? RefRcReleaseDate { get; set; }
+
+
         public string? SelectedItemType { get; set; }
 
         [Required(ErrorMessage = "Select Component Item is required")]
@@ -123,5 +128,4 @@ namespace IQSMART.Shared.ViewModels.PlanningViewModel.RouteCardViewModel
         public List<RouteCardSubVM> RouteCardSubVMs { get; set; } = new();
 
     }
-
 }

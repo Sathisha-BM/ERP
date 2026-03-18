@@ -43,7 +43,6 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.PlanningService
             _mapper = mapper;
         }
 
-
         #region Common Service Methods
 
         public async Task<IEnumerable<CustomerVM>> SearchCustomersAsync(string searchText)
@@ -54,8 +53,170 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.PlanningService
         public async Task<CustomerVM?> GetCustomerByIdAsync(int custId)
             => await _commonService.GetCustomerByIdAsync(custId);
 
-
         #endregion
+
+
+        public async Task<decimal> GetPendingRcBalQtyByPoSubIdAsync(int poSubId)
+        {
+            if (poSubId <= 0)
+                return 0;
+
+            var rcBalQty = await _unitOfWork.MfgPoSubs
+                .GetQueryable()
+                .Where(x => x.PoSubId == poSubId)
+                .Select(x => x.RouteCardBalQty)
+                .FirstOrDefaultAsync();
+
+            return rcBalQty;
+        }
+
+        public async Task<List<RouteCardReleaseSub>> GetRcReleaseSubByRcReleaseIdAsync(int RcReleaseId)
+        {
+            try
+            {
+                var subs = await _unitOfWork.RcReleaseSubs
+                    .GetQueryable()
+                    .Include(s => s.Item)
+                    .Where(s => s.RouteCardReleaseId == RcReleaseId)
+                    .OrderBy(s => s.SlNo)
+                    .ToListAsync();
+
+                return subs;
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, $"Error fetching Route Card Release Sub items for RcReleaseId: {RcReleaseId}");
+                throw new InvalidOperationException("Failed to retrieve Route Card Release sub-items. Please try again.");
+            }
+        }
+
+
+        public async Task<bool> IsRcReleaseTransactionsMatchedAsync(int RcreleaseId, RouteCardReleaseVM rcReleaseVMs)
+        {
+            try
+            {
+
+                // Check Route Card Transaction references
+                bool hasTransactions = await _unitOfWork.RouteCards
+                    .GetQueryable()
+                    .AnyAsync(pqs =>
+                        pqs.RefRcReleseId.HasValue &&
+                        pqs.RefRcReleseId == rcReleaseVMs.RouteCardReleaseId);
+
+
+                // Quantity mismatch check
+                bool qtyMismatch = false;
+
+                var list = rcReleaseVMs?.RouteCardReleaseSubs;
+                if (list != null && list.Any())
+                {
+                    decimal totalQty = list.Sum(x => x.RequiredQty);
+                    decimal totalBalQty = list.Sum(x => x.RemainingQty);
+
+                    qtyMismatch = totalQty != totalBalQty;
+                }
+
+                // If either transactions exist OR quantity mismatch → return true
+                return hasTransactions || qtyMismatch;
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, $"Error while checking transactions for RcReleaseId: {RcreleaseId}");
+                throw new InvalidOperationException("Failed to verify Route Card Release transactions.", ex);
+            }
+        }
+
+
+        public async Task UpdatedCancelStatusAndAddOrRevertQty(RouteCardReleaseVM RcReleaseVM)
+        {
+            using var transaction = await _unitOfWork.BeginTransactionAsync();
+            try
+            {
+                var existingRc = await _unitOfWork.RcReleases.GetAsync(RcReleaseVM.RouteCardReleaseId);
+
+                if (existingRc == null)
+                    throw new InvalidOperationException("RC Release not found.");
+
+                var poRcBalQty = await GetPendingRcBalQtyByPoSubIdAsync(existingRc.PoSubId.Value);
+
+                if (existingRc.ReleaseQty > poRcBalQty)
+                {
+                    throw new InvalidOperationException($"Released Qty ({existingRc.ReleaseQty}) cannot be greater than PO RouteCard Balance Qty ({poRcBalQty}).");
+                }
+
+                existingRc.IsCancel = RcReleaseVM.IsCancel;
+                existingRc.CancelDate = RcReleaseVM.CancelDate;
+                existingRc.CancelReason = RcReleaseVM.CancelReason;
+                existingRc.CancelBy = RcReleaseVM.CancelBy;
+
+                await _unitOfWork.RcReleases.UpdateAsync(existingRc);
+                await _unitOfWork.SaveAsync();
+
+
+                if (existingRc.IsCancel)
+                {
+                    if (existingRc.PoSubId.GetValueOrDefault() > 0)
+                    {
+                        await AdjustRouteCardBalanceAsync(existingRc.PoSubId, existingRc.ReleaseQty, 0, $"Route Card Release Cancelled - {existingRc.RcReleaseNo}");
+                    }
+                }
+                else
+                {
+                    if (existingRc.PoSubId.GetValueOrDefault() > 0)
+                    {
+                        await AdjustRouteCardBalanceAsync(existingRc.PoSubId.Value, 0, existingRc.ReleaseQty, $"Route card Release Reverted - {existingRc.RcReleaseNo}");
+                    }
+                }
+
+                await transaction.CommitAsync();
+            }
+            catch (InvalidOperationException ex)
+            {
+                await transaction.RollbackAsync();
+                await _logs.LogDeveloperError(ex, "[UpdatedCancelStatusAndAddOrRevertQty] Validation issue");
+                throw;
+            }
+            catch (Exception ex)
+            {
+                await transaction.RollbackAsync();
+                await _logs.LogDeveloperError(ex, "[UpdatedCancelStatusAndAddOrRevertQty] Unexpected error");
+                throw new InvalidOperationException("Failed to update cancel/revert status. Please contact support.");
+            }
+        }
+
+        public async Task UpsertRcReleaseShortCloseAsync(RouteCardReleaseVM rcRelaseVM)
+        {
+            using var transaction = await _unitOfWork.BeginTransactionAsync();
+
+            try
+            {
+                var existingRcRelase = await _unitOfWork.RcReleases.GetAsync(rcRelaseVM.RouteCardReleaseId);
+                if (existingRcRelase == null)
+                    throw new InvalidOperationException("Route Card Relase not found.");
+
+                existingRcRelase.ShortClose = rcRelaseVM.ShortClose;
+
+                await _unitOfWork.RcReleases.UpdateAsync(existingRcRelase);
+                await _unitOfWork.SaveAsync();
+
+                await UpdateRcReleaseTallyStatusAsync(rcRelaseVM.RouteCardReleaseId);
+
+                await transaction.CommitAsync();
+            }
+            catch (InvalidOperationException ex)
+            {
+                await transaction.RollbackAsync();
+                await _logs.LogDeveloperError(ex, "[UpsertSalesQuoteShortCloseAsync] Validation issue");
+                throw;
+            }
+            catch (Exception ex)
+            {
+                await transaction.RollbackAsync();
+                await _logs.LogDeveloperError(ex, "[UpsertSalesQuoteShortCloseAsync] Unexpected error");
+                throw new InvalidOperationException("Failed to update short-Close/re-open status. Please contact support.");
+            }
+        }
+
 
 
         public async Task<RouteCardReleaseVM?> GetRcReleaseByRcIdAsync(int rcReleaseId)
@@ -64,6 +225,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.PlanningService
             {
                 var entity = await _unitOfWork.RcReleases.GetQueryable()
                     .Include(q => q.RouteCardReleaseSubs)
+                    .Include(q => q.MfgPo)
                     .Include(q => q.RouteCardReleaseSubs).ThenInclude(s => s.Item)
                     .Include(q => q.RouteCardReleaseSubs).ThenInclude(s => s.CostCenter)
                     .Include(q => q.Customer)
@@ -126,7 +288,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.PlanningService
             }
             catch (Exception ex)
             {
-                await _logs.LogDeveloperError(ex,$"Error in GetPendingPoItemsAsync. PoId: {poId}");
+                await _logs.LogDeveloperError(ex, $"Error in GetPendingPoItemsAsync. PoId: {poId}");
                 return new List<MfgPoSubVM>();
             }
         }
@@ -176,9 +338,6 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.PlanningService
         {
             if (releaseVM == null)
                 throw new ArgumentNullException(nameof(releaseVM));
-
-            if (releaseVM.ReleaseQty > releaseVM.ReleaseBalQty)
-                throw new InvalidOperationException("Release Qty cannot exceed Balance Qty.");
 
             if (releaseVM.RouteCardReleaseSubs == null || !releaseVM.RouteCardReleaseSubs.Any())
                 throw new InvalidOperationException("At least one component is required.");
@@ -260,12 +419,12 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.PlanningService
             catch (Exception ex)
             {
                 await transaction.RollbackAsync();
-                await _logs.LogDeveloperError(ex,$"Failed to upsert Route Card Release: {releaseVM.RcReleaseNo}");
+                await _logs.LogDeveloperError(ex, $"Failed to upsert Route Card Release: {releaseVM.RcReleaseNo}");
                 throw new InvalidOperationException("Failed to save Route Card Release. Please try again.");
             }
         }
 
-        private async Task HandleChildUpdatesAsync(RouteCardRelease existingRcRelease,List<RouteCardReleaseSubVM> incomingSubVMs,StringBuilder changes)
+        private async Task HandleChildUpdatesAsync(RouteCardRelease existingRcRelease, List<RouteCardReleaseSubVM> incomingSubVMs, StringBuilder changes)
         {
             try
             {
@@ -308,10 +467,12 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.PlanningService
             }
             catch (Exception ex)
             {
-                await _logs.LogDeveloperError(ex,"[HandleChildUpdatesAsync - Route Card Release]");
+                await _logs.LogDeveloperError(ex, "[HandleChildUpdatesAsync - Route Card Release]");
                 throw new InvalidOperationException("Failed to update Route Card Release details.");
             }
         }
+
+
 
         private async Task AdjustRouteCardBalanceAsync(int? poSubId, decimal oldQty, decimal newQty, string context)
         {
@@ -544,51 +705,51 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.PlanningService
                         }
 
 
-                    //case "CustName":
-                    //    return query.Where(x => x.Customer.CustName.Contains(val));
+                        //case "CustName":
+                        //    return query.Where(x => x.Customer.CustName.Contains(val));
 
-                    //case "AssyCode":
-                    //    return query.Where(x => x.AssemblyItem.ItemCode.Contains(val));
+                        //case "AssyCode":
+                        //    return query.Where(x => x.AssemblyItem.ItemCode.Contains(val));
 
-                    //case "SubAssyCode":
-                    //    return query.Where(x => x.SubAssemblyItem.ItemCode.Contains(val));
+                        //case "SubAssyCode":
+                        //    return query.Where(x => x.SubAssemblyItem.ItemCode.Contains(val));
 
-                    //case "SubAssyCode2":
-                    //    return query.Where(x => x.SubAssemblyItem2.ItemCode.Contains(val));
+                        //case "SubAssyCode2":
+                        //    return query.Where(x => x.SubAssemblyItem2.ItemCode.Contains(val));
 
-                    //case "SubAssyCode3":
-                    //    return query.Where(x => x.SubAssemblyItem3.ItemCode.Contains(val));
+                        //case "SubAssyCode3":
+                        //    return query.Where(x => x.SubAssemblyItem3.ItemCode.Contains(val));
 
-                    //case "CompItemCode":
-                    //    return query.Where(x => x.ComponentItem.ItemCode.Contains(val));
+                        //case "CompItemCode":
+                        //    return query.Where(x => x.ComponentItem.ItemCode.Contains(val));
 
-                    //case "ItemName":
-                    //    return query.Where(x => x.ComponentItem.ItemName.Contains(val));
+                        //case "ItemName":
+                        //    return query.Where(x => x.ComponentItem.ItemName.Contains(val));
 
-                    //case "RMCode":
-                    //    return query.Where(x => x.ComponentItem.ItemCode.Contains(val));
+                        //case "RMCode":
+                        //    return query.Where(x => x.ComponentItem.ItemCode.Contains(val));
 
-                    //case "RMName":
-                    //    return query.Where(x => x.ComponentItem.ItemName.Contains(val));
+                        //case "RMName":
+                        //    return query.Where(x => x.ComponentItem.ItemName.Contains(val));
 
-                    //case "CreatedBy":
-                    //    return query.Where(x => x.CreatedBy.Contains(val));
+                        //case "CreatedBy":
+                        //    return query.Where(x => x.CreatedBy.Contains(val));
 
-                    //case "FromDate":
-                    //    if (DateTime.TryParse(val, out var fromDate))
-                    //        return query.Where(x => x.RCDateNow >= fromDate);
-                    //    break;
+                        //case "FromDate":
+                        //    if (DateTime.TryParse(val, out var fromDate))
+                        //        return query.Where(x => x.RCDateNow >= fromDate);
+                        //    break;
 
-                    //case "ToDate":
-                    //    if (DateTime.TryParse(val, out var toDate))
-                    //        return query.Where(x => x.RCDateNow <= toDate);
-                    //    break;
+                        //case "ToDate":
+                        //    if (DateTime.TryParse(val, out var toDate))
+                        //        return query.Where(x => x.RCDateNow <= toDate);
+                        //    break;
 
-                    //case "Status":
-                    //    return ApplyStatusFilter(query, val);
+                        //case "Status":
+                        //    return ApplyStatusFilter(query, val);
 
-                    //case "RCStatus":
-                    //    return ApplyRCStatusFilter(query, val);
+                        //case "RCStatus":
+                        //    return ApplyRCStatusFilter(query, val);
                 }
 
                 return query;
@@ -623,55 +784,25 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.PlanningService
         {
             try
             {
-                var routeCard = await _unitOfWork.RcReleases
-                                .GetQueryable()
-                                .Include(e => e.RouteCardReleaseSubs)
-                                .Where(e => e.RouteCardReleaseId == rcReleaseId).FirstOrDefaultAsync();
+                var rcRelease = await _unitOfWork.RcReleases.GetAsync(rcReleaseId);
 
-                //if (routeCard == null)
-                //    return (true, "Route Card Release can be safely deleted.");
+                bool hasRouteCard = await _unitOfWork.RouteCards
+                    .GetQueryable()
+                    .AnyAsync(qs =>
+                        qs.RefRcReleseId.HasValue &&
+                        qs.RefRcReleseId == rcReleaseId);
 
-                //var rcSubIds = routeCard.RouteCardSubs
-                //    .Select(es => es.RCSubId)
-                //    .ToList();
+                if (hasRouteCard)
+                    return (false, "Cannot delete this Route Card Release as a Route Card transaction exists.");
 
-                //bool hasDailyLog = await _unitOfWork.ProductionLogs
-                //    .GetQueryable()
-                //    .AnyAsync(qs =>
-                //        qs.RCProcessId.HasValue &&
-                //        rcSubIds.Contains(qs.RCProcessId.Value));
+                if (rcRelease.IsCancel || rcRelease.ShortClose)
+                    return (false, "Cannot delete this Route Card Release as it is Cancelled or Short Closed.");
 
-                //if (hasDailyLog)
-                //    return (false, "Cannot delete this Route Card as a Daily Production Log transaction exists.");
-
-
-                //bool hasProductionComp = await _unitOfWork.ProductionIssueCompSubs
-                //    .GetQueryable()
-                //    .AnyAsync(qs =>
-                //        qs.RcSubId.HasValue &&
-                //        rcSubIds.Contains(qs.RcSubId.Value));
-
-                //if (hasProductionComp)
-                //    return (false, "Cannot delete this Route Card as a Prouction Component transaction exists.");
-
-
-                //bool hasSubcon = await _unitOfWork.SubConDCOutSubs
-                //    .GetQueryable()
-                //    .AnyAsync(qs =>
-                //        qs.RcSubId.HasValue &&
-                //        rcSubIds.Contains(qs.RcSubId.Value));
-
-                //if (hasSubcon)
-                //    return (false, "Cannot delete this Route Card as a Sub- Contract transaction exists.");
-
-                //if (routeCard.RcStatus > 0)
-                //    return (false, "Cannot delete this Route Card because transactions already exist or the Route Card is cancelled.");
-
-                return (true, "Route card can be safely deleted.");
+                return (true, "Route Card Release can be safely deleted.");
             }
             catch (Exception ex)
             {
-                await _logs.LogDeveloperError(ex, $"Error in CanDeleteRoutecardAsync for RcReleaseId: {rcReleaseId}");
+                await _logs.LogDeveloperError(ex, $"Error in CanDeleteRcReleaseAsync for RcReleaseId: {rcReleaseId}");
                 throw new Exception("Error checking Route card release delete eligibility", ex);
             }
         }
@@ -690,32 +821,37 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.PlanningService
                     return false;
                 }
 
-                //var changes = new StringBuilder();
+                var changes = new StringBuilder();
 
-                //if (routeCard.RefPoId > 0 && routeCard.AssyId > 0)
-                //{
-                //    await AdjustAssemblyPoComponentTrackerAsync(routeCard.RefPoId, routeCard.AssyId, routeCard.CompItemId, routeCard.RcQty, 0, "Route Card Delete");
-                //}
-                //else if (routeCard.RefPoId > 0 && routeCard.CompItemId > 0)
-                //{
-                //    await AdjustPoRouteCardBalanceAsync(routeCard.RefPoId, routeCard.CompItemId, routeCard.RcQty, 0, "Route Card Deletion");
-                //}
+                if (routeCard.PoSubId > 0)
+                {
+                    await AdjustRouteCardBalanceAsync(routeCard.PoSubId, routeCard.ReleaseQty, 0, "Route Card Release Delete");
+                }
 
-                //var deleted = await _unitOfWork.RouteCards.DeleteAsync(rcId);
-                //if (!deleted) return false;
+                var subs = await _unitOfWork.RcReleaseSubs
+                            .GetQueryable()
+                            .Where(x => x.RouteCardReleaseId == rcReleaseId)
+                            .ToListAsync();
 
-                //await _unitOfWork.SaveAsync();
-                //await transaction.CommitAsync();
+                if (subs.Any())
+                {
+                    await _unitOfWork.RcReleaseSubs.DeleteRangeAsync(subs);
+                }
 
-                //// Log the user action
-                //await _logs.LogUserAction(
-                //    UserName: await _currentUserService.GetUsernameAsync(),
-                //    Machine: _currentUserService.MachineName,
-                //    IP_Address: _currentUserService.IpAddress,
-                //    screen: "Route Card List",
-                //    action: $"Deleted RouteCard: {routeCard.RCNo}",
-                //    additionalInfo: $"RouteCard Id: {routeCard.RCId}\n{changes}"
-                //);
+                await _unitOfWork.RcReleases.DeleteAsync(routeCard);
+
+                await _unitOfWork.SaveAsync();
+                await transaction.CommitAsync();
+
+                // Log the user action
+                await _logs.LogUserAction(
+                    UserName: await _currentUserService.GetUsernameAsync(),
+                    Machine: _currentUserService.MachineName,
+                    IP_Address: _currentUserService.IpAddress,
+                    screen: "Route Card Release",
+                    action: $"Deleted  Rc Release No: {routeCard.RcReleaseNo}",
+                    additionalInfo: $"RouteCard Release Id: {routeCard.RouteCardReleaseId}\n{changes}"
+                );
 
                 return true;
             }
@@ -754,14 +890,6 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.PlanningService
             }
         }
 
-
-
-
-
-
-
-
-
-
     }
+
 }

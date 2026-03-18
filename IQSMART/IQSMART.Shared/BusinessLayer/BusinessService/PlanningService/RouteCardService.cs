@@ -213,12 +213,12 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.PlanningService
 
                 var changes = new StringBuilder();
 
-                
-                if (routeCard.RefPoId > 0 && routeCard.AssyId > 0)
+
+                if (routeCard.RefRcReleseId > 0 && routeCard.AssyId > 0)
                 {
-                    await AdjustAssemblyPoComponentTrackerAsync(routeCard.RefPoId, routeCard.AssyId,routeCard.CompItemId, routeCard.RcQty, 0, "Route Card Delete");
+                    await AdjustRcReleaseComponentTrackerAsync(routeCard.RefRcReleseId, routeCard.AssyId, routeCard.CompItemId, routeCard.RcQty, 0, "Route Card Delete");
                 }
-                else if(routeCard.RefPoId > 0 && routeCard.CompItemId > 0)
+                else if (routeCard.RefPoId > 0 && routeCard.CompItemId > 0)
                 {
                     await AdjustPoRouteCardBalanceAsync(routeCard.RefPoId, routeCard.CompItemId, routeCard.RcQty, 0, "Route Card Deletion");
                 }
@@ -250,66 +250,35 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.PlanningService
         }
 
 
-        public async Task<List<ItemVM>> GetAssemblyItemsByPO(int? poId)
+        public async Task<List<ItemVM>> GetAssemblyItemsByRcRelease(int? rcReleaseId)
         {
 
             try
             {
-                if (!poId.HasValue || poId.Value == 0)
+                if (!rcReleaseId.HasValue || rcReleaseId.Value <= 0)
                     return new List<ItemVM>();
 
-                return await _unitOfWork.MfgPoSubs.GetQueryable()
-                        .AsNoTracking()
-                        .Where(m =>
-                            m.PoId == poId.Value &&
-                            m.RouteCardBalQty > 0 &&
-                            !m.ItemCancel &&
-                            (m.Item.CategoryCode == 3 || m.Item.CategoryCode == 7) &&
-                            !m.MfgPo.PoTally)
-                        .Select(m => new ItemVM
-                        {
-                            ItemId = m.Item.ItemId,
-                            ItemCode = m.Item.ItemCode
-                        })
-                        .GroupBy(x => x.ItemId)
-                        .Select(g => g.First())
-                        .ToListAsync();
+                var items = await _unitOfWork.RcReleases.GetQueryable()
+                    .AsNoTracking()
+                    .Where(m =>
+                        m.RouteCardReleaseId == rcReleaseId.Value &&
+                        !m.RcReleaseTally &&
+                        m.Assembly != null)
+                    .Select(m => new ItemVM
+                    {
+                        ItemId = m.Assembly.ItemId,
+                        ItemCode = m.Assembly.ItemCode
+                    })
+                    .Distinct()
+                    .ToListAsync();
+
+                return items;
             }
             catch (Exception ex)
             {
-                await _logs.LogDeveloperError(ex, $"GetComponentItemsByPO({poId})");
+                await _logs.LogDeveloperError(ex, $"GetAssemblyItemsByRcRelease({rcReleaseId})");
                 return new List<ItemVM>();
             }
-
-            //try
-            //{
-            //    if (!poId.HasValue || poId.Value <= 0)
-            //        return new List<ItemVM>();
-            
-            //    var tempList = await _unitOfWork.AssyPOCompTrackers.GetQueryable()
-            //        .AsNoTracking()
-            //        .Include(x => x.Assembly)
-            //        .Where(x => x.PoId == poId.Value && x.RemainingQty > 0)
-            //        .Select(x => new ItemVM
-            //        {
-            //            ItemId = x.Assembly.ItemId,
-            //            ItemCode = x.Assembly.ItemCode
-            //        })
-            //        .ToListAsync();
-                       
-            //    var distinctList = tempList
-            //        .DistinctBy(x => x.ItemId)
-            //        .OrderBy(x => x.ItemCode)
-            //        .ToList();
-            
-            //    return distinctList;
-            //}
-            //catch (Exception ex)
-            //{
-            //    await _logs.LogDeveloperError(ex, $"GetAssemblyItemsByPO({poId})");
-            //    return new List<ItemVM>();
-            //}
-
         }
 
         public async Task<List<ItemVM>> GetComponentItemsByPO(int? poId)
@@ -366,41 +335,31 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.PlanningService
             }
         }
 
-        public async Task<List<ItemVM>> GetComponentsByParentAsync(int parentItemId, int poId)
+        public async Task<List<ItemVM>> GetComponentsByParentAsync(int parentItemId, int rcReleaseId)
         {
             try
             {
-                var items = await _unitOfWork.AssmblyDefs.GetQueryable()
-                    .AsNoTracking()
-                    .Include(b => b.PartItem)
-                    .Where(b => b.AssmblyID == parentItemId &&
-                                b.PartItem.CategoryCode == 2)
-                    .Select(b => new ItemVM
-                    {
-                        ItemId = b.PartItem.ItemId,
-                        ItemCode = b.PartItem.ItemCode
-                    })
-                    .ToListAsync();
-
-                if (!items.Any())
+                if (parentItemId <= 0 || rcReleaseId <= 0)
                     return new List<ItemVM>();
 
-                //var itemIds = items.Select(x => x.ItemId).ToList();
-
-                //var validIds = await _unitOfWork.AssyPOCompTrackers.GetQueryable()
-                //    .AsNoTracking()
-                //    .Where(x => x.PoId == poId &&
-                //                itemIds.Contains(x.ComponentId.Value) &&
-                //                x.RemainingQty > 0)
-                //    .Select(x => x.ComponentId)
-                //    .Distinct()
-                //    .ToListAsync();
+                var items = await _unitOfWork.RcReleases.GetQueryable()
+                    .AsNoTracking()
+                    .Where(b => b.AssemblyItemId == parentItemId && b.RouteCardReleaseId == rcReleaseId)
+                    .SelectMany(b => b.RouteCardReleaseSubs)
+                    .Where(s => s.Item != null && s.RemainingQty > 0 && !s.IsCompleted)
+                    .Select(s => new ItemVM
+                    {
+                        ItemId = s.Item.ItemId,
+                        ItemCode = s.Item.ItemCode
+                    })
+                    .Distinct()
+                    .ToListAsync();
 
                 return items;
             }
             catch (Exception ex)
             {
-                await _logs.LogDeveloperError(ex, $"GetComponentsByParentAsync({parentItemId},{poId})");
+                await _logs.LogDeveloperError(ex, $"GetComponentsByParentAsync({parentItemId},{rcReleaseId})");
                 return new List<ItemVM>();
             }
         }
@@ -423,37 +382,30 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.PlanningService
             }
             catch (Exception ex)
             {
-                await _logs.LogDeveloperError(ex,$"Failed to get PO Qty and RC Bal Qty for PoId {poId} and CompId {compId}");
+                await _logs.LogDeveloperError(ex, $"Failed to get PO Qty and RC Bal Qty for PoId {poId} and CompId {compId}");
                 return null;
             }
         }
 
 
-        public async Task<decimal> GetRemainingQtyByAssyPoCompTrack(int poId, int assyId, int compItemId)
+        public async Task<decimal> GetRemainingQtyByAssyPoCompTrack(int rcReleaseId, int assyId, int compItemId)
         {
             try
             {
-                var data = await _unitOfWork.AssyPOCompTrackers
-                .GetQueryable()
-                .Where(x => x.PoId == poId &&
-                            x.AssyId == assyId &&
-                            x.ComponentId == compItemId)
-                .Select(x => new
-                {
-                    RemainingQty = x.RemainingQty
-                })
-                .FirstOrDefaultAsync();
+                var remainingQty = await _unitOfWork.RcReleaseSubs
+                    .GetQueryable()
+                    .Where(x =>
+                        x.RouteCardReleaseId == rcReleaseId &&
+                        x.RouteCardRelease.AssemblyItemId == assyId &&
+                        x.ComponentItemId == compItemId)
+                    .Select(x => x.RemainingQty)
+                    .FirstOrDefaultAsync();
 
-                if (data == null)
-                    return 0;
-
-                decimal remaining = data.RemainingQty;
-
-                return remaining < 0 ? 0 : remaining;
+                return remainingQty < 0 ? 0 : remainingQty;
             }
             catch (Exception ex)
             {
-                await _logs.LogDeveloperError(ex,$"Failed to get PO Qty and RC Bal Qty for PoId {poId} and CompId {compItemId}");
+                await _logs.LogDeveloperError(ex, $"Failed to get Remaining Qty for RcReleaseId {rcReleaseId}, AssyId {assyId}, CompId {compItemId}");
                 throw;
             }
         }
@@ -476,7 +428,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.PlanningService
             }
             catch (Exception ex)
             {
-                await _logs.LogDeveloperError(ex,$"Failed to load Raw Materials for Component ItemId {compItemId}");
+                await _logs.LogDeveloperError(ex, $"Failed to load Raw Materials for Component ItemId {compItemId}");
                 throw;
             }
         }
@@ -486,13 +438,13 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.PlanningService
             try
             {
                 var rm = await _unitOfWork.CompMasters.GetQueryable()
-                    .Include(x=>x.RawMaterial)
+                    .Include(x => x.RawMaterial)
                     .Where(x => x.RMId == rmId && x.CompItemId == compItemId).FirstOrDefaultAsync();
 
                 if (rm == null)
                     return null;
 
-                var stock = await _stockManagerService.GetStockForItemAsync(rmId,null);
+                var stock = await _stockManagerService.GetStockForItemAsync(rmId, null);
 
                 return new RMDetailsVM
                 {
@@ -529,7 +481,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.PlanningService
             }
         }
 
-        public async Task<(List<RouteCardVM> routeCardVMs, int TotalCount)>SearchWithDynamicFilterAsync(int pageNumber, int pageSize, Dictionary<string, object>? filters)
+        public async Task<(List<RouteCardVM> routeCardVMs, int TotalCount)> SearchWithDynamicFilterAsync(int pageNumber, int pageSize, Dictionary<string, object>? filters)
         {
             try
             {
@@ -761,7 +713,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.PlanningService
                 throw new InvalidOperationException("Failed to update route card process. Please contact support.");
             }
         }
-        
+
         public async Task<List<RouteCardSubVM>> GetRouteCardSubsByRCIdAsync(int rcId)
         {
             try
@@ -796,6 +748,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.PlanningService
                         .ThenInclude(sub => sub.Machine)
                     .Include(rc => rc.RouteCardSubs)
                         .ThenInclude(sub => sub.Vendor)
+                    .Include(rc => rc.RcRelease)
                     .Include(rc => rc.Customer)
                     .Include(rc => rc.AssemblyItem)
                     .Include(rc => rc.SubAssemblyItem)
@@ -865,6 +818,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.PlanningService
             }
         }
 
+
         public async Task<List<JobOrderSubVM>> GetJobOrderSubByJobIdAsync(int jobId)
         {
             try
@@ -921,7 +875,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.PlanningService
         }
 
 
-        public async Task AdjustPoRouteCardBalanceAsync(int? poId,int? compItemId, decimal oldQty, decimal newQty, string context)
+        public async Task AdjustPoRouteCardBalanceAsync(int? poId, int? compItemId, decimal oldQty, decimal newQty, string context)
         {
             try
             {
@@ -954,30 +908,31 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.PlanningService
             }
         }
 
-        public async Task AdjustAssemblyPoComponentTrackerAsync(int? poId,int? assyId,int? compItemId,decimal oldQty,decimal newQty,string context)
+        public async Task AdjustRcReleaseComponentTrackerAsync(int? rcReleaseId, int? assyId, int? compItemId, decimal oldQty, decimal newQty, string context)
         {
             try
             {
-                if (!poId.HasValue || poId == 0 ||
-                    !assyId.HasValue || assyId == 0 ||
-                    !compItemId.HasValue || compItemId == 0)
+                if (rcReleaseId.GetValueOrDefault() <= 0 ||
+                    assyId.GetValueOrDefault() <= 0 ||
+                    compItemId.GetValueOrDefault() <= 0)
                 {
                     return;
                 }
 
-                var poCompTracker = await _unitOfWork.AssyPOCompTrackers
+                var routeCardReleaseSub = await _unitOfWork.RcReleaseSubs
                     .GetQueryable()
+                    .Include(x => x.RouteCardRelease)
                     .FirstOrDefaultAsync(x =>
-                        x.PoId == poId &&
-                        x.AssyId == assyId &&
-                        x.ComponentId == compItemId);
+                        x.RouteCardReleaseId == rcReleaseId.Value &&
+                        x.ComponentItemId == compItemId.Value &&
+                        x.RouteCardRelease.AssemblyItemId == assyId.Value);
 
-                if (poCompTracker == null)
+                if (routeCardReleaseSub == null)
                     return;
 
                 decimal diffQty = newQty - oldQty;
 
-                if (diffQty > 0 && diffQty > poCompTracker.RemainingQty)
+                if (diffQty > 0 && diffQty > routeCardReleaseSub.RemainingQty)
                 {
                     throw new InvalidOperationException($"{context}: Qty cannot exceed PO Component Remaining balance Qty.");
                 }
@@ -986,33 +941,52 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.PlanningService
                 {
                     if (diffQty > 0)
                     {
-                        poCompTracker.RemainingQty -= diffQty;
-                        poCompTracker.IssuedQty += diffQty;
+                        routeCardReleaseSub.RemainingQty -= diffQty;
+                        routeCardReleaseSub.IssuedQty += diffQty;
                     }
                     else
                     {
-                        poCompTracker.RemainingQty += Math.Abs(diffQty);
-                        poCompTracker.IssuedQty -= Math.Abs(diffQty);
+                        var absDiff = Math.Abs(diffQty);
 
-                        if (poCompTracker.IssuedQty < 0)
-                            poCompTracker.IssuedQty = 0;
+                        routeCardReleaseSub.RemainingQty += absDiff;
+                        routeCardReleaseSub.IssuedQty -= absDiff;
+
+                        if (routeCardReleaseSub.IssuedQty < 0)
+                            routeCardReleaseSub.IssuedQty = 0;
                     }
                 }
 
-                await _unitOfWork.AssyPOCompTrackers.UpdateAsync(poCompTracker);
+                routeCardReleaseSub.IsCompleted = routeCardReleaseSub.RemainingQty == 0;
+
+                await _unitOfWork.RcReleaseSubs.UpdateAsync(routeCardReleaseSub);
+
+                var totalBalQty = await _unitOfWork.RcReleaseSubs
+                    .GetQueryable()
+                    .Where(e => e.RouteCardReleaseId == rcReleaseId.Value)
+                    .SumAsync(e => (decimal?)e.RemainingQty) ?? 0;
+
+                var rcRelease = await _unitOfWork.RcReleases.GetAsync(rcReleaseId.Value);
+
+                if (rcRelease != null)
+                {
+                    rcRelease.RcReleaseTally = totalBalQty == 0;
+                    await _unitOfWork.RcReleases.UpdateAsync(rcRelease);
+                }
+
                 await _unitOfWork.SaveAsync();
             }
             catch (InvalidOperationException ex)
             {
-                await _logs.LogDeveloperError(ex, $"[AdjustAssemblyPoComponentTrackerAsync] Validation failed in {context}");
+                await _logs.LogDeveloperError(ex, $"[AdjustRcReleaseComponentTrackerAsync] Validation failed in {context}");
                 throw;
             }
             catch (Exception ex)
             {
-                await _logs.LogDeveloperError(ex, $"[AdjustAssemblyPoComponentTrackerAsync] Unexpected error in {context}");
-                throw new InvalidOperationException("Failed to adjust Route card Component Remaining Qty. Please contact support.");
+                await _logs.LogDeveloperError(ex, $"[AdjustRcReleaseComponentTrackerAsync] Unexpected error in {context}");
+                throw new InvalidOperationException("Failed to adjust Route Card Component Remaining Qty. Please contact support.");
             }
         }
+
 
         public async Task<decimal?> GetMfgPoRCBalQtyByRefPoIdAndItemId(int poId, int itemId)
         {
@@ -1029,7 +1003,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.PlanningService
             }
             catch (Exception ex)
             {
-                await _logs.LogDeveloperError(ex,$"Error in GetMfgPoWOBalQtyByRefPoSubId → PoId: {poId}, ItemId: {itemId}");
+                await _logs.LogDeveloperError(ex, $"Error in GetMfgPoWOBalQtyByRefPoSubId → PoId: {poId}, ItemId: {itemId}");
                 return null;
             }
         }
@@ -1047,8 +1021,8 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.PlanningService
             }
             catch (Exception ex)
             {
-                await _logs.LogDeveloperError(ex,$"Error in GetRcSubProcessBalQtyByRcId for RCId: {rcId}");
-                return null; 
+                await _logs.LogDeveloperError(ex, $"Error in GetRcSubProcessBalQtyByRcId for RCId: {rcId}");
+                return null;
             }
         }
 
@@ -1065,8 +1039,8 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.PlanningService
             }
             catch (Exception ex)
             {
-                await _logs.LogDeveloperError(ex,$"Error in GetRcSubProcessBalQtyByRcId for RCId: {rcId}");
-                return null; 
+                await _logs.LogDeveloperError(ex, $"Error in GetRcSubProcessBalQtyByRcId for RCId: {rcId}");
+                return null;
             }
         }
 
@@ -1101,15 +1075,15 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.PlanningService
 
                     changes.AppendLine("Route Card Created.");
 
-                    if (entity.RefPoId> 0 && entity.CompItemId> 0)
+                    if ((entity.RefPoId > 0 || entity.RefRcReleseId > 0) && entity.CompItemId > 0)
                     {
-                        if(entity.SelectedItemType == "COMP")
+                        if (entity.SelectedItemType == "COMP")
                         {
                             await AdjustPoRouteCardBalanceAsync(entity.RefPoId, entity.CompItemId, 0, entity.RcQty, "Route Card Created");
                         }
                         else
                         {
-                            await AdjustAssemblyPoComponentTrackerAsync(entity.RefPoId,entity.AssyId, entity.CompItemId, 0, entity.RcQty, "Route Card Created");
+                            await AdjustRcReleaseComponentTrackerAsync(entity.RefRcReleseId, entity.AssyId, entity.CompItemId, 0, entity.RcQty, "Route Card Created");
                         }
                     }
                 }
@@ -1125,7 +1099,8 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.PlanningService
                         changes.AppendLine("Parent Changes:\n" + parentChanges);
 
 
-                    if (entity.RefPoId > 0 && entity.CompItemId > 0)
+                    if ((entity.RefPoId.GetValueOrDefault() > 0 || entity.RefRcReleseId.GetValueOrDefault() > 0)
+                        && entity.CompItemId.GetValueOrDefault() > 0)
                     {
                         if (entity.SelectedItemType == "COMP")
                         {
@@ -1133,7 +1108,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.PlanningService
                         }
                         else
                         {
-                            await AdjustAssemblyPoComponentTrackerAsync(entity.RefPoId, entity.AssyId, entity.CompItemId, entity.RcQty, routeCardVM.RcQty, "Route Card Updated");
+                            await AdjustRcReleaseComponentTrackerAsync(entity.RefRcReleseId, entity.AssyId, entity.CompItemId, entity.RcQty, routeCardVM.RcQty, "Route Card Updated");
                         }
                     }
 
@@ -1225,7 +1200,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.PlanningService
             catch (Exception ex)
             {
 
-                await _logs.LogDeveloperError(ex,$"Error in GetProcessStatusAsync | RCId: {routeCardProcess?.RCId}, SeqNo: {routeCardProcess?.SeqNo}");
+                await _logs.LogDeveloperError(ex, $"Error in GetProcessStatusAsync | RCId: {routeCardProcess?.RCId}, SeqNo: {routeCardProcess?.SeqNo}");
                 throw new InvalidOperationException("Error calculating process status", ex);
 
             }
@@ -1240,7 +1215,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.PlanningService
 
             foreach (var sub in existingRC.RouteCardSubs.Where(s => !incomingSubIds.Contains(s.RCSubId)).ToList())
             {
-                if (existingRC.RefPoId > 0 && existingRC.CompItemId > 0)
+                if ((existingRC.RefPoId > 0 || existingRC.RefRcReleseId > 0) && existingRC.CompItemId > 0)
                 {
                     if (existingRC.SelectedItemType == "COMP")
                     {
@@ -1248,7 +1223,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.PlanningService
                     }
                     else
                     {
-                        await AdjustAssemblyPoComponentTrackerAsync(existingRC.RefPoId, existingRC.AssyId, existingRC.CompItemId, existingRC.RcQty, 0,  "Route Card Delete");
+                        await AdjustRcReleaseComponentTrackerAsync(existingRC.RefRcReleseId, existingRC.AssyId, existingRC.CompItemId, existingRC.RcQty, 0, "Route Card Delete");
                     }
                 }
 
@@ -1269,7 +1244,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.PlanningService
 
                     changes.AppendLine($"Child Added - Process: {subVM.ProcessName}");
 
-                    if (existingRC.RefPoId > 0 && existingRC.CompItemId > 0)
+                    if ((existingRC.RefPoId > 0 || existingRC.RefRcReleseId > 0) && existingRC.CompItemId > 0)
                     {
                         if (existingRC.SelectedItemType == "COMP")
                         {
@@ -1277,7 +1252,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.PlanningService
                         }
                         else
                         {
-                            await AdjustAssemblyPoComponentTrackerAsync(existingRC.RefPoId, existingRC.AssyId, existingRC.CompItemId, 0, existingRC.RcQty, "Route Card Created");
+                            await AdjustRcReleaseComponentTrackerAsync(existingRC.RefRcReleseId, existingRC.AssyId, existingRC.CompItemId, 0, existingRC.RcQty, "Route Card Created");
                         }
                     }
                 }
@@ -1317,7 +1292,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.PlanningService
                 throw;
             }
         }
-        public async Task<List<MfgPoVM>> GetPendingAssyPOsByCustomerAsync(int custId)
+        public async Task<List<RouteCardReleaseVM>> GetPendingAssyRcReleasesByCustomerAsync(int custId)
         {
             try
             {
@@ -1325,10 +1300,10 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.PlanningService
                     .Where(p => p.CustId == custId
                                 && !p.RcReleaseTally
                                 && p.MfgPo != null)
-                    .Select(p => new MfgPoVM
+                    .Select(p => new RouteCardReleaseVM
                     {
-                        PoId = p.MfgPo!.PoId,
-                        PONo = (p.MfgPo.PONo ?? "") + (p.MfgPo.Suffix ?? "")
+                        RouteCardReleaseId = p.RouteCardReleaseId,
+                        RcReleaseNo = (p.RcReleaseNo ?? "") + (p.Suffix ?? "")
                     })
                     .Distinct()
                     .ToListAsync();
@@ -1920,5 +1895,4 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.PlanningService
         }
 
     }
-
 }

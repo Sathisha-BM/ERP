@@ -37,10 +37,6 @@ namespace IQSMART.Shared.Data.Configuration.MasterConfiguration
             // Composite index (Very Important for ERP search screens)
             builder.HasIndex(x => new { x.Inactive, x.CustName });
 
-            // Unique Constraints (Important for business rules)
-            builder.HasIndex(x => x.GSTNo).IsUnique();
-            builder.HasIndex(x => x.PANNo).IsUnique();
-
             // =========================
             // Included Columns (SQL Server Optimization)
             // =========================
