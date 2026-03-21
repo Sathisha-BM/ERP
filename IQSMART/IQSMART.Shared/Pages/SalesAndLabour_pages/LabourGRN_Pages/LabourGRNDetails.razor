@@ -296,7 +296,8 @@ else
         {
             isProcessing = true;
             pdfBase64 = null;
-            var pdfBytes = await reportService.Generate_Report(GRNId, "PrintingStickerLabel.frx", "GRNId", LabourGRNVMs.DcCancel, "LabourGRN", "GRNDetailsLabelPrint");
+            string Reportname = await _grnService.GetReportNameBySceenNameAsync(ScreenName);
+            var pdfBytes = await reportService.Generate_Report(GRNId, Reportname, "GRNId", LabourGRNVMs.DcCancel, "Labour GRN", "GRNDetailsLabelPrint");
             if (pdfBytes != null && pdfBytes.Length > 0)
             {
                 pdfBase64 = Convert.ToBase64String(pdfBytes);

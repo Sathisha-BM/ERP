@@ -32,6 +32,7 @@ using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.ISalesServic
 using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.ISalesService.IEnquiryFesibility;
 using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.ISettingsService;
 using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IStockAddIss_Position;
+using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IStoredProcedure_Service;
 using IQSMART.Shared.BusinessLayer.BusinessService.InspectionService;
 using IQSMART.Shared.BusinessLayer.BusinessService.InventoryService;
 using IQSMART.Shared.BusinessLayer.BusinessService.InventoryService.StockAddIss_Position;
@@ -60,6 +61,7 @@ using IQSMART.Shared.BusinessLayer.BusinessService.PurchaseService;
 using IQSMART.Shared.BusinessLayer.BusinessService.SalesService;
 using IQSMART.Shared.BusinessLayer.BusinessService.SalesService.EnqiryFeasibility;
 using IQSMART.Shared.BusinessLayer.BusinessService.SettingsService;
+using IQSMART.Shared.BusinessLayer.BusinessService.StoredProcedure_Service;
 using IQSMART.Shared.Data;
 using IQSMART.Shared.Data.Master.Admin;
 using IQSMART.Shared.Mappings;
@@ -220,9 +222,15 @@ builder.Services.AddScoped<IUnitOfWork, UnitOfWork>();
 // Screen & User
 builder.Services.AddScoped<IScreenRepository, ScreenRepository>();
 builder.Services.AddScoped<IScreenManagementRepository, ScreenManagementRepository>();
+
+builder.Services.AddScoped<IStoredProcedureService, StoredProcedureService>();
+builder.Services.AddScoped<IPrintMappingService, PrintMappingService>();
+
 builder.Services.AddScoped<IUserRepository, UserRepository>();
 builder.Services.AddScoped<IUserRightsRepository, UserRightsRepository>();
 builder.Services.AddScoped<IUserAuthorityRepository, UserAuthorityRepository>();
+
+
 
 // Master Data
 builder.Services.AddScoped<ICategoryRepository, CategoryRepository>();

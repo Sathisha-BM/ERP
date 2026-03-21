@@ -91,6 +91,10 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.LabourServices
         public async Task<int> GetDecimalPlacesAsync()
             => await _commonService.GetDecimalPlacesAsync();
 
+        //Fast Report Print
+        public async Task<string> GetReportNameBySceenNameAsync(string screenName)
+            => await _commonService.GetReportNameBySceenNameAsync(screenName);
+
         //--------------------------------GRN List operations--------------------------------
         public async Task<(List<LabourGRNVM> Grns, int TotalCount)> SearchWithDynamicFilterAsync(int pageNumber, int pageSize, Dictionary<string, object>? filters)
         {

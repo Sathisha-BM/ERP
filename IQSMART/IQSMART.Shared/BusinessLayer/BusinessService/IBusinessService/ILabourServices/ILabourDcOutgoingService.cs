@@ -47,6 +47,8 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.ILabourS
 
         Task<int> GetDecimalPlacesAsync();
 
+        Task<string> GetReportNameBySceenNameAsync(string screenName);
+
         Task<decimal> GetStockQtyFromStockManager(int ItemId, int StoreId);
         Task<decimal> GetStockForItemRcSubIdAsync(int ItemId, int StoreId, int? RcSubId);
 

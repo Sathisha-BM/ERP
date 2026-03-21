@@ -43,6 +43,8 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.ILabourS
 
         Task<int> GetDecimalPlacesAsync();
 
+        Task<string> GetReportNameBySceenNameAsync(string screenName);
+
         //-------------------------SCNList Operation-------------------------
 
         Task ValidateBeforeRevertAsync(int scnSubId);

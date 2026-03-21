@@ -61,6 +61,18 @@ else
                         </div>
                     </div>
 
+                    <!-- Print Mapping Button -->
+                    <div class="col-6 col-md-3">
+                        <div class="card text-center shadow-sm h-100 border-0 settings-card"
+                             style="cursor:pointer"
+                             @onclick="@(() => _navigationManager.NavigateTo("/Print-map"))">
+                            <div class="card-body d-flex flex-column justify-content-center align-items-center">
+                                <i class="bi bi-file-earmark-text fs-1 text-primary mb-2"></i>
+                                <span class="fw-semibold">Printing Mappping</span>
+                            </div>
+                        </div>
+                    </div>
+
                     <!-- Production Log Settings -->
                     <div class="col-6 col-md-3">
                         <div class="card text-center shadow-sm h-100 border-0 settings-card"

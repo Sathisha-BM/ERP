@@ -234,5 +234,10 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService
 
         Task<bool> CheckEwayRequired(string ScreenName);
         #endregion
+
+
+        #region Print Mapping
+        Task<string> GetReportNameBySceenNameAsync(string screenName);
+        #endregion
     }
 }

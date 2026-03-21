@@ -520,7 +520,8 @@ else
         {
             isProcessing = true;
             pdfBase64 = null;
-            var pdfBytes = await reportService.Generate_Report(LabInvId, "LabInvoice.frx", "LabInvId", LabInvVMs.InvCancel, "Labour Invoice", "Sp_Print_LabourInv");
+            string Reportname = await _LabourInvoiceService.GetReportNameBySceenNameAsync(ScreenName);
+            var pdfBytes = await reportService.Generate_Report(LabInvId, Reportname, "LabInvId", LabInvVMs.InvCancel, "Labour Invoice", "Sp_Print_LabourInv");
             if (pdfBytes != null && pdfBytes.Length > 0)
             {
                 pdfBase64 = Convert.ToBase64String(pdfBytes);

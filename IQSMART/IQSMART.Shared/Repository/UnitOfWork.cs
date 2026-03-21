@@ -157,6 +157,8 @@ namespace IQSMART.Shared.Repository
         public IProductionLogSettingRepository ProductionLogSettings { get; private set; }
         public IInspectionSettingsRepository InspectSettings { get; private set; }
 
+        public IPrintingMapRepository PrintingMaps { get; private set; }
+
         //Correspondence
         public ICorrespondanceRepository Correspondances { get; private set; }
         
@@ -397,7 +399,7 @@ namespace IQSMART.Shared.Repository
         public IDcRunningNumberRepository DcRunningNumbers { get; private set; } 
         public IInvoiceAutoRunningNumberRepository InvoiceAutoRunningNumbers { get; private set; }
 
-
+       
 
         public UnitOfWork(ITenantDbContextFactory dbFactory, IPasswordHasher<User> passwordHasher, ILoggingService loggingService,
                             CurrentUserService currentUserService)
@@ -472,6 +474,7 @@ namespace IQSMART.Shared.Repository
             ProductionLogSettings = new ProductionLogSettingsRepository(_db, loggingService, currentUserService);
             InspectSettings = new InspectionSettingsRepository(_db, loggingService, currentUserService);
 
+            PrintingMaps = new PrintingMapRepository(_db, loggingService, currentUserService);
 
             //Manufacturing
             Leads = new LeadsRepository(_db, loggingService, currentUserService);
@@ -647,6 +650,9 @@ namespace IQSMART.Shared.Repository
             DcRunningNumbers = new DcRunningNumberRepository(_db, loggingService, currentUserService);
 
             InvoiceAutoRunningNumbers = new InvoiceAutoRunningNumberRepository(_db, loggingService, currentUserService);
+
+
+           
 
 
         }

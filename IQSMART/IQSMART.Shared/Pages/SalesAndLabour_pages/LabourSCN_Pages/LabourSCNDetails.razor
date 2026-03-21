@@ -290,13 +290,15 @@ else
             }
         }
     }
+
     private async Task GenerateAndOpenPdf()
     {
         try
         {
             isProcessing = true;
             pdfBase64 = null;
-            var pdfBytes = await reportService.Generate_Report(SCNId, "LabourSCN.frx", "SCNId", LabourSCNVMs.SCNCancel, "LabourSCN", "Sp_Print_LabourSCN");
+            string Reportname = await _scnService.GetReportNameBySceenNameAsync(ScreenName);
+            var pdfBytes = await reportService.Generate_Report(SCNId, Reportname, "SCNId", LabourSCNVMs.SCNCancel, "Labour SCN", "Sp_Print_LabourSCN");
             if (pdfBytes != null && pdfBytes.Length > 0)
             {
                 pdfBase64 = Convert.ToBase64String(pdfBytes);

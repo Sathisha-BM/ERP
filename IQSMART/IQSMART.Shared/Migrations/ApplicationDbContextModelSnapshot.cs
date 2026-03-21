@@ -101,6 +101,81 @@ namespace IQSMART.Shared.Migrations
                     b.ToTable("PrintSetting");
                 });
 
+            modelBuilder.Entity("IQSMART.Shared.Data.GeneralSettingsMaster.PrintingMap", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<bool?>("IsDefault")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("ReportName")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int?>("ScreenCode")
+                        .HasColumnType("int");
+
+                    b.Property<string>("ScreenName")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int>("SlNo")
+                        .HasColumnType("int");
+
+                    b.Property<string>("TemplateName")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ScreenCode");
+
+                    b.ToTable("PrintingMap");
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1,
+                            IsDefault = true,
+                            ReportName = "LabourGRN.frx",
+                            ScreenCode = 92,
+                            ScreenName = "Labour GRN",
+                            SlNo = 1,
+                            TemplateName = "Standard"
+                        },
+                        new
+                        {
+                            Id = 2,
+                            IsDefault = true,
+                            ReportName = "LabourSCN.frx",
+                            ScreenCode = 93,
+                            ScreenName = "Labour SCN",
+                            SlNo = 2,
+                            TemplateName = "Standard"
+                        },
+                        new
+                        {
+                            Id = 3,
+                            IsDefault = true,
+                            ReportName = "LabDC.frx",
+                            ScreenCode = 94,
+                            ScreenName = "Labour Delivery Challan",
+                            SlNo = 3,
+                            TemplateName = "Standard"
+                        },
+                        new
+                        {
+                            Id = 4,
+                            IsDefault = true,
+                            ReportName = "LabInvoice.frx",
+                            ScreenCode = 95,
+                            ScreenName = "Labour Invoice",
+                            SlNo = 4,
+                            TemplateName = "Standard"
+                        });
+                });
+
             modelBuilder.Entity("IQSMART.Shared.Data.GeneralSettingsMaster.ProductionLogSetting", b =>
                 {
                     b.Property<int>("Id")
@@ -3867,6 +3942,17 @@ namespace IQSMART.Shared.Migrations
                             CanView = true,
                             IsHide = false,
                             ScreenCode = 98,
+                            UserId = 1
+                        },
+                        new
+                        {
+                            Id = 99,
+                            CanCreate = true,
+                            CanDelete = true,
+                            CanEdit = true,
+                            CanView = true,
+                            IsHide = false,
+                            ScreenCode = 99,
                             UserId = 1
                         });
                 });
@@ -8267,6 +8353,13 @@ namespace IQSMART.Shared.Migrations
                             IsPrintRequired = false,
                             ScreenCode = 96,
                             ScreenName = "Credit Note"
+                        },
+                        new
+                        {
+                            Id = 99,
+                            IsPrintRequired = false,
+                            ScreenCode = 99,
+                            ScreenName = "Printing Map"
                         });
                 });
 
@@ -17153,6 +17246,16 @@ namespace IQSMART.Shared.Migrations
                     b.HasKey("Id");
 
                     b.ToTable("Correspondences");
+                });
+
+            modelBuilder.Entity("IQSMART.Shared.Data.GeneralSettingsMaster.PrintingMap", b =>
+                {
+                    b.HasOne("IQSMART.Shared.Data.Master.MasterScreeenManagement.Screens", "screens")
+                        .WithMany()
+                        .HasForeignKey("ScreenCode")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("screens");
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.GeneralSettingsMaster.StoreMap", b =>

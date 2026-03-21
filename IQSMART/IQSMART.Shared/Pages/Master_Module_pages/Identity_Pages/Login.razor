@@ -1,4 +1,5 @@
 ﻿@page "/login"
+@using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IStoredProcedure_Service
 @using IQSMART.Shared.Repository.IRepository.IMasterRepository.IAdminRepository
 
 @inject AuthenticationStateProvider AuthStateProvider
@@ -7,6 +8,8 @@
 @inject NavigationManager _nav
 @inject IJSRuntime _js
 @inject ILoggingService LoggingService
+
+@inject IStoredProcedureService _storedProcedureService
 
 @if (isProcessing)
 {
@@ -70,52 +73,55 @@ else
 
     private async Task HandleLogin()
     {
+        isProcessing = true;
+
         try
         {
-            isProcessing = true;
-
-            if (string.IsNullOrWhiteSpace(LoginModel.UserName) || string.IsNullOrWhiteSpace(LoginModel.Password))
+            if (string.IsNullOrWhiteSpace(LoginModel.UserName) ||
+                string.IsNullOrWhiteSpace(LoginModel.Password))
             {
-
-                await _js.InvokeVoidAsync("toastr.error", "Please enter valid credentials.");
-                await LoggingService.LogUserAction(UserName: LoginModel.UserName, Machine: currentUserService.MachineName, IP_Address: currentUserService.IpAddress, 
-                    screen: "Login", action: $"User tried to enter invalid credentials. {LoginModel.UserName}",
-                additionalInfo: $"UserName: {LoginModel.UserName}");
-                isProcessing = false;
+                await _js.ToastrWarning("Please enter valid credentials.");
+                await LoggingService.LogDeveloperInfo($"Invalid login attempt: {LoginModel.UserName}");
                 return;
             }
 
             var user = await _userRepository.LoginAsync(LoginModel.UserName, LoginModel.Password);
 
-            if (user != null)
+            if (user == null)
             {
-                if (AuthStateProvider is CustomAuthStateProvider customAuth)
-                {
-                    customAuth.MarkUserAsAuthenticated(user.UserName, user.UserId, user.Role.ToString());
-                }
-
-                await _js.InvokeVoidAsync("toastr.success", "Login successful!");
-                await LoggingService.LogUserAction(UserName: LoginModel.UserName, Machine: currentUserService.MachineName, IP_Address: currentUserService.IpAddress,
-                    screen: "Login", action: $"User logged in successfully. {LoginModel.UserName}",
-                additionalInfo: $"UserName: {LoginModel.UserName}");
-                _nav.NavigateTo("/");
-            }
-            else
-            {
-
-                await LoggingService.LogUserAction(UserName: LoginModel.UserName, Machine: currentUserService.MachineName, IP_Address: currentUserService.IpAddress, 
-                    screen: "Login", action: $"User tried to enter invalid credentials. {LoginModel.UserName}",
-                additionalInfo: $"UserName: {LoginModel.UserName}");
-                await _js.InvokeVoidAsync("toastr.error", "Invalid credentials");
+                await _js.ToastrError("Invalid credentials");
+                await LoggingService.LogDeveloperInfo($"Invalid login attempt: {LoginModel.UserName}");
+                return;
             }
 
-            isProcessing = false;
+            if (AuthStateProvider is CustomAuthStateProvider customAuth)
+            {
+                customAuth.MarkUserAsAuthenticated(user.UserName, user.UserId, user.Role.ToString());
+            }
 
+            try
+            {
+                await _storedProcedureService.SyncProceduresAsync();
+            }
+            catch (Exception ex)
+            {
+                await LoggingService.LogDeveloperError(ex, "Error syncing stored procedures after login");
+            }
+
+            await _js.InvokeVoidAsync("toastr.success", "Login successful!");
+
+            await LoggingService.LogDeveloperInfo($"User logged in successfully: {LoginModel.UserName}");
+
+            _nav.NavigateTo("/");
         }
         catch (Exception ex)
         {
-
-            await LoggingService.LogDeveloperError(ex, "An error occurred while handling the HandleLogin() Method for Login Form");
+            await LoggingService.LogDeveloperError(ex, "Error in HandleLogin()");
+            await _js.InvokeVoidAsync("toastr.error", "Something went wrong. Please try again.");
+        }
+        finally
+        {
+            isProcessing = false;
         }
     }
 }

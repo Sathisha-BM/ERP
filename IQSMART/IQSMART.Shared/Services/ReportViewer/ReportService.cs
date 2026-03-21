@@ -25,15 +25,15 @@ namespace IQSMART.Shared.Services.ReportViewer
         {
             _tenantProvider = tenantProvider ?? throw new ArgumentNullException(nameof(tenantProvider));
             _commonService = common;
-
+            var tenant = _tenantProvider.GetCurrentTenant();
+            string tenantFolder = tenant?.Hostname ?? "";
 
             // Determine report folder path
             if (IsWebEnvironment() != false)
             {
-
                 var baseDir = AppContext.BaseDirectory;
                 _reportFolder = Path.GetFullPath(
-                    Path.Combine(baseDir, @"..\..\..\..\..\IQSMART\IQSMART.Shared\wwwroot\templates")
+                    Path.Combine(baseDir, @"..\..\..\..\..\IQSMART\IQSMART.Shared\wwwroot\templates", tenantFolder)
                 );
             }
             else
@@ -41,7 +41,7 @@ namespace IQSMART.Shared.Services.ReportViewer
                 // Desktop / MAUI / console
                 var baseDir = AppContext.BaseDirectory;
                 _reportFolder = Path.GetFullPath(
-                    Path.Combine(baseDir, @"..\..\..\..\..\IQSMART.Shared\wwwroot\templates")
+                    Path.Combine(baseDir, @"..\..\..\..\..\IQSMART.Shared\wwwroot\templates", tenantFolder)
                 );
             }
         }
@@ -57,6 +57,7 @@ namespace IQSMART.Shared.Services.ReportViewer
                 return false;
             }
         }
+
 
         public async Task<byte[]> Generate_Report(int id, string fileName, string parameter, bool cancel, string ScreenName, string procedureName)
         {
@@ -83,11 +84,17 @@ namespace IQSMART.Shared.Services.ReportViewer
                 // ✅ Ensure stored procedures / queries are available
 
 
-                TableDataSource dsCompany = report.GetDataSource($"Sp_Print_MyCompany") as TableDataSource;
+                TableDataSource dsCompany = report.GetDataSource($"Sp_Print_CompanyDetails") as TableDataSource;
                 if (dsCompany != null)
                 {
-                    dsCompany.SelectCommand = "Sp_Print_MyCompany";
+                    dsCompany.SelectCommand = "Sp_Print_CompanyDetails";
                     dsCompany.Parameters.Clear();
+                    //dsCompany.Parameters.Add(new CommandParameter()
+                    //{
+                    //    Name = "CompanyId",
+                    //    DataType = (int)DbType.String,
+                    //    Value = 1
+                    //});
                 }
 
                 TableDataSource dsMain = report.GetDataSource($"{procedureName}") as TableDataSource;
@@ -103,6 +110,7 @@ namespace IQSMART.Shared.Services.ReportViewer
                     });
 
                 }
+
                 //-----------------------------------------------------------------------------------------
 
                 // -------------------------------------------------------NoOfCopies--------
@@ -145,7 +153,6 @@ namespace IQSMART.Shared.Services.ReportViewer
                                     page.Watermark.Enabled = true;
                                     page.Watermark.Text = "CANCELLED";
                                     page.Watermark.Font = new System.Drawing.Font("Times New Roman", 72, System.Drawing.FontStyle.Bold);
-
                                 }
 
                                 var logoObject = report.FindObject("Logo") as FastReport.PictureObject;
@@ -158,9 +165,7 @@ namespace IQSMART.Shared.Services.ReportViewer
 
                                 report.Prepare(true);
                             }
-
                         }
-
                     }
                 }
                 else
@@ -178,7 +183,11 @@ namespace IQSMART.Shared.Services.ReportViewer
             }
 
         }
+
+
+
     }
+
 
 
 }

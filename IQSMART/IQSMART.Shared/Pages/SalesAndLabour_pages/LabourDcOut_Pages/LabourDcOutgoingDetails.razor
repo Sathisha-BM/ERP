@@ -433,7 +433,8 @@ else
         {
             isProcessing = true;
             pdfBase64 = null;
-            var pdfBytes = await reportService.Generate_Report(DcId, "LabourDcOutgoing.frx", "SCNId", LabourDcOutgoingVMs.DcCancel, "LabourDcOutgoing", "Sp_Print_LabourDcOutgoing");
+            string Reportname = await _dcService.GetReportNameBySceenNameAsync(ScreenName);
+            var pdfBytes = await reportService.Generate_Report(DcId, Reportname, "DcId", LabourDcOutgoingVMs.DcCancel, "Labour Delivery Challan", "Sp_Print_LabourDC");
             if (pdfBytes != null && pdfBytes.Length > 0)
             {
                 pdfBase64 = Convert.ToBase64String(pdfBytes);

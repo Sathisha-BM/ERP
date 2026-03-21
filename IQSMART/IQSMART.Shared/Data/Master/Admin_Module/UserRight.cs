@@ -10,26 +10,37 @@ namespace IQSMART.Shared.Data.Master.Admin
         [Key]
         public int Id { get; set; }
 
-        [Required]
+        [Required(ErrorMessage = "User is required.")]
+        [ForeignKey("User")]
         public int UserId { get; set; }
-        [ForeignKey("UserId")]
         public User User { get; set; }
 
-        [Required]
-        public int ScreenId { get; set; }
-        [ForeignKey("ScreenId")]
+        [Required(ErrorMessage = "Screen Name is required.")]
+        [ForeignKey("Screens")]
+        public int ScreenCode { get; set; }
         public Screens Screens { get; set; }
 
-        public bool CanView { get; set; } = false;
-        public bool CanCreate { get; set; } = false;
-        public bool CanEdit { get; set; } = false;
-        public bool CanDelete { get; set; } = false;
-        public bool IsHide { get; set; } = false;
+        public bool CanView { get; set; }
 
-        public DateTime? CreatedDate { get; set; } = DateTime.Now;
+        public bool CanCreate { get; set; }
+
+        public bool CanEdit { get; set; }
+
+        public bool CanDelete { get; set; }
+
+        public bool IsHide { get; set; }
+
+        public DateTime? CreatedDate { get; set; }
+
+        [StringLength(100, ErrorMessage = "CreatedBy cannot exceed 100 characters.")]
         public string? CreatedBy { get; set; }
+
         public DateTime? UpdatedDate { get; set; }
+
+        [StringLength(100, ErrorMessage = "UpdatedBy cannot exceed 100 characters.")]
         public string? UpdatedBy { get; set; }
+
+        [StringLength(250, ErrorMessage = "Remarks cannot exceed 250 characters.")]
         public string? Remarks { get; set; }
     }
 
