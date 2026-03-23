@@ -61,7 +61,6 @@ namespace IQSMART.Shared.Services.ReportViewer
 
         public async Task<byte[]> Generate_Report(int id, string fileName, string parameter, bool cancel, string ScreenName, string procedureName)
         {
-
             try
             {
                 var tenant = _tenantProvider.GetCurrentTenant();

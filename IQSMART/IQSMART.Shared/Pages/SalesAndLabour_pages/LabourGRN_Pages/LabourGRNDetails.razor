@@ -181,9 +181,11 @@ else
                 <i class="bi bi-pencil-square"></i> Modify
             </a>
 
+
             <button class="btn btn-outline-warning" @onclick="GenerateTagsprint">
                 <i class="bi bi-tags"></i> Tags Print
             </button>
+
 
             <button class="btn btn-outline-success" @onclick="GenerateAndOpenPdf">
                 <i class="bi bi-printer"></i> Print
@@ -296,8 +298,7 @@ else
         {
             isProcessing = true;
             pdfBase64 = null;
-            string Reportname = await _grnService.GetReportNameBySceenNameAsync(ScreenName);
-            var pdfBytes = await reportService.Generate_Report(GRNId, Reportname, "GRNId", LabourGRNVMs.DcCancel, "Labour GRN", "GRNDetailsLabelPrint");
+            var pdfBytes = await reportService.Generate_Report(GRNId, "LabGRNPrintingStickerLabel.frx", "GRNId", LabourGRNVMs.DcCancel, "Labour GRN", "Sp_Print_GRNDetailsLabelPrint");
             if (pdfBytes != null && pdfBytes.Length > 0)
             {
                 pdfBase64 = Convert.ToBase64String(pdfBytes);

@@ -303,6 +303,11 @@ else
             Correspondence.UploadedOn = DateTime.UtcNow;
             Correspondence.UploadedBy = await CurrentUserService.GetUsernameAsync();
 
+            using var stream = file.OpenReadStream(maxAllowedSize: MaxAllowedSizeInBytes);
+            using var ms = new MemoryStream();
+            await stream.CopyToAsync(ms);
+            Correspondence.Image = ms.ToArray();
+
             // Log user action for upload
             await LoggingService.LogUserAction(
                 Correspondence.UploadedBy,

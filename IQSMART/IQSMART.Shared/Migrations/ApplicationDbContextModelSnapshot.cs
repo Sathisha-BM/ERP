@@ -173,6 +173,16 @@ namespace IQSMART.Shared.Migrations
                             ScreenName = "Labour Invoice",
                             SlNo = 4,
                             TemplateName = "Standard"
+                        },
+                        new
+                        {
+                            Id = 5,
+                            IsDefault = true,
+                            ReportName = "LabGRNPrintingStickerLabel.frx",
+                            ScreenCode = 92,
+                            ScreenName = "Labour GRN",
+                            SlNo = 5,
+                            TemplateName = "Standard"
                         });
                 });
 
@@ -17217,6 +17227,9 @@ namespace IQSMART.Shared.Migrations
 
                     b.Property<string>("FileType")
                         .HasColumnType("nvarchar(max)");
+
+                    b.Property<byte[]>("Image")
+                        .HasColumnType("varbinary(max)");
 
                     b.Property<DateTime?>("ModifiedDate")
                         .HasColumnType("datetime2");

@@ -100,6 +100,68 @@ namespace IQSMART.Services
         }
 
 
+        public async Task<(string RelativePath, string FullPath)> SaveCorresFileAsync(string filePath, string refType, string docType)
+        {
+            try
+            {
+                // 1️⃣ Validate source file
+                if (string.IsNullOrWhiteSpace(filePath) || !File.Exists(filePath))
+                    return (string.Empty, string.Empty);
+
+                // 2️⃣ Get tenant-specific base folder
+                var basePath = _tenantProvider.GetTenantCorrespondenceUploadPath(); // e.g., C:\TenantData\Uploads
+                if (string.IsNullOrWhiteSpace(basePath))
+                    return (string.Empty, string.Empty);
+
+                // 3️⃣ Prepare safe folder names
+                refType = string.IsNullOrWhiteSpace(refType) ? "ManualUpload" : refType.Trim();
+                var safeRefType = string.Concat(refType.Where(c => !Path.GetInvalidFileNameChars().Contains(c))).ToLower();
+
+                string subfolder = docType?.Trim().ToLower() switch
+                {
+                    "drawing" => "drawings",
+                    _ => "correspondences"
+                };
+
+                var savePath = Path.Combine(basePath, subfolder, safeRefType);
+
+                // 4️⃣ Ensure destination folder exists
+                if (!Directory.Exists(savePath))
+                    Directory.CreateDirectory(savePath);
+
+                // 5️⃣ Generate unique filename
+                var originalFileName = Path.GetFileName(filePath);
+                var fileName = $"{Guid.NewGuid()}_{originalFileName}";
+                var fullPath = Path.Combine(savePath, fileName);
+
+                // 6️⃣ Validate file size
+                var fileInfo = new FileInfo(filePath);
+                if (fileInfo.Length > 20 * 1024 * 1024)
+                    return (string.Empty, string.Empty);
+
+                // 7️⃣ Validate allowed extensions
+                var allowedExtensions = new[] { ".png", ".jpg", ".jpeg", ".pdf" };
+                if (!allowedExtensions.Contains(Path.GetExtension(filePath).ToLower()))
+                    return (string.Empty, string.Empty);
+
+                // 8️⃣ Copy file to tenant folder
+                await using var sourceStream = File.OpenRead(filePath);
+                await using var destinationStream = File.Create(fullPath);
+                await sourceStream.CopyToAsync(destinationStream);
+
+                // 9️⃣ Return relative path (for DB) and full path (for reading into byte[])
+                var relativePath = "/" + Path.Combine(subfolder, safeRefType, fileName).Replace("\\", "/");
+                return (relativePath, fullPath);
+            }
+            catch (Exception ex)
+            {
+                // Log error in MAUI
+                Console.WriteLine($"File upload failed: {ex.Message}");
+                return (string.Empty, string.Empty);
+            }
+        }
+
+
         public async Task DeleteFileAsync(string filePath)
         {
             try

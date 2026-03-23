@@ -5,6 +5,7 @@
 @using IQSMART.Shared.Data.Master.Accounts
 @using IQSMART.Shared.Data.Master.General
 @using IQSMART.Shared.Data.Master.Inventory
+@using IQSMART.Shared.Data.Utilities.Correspondence
 @using IQSMART.Shared.Repository.IRepository.IMasterRepository.IAccountsRepository
 @using System.ComponentModel.DataAnnotations
 @using Microsoft.VisualBasic
@@ -13,6 +14,7 @@
 @inject CurrentUserService _currentUserService
 @inject ILoggingService _loggingService
 @inject IUnitOfWork _unitOfWork
+@inject IFileUploadService corresFile
 @inject NavigationManager _navigationManager
 @inject IJSRuntime _js
 
@@ -150,7 +152,7 @@ else
                                             <th style="width: 100px; font-size: 13px;">Distance</th>
                                             <th style="width: 180px; font-size: 13px;">Customer SupplyType</th>
 
-                                            
+
                                             <th style="width: 150px; font-size: 13px;">VenderCode</th>
                                             <th style="width: 150px; font-size: 13px;">Contact No.</th>
                                             <th style="width: 150px; font-size: 13px;">Opening Balance</th>
@@ -211,6 +213,8 @@ else
                                             <th style="width: 200px; font-size: 13px;">Specification</th>
                                             <th style="width: 200px; font-size: 13px;">Remark</th>
                                             <th style="width: 150px; font-size: 13px;">Make</th>
+                                            <!--Sathish-->
+                                            <th style="width: 150px; font-size: 13px;">Drawing Image Path</th>
                                         </tr>
                                         break;
                                 }
@@ -320,6 +324,24 @@ else
     private List<ExcelRowData> processedRows = new();
     private IBrowserFile uploadedFile;
 
+
+    //Drawing Image Upload files
+    //Sathish
+    public string fileName { get; set; }
+    public string filePath { get; set; }
+    private List<Item> UploadedItems = new List<Item>();
+    private Dictionary<string, FilePaths> itemFileMap = new Dictionary<string, FilePaths>();
+    public class FilePaths
+    {
+        public string savedPath { get; set; }
+        public string FullPath { get; set; }
+        public string OriginalfileName { get; set; }
+    }
+    private string createdBy = "";
+    private List<Correspondence> CorrespondenceList = new List<Correspondence>();
+
+
+
     private List<PageHeader.BreadcrumbItem> masterUploadBreadcrumbs = new()
     {
         new PageHeader.BreadcrumbItem { Text = "Master" },
@@ -403,7 +425,8 @@ else
         { "Weight", "RM Wt." },
         { "Specification", "Specification" },
         { "Remarks", "Remark" },
-        { "Make", "Make" }
+        { "Make", "Make" },
+        { "DrawingImage", "Drawing Image" }
     };
 
     private async Task OnSelectedSheetChanged(ChangeEventArgs e)
@@ -509,12 +532,52 @@ else
                 {
                     case "Customer":
                         await _unitOfWork.SaveAsync();
+
                         await _loggingService.LogUserAction(UserName: await _userService.GetUsernameAsync(), Machine: _userService.MachineName, IP_Address: _userService.IpAddress, screen: "Master Upload", action: $"Customer Master Uploaded",
                         additionalInfo: $"Customer Master Uploaded");
                         await _js.ToastrSuccess("Customer records saved successfully");
                         _navigationManager.NavigateTo("/customer");
                         break;
+
                     case "Item":
+                        await _unitOfWork.SaveAsync();
+
+                        //Sathish
+                        foreach (var item in UploadedItems)
+                        {
+                            // Try get the tuple (RelativePath, FullPath) from dictionary
+                            if (itemFileMap.TryGetValue(item.ItemCode, out var paths))
+                            {
+                                // Use the FullPath to read the file
+                                if (!File.Exists(paths.FullPath))
+                                {
+                                    // Handle missing file gracefully
+                                    // You can log or skip
+                                    await _js.ToastrError($"File not found: {paths.FullPath}");
+                                    continue;
+                                }
+
+                                byte[] imageBytes = await File.ReadAllBytesAsync(paths.FullPath);
+
+                                var correspondence = new Correspondence
+                                {
+                                    FileName = paths.OriginalfileName,
+                                    FilePath = paths.savedPath,   // store relative path in DB
+                                    FileSize = new FileInfo(paths.FullPath).Length.ToString(),
+                                    FileType = Path.GetExtension(paths.FullPath),
+                                    UploadedOn = DateTime.Now,
+                                    UploadedBy = createdBy,
+                                    ReferenceType = "Item",
+                                    ReferenceTypeName = item.ItemCode,
+                                    ReferenceId = item.ItemId,
+                                    DocumentType = "Drawing",
+                                    Remarks = "Uploaded from Excel",
+                                    Image = imageBytes
+                                };
+
+                                await _unitOfWork.Correspondances.CreateAsync(correspondence);
+                            }
+                        }
                         await _unitOfWork.SaveAsync();
                         await _loggingService.LogUserAction(UserName: await _userService.GetUsernameAsync(), Machine: _userService.MachineName, IP_Address: _userService.IpAddress, screen: "Master Upload", action: $"Item Master Uploaded",
                         additionalInfo: $"Item Master Uploaded");
@@ -683,7 +746,7 @@ else
                     _ => new List<string>()
                 };
 
-                
+
                 if (missingHeaders.Any())
                 {
                     await _js.ToastrError($"Missing {uploadType} headers: {string.Join(", ", missingHeaders)}");
@@ -799,7 +862,7 @@ else
                                     CreatedDate = DateTime.Now,
                                 };
 
-                                
+
                                 var validationContext = new ValidationContext(customer);
                                 var results = new List<ValidationResult>();
 
@@ -941,7 +1004,6 @@ else
                                                screen: "Master Upload",
                                                action: $"While Uploading Created RawMaterial",
                                                additionalInfo: $"Rawmaterial: {rawMat}");
-
                                     }
 
                                     return raw;
@@ -955,7 +1017,7 @@ else
                                 {
                                     ItemCode = GetValue("Item Code / Part No.", data, columnIndex).Trim(),
                                     ItemName = GetValue("Item Descriptions", data, columnIndex),
-                                    BtOtorMfg = type == "Mfg-Manufacturing" ? "Mfg":"BtOt",
+                                    BtOtorMfg = type == "Mfg-Manufacturing" ? "Mfg" : "BtOt",
                                     CategoryCode = existingCategory?.CategoryCode ?? 0,
                                     MeasureUnit = uom,
                                     PurchaseUnit = punit,
@@ -1005,19 +1067,78 @@ else
                                 }
 
                                 // Add the row after validation errors are processed
-                                processedRows.Add(row);
+                                //processedRows.Add(row);
 
                                 // Skip creating if there are errors
                                 if (row.Errors.Any())
                                     continue;
-                               
+
                                 isDuplicate = await _unitOfWork.ItemRepositories.ExistsByNameAsync("ItemCode", GetValue("Item Code / Part No.", data, columnIndex).Trim(), "ItemId", null);
                                 if (isDuplicate)
                                 {
+                                    processedRows.Add(row);
                                     continue;
                                 }
-
                                 await _unitOfWork.ItemRepositories.CreateAsync(item);
+
+                                //Sathish
+                                UploadedItems.Add(item);
+                                filePath = GetValue("Drawing Image", data, columnIndex)?.Trim().Trim('"');
+
+                                var itemCode = GetValue("Item Code / Part No.", data, columnIndex).Trim();
+                                var fileColumnHeader = "Drawing Image"; // Must match the header used in your Razor table
+
+                                if (!string.IsNullOrWhiteSpace(filePath))
+                                {
+                                    var fileName = Path.GetFileName(filePath);
+
+                                    // File existence check
+                                    if (!File.Exists(filePath))
+                                    {
+                                        row.Errors.Add($"{fileColumnHeader}|File not found: {filePath}");
+                                        processedRows.Add(row);
+                                        continue;
+                                    }
+
+                                    // File extension check
+                                    var extension = Path.GetExtension(filePath).ToLower();
+                                    var allowedExtensions = new[] { ".png", ".jpg", ".jpeg", ".pdf" };
+                                    if (!allowedExtensions.Contains(extension))
+                                    {
+                                        row.Errors.Add($"{fileColumnHeader}|Invalid file type: {extension}");
+                                        processedRows.Add(row);
+                                        continue;
+                                    }
+
+                                    // File size check
+                                    var fileInfo = new FileInfo(filePath);
+                                    if (fileInfo.Length > 20 * 1024 * 1024)
+                                    {
+                                        row.Errors.Add($"{fileColumnHeader}|File size exceeds 20MB.");
+                                        processedRows.Add(row);
+                                        continue;
+                                    }
+                                    var _originalFileName = Path.GetFileName(filePath);
+                                    // Save the file and get paths
+                                    var (_savedPath, _fullPath) = await corresFile.SaveCorresFileAsync(filePath, "Item", "Drawing");
+
+                                    if (!itemFileMap.ContainsKey(itemCode))
+                                    {
+                                        itemFileMap[itemCode] = new FilePaths
+                                        {
+                                            savedPath = _savedPath,
+                                            FullPath = _fullPath,
+                                            OriginalfileName = _originalFileName
+                                        };
+                                    }
+                                }
+                                else
+                                {
+                                    // If no file path provided
+                                    row.Errors.Add($"{fileColumnHeader}|No file provided.");
+                                    processedRows.Add(row);
+                                }
+                                processedRows.Add(row);
                                 break;
 
                             case "Vendor":

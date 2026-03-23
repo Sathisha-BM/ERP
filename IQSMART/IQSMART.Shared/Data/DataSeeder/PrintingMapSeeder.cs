@@ -21,6 +21,12 @@ namespace IQSMART.Shared.Data.DataSeeder
                  new PrintingMap { Id = 3, SlNo = slNo++,ScreenCode=94, ScreenName="Labour Delivery Challan",TemplateName = "Standard", ReportName = "LabDC.frx", IsDefault = true},
                  new PrintingMap { Id = 4, SlNo = slNo++,ScreenCode=95, ScreenName="Labour Invoice",TemplateName = "Standard", ReportName = "LabInvoice.frx", IsDefault = true },
 
+                 new PrintingMap { Id = 5, SlNo = slNo++,ScreenCode=92, ScreenName="Labour GRN",TemplateName = "Standard", ReportName = "LabGRNPrintingStickerLabel.frx", IsDefault = true },
+
+
+
+
+
             };
 
         }

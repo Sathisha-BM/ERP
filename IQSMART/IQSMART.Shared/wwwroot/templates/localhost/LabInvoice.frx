@@ -1,5 +1,5 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
-<Report ScriptLanguage="CSharp" DoublePass="true" ReportInfo.Created="01/12/2026 17:47:30" ReportInfo.Modified="03/21/2026 15:27:19" ReportInfo.CreatorVersion="2026.1.3.0">
+<Report ScriptLanguage="CSharp" DoublePass="true" ReportInfo.Created="01/12/2026 17:47:30" ReportInfo.Modified="03/21/2026 15:52:11" ReportInfo.CreatorVersion="2026.1.3.0">
   <ScriptText>using System;
 using System.Collections;
 using System.Collections.Generic;
@@ -72,7 +72,7 @@ namespace FastReport
 }
 </ScriptText>
   <Dictionary>
-    <MsSqlDataConnection Name="Connection" ConnectionString="rijcmlqM7gJFg/iaLrqMhRfGy5lGrZVW13oJcVh8BYVSzrCl9GeH+UrZcyalamiu885EJxmWt2EM5tN/CJm8b7u33uDmNvAJAGE43o5/uK7q66FpnGYB1cDjuAQ9ZUtjp18zl4z823W5A3wxaw6c+YZsX814NzLtO6/BhpyD3THfSKan19lgQerAPfRomG5eBsdmgggHq+dzbkqfNjTA+eadWrRd1oqMEXgrWNG0pUXDAyKjIU=">
+    <MsSqlDataConnection Name="Connection" ConnectionString="rijcmlqM7gJFg/iaLrqMhRfGy5lGrZVW13oJcVh8BYVSzrCl9GeH+UrZcyalamiu885EJxmWt2EM5tN/CJm8b7u33uDmNvAJAGE43o5/uK7q66FpnGYB1cDjuAQ9ZUtjp18zl4z823W5A3wxaw6c+YZsX814NzLtO6/BhpyD3THfSKan19lgQerAPfRomG5eBsdmgggHq+dzbkqfNjTA+eadWrRd24hBblxBBC2kW6kPYjUnSg=">
       <ProcedureDataSource Name="Sp_Print_CompanyDetails" DataType="System.Int32" Enabled="true" TableName="Sp_Print_CompanyDetails" SelectCommand="Sp_Print_CompanyDetails">
         <Column Name="CompanyName" DataType="System.String"/>
         <Column Name="RegisteredAddress" DataType="System.String"/>
@@ -263,6 +263,7 @@ namespace FastReport
           <TextObject Name="Text205" Left="429.15" Top="114.4" Width="134.5" Height="18.9" Text="[Sp_Print_LabourInv.PrintGSTNo]" Font="Calibri, 11pt"/>
           <TextObject Name="Text206" Left="457.05" Top="134.3" Width="259.5" Height="16.9" Text="[Sp_Print_LabourInv.PrintContactNo]" Font="Calibri, 11pt"/>
           <TextObject Name="Text207" Left="616.25" Top="114.85" Width="99.5" Height="18.9" Text="[Sp_Print_LabourInv.PrintPANNo]" Font="Calibri, 11pt"/>
+          <LineObject Name="Line3" Left="361.88" Top="148.96" Height="-240.49"/>
         </ChildBand>
       </ChildBand>
     </PageHeaderBand>
@@ -279,11 +280,10 @@ namespace FastReport
       <TextObject Name="Text53" Left="577.23" Top="-0.11" Width="46.47" Height="34.02" Border.Lines="Right, Bottom" Text="Disc %" Padding="0, 0, 0, 0" HorzAlign="Center" VertAlign="Center" Font="Calibri, 11pt, style=Bold"/>
       <TextObject Name="Text54" Left="371.69" Top="-0.11" Width="70.15" Height="34.02" Border.Lines="Right, Bottom" Text="PO No." Padding="0, 0, 0, 0" HorzAlign="Center" VertAlign="Center" Font="Calibri, 11pt, style=Bold"/>
       <TextObject Name="txtRs" Left="624.38" Top="18.79" Width="91.38" Height="15.12" Border.Lines="Top, Bottom" Text="Rs." Padding="0, 0, 0, 0" HorzAlign="Center" VertAlign="Center" Font="Calibri, 11pt, style=Bold"/>
-      <LineObject Name="Line3" Left="361.88" Top="-2.69" Height="-244.49"/>
     </ColumnHeaderBand>
     <DataBand Name="Data1" Top="441.14" Width="718.2" Height="35.91" CanGrow="true" CanShrink="true" DataSource="Sp_Print_LabourInv" KeepTogether="true" KeepDetail="true">
       <LineObject Name="Line6" Width="718.2"/>
-      <TextObject Name="Text184" Left="1.45" Top="0.45" Width="36.5" Height="34.9" Border.Lines="Right" CanGrow="true" GrowToBottom="true" Text="[Sp_Print_LabourInv.SlNo]" Font="Calibri, 11pt"/>
+      <TextObject Name="Text184" Left="2.45" Top="0.45" Width="33.5" Height="34.9" Border.Lines="Right" CanGrow="true" GrowToBottom="true" Text="[Sp_Print_LabourInv.SlNo]" Font="Calibri, 11pt"/>
       <TextObject Name="Text185" Left="38.15" Top="0.45" Width="93.5" Height="34.9" Border.Lines="Right" CanGrow="true" GrowToBottom="true" Text="[Sp_Print_LabourInv.ItemCode]" Font="Calibri, 11pt"/>
       <TextObject Name="Text186" Left="131.75" Top="0.45" Width="118.5" Height="34.9" Border.Lines="Right" CanGrow="true" GrowToBottom="true" Text="[Sp_Print_LabourInv.ItemName]" Font="Calibri, 11pt"/>
       <TextObject Name="Text187" Left="249.5" Top="0.45" Width="53.5" Height="34.9" Border.Lines="Right" CanGrow="true" GrowToBottom="true" Text="[Sp_Print_LabourInv.MeasureUnit]" Font="Calibri, 11pt"/>

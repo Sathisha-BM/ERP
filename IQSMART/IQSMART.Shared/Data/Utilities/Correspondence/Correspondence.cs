@@ -11,6 +11,8 @@ namespace IQSMART.Shared.Data.Utilities.Correspondence
         [StringLength(100, ErrorMessage = "File Name cannot exceed 100 characters.")]
         public string FileName { get; set; }
 
+        public byte[]? Image { get; set; } = null;
+
         [Required(ErrorMessage = "Please Attach the File")]
         public string FilePath { get; set; }
         public string? FileSize { get; set; }
