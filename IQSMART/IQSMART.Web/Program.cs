@@ -193,7 +193,7 @@ builder.Services.AddAuthorizationCore();
 //Report service
 
 builder.Services.AddScoped<ReportService>();
-
+builder.Services.AddScoped<IPathProvider, WebPathProvider>();
 //builder.Services.AddScoped<ReportService>(sp =>
 //{
 //    var tenantProvider = sp.GetRequiredService<ITenantProvider>();

@@ -173,12 +173,10 @@ namespace IQSMART
             });
 
             //Report Service
-            builder.Services.AddScoped<ReportService>(sp =>
-            {
-                var tenantProvider = sp.GetRequiredService<ITenantProvider>();
-                var common = sp.GetRequiredService<ICommonService>();
-                return new ReportService(tenantProvider, common);
-            });
+
+            builder.Services.AddScoped<ReportService>();
+
+            builder.Services.AddScoped<IPathProvider, DesktopPathProvider>();
 
 
             // Master Database (Cloud or Local)

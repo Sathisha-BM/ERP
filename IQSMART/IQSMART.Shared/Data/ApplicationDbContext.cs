@@ -327,19 +327,24 @@ namespace IQSMART.Shared.Data
 
         protected override void OnModelCreating(ModelBuilder builder)
         {
-            //Configurations
+            #region Set default Schema
+
+            //builder.HasDefaultSchema("dbo");
+
+            #endregion
+
+
+            #region Configurations
+
             base.OnModelCreating(builder);
 
-            //Admin Configuration
             builder.ApplyConfiguration(new UserConfiguration());
 
-            //Inventory Configuration
             builder.ApplyConfiguration(new ItemConfiguration());
 
-            //General Configuration
             builder.ApplyConfiguration(new CustomerConfiguration());
 
-
+            #endregion
 
             //MfgInv
             builder.Entity<MfgInv>()

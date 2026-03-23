@@ -8,6 +8,7 @@ using IQSMART.Shared.Services.MultiCompanyService;
 using System;
 using System.Collections.Generic;
 using System.Data;
+using System.Drawing;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
@@ -21,149 +22,134 @@ namespace IQSMART.Shared.Services.ReportViewer
         private readonly ITenantProvider _tenantProvider;
         private readonly ICommonService _commonService;
 
-        public ReportService(ITenantProvider tenantProvider, ICommonService common)
+        public ReportService(
+            ITenantProvider tenantProvider,
+            ICommonService common,
+            IPathProvider pathProvider,
+            ILoggingService logger
+        )
         {
             _tenantProvider = tenantProvider ?? throw new ArgumentNullException(nameof(tenantProvider));
-            _commonService = common;
-            var tenant = _tenantProvider.GetCurrentTenant();
-            string tenantFolder = tenant?.Hostname ?? "";
+            _commonService = common ?? throw new ArgumentNullException(nameof(common));
+            _logger = logger ?? throw new ArgumentNullException(nameof(logger));
 
-            // Determine report folder path
-            if (IsWebEnvironment() != false)
-            {
-                var baseDir = AppContext.BaseDirectory;
-                _reportFolder = Path.GetFullPath(
-                    Path.Combine(baseDir, @"..\..\..\..\..\IQSMART\IQSMART.Shared\wwwroot\templates", tenantFolder)
-                );
-            }
-            else
-            {
-                // Desktop / MAUI / console
-                var baseDir = AppContext.BaseDirectory;
-                _reportFolder = Path.GetFullPath(
-                    Path.Combine(baseDir, @"..\..\..\..\..\IQSMART.Shared\wwwroot\templates", tenantFolder)
-                );
-            }
+            // ✅ IMPORTANT: Assign report folder
+            _reportFolder = pathProvider?.GetReportTemplatePath()
+                ?? throw new ArgumentNullException(nameof(pathProvider));
         }
-        private static bool IsWebEnvironment()
+
+        public async Task<byte[]> Generate_Report(
+            int id,
+            string fileName,
+            string parameter,
+            bool cancel,
+            string screenName,
+            string procedureName)
         {
             try
             {
-
-                return !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT"));
-            }
-            catch
-            {
-                return false;
-            }
-        }
-
-
-        public async Task<byte[]> Generate_Report(int id, string fileName, string parameter, bool cancel, string ScreenName, string procedureName)
-        {
-            try
-            {
+                // ✅ Tenant validation
                 var tenant = _tenantProvider.GetCurrentTenant();
                 if (tenant == null || string.IsNullOrEmpty(tenant.ConnectionString))
                     throw new InvalidOperationException("Tenant connection not found");
 
-                var frxFile = Path.Combine(_reportFolder, fileName);
+                // ✅ Multi-tenant folder support
+                string tenantFolder = tenant?.Hostname ?? "default";
+
+                string frxFile = Path.Combine(_reportFolder, tenantFolder, fileName);
+
+                // ✅ Fallback to default
+                if (!File.Exists(frxFile))
+                {
+                    frxFile = Path.Combine(_reportFolder, "default", fileName);
+                }
+
                 if (!File.Exists(frxFile))
                     throw new FileNotFoundException("Report template not found.", frxFile);
 
+                // ✅ FastReport setup
                 RegisteredObjects.AddConnection(typeof(MsSqlDataConnection));
+
                 using Report report = new Report();
                 report.Load(frxFile);
 
-                //report.SetParameterValue("CONN", tenant.ConnectionString);
-                //report.SetParameterValue(parameter, id);
+                // ✅ Set DB connection
+                if (report.Dictionary.Connections.Count > 0)
+                    report.Dictionary.Connections[0].ConnectionString = tenant.ConnectionString;
 
-                //---------------------------------------------------------
-                report.Dictionary.Connections[0].ConnectionString = tenant.ConnectionString;
-                // ✅ Ensure stored procedures / queries are available
-
-
-                TableDataSource dsCompany = report.GetDataSource($"Sp_Print_CompanyDetails") as TableDataSource;
-                if (dsCompany != null)
+                // ✅ Company Details SP
+                if (report.GetDataSource("Sp_Print_CompanyDetails") is TableDataSource dsCompany)
                 {
                     dsCompany.SelectCommand = "Sp_Print_CompanyDetails";
                     dsCompany.Parameters.Clear();
-                    //dsCompany.Parameters.Add(new CommandParameter()
-                    //{
-                    //    Name = "CompanyId",
-                    //    DataType = (int)DbType.String,
-                    //    Value = 1
-                    //});
                 }
 
-                TableDataSource dsMain = report.GetDataSource($"{procedureName}") as TableDataSource;
-                if (dsMain != null)
+                // ✅ Main SP
+                if (report.GetDataSource(procedureName) is TableDataSource dsMain)
                 {
-                    dsMain.SelectCommand = $"{procedureName}";
+                    dsMain.SelectCommand = procedureName;
                     dsMain.Parameters.Clear();
+
                     dsMain.Parameters.Add(new CommandParameter()
                     {
                         Name = $"@{parameter}",
                         DataType = (int)DbType.String,
                         Value = id.ToString()
                     });
-
                 }
 
-                //-----------------------------------------------------------------------------------------
-
-                // -------------------------------------------------------NoOfCopies--------
                 using var ms = new MemoryStream();
-                var printSettings = await _commonService.GetPrintSettingsDetailsAsync(ScreenName);
 
-                if (printSettings.Count > 0)
+                var printSettings = await _commonService.GetPrintSettingsDetailsAsync(screenName);
+
+                var page = report.Pages.OfType<ReportPage>().FirstOrDefault();
+
+                if (printSettings != null && printSettings.Count > 0 && page != null)
                 {
-                    bool active = false, watermark = false;
-                    bool logoRequired = false;
-                    bool isoLogoRequired = false;
-                    var page = report.Pages.OfType<ReportPage>().FirstOrDefault();
-                    int count = 0;
-                    int.TryParse(printSettings.Count.ToString(), out count);
-                    int copies = 0;
+                    int totalSettings = printSettings.Count;
+
                     foreach (var setting in printSettings)
                     {
-                        bool.TryParse(setting.IsActive.ToString(), out active);
-                        bool.TryParse(setting.WatermarkRequired.ToString(), out watermark);
-                        bool.TryParse(setting.LogoRequired.ToString(), out logoRequired);
-                        bool.TryParse(setting.IsoLogoRequired.ToString(), out isoLogoRequired);
-                        int.TryParse(setting.NoOfCopies.ToString(), out copies);
-                        if (active)
+                        bool active = Convert.ToBoolean(setting.IsActive);
+                        bool watermark = Convert.ToBoolean(setting.WatermarkRequired);
+                        bool logoRequired = Convert.ToBoolean(setting.LogoRequired);
+                        bool isoLogoRequired = Convert.ToBoolean(setting.IsoLogoRequired);
+                        int copies = Convert.ToInt32(setting.NoOfCopies);
+                        copies = copies == 0 ? 1 : copies;
+
+                        if (!active) continue;
+
+                        for (int i = 0; i < copies; i++)
                         {
-                            copies = copies == 0 ? 1 : copies;
-                            for (int i = 0; i < copies; i++)
+                            report.SetParameterValue("CopyName",
+                                totalSettings == 1 ? "" : setting.CopyName);
+
+                            // ✅ Watermark
+                            if (cancel)
                             {
-                                report.SetParameterValue("CopyName", count == 1 ? "" : setting.CopyName);
-                                if (!cancel)
-                                {
-                                    if (watermark)
-                                    {
-                                        page.Watermark.Enabled = true;
-                                        page.Watermark.Text = setting.WatermarkLable.ToUpper();
-                                        page.Watermark.Font = new System.Drawing.Font("Times New Roman", 72, System.Drawing.FontStyle.Bold);
-                                    }
-                                }
-                                else
-                                {
-                                    page.Watermark.Enabled = true;
-                                    page.Watermark.Text = "CANCELLED";
-                                    page.Watermark.Font = new System.Drawing.Font("Times New Roman", 72, System.Drawing.FontStyle.Bold);
-                                }
-
-                                var logoObject = report.FindObject("Logo") as FastReport.PictureObject;
-                                if (logoObject != null)
-                                    logoObject.Visible = logoRequired;
-
-                                var isoLogoObject = report.FindObject("IsoLogo") as FastReport.PictureObject;
-                                if (isoLogoObject != null)
-                                    isoLogoObject.Visible = isoLogoRequired;
-
-                                report.Prepare(true);
+                                page.Watermark.Enabled = true;
+                                page.Watermark.Text = "CANCELLED";
                             }
+                            else if (watermark)
+                            {
+                                page.Watermark.Enabled = true;
+                                page.Watermark.Text = setting.WatermarkLable?.ToUpper();
+                            }
+                            else
+                            {
+                                page.Watermark.Enabled = false;
+                            }
+
+                            page.Watermark.Font = new Font("Times New Roman", 72, FontStyle.Bold);
+
+                            // ✅ Logos
+                            if (report.FindObject("Logo") is FastReport.PictureObject logo)
+                                logo.Visible = logoRequired;
+
+                            if (report.FindObject("IsoLogo") is FastReport.PictureObject isoLogo)
+                                isoLogo.Visible = isoLogoRequired;
+
+                            report.Prepare(true);
                         }
                     }
                 }
@@ -171,22 +157,16 @@ namespace IQSMART.Shared.Services.ReportViewer
                 {
                     report.Prepare(true);
                 }
+
                 report.Export(new PDFSimpleExport(), ms);
                 return ms.ToArray();
-
             }
             catch (Exception ex)
             {
-                await _logger.LogDeveloperError(ex, "Error in ReportService.GenerateReportAsync()");
+                await _logger.LogDeveloperError(ex, "Error in ReportService.Generate_Report()");
                 return null;
             }
-
         }
-
-
-
     }
-
-
 
 }
