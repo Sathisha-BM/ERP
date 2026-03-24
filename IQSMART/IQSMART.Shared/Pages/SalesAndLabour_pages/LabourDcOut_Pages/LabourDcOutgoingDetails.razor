@@ -427,24 +427,33 @@ else
         }
     }
 
+
     private async Task GenerateAndOpenPdf()
     {
         try
         {
             isProcessing = true;
             pdfBase64 = null;
-            string Reportname = await _dcService.GetReportNameBySceenNameAsync(ScreenName);
-            var pdfBytes = await reportService.Generate_Report(DcId, Reportname, "DcId", LabourDcOutgoingVMs.DcCancel, "Labour Delivery Challan", "Sp_Print_LabourDC");
-            if (pdfBytes != null && pdfBytes.Length > 0)
+
+            var pdfBytes = await reportService.Generate_Report(DcId, "LabDC.frx", "DcId", LabourDcOutgoingVMs.DcCancel, "Labour Delivery Challan", "Sp_Print_LabourDC");
+
+            if (pdfBytes == null || pdfBytes.Length == 0)
             {
-                pdfBase64 = Convert.ToBase64String(pdfBytes);
-                await _JS.InvokeVoidAsync("openPdfFromBase64", pdfBase64);
+                await _JS.ToastrError("PDF generation failed.");
+                return;
             }
+
+            pdfBase64 = Convert.ToBase64String(pdfBytes);
+            await _JS.InvokeVoidAsync("openPdfFromBase64", pdfBase64);
+        }
+        catch (InvalidOperationException ex)
+        {
+            await _JS.ToastrError(ex.Message);
         }
         catch (Exception ex)
         {
-            await LoggingService.LogDeveloperError(ex, "Error in GenerateAndOpenPdf LabourDcOutgoing");
-            await _JS.ToastrError("An unexpected error occurred while generating the PDF in LabourDcOutgoing.");
+            await LoggingService.LogDeveloperError(ex, "Error in GenerateAndOpenPdf Labour Delivery Challan");
+            await _JS.ToastrError("An unexpected error occurred while generating the PDF in Labour Delivery Challan.");
         }
         finally
         {

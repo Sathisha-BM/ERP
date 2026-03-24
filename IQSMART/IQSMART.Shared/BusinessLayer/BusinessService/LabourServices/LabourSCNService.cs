@@ -103,9 +103,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.LabourServices
         public async Task<decimal> GetStockQtyFromStockManager(int ItemId, int StoreId)
             => await _stockManagerService.GetStockForItemAsync(ItemId, StoreId);
 
-        //Fast Report Print
-        public async Task<string> GetReportNameBySceenNameAsync(string screenName)
-            => await _commonService.GetReportNameBySceenNameAsync(screenName);
+
 
         //--------------------LabourSCNList Operation-------------------------------------
         public async Task<bool> IsSCNTransactionsMatchedAsync(int scnId, LabourSCNVM scnVms)

@@ -32,8 +32,6 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.ILabourS
         Task<Companydetails> GetCompanyDetailsAsync();
         Task<int> GetDecimalPlacesAsync();
 
-        Task<string> GetReportNameBySceenNameAsync(string screenName);
-
         //GRN List Operation 
 
         Task<ItemVM?> GetRawMaterialItemAsync(int compItemId);

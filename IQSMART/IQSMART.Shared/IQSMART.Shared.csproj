@@ -73,6 +73,7 @@
     <Folder Include="Repository\IRepository\IInspectionRepository\" />
     <Folder Include="Services\IService\" />
     <Folder Include="ViewModels\InspectionViewModel\" />
+    <Folder Include="wwwroot\templates\default\" />
   </ItemGroup>
 
 </Project>

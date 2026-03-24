@@ -45,7 +45,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("DcRunningNumber", (string)null);
+                    b.ToTable("DcRunningNumber");
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.GeneralSettingsMaster.PrintSetting", b =>
@@ -98,92 +98,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("PrintSetting", (string)null);
-                });
-
-            modelBuilder.Entity("IQSMART.Shared.Data.GeneralSettingsMaster.PrintingMap", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
-
-                    b.Property<bool?>("IsDefault")
-                        .HasColumnType("bit");
-
-                    b.Property<string>("ReportName")
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<int?>("ScreenCode")
-                        .HasColumnType("int");
-
-                    b.Property<string>("ScreenName")
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<int>("SlNo")
-                        .HasColumnType("int");
-
-                    b.Property<string>("TemplateName")
-                        .HasColumnType("nvarchar(max)");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("ScreenCode");
-
-                    b.ToTable("PrintingMap", (string)null);
-
-                    b.HasData(
-                        new
-                        {
-                            Id = 1,
-                            IsDefault = true,
-                            ReportName = "LabourGRN.frx",
-                            ScreenCode = 92,
-                            ScreenName = "Labour GRN",
-                            SlNo = 1,
-                            TemplateName = "Standard"
-                        },
-                        new
-                        {
-                            Id = 2,
-                            IsDefault = true,
-                            ReportName = "LabourSCN.frx",
-                            ScreenCode = 93,
-                            ScreenName = "Labour SCN",
-                            SlNo = 2,
-                            TemplateName = "Standard"
-                        },
-                        new
-                        {
-                            Id = 3,
-                            IsDefault = true,
-                            ReportName = "LabDC.frx",
-                            ScreenCode = 94,
-                            ScreenName = "Labour Delivery Challan",
-                            SlNo = 3,
-                            TemplateName = "Standard"
-                        },
-                        new
-                        {
-                            Id = 4,
-                            IsDefault = true,
-                            ReportName = "LabInvoice.frx",
-                            ScreenCode = 95,
-                            ScreenName = "Labour Invoice",
-                            SlNo = 4,
-                            TemplateName = "Standard"
-                        },
-                        new
-                        {
-                            Id = 5,
-                            IsDefault = true,
-                            ReportName = "LabGRNPrintingStickerLabel.frx",
-                            ScreenCode = 92,
-                            ScreenName = "Labour GRN",
-                            SlNo = 5,
-                            TemplateName = "Standard"
-                        });
+                    b.ToTable("PrintSetting");
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.GeneralSettingsMaster.ProductionLogSetting", b =>
@@ -211,7 +126,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("ProductionLogSetting", (string)null);
+                    b.ToTable("ProductionLogSetting");
 
                     b.HasData(
                         new
@@ -482,7 +397,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasIndex("StoreId");
 
-                    b.ToTable("StoreMap", (string)null);
+                    b.ToTable("StoreMap");
 
                     b.HasData(
                         new
@@ -802,7 +717,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasIndex("RefMfgDcSubID");
 
-                    b.ToTable("FinalInspection", (string)null);
+                    b.ToTable("FinalInspection");
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.Inspection.FinalInspection.FinalInspectionRef", b =>
@@ -826,7 +741,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasIndex("ItemID");
 
-                    b.ToTable("FinalInspectionRef", (string)null);
+                    b.ToTable("FinalInspectionRef");
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.Inspection.IncomingInspection.IncomingInspection", b =>
@@ -971,7 +886,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasIndex("RefPurchaseGRNSubId");
 
-                    b.ToTable("IncomingInspections", (string)null);
+                    b.ToTable("IncomingInspections");
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.Inspection.IncomingInspection.IncomingInspectionRef", b =>
@@ -998,7 +913,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasIndex("ItemID");
 
-                    b.ToTable("IncomingInspectionRef", (string)null);
+                    b.ToTable("IncomingInspectionRef");
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.Inspection.MasterInspection.InspectionRef", b =>
@@ -1025,7 +940,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasIndex("ItemID");
 
-                    b.ToTable("InspectionRef", (string)null);
+                    b.ToTable("InspectionRef");
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.Inspection.MasterInspection.MasterInspection", b =>
@@ -1091,7 +1006,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasIndex("ProcessId");
 
-                    b.ToTable("MasterInspection", (string)null);
+                    b.ToTable("MasterInspection");
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.Inventory_Stock_.InterStoreTransfer.StoreInterTrans", b =>
@@ -1152,7 +1067,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasIndex("StoreIssueId");
 
-                    b.ToTable("StoreInterTrans", (string)null);
+                    b.ToTable("StoreInterTrans");
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.Inventory_Stock_.InterStoreTransfer.StoreInterTransSub", b =>
@@ -1197,7 +1112,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasIndex("ItemId");
 
-                    b.ToTable("StoreInterTransSub", (string)null);
+                    b.ToTable("StoreInterTransSub");
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.Inventory_Stock_.MaterialIssueNote.MaterialIssNote", b =>
@@ -1287,7 +1202,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasIndex("SubAssyId3");
 
-                    b.ToTable("MaterialIssNote", (string)null);
+                    b.ToTable("MaterialIssNote");
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.Inventory_Stock_.MaterialIssueNote.MaterialIssNoteSub", b =>
@@ -1346,7 +1261,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasIndex("MINId");
 
-                    b.ToTable("MaterialIssNoteSub", (string)null);
+                    b.ToTable("MaterialIssNoteSub");
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.Inventory_Stock_.StockIssue", b =>
@@ -1408,7 +1323,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasIndex("StoreId");
 
-                    b.ToTable("StockIssue", (string)null);
+                    b.ToTable("StockIssue");
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.Inventory_Stock_.StockIssueTrack", b =>
@@ -1440,7 +1355,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasIndex("StockIssueIssueId");
 
-                    b.ToTable("StockIssueTrack", (string)null);
+                    b.ToTable("StockIssueTrack");
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.Inventory_Stock_.StoreTransferNote.SCNGen", b =>
@@ -1518,7 +1433,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasIndex("SubAssyId3");
 
-                    b.ToTable("SCNGen", (string)null);
+                    b.ToTable("SCNGen");
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.Inventory_Stock_.StoreTransferNote.SCNGenSub", b =>
@@ -1585,7 +1500,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasIndex("SCNGenId");
 
-                    b.ToTable("SCNGenSub", (string)null);
+                    b.ToTable("SCNGenSub");
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.Inventory_Stock_.StoreTransferNote.StockAdd", b =>
@@ -1654,7 +1569,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasIndex("StoreId");
 
-                    b.ToTable("StockAdd", (string)null);
+                    b.ToTable("StockAdd");
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.Inventory_Stock_.ToolCrib.ToolCribIssue", b =>
@@ -1728,7 +1643,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasIndex("StoreId");
 
-                    b.ToTable("ToolCribIssue", (string)null);
+                    b.ToTable("ToolCribIssue");
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.Inventory_Stock_.ToolCrib.ToolCribIssueSub", b =>
@@ -1770,7 +1685,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasIndex("TCIssueId");
 
-                    b.ToTable("ToolCribIssueSub", (string)null);
+                    b.ToTable("ToolCribIssueSub");
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.Inventory_Stock_.ToolCrib.ToolCribReturn", b =>
@@ -1832,7 +1747,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasIndex("StoreId");
 
-                    b.ToTable("ToolCribReturns", (string)null);
+                    b.ToTable("ToolCribReturns");
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.Inventory_Stock_.ToolCrib.ToolCribReturnSub", b =>
@@ -1887,7 +1802,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasIndex("TCReturnId");
 
-                    b.ToTable("ToolCribReturnSubs", (string)null);
+                    b.ToTable("ToolCribReturnSubs");
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.InvoiceAutoRunning.InvoiceAutoRunningNumber", b =>
@@ -1913,7 +1828,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("InvoiceAutoRunningNumber", (string)null);
+                    b.ToTable("InvoiceAutoRunningNumber");
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.Maintenance.BreakdownMaintenance.BreakdownMaintenance", b =>
@@ -1971,7 +1886,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasIndex("MachineId");
 
-                    b.ToTable("BreakdownMaintenance", (string)null);
+                    b.ToTable("BreakdownMaintenance");
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.Maintenance.CalibrationHistoryAndMaintenance.CalibrationHistory", b =>
@@ -2035,7 +1950,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasIndex("InstrumentId");
 
-                    b.ToTable("CalibrationHistory", (string)null);
+                    b.ToTable("CalibrationHistory");
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.Maintenance.CalibrationHistoryAndMaintenance.InstrumentDetails", b =>
@@ -2091,7 +2006,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasIndex("ItemId");
 
-                    b.ToTable("InstrumentDetails", (string)null);
+                    b.ToTable("InstrumentDetails");
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.Maintenance.MaintenanceSchedule.MaintenanceSchedule", b =>
@@ -2145,7 +2060,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasIndex("MachineId");
 
-                    b.ToTable("MaintenanceSchedule", (string)null);
+                    b.ToTable("MaintenanceSchedule");
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.Maintenance.Maintenance_Process.MaintenanceProcess", b =>
@@ -2199,7 +2114,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("MaintenanceProcess", (string)null);
+                    b.ToTable("MaintenanceProcess");
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.Master.Accounts.Currency", b =>
@@ -2302,7 +2217,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasKey("ExpenseCode");
 
-                    b.ToTable("Expense", (string)null);
+                    b.ToTable("Expense");
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.Master.Accounts_Module.Banks", b =>
@@ -2369,7 +2284,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasKey("BankId");
 
-                    b.ToTable("Bank", (string)null);
+                    b.ToTable("Bank");
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.Master.Accounts_Module.CostCenter", b =>
@@ -2586,7 +2501,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasIndex("ProjectTypeId");
 
-                    b.ToTable("CostCenter", (string)null);
+                    b.ToTable("CostCenter");
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.Master.Accounts_Module.CurrencyToday", b =>
@@ -2625,7 +2540,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasIndex("CurrId");
 
-                    b.ToTable("CurrencyToday", (string)null);
+                    b.ToTable("CurrencyToday");
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.Master.Accounts_Module.Income", b =>
@@ -2664,7 +2579,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasKey("IncomeCode");
 
-                    b.ToTable("Income", (string)null);
+                    b.ToTable("Income");
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.Master.Accounts_Module.ProjectTypeMaster", b =>
@@ -2704,7 +2619,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("ProjectTypeMaster", (string)null);
+                    b.ToTable("ProjectTypeMaster");
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.Master.Admin.User", b =>
@@ -2803,7 +2718,7 @@ namespace IQSMART.Shared.Migrations
                     b.HasIndex("Role", "IsActive")
                         .HasDatabaseName("IX_User_Role_IsActive");
 
-                    b.ToTable("Users", (string)null);
+                    b.ToTable("Users");
 
                     b.HasData(
                         new
@@ -2873,7 +2788,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasIndex("UserId");
 
-                    b.ToTable("UserRights", (string)null);
+                    b.ToTable("UserRights");
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.Master.Admin_Module.UserAuthority", b =>
@@ -2969,7 +2884,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasIndex("UserId");
 
-                    b.ToTable("UserAuthority", (string)null);
+                    b.ToTable("UserAuthority");
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.Master.Company_Module.Companydetails", b =>
@@ -3272,7 +3187,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasIndex("StateCode");
 
-                    b.ToTable("CompanyDetails", (string)null);
+                    b.ToTable("CompanyDetails");
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.Master.General.ContactPerson", b =>
@@ -3315,7 +3230,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasIndex("LeadId");
 
-                    b.ToTable("ContactPerson", (string)null);
+                    b.ToTable("ContactPerson");
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.Master.General.Customer", b =>
@@ -3493,7 +3408,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasIndex("Inactive", "CustName");
 
-                    b.ToTable("Customer", (string)null);
+                    b.ToTable("Customer");
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.Master.General.CustomerIndirect", b =>
@@ -3559,7 +3474,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasIndex("CustId");
 
-                    b.ToTable("CustomerIndirect", (string)null);
+                    b.ToTable("CustomerIndirect");
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.Master.General.State", b =>
@@ -4052,7 +3967,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasIndex("StateCode");
 
-                    b.ToTable("Vendor", (string)null);
+                    b.ToTable("Vendor");
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.Master.General_Module.VendorContact", b =>
@@ -4082,7 +3997,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasIndex("VendorCode");
 
-                    b.ToTable("VendorContact", (string)null);
+                    b.ToTable("VendorContact");
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.Master.General_Module.VendorInDirect", b =>
@@ -4149,7 +4064,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasIndex("VendorCode");
 
-                    b.ToTable("VendorInDirect", (string)null);
+                    b.ToTable("VendorInDirect");
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.Master.HumanResourceMaster_Module.DailyLeaveRecord", b =>
@@ -4177,7 +4092,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasIndex("LeaveApplicationID");
 
-                    b.ToTable("DailyLeaveRecord", (string)null);
+                    b.ToTable("DailyLeaveRecord");
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.Master.HumanResourceMaster_Module.EmployeeLeaveBalance", b =>
@@ -4227,7 +4142,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasIndex("LeaveTypeId");
 
-                    b.ToTable("EmployeeLeaveBalance", (string)null);
+                    b.ToTable("EmployeeLeaveBalance");
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.Master.HumanResourceMaster_Module.HolidayList", b =>
@@ -4271,7 +4186,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("HolidayList", (string)null);
+                    b.ToTable("HolidayList");
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.Master.HumanResourceMaster_Module.IQSMART.Shared.Data.Master.HumanResourceMaster_Module.Staff", b =>
@@ -4473,7 +4388,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasIndex("LeaveApplicationLeaveAppID");
 
-                    b.ToTable("Staff", (string)null);
+                    b.ToTable("Staff");
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.Master.HumanResourceMaster_Module.LeaveApplication", b =>
@@ -4569,7 +4484,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasIndex("LeaveTypeId");
 
-                    b.ToTable("LeaveApplication", (string)null);
+                    b.ToTable("LeaveApplication");
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.Master.HumanResourceMaster_Module.LeaveType", b =>
@@ -4613,7 +4528,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasKey("LeaveTypeId");
 
-                    b.ToTable("LeaveType", (string)null);
+                    b.ToTable("LeaveType");
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.Master.HumanResourceMaster_Module.ShiftAllocation", b =>
@@ -4674,7 +4589,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasKey("ShiftId");
 
-                    b.ToTable("ShiftAllocation", (string)null);
+                    b.ToTable("ShiftAllocation");
 
                     b.HasData(
                         new
@@ -4806,7 +4721,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasIndex("StaffID");
 
-                    b.ToTable("StaffEducation", (string)null);
+                    b.ToTable("StaffEducation");
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.Master.HumanResourceMaster_Module.StaffEmergency", b =>
@@ -4844,7 +4759,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasIndex("StaffID");
 
-                    b.ToTable("StaffEmergency", (string)null);
+                    b.ToTable("StaffEmergency");
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.Master.HumanResourceMaster_Module.StaffFamilyDetails", b =>
@@ -4878,7 +4793,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasIndex("StaffID");
 
-                    b.ToTable("StaffFamilyDetail", (string)null);
+                    b.ToTable("StaffFamilyDetail");
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.Master.Inventory.Category", b =>
@@ -4915,7 +4830,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasKey("CategoryCode");
 
-                    b.ToTable("Category", (string)null);
+                    b.ToTable("Category");
 
                     b.HasData(
                         new
@@ -5059,7 +4974,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("Factors", (string)null);
+                    b.ToTable("Factors");
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.Master.Inventory.Grouping", b =>
@@ -5096,7 +5011,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasKey("ID");
 
-                    b.ToTable("Grouping", (string)null);
+                    b.ToTable("Grouping");
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.Master.Inventory.GroupingSub", b =>
@@ -5127,7 +5042,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasIndex("Processid");
 
-                    b.ToTable("GroupingSub", (string)null);
+                    b.ToTable("GroupingSub");
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.Master.Inventory.HSNMaster", b =>
@@ -5154,7 +5069,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasKey("Slno");
 
-                    b.ToTable("HSNMaster", (string)null);
+                    b.ToTable("HSNMaster");
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.Master.Inventory.Item", b =>
@@ -5383,7 +5298,7 @@ namespace IQSMART.Shared.Migrations
                     b.HasIndex("Hide", "ItemCode")
                         .HasDatabaseName("IX_Item_Hide_ItemCode");
 
-                    b.ToTable("Item", (string)null);
+                    b.ToTable("Item");
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.Master.Inventory.ItemProductAssign", b =>
@@ -5431,7 +5346,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasIndex("ItemId");
 
-                    b.ToTable("ItemProductAssign", (string)null);
+                    b.ToTable("ItemProductAssign");
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.Master.Inventory.Machine", b =>
@@ -5500,7 +5415,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasKey("MachineId");
 
-                    b.ToTable("Machine", (string)null);
+                    b.ToTable("Machine");
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.Master.Inventory.Process", b =>
@@ -5533,7 +5448,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasKey("ProcessId");
 
-                    b.ToTable("Process", (string)null);
+                    b.ToTable("Process");
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.Master.Inventory.RawMaterial", b =>
@@ -5576,7 +5491,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasKey("RMId");
 
-                    b.ToTable("RawMaterial", (string)null);
+                    b.ToTable("RawMaterial");
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.Master.Inventory.Store", b =>
@@ -6065,7 +5980,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasIndex("ProcessId");
 
-                    b.ToTable("AssemblyModify", (string)null);
+                    b.ToTable("AssemblyModify");
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.Master.Inventory_module.AssmblyDef", b =>
@@ -6140,7 +6055,7 @@ namespace IQSMART.Shared.Migrations
                     b.HasIndex("AssmblyID", "ItemId")
                         .IsUnique();
 
-                    b.ToTable("AssmblyDef", (string)null);
+                    b.ToTable("AssmblyDef");
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.Master.Inventory_module.CompMaster", b =>
@@ -6199,7 +6114,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasIndex("RMId");
 
-                    b.ToTable("CompMaster", (string)null);
+                    b.ToTable("CompMaster");
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.Master.Inventory_module.DefectInfo", b =>
@@ -6235,7 +6150,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasKey("DefectCode");
 
-                    b.ToTable("DefectInfo", (string)null);
+                    b.ToTable("DefectInfo");
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.Master.Inventory_module.ItemCustomerAssign", b =>
@@ -6258,7 +6173,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasIndex("ItemId");
 
-                    b.ToTable("ItemCustomerAssign", (string)null);
+                    b.ToTable("ItemCustomerAssign");
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.Master.Inventory_module.ItemSub", b =>
@@ -6306,7 +6221,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasIndex("VendorId");
 
-                    b.ToTable("ItemSub", (string)null);
+                    b.ToTable("ItemSub");
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.Master.Inventory_module.ProcessFlowChart", b =>
@@ -6403,7 +6318,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasIndex("VendorCode");
 
-                    b.ToTable("ProcessFlowChart", (string)null);
+                    b.ToTable("ProcessFlowChart");
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.Master.MasterScreeenManagement.ScreenManagement", b =>
@@ -6433,7 +6348,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("ScreenManagements", (string)null);
+                    b.ToTable("ScreenManagements");
 
                     b.HasData(
                         new
@@ -7301,7 +7216,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("UserPreferences", (string)null);
+                    b.ToTable("UserPreferences");
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.Master.MasterScreeenManagement_Module.InspectionSettings", b =>
@@ -7320,7 +7235,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("InspectionSettings", (string)null);
+                    b.ToTable("InspectionSettings");
 
                     b.HasData(
                         new
@@ -7365,7 +7280,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("TermsAndConditions", (string)null);
+                    b.ToTable("TermsAndConditions");
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.OutSourcing.MaterialReq", b =>
@@ -7486,7 +7401,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasKey("MreqId");
 
-                    b.ToTable("MaterialReq", (string)null);
+                    b.ToTable("MaterialReq");
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.OutSourcing.MaterialReqSub", b =>
@@ -7579,7 +7494,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasIndex("VendorCode");
 
-                    b.ToTable("MaterialReqSub", (string)null);
+                    b.ToTable("MaterialReqSub");
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.OutSourcing.PurchaseEnquiry.EnquiryPurchase", b =>
@@ -7670,7 +7585,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasKey("EnquiryId");
 
-                    b.ToTable("EnquiryPurchase", (string)null);
+                    b.ToTable("EnquiryPurchase");
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.OutSourcing.PurchaseEnquiry.EnquiryPurchaseSub", b =>
@@ -7732,7 +7647,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasIndex("RefMReqSubId");
 
-                    b.ToTable("EnquiryPurchasesub", (string)null);
+                    b.ToTable("EnquiryPurchasesub");
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.OutSourcing.PurchaseEnquiry.EnquiryPurchaseVendorAssign", b =>
@@ -7775,7 +7690,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasIndex("VendorCode");
 
-                    b.ToTable("EnquiryPurchaseVendorAssign", (string)null);
+                    b.ToTable("EnquiryPurchaseVendorAssign");
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.OutSourcing.PurchaseGRN.PurchaseGRN", b =>
@@ -7876,7 +7791,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasIndex("VendorCode");
 
-                    b.ToTable("PurchaseGRN", (string)null);
+                    b.ToTable("PurchaseGRN");
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.OutSourcing.PurchaseGRN.PurchaseGRNSub", b =>
@@ -7964,7 +7879,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasIndex("RefPoSubId");
 
-                    b.ToTable("PurchaseGRNSub", (string)null);
+                    b.ToTable("PurchaseGRNSub");
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.OutSourcing.PurchasePo.PurchPo", b =>
@@ -8251,7 +8166,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasIndex("VendorCode");
 
-                    b.ToTable("PurchPo", (string)null);
+                    b.ToTable("PurchPo");
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.OutSourcing.PurchasePo.PurchPoSub", b =>
@@ -8350,7 +8265,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasIndex("RefQuoteSubId");
 
-                    b.ToTable("PurchPoSub", (string)null);
+                    b.ToTable("PurchPoSub");
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.OutSourcing.PurchaseSCN.PurchaseSCN", b =>
@@ -8477,7 +8392,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasIndex("VendorCode");
 
-                    b.ToTable("PurchaseSCN", (string)null);
+                    b.ToTable("PurchaseSCN");
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.OutSourcing.PurchaseSCN.PurchaseSCNSub", b =>
@@ -8575,7 +8490,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasIndex("SCNId");
 
-                    b.ToTable("PurchaseSCNSub", (string)null);
+                    b.ToTable("PurchaseSCNSub");
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.OutSourcing.Purchase_Invoice.PurchaseInvoice", b =>
@@ -8792,7 +8707,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasIndex("VendorCode");
 
-                    b.ToTable("PurchaseInvoice", (string)null);
+                    b.ToTable("PurchaseInvoice");
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.OutSourcing.Purchase_Invoice.PurchaseInvoiceSub", b =>
@@ -8888,7 +8803,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasIndex("RefSCNSubId");
 
-                    b.ToTable("PurchaseInvoiceSub", (string)null);
+                    b.ToTable("PurchaseInvoiceSub");
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.OutSourcing.SubContractDC.SubConDcOut", b =>
@@ -9048,7 +8963,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasIndex("VendorCode");
 
-                    b.ToTable("SubConDcOut", (string)null);
+                    b.ToTable("SubConDcOut");
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.OutSourcing.SubContractDC.SubConDcOutSub", b =>
@@ -9139,7 +9054,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasIndex("RefPoSubId");
 
-                    b.ToTable("SubConDcOutSub", (string)null);
+                    b.ToTable("SubConDcOutSub");
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.OutSourcing.SubContractGRN.SubConGRN", b =>
@@ -9224,7 +9139,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasIndex("VendorCode");
 
-                    b.ToTable("SubConGRN", (string)null);
+                    b.ToTable("SubConGRN");
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.OutSourcing.SubContractGRN.SubConGRNSub", b =>
@@ -9303,7 +9218,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasIndex("RefRcSubId");
 
-                    b.ToTable("SubConGRNSub", (string)null);
+                    b.ToTable("SubConGRNSub");
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.OutSourcing.SubContractGRN.SubConGRNTrack", b =>
@@ -9364,7 +9279,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasIndex("SubConGRNGRNId");
 
-                    b.ToTable("SubConGRNTrack", (string)null);
+                    b.ToTable("SubConGRNTrack");
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.OutSourcing.SubContractInvoice.SubConInv", b =>
@@ -9575,7 +9490,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasIndex("VendorCode");
 
-                    b.ToTable("SubConInv", (string)null);
+                    b.ToTable("SubConInv");
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.OutSourcing.SubContractInvoice.SubConInvSub", b =>
@@ -9669,7 +9584,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasIndex("RefSCNSubId");
 
-                    b.ToTable("SubConInvSub", (string)null);
+                    b.ToTable("SubConInvSub");
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.OutSourcing.SubContractSCN.SubConSCN", b =>
@@ -9745,7 +9660,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasIndex("VendorCode");
 
-                    b.ToTable("SubConSCN", (string)null);
+                    b.ToTable("SubConSCN");
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.OutSourcing.SubContractSCN.SubConSCNSub", b =>
@@ -9827,7 +9742,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasIndex("SCNId");
 
-                    b.ToTable("SubConSCNSub", (string)null);
+                    b.ToTable("SubConSCNSub");
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.Planning.ApprovalHistory", b =>
@@ -9867,7 +9782,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasIndex("RecordId");
 
-                    b.ToTable("ApprovalHistory", (string)null);
+                    b.ToTable("ApprovalHistory");
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.Planning.AssyJobOrder.JobOrder", b =>
@@ -9969,7 +9884,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasIndex("RefPoSubId");
 
-                    b.ToTable("JobOrder", (string)null);
+                    b.ToTable("JobOrder");
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.Planning.AssyJobOrder.JobOrderSub", b =>
@@ -10019,7 +9934,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasIndex("JobId");
 
-                    b.ToTable("JobOrderSub", (string)null);
+                    b.ToTable("JobOrderSub");
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.Planning.ComponentRouteCard.RouteCard", b =>
@@ -10157,7 +10072,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasIndex("SubAssyId3");
 
-                    b.ToTable("RouteCard", (string)null);
+                    b.ToTable("RouteCard");
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.Planning.ComponentRouteCard.RouteCardRelease", b =>
@@ -10240,7 +10155,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasIndex("PoSubId");
 
-                    b.ToTable("RouteCardRelease", (string)null);
+                    b.ToTable("RouteCardRelease");
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.Planning.ComponentRouteCard.RouteCardReleaseSub", b =>
@@ -10290,7 +10205,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasIndex("RouteCardReleaseId");
 
-                    b.ToTable("RouteCardReleaseSub", (string)null);
+                    b.ToTable("RouteCardReleaseSub");
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.Planning.ComponentRouteCard.RouteCardSub", b =>
@@ -10405,7 +10320,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasIndex("VendorId");
 
-                    b.ToTable("RouteCardSub", (string)null);
+                    b.ToTable("RouteCardSub");
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.Production.DailyProductionLog.ProductionLog", b =>
@@ -10621,7 +10536,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasIndex("ShiftId");
 
-                    b.ToTable("ProductionLog", (string)null);
+                    b.ToTable("ProductionLog");
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.Production.DailyProductionLog.ProductionLogSub", b =>
@@ -10650,7 +10565,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasIndex("ProductionStopageSettingsId");
 
-                    b.ToTable("ProductionLogSub", (string)null);
+                    b.ToTable("ProductionLogSub");
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.Production.ProductionComponent.ProductionIssueComp", b =>
@@ -10722,7 +10637,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasIndex("StoreIssId");
 
-                    b.ToTable("ProductionIssueComp", (string)null);
+                    b.ToTable("ProductionIssueComp");
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.Production.ProductionComponent.ProductionIssueCompSub", b =>
@@ -10804,7 +10719,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasIndex("RefPoSubId");
 
-                    b.ToTable("ProductionIssueCompSub", (string)null);
+                    b.ToTable("ProductionIssueCompSub");
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.Production.ProductionComponent.ProductionReturnComp", b =>
@@ -10877,7 +10792,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasIndex("CustId");
 
-                    b.ToTable("ProductionReturnComp", (string)null);
+                    b.ToTable("ProductionReturnComp");
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.Production.ProductionComponent.ProductionReturnCompSub", b =>
@@ -10961,7 +10876,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasIndex("ReturnId");
 
-                    b.ToTable("ProductionReturnCompSub", (string)null);
+                    b.ToTable("ProductionReturnCompSub");
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.Production.ProductionComponent.ProductionReturnCompTrack", b =>
@@ -11017,7 +10932,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasIndex("RefReturnSubId");
 
-                    b.ToTable("ProductionReturnCompTrack", (string)null);
+                    b.ToTable("ProductionReturnCompTrack");
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.Production.ProductionComponent.ProductionSCNComp", b =>
@@ -11074,7 +10989,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasIndex("IssueStoreId");
 
-                    b.ToTable("ProductionSCNComp", (string)null);
+                    b.ToTable("ProductionSCNComp");
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.Production.ProductionComponent.ProductionSCNCompSub", b =>
@@ -11156,7 +11071,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasIndex("SCNId");
 
-                    b.ToTable("ProductionSCNCompSub", (string)null);
+                    b.ToTable("ProductionSCNCompSub");
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.Production.ProductionIssueWOAssy.ProductionIssueAssy", b =>
@@ -11223,7 +11138,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasIndex("StoreIssId");
 
-                    b.ToTable("ProductionIssueAssy", (string)null);
+                    b.ToTable("ProductionIssueAssy");
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.Production.ProductionIssueWOAssy.ProductionIssueAssySub", b =>
@@ -11289,7 +11204,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasIndex("RefJobOrderSubId");
 
-                    b.ToTable("ProductionIssueAssySub", (string)null);
+                    b.ToTable("ProductionIssueAssySub");
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.Production.ProductionReturnGrnAssy.ProductionReturnAssy", b =>
@@ -11357,7 +11272,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasIndex("AddStoreId");
 
-                    b.ToTable("ProductionReturnAssy", (string)null);
+                    b.ToTable("ProductionReturnAssy");
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.Production.ProductionReturnGrnAssy.ProductionReturnAssySub", b =>
@@ -11419,7 +11334,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasIndex("ReturnId");
 
-                    b.ToTable("ProductionReturnAssySub", (string)null);
+                    b.ToTable("ProductionReturnAssySub");
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.Production.ProductionReturnGrnAssy.ProductionReturnAssyTrack", b =>
@@ -11475,7 +11390,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasIndex("ReturnItemId");
 
-                    b.ToTable("ProductionReturnAssyTrack", (string)null);
+                    b.ToTable("ProductionReturnAssyTrack");
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.Production.ProductionSCNAssembly.ProductionSCNAssy", b =>
@@ -11532,7 +11447,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasIndex("IssueStoreId");
 
-                    b.ToTable("ProductionSCNAssy", (string)null);
+                    b.ToTable("ProductionSCNAssy");
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.Production.ProductionSCNAssembly.ProductionSCNAssySub", b =>
@@ -11604,7 +11519,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasIndex("SCNId");
 
-                    b.ToTable("ProductionSCNAssySub", (string)null);
+                    b.ToTable("ProductionSCNAssySub");
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.PurchaseAndSubcontract.Purchase_Quote.PurchaseQuote", b =>
@@ -11800,7 +11715,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasIndex("VendorCode");
 
-                    b.ToTable("PurchaseQuote", (string)null);
+                    b.ToTable("PurchaseQuote");
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.PurchaseAndSubcontract.Purchase_Quote.PurchaseQuoteSub", b =>
@@ -11880,7 +11795,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasIndex("RefEnqVendorAssignId");
 
-                    b.ToTable("PurchaseQuoteSub", (string)null);
+                    b.ToTable("PurchaseQuoteSub");
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.SalesAndLabour.ContractReview.ContractReview", b =>
@@ -11956,7 +11871,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasIndex("PoId");
 
-                    b.ToTable("ContractReview", (string)null);
+                    b.ToTable("ContractReview");
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.SalesAndLabour.ContractReview.ContractReviewMaster", b =>
@@ -11988,7 +11903,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasKey("SlNo");
 
-                    b.ToTable("ContractReviewMaster", (string)null);
+                    b.ToTable("ContractReviewMaster");
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.SalesAndLabour.ContractReview.ContractReviewSub", b =>
@@ -12070,7 +11985,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasIndex("ItemId");
 
-                    b.ToTable("ContractReviewSub", (string)null);
+                    b.ToTable("ContractReviewSub");
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.SalesAndLabour.Credit_Note.CreditNote", b =>
@@ -12288,7 +12203,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasIndex("ShipAddrsId");
 
-                    b.ToTable("CreditNote", (string)null);
+                    b.ToTable("CreditNote");
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.SalesAndLabour.Credit_Note.CreditNoteSub", b =>
@@ -12408,7 +12323,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasIndex("RefInvSubId");
 
-                    b.ToTable("CreditNoteSub", (string)null);
+                    b.ToTable("CreditNoteSub");
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.SalesAndLabour.Export.ExpInv", b =>
@@ -12738,7 +12653,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasIndex("StoreIssId");
 
-                    b.ToTable("ExpInv", (string)null);
+                    b.ToTable("ExpInv");
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.SalesAndLabour.Export.ExpInvSub", b =>
@@ -12844,7 +12759,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasIndex("RefPoSubId");
 
-                    b.ToTable("ExpInvSub", (string)null);
+                    b.ToTable("ExpInvSub");
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.SalesAndLabour.Fesibility.EnquiryFeasibility", b =>
@@ -12920,7 +12835,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasIndex("RefEnqId");
 
-                    b.ToTable("EnquiryFeasibility", (string)null);
+                    b.ToTable("EnquiryFeasibility");
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.SalesAndLabour.Fesibility.EnquiryFeasibilitySub", b =>
@@ -12982,7 +12897,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasIndex("ItemId");
 
-                    b.ToTable("EnquiryFeasibilitySub", (string)null);
+                    b.ToTable("EnquiryFeasibilitySub");
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.SalesAndLabour.LabourDC.LabourDcOutgoing", b =>
@@ -13146,7 +13061,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasIndex("StoreIssId");
 
-                    b.ToTable("LabourDcOutgoing", (string)null);
+                    b.ToTable("LabourDcOutgoing");
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.SalesAndLabour.LabourDC.LabourDcOutgoingSub", b =>
@@ -13248,7 +13163,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasIndex("RefSCNSubId");
 
-                    b.ToTable("LabourDcOutgoingSub", (string)null);
+                    b.ToTable("LabourDcOutgoingSub");
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.SalesAndLabour.LabourDC.LabourDcReturnCompTrack", b =>
@@ -13309,7 +13224,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasIndex("RefSCNSubId");
 
-                    b.ToTable("LabourDcReturnCompTrack", (string)null);
+                    b.ToTable("LabourDcReturnCompTrack");
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.SalesAndLabour.LabourGRN.LabourGRN", b =>
@@ -13423,7 +13338,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasIndex("CustId");
 
-                    b.ToTable("LabourGRN", (string)null);
+                    b.ToTable("LabourGRN");
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.SalesAndLabour.LabourGRN.LabourGRNSub", b =>
@@ -13510,7 +13425,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasIndex("RefPoSubId");
 
-                    b.ToTable("LabourGRNSub", (string)null);
+                    b.ToTable("LabourGRNSub");
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.SalesAndLabour.Labour_SCN.LabourSCN", b =>
@@ -13648,7 +13563,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasIndex("StoreIssueStoreId");
 
-                    b.ToTable("LabourSCN", (string)null);
+                    b.ToTable("LabourSCN");
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.SalesAndLabour.Labour_SCN.LabourSCNSub", b =>
@@ -13741,7 +13656,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasIndex("SCNId");
 
-                    b.ToTable("LabourSCNSub", (string)null);
+                    b.ToTable("LabourSCNSub");
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.SalesAndLabour.Leads.Leads", b =>
@@ -13857,7 +13772,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasIndex("StateId");
 
-                    b.ToTable("Leads", (string)null);
+                    b.ToTable("Leads");
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.SalesAndLabour.PerformaInvoice.PerformaInv", b =>
@@ -14061,7 +13976,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasIndex("ShipAddrsId");
 
-                    b.ToTable("PerformaInv", (string)null);
+                    b.ToTable("PerformaInv");
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.SalesAndLabour.PerformaInvoice.PerformaInvSub", b =>
@@ -14146,7 +14061,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasIndex("RefPoSubId");
 
-                    b.ToTable("PerformaInvSub", (string)null);
+                    b.ToTable("PerformaInvSub");
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.SalesAndLabour.SalesDC.MfgDc", b =>
@@ -14298,7 +14213,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasIndex("VendorCode");
 
-                    b.ToTable("MfgDc", (string)null);
+                    b.ToTable("MfgDc");
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.SalesAndLabour.SalesDC.MfgDcSub", b =>
@@ -14398,7 +14313,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasIndex("RefSCNSubId");
 
-                    b.ToTable("MfgDcSub", (string)null);
+                    b.ToTable("MfgDcSub");
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.SalesAndLabour.SalesEnquiry.EnquirySales", b =>
@@ -14495,7 +14410,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasIndex("CustId");
 
-                    b.ToTable("EnquirySales", (string)null);
+                    b.ToTable("EnquirySales");
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.SalesAndLabour.SalesEnquiry.EnquirySalesSub", b =>
@@ -14552,7 +14467,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasIndex("ItemId");
 
-                    b.ToTable("EnquirySalesSub", (string)null);
+                    b.ToTable("EnquirySalesSub");
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.SalesAndLabour.SalesInvoice.MfgInv", b =>
@@ -14843,7 +14758,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasIndex("StoreIssId");
 
-                    b.ToTable("MfgInv", (string)null);
+                    b.ToTable("MfgInv");
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.SalesAndLabour.SalesInvoice.MfgInvSub", b =>
@@ -14943,7 +14858,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasIndex("RefPoSubId");
 
-                    b.ToTable("MfgInvSub", (string)null);
+                    b.ToTable("MfgInvSub");
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.SalesAndLabour.SalesPo.AssemblyPoComponentTracker", b =>
@@ -14994,7 +14909,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasIndex("PoSubId");
 
-                    b.ToTable("AssemblyPoComponentTracker", (string)null);
+                    b.ToTable("AssemblyPoComponentTracker");
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.SalesAndLabour.SalesPo.MfgPo", b =>
@@ -15280,7 +15195,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasIndex("ShipAddrsId");
 
-                    b.ToTable("MfgPo", (string)null);
+                    b.ToTable("MfgPo");
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.SalesAndLabour.SalesPo.MfgPoSub", b =>
@@ -15402,7 +15317,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasIndex("RefQuoteSubId");
 
-                    b.ToTable("MfgPoSub", (string)null);
+                    b.ToTable("MfgPoSub");
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.SalesAndLabour.SalesPo.PoType", b =>
@@ -15430,7 +15345,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("PoType", (string)null);
+                    b.ToTable("PoType");
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.SalesAndLabour_Module.LabInv", b =>
@@ -15665,7 +15580,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasIndex("TermsId");
 
-                    b.ToTable("LabInv", (string)null);
+                    b.ToTable("LabInv");
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.SalesAndLabour_Module.LabInvSub", b =>
@@ -15760,7 +15675,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasIndex("LabourDcOutgoingSubDcSubId");
 
-                    b.ToTable("LabInvSub", (string)null);
+                    b.ToTable("LabInvSub");
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.SalesAndLabour_Module.SalesQuotation.MfgQuote", b =>
@@ -16016,7 +15931,7 @@ namespace IQSMART.Shared.Migrations
                     b.HasIndex("QuoteNo", "Suffix")
                         .IsUnique();
 
-                    b.ToTable("MfgQuote", (string)null);
+                    b.ToTable("MfgQuote");
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.SalesAndLabour_Module.SalesQuotation.MfgQuoteSub", b =>
@@ -16107,7 +16022,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasIndex("RefEnqSubId");
 
-                    b.ToTable("MfgQuoteSub", (string)null);
+                    b.ToTable("MfgQuoteSub");
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.Utilities.Correspondence.Correspondence", b =>
@@ -16167,17 +16082,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("Correspondences", (string)null);
-                });
-
-            modelBuilder.Entity("IQSMART.Shared.Data.GeneralSettingsMaster.PrintingMap", b =>
-                {
-                    b.HasOne("IQSMART.Shared.Data.Master.MasterScreeenManagement.Screens", "screens")
-                        .WithMany()
-                        .HasForeignKey("ScreenCode")
-                        .OnDelete(DeleteBehavior.Restrict);
-
-                    b.Navigation("screens");
+                    b.ToTable("Correspondences");
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.GeneralSettingsMaster.StoreMap", b =>

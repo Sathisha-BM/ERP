@@ -137,10 +137,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.LabourServices
             => await _commonService.CheckEwayRequired(ScreenName);
         //----------------------------------------------------------------------
 
-        //-------------------20032026---------------------------
-        public async Task<string> GetReportNameBySceenNameAsync(string screenName)
-            => await _commonService.GetReportNameBySceenNameAsync(screenName);
-        //----------------------------------------------------
+
 
 
         // 🔹 Labour Invoice operations

@@ -157,8 +157,6 @@ namespace IQSMART.Shared.Repository
         public IProductionLogSettingRepository ProductionLogSettings { get; private set; }
         public IInspectionSettingsRepository InspectSettings { get; private set; }
 
-        public IPrintingMapRepository PrintingMaps { get; private set; }
-
         //Correspondence
         public ICorrespondanceRepository Correspondances { get; private set; }
         
@@ -473,8 +471,6 @@ namespace IQSMART.Shared.Repository
             PrintSettings = new PrintSettingRepository(_db, loggingService, currentUserService);
             ProductionLogSettings = new ProductionLogSettingsRepository(_db, loggingService, currentUserService);
             InspectSettings = new InspectionSettingsRepository(_db, loggingService, currentUserService);
-
-            PrintingMaps = new PrintingMapRepository(_db, loggingService, currentUserService);
 
             //Manufacturing
             Leads = new LeadsRepository(_db, loggingService, currentUserService);

@@ -124,9 +124,6 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.LabourServices
             => await _stockManagerService.GetStockForItemRcSubIdAsync(ItemId, StoreId,  RcSubId);
 
 
-        //Fast Report
-        public async Task<string> GetReportNameBySceenNameAsync(string screenName)
-            => await _commonService.GetReportNameBySceenNameAsync(screenName);
 
         //--------------------------------Dc List operations--------------------------------
 

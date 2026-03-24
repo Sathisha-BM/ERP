@@ -278,7 +278,7 @@ else
 
             CustomerVMs = await _scnService.GetCustomerByIdAsync(LabourSCNVMs.CustId.Value);
 
-           // refGRNs = await _scnService.GetDistinctRefGRNBySCNIdAsync(LabourSCNVMs.SCNId);
+            // refGRNs = await _scnService.GetDistinctRefGRNBySCNIdAsync(LabourSCNVMs.SCNId);
 
             if (refGRNs.Any())
             {
@@ -291,19 +291,28 @@ else
         }
     }
 
+
     private async Task GenerateAndOpenPdf()
     {
         try
         {
             isProcessing = true;
             pdfBase64 = null;
-            string Reportname = await _scnService.GetReportNameBySceenNameAsync(ScreenName);
-            var pdfBytes = await reportService.Generate_Report(SCNId, Reportname, "SCNId", LabourSCNVMs.SCNCancel, "Labour SCN", "Sp_Print_LabourSCN");
-            if (pdfBytes != null && pdfBytes.Length > 0)
+
+            var pdfBytes = await reportService.Generate_Report(SCNId, "LabourSCN.frx", "SCNId", LabourSCNVMs.SCNCancel, "Labour SCN", "Sp_Print_LabourSCN");
+
+            if (pdfBytes == null || pdfBytes.Length == 0)
             {
-                pdfBase64 = Convert.ToBase64String(pdfBytes);
-                await _JS.InvokeVoidAsync("openPdfFromBase64", pdfBase64);
+                await _JS.ToastrError("PDF generation failed.");
+                return;
             }
+
+            pdfBase64 = Convert.ToBase64String(pdfBytes);
+            await _JS.InvokeVoidAsync("openPdfFromBase64", pdfBase64);
+        }
+        catch (InvalidOperationException ex)
+        {
+            await _JS.ToastrError(ex.Message);
         }
         catch (Exception ex)
         {

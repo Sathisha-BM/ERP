@@ -270,45 +270,54 @@ else
 
     private async Task GenerateAndOpenPdf()
     {
-        try
-        {
-            isProcessing = true;
-            pdfBase64 = null;
-            var pdfBytes = await reportService.Generate_Report(GRNId, "LabourGRN.frx", "GRNId", LabourGRNVMs.DcCancel, "LabourGRN", "Sp_Print_LabourGRN");
-            if (pdfBytes != null && pdfBytes.Length > 0)
-            {
-                pdfBase64 = Convert.ToBase64String(pdfBytes);
-                await _JS.InvokeVoidAsync("openPdfFromBase64", pdfBase64);
-            }
-        }
-        catch (Exception ex)
-        {
-            await LoggingService.LogDeveloperError(ex, "Error in GenerateAndOpenPdf Labour GRN");
-            await _JS.ToastrError("An unexpected error occurred while generating the PDF in Labour GRN.");
-        }
-        finally
-        {
-            isProcessing = false;
-        }
+        await GenerateAndOpenPdfCommon(
+            "LabourGRN.frx",
+            "LabourGRN",
+            "Sp_Print_LabourGRN",
+            "Error in GenerateAndOpenPdf Labour GRN");
     }
 
     private async Task GenerateTagsprint()
+    {
+        await GenerateAndOpenPdfCommon(
+            "LabGRNPrintingStickerLabel.frx",
+            "Labour GRN",
+            "Sp_Print_GRNDetailsLabelPrint",
+            "Error in GenerateTagsprint Labour GRN");
+    }
+
+    private async Task GenerateAndOpenPdfCommon(string reportFileName,string screenName,string storedProcedure,string logMessage)
     {
         try
         {
             isProcessing = true;
             pdfBase64 = null;
-            var pdfBytes = await reportService.Generate_Report(GRNId, "LabGRNPrintingStickerLabel.frx", "GRNId", LabourGRNVMs.DcCancel, "Labour GRN", "Sp_Print_GRNDetailsLabelPrint");
-            if (pdfBytes != null && pdfBytes.Length > 0)
+
+            var pdfBytes = await reportService.Generate_Report(
+                GRNId,
+                reportFileName,
+                "GRNId",
+                LabourGRNVMs.DcCancel,
+                screenName,
+                storedProcedure);
+
+            if (pdfBytes == null || pdfBytes.Length == 0)
             {
-                pdfBase64 = Convert.ToBase64String(pdfBytes);
-                await _JS.InvokeVoidAsync("openPdfFromBase64", pdfBase64);
+                await _JS.ToastrError("PDF generation failed.");
+                return;
             }
+
+            pdfBase64 = Convert.ToBase64String(pdfBytes);
+            await _JS.InvokeVoidAsync("openPdfFromBase64", pdfBase64);
+        }
+        catch (InvalidOperationException ex)
+        {
+            await _JS.ToastrError(ex.Message);
         }
         catch (Exception ex)
         {
-            await LoggingService.LogDeveloperError(ex, "Error in GenerateAndOpenPdf Labour GRN");
-            await _JS.ToastrError("An unexpected error occurred while generating the PDF in Labour GRN.");
+            await LoggingService.LogDeveloperError(ex, logMessage);
+            await _JS.ToastrError("Unexpected error occurred while generating report.");
         }
         finally
         {

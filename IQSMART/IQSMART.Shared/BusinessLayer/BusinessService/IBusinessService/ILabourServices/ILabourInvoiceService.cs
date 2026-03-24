@@ -41,8 +41,6 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.ILabourS
         Task<int> GetCorrespondenceAttachmentsCountAsync(int refId, string refType);
         Task<Companydetails?> GetCompanyDetailsAsync();
 
-        Task<string> GetReportNameBySceenNameAsync(string screenName);
-
         // 🔹 Labour-specific logic
 
         Task<bool> GetPriceLockStatusAsync();

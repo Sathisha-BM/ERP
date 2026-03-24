@@ -320,8 +320,6 @@ namespace IQSMART.Shared.Data
         //For Auto running number
         public DbSet<DcRunningNumber> DcRunningNumber { get; set; }
         public DbSet<InvoiceAutoRunningNumber> InvoiceAutoRunningNumber { get; set; }
-        public DbSet<PrintingMap> PrintingMap { get; set; }
-
 
         protected override void OnModelCreating(ModelBuilder builder)
         {
@@ -1043,8 +1041,6 @@ namespace IQSMART.Shared.Data
 
             // For Store MapFor all Screens
             builder.Entity<StoreMap>().HasData(StoreMapSeeder.GetDefaultStoreMaps());
-
-            builder.Entity<PrintingMap>().HasData(PrintingMapSeeder.GetDefaultPrintingMaps());
 
             // For Defalt Shifts Register
             ShiftAllocationSeed.Seed(builder);

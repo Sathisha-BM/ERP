@@ -496,14 +496,12 @@ else
                 if (invoice != null)
                 {
                     LabInvVMs = invoice;
-                   
+
                 }
 
                 Decimalplaces = await _LabourInvoiceService.GetDecimalPlacesAsync();
                 CustomerVMs = await _LabourInvoiceService.GetCustomerByIdAsync(LabInvVMs.CustId);
-                // refEnquiries = await mfgInvService.GetDistinctRefEnquiriesByQuoteIdAsync(LabInvVMs.InvId);
-
-
+               
             }
 
         }
@@ -514,30 +512,40 @@ else
         }
     }
 
+
     private async Task GenerateAndOpenPdf()
     {
         try
         {
             isProcessing = true;
             pdfBase64 = null;
-            string Reportname = await _LabourInvoiceService.GetReportNameBySceenNameAsync(ScreenName);
-            var pdfBytes = await reportService.Generate_Report(LabInvId, Reportname, "LabInvId", LabInvVMs.InvCancel, "Labour Invoice", "Sp_Print_LabourInv");
-            if (pdfBytes != null && pdfBytes.Length > 0)
+
+            var pdfBytes = await reportService.Generate_Report(LabInvId, "LabInvoice.frx", "LabInvId", LabInvVMs.InvCancel, "Labour Invoice", "Sp_Print_LabourInv");
+
+            if (pdfBytes == null || pdfBytes.Length == 0)
             {
-                pdfBase64 = Convert.ToBase64String(pdfBytes);
-                await _js.InvokeVoidAsync("openPdfFromBase64", pdfBase64);
+                await _js.ToastrError("PDF generation failed.");
+                return;
             }
+
+            pdfBase64 = Convert.ToBase64String(pdfBytes);
+            await _js.InvokeVoidAsync("openPdfFromBase64", pdfBase64);
+        }
+        catch (InvalidOperationException ex)
+        {
+            await _js.ToastrError(ex.Message);
         }
         catch (Exception ex)
         {
-            await LoggingService.LogDeveloperError(ex, "Error in GenerateAndOpenPdf Labour Invoice");
-            await _js.ToastrError("An unexpected error occurred while generating the PDF in Labour Invoice.");
+            await LoggingService.LogDeveloperError(ex, "Error in GenerateAndOpenPdf Labour Delivery Challan");
+            await _js.ToastrError("An unexpected error occurred while generating the PDF in Labour Delivery Challan.");
         }
         finally
         {
             isProcessing = false;
         }
     }
+
 }
 
  

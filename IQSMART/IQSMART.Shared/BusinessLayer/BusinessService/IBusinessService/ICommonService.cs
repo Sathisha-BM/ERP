@@ -236,8 +236,5 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService
         #endregion
 
 
-        #region Print Mapping
-        Task<string> GetReportNameBySceenNameAsync(string screenName);
-        #endregion
     }
 }

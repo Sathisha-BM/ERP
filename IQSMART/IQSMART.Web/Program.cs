@@ -224,7 +224,6 @@ builder.Services.AddScoped<IScreenRepository, ScreenRepository>();
 builder.Services.AddScoped<IScreenManagementRepository, ScreenManagementRepository>();
 
 builder.Services.AddScoped<IStoredProcedureService, StoredProcedureService>();
-builder.Services.AddScoped<IPrintMappingService, PrintMappingService>();
 
 builder.Services.AddScoped<IUserRepository, UserRepository>();
 builder.Services.AddScoped<IUserRightsRepository, UserRightsRepository>();

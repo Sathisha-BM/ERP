@@ -82,8 +82,6 @@ namespace IQSMART.Shared.Repository.IRepository
         IProductionLogSettingRepository ProductionLogSettings { get; }
         IInspectionSettingsRepository InspectSettings { get; }
 
-        IPrintingMapRepository PrintingMaps { get; }
-
         //Utilities
         ICorrespondanceRepository Correspondances { get; }
 

@@ -2039,39 +2039,5 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService
         }
         #endregion
 
-
-        #region Print Mapping
-        public async Task<string> GetReportNameBySceenNameAsync(string screenName)
-        {
-            try
-            {
-                var query = from pm in _unitOfWork.PrintingMaps.GetQueryable()
-                            where pm.ScreenName == screenName
-                            select pm;
-
-                // ✅ try default
-                var report = await query
-                    .Where(x => x.IsDefault == true)
-                    .Select(x => x.ReportName)
-                    .FirstOrDefaultAsync();
-
-                // ✅ fallback
-                if (string.IsNullOrEmpty(report))
-                {
-                    report = await query
-                        .Select(x => x.ReportName)
-                        .FirstOrDefaultAsync();
-                }
-
-                return report ?? "";
-            }
-            catch (Exception ex)
-            {
-                await _loggingService.LogDeveloperError(ex, "Error GetReportNameByScreenNameAsync");
-                return "";
-            }
-        }
-
-        #endregion
     }
 }

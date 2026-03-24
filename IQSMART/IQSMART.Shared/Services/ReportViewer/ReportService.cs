@@ -48,58 +48,59 @@ namespace IQSMART.Shared.Services.ReportViewer
         {
             try
             {
-                // ✅ Tenant validation
+                // Tenant Validation
                 var tenant = _tenantProvider.GetCurrentTenant();
-                if (tenant == null || string.IsNullOrEmpty(tenant.ConnectionString))
-                    throw new InvalidOperationException("Tenant connection not found");
+                if (tenant == null || string.IsNullOrWhiteSpace(tenant.ConnectionString))
+                    throw new InvalidOperationException("Tenant connection is not configured.");
 
-                // ✅ Multi-tenant folder support
-                string tenantFolder = tenant?.Hostname ?? "default";
-
+                // File Path Check
+                string tenantFolder = tenant.Hostname ?? "default";
                 string frxFile = Path.Combine(_reportFolder, tenantFolder, fileName);
 
-                // ✅ Fallback to default
                 if (!File.Exists(frxFile))
                 {
                     frxFile = Path.Combine(_reportFolder, "default", fileName);
+
+                    if (!File.Exists(frxFile))
+                        throw new InvalidOperationException($"Report template '{fileName}' does not exist in tenant or default folder.");
                 }
 
-                if (!File.Exists(frxFile))
-                    throw new FileNotFoundException("Report template not found.", frxFile);
-
-                // ✅ FastReport setup
+                // Register FastReport Connection
                 RegisteredObjects.AddConnection(typeof(MsSqlDataConnection));
 
                 using Report report = new Report();
                 report.Load(frxFile);
 
-                // ✅ Set DB connection
-                if (report.Dictionary.Connections.Count > 0)
-                    report.Dictionary.Connections[0].ConnectionString = tenant.ConnectionString;
+                // DB Connection Check
+                if (report.Dictionary.Connections.Count == 0)
+                    throw new InvalidOperationException("Database connection is missing in report template.");
 
-                // ✅ Company Details SP
-                if (report.GetDataSource("Sp_Print_CompanyDetails") is TableDataSource dsCompany)
+                report.Dictionary.Connections[0].ConnectionString = tenant.ConnectionString;
+
+                // Company Details Check
+                if (report.GetDataSource("Sp_Print_CompanyDetails") is not TableDataSource dsCompany)
+                    throw new InvalidOperationException("Company Details data source is not available in report.");
+
+                dsCompany.SelectCommand = "Sp_Print_CompanyDetails";
+                dsCompany.Parameters.Clear();
+
+                //Stored Procedure Check
+                if (report.GetDataSource(procedureName) is not TableDataSource dsMain)
+                    throw new InvalidOperationException($"Stored procedure '{procedureName}' is not mapped in report.");
+
+                dsMain.SelectCommand = procedureName;
+                dsMain.Parameters.Clear();
+
+                dsMain.Parameters.Add(new CommandParameter()
                 {
-                    dsCompany.SelectCommand = "Sp_Print_CompanyDetails";
-                    dsCompany.Parameters.Clear();
-                }
-
-                // ✅ Main SP
-                if (report.GetDataSource(procedureName) is TableDataSource dsMain)
-                {
-                    dsMain.SelectCommand = procedureName;
-                    dsMain.Parameters.Clear();
-
-                    dsMain.Parameters.Add(new CommandParameter()
-                    {
-                        Name = $"@{parameter}",
-                        DataType = (int)DbType.String,
-                        Value = id.ToString()
-                    });
-                }
+                    Name = $"@{parameter}",
+                    DataType = (int)DbType.String,
+                    Value = id.ToString()
+                });
 
                 using var ms = new MemoryStream();
 
+                // Print Settings Check
                 var printSettings = await _commonService.GetPrintSettingsDetailsAsync(screenName);
 
                 var page = report.Pages.OfType<ReportPage>().FirstOrDefault();
@@ -124,7 +125,7 @@ namespace IQSMART.Shared.Services.ReportViewer
                             report.SetParameterValue("CopyName",
                                 totalSettings == 1 ? "" : setting.CopyName);
 
-                            // ✅ Watermark
+                            // Watermark
                             if (cancel)
                             {
                                 page.Watermark.Enabled = true;
@@ -142,7 +143,7 @@ namespace IQSMART.Shared.Services.ReportViewer
 
                             page.Watermark.Font = new Font("Times New Roman", 72, FontStyle.Bold);
 
-                            // ✅ Logos
+                            // Logos
                             if (report.FindObject("Logo") is FastReport.PictureObject logo)
                                 logo.Visible = logoRequired;
 
@@ -164,9 +165,10 @@ namespace IQSMART.Shared.Services.ReportViewer
             catch (Exception ex)
             {
                 await _logger.LogDeveloperError(ex, "Error in ReportService.Generate_Report()");
-                return null;
+                throw;
             }
         }
+
     }
 
 }

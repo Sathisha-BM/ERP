@@ -13,20 +13,13 @@ namespace IQSMART.Web.Services
         public string GetReportTemplatePath()
         {
             // ✅ 1. Try published/static assets path (Plesk)
-            var prodPath = Path.Combine(
-                _env.WebRootPath,
-                "_content",
-                "IQSMART.Shared",
-                "templates"
-            );
+            var prodPath = Path.Combine(_env.WebRootPath,"_content","IQSMART.Shared","templates");
 
             if (Directory.Exists(prodPath))
                 return prodPath;
 
             // ✅ 2. Fallback to local project structure (DEV)
-            var devPath = Path.GetFullPath(
-                Path.Combine(_env.ContentRootPath, "..", "IQSMART.Shared", "wwwroot", "templates")
-            );
+            var devPath = Path.GetFullPath(Path.Combine(_env.ContentRootPath, "..", "IQSMART.Shared", "wwwroot", "templates"));
 
             if (Directory.Exists(devPath))
                 return devPath;
