@@ -344,11 +344,14 @@ namespace IQSMART
 
             builder.Services.AddScoped<ForeignKeyUsageChecker>();
 
+
             //BarCode And QR Code
             builder.Services.AddScoped<BarcodeService>();
 
             builder.Services.AddScoped<IUserService, UserService>();
             builder.Services.AddScoped<IUserAuthorityService, UserAuthorityservice>();
+            builder.Services.AddScoped<IUserRightService, UserRightService>();
+
 
             builder.Services.AddScoped<IStoreService, StoreService>();
             builder.Services.AddScoped<IHSNService, HSNService>();

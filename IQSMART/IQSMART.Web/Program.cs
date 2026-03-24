@@ -233,6 +233,9 @@ builder.Services.AddScoped<IUserAuthorityRepository, UserAuthorityRepository>();
 
 
 // Master Data
+builder.Services.AddScoped<IUserRightService, UserRightService>();
+
+
 builder.Services.AddScoped<ICategoryRepository, CategoryRepository>();
 builder.Services.AddScoped<IUOMRepository, UOMRepository>();
 builder.Services.AddScoped<IStoreRepository, StoreRepository>();

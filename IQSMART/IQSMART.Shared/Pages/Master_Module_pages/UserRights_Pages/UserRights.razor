@@ -65,7 +65,7 @@ else
                                     <tbody>
                                         @foreach (var screen in screens)
                                         {
-                                            var right = userRights.FirstOrDefault(r => r.ScreenCode == screen.Id);
+                                            var right = userRights.FirstOrDefault(r => r.ScreenId == screen.Id);
                                             if (right == null)
                                                 continue;
 
@@ -275,13 +275,13 @@ else
 
             userRights = screens.Select(screen =>
             {
-                var existing = rightsFromDb.FirstOrDefault(r => r.ScreenCode == screen.Id);
+                var existing = rightsFromDb.FirstOrDefault(r => r.ScreenId == screen.Id);
                 return existing != null
                     ? new UserRight
                     {
                         Id = existing.Id,
                         UserId = existing.UserId,
-                        ScreenCode = existing.ScreenCode,
+                        ScreenId = existing.ScreenId,
                         CanView = existing.CanView,
                         CanCreate = existing.CanCreate,
                         CanEdit = existing.CanEdit,
@@ -291,7 +291,7 @@ else
                     : new UserRight
                     {
                         UserId = selectedUserId,
-                        ScreenCode = screen.Id,
+                        ScreenId = screen.Id,
                         CanView = false,
                         CanCreate = false,
                         CanEdit = false,
@@ -400,8 +400,8 @@ else
 
             foreach (var right in userRights)
             {
-                var existing = allRightsFromDb.FirstOrDefault(r => r.ScreenCode == right.ScreenCode);
-                var screen = await _unitOfWork.Screens.GetAsync(right.ScreenCode);
+                var existing = allRightsFromDb.FirstOrDefault(r => r.ScreenId == right.ScreenId);
+                var screen = await _unitOfWork.Screens.GetAsync(right.Id);
 
                 string rightsSummary = $@"Screen: {screen.ScreenName}, View: {right.CanView}, Create: {right.CanCreate},
                        Edit: {right.CanEdit}, Delete: {right.CanDelete}, Hide: {right.IsHide}";

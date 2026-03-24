@@ -15,10 +15,12 @@ namespace IQSMART.Shared.Data.Master.Admin
         public int UserId { get; set; }
         public User User { get; set; }
 
-        [Required(ErrorMessage = "Screen Name is required.")]
-        [ForeignKey("Screens")]
-        public int ScreenCode { get; set; }
+        [Required]
+        public int ScreenId { get; set; }
+
+        [ForeignKey(nameof(ScreenId))]
         public Screens Screens { get; set; }
+
 
         public bool CanView { get; set; }
 

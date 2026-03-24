@@ -404,15 +404,15 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.MasterService.AdminServic
                     if (vm.IsViewOnly)
                     {
                         var screens = await _unitOfWork.Screens.GetQueryable()
-                            .Select(s => s.ScreenCode)
+                            .Select(s => s.Id)
                             .ToListAsync();
 
-                        foreach (var screenCode in screens)
+                        foreach (var Id in screens)
                         {
                             var right = new UserRight
                             {
                                 UserId = entity.UserId,
-                                ScreenCode = screenCode,
+                                ScreenId = Id,
                                 CanView = true,
                                 CanCreate = false,
                                 CanEdit = false,

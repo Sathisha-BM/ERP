@@ -8,6 +8,7 @@
 @inject NavigationManager _nav
 @inject IJSRuntime _js
 @inject ILoggingService LoggingService
+@inject IUserRightService userRightService
 
 @inject IStoredProcedureService _storedProcedureService
 
@@ -24,6 +25,7 @@ else
         <div class="container d-flex justify-content-center align-items-center min-vh-100">
             <div class="card shadow-lg border-0" style="max-width: 900px; width: 100%;">
                 <div class="row g-0">
+
                     <!-- Left side - image -->
                     <div class="col-md-5 d-none d-md-flex align-items-center justify-content-center">
                         <img src="/_content/IQSMART.Shared/images/BSPLLOGO.jpg"
@@ -99,6 +101,13 @@ else
                 customAuth.MarkUserAsAuthenticated(user.UserName, user.UserId, user.Role.ToString());
             }
 
+            // Allocate all screen rights to Administrator on login
+            if (user.UserId == 1)
+            {
+                await LoggingService.LogDeveloperInfo($"[UserRights] Administrator login detected. Syncing rights for UserId: {user.UserId}.");
+                await userRightService.SyncRightsForUserAsync(user.UserId);
+            }
+
             try
             {
                 await _storedProcedureService.SyncProceduresAsync();
@@ -124,4 +133,7 @@ else
             isProcessing = false;
         }
     }
+
+
+
 }

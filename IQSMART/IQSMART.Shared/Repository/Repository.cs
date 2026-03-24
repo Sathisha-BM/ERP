@@ -82,6 +82,21 @@ namespace IQSMART.Shared.Repository
             }
         }
 
+        public async Task CreateRangeAsync(IEnumerable<T> entities)
+        {
+            try
+            {
+                await _dbSet.AddRangeAsync(entities);
+                await Task.CompletedTask;
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error creating entities in repository: {ex.Message}");
+                throw;
+            }
+        }
+
+
         /// <summary>
         /// Marks an existing entity as modified for update.
         /// </summary>
@@ -113,6 +128,8 @@ namespace IQSMART.Shared.Repository
             }
 
         }
+
+
 
         /// <summary>
         /// Marks a tracked entity for deletion. This is the preferred method for deletion.

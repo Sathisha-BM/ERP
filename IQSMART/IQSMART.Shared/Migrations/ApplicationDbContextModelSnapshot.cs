@@ -45,7 +45,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("DcRunningNumber");
+                    b.ToTable("DcRunningNumber", (string)null);
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.GeneralSettingsMaster.PrintSetting", b =>
@@ -98,7 +98,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("PrintSetting");
+                    b.ToTable("PrintSetting", (string)null);
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.GeneralSettingsMaster.PrintingMap", b =>
@@ -131,7 +131,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasIndex("ScreenCode");
 
-                    b.ToTable("PrintingMap");
+                    b.ToTable("PrintingMap", (string)null);
 
                     b.HasData(
                         new
@@ -211,7 +211,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("ProductionLogSetting");
+                    b.ToTable("ProductionLogSetting", (string)null);
 
                     b.HasData(
                         new
@@ -482,7 +482,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasIndex("StoreId");
 
-                    b.ToTable("StoreMap");
+                    b.ToTable("StoreMap", (string)null);
 
                     b.HasData(
                         new
@@ -802,7 +802,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasIndex("RefMfgDcSubID");
 
-                    b.ToTable("FinalInspection");
+                    b.ToTable("FinalInspection", (string)null);
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.Inspection.FinalInspection.FinalInspectionRef", b =>
@@ -826,7 +826,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasIndex("ItemID");
 
-                    b.ToTable("FinalInspectionRef");
+                    b.ToTable("FinalInspectionRef", (string)null);
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.Inspection.IncomingInspection.IncomingInspection", b =>
@@ -971,7 +971,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasIndex("RefPurchaseGRNSubId");
 
-                    b.ToTable("IncomingInspections");
+                    b.ToTable("IncomingInspections", (string)null);
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.Inspection.IncomingInspection.IncomingInspectionRef", b =>
@@ -998,7 +998,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasIndex("ItemID");
 
-                    b.ToTable("IncomingInspectionRef");
+                    b.ToTable("IncomingInspectionRef", (string)null);
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.Inspection.MasterInspection.InspectionRef", b =>
@@ -1025,7 +1025,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasIndex("ItemID");
 
-                    b.ToTable("InspectionRef");
+                    b.ToTable("InspectionRef", (string)null);
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.Inspection.MasterInspection.MasterInspection", b =>
@@ -1091,7 +1091,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasIndex("ProcessId");
 
-                    b.ToTable("MasterInspection");
+                    b.ToTable("MasterInspection", (string)null);
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.Inventory_Stock_.InterStoreTransfer.StoreInterTrans", b =>
@@ -1152,7 +1152,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasIndex("StoreIssueId");
 
-                    b.ToTable("StoreInterTrans");
+                    b.ToTable("StoreInterTrans", (string)null);
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.Inventory_Stock_.InterStoreTransfer.StoreInterTransSub", b =>
@@ -1197,7 +1197,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasIndex("ItemId");
 
-                    b.ToTable("StoreInterTransSub");
+                    b.ToTable("StoreInterTransSub", (string)null);
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.Inventory_Stock_.MaterialIssueNote.MaterialIssNote", b =>
@@ -1287,7 +1287,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasIndex("SubAssyId3");
 
-                    b.ToTable("MaterialIssNote");
+                    b.ToTable("MaterialIssNote", (string)null);
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.Inventory_Stock_.MaterialIssueNote.MaterialIssNoteSub", b =>
@@ -1346,7 +1346,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasIndex("MINId");
 
-                    b.ToTable("MaterialIssNoteSub");
+                    b.ToTable("MaterialIssNoteSub", (string)null);
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.Inventory_Stock_.StockIssue", b =>
@@ -1408,7 +1408,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasIndex("StoreId");
 
-                    b.ToTable("StockIssue");
+                    b.ToTable("StockIssue", (string)null);
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.Inventory_Stock_.StockIssueTrack", b =>
@@ -1440,7 +1440,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasIndex("StockIssueIssueId");
 
-                    b.ToTable("StockIssueTrack");
+                    b.ToTable("StockIssueTrack", (string)null);
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.Inventory_Stock_.StoreTransferNote.SCNGen", b =>
@@ -1518,7 +1518,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasIndex("SubAssyId3");
 
-                    b.ToTable("SCNGen");
+                    b.ToTable("SCNGen", (string)null);
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.Inventory_Stock_.StoreTransferNote.SCNGenSub", b =>
@@ -1585,7 +1585,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasIndex("SCNGenId");
 
-                    b.ToTable("SCNGenSub");
+                    b.ToTable("SCNGenSub", (string)null);
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.Inventory_Stock_.StoreTransferNote.StockAdd", b =>
@@ -1654,7 +1654,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasIndex("StoreId");
 
-                    b.ToTable("StockAdd");
+                    b.ToTable("StockAdd", (string)null);
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.Inventory_Stock_.ToolCrib.ToolCribIssue", b =>
@@ -1728,7 +1728,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasIndex("StoreId");
 
-                    b.ToTable("ToolCribIssue");
+                    b.ToTable("ToolCribIssue", (string)null);
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.Inventory_Stock_.ToolCrib.ToolCribIssueSub", b =>
@@ -1770,7 +1770,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasIndex("TCIssueId");
 
-                    b.ToTable("ToolCribIssueSub");
+                    b.ToTable("ToolCribIssueSub", (string)null);
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.Inventory_Stock_.ToolCrib.ToolCribReturn", b =>
@@ -1832,7 +1832,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasIndex("StoreId");
 
-                    b.ToTable("ToolCribReturns");
+                    b.ToTable("ToolCribReturns", (string)null);
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.Inventory_Stock_.ToolCrib.ToolCribReturnSub", b =>
@@ -1887,7 +1887,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasIndex("TCReturnId");
 
-                    b.ToTable("ToolCribReturnSubs");
+                    b.ToTable("ToolCribReturnSubs", (string)null);
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.InvoiceAutoRunning.InvoiceAutoRunningNumber", b =>
@@ -1913,7 +1913,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("InvoiceAutoRunningNumber");
+                    b.ToTable("InvoiceAutoRunningNumber", (string)null);
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.Maintenance.BreakdownMaintenance.BreakdownMaintenance", b =>
@@ -1971,7 +1971,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasIndex("MachineId");
 
-                    b.ToTable("BreakdownMaintenance");
+                    b.ToTable("BreakdownMaintenance", (string)null);
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.Maintenance.CalibrationHistoryAndMaintenance.CalibrationHistory", b =>
@@ -2035,7 +2035,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasIndex("InstrumentId");
 
-                    b.ToTable("CalibrationHistory");
+                    b.ToTable("CalibrationHistory", (string)null);
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.Maintenance.CalibrationHistoryAndMaintenance.InstrumentDetails", b =>
@@ -2091,7 +2091,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasIndex("ItemId");
 
-                    b.ToTable("InstrumentDetails");
+                    b.ToTable("InstrumentDetails", (string)null);
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.Maintenance.MaintenanceSchedule.MaintenanceSchedule", b =>
@@ -2145,7 +2145,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasIndex("MachineId");
 
-                    b.ToTable("MaintenanceSchedule");
+                    b.ToTable("MaintenanceSchedule", (string)null);
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.Maintenance.Maintenance_Process.MaintenanceProcess", b =>
@@ -2199,7 +2199,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("MaintenanceProcess");
+                    b.ToTable("MaintenanceProcess", (string)null);
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.Master.Accounts.Currency", b =>
@@ -2302,7 +2302,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasKey("ExpenseCode");
 
-                    b.ToTable("Expense");
+                    b.ToTable("Expense", (string)null);
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.Master.Accounts_Module.Banks", b =>
@@ -2369,7 +2369,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasKey("BankId");
 
-                    b.ToTable("Bank");
+                    b.ToTable("Bank", (string)null);
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.Master.Accounts_Module.CostCenter", b =>
@@ -2586,7 +2586,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasIndex("ProjectTypeId");
 
-                    b.ToTable("CostCenter");
+                    b.ToTable("CostCenter", (string)null);
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.Master.Accounts_Module.CurrencyToday", b =>
@@ -2625,7 +2625,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasIndex("CurrId");
 
-                    b.ToTable("CurrencyToday");
+                    b.ToTable("CurrencyToday", (string)null);
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.Master.Accounts_Module.Income", b =>
@@ -2664,7 +2664,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasKey("IncomeCode");
 
-                    b.ToTable("Income");
+                    b.ToTable("Income", (string)null);
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.Master.Accounts_Module.ProjectTypeMaster", b =>
@@ -2704,7 +2704,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("ProjectTypeMaster");
+                    b.ToTable("ProjectTypeMaster", (string)null);
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.Master.Admin.User", b =>
@@ -2803,7 +2803,7 @@ namespace IQSMART.Shared.Migrations
                     b.HasIndex("Role", "IsActive")
                         .HasDatabaseName("IX_User_Role_IsActive");
 
-                    b.ToTable("Users");
+                    b.ToTable("Users", (string)null);
 
                     b.HasData(
                         new
@@ -2854,7 +2854,7 @@ namespace IQSMART.Shared.Migrations
                         .HasMaxLength(250)
                         .HasColumnType("nvarchar(250)");
 
-                    b.Property<int>("ScreenCode")
+                    b.Property<int>("ScreenId")
                         .HasColumnType("int");
 
                     b.Property<string>("UpdatedBy")
@@ -2869,1102 +2869,11 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("ScreenCode");
+                    b.HasIndex("ScreenId");
 
                     b.HasIndex("UserId");
 
-                    b.ToTable("UserRights");
-
-                    b.HasData(
-                        new
-                        {
-                            Id = 1,
-                            CanCreate = true,
-                            CanDelete = true,
-                            CanEdit = true,
-                            CanView = true,
-                            IsHide = false,
-                            ScreenCode = 1,
-                            UserId = 1
-                        },
-                        new
-                        {
-                            Id = 2,
-                            CanCreate = true,
-                            CanDelete = true,
-                            CanEdit = true,
-                            CanView = true,
-                            IsHide = false,
-                            ScreenCode = 2,
-                            UserId = 1
-                        },
-                        new
-                        {
-                            Id = 3,
-                            CanCreate = true,
-                            CanDelete = true,
-                            CanEdit = true,
-                            CanView = true,
-                            IsHide = false,
-                            ScreenCode = 3,
-                            UserId = 1
-                        },
-                        new
-                        {
-                            Id = 4,
-                            CanCreate = true,
-                            CanDelete = true,
-                            CanEdit = true,
-                            CanView = true,
-                            IsHide = false,
-                            ScreenCode = 4,
-                            UserId = 1
-                        },
-                        new
-                        {
-                            Id = 5,
-                            CanCreate = true,
-                            CanDelete = true,
-                            CanEdit = true,
-                            CanView = true,
-                            IsHide = false,
-                            ScreenCode = 5,
-                            UserId = 1
-                        },
-                        new
-                        {
-                            Id = 6,
-                            CanCreate = true,
-                            CanDelete = true,
-                            CanEdit = true,
-                            CanView = true,
-                            IsHide = false,
-                            ScreenCode = 6,
-                            UserId = 1
-                        },
-                        new
-                        {
-                            Id = 7,
-                            CanCreate = true,
-                            CanDelete = true,
-                            CanEdit = true,
-                            CanView = true,
-                            IsHide = false,
-                            ScreenCode = 7,
-                            UserId = 1
-                        },
-                        new
-                        {
-                            Id = 8,
-                            CanCreate = true,
-                            CanDelete = true,
-                            CanEdit = true,
-                            CanView = true,
-                            IsHide = false,
-                            ScreenCode = 8,
-                            UserId = 1
-                        },
-                        new
-                        {
-                            Id = 9,
-                            CanCreate = true,
-                            CanDelete = true,
-                            CanEdit = true,
-                            CanView = true,
-                            IsHide = false,
-                            ScreenCode = 9,
-                            UserId = 1
-                        },
-                        new
-                        {
-                            Id = 10,
-                            CanCreate = true,
-                            CanDelete = true,
-                            CanEdit = true,
-                            CanView = true,
-                            IsHide = false,
-                            ScreenCode = 10,
-                            UserId = 1
-                        },
-                        new
-                        {
-                            Id = 11,
-                            CanCreate = true,
-                            CanDelete = true,
-                            CanEdit = true,
-                            CanView = true,
-                            IsHide = false,
-                            ScreenCode = 11,
-                            UserId = 1
-                        },
-                        new
-                        {
-                            Id = 12,
-                            CanCreate = true,
-                            CanDelete = true,
-                            CanEdit = true,
-                            CanView = true,
-                            IsHide = false,
-                            ScreenCode = 12,
-                            UserId = 1
-                        },
-                        new
-                        {
-                            Id = 13,
-                            CanCreate = true,
-                            CanDelete = true,
-                            CanEdit = true,
-                            CanView = true,
-                            IsHide = false,
-                            ScreenCode = 13,
-                            UserId = 1
-                        },
-                        new
-                        {
-                            Id = 14,
-                            CanCreate = true,
-                            CanDelete = true,
-                            CanEdit = true,
-                            CanView = true,
-                            IsHide = false,
-                            ScreenCode = 14,
-                            UserId = 1
-                        },
-                        new
-                        {
-                            Id = 15,
-                            CanCreate = true,
-                            CanDelete = true,
-                            CanEdit = true,
-                            CanView = true,
-                            IsHide = false,
-                            ScreenCode = 15,
-                            UserId = 1
-                        },
-                        new
-                        {
-                            Id = 16,
-                            CanCreate = true,
-                            CanDelete = true,
-                            CanEdit = true,
-                            CanView = true,
-                            IsHide = false,
-                            ScreenCode = 16,
-                            UserId = 1
-                        },
-                        new
-                        {
-                            Id = 17,
-                            CanCreate = true,
-                            CanDelete = true,
-                            CanEdit = true,
-                            CanView = true,
-                            IsHide = false,
-                            ScreenCode = 17,
-                            UserId = 1
-                        },
-                        new
-                        {
-                            Id = 18,
-                            CanCreate = true,
-                            CanDelete = true,
-                            CanEdit = true,
-                            CanView = true,
-                            IsHide = false,
-                            ScreenCode = 18,
-                            UserId = 1
-                        },
-                        new
-                        {
-                            Id = 19,
-                            CanCreate = true,
-                            CanDelete = true,
-                            CanEdit = true,
-                            CanView = true,
-                            IsHide = false,
-                            ScreenCode = 19,
-                            UserId = 1
-                        },
-                        new
-                        {
-                            Id = 20,
-                            CanCreate = true,
-                            CanDelete = true,
-                            CanEdit = true,
-                            CanView = true,
-                            IsHide = false,
-                            ScreenCode = 20,
-                            UserId = 1
-                        },
-                        new
-                        {
-                            Id = 21,
-                            CanCreate = true,
-                            CanDelete = true,
-                            CanEdit = true,
-                            CanView = true,
-                            IsHide = false,
-                            ScreenCode = 21,
-                            UserId = 1
-                        },
-                        new
-                        {
-                            Id = 22,
-                            CanCreate = true,
-                            CanDelete = true,
-                            CanEdit = true,
-                            CanView = true,
-                            IsHide = false,
-                            ScreenCode = 22,
-                            UserId = 1
-                        },
-                        new
-                        {
-                            Id = 23,
-                            CanCreate = true,
-                            CanDelete = true,
-                            CanEdit = true,
-                            CanView = true,
-                            IsHide = false,
-                            ScreenCode = 23,
-                            UserId = 1
-                        },
-                        new
-                        {
-                            Id = 24,
-                            CanCreate = true,
-                            CanDelete = true,
-                            CanEdit = true,
-                            CanView = true,
-                            IsHide = false,
-                            ScreenCode = 24,
-                            UserId = 1
-                        },
-                        new
-                        {
-                            Id = 25,
-                            CanCreate = true,
-                            CanDelete = true,
-                            CanEdit = true,
-                            CanView = true,
-                            IsHide = false,
-                            ScreenCode = 25,
-                            UserId = 1
-                        },
-                        new
-                        {
-                            Id = 26,
-                            CanCreate = true,
-                            CanDelete = true,
-                            CanEdit = true,
-                            CanView = true,
-                            IsHide = false,
-                            ScreenCode = 26,
-                            UserId = 1
-                        },
-                        new
-                        {
-                            Id = 27,
-                            CanCreate = true,
-                            CanDelete = true,
-                            CanEdit = true,
-                            CanView = true,
-                            IsHide = false,
-                            ScreenCode = 27,
-                            UserId = 1
-                        },
-                        new
-                        {
-                            Id = 28,
-                            CanCreate = true,
-                            CanDelete = true,
-                            CanEdit = true,
-                            CanView = true,
-                            IsHide = false,
-                            ScreenCode = 28,
-                            UserId = 1
-                        },
-                        new
-                        {
-                            Id = 29,
-                            CanCreate = true,
-                            CanDelete = true,
-                            CanEdit = true,
-                            CanView = true,
-                            IsHide = false,
-                            ScreenCode = 29,
-                            UserId = 1
-                        },
-                        new
-                        {
-                            Id = 30,
-                            CanCreate = true,
-                            CanDelete = true,
-                            CanEdit = true,
-                            CanView = true,
-                            IsHide = false,
-                            ScreenCode = 30,
-                            UserId = 1
-                        },
-                        new
-                        {
-                            Id = 31,
-                            CanCreate = true,
-                            CanDelete = true,
-                            CanEdit = true,
-                            CanView = true,
-                            IsHide = false,
-                            ScreenCode = 31,
-                            UserId = 1
-                        },
-                        new
-                        {
-                            Id = 32,
-                            CanCreate = true,
-                            CanDelete = true,
-                            CanEdit = true,
-                            CanView = true,
-                            IsHide = false,
-                            ScreenCode = 32,
-                            UserId = 1
-                        },
-                        new
-                        {
-                            Id = 33,
-                            CanCreate = true,
-                            CanDelete = true,
-                            CanEdit = true,
-                            CanView = true,
-                            IsHide = false,
-                            ScreenCode = 33,
-                            UserId = 1
-                        },
-                        new
-                        {
-                            Id = 34,
-                            CanCreate = true,
-                            CanDelete = true,
-                            CanEdit = true,
-                            CanView = true,
-                            IsHide = false,
-                            ScreenCode = 34,
-                            UserId = 1
-                        },
-                        new
-                        {
-                            Id = 35,
-                            CanCreate = true,
-                            CanDelete = true,
-                            CanEdit = true,
-                            CanView = true,
-                            IsHide = false,
-                            ScreenCode = 35,
-                            UserId = 1
-                        },
-                        new
-                        {
-                            Id = 36,
-                            CanCreate = true,
-                            CanDelete = true,
-                            CanEdit = true,
-                            CanView = true,
-                            IsHide = false,
-                            ScreenCode = 36,
-                            UserId = 1
-                        },
-                        new
-                        {
-                            Id = 37,
-                            CanCreate = true,
-                            CanDelete = true,
-                            CanEdit = true,
-                            CanView = true,
-                            IsHide = false,
-                            ScreenCode = 37,
-                            UserId = 1
-                        },
-                        new
-                        {
-                            Id = 38,
-                            CanCreate = true,
-                            CanDelete = true,
-                            CanEdit = true,
-                            CanView = true,
-                            IsHide = false,
-                            ScreenCode = 38,
-                            UserId = 1
-                        },
-                        new
-                        {
-                            Id = 39,
-                            CanCreate = true,
-                            CanDelete = true,
-                            CanEdit = true,
-                            CanView = true,
-                            IsHide = false,
-                            ScreenCode = 39,
-                            UserId = 1
-                        },
-                        new
-                        {
-                            Id = 40,
-                            CanCreate = true,
-                            CanDelete = true,
-                            CanEdit = true,
-                            CanView = true,
-                            IsHide = false,
-                            ScreenCode = 40,
-                            UserId = 1
-                        },
-                        new
-                        {
-                            Id = 41,
-                            CanCreate = true,
-                            CanDelete = true,
-                            CanEdit = true,
-                            CanView = true,
-                            IsHide = false,
-                            ScreenCode = 41,
-                            UserId = 1
-                        },
-                        new
-                        {
-                            Id = 42,
-                            CanCreate = true,
-                            CanDelete = true,
-                            CanEdit = true,
-                            CanView = true,
-                            IsHide = false,
-                            ScreenCode = 42,
-                            UserId = 1
-                        },
-                        new
-                        {
-                            Id = 43,
-                            CanCreate = true,
-                            CanDelete = true,
-                            CanEdit = true,
-                            CanView = true,
-                            IsHide = false,
-                            ScreenCode = 43,
-                            UserId = 1
-                        },
-                        new
-                        {
-                            Id = 44,
-                            CanCreate = true,
-                            CanDelete = true,
-                            CanEdit = true,
-                            CanView = true,
-                            IsHide = false,
-                            ScreenCode = 44,
-                            UserId = 1
-                        },
-                        new
-                        {
-                            Id = 45,
-                            CanCreate = true,
-                            CanDelete = true,
-                            CanEdit = true,
-                            CanView = true,
-                            IsHide = false,
-                            ScreenCode = 45,
-                            UserId = 1
-                        },
-                        new
-                        {
-                            Id = 46,
-                            CanCreate = true,
-                            CanDelete = true,
-                            CanEdit = true,
-                            CanView = true,
-                            IsHide = false,
-                            ScreenCode = 46,
-                            UserId = 1
-                        },
-                        new
-                        {
-                            Id = 47,
-                            CanCreate = true,
-                            CanDelete = true,
-                            CanEdit = true,
-                            CanView = true,
-                            IsHide = false,
-                            ScreenCode = 47,
-                            UserId = 1
-                        },
-                        new
-                        {
-                            Id = 48,
-                            CanCreate = true,
-                            CanDelete = true,
-                            CanEdit = true,
-                            CanView = true,
-                            IsHide = false,
-                            ScreenCode = 48,
-                            UserId = 1
-                        },
-                        new
-                        {
-                            Id = 49,
-                            CanCreate = true,
-                            CanDelete = true,
-                            CanEdit = true,
-                            CanView = true,
-                            IsHide = false,
-                            ScreenCode = 49,
-                            UserId = 1
-                        },
-                        new
-                        {
-                            Id = 50,
-                            CanCreate = true,
-                            CanDelete = true,
-                            CanEdit = true,
-                            CanView = true,
-                            IsHide = false,
-                            ScreenCode = 50,
-                            UserId = 1
-                        },
-                        new
-                        {
-                            Id = 51,
-                            CanCreate = true,
-                            CanDelete = true,
-                            CanEdit = true,
-                            CanView = true,
-                            IsHide = false,
-                            ScreenCode = 51,
-                            UserId = 1
-                        },
-                        new
-                        {
-                            Id = 52,
-                            CanCreate = true,
-                            CanDelete = true,
-                            CanEdit = true,
-                            CanView = true,
-                            IsHide = false,
-                            ScreenCode = 52,
-                            UserId = 1
-                        },
-                        new
-                        {
-                            Id = 53,
-                            CanCreate = true,
-                            CanDelete = true,
-                            CanEdit = true,
-                            CanView = true,
-                            IsHide = false,
-                            ScreenCode = 53,
-                            UserId = 1
-                        },
-                        new
-                        {
-                            Id = 54,
-                            CanCreate = true,
-                            CanDelete = true,
-                            CanEdit = true,
-                            CanView = true,
-                            IsHide = false,
-                            ScreenCode = 54,
-                            UserId = 1
-                        },
-                        new
-                        {
-                            Id = 55,
-                            CanCreate = true,
-                            CanDelete = true,
-                            CanEdit = true,
-                            CanView = true,
-                            IsHide = false,
-                            ScreenCode = 55,
-                            UserId = 1
-                        },
-                        new
-                        {
-                            Id = 56,
-                            CanCreate = true,
-                            CanDelete = true,
-                            CanEdit = true,
-                            CanView = true,
-                            IsHide = false,
-                            ScreenCode = 56,
-                            UserId = 1
-                        },
-                        new
-                        {
-                            Id = 57,
-                            CanCreate = true,
-                            CanDelete = true,
-                            CanEdit = true,
-                            CanView = true,
-                            IsHide = false,
-                            ScreenCode = 57,
-                            UserId = 1
-                        },
-                        new
-                        {
-                            Id = 58,
-                            CanCreate = true,
-                            CanDelete = true,
-                            CanEdit = true,
-                            CanView = true,
-                            IsHide = false,
-                            ScreenCode = 58,
-                            UserId = 1
-                        },
-                        new
-                        {
-                            Id = 59,
-                            CanCreate = true,
-                            CanDelete = true,
-                            CanEdit = true,
-                            CanView = true,
-                            IsHide = false,
-                            ScreenCode = 59,
-                            UserId = 1
-                        },
-                        new
-                        {
-                            Id = 60,
-                            CanCreate = true,
-                            CanDelete = true,
-                            CanEdit = true,
-                            CanView = true,
-                            IsHide = false,
-                            ScreenCode = 60,
-                            UserId = 1
-                        },
-                        new
-                        {
-                            Id = 61,
-                            CanCreate = true,
-                            CanDelete = true,
-                            CanEdit = true,
-                            CanView = true,
-                            IsHide = false,
-                            ScreenCode = 61,
-                            UserId = 1
-                        },
-                        new
-                        {
-                            Id = 62,
-                            CanCreate = true,
-                            CanDelete = true,
-                            CanEdit = true,
-                            CanView = true,
-                            IsHide = false,
-                            ScreenCode = 62,
-                            UserId = 1
-                        },
-                        new
-                        {
-                            Id = 63,
-                            CanCreate = true,
-                            CanDelete = true,
-                            CanEdit = true,
-                            CanView = true,
-                            IsHide = false,
-                            ScreenCode = 63,
-                            UserId = 1
-                        },
-                        new
-                        {
-                            Id = 64,
-                            CanCreate = true,
-                            CanDelete = true,
-                            CanEdit = true,
-                            CanView = true,
-                            IsHide = false,
-                            ScreenCode = 64,
-                            UserId = 1
-                        },
-                        new
-                        {
-                            Id = 65,
-                            CanCreate = true,
-                            CanDelete = true,
-                            CanEdit = true,
-                            CanView = true,
-                            IsHide = false,
-                            ScreenCode = 65,
-                            UserId = 1
-                        },
-                        new
-                        {
-                            Id = 66,
-                            CanCreate = true,
-                            CanDelete = true,
-                            CanEdit = true,
-                            CanView = true,
-                            IsHide = false,
-                            ScreenCode = 66,
-                            UserId = 1
-                        },
-                        new
-                        {
-                            Id = 67,
-                            CanCreate = true,
-                            CanDelete = true,
-                            CanEdit = true,
-                            CanView = true,
-                            IsHide = false,
-                            ScreenCode = 67,
-                            UserId = 1
-                        },
-                        new
-                        {
-                            Id = 68,
-                            CanCreate = true,
-                            CanDelete = true,
-                            CanEdit = true,
-                            CanView = true,
-                            IsHide = false,
-                            ScreenCode = 68,
-                            UserId = 1
-                        },
-                        new
-                        {
-                            Id = 69,
-                            CanCreate = true,
-                            CanDelete = true,
-                            CanEdit = true,
-                            CanView = true,
-                            IsHide = false,
-                            ScreenCode = 69,
-                            UserId = 1
-                        },
-                        new
-                        {
-                            Id = 70,
-                            CanCreate = true,
-                            CanDelete = true,
-                            CanEdit = true,
-                            CanView = true,
-                            IsHide = false,
-                            ScreenCode = 70,
-                            UserId = 1
-                        },
-                        new
-                        {
-                            Id = 71,
-                            CanCreate = true,
-                            CanDelete = true,
-                            CanEdit = true,
-                            CanView = true,
-                            IsHide = false,
-                            ScreenCode = 71,
-                            UserId = 1
-                        },
-                        new
-                        {
-                            Id = 72,
-                            CanCreate = true,
-                            CanDelete = true,
-                            CanEdit = true,
-                            CanView = true,
-                            IsHide = false,
-                            ScreenCode = 72,
-                            UserId = 1
-                        },
-                        new
-                        {
-                            Id = 73,
-                            CanCreate = true,
-                            CanDelete = true,
-                            CanEdit = true,
-                            CanView = true,
-                            IsHide = false,
-                            ScreenCode = 73,
-                            UserId = 1
-                        },
-                        new
-                        {
-                            Id = 74,
-                            CanCreate = true,
-                            CanDelete = true,
-                            CanEdit = true,
-                            CanView = true,
-                            IsHide = false,
-                            ScreenCode = 74,
-                            UserId = 1
-                        },
-                        new
-                        {
-                            Id = 75,
-                            CanCreate = true,
-                            CanDelete = true,
-                            CanEdit = true,
-                            CanView = true,
-                            IsHide = false,
-                            ScreenCode = 75,
-                            UserId = 1
-                        },
-                        new
-                        {
-                            Id = 76,
-                            CanCreate = true,
-                            CanDelete = true,
-                            CanEdit = true,
-                            CanView = true,
-                            IsHide = false,
-                            ScreenCode = 76,
-                            UserId = 1
-                        },
-                        new
-                        {
-                            Id = 77,
-                            CanCreate = true,
-                            CanDelete = true,
-                            CanEdit = true,
-                            CanView = true,
-                            IsHide = false,
-                            ScreenCode = 77,
-                            UserId = 1
-                        },
-                        new
-                        {
-                            Id = 78,
-                            CanCreate = true,
-                            CanDelete = true,
-                            CanEdit = true,
-                            CanView = true,
-                            IsHide = false,
-                            ScreenCode = 78,
-                            UserId = 1
-                        },
-                        new
-                        {
-                            Id = 79,
-                            CanCreate = true,
-                            CanDelete = true,
-                            CanEdit = true,
-                            CanView = true,
-                            IsHide = false,
-                            ScreenCode = 79,
-                            UserId = 1
-                        },
-                        new
-                        {
-                            Id = 80,
-                            CanCreate = true,
-                            CanDelete = true,
-                            CanEdit = true,
-                            CanView = true,
-                            IsHide = false,
-                            ScreenCode = 80,
-                            UserId = 1
-                        },
-                        new
-                        {
-                            Id = 81,
-                            CanCreate = true,
-                            CanDelete = true,
-                            CanEdit = true,
-                            CanView = true,
-                            IsHide = false,
-                            ScreenCode = 81,
-                            UserId = 1
-                        },
-                        new
-                        {
-                            Id = 82,
-                            CanCreate = true,
-                            CanDelete = true,
-                            CanEdit = true,
-                            CanView = true,
-                            IsHide = false,
-                            ScreenCode = 82,
-                            UserId = 1
-                        },
-                        new
-                        {
-                            Id = 83,
-                            CanCreate = true,
-                            CanDelete = true,
-                            CanEdit = true,
-                            CanView = true,
-                            IsHide = false,
-                            ScreenCode = 83,
-                            UserId = 1
-                        },
-                        new
-                        {
-                            Id = 84,
-                            CanCreate = true,
-                            CanDelete = true,
-                            CanEdit = true,
-                            CanView = true,
-                            IsHide = false,
-                            ScreenCode = 84,
-                            UserId = 1
-                        },
-                        new
-                        {
-                            Id = 85,
-                            CanCreate = true,
-                            CanDelete = true,
-                            CanEdit = true,
-                            CanView = true,
-                            IsHide = false,
-                            ScreenCode = 85,
-                            UserId = 1
-                        },
-                        new
-                        {
-                            Id = 86,
-                            CanCreate = true,
-                            CanDelete = true,
-                            CanEdit = true,
-                            CanView = true,
-                            IsHide = false,
-                            ScreenCode = 86,
-                            UserId = 1
-                        },
-                        new
-                        {
-                            Id = 87,
-                            CanCreate = true,
-                            CanDelete = true,
-                            CanEdit = true,
-                            CanView = true,
-                            IsHide = false,
-                            ScreenCode = 87,
-                            UserId = 1
-                        },
-                        new
-                        {
-                            Id = 88,
-                            CanCreate = true,
-                            CanDelete = true,
-                            CanEdit = true,
-                            CanView = true,
-                            IsHide = false,
-                            ScreenCode = 88,
-                            UserId = 1
-                        },
-                        new
-                        {
-                            Id = 89,
-                            CanCreate = true,
-                            CanDelete = true,
-                            CanEdit = true,
-                            CanView = true,
-                            IsHide = false,
-                            ScreenCode = 89,
-                            UserId = 1
-                        },
-                        new
-                        {
-                            Id = 90,
-                            CanCreate = true,
-                            CanDelete = true,
-                            CanEdit = true,
-                            CanView = true,
-                            IsHide = false,
-                            ScreenCode = 90,
-                            UserId = 1
-                        },
-                        new
-                        {
-                            Id = 91,
-                            CanCreate = true,
-                            CanDelete = true,
-                            CanEdit = true,
-                            CanView = true,
-                            IsHide = false,
-                            ScreenCode = 91,
-                            UserId = 1
-                        },
-                        new
-                        {
-                            Id = 92,
-                            CanCreate = true,
-                            CanDelete = true,
-                            CanEdit = true,
-                            CanView = true,
-                            IsHide = false,
-                            ScreenCode = 92,
-                            UserId = 1
-                        },
-                        new
-                        {
-                            Id = 93,
-                            CanCreate = true,
-                            CanDelete = true,
-                            CanEdit = true,
-                            CanView = true,
-                            IsHide = false,
-                            ScreenCode = 93,
-                            UserId = 1
-                        },
-                        new
-                        {
-                            Id = 94,
-                            CanCreate = true,
-                            CanDelete = true,
-                            CanEdit = true,
-                            CanView = true,
-                            IsHide = false,
-                            ScreenCode = 94,
-                            UserId = 1
-                        },
-                        new
-                        {
-                            Id = 95,
-                            CanCreate = true,
-                            CanDelete = true,
-                            CanEdit = true,
-                            CanView = true,
-                            IsHide = false,
-                            ScreenCode = 95,
-                            UserId = 1
-                        },
-                        new
-                        {
-                            Id = 96,
-                            CanCreate = true,
-                            CanDelete = true,
-                            CanEdit = true,
-                            CanView = true,
-                            IsHide = false,
-                            ScreenCode = 96,
-                            UserId = 1
-                        },
-                        new
-                        {
-                            Id = 97,
-                            CanCreate = true,
-                            CanDelete = true,
-                            CanEdit = true,
-                            CanView = true,
-                            IsHide = false,
-                            ScreenCode = 97,
-                            UserId = 1
-                        },
-                        new
-                        {
-                            Id = 98,
-                            CanCreate = true,
-                            CanDelete = true,
-                            CanEdit = true,
-                            CanView = true,
-                            IsHide = false,
-                            ScreenCode = 98,
-                            UserId = 1
-                        },
-                        new
-                        {
-                            Id = 99,
-                            CanCreate = true,
-                            CanDelete = true,
-                            CanEdit = true,
-                            CanView = true,
-                            IsHide = false,
-                            ScreenCode = 99,
-                            UserId = 1
-                        });
+                    b.ToTable("UserRights", (string)null);
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.Master.Admin_Module.UserAuthority", b =>
@@ -4060,7 +2969,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasIndex("UserId");
 
-                    b.ToTable("UserAuthority");
+                    b.ToTable("UserAuthority", (string)null);
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.Master.Company_Module.Companydetails", b =>
@@ -4363,7 +3272,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasIndex("StateCode");
 
-                    b.ToTable("CompanyDetails");
+                    b.ToTable("CompanyDetails", (string)null);
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.Master.General.ContactPerson", b =>
@@ -4406,7 +3315,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasIndex("LeadId");
 
-                    b.ToTable("ContactPerson");
+                    b.ToTable("ContactPerson", (string)null);
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.Master.General.Customer", b =>
@@ -4584,7 +3493,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasIndex("Inactive", "CustName");
 
-                    b.ToTable("Customer");
+                    b.ToTable("Customer", (string)null);
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.Master.General.CustomerIndirect", b =>
@@ -4650,7 +3559,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasIndex("CustId");
 
-                    b.ToTable("CustomerIndirect");
+                    b.ToTable("CustomerIndirect", (string)null);
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.Master.General.State", b =>
@@ -5143,7 +4052,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasIndex("StateCode");
 
-                    b.ToTable("Vendor");
+                    b.ToTable("Vendor", (string)null);
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.Master.General_Module.VendorContact", b =>
@@ -5173,7 +4082,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasIndex("VendorCode");
 
-                    b.ToTable("VendorContact");
+                    b.ToTable("VendorContact", (string)null);
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.Master.General_Module.VendorInDirect", b =>
@@ -5240,7 +4149,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasIndex("VendorCode");
 
-                    b.ToTable("VendorInDirect");
+                    b.ToTable("VendorInDirect", (string)null);
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.Master.HumanResourceMaster_Module.DailyLeaveRecord", b =>
@@ -5268,7 +4177,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasIndex("LeaveApplicationID");
 
-                    b.ToTable("DailyLeaveRecord");
+                    b.ToTable("DailyLeaveRecord", (string)null);
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.Master.HumanResourceMaster_Module.EmployeeLeaveBalance", b =>
@@ -5318,7 +4227,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasIndex("LeaveTypeId");
 
-                    b.ToTable("EmployeeLeaveBalance");
+                    b.ToTable("EmployeeLeaveBalance", (string)null);
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.Master.HumanResourceMaster_Module.HolidayList", b =>
@@ -5362,7 +4271,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("HolidayList");
+                    b.ToTable("HolidayList", (string)null);
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.Master.HumanResourceMaster_Module.IQSMART.Shared.Data.Master.HumanResourceMaster_Module.Staff", b =>
@@ -5564,7 +4473,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasIndex("LeaveApplicationLeaveAppID");
 
-                    b.ToTable("Staff");
+                    b.ToTable("Staff", (string)null);
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.Master.HumanResourceMaster_Module.LeaveApplication", b =>
@@ -5660,7 +4569,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasIndex("LeaveTypeId");
 
-                    b.ToTable("LeaveApplication");
+                    b.ToTable("LeaveApplication", (string)null);
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.Master.HumanResourceMaster_Module.LeaveType", b =>
@@ -5704,7 +4613,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasKey("LeaveTypeId");
 
-                    b.ToTable("LeaveType");
+                    b.ToTable("LeaveType", (string)null);
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.Master.HumanResourceMaster_Module.ShiftAllocation", b =>
@@ -5765,7 +4674,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasKey("ShiftId");
 
-                    b.ToTable("ShiftAllocation");
+                    b.ToTable("ShiftAllocation", (string)null);
 
                     b.HasData(
                         new
@@ -5897,7 +4806,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasIndex("StaffID");
 
-                    b.ToTable("StaffEducation");
+                    b.ToTable("StaffEducation", (string)null);
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.Master.HumanResourceMaster_Module.StaffEmergency", b =>
@@ -5935,7 +4844,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasIndex("StaffID");
 
-                    b.ToTable("StaffEmergency");
+                    b.ToTable("StaffEmergency", (string)null);
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.Master.HumanResourceMaster_Module.StaffFamilyDetails", b =>
@@ -5969,7 +4878,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasIndex("StaffID");
 
-                    b.ToTable("StaffFamilyDetail");
+                    b.ToTable("StaffFamilyDetail", (string)null);
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.Master.Inventory.Category", b =>
@@ -6006,7 +4915,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasKey("CategoryCode");
 
-                    b.ToTable("Category");
+                    b.ToTable("Category", (string)null);
 
                     b.HasData(
                         new
@@ -6150,7 +5059,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("Factors");
+                    b.ToTable("Factors", (string)null);
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.Master.Inventory.Grouping", b =>
@@ -6187,7 +5096,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasKey("ID");
 
-                    b.ToTable("Grouping");
+                    b.ToTable("Grouping", (string)null);
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.Master.Inventory.GroupingSub", b =>
@@ -6218,7 +5127,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasIndex("Processid");
 
-                    b.ToTable("GroupingSub");
+                    b.ToTable("GroupingSub", (string)null);
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.Master.Inventory.HSNMaster", b =>
@@ -6245,7 +5154,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasKey("Slno");
 
-                    b.ToTable("HSNMaster");
+                    b.ToTable("HSNMaster", (string)null);
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.Master.Inventory.Item", b =>
@@ -6474,7 +5383,7 @@ namespace IQSMART.Shared.Migrations
                     b.HasIndex("Hide", "ItemCode")
                         .HasDatabaseName("IX_Item_Hide_ItemCode");
 
-                    b.ToTable("Item");
+                    b.ToTable("Item", (string)null);
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.Master.Inventory.ItemProductAssign", b =>
@@ -6522,7 +5431,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasIndex("ItemId");
 
-                    b.ToTable("ItemProductAssign");
+                    b.ToTable("ItemProductAssign", (string)null);
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.Master.Inventory.Machine", b =>
@@ -6591,7 +5500,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasKey("MachineId");
 
-                    b.ToTable("Machine");
+                    b.ToTable("Machine", (string)null);
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.Master.Inventory.Process", b =>
@@ -6624,7 +5533,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasKey("ProcessId");
 
-                    b.ToTable("Process");
+                    b.ToTable("Process", (string)null);
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.Master.Inventory.RawMaterial", b =>
@@ -6667,7 +5576,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasKey("RMId");
 
-                    b.ToTable("RawMaterial");
+                    b.ToTable("RawMaterial", (string)null);
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.Master.Inventory.Store", b =>
@@ -7156,7 +6065,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasIndex("ProcessId");
 
-                    b.ToTable("AssemblyModify");
+                    b.ToTable("AssemblyModify", (string)null);
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.Master.Inventory_module.AssmblyDef", b =>
@@ -7231,7 +6140,7 @@ namespace IQSMART.Shared.Migrations
                     b.HasIndex("AssmblyID", "ItemId")
                         .IsUnique();
 
-                    b.ToTable("AssmblyDef");
+                    b.ToTable("AssmblyDef", (string)null);
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.Master.Inventory_module.CompMaster", b =>
@@ -7290,7 +6199,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasIndex("RMId");
 
-                    b.ToTable("CompMaster");
+                    b.ToTable("CompMaster", (string)null);
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.Master.Inventory_module.DefectInfo", b =>
@@ -7326,7 +6235,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasKey("DefectCode");
 
-                    b.ToTable("DefectInfo");
+                    b.ToTable("DefectInfo", (string)null);
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.Master.Inventory_module.ItemCustomerAssign", b =>
@@ -7349,7 +6258,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasIndex("ItemId");
 
-                    b.ToTable("ItemCustomerAssign");
+                    b.ToTable("ItemCustomerAssign", (string)null);
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.Master.Inventory_module.ItemSub", b =>
@@ -7397,7 +6306,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasIndex("VendorId");
 
-                    b.ToTable("ItemSub");
+                    b.ToTable("ItemSub", (string)null);
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.Master.Inventory_module.ProcessFlowChart", b =>
@@ -7494,7 +6403,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasIndex("VendorCode");
 
-                    b.ToTable("ProcessFlowChart");
+                    b.ToTable("ProcessFlowChart", (string)null);
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.Master.MasterScreeenManagement.ScreenManagement", b =>
@@ -7524,7 +6433,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("ScreenManagements");
+                    b.ToTable("ScreenManagements", (string)null);
 
                     b.HasData(
                         new
@@ -8361,7 +7270,7 @@ namespace IQSMART.Shared.Migrations
                         {
                             Id = 98,
                             IsPrintRequired = false,
-                            ScreenCode = 96,
+                            ScreenCode = 98,
                             ScreenName = "Credit Note"
                         },
                         new
@@ -8392,7 +7301,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("UserPreferences");
+                    b.ToTable("UserPreferences", (string)null);
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.Master.MasterScreeenManagement_Module.InspectionSettings", b =>
@@ -8411,7 +7320,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("InspectionSettings");
+                    b.ToTable("InspectionSettings", (string)null);
 
                     b.HasData(
                         new
@@ -8456,7 +7365,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("TermsAndConditions");
+                    b.ToTable("TermsAndConditions", (string)null);
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.OutSourcing.MaterialReq", b =>
@@ -8577,7 +7486,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasKey("MreqId");
 
-                    b.ToTable("MaterialReq");
+                    b.ToTable("MaterialReq", (string)null);
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.OutSourcing.MaterialReqSub", b =>
@@ -8670,7 +7579,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasIndex("VendorCode");
 
-                    b.ToTable("MaterialReqSub");
+                    b.ToTable("MaterialReqSub", (string)null);
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.OutSourcing.PurchaseEnquiry.EnquiryPurchase", b =>
@@ -8761,7 +7670,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasKey("EnquiryId");
 
-                    b.ToTable("EnquiryPurchase");
+                    b.ToTable("EnquiryPurchase", (string)null);
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.OutSourcing.PurchaseEnquiry.EnquiryPurchaseSub", b =>
@@ -8823,7 +7732,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasIndex("RefMReqSubId");
 
-                    b.ToTable("EnquiryPurchasesub");
+                    b.ToTable("EnquiryPurchasesub", (string)null);
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.OutSourcing.PurchaseEnquiry.EnquiryPurchaseVendorAssign", b =>
@@ -8866,7 +7775,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasIndex("VendorCode");
 
-                    b.ToTable("EnquiryPurchaseVendorAssign");
+                    b.ToTable("EnquiryPurchaseVendorAssign", (string)null);
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.OutSourcing.PurchaseGRN.PurchaseGRN", b =>
@@ -8967,7 +7876,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasIndex("VendorCode");
 
-                    b.ToTable("PurchaseGRN");
+                    b.ToTable("PurchaseGRN", (string)null);
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.OutSourcing.PurchaseGRN.PurchaseGRNSub", b =>
@@ -9055,7 +7964,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasIndex("RefPoSubId");
 
-                    b.ToTable("PurchaseGRNSub");
+                    b.ToTable("PurchaseGRNSub", (string)null);
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.OutSourcing.PurchasePo.PurchPo", b =>
@@ -9342,7 +8251,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasIndex("VendorCode");
 
-                    b.ToTable("PurchPo");
+                    b.ToTable("PurchPo", (string)null);
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.OutSourcing.PurchasePo.PurchPoSub", b =>
@@ -9441,7 +8350,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasIndex("RefQuoteSubId");
 
-                    b.ToTable("PurchPoSub");
+                    b.ToTable("PurchPoSub", (string)null);
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.OutSourcing.PurchaseSCN.PurchaseSCN", b =>
@@ -9568,7 +8477,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasIndex("VendorCode");
 
-                    b.ToTable("PurchaseSCN");
+                    b.ToTable("PurchaseSCN", (string)null);
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.OutSourcing.PurchaseSCN.PurchaseSCNSub", b =>
@@ -9666,7 +8575,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasIndex("SCNId");
 
-                    b.ToTable("PurchaseSCNSub");
+                    b.ToTable("PurchaseSCNSub", (string)null);
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.OutSourcing.Purchase_Invoice.PurchaseInvoice", b =>
@@ -9883,7 +8792,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasIndex("VendorCode");
 
-                    b.ToTable("PurchaseInvoice");
+                    b.ToTable("PurchaseInvoice", (string)null);
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.OutSourcing.Purchase_Invoice.PurchaseInvoiceSub", b =>
@@ -9979,7 +8888,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasIndex("RefSCNSubId");
 
-                    b.ToTable("PurchaseInvoiceSub");
+                    b.ToTable("PurchaseInvoiceSub", (string)null);
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.OutSourcing.SubContractDC.SubConDcOut", b =>
@@ -10139,7 +9048,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasIndex("VendorCode");
 
-                    b.ToTable("SubConDcOut");
+                    b.ToTable("SubConDcOut", (string)null);
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.OutSourcing.SubContractDC.SubConDcOutSub", b =>
@@ -10230,7 +9139,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasIndex("RefPoSubId");
 
-                    b.ToTable("SubConDcOutSub");
+                    b.ToTable("SubConDcOutSub", (string)null);
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.OutSourcing.SubContractGRN.SubConGRN", b =>
@@ -10315,7 +9224,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasIndex("VendorCode");
 
-                    b.ToTable("SubConGRN");
+                    b.ToTable("SubConGRN", (string)null);
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.OutSourcing.SubContractGRN.SubConGRNSub", b =>
@@ -10394,7 +9303,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasIndex("RefRcSubId");
 
-                    b.ToTable("SubConGRNSub");
+                    b.ToTable("SubConGRNSub", (string)null);
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.OutSourcing.SubContractGRN.SubConGRNTrack", b =>
@@ -10455,7 +9364,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasIndex("SubConGRNGRNId");
 
-                    b.ToTable("SubConGRNTrack");
+                    b.ToTable("SubConGRNTrack", (string)null);
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.OutSourcing.SubContractInvoice.SubConInv", b =>
@@ -10666,7 +9575,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasIndex("VendorCode");
 
-                    b.ToTable("SubConInv");
+                    b.ToTable("SubConInv", (string)null);
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.OutSourcing.SubContractInvoice.SubConInvSub", b =>
@@ -10760,7 +9669,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasIndex("RefSCNSubId");
 
-                    b.ToTable("SubConInvSub");
+                    b.ToTable("SubConInvSub", (string)null);
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.OutSourcing.SubContractSCN.SubConSCN", b =>
@@ -10836,7 +9745,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasIndex("VendorCode");
 
-                    b.ToTable("SubConSCN");
+                    b.ToTable("SubConSCN", (string)null);
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.OutSourcing.SubContractSCN.SubConSCNSub", b =>
@@ -10918,7 +9827,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasIndex("SCNId");
 
-                    b.ToTable("SubConSCNSub");
+                    b.ToTable("SubConSCNSub", (string)null);
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.Planning.ApprovalHistory", b =>
@@ -10958,7 +9867,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasIndex("RecordId");
 
-                    b.ToTable("ApprovalHistory");
+                    b.ToTable("ApprovalHistory", (string)null);
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.Planning.AssyJobOrder.JobOrder", b =>
@@ -11060,7 +9969,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasIndex("RefPoSubId");
 
-                    b.ToTable("JobOrder");
+                    b.ToTable("JobOrder", (string)null);
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.Planning.AssyJobOrder.JobOrderSub", b =>
@@ -11110,7 +10019,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasIndex("JobId");
 
-                    b.ToTable("JobOrderSub");
+                    b.ToTable("JobOrderSub", (string)null);
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.Planning.ComponentRouteCard.RouteCard", b =>
@@ -11248,7 +10157,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasIndex("SubAssyId3");
 
-                    b.ToTable("RouteCard");
+                    b.ToTable("RouteCard", (string)null);
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.Planning.ComponentRouteCard.RouteCardRelease", b =>
@@ -11331,7 +10240,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasIndex("PoSubId");
 
-                    b.ToTable("RouteCardRelease");
+                    b.ToTable("RouteCardRelease", (string)null);
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.Planning.ComponentRouteCard.RouteCardReleaseSub", b =>
@@ -11381,7 +10290,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasIndex("RouteCardReleaseId");
 
-                    b.ToTable("RouteCardReleaseSub");
+                    b.ToTable("RouteCardReleaseSub", (string)null);
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.Planning.ComponentRouteCard.RouteCardSub", b =>
@@ -11496,7 +10405,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasIndex("VendorId");
 
-                    b.ToTable("RouteCardSub");
+                    b.ToTable("RouteCardSub", (string)null);
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.Production.DailyProductionLog.ProductionLog", b =>
@@ -11712,7 +10621,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasIndex("ShiftId");
 
-                    b.ToTable("ProductionLog");
+                    b.ToTable("ProductionLog", (string)null);
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.Production.DailyProductionLog.ProductionLogSub", b =>
@@ -11741,7 +10650,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasIndex("ProductionStopageSettingsId");
 
-                    b.ToTable("ProductionLogSub");
+                    b.ToTable("ProductionLogSub", (string)null);
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.Production.ProductionComponent.ProductionIssueComp", b =>
@@ -11813,7 +10722,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasIndex("StoreIssId");
 
-                    b.ToTable("ProductionIssueComp");
+                    b.ToTable("ProductionIssueComp", (string)null);
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.Production.ProductionComponent.ProductionIssueCompSub", b =>
@@ -11895,7 +10804,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasIndex("RefPoSubId");
 
-                    b.ToTable("ProductionIssueCompSub");
+                    b.ToTable("ProductionIssueCompSub", (string)null);
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.Production.ProductionComponent.ProductionReturnComp", b =>
@@ -11968,7 +10877,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasIndex("CustId");
 
-                    b.ToTable("ProductionReturnComp");
+                    b.ToTable("ProductionReturnComp", (string)null);
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.Production.ProductionComponent.ProductionReturnCompSub", b =>
@@ -12052,7 +10961,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasIndex("ReturnId");
 
-                    b.ToTable("ProductionReturnCompSub");
+                    b.ToTable("ProductionReturnCompSub", (string)null);
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.Production.ProductionComponent.ProductionReturnCompTrack", b =>
@@ -12108,7 +11017,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasIndex("RefReturnSubId");
 
-                    b.ToTable("ProductionReturnCompTrack");
+                    b.ToTable("ProductionReturnCompTrack", (string)null);
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.Production.ProductionComponent.ProductionSCNComp", b =>
@@ -12165,7 +11074,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasIndex("IssueStoreId");
 
-                    b.ToTable("ProductionSCNComp");
+                    b.ToTable("ProductionSCNComp", (string)null);
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.Production.ProductionComponent.ProductionSCNCompSub", b =>
@@ -12247,7 +11156,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasIndex("SCNId");
 
-                    b.ToTable("ProductionSCNCompSub");
+                    b.ToTable("ProductionSCNCompSub", (string)null);
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.Production.ProductionIssueWOAssy.ProductionIssueAssy", b =>
@@ -12314,7 +11223,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasIndex("StoreIssId");
 
-                    b.ToTable("ProductionIssueAssy");
+                    b.ToTable("ProductionIssueAssy", (string)null);
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.Production.ProductionIssueWOAssy.ProductionIssueAssySub", b =>
@@ -12380,7 +11289,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasIndex("RefJobOrderSubId");
 
-                    b.ToTable("ProductionIssueAssySub");
+                    b.ToTable("ProductionIssueAssySub", (string)null);
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.Production.ProductionReturnGrnAssy.ProductionReturnAssy", b =>
@@ -12448,7 +11357,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasIndex("AddStoreId");
 
-                    b.ToTable("ProductionReturnAssy");
+                    b.ToTable("ProductionReturnAssy", (string)null);
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.Production.ProductionReturnGrnAssy.ProductionReturnAssySub", b =>
@@ -12510,7 +11419,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasIndex("ReturnId");
 
-                    b.ToTable("ProductionReturnAssySub");
+                    b.ToTable("ProductionReturnAssySub", (string)null);
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.Production.ProductionReturnGrnAssy.ProductionReturnAssyTrack", b =>
@@ -12566,7 +11475,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasIndex("ReturnItemId");
 
-                    b.ToTable("ProductionReturnAssyTrack");
+                    b.ToTable("ProductionReturnAssyTrack", (string)null);
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.Production.ProductionSCNAssembly.ProductionSCNAssy", b =>
@@ -12623,7 +11532,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasIndex("IssueStoreId");
 
-                    b.ToTable("ProductionSCNAssy");
+                    b.ToTable("ProductionSCNAssy", (string)null);
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.Production.ProductionSCNAssembly.ProductionSCNAssySub", b =>
@@ -12695,7 +11604,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasIndex("SCNId");
 
-                    b.ToTable("ProductionSCNAssySub");
+                    b.ToTable("ProductionSCNAssySub", (string)null);
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.PurchaseAndSubcontract.Purchase_Quote.PurchaseQuote", b =>
@@ -12891,7 +11800,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasIndex("VendorCode");
 
-                    b.ToTable("PurchaseQuote");
+                    b.ToTable("PurchaseQuote", (string)null);
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.PurchaseAndSubcontract.Purchase_Quote.PurchaseQuoteSub", b =>
@@ -12971,7 +11880,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasIndex("RefEnqVendorAssignId");
 
-                    b.ToTable("PurchaseQuoteSub");
+                    b.ToTable("PurchaseQuoteSub", (string)null);
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.SalesAndLabour.ContractReview.ContractReview", b =>
@@ -13047,7 +11956,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasIndex("PoId");
 
-                    b.ToTable("ContractReview");
+                    b.ToTable("ContractReview", (string)null);
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.SalesAndLabour.ContractReview.ContractReviewMaster", b =>
@@ -13079,7 +11988,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasKey("SlNo");
 
-                    b.ToTable("ContractReviewMaster");
+                    b.ToTable("ContractReviewMaster", (string)null);
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.SalesAndLabour.ContractReview.ContractReviewSub", b =>
@@ -13161,7 +12070,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasIndex("ItemId");
 
-                    b.ToTable("ContractReviewSub");
+                    b.ToTable("ContractReviewSub", (string)null);
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.SalesAndLabour.Credit_Note.CreditNote", b =>
@@ -13379,7 +12288,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasIndex("ShipAddrsId");
 
-                    b.ToTable("CreditNote");
+                    b.ToTable("CreditNote", (string)null);
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.SalesAndLabour.Credit_Note.CreditNoteSub", b =>
@@ -13499,7 +12408,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasIndex("RefInvSubId");
 
-                    b.ToTable("CreditNoteSub");
+                    b.ToTable("CreditNoteSub", (string)null);
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.SalesAndLabour.Export.ExpInv", b =>
@@ -13829,7 +12738,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasIndex("StoreIssId");
 
-                    b.ToTable("ExpInv");
+                    b.ToTable("ExpInv", (string)null);
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.SalesAndLabour.Export.ExpInvSub", b =>
@@ -13935,7 +12844,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasIndex("RefPoSubId");
 
-                    b.ToTable("ExpInvSub");
+                    b.ToTable("ExpInvSub", (string)null);
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.SalesAndLabour.Fesibility.EnquiryFeasibility", b =>
@@ -14011,7 +12920,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasIndex("RefEnqId");
 
-                    b.ToTable("EnquiryFeasibility");
+                    b.ToTable("EnquiryFeasibility", (string)null);
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.SalesAndLabour.Fesibility.EnquiryFeasibilitySub", b =>
@@ -14073,7 +12982,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasIndex("ItemId");
 
-                    b.ToTable("EnquiryFeasibilitySub");
+                    b.ToTable("EnquiryFeasibilitySub", (string)null);
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.SalesAndLabour.LabourDC.LabourDcOutgoing", b =>
@@ -14237,7 +13146,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasIndex("StoreIssId");
 
-                    b.ToTable("LabourDcOutgoing");
+                    b.ToTable("LabourDcOutgoing", (string)null);
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.SalesAndLabour.LabourDC.LabourDcOutgoingSub", b =>
@@ -14339,7 +13248,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasIndex("RefSCNSubId");
 
-                    b.ToTable("LabourDcOutgoingSub");
+                    b.ToTable("LabourDcOutgoingSub", (string)null);
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.SalesAndLabour.LabourDC.LabourDcReturnCompTrack", b =>
@@ -14400,7 +13309,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasIndex("RefSCNSubId");
 
-                    b.ToTable("LabourDcReturnCompTrack");
+                    b.ToTable("LabourDcReturnCompTrack", (string)null);
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.SalesAndLabour.LabourGRN.LabourGRN", b =>
@@ -14514,7 +13423,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasIndex("CustId");
 
-                    b.ToTable("LabourGRN");
+                    b.ToTable("LabourGRN", (string)null);
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.SalesAndLabour.LabourGRN.LabourGRNSub", b =>
@@ -14601,7 +13510,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasIndex("RefPoSubId");
 
-                    b.ToTable("LabourGRNSub");
+                    b.ToTable("LabourGRNSub", (string)null);
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.SalesAndLabour.Labour_SCN.LabourSCN", b =>
@@ -14739,7 +13648,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasIndex("StoreIssueStoreId");
 
-                    b.ToTable("LabourSCN");
+                    b.ToTable("LabourSCN", (string)null);
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.SalesAndLabour.Labour_SCN.LabourSCNSub", b =>
@@ -14832,7 +13741,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasIndex("SCNId");
 
-                    b.ToTable("LabourSCNSub");
+                    b.ToTable("LabourSCNSub", (string)null);
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.SalesAndLabour.Leads.Leads", b =>
@@ -14948,7 +13857,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasIndex("StateId");
 
-                    b.ToTable("Leads");
+                    b.ToTable("Leads", (string)null);
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.SalesAndLabour.PerformaInvoice.PerformaInv", b =>
@@ -15152,7 +14061,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasIndex("ShipAddrsId");
 
-                    b.ToTable("PerformaInv");
+                    b.ToTable("PerformaInv", (string)null);
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.SalesAndLabour.PerformaInvoice.PerformaInvSub", b =>
@@ -15237,7 +14146,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasIndex("RefPoSubId");
 
-                    b.ToTable("PerformaInvSub");
+                    b.ToTable("PerformaInvSub", (string)null);
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.SalesAndLabour.SalesDC.MfgDc", b =>
@@ -15389,7 +14298,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasIndex("VendorCode");
 
-                    b.ToTable("MfgDc");
+                    b.ToTable("MfgDc", (string)null);
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.SalesAndLabour.SalesDC.MfgDcSub", b =>
@@ -15489,7 +14398,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasIndex("RefSCNSubId");
 
-                    b.ToTable("MfgDcSub");
+                    b.ToTable("MfgDcSub", (string)null);
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.SalesAndLabour.SalesEnquiry.EnquirySales", b =>
@@ -15586,7 +14495,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasIndex("CustId");
 
-                    b.ToTable("EnquirySales");
+                    b.ToTable("EnquirySales", (string)null);
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.SalesAndLabour.SalesEnquiry.EnquirySalesSub", b =>
@@ -15643,7 +14552,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasIndex("ItemId");
 
-                    b.ToTable("EnquirySalesSub");
+                    b.ToTable("EnquirySalesSub", (string)null);
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.SalesAndLabour.SalesInvoice.MfgInv", b =>
@@ -15934,7 +14843,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasIndex("StoreIssId");
 
-                    b.ToTable("MfgInv");
+                    b.ToTable("MfgInv", (string)null);
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.SalesAndLabour.SalesInvoice.MfgInvSub", b =>
@@ -16034,7 +14943,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasIndex("RefPoSubId");
 
-                    b.ToTable("MfgInvSub");
+                    b.ToTable("MfgInvSub", (string)null);
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.SalesAndLabour.SalesPo.AssemblyPoComponentTracker", b =>
@@ -16085,7 +14994,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasIndex("PoSubId");
 
-                    b.ToTable("AssemblyPoComponentTracker");
+                    b.ToTable("AssemblyPoComponentTracker", (string)null);
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.SalesAndLabour.SalesPo.MfgPo", b =>
@@ -16371,7 +15280,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasIndex("ShipAddrsId");
 
-                    b.ToTable("MfgPo");
+                    b.ToTable("MfgPo", (string)null);
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.SalesAndLabour.SalesPo.MfgPoSub", b =>
@@ -16493,7 +15402,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasIndex("RefQuoteSubId");
 
-                    b.ToTable("MfgPoSub");
+                    b.ToTable("MfgPoSub", (string)null);
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.SalesAndLabour.SalesPo.PoType", b =>
@@ -16521,7 +15430,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("PoType");
+                    b.ToTable("PoType", (string)null);
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.SalesAndLabour_Module.LabInv", b =>
@@ -16756,7 +15665,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasIndex("TermsId");
 
-                    b.ToTable("LabInv");
+                    b.ToTable("LabInv", (string)null);
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.SalesAndLabour_Module.LabInvSub", b =>
@@ -16851,7 +15760,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasIndex("LabourDcOutgoingSubDcSubId");
 
-                    b.ToTable("LabInvSub");
+                    b.ToTable("LabInvSub", (string)null);
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.SalesAndLabour_Module.SalesQuotation.MfgQuote", b =>
@@ -17107,7 +16016,7 @@ namespace IQSMART.Shared.Migrations
                     b.HasIndex("QuoteNo", "Suffix")
                         .IsUnique();
 
-                    b.ToTable("MfgQuote");
+                    b.ToTable("MfgQuote", (string)null);
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.SalesAndLabour_Module.SalesQuotation.MfgQuoteSub", b =>
@@ -17198,7 +16107,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasIndex("RefEnqSubId");
 
-                    b.ToTable("MfgQuoteSub");
+                    b.ToTable("MfgQuoteSub", (string)null);
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.Utilities.Correspondence.Correspondence", b =>
@@ -17258,7 +16167,7 @@ namespace IQSMART.Shared.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("Correspondences");
+                    b.ToTable("Correspondences", (string)null);
                 });
 
             modelBuilder.Entity("IQSMART.Shared.Data.GeneralSettingsMaster.PrintingMap", b =>
@@ -17831,7 +16740,7 @@ namespace IQSMART.Shared.Migrations
                 {
                     b.HasOne("IQSMART.Shared.Data.Master.MasterScreeenManagement.Screens", "Screens")
                         .WithMany("UserRights")
-                        .HasForeignKey("ScreenCode")
+                        .HasForeignKey("ScreenId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 

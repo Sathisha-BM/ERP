@@ -71,6 +71,7 @@
     <Folder Include="Pages\Inspection_Pages\" />
     <Folder Include="Repository\InspectionRepository\" />
     <Folder Include="Repository\IRepository\IInspectionRepository\" />
+    <Folder Include="Services\IService\" />
     <Folder Include="ViewModels\InspectionViewModel\" />
   </ItemGroup>
 

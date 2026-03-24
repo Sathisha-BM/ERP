@@ -38,6 +38,8 @@ namespace IQSMART.Shared.Repository.IRepository
         /// </summary>
         Task<T> CreateAsync(T entity);
 
+        Task CreateRangeAsync(IEnumerable<T> entities);
+
         /// <summary>
         /// Update an existing entity in the database.
         /// </summary>
