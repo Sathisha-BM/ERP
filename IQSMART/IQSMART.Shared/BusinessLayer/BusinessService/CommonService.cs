@@ -285,7 +285,16 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService
                         ItemName = x.ItemName,
                         MeasureUnit = x.MeasureUnit,
                         HSNCode = x.HSNCode,
-                        SACCode = x.SACCode
+                        SACCode = x.SACCode,
+                        Rate = x.Rate,
+                        LabourPrice = x.LabourPrice,
+                        AssemblyPrice = x.AssemblyPrice,
+                        IsLabourItem = x.IsLabourItem,
+                        CGST = x.CGST,
+                        SGST = x.SGST,
+                        IGST = x.IGST,
+                        HandlingCharges = x.HandlingCharges
+
                     })
                     .FirstOrDefaultAsync();
             }
@@ -357,7 +366,9 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService
                         SACCode = i.SACCode,
                         CGST = i.CGST,
                         SGST = i.SGST,
-                        IGST = i.IGST
+                        IGST = i.IGST,
+                        IsLabourItem = i.IsLabourItem,
+                        AssemblyPrice = i.AssemblyPrice,
                     })
                     .AsNoTracking()
                     .ToListAsync();
@@ -389,7 +400,9 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService
                     {
                         ItemId = i.ItemId,
                         ItemCode = i.ItemCode,
-                        ItemName = i.ItemName
+                        ItemName = i.ItemName,
+                        IsLabourItem = i.IsLabourItem,
+                        AssemblyPrice = i.AssemblyPrice
                     });
 
                 // Print raw SQL to console (parameterized)
@@ -422,7 +435,9 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService
                     {
                         ItemId = i.ItemId,
                         ItemCode = i.ItemCode,
-                        ItemName = i.ItemName
+                        ItemName = i.ItemName,
+                        IsLabourItem = i.IsLabourItem,
+                        AssemblyPrice = i.AssemblyPrice
                     });
 
                 // Print raw SQL to console (parameterized)
@@ -454,7 +469,9 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService
                     {
                         ItemId = i.ItemId,
                         ItemCode = i.ItemCode,
-                        ItemName = i.ItemName
+                        ItemName = i.ItemName,
+                        IsLabourItem = i.IsLabourItem,
+                        AssemblyPrice = i.AssemblyPrice
                     });
 
                 // Print raw SQL to console (parameterized)
@@ -468,6 +485,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService
                 return Enumerable.Empty<ItemVM>();
             }
         }
+       
 
         public async Task<IEnumerable<ItemVM>> SearchAssyAndSubAssyItemsAsync(string searchText)
         {
@@ -487,7 +505,9 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService
                     {
                         ItemId = i.ItemId,
                         ItemCode = i.ItemCode,
-                        ItemName = i.ItemName
+                        ItemName = i.ItemName,
+                        IsLabourItem = i.IsLabourItem,
+                        AssemblyPrice = i.AssemblyPrice
                     });
 
                 Console.WriteLine(query.ToQueryString());
@@ -526,7 +546,9 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService
                         SACCode = i.SACCode,
                         CGST = i.CGST,
                         SGST = i.SGST,
-                        IGST = i.IGST
+                        IGST = i.IGST,
+                        IsLabourItem = i.IsLabourItem,
+                        AssemblyPrice = i.AssemblyPrice
                     });
 
                 return await query.ToListAsync();
@@ -568,6 +590,8 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService
                     ItemCode = i.ItemCode,
                     HSNCode = i.HSNCode,
                     SACCode = i.SACCode,
+                    IsLabourItem = i.IsLabourItem,
+                    AssemblyPrice = i.AssemblyPrice
 
                 })
                 .ToListAsync();

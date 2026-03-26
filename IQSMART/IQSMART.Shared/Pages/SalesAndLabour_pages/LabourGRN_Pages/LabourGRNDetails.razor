@@ -113,6 +113,7 @@ else
                             <th>Sl No.</th>
                             <th>Item Code-In</th>
                             <th>Description-In</th>
+                            <th>Item Specification</th>
                             <th>UOM</th>
                             <th>HSN</th>
                             <th>Qty-In</th>
@@ -140,6 +141,7 @@ else
                                     <td>@item.SlNo</td>
                                     <td>@(item.ItemCode ?? "—")</td>
                                     <td>@(item.ItemName ?? "—")</td>
+                                    <td>@(item.ItemSpecification ?? "—")</td>
                                     <td>@item.MeasureUnit</td>
                                     <td>@item.HSNCode</td>
                                     <td>@FormatDecimal(item.Qty)</td>
@@ -192,7 +194,6 @@ else
             </button>
         </div>
     </div>
-    
 }
 
 @code

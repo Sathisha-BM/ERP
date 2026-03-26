@@ -11,6 +11,7 @@
 @inject ICalculationService _calculationService
 @inject IMfgQuotationService mfgQuotationService
 @inject ILoggingService LoggingService
+@inject ICostingService _CostingService
 
 @inject NavigationManager _navigationManager
 @inject IJSRuntime _js
@@ -558,6 +559,12 @@ else
                                                     <th style="width:170px;">Item Name</th>
                                                     <th style="width:70px;">HSN</th>
                                                     <th style="width:60px;">UOM</th>
+                                                    @if (IsLabourCost)
+                                                    {
+                                                        <th style="width:100px;">Labour Cost</th>
+
+                                                    }
+
                                                     <th style="width:120px;">Qty</th>
                                                     <th style="width:120px;">Price</th>
                                                     <th style="width:130px;">Gross Amount</th>
@@ -666,6 +673,11 @@ else
                                                             <td>@subitem.ItemName</td>
                                                             <td>@subitem.HsnCode</td>
                                                             <td>@subitem.MeasureUnit</td>
+                                                            @if (IsLabourCost)
+                                                            {
+                                                                <td>@subitem.LabourCost</td>
+                                                            }
+
 
                                                             <!-- Qty -->
                                                             <td>
@@ -1533,6 +1545,8 @@ else
 
     private int DecimalPlaces { get; set; } = 2;
 
+    private bool IsLabourCost { get; set; } = false;
+
     #endregion
 
 
@@ -1553,6 +1567,7 @@ else
             Currencies = await mfgQuotationService.GetCurrenciesAsync();
             TermsList = await mfgQuotationService.GetTermsAsync();
             DecimalPlaces = await mfgQuotationService.GetDecimalPlacesAsync();
+            IsLabourCost = await _CostingService.IsLabourChargesDisplayEnabledAsync();
 
             if (QuoteId.HasValue)
             {
@@ -1597,6 +1612,24 @@ else
             {
                 attachmentCounts[quoteSub.ItemId.Value] =
                     await mfgQuotationService.GetCorrespondenceAttachmentsCountAsync(quoteSub.ItemId.Value, "Item");
+
+                if (IsLabourCost)
+                {
+                    if (quoteSub.UnitPrice < quoteSub.LabourCost)
+                    {
+                        _js.ToastrWarning(
+                            $"Unit Price ({quoteSub.UnitPrice:0.00}) Is less than Labour Cost ({quoteSub.LabourCost:0.00})."
+                        );
+                    }
+                    else if (quoteSub.UnitPrice > quoteSub.LabourCost)
+                    {
+                        _js.ToastrWarning(
+                        $"Unit Price ({quoteSub.UnitPrice:0.00}) Is  Greater than than Labour Cost ({quoteSub.LabourCost:0.00})."
+                    );
+
+                    }
+
+                }
             }
 
             IsSomeItemsTransMade = await CheckIsTransMade();
@@ -1898,6 +1931,7 @@ else
                 subitem.ItemName = item.ItemName;
                 subitem.HsnCode = item.HSNCode;
                 subitem.MeasureUnit = item.MeasureUnit;
+                subitem.LabourCost = item.AssemblyPrice;
 
                 if (MfgQuoteVM?.CustId != null && subitem.ItemId.HasValue)
                 {
@@ -1910,12 +1944,31 @@ else
                     {
                         subitem.UnitPrice = rate;
                     }
+
                 }
 
                 if (subitem.ItemId > 0)
                 {
                     var count = await mfgQuotationService.GetCorrespondenceAttachmentsCountAsync(subitem.ItemId.Value, "Item");
                     attachmentCounts[subitem.ItemId.Value] = count;
+
+                    if (IsLabourCost)
+                    {
+                        if (subitem.UnitPrice < subitem.LabourCost)
+                        {
+                            _js.ToastrWarning(
+                                $"Unit Price ({subitem.UnitPrice:0.00}) Is less than Labour Cost ({subitem.LabourCost:0.00})."
+                            );
+                        }
+                        else if (subitem.UnitPrice > subitem.LabourCost)
+                        {
+                            _js.ToastrWarning(
+                               $"Unit Price ({subitem.UnitPrice:0.00}) Is  Greater than than Labour Cost ({subitem.LabourCost:0.00})."
+                           );
+
+                        }
+
+                    }
                 }
             }
             else

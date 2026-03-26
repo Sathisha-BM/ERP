@@ -273,6 +273,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.LabourServices
                     {
                         entity.LabInvNo = await _commonService.GenerateInvoiceAutoRunningNoAsync("LABINV", entity.Suffix);
                     }
+
                     //-------------------------------------------------------------------------------------------------
 
                     entity.CreatedBy = currentUser;

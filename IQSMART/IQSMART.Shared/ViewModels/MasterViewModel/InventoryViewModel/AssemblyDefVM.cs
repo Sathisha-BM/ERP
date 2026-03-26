@@ -77,6 +77,26 @@ namespace IQSMART.Shared.ViewModels.MasterViewModel.InventoryViewModel
 
         public bool IsEditable { get; set; }
 
+        //sns
+
+        [Precision(18, 3)]
+        public decimal? UnitPrice { get; set; }
+
+        [Precision(18, 3)]
+        public decimal? MaterialCost { get; set; }
+
+        [Precision(18, 3)]
+        public decimal? LaborCost { get; set; }
+
+        [Precision(18, 3)]
+        public decimal? TotalCost { get; set; }
+
+        [Precision(18, 3)]
+        public decimal? AssemblyCost { get; set; }
+
+        //This will for labour costcalculation
+        public bool IsLabourMaterial { get; set; } = false;
+
         // ================= Validation =================
         public IEnumerable<ValidationResult> Validate(ValidationContext context)
         {

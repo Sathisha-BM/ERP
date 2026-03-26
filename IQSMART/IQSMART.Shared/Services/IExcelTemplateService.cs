@@ -43,6 +43,8 @@ namespace IQSMART.Shared.Services
 
         Task<List<ItemVM>> GetItemVMsByItemIdsAsync(List<int> itemIds);
 
+        Task<Dictionary<string, byte[]>> ExtractImagesFromExcelAsync(Stream excelStream, string sheetName);
+
     }
 
 

@@ -312,7 +312,8 @@ namespace IQSMART.Shared.Repository.IRepository
 
         IInvoiceAutoRunningNumberRepository InvoiceAutoRunningNumbers { get; }
 
+        IAssemblyChargeRepository AssemblyCharges { get; }
 
-       
+
     }
 }

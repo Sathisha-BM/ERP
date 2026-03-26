@@ -168,6 +168,34 @@
         [ForeignKey(nameof(RevItemId))]
         public Item? RevItem { get; set; }
 
+        /// SNS<summary>
+        [Precision(18, 3)]
+        [Range(0, 100, ErrorMessage = "LabourPricePerHour must be between 0 and 100")]
+        public decimal LabourPricePerHour { get; set; } = 0;
+
+        [Precision(18, 3)]
+        [Range(0, 100, ErrorMessage = "LabourPricePerHour must be between 0 and 100")]
+        public decimal CycleTime { get; set; } = 60;
+
+        [Precision(18, 3)]
+        [Range(0, 100, ErrorMessage = "LabourTimeMinutes must be between 0 and 100")]
+        public decimal LabourTimeMinutes { get; set; } = 0;
+
+
+        [Precision(18, 3)]
+        [Range(0, (double)decimal.MaxValue, ErrorMessage = "LabourPrice must be a non-negative value.")]
+        public decimal LabourPrice { get; set; } = 0;
+
+        [Precision(18, 3)]
+        [Range(0, (double)decimal.MaxValue, ErrorMessage = "AssemblyPrice must be a non-negative value.")]
+        public decimal AssemblyPrice { get; set; } = 0;
+        public bool IsLabourItem { get; set; } = false;
+
+        [Range(0, 100, ErrorMessage = "HandlingCharges must be between 0 and 100%.")]
+        public decimal HandlingCharges { get; set; } = 0;
+
+        /// </summary>
+
 
         // Audit
         public DateTime? CreatedDate { get; set; }

@@ -24,6 +24,7 @@
 @inject IJSRuntime _js
 
 @inject IEinvoiceDatabaseService _einvoiceService
+@inject ICostingService _CostingService
 
 
 <BsModal OnModalConfirmation="HandleModalConfirmation"
@@ -990,6 +991,10 @@ else
                                                     <th style="width:170px;">Item Name</th>
                                                     <th style="width:60px;">UOM</th>
                                                     <th style="width:90px;">HSNCODE</th>
+                                                    @if(IsLabourCost)
+                                                    {
+                                                    <th style="width:100px;">Labour Cost</th>
+                                                    }
                                                     <th style="width:120px;">Qty</th>
                                                     <th style="width:120px;">Price</th>
                                                     <th style="width:130px;">Gross Amount</th>
@@ -1080,6 +1085,10 @@ else
                                                         <td>@subitem.ItemName</td>
                                                         <td>@subitem.MeasureUnit</td>
                                                         <td>@subitem.HsnCode</td>
+                                                         @if(IsLabourCost)
+                                                        {
+                                                            <td>@subitem.LabourCost</td>
+                                                        }
 
                                                         <!-- Qty -->
                                                         <td>
@@ -1877,6 +1886,8 @@ else
     private string MasterModalTitle = "";
 
     private int DecimalPlaces { get; set; } = 2;
+  
+    private bool IsLabourCost { get; set; } = false;
 
     #endregion
 
@@ -1943,6 +1954,7 @@ else
             TermsList = await mfgInvService.GetTermsAsync();
             DecimalPlaces = await mfgInvService.GetDecimalPlacesAsync();
             screenCode = await mfgInvService.GetScreenCodeByScreenNameAsync(ScreenName);
+            IsLabourCost = await _CostingService.IsLabourChargesDisplayEnabledAsync();
 
             if (InvId.HasValue)
             {
@@ -1992,6 +2004,20 @@ else
                 {
                     savedSub.StockQty = await mfgInvService.GetStockQtyFromStockManager(savedSub.ItemId, MfgInvVMs.StoreIssId.Value);
                 }
+
+                 if(IsLabourCost)
+                 {
+                     if (savedSub.UnitPrice < savedSub.LabourCost)
+                     {
+                         _js.ToastrWarning( $"Unit Price ({savedSub.UnitPrice:0.00}) Is less than Labour Cost ({savedSub.LabourCost:0.00}).");
+                     }
+                     else if(savedSub.UnitPrice > savedSub.LabourCost)
+                     {
+                         _js.ToastrWarning( $"Unit Price ({savedSub.UnitPrice:0.00}) Is  Greater than than Labour Cost ({savedSub.LabourCost:0.00})." );
+
+                     }
+
+                 }
 
             }
 
@@ -2366,6 +2392,7 @@ else
                 subitem.ItemName = item.ItemName;
                 subitem.HsnCode = item.HSNCode;
                 subitem.MeasureUnit = item.MeasureUnit;
+                subitem.LabourCost = item.AssemblyPrice;
 
                 if (MfgInvVMs?.CustId != null && subitem.ItemId>0)
                 {
@@ -2381,6 +2408,20 @@ else
                 {
                     var count = await mfgInvService.GetCorrespondenceAttachmentsCountAsync(subitem.ItemId, "Item");
                     attachmentCounts[subitem.ItemId] = count;
+                     
+                    if(IsLabourCost)
+                    {
+                        if (subitem.UnitPrice < subitem.LabourCost)
+                        {
+                            _js.ToastrWarning( $"Unit Price ({subitem.UnitPrice:0.00}) Is less than Labour Cost ({subitem.LabourCost:0.00}).");
+                        }
+                        else if(subitem.UnitPrice > subitem.LabourCost)
+                        {
+                            _js.ToastrWarning( $"Unit Price ({subitem.UnitPrice:0.00}) Is  Greater than than Labour Cost ({subitem.LabourCost:0.00})." );
+
+                        }
+
+                    }
                 }
             }
             else
@@ -3726,8 +3767,11 @@ else
                 .ToList();
 
             var priceDict = await mfgInvService.GetBulkLastUnitPricesAsync(itemIds, custId);
+            var LabourCost = await _CostingService.GetBulkLabourCostsAsync(itemIds);
+
 
             decimal balQty = 0;
+
 
             foreach (var item in selectedItems)
             {
@@ -3774,6 +3818,7 @@ else
                     BalQty = balQty,
                     CrBalQty=balQty,
                     UnitPrice =  priceDict.TryGetValue(itemId, out var price) ? price : poUnitPrice,
+                    LabourCost=LabourCost.TryGetValue(itemId,out var Labourprice)? Labourprice : 0m,
 
                     CostId = item.ContainsKey("CostCenterId") && item["CostCenterId"] != null
                             ? (Convert.ToInt32(item["CostCenterId"]) == 0 ? (int?)null : Convert.ToInt32(item["CostCenterId"]))
@@ -3834,6 +3879,7 @@ else
                 .ToList();
 
             var priceDict = await mfgInvService.GetBulkLastUnitPricesAsync(itemIds, custId);
+            var LabourCost = await _CostingService.GetBulkLabourCostsAsync(itemIds);
 
             decimal balQty= 0;
 
@@ -3881,6 +3927,7 @@ else
                     Qty = balQty,
                     BalQty = balQty,
                     UnitPrice = priceDict.TryGetValue(itemId, out var price) ? price : poUnitPrice,
+                    LabourCost=LabourCost.TryGetValue(itemId,out var Labourprice)? Labourprice : 0m,
                     CrBalQty=balQty,
                     CostId = item.ContainsKey("CostCenterId") && item["CostCenterId"] != null
                             ? (Convert.ToInt32(item["CostCenterId"]) == 0 ? (int?)null : Convert.ToInt32(item["CostCenterId"]))

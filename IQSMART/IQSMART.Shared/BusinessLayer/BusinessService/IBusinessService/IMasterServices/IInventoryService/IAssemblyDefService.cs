@@ -23,6 +23,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IMasterS
         Task<IEnumerable<ItemVM>> SearchBOMAssinedComponentItems(string searchText);
         Task<List<ItemVM>> GetAllSubAssembliesByAssyIdAsync(int assyId);
         Task<ItemVM?> GetItemByItemIdAsync(int? itemId);
+        Task<IEnumerable<ItemVM>> SearchOnlyLabourItems(string searchText);
 
 
         // 🔹 BOM (Bill of Material) Related

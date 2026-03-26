@@ -28,12 +28,21 @@ namespace IQSMART.Web.Services
         /// <summary>
         /// Save a file using a stream (generic uploads).
         /// </summary>
-        public async Task<string> SaveFileAsync(string fileName, Stream fileStream)
+        public async Task<string> SaveFileAsync(string fileName, Stream fileStream, string target)
         {
             try
             {
+                var tenant = _tenantProvider.GetCurrentTenant();
+                string companyName = tenant.Hostname;
+                var safeCompany = string.Concat(companyName.Where(c => !Path.GetInvalidFileNameChars().Contains(c))).ToLower();
+                companyName = string.IsNullOrWhiteSpace(companyName) ? "DefaultCompany" : companyName.Trim();
                 var rootPath = _env.WebRootPath ?? "wwwroot";
-                var uploadsFolder = Path.Combine(rootPath, "uploads");
+                string baseFolder = target?.Trim().ToLower() switch
+                {
+                    "logo" => "uploads/Logos",
+                    _ => "uploads/IsoLogos"
+                };
+                var uploadsFolder = Path.Combine(rootPath, baseFolder, safeCompany);
 
                 if (!Directory.Exists(uploadsFolder))
                     Directory.CreateDirectory(uploadsFolder);
@@ -44,7 +53,7 @@ namespace IQSMART.Web.Services
                 await using var fs = new FileStream(filePath, FileMode.Create);
                 await fileStream.CopyToAsync(fs);
 
-                var webPath = $"/uploads/{uniqueName}";
+                var webPath = $"/{baseFolder}/{safeCompany}/{uniqueName}";
                 return $"{webPath}|{filePath}";
             }
             catch (Exception ex)
@@ -102,54 +111,6 @@ namespace IQSMART.Web.Services
             }
         }
 
-        public async Task<(string RelativePath, string FullPath)> SaveCorresFileAsync(string filePath, string refType, string docType)
-        {
-            try
-            {
-                if (string.IsNullOrWhiteSpace(filePath) || !File.Exists(filePath))
-                    return (string.Empty, string.Empty);
-
-                var tenant = _tenantProvider.GetCurrentTenant();
-                string companyName = tenant.Hostname;
-
-                companyName = string.IsNullOrWhiteSpace(companyName) ? "DefaultCompany" : companyName.Trim();
-                refType = string.IsNullOrWhiteSpace(refType) ? "ManualUpload" : refType.Trim();
-
-                var safeCompany = string.Concat(companyName.Where(c => !Path.GetInvalidFileNameChars().Contains(c))).ToLower();
-                var safeRefType = string.Concat(refType.Where(c => !Path.GetInvalidFileNameChars().Contains(c))).ToLower();
-
-                var rootPath = _env.WebRootPath ?? "wwwroot";
-
-                var originalFileName = Path.GetFileName(filePath);
-                var fileName = $"{Guid.NewGuid()}_{originalFileName}";
-
-                string baseFolder = docType?.Trim().ToLower() switch
-                {
-                    "drawing" => "uploads/drawings",
-                    _ => "uploads/correspondences"
-                };
-
-                var relativePath = Path.Combine(baseFolder, safeCompany, safeRefType, fileName);
-                var fullPath = Path.Combine(rootPath, relativePath);
-
-                var directory = Path.GetDirectoryName(fullPath);
-                if (!Directory.Exists(directory!))
-                    Directory.CreateDirectory(directory!);
-
-                await using var sourceStream = File.OpenRead(filePath);
-                await using var destinationStream = File.Create(fullPath);
-                await sourceStream.CopyToAsync(destinationStream);
-
-                return ("/" + relativePath.Replace("\\", "/"), fullPath);
-            }
-            catch (Exception ex)
-            {
-                await _loggingService.LogDeveloperError(ex, "WebFileUploadService.SaveFileAsync(FilePath)");
-                await _jsRuntime.ToastrError("File upload failed.");
-                return (string.Empty, string.Empty);
-            }
-        }
-
         /// <summary>
         /// Delete file from web path or absolute path.
         /// </summary>
@@ -183,6 +144,61 @@ namespace IQSMART.Web.Services
             }
 
             return Task.CompletedTask;
+        }
+
+        public async Task<(string RelativePath, string FullPath)> SaveFileAsync(byte[] fileBytes, string fileName, string refType, string docType)
+        {
+            try
+            {
+                if (fileBytes == null || fileBytes.Length == 0 || string.IsNullOrWhiteSpace(fileName))
+                    return (string.Empty, string.Empty);
+
+                var tenant = _tenantProvider.GetCurrentTenant();
+                string companyName = tenant?.Hostname;
+
+                companyName = string.IsNullOrWhiteSpace(companyName) ? "DefaultCompany" : companyName.Trim();
+                refType = string.IsNullOrWhiteSpace(refType) ? "ManualUpload" : refType.Trim();
+
+                // ✅ Sanitize
+                var safeCompany = string.Concat(companyName.Where(c => !Path.GetInvalidFileNameChars().Contains(c))).ToLower();
+                var safeRefType = string.Concat(refType.Where(c => !Path.GetInvalidFileNameChars().Contains(c))).ToLower();
+
+                var rootPath = _env.WebRootPath ?? "wwwroot";
+
+                // ✅ Detect extension
+                var extension = Path.GetExtension(fileName)?.ToLower();
+                var imageExtensions = new[] { ".jpg", ".jpeg", ".png", ".gif", ".bmp", ".webp" };
+                bool isImage = imageExtensions.Contains(extension);
+
+                // ✅ Unique filename (same as first method)
+                var originalFileName = Path.GetFileName(fileName);
+                var uniqueFileName = $"{Guid.NewGuid()}_{originalFileName}";
+
+                // ✅ Folder logic (aligned)
+                string baseFolder = docType?.Trim().ToLower() switch
+                {
+                    "drawing" => "uploads/drawings",
+                    _ => "uploads/correspondences"
+                };
+
+                var relativePath = Path.Combine(baseFolder, safeCompany, safeRefType, uniqueFileName);
+                var fullPath = Path.Combine(rootPath, relativePath);
+
+                var directory = Path.GetDirectoryName(fullPath);
+                if (!Directory.Exists(directory!))
+                    Directory.CreateDirectory(directory!);
+
+                // ✅ Save byte[]
+                await File.WriteAllBytesAsync(fullPath, fileBytes);
+
+                return ("/" + relativePath.Replace("\\", "/"), fullPath);
+            }
+            catch (Exception ex)
+            {
+                await _loggingService.LogDeveloperError(ex, "SaveFileAsync(byte[]) failed");
+                await _jsRuntime.ToastrError("File upload failed.");
+                return (string.Empty, string.Empty);
+            }
         }
 
 

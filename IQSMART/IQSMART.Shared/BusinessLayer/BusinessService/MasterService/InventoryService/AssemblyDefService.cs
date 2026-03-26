@@ -1593,7 +1593,61 @@ SearchWithDynamicFilterAsync(int pageNumber, int pageSize, Dictionary<string, ob
             }
         }
 
+        //SNS
+        public async Task<IEnumerable<ItemVM>> SearchOnlyLabourItems(string searchText)
+        {
+            if (string.IsNullOrWhiteSpace(searchText))
+                return Enumerable.Empty<ItemVM>();
 
+            try
+            {
+                searchText = searchText.Trim().ToLower();
+
+                var items = await _unitOfWork.ItemRepositories.GetQueryable()
+                    .Where(i => !i.Hide &&
+                                i.IsLabourItem &&
+                                (EF.Functions.Like(i.ItemCode.ToLower(), $"%{searchText}%") ||
+                                 EF.Functions.Like(i.ItemName.ToLower(), $"%{searchText}%")))
+                    .GroupBy(i => new
+                    {
+                        i.ItemId,
+                        i.ItemCode,
+                        i.ItemName,
+                        i.Rate,
+                        i.MeasureUnit,
+                        i.HSNCode,
+                        i.SACCode,
+                        i.CGST,
+                        i.SGST,
+                        i.IGST,
+                        i.LabourPrice,
+                        i.IsLabourItem
+                    })
+                    .Select(g => new ItemVM
+                    {
+                        ItemId = g.Key.ItemId,
+                        ItemCode = g.Key.ItemCode,
+                        ItemName = g.Key.ItemName,
+                        Rate = g.Key.Rate,
+                        MeasureUnit = g.Key.MeasureUnit,
+                        HSNCode = g.Key.HSNCode,
+                        SACCode = g.Key.SACCode,
+                        CGST = g.Key.CGST,
+                        SGST = g.Key.SGST,
+                        IGST = g.Key.IGST,
+                        LabourPrice = g.Key.LabourPrice,
+                        IsLabourItem = g.Key.IsLabourItem
+                    })
+                    .ToListAsync();
+
+                return items;
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, $"Error SearchOnlyComponentItems items with text='{searchText}'.");
+                return Enumerable.Empty<ItemVM>();
+            }
+        }
 
     }
 }

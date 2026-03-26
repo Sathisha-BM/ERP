@@ -19,6 +19,7 @@
 @inject NavigationManager _navigation
 @inject ILabourDcOutgoingService _dcService
 @inject IStockManagerService _stockManagerService
+@inject ICostingService _CostingService
 
 <BsModal OnModalConfirmation="@HandleModalConfirmation"
          ButtonBootstrapStyle="@btnColor"
@@ -1543,6 +1544,10 @@ else
         new PageHeader.BreadcrumbItem { Text = "Delivery challan", IsLast = true }
     };
 
+    
+    private bool IsLabourCost { get; set; } = false;
+    private bool IsLabourMaterial { get; set; } = false;
+
     private async Task ToggleGRN(bool isWithoutPo)
     {
         try
@@ -1622,6 +1627,8 @@ else
 
             pricelock = await _dcService.GetPriceLockStatusAsync();   
             screenCode = await _dcService.GetScreenCodeByScreenNameAsync(ScreenName);
+            IsLabourCost = await _CostingService.IsLabourChargesDisplayEnabledAsync();
+            IsLabourMaterial = await _CostingService.IsLabourMaterialValidateEnabledAsync();
 
             if (DcId.HasValue)
             {
@@ -3717,8 +3724,14 @@ else
                         {
                             StockQty = await _dcService.GetStockForItemRcSubIdAsync(itemId, storeissueid, null);
 
+
+
                             var bomData = await _dcService.GetAssemblyItemsAsync(itemId);
 
+                            if(IsLabourMaterial)
+                            {
+                                bomData = bomData.Where(x=>x.IsLabourMaterial).ToList();
+                            }
                             decimal? minPossible = null;
 
                             foreach (var bom in bomData)
@@ -3969,6 +3982,11 @@ else
                         {
                             StockQty = await _dcService.GetStockForItemRcSubIdAsync(itemId,storeissueid,null);
                             var bomData = await _dcService.GetAssemblyItemsAsync(itemId);
+                            
+                            if(IsLabourMaterial)
+                            {
+                                bomData = bomData.Where(x=>x.IsLabourMaterial).ToList();
+                            }
 
                             decimal? minPossible = null;
 

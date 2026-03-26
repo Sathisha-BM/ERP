@@ -20,37 +20,49 @@ namespace IQSMART.Services
         }
 
         // For image (logo) upload
-        public async Task<string> SaveFileAsync(string fileName, Stream fileStream)
+        public async Task<string> SaveFileAsync(string fileName, Stream fileStream, string target)
         {
             try
             {
-                var logoPath = _tenantProvider.GetTenantLogoPath();
+                var tenant = _tenantProvider.GetCurrentTenant();
+                string companyName = tenant?.Hostname;
 
-                if (string.IsNullOrEmpty(logoPath))
+                var safeCompany = string.Concat(companyName?
+                    .Where(c => !Path.GetInvalidFileNameChars().Contains(c)))
+                    .ToLower();
+
+                companyName = string.IsNullOrWhiteSpace(companyName)
+                    ? "defaultcompany"
+                    : companyName.Trim();
+
+                // ✅ MAUI base path (NOT wwwroot)
+                var rootPath = FileSystem.AppDataDirectory;
+
+                string baseFolder = target?.Trim().ToLower() switch
                 {
-                    await _jsRuntime.ToastrError("Logo path not configured.");
-                    return string.Empty;
-                }
+                    "logo" => "uploads/Logos",
+                    _ => "uploads/IsoLogos"
+                };
 
-                if (!Directory.Exists(logoPath))
-                    Directory.CreateDirectory(logoPath);
+                var uploadsFolder = Path.Combine(rootPath, baseFolder, safeCompany);
+
+                if (!Directory.Exists(uploadsFolder))
+                    Directory.CreateDirectory(uploadsFolder);
 
                 var uniqueName = Guid.NewGuid() + Path.GetExtension(fileName);
-                var filePath = Path.Combine(logoPath, uniqueName);
+                var filePath = Path.Combine(uploadsFolder, uniqueName);
 
-                using var fs = new FileStream(filePath, FileMode.Create, FileAccess.Write);
+                await using var fs = new FileStream(filePath, FileMode.Create);
                 await fileStream.CopyToAsync(fs);
 
-                var ext = Path.GetExtension(filePath).TrimStart('.').ToLower();
-                var bytes = await File.ReadAllBytesAsync(filePath);
+                // ✅ Keep same format as Web
+                var relativePath = $"/{baseFolder}/{safeCompany}/{uniqueName}";
 
-                // Return base64 string with full path (used for image preview)
-                return $"data:image/{ext};base64,{Convert.ToBase64String(bytes)}|{filePath}";
+                return $"{relativePath}|{filePath}";
             }
             catch (Exception ex)
             {
                 await _loggingService.LogDeveloperError(ex, "MauiFileUploadService.SaveFileAsync");
-                await _jsRuntime.ToastrError("Error while saving the image file.");
                 return string.Empty;
             }
         }
@@ -99,69 +111,6 @@ namespace IQSMART.Services
             }
         }
 
-
-        public async Task<(string RelativePath, string FullPath)> SaveCorresFileAsync(string filePath, string refType, string docType)
-        {
-            try
-            {
-                // 1️⃣ Validate source file
-                if (string.IsNullOrWhiteSpace(filePath) || !File.Exists(filePath))
-                    return (string.Empty, string.Empty);
-
-                // 2️⃣ Get tenant-specific base folder
-                var basePath = _tenantProvider.GetTenantCorrespondenceUploadPath(); // e.g., C:\TenantData\Uploads
-                if (string.IsNullOrWhiteSpace(basePath))
-                    return (string.Empty, string.Empty);
-
-                // 3️⃣ Prepare safe folder names
-                refType = string.IsNullOrWhiteSpace(refType) ? "ManualUpload" : refType.Trim();
-                var safeRefType = string.Concat(refType.Where(c => !Path.GetInvalidFileNameChars().Contains(c))).ToLower();
-
-                string subfolder = docType?.Trim().ToLower() switch
-                {
-                    "drawing" => "drawings",
-                    _ => "correspondences"
-                };
-
-                var savePath = Path.Combine(basePath, subfolder, safeRefType);
-
-                // 4️⃣ Ensure destination folder exists
-                if (!Directory.Exists(savePath))
-                    Directory.CreateDirectory(savePath);
-
-                // 5️⃣ Generate unique filename
-                var originalFileName = Path.GetFileName(filePath);
-                var fileName = $"{Guid.NewGuid()}_{originalFileName}";
-                var fullPath = Path.Combine(savePath, fileName);
-
-                // 6️⃣ Validate file size
-                var fileInfo = new FileInfo(filePath);
-                if (fileInfo.Length > 20 * 1024 * 1024)
-                    return (string.Empty, string.Empty);
-
-                // 7️⃣ Validate allowed extensions
-                var allowedExtensions = new[] { ".png", ".jpg", ".jpeg", ".pdf" };
-                if (!allowedExtensions.Contains(Path.GetExtension(filePath).ToLower()))
-                    return (string.Empty, string.Empty);
-
-                // 8️⃣ Copy file to tenant folder
-                await using var sourceStream = File.OpenRead(filePath);
-                await using var destinationStream = File.Create(fullPath);
-                await sourceStream.CopyToAsync(destinationStream);
-
-                // 9️⃣ Return relative path (for DB) and full path (for reading into byte[])
-                var relativePath = "/" + Path.Combine(subfolder, safeRefType, fileName).Replace("\\", "/");
-                return (relativePath, fullPath);
-            }
-            catch (Exception ex)
-            {
-                // Log error in MAUI
-                Console.WriteLine($"File upload failed: {ex.Message}");
-                return (string.Empty, string.Empty);
-            }
-        }
-
-
         public async Task DeleteFileAsync(string filePath)
         {
             try
@@ -178,5 +127,78 @@ namespace IQSMART.Services
                 await _loggingService.LogDeveloperError(ex, "MauiFileUploadService.DeleteFileAsync");
             }
         }
+
+        public async Task<(string RelativePath, string FullPath)> SaveFileAsync(byte[] fileBytes, string fileName, string refType, string docType)
+        {
+            try
+            {
+                if (fileBytes == null || fileBytes.Length == 0 || string.IsNullOrWhiteSpace(fileName))
+                    return (string.Empty, string.Empty);
+
+                // ✅ Tenant (same as web)
+                var tenant = _tenantProvider?.GetCurrentTenant();
+                string companyName = tenant?.Hostname;
+
+                companyName = string.IsNullOrWhiteSpace(companyName)
+                    ? "DefaultCompany"
+                    : companyName.Trim();
+
+                refType = string.IsNullOrWhiteSpace(refType)
+                    ? "ManualUpload"
+                    : refType.Trim();
+
+                // ✅ Sanitize
+                var safeCompany = string.Concat(companyName
+                    .Where(c => !Path.GetInvalidFileNameChars().Contains(c)))
+                    .ToLower();
+
+                var safeRefType = string.Concat(refType
+                    .Where(c => !Path.GetInvalidFileNameChars().Contains(c)))
+                    .ToLower();
+
+                // ✅ Base path (MAUI)
+                var rootPath = FileSystem.AppDataDirectory;
+
+                // ✅ Detect extension
+                var extension = Path.GetExtension(fileName)?.ToLower();
+                var imageExtensions = new[] { ".jpg", ".jpeg", ".png", ".gif", ".bmp", ".webp" };
+                bool isImage = imageExtensions.Contains(extension);
+
+                // ✅ Unique filename
+                var originalFileName = Path.GetFileName(fileName);
+                var uniqueFileName = $"{Guid.NewGuid()}_{originalFileName}";
+
+                // ✅ Folder logic (same as web)
+                string baseFolder = docType?.Trim().ToLower() switch
+                {
+                    "drawing" when !isImage => "drawings",
+                    _ => "correspondences"
+                };
+
+                // ✅ Relative path (logical, not URL in MAUI)
+                var relativePath = Path.Combine(baseFolder, safeCompany, safeRefType, uniqueFileName);
+
+                // ✅ Full path (device storage)
+                var fullPath = Path.Combine(rootPath, relativePath);
+
+                var directory = Path.GetDirectoryName(fullPath);
+                if (!Directory.Exists(directory!))
+                    Directory.CreateDirectory(directory!);
+
+                // ✅ Save file
+                await File.WriteAllBytesAsync(fullPath, fileBytes);
+
+                // Normalize relative path (important for cross-platform consistency)
+                var normalizedRelativePath = relativePath.Replace("\\", "/");
+
+                return (normalizedRelativePath, fullPath);
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error saving file: {ex.Message}");
+                return (string.Empty, string.Empty);
+            }
+        }
+
     }
 }

@@ -15,6 +15,7 @@
 @inject IMfgDcService mfgDcService
 @inject ILoggingService _logs
 @inject IPurchaseSCNService _scnService
+@inject ICostingService _CostingService
 
 @inject NavigationManager _navigationManager
 @inject IJSRuntime _js
@@ -822,6 +823,10 @@ else
                                                     <th style="width:170px;">Item Name</th>
                                                     <th style="width:60px;">UOM</th>
                                                     <th style="width:70px;">HSN</th>
+                                                     @if(IsLabourCost)
+                                                    {
+                                                        <th style="width:100px;">Labour Cost</th>
+                                                    }
                                                     <th style="width:120px;">Qty</th>
                                                     <th style="width:120px;">Bal Qty</th>
                                                     <th style="width:120px;">Unit Price</th>
@@ -900,6 +905,11 @@ else
                                                         <td>@subitem.ItemName</td>
                                                         <td>@subitem.MeasureUnit</td>
                                                         <td>@subitem.HSNCode</td>
+                                                         @if(IsLabourCost)
+                                                         {
+                                                              <td>@subitem.LabourCost</td>
+                                                         }
+                                                       
 
                                                         <!-- Qty -->
                                                         <td>
@@ -1225,6 +1235,7 @@ else
     private string MasterModalTitle = "";
 
     private int DecimalPlaces { get; set; } = 2;
+    private bool IsLabourCost { get; set; } = false;
 
     #endregion
 
@@ -1290,6 +1301,8 @@ else
 
             DecimalPlaces = await mfgDcService.GetDecimalPlacesAsync();
             screenCode = await mfgDcService.GetScreenCodeByScreenNameAsync(ScreenName);
+            IsLabourCost = await _CostingService.IsLabourChargesDisplayEnabledAsync();
+
             if (DcId.HasValue)
             {
                 await LoadExistingDc(DcId.Value);
@@ -1359,6 +1372,23 @@ else
                 {
                     dcSub.StockQty = await mfgDcService.GetStockQtyFromStockManager(dcSub.ItemId.Value, MfgDcVMs.IssueStoreId.Value);
                 }
+                  if(IsLabourCost)
+                  {
+                      if (dcSub.UnitPrice < dcSub.LabourCost)
+                      {
+                          _js.ToastrWarning(
+                              $"Unit Price ({dcSub.UnitPrice:0.00}) Is less than Labour Cost ({dcSub.LabourCost:0.00})."
+                          );
+                      }
+                      else if(dcSub.UnitPrice > dcSub.LabourCost)
+                      {
+                          _js.ToastrWarning(
+                          $"Unit Price ({dcSub.UnitPrice:0.00}) Is  Greater than than Labour Cost ({dcSub.LabourCost:0.00})."
+                      );
+
+                      }
+
+                  }
 
             }
 
@@ -1604,6 +1634,7 @@ else
                 subitem.ItemName = item.ItemName;
                 subitem.HSNCode = item.HSNCode;
                 subitem.MeasureUnit = item.MeasureUnit;
+                subitem.LabourCost = item.AssemblyPrice;
 
                 if (MfgDcVMs?.CustId != null && subitem.ItemId.HasValue)
                 {
@@ -1627,6 +1658,23 @@ else
                     {
                         subitem.StockQty = await mfgDcService.GetStockQtyFromStockManager(subitem.ItemId.Value, MfgDcVMs.IssueStoreId.Value);
                     }
+                      if(IsLabourCost)
+                       {
+                           if (subitem.UnitPrice < subitem.LabourCost)
+                           {
+                               _js.ToastrWarning(
+                                   $"Unit Price ({subitem.UnitPrice:0.00}) Is less than Labour Cost ({subitem.LabourCost:0.00})."
+                               );
+                           }
+                           else if(subitem.UnitPrice > subitem.LabourCost)
+                           {
+                                   _js.ToastrWarning(
+                                   $"Unit Price ({subitem.UnitPrice:0.00}) Is  Greater than than Labour Cost ({subitem.LabourCost:0.00})."
+                               );
+
+                           }
+  
+                       }
 
                 }
             }
@@ -1640,6 +1688,7 @@ else
                 subitem.HSNCode = null;
                 subitem.MeasureUnit = null;
                 subitem.UnitPrice = 0m;
+                subitem.LabourCost = 0m;
             }
 
             if (MfgDcVMs != null)
@@ -2859,6 +2908,8 @@ else
 
             //var priceDict = await MfgPoService.GetBulkLastUnitPricesAsync(itemIds, custId);
 
+            var LabourCost = await _CostingService.GetBulkLabourCostsAsync(itemIds);
+
             foreach (var item in selectedItems)
             {
                 int itemId = item.ContainsKey("ItemId") && item["ItemId"] != null
@@ -2903,6 +2954,7 @@ else
                     UnitPrice = item.TryGetValue("UnitPrice", out var unitPrice) && decimal.TryParse(unitPrice?.ToString(), out var parsedPrice)
                         ? parsedPrice
                         : 0m,
+                    LabourCost = LabourCost.TryGetValue(itemId, out var LabourCosts) ? LabourCosts : 0,  
 
                     StockQty=item.TryGetValue("StockQty", out var StockQty) && decimal.TryParse(StockQty?.ToString(), out var parsedStockQty)
                         ? parsedStockQty
@@ -2934,6 +2986,27 @@ else
             {
                 row.SlNo = slNo++;
             }
+              if(IsLabourCost)
+               {
+                    foreach (var row in MfgDcVMs.MfgDcSubVMs)
+                    {
+                 
+                        if (row.UnitPrice < row.LabourCost)
+                        {
+                            _js.ToastrWarning(
+                                $"Unit Price ({row.UnitPrice:0.00}) Is less than Labour Cost ({row.LabourCost:0.00})."
+                            );
+                        }
+                        else if(row.UnitPrice > row.LabourCost)
+                        {
+                            _js.ToastrWarning(
+                            $"Unit Price ({row.UnitPrice:0.00}) Is  Greater than than Labour Cost ({row.LabourCost:0.00})."
+                        );
+
+                        }
+
+                    }
+             }
 
             StateHasChanged();
         }

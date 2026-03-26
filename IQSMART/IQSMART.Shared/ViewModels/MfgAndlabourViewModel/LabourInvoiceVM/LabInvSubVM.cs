@@ -38,6 +38,7 @@ namespace IQSMART.Shared.ViewModels.MfgAndlabourViewModel.QuotationVM
 
         [StringLength(20, ErrorMessage = "Unit of Measure cannot exceed 20 characters.")]
         public string? MeasureUnit { get; set; }
+        public decimal? LabourCost { get; set; }
 
         public int? CostId { get; set; }
 

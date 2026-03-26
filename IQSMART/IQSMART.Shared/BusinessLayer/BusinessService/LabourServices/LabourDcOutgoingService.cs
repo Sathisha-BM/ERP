@@ -2403,7 +2403,9 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.LabourServices
                 {
                     entity = _mapper.Map<LabourDcOutgoing>(labourDcVM);
 
-                    entity.DcNo = await _unitOfWork.LabourDcOutgoings.GetLastDcNoAsync(entity.Suffix);
+                    //entity.DcNo = await _unitOfWork.LabourDcOutgoings.GetLastDcNoAsync(entity.Suffix);
+
+                    entity.DcNo = await _commonService.GenerateAutoRunningNoAsync("LABOURDCOUTGOING", entity.Suffix);
 
                     entity.CreatedBy = currentUser;
                     entity.CreatedDate = now;

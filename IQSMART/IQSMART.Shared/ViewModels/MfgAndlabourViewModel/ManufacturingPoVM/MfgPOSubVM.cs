@@ -92,6 +92,8 @@ namespace IQSMART.Shared.ViewModels.MfgAndlabourViewModel.ManufacturingPoVM
 
         public bool IsEditable { get; set; } = false;
 
+        public decimal? LabourCost { get; set; }
+
         public bool CanEditItem => (BalQty ?? 0) == (Qty ?? 0) &&
             IndentBalQty == Qty.GetValueOrDefault() &&
             WOBalQty == Qty.GetValueOrDefault() &&

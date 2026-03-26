@@ -320,6 +320,7 @@ namespace IQSMART.Shared.Data
         //For Auto running number
         public DbSet<DcRunningNumber> DcRunningNumber { get; set; }
         public DbSet<InvoiceAutoRunningNumber> InvoiceAutoRunningNumber { get; set; }
+        public DbSet<AssemblyCharge> AssemblyCharge { get; set; }
 
         protected override void OnModelCreating(ModelBuilder builder)
         {
@@ -742,7 +743,10 @@ namespace IQSMART.Shared.Data
 
                 new Screens { Id = 98, ScreenCode = 98, ScreenName = "Credit Note", IsPrintRequired = false },
 
-                new Screens { Id = 99, ScreenCode = 99, ScreenName = "Printing Map", IsPrintRequired = false }
+                new Screens { Id = 99, ScreenCode = 99, ScreenName = "Printing Map", IsPrintRequired = false },
+
+                new Screens { Id = 100, ScreenCode = 100, ScreenName = "LabourCostManagement", IsPrintRequired = false },
+                new Screens { Id = 101, ScreenCode = 101, ScreenName = "BOMLabourCost", IsPrintRequired = false }
 
             );
 
@@ -895,7 +899,37 @@ namespace IQSMART.Shared.Data
                     Topic = "Document Number Prefix Requirement",
                     Description = "When enabled, a prefix must be defined for the document number. The system will not allow saving or generating the invoice without a valid prefix.",
                     Required = false
-                }
+                },
+
+                //SNS
+                 new ScreenManagement
+                 {
+                     Id = 15,
+                     ScreenName = "BOMLabourCost",
+                     Display = "Labour Cost",
+                     Topic = "Enable Labour Cost Display in Each Screen",
+                     Description = "Displays the Labour Cost section in all applicable screens when enabled.",
+                     Required = false
+                 },
+                 new ScreenManagement
+                 {
+                     Id = 16,
+                     ScreenName = "BOMLabourCost",
+                     Display = "Add Additional Charges",
+                     Topic = "Enable Add Additional Charges Button in BOM Screen",
+                     Description = "When enabled, allows users to add and manage labour-related additional charges within the BOM costing screen.",
+                     Required = false
+                 },
+
+                 new ScreenManagement
+                 {
+                     Id = 17,
+                     ScreenName = "BOM",
+                     Display = "Customer Material Validation",
+                     Topic = "BOM Customer Material Check in Receive Material",
+                     Description = "When enabled, the system validates during Receive Material entry that the item exists in the BOM and is marked as Customer Material. Only such items will be allowed for receipt.",
+                     Required = false
+                 }
 
             );
 

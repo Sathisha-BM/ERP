@@ -397,7 +397,10 @@ namespace IQSMART.Shared.Repository
         public IDcRunningNumberRepository DcRunningNumbers { get; private set; } 
         public IInvoiceAutoRunningNumberRepository InvoiceAutoRunningNumbers { get; private set; }
 
-       
+        //SNS
+        public IAssemblyChargeRepository AssemblyCharges { get; private set; }
+
+
 
         public UnitOfWork(ITenantDbContextFactory dbFactory, IPasswordHasher<User> passwordHasher, ILoggingService loggingService,
                             CurrentUserService currentUserService)
@@ -434,6 +437,7 @@ namespace IQSMART.Shared.Repository
             CompMasters = new CompMasterRepository(_db, loggingService, currentUserService);
             ItemSubs = new ItemSubRepository(_db, loggingService, currentUserService);
             ProcessFlowCharts = new ProcessFlowChartRepository(_db, loggingService, currentUserService);
+            
 
             //General
             Customers = new CustomerRepository(_db, currentUserService, loggingService);
@@ -647,8 +651,9 @@ namespace IQSMART.Shared.Repository
 
             InvoiceAutoRunningNumbers = new InvoiceAutoRunningNumberRepository(_db, loggingService, currentUserService);
 
+            //SNS
+            AssemblyCharges = new AssemblyChargeRepository(_db, loggingService, currentUserService);
 
-           
 
 
         }

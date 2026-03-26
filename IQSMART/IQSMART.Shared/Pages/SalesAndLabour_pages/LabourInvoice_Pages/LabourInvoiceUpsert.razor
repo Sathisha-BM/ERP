@@ -19,6 +19,7 @@
 @inject ICalculationService _calculationService
 @inject ILabourInvoiceService _LabourInvoiceService
 @inject ILoggingService LoggingService
+@inject ICostingService _CostingService
 
 @inject IEinvoiceDatabaseService _einvoiceService
 
@@ -641,6 +642,11 @@ else
                                                     <th style="width:170px;">Item Name</th>
                                                     <th style="width:70px;">SAC</th>
                                                     <th style="width:60px;">UOM</th>
+                                                      @if(IsLabourCost)
+                                                      {
+                                                        <th style="width:100px;">Labour Cost</th>
+                                                      }
+
                                                     <th style="width:120px;">Qty</th>
                                                     <th style="width:120px;">Price</th>
                                                     <th style="width:130px;">Gross Amount</th>
@@ -733,6 +739,11 @@ else
                                                         <td>@subitem.ItemName</td>
                                                         <td>@subitem.SACCode</td>
                                                         <td>@subitem.MeasureUnit</td>
+
+                                                        @if(IsLabourCost)
+                                                        {
+                                                            <td>@subitem.LabourCost</td>
+                                                        }
 
                                                         <!-- Qty -->
                                                         <td>
@@ -1523,6 +1534,8 @@ else
     private bool showCancelReasonBox = false;
     public string? cancelReason { get; set; }
 
+    private bool IsLabourCost { get; set; } = false;
+
     #endregion
 
     public bool IsDcNoReadonly =>!(LabourInvoiceVM.IsManualInvNo ?? false) || LabInvId == 0;
@@ -1533,9 +1546,6 @@ else
             LabourInvoiceVM.LabInvNo = await _LabourInvoiceService.GetInvoiceNumberAsync(LabourInvoiceVM.Suffix);
         }
     }
-
-
-
 
 
     #region Initialization
@@ -1556,6 +1566,7 @@ else
             Currencies = await _LabourInvoiceService.GetCurrenciesAsync();
             TermsList = await _LabourInvoiceService.GetTermsAsync();
             DecimalPlaces = await _LabourInvoiceService.GetDecimalPlacesAsync();
+            IsLabourCost = await _CostingService.IsLabourChargesDisplayEnabledAsync();
 
             if (LabInvId.HasValue)
             {
@@ -1595,10 +1606,24 @@ else
             if (LabourInvoiceVM.CurrId > 0)
                 await ApplyCurrencyChange(LabourInvoiceVM.CurrId);
 
-            foreach (var quoteSub in LabourInvoiceVM.LabourInvoiceSubVM.Where(q => q.ItemId > 0))
+            foreach (var LabInvSub in LabourInvoiceVM.LabourInvoiceSubVM.Where(q => q.ItemId > 0))
             {
-                attachmentCounts[quoteSub.ItemId.Value] =
-                    await _LabourInvoiceService.GetCorrespondenceAttachmentsCountAsync(quoteSub.ItemId.Value, "Item");
+                attachmentCounts[LabInvSub.ItemId.Value] =
+                    await _LabourInvoiceService.GetCorrespondenceAttachmentsCountAsync(LabInvSub.ItemId.Value, "Item");
+
+                 if(IsLabourCost)
+                 {
+                     if (LabInvSub.UnitPrice < LabInvSub.LabourCost)
+                     {
+                         _js.ToastrWarning( $"Unit Price ({LabInvSub.UnitPrice:0.00}) Is less than Labour Cost ({LabInvSub.LabourCost:0.00}).");
+                     }
+                     else if(LabInvSub.UnitPrice > LabInvSub.LabourCost)
+                     {
+                         _js.ToastrWarning( $"Unit Price ({LabInvSub.UnitPrice:0.00}) Is  Greater than than Labour Cost ({LabInvSub.LabourCost:0.00})." );
+
+                     }
+
+                 }
             }
 
             //Check Transaction Completed flag
@@ -1921,6 +1946,7 @@ else
                 subitem.ItemName = item.ItemName;
                 subitem.SACCode = item.SACCode;
                 subitem.MeasureUnit = item.MeasureUnit;
+                subitem.LabourCost = item.AssemblyPrice;
 
                 if (LabourInvoiceVM?.CustId != null && subitem.ItemId.HasValue)
                 {
@@ -1952,6 +1978,21 @@ else
                 {
                     var count = await _LabourInvoiceService.GetCorrespondenceAttachmentsCountAsync(subitem.ItemId.Value, "Item");
                     attachmentCounts[subitem.ItemId.Value] = count;
+
+                    
+                    if(IsLabourCost)
+                    {
+                        if (subitem.UnitPrice < subitem.LabourCost)
+                        {
+                            _js.ToastrWarning( $"Unit Price ({subitem.UnitPrice:0.00}) Is less than Labour Cost ({subitem.LabourCost:0.00}).");
+                        }
+                        else if(subitem.UnitPrice > subitem.LabourCost)
+                        {
+                            _js.ToastrWarning( $"Unit Price ({subitem.UnitPrice:0.00}) Is  Greater than than Labour Cost ({subitem.LabourCost:0.00})." );
+
+                        }
+
+                    }
                 }
             }
             else
@@ -3131,6 +3172,8 @@ else
                 .ToList();
 
             var priceDict = await _LabourInvoiceService.GetBulkLastUnitPricesAsync(itemIds, custId ) ;
+           var LabourCost = await _CostingService.GetBulkLabourCostsAsync(itemIds);
+
 
             foreach (var item in selectedItems)
             {
@@ -3164,6 +3207,7 @@ else
                     ItemName = item.ContainsKey("ItemName") ? item["ItemName"]?.ToString() : "",
                     SACCode  = item.ContainsKey("SACCode") ? item["SACCode"]?.ToString() : "",
                     MeasureUnit  = item.ContainsKey("UOM") ? item["UOM"]?.ToString() : "",
+                    LabourCost=LabourCost.TryGetValue(itemId,out var Labourprice)? Labourprice : 0m,
                     // "DC Qty","Invoice Qty"
                     Qty = item.ContainsKey("BalQty") && item["BalQty"] != null ? Convert.ToInt32(item["BalQty"]) : 0,
                     BalQty = item.ContainsKey("BalQty") && item["BalQty"] != null ? Convert.ToInt32(item["BalQty"]) : 0,
@@ -3192,6 +3236,23 @@ else
             {
                 row.SlNo = slNo++;
             }
+            if(IsLabourCost)
+            {
+                 foreach (var subVm in LabourInvoiceVM.LabourInvoiceSubVM)
+                   {
+       
+                         if (subVm.UnitPrice < subVm.LabourCost)
+                         {
+                             _js.ToastrWarning($"Unit Price ({subVm.UnitPrice:0.00}) Is less than Labour Cost ({subVm.LabourCost:0.00})." );
+                         }
+                         else if(subVm.UnitPrice > subVm.LabourCost)
+                         {
+                                 _js.ToastrWarning($"Unit Price ({subVm.UnitPrice:0.00}) Is  Greater than than Labour Cost ({subVm.LabourCost:0.00})."     );
+
+                         }
+
+                   }
+             }
 
             StateHasChanged();
         }

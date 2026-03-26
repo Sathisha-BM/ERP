@@ -13,6 +13,7 @@
 @inject IColumnPreferenceService PreferenceService
 @inject NavigationManager _navigation
 @inject ILabourGRNService _grnService
+@inject ICostingService _CostingService
 
 <BsModal OnModalConfirmation="@HandleModalConfirmation"
          ButtonBootstrapStyle="@btnColor"
@@ -487,6 +488,10 @@ else
                                                     <th style="width:200px;">Item Name</th>
                                                     <th style="width:300px;">Item Specification</th>
                                                     <th style="width:90px;">UOM</th>
+                                                     @if (IsLabourCost)
+                                                    {
+                                                        <th style="width:100px;">LabourCost</th>
+                                                    }
                                                     <th style="width:100px;">DC Qty</th>
                                                    
                                                     <th style="width:100px;">Recd. Qty.</th>
@@ -615,6 +620,10 @@ else
                                                         <td>@subitem.ItemName</td>
                                                         <td>@subitem.ItemSpecification</td>
                                                         <td>@subitem.MeasureUnit</td>
+                                                         @if (IsLabourCost)
+                                                        {
+                                                             <td>@subitem.LabourCost</td>
+                                                        }
 
                                                         <!--Dc Qty-->
                                                         <td>
@@ -1126,6 +1135,8 @@ else
     private bool isModalVisible = false;
     private string ActiveModal = "";
     private string MasterModalTitle = "";
+    private bool IsLabourCost { get; set; } = false;
+    private bool IsLabourMaterial { get; set; } = false;
 
 
     // Visible Column Titles
@@ -1218,6 +1229,8 @@ else
 
             pricelock = await _grnService.GetPriceLockStatusAsync();    
             screenCode = await _grnService.GetScreenCodeByScreenNameAsync(ScreenName);
+            IsLabourCost = await _CostingService.IsLabourChargesDisplayEnabledAsync();
+            IsLabourMaterial = await _CostingService.IsLabourMaterialValidateEnabledAsync();
 
             if (GRNId.HasValue)
             {
@@ -1260,6 +1273,19 @@ else
             {
                 attachmentCounts[dcSub.ItemId.Value] =
                     await _grnService.GetCorrespondenceAttachmentsCountAsync(dcSub.ItemId.Value, "Item");
+                  if(IsLabourCost)
+               {
+                    if (dcSub.UnitPrice < dcSub.LabourCost)
+                    {
+                        _JS.ToastrWarning($"Unit Price ({dcSub.UnitPrice:0.00}) Is less than Labour Cost ({dcSub.LabourCost:0.00})." );
+                    }
+                    else if(dcSub.UnitPrice > dcSub.LabourCost)
+                    {
+                       _JS.ToastrWarning($"Unit Price ({dcSub.UnitPrice:0.00}) Is  Greater than than Labour Cost ({dcSub.LabourCost:0.00})."     );
+
+                    }
+
+              }
             }
 
             //Check Transaction Completed flag
@@ -1445,6 +1471,20 @@ else
                 {
                     var count = await _grnService.GetCorrespondenceAttachmentsCountAsync(subitem.ItemId.Value, "Item");
                     attachmentCounts[subitem.ItemId.Value] = count;
+
+                        if(IsLabourCost)
+                           {
+                                if (subitem.UnitPrice < subitem.LabourCost)
+                                {
+                                    _JS.ToastrWarning($"Unit Price ({subitem.UnitPrice:0.00}) Is less than Labour Cost ({subitem.LabourCost:0.00})." );
+                                }
+                                else if(subitem.UnitPrice > subitem.LabourCost)
+                                {
+                                        _JS.ToastrWarning($"Unit Price ({subitem.UnitPrice:0.00}) Is  Greater than than Labour Cost ({subitem.LabourCost:0.00})."     );
+
+                                }
+
+                          }
                 }
 
             }
@@ -2820,6 +2860,11 @@ else
     private async Task AddAssemblyChildrenAsync(LabourGRNSubVM parentVm, int? itemId)
     {
         var asmItems = await _grnService.GetAssemblyItemsAsync(itemId ?? 0);
+
+        if(IsLabourMaterial)
+        {
+            asmItems = asmItems.Where(x => x.IsLabourMaterial).ToList();
+        }
 
         var ids = asmItems.Where(x => x.ItemId.HasValue).Select(x => x.ItemId.Value).ToList();
 

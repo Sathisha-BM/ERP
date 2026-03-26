@@ -54,6 +54,26 @@ namespace IQSMART.Shared.Data.Master.Inventory_module
 
         public string? ModifiedBy { get; set; }
         public DateTime? ModifiedDate { get; set; }
+
+        /// SNS<summary>
+        [Precision(18, 3)]
+        public decimal? UnitPrice { get; set; }
+
+        [Precision(18, 3)]
+        public decimal? MaterialCost { get; set; }
+
+        [Precision(18, 3)]
+        public decimal? LaborCost { get; set; }
+
+        [Precision(18, 3)]
+        public decimal? TotalCost { get; set; }
+
+        [Precision(18, 3)]
+        public decimal? AssemblyCost { get; set; }
+        //This will for labour costcalculation
+        public bool IsLabourMaterial { get; set; } = false;
+        /// </summary>
+
     }
 
 }

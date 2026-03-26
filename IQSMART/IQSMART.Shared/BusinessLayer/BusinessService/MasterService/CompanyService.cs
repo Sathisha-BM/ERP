@@ -130,7 +130,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.MasterService
                 }
 
                 using var stream = file.OpenReadStream(maxAllowedSize: maxFileSize);
-                var result = await _fileUploadService.SaveFileAsync(file.Name, stream);
+                var result = await _fileUploadService.SaveFileAsync(file.Name, stream, target);
                 var parts = result.Split('|');
 
                 if (parts.Length < 2)

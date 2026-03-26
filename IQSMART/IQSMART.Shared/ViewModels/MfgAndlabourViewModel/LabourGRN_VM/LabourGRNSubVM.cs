@@ -38,7 +38,7 @@ namespace IQSMART.Shared.ViewModels.MfgAndlabourViewModel.LabourGRN_VM
         public decimal? Weight { get; set; }
         public decimal? UnitConvert { get; set; }
         public decimal? AltRate { get; set; }
-
+        public decimal? LabourCost { get; set; }
         public string? Category { get; set; }
         public int CategoryCode { get; set; }
 

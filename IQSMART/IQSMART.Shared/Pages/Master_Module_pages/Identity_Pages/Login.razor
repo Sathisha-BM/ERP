@@ -108,6 +108,8 @@ else
                 await userRightService.SyncRightsForUserAsync(user.UserId);
             }
 
+            #if DEBUG
+
             try
             {
                 await _storedProcedureService.SyncProceduresAsync();
@@ -116,6 +118,8 @@ else
             {
                 await LoggingService.LogDeveloperError(ex, "Error syncing stored procedures after login");
             }
+
+            #endif
 
             await _js.InvokeVoidAsync("toastr.success", "Login successful!");
 

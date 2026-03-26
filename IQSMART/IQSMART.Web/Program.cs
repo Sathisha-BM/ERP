@@ -482,6 +482,8 @@ builder.Services.AddScoped<IApprovalService, ApprovalService>();
 builder.Services.AddScoped<IEWayDatabaseService, EWayDatabaseService>();
 //EInvoice
 builder.Services.AddScoped<IEinvoiceDatabaseService, EinvoiceDatabaseService>();
+//SNS
+builder.Services.AddScoped<ICostingService, CostingService>();
 
 
 // ===============================

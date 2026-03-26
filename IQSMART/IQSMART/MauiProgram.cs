@@ -486,6 +486,9 @@ namespace IQSMART
             //EInvoice
             builder.Services.AddScoped<IEinvoiceDatabaseService, EinvoiceDatabaseService>();
 
+            //SNS
+             builder.Services.AddScoped<ICostingService, CostingService>();
+
 
             // =========================
             // Blazor / UI

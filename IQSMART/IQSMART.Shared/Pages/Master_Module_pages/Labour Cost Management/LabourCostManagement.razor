@@ -1,0 +1,310 @@
+﻿@page "/LabourCostManagement"
+@inherits BaseUserRightsComponent
+
+@inject IUnitOfWork _unitOfWork
+@inject IJSRuntime _js
+@inject NavigationManager _navigation
+@inject ILoggingService LoggingService
+<style>
+    .table thead th {
+        position: sticky;
+        top: 0;
+        z-index: 2;
+    }
+</style>
+
+@if (!CanView)
+{
+    <div class="alert alert-danger">
+        <i class="bi bi-exclamation-triangle-fill"></i> Access denied.
+    </div>
+}
+else
+{
+    <div class="container-fluid px-2 px-md-5 mt-4">
+        <div class="card shadow-sm border-1">
+
+            <PageHeader TitleText="@itemRateTitle"
+                        TitleIcon="@itemRateIcon"
+                        Breadcrumbs="@itemRateBreadcrumbs" />
+
+            <div class="card-body">
+
+                <!-- Top Controls -->
+                <div class="row mb-4">
+
+                    <div class="col-md-4 mb-3">
+                        <label class="form-label fw-bold">Category</label>
+                        <select class="form-select" @onchange="OnCategoryChanged">
+                            <option disabled selected value="">-- Select Category --</option>
+                            @foreach (var cat in categories)
+                            {
+                                <option value="@cat.CategoryCode">@cat.CategoryName</option>
+                            }
+                        </select>
+                    </div>
+
+                    <div class="col-md-2 mb-3">
+                        <label class="form-label fw-bold">Cycle Time (Min)</label>
+                        <input type="number" class="form-control"
+                               value="@DefaultCycleTimeSeconds"
+                               @oninput="e => ApplyDefaultCycleTimeToAllSafe(e.Value?.ToString())" />
+                    </div>
+
+                    <div class="col-md-2 mb-3">
+                        <label class="form-label fw-bold">Labour Cost / Hr</label>
+                        <input type="number" class="form-control"
+                               value="@DefaultLabourCostPerHour"
+                               @oninput="e => ApplyDefaultLabourCostToAllSafe(e.Value?.ToString())" />
+                    </div>
+
+                    <!-- Search -->
+                    <div class="col-md-2 mb-3">
+                        <label class="form-label fw-bold">Search</label>
+                        <input type="text"
+                               class="form-control"
+                               placeholder="Search..."
+                               @bind="searchText"
+                               @bind:event="oninput" />
+                    </div>
+
+                    <div class="col-md-2 d-flex align-items-end mb-3">
+                        <button class="btn btn-success w-100" @onclick="SaveAllItems">
+                            <i class="bi bi-save"></i> Save All
+                        </button>
+                    </div>
+
+                   
+
+                </div>
+
+                @if (Items?.Any() == true)
+                {
+                    <div class="table-responsive" style="max-height: 450px; overflow-y: auto;">
+                        <table class="table table-bordered table-striped table-hover align-middle">
+
+                            <thead class="custom-blue">
+                                <tr>
+                                    <th>Sl. No.</th>
+                                    <th style="width:80px;">Item ID</th>
+                                    <th style="width:120px;">Item Code</th>
+                                    <th class="text-start">Item Description</th>
+                                    <th style="width:130px;">Labour Time (Min)</th>
+                                    <th style="width:130px;">Labour Rate (₹ / Hr)</th>
+                                    <th style="width:130px;">Total Labour Cost (₹)</th>
+                                </tr>
+                            </thead>
+
+                            <tbody>
+                                @{
+                                    int slno = 1;
+                                }
+                                @foreach (var item in FilteredItems)
+                                {
+                                    <tr>
+
+                                        <td class="text-center">@slno</td>
+                                        <td class="text-center">@item.ItemId</td>
+                                        <td class="text-center">@item.ItemCode</td>
+                                        <td class="text-start">@item.ItemName</td>
+
+                                        <td>
+                                            <input type="number"
+                                                   class="form-control form-control-sm text-end"
+                                                   @bind="item.LabourTimeMinutes" />
+                                        </td>
+
+                                        <td>
+                                            <input type="number"
+                                                   class="form-control form-control-sm text-end"
+                                                   @bind="item.LabourPricePerHour" />
+                                        </td>
+
+                                        <td class="text-end fw-bold text-primary">
+                                            @CalculateTotalCost(item)
+                                        </td>
+                                    </tr>
+                                    slno++;
+                                }
+                            </tbody>
+
+                        </table>
+                    </div>
+                }
+                else
+                {
+                    <div class="alert alert-info mt-3">
+                        <i class="bi bi-info-circle"></i> No items found for the selected category.
+                    </div>
+                }
+
+            </div>
+        </div>
+    </div>
+}
+@code {
+
+    protected override string ScreenName => "LabourCostManagement";
+
+    private List<Category> categories = new();
+    private List<Item> Items = new();
+
+    private string searchText = string.Empty;
+
+    private decimal DefaultCycleTimeSeconds = 60m;
+    private decimal DefaultLabourCostPerHour = 0m;
+
+    private string itemRateIcon = "bi bi-tags-fill";
+    private string itemRateTitle = "Item Rate Updation";
+
+    private List<PageHeader.BreadcrumbItem> itemRateBreadcrumbs = new()
+    {
+        new PageHeader.BreadcrumbItem { Text = "Master" },
+        new PageHeader.BreadcrumbItem { Text = "Inventory" },
+        new PageHeader.BreadcrumbItem { Text = "Labour Cost Management", IsLast = true }
+    };
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadRightsAsync();
+        if (!CanView) return;
+
+        categories = await _unitOfWork.Categories.GetUsedCategoriesAsync();
+    }
+    private async Task OnCategoryChanged(ChangeEventArgs e)
+    {
+        if (int.TryParse(e?.Value?.ToString(), out int catCode))
+        {
+
+            Items = await _unitOfWork.ItemRepositories
+                                     .GetItemsByCategoryCodeAsync(catCode);
+
+
+            foreach (var item in Items)
+            {
+                if (item.CycleTime==0 || item.CycleTime == 0m)
+                {
+                    item.CycleTime = DefaultCycleTimeSeconds;
+                }
+
+                if (item.LabourPricePerHour==0 || item.LabourPricePerHour == 0m)
+                {
+                    item.LabourPricePerHour = DefaultLabourCostPerHour; 
+                }
+
+                if (item.LabourTimeMinutes==0)
+                {
+                    item.LabourTimeMinutes = 0m; 
+                }
+            }
+
+        }
+    }
+
+
+    // private async Task OnCategoryChanged(ChangeEventArgs e)
+    // {
+    //     if (int.TryParse(e?.Value?.ToString(), out int catCode))
+    //     {
+    //         Items = await _unitOfWork.ItemRepositories
+    //                                  .GetItemsByCategoryCodeAsync(catCode);
+
+    //         foreach (var item in Items)
+    //         {
+
+    //         }
+    //         ApplyDefaultCycleTimeToAllSafe(DefaultCycleTimeSeconds.ToString());
+    //         ApplyDefaultLabourCostToAllSafe(DefaultLabourCostPerHour.ToString());
+    //     }
+    // }
+
+    private void ApplyDefaultCycleTimeToAllSafe(string? value)
+    {
+        decimal seconds = 0m;
+        if (!string.IsNullOrWhiteSpace(value))
+        {
+            decimal.TryParse(value, out seconds);
+        }
+
+        DefaultCycleTimeSeconds = seconds;
+        foreach (var item in Items)
+        {
+            item.CycleTime = seconds;
+        }
+    }
+
+    private void ApplyDefaultLabourCostToAllSafe(string? value)
+    {
+
+        decimal cost = 0m;
+        if (!string.IsNullOrWhiteSpace(value))
+        {
+            decimal.TryParse(value, out cost);
+        }
+
+        DefaultLabourCostPerHour = cost;
+        foreach (var item in Items)
+        {
+            item.LabourPricePerHour = cost; 
+        }
+    }
+
+
+    private IEnumerable<Item> FilteredItems =>
+    string.IsNullOrWhiteSpace(searchText)
+        ? Items
+        : Items.Where(i =>
+            (i.ItemCode?.Contains(searchText, StringComparison.OrdinalIgnoreCase) ?? false) ||
+            (i.ItemName?.Contains(searchText, StringComparison.OrdinalIgnoreCase) ?? false)
+           
+        );
+
+
+
+
+    private decimal CalculateTotalCost(Item item)
+    {
+        decimal total = ((item.LabourTimeMinutes) / 60m) * (item.LabourPricePerHour);
+
+        return Math.Round(total, 2);
+    }
+
+
+    private async Task SaveAllItems()
+    {
+        try
+        {
+            foreach (var item in Items)
+            {
+                var existing = await _unitOfWork.ItemRepositories.GetAsync(item.ItemId);
+                if (existing != null)
+                {
+                    // Null-safe calculation
+                    decimal labourTime = item.LabourTimeMinutes ;
+                    decimal labourRate = item.LabourPricePerHour ;
+
+                    decimal total = Math.Round((labourTime / 60m) * labourRate, 2);
+
+                    // Update existing entity (EF tracked)
+                    existing.LabourTimeMinutes = labourTime;
+                    existing.LabourPricePerHour = labourRate;
+                    existing.LabourPrice = total;
+
+                    // Optional: update your UI model as well
+                    item.LabourPrice = total;
+
+                    await _unitOfWork.ItemRepositories.UpdateAsync(existing);
+                }
+            }
+
+            await _unitOfWork.SaveAsync();
+
+            await _js.ToastrSuccess("All items updated successfully!");
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "Error saving items");
+            await _js.ToastrError("Error updating items!");
+        }
+    }
+}

@@ -10,6 +10,7 @@
 @inject ICalculationService _calculationService
 @inject IMfgPoService mfgPoService
 @inject ILoggingService LoggingService
+@inject ICostingService _CostingService
 
 @inject NavigationManager _navigationManager
 @inject IJSRuntime _js
@@ -663,6 +664,10 @@ else
                                                     <th style="width:250px;">Item Specification</th>
                                                     <th style="width:60px;">UOM</th>
                                                     <th style="width:70px;">HSN</th>
+                                                    @if (IsLabourCost)
+                                                    {
+                                                        <th style="width:100px;">LabourCost</th>
+                                                    }
                                                     <th style="width:120px;">Qty</th>
                                                     <th style="width:120px;">Unit Price</th>
                                                     <th style="width:130px;">Gross Amount</th>
@@ -803,6 +808,11 @@ else
                                                         <td>@subitem.MeasureUnit</td>
 
                                                         <td>@subitem.HSNCode</td>
+
+                                                        @if (IsLabourCost)
+                                                        {
+                                                            <td>@subitem.LabourCost</td>
+                                                        }
 
                                                         <!-- Qty -->
                                                         <td>
@@ -1673,6 +1683,9 @@ else
 
     private int DecimalPlaces { get; set; } = 2;
 
+    //SNS
+    private bool IsLabourCost { get; set; } = false;
+
     #endregion
 
     #region Initialization
@@ -1694,6 +1707,7 @@ else
             Currencies = await mfgPoService.GetCurrenciesAsync();
             TermsList = await mfgPoService.GetTermsAsync();
             DecimalPlaces = await mfgPoService.GetDecimalPlacesAsync();
+            IsLabourCost = await _CostingService.IsLabourChargesDisplayEnabledAsync();
 
             if (PoId.HasValue)
             {
@@ -1738,6 +1752,24 @@ else
             {
                 attachmentCounts[poSub.ItemId.Value] =
                     await mfgPoService.GetCorrespondenceAttachmentsCountAsync(poSub.ItemId.Value, "Item");
+
+                if (IsLabourCost)
+                {
+                    if (poSub.UnitPrice < poSub.LabourCost)
+                    {
+                        _js.ToastrWarning(
+                            $"Unit Price ({poSub.UnitPrice:0.00}) Is less than Labour Cost ({poSub.LabourCost:0.00})."
+                        );
+                    }
+                    else if (poSub.UnitPrice > poSub.LabourCost)
+                    {
+                        _js.ToastrWarning(
+                        $"Unit Price ({poSub.UnitPrice:0.00}) Is  Greater than than Labour Cost ({poSub.LabourCost:0.00})."
+                    );
+
+                    }
+
+                }
             }
 
             //Check Transaction Completed flag
@@ -2068,6 +2100,7 @@ else
                 subitem.HSNCode = item.HSNCode;
                 subitem.MeasureUnit = item.MeasureUnit;
                 subitem.ItemSpecification = item.Specification;
+                subitem.LabourCost = item.AssemblyPrice;
 
                 if (MfgPoVMs?.CustId != null && subitem.ItemId.HasValue)
                 {
@@ -2080,6 +2113,24 @@ else
                     {
                         subitem.UnitPrice = rate;
                     }
+                    if (IsLabourCost)
+                    {
+                        if (subitem.UnitPrice < subitem.LabourCost)
+                        {
+                            _js.ToastrWarning(
+                                $"Unit Price ({subitem.UnitPrice:0.00}) Is less than Labour Cost ({subitem.LabourCost:0.00})."
+                            );
+                        }
+                        else if (subitem.UnitPrice > subitem.LabourCost)
+                        {
+                            _js.ToastrWarning(
+                               $"Unit Price ({subitem.UnitPrice:0.00}) Is  Greater than than Labour Cost ({subitem.LabourCost:0.00})."
+                           );
+
+                        }
+
+                    }
+
                 }
 
                 if (subitem.ItemId > 0)
@@ -3527,6 +3578,9 @@ else
                 .Select(i => Convert.ToInt32(i["ItemId"]))
                 .ToList();
 
+            //SNS
+            var LabourCost = await _CostingService.GetBulkLabourCostsAsync(itemIds);
+
             foreach (var item in selectedItems)
             {
                 int itemId = item.ContainsKey("ItemId") && item["ItemId"] != null
@@ -3570,6 +3624,7 @@ else
                     UnitPrice = item.ContainsKey("UnitPrice") && item["UnitPrice"] != null
                         ? Convert.ToDecimal(item["UnitPrice"])
                         : 0m,
+                    LabourCost = LabourCost.TryGetValue(itemId, out var price) ? price : 0,  
 
                     CostId = item.ContainsKey("CostCenterId") && item["CostCenterId"] != null
                         ? (Convert.ToInt32(item["CostCenterId"]) == 0 ? (int?)null : Convert.ToInt32(item["CostCenterId"]))
@@ -3590,6 +3645,25 @@ else
             }
 
             await ResetSlno();
+            //SNS
+             if (IsLabourCost)
+              {
+                    foreach (var subVm in MfgPoVMs.MfgPOSubVMs)
+                    {
+                           if (subVm.UnitPrice < subVm.LabourCost)
+                            {
+                                _js.ToastrWarning($"Unit Price ({subVm.UnitPrice:0.00}) Is less than Labour Cost ({subVm.LabourCost:0.00}).");
+                            }
+                            else if (subVm.UnitPrice > subVm.LabourCost)
+                            {
+                                _js.ToastrWarning($"Unit Price ({subVm.UnitPrice:0.00}) Is  Greater than than Labour Cost ({subVm.LabourCost:0.00}).");
+
+                            }
+
+                
+                    }
+            }
+
 
             StateHasChanged();
         }

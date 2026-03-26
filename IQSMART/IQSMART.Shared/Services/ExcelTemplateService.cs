@@ -6,6 +6,8 @@ using IQSMART.Shared.Repository.IRepository;
 using IQSMART.Shared.Utility_Constants;
 using IQSMART.Shared.ViewModels;
 using Microsoft.EntityFrameworkCore;
+using OfficeOpenXml;
+using OfficeOpenXml.Drawing;
 using System;
 using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
@@ -573,6 +575,39 @@ namespace IQSMART.Shared.Services
             using var ms = new MemoryStream();
             workbook.SaveAs(ms);
             return ms.ToArray();
+        }
+
+        public async Task<Dictionary<string, byte[]>> ExtractImagesFromExcelAsync(Stream excelStream, string sheetName)
+        {
+            ExcelPackage.License.SetNonCommercialOrganization("MyCompany"); // Set EPPlus license context
+
+            var imageMap = new Dictionary<string, byte[]>();
+
+            using (var package = new ExcelPackage(excelStream))
+            {
+                var worksheet = package.Workbook.Worksheets[sheetName]; // first sheet
+
+                foreach (var drawing in worksheet.Drawings)
+                {
+                    if (drawing is ExcelPicture pic) // Must cast to ExcelPicture
+                    {
+                        int row = pic.From.Row + 1; // EPPlus rows are 0-based
+                        string itemCode = worksheet.Cells[row, 1].Text; // Assuming ItemCode in column 1
+
+                        if (!string.IsNullOrEmpty(itemCode))
+                        {
+                            // Use ImageBytes property from ExcelImageReadOnly
+                            var imageBytes = pic.Image?.ImageBytes;
+                            if (imageBytes != null && imageBytes.Length > 0)
+                            {
+                                imageMap[itemCode] = imageBytes;
+                            }
+                        }
+                    }
+                }
+            }
+
+            return imageMap;
         }
 
     }

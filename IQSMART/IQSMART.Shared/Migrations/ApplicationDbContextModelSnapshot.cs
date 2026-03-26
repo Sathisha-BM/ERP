@@ -5084,6 +5084,10 @@ namespace IQSMART.Shared.Migrations
                         .HasPrecision(18, 3)
                         .HasColumnType("decimal(18,3)");
 
+                    b.Property<decimal>("AssemblyPrice")
+                        .HasPrecision(18, 3)
+                        .HasColumnType("decimal(18,3)");
+
                     b.Property<string>("Barcode")
                         .HasColumnType("nvarchar(max)");
 
@@ -5113,6 +5117,10 @@ namespace IQSMART.Shared.Migrations
                     b.Property<DateTime?>("CreatedDate")
                         .HasColumnType("datetime2");
 
+                    b.Property<decimal>("CycleTime")
+                        .HasPrecision(18, 3)
+                        .HasColumnType("decimal(18,3)");
+
                     b.Property<decimal>("Density")
                         .HasPrecision(18, 3)
                         .HasColumnType("decimal(18,3)");
@@ -5124,6 +5132,9 @@ namespace IQSMART.Shared.Migrations
                     b.Property<string>("HSNCode")
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
+
+                    b.Property<decimal>("HandlingCharges")
+                        .HasColumnType("decimal(18,2)");
 
                     b.Property<decimal>("Height")
                         .HasPrecision(18, 3)
@@ -5143,6 +5154,9 @@ namespace IQSMART.Shared.Migrations
                         .HasPrecision(18, 3)
                         .HasColumnType("decimal(18,3)");
 
+                    b.Property<bool>("IsLabourItem")
+                        .HasColumnType("bit");
+
                     b.Property<string>("IsServcL")
                         .HasColumnType("nvarchar(max)");
 
@@ -5161,6 +5175,18 @@ namespace IQSMART.Shared.Migrations
                         .IsRequired()
                         .HasMaxLength(250)
                         .HasColumnType("nvarchar(250)");
+
+                    b.Property<decimal>("LabourPrice")
+                        .HasPrecision(18, 3)
+                        .HasColumnType("decimal(18,3)");
+
+                    b.Property<decimal>("LabourPricePerHour")
+                        .HasPrecision(18, 3)
+                        .HasColumnType("decimal(18,3)");
+
+                    b.Property<decimal>("LabourTimeMinutes")
+                        .HasPrecision(18, 3)
+                        .HasColumnType("decimal(18,3)");
 
                     b.Property<decimal>("Length")
                         .HasPrecision(18, 3)
@@ -5934,6 +5960,46 @@ namespace IQSMART.Shared.Migrations
                         });
                 });
 
+            modelBuilder.Entity("IQSMART.Shared.Data.Master.Inventory_module.AssemblyCharge", b =>
+                {
+                    b.Property<int>("AssemblyExtraChargeId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("AssemblyExtraChargeId"));
+
+                    b.Property<decimal?>("Amount")
+                        .HasPrecision(18, 3)
+                        .HasColumnType("decimal(18,3)");
+
+                    b.Property<int>("AssmblyID")
+                        .HasColumnType("int");
+
+                    b.Property<decimal?>("CalculatedAmount")
+                        .HasPrecision(18, 3)
+                        .HasColumnType("decimal(18,3)");
+
+                    b.Property<bool>("IsAmount")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsDefault")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsLabour")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Name")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<decimal?>("Percent")
+                        .HasPrecision(18, 3)
+                        .HasColumnType("decimal(18,3)");
+
+                    b.HasKey("AssemblyExtraChargeId");
+
+                    b.ToTable("AssemblyCharge");
+                });
+
             modelBuilder.Entity("IQSMART.Shared.Data.Master.Inventory_module.AssemblyModify", b =>
                 {
                     b.Property<int>("AssyModifyId")
@@ -5991,6 +6057,10 @@ namespace IQSMART.Shared.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
+                    b.Property<decimal?>("AssemblyCost")
+                        .HasPrecision(18, 3)
+                        .HasColumnType("decimal(18,3)");
+
                     b.Property<int>("AssmblyID")
                         .HasColumnType("int");
 
@@ -6016,8 +6086,19 @@ namespace IQSMART.Shared.Migrations
                     b.Property<bool>("IsComponent")
                         .HasColumnType("bit");
 
+                    b.Property<bool>("IsLabourMaterial")
+                        .HasColumnType("bit");
+
                     b.Property<int>("ItemId")
                         .HasColumnType("int");
+
+                    b.Property<decimal?>("LaborCost")
+                        .HasPrecision(18, 3)
+                        .HasColumnType("decimal(18,3)");
+
+                    b.Property<decimal?>("MaterialCost")
+                        .HasPrecision(18, 3)
+                        .HasColumnType("decimal(18,3)");
 
                     b.Property<string>("ModifiedBy")
                         .HasColumnType("nvarchar(max)");
@@ -6039,6 +6120,14 @@ namespace IQSMART.Shared.Migrations
 
                     b.Property<decimal>("StockConvertedQty")
                         .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal?>("TotalCost")
+                        .HasPrecision(18, 3)
+                        .HasColumnType("decimal(18,3)");
+
+                    b.Property<decimal?>("UnitPrice")
+                        .HasPrecision(18, 3)
+                        .HasColumnType("decimal(18,3)");
 
                     b.Property<decimal>("UtilQty")
                         .HasPrecision(18, 3)
@@ -6476,6 +6565,33 @@ namespace IQSMART.Shared.Migrations
                             Required = false,
                             ScreenName = "Labour Invoice",
                             Topic = "Document Number Prefix Requirement"
+                        },
+                        new
+                        {
+                            Id = 15,
+                            Description = "Displays the Labour Cost section in all applicable screens when enabled.",
+                            Display = "Labour Cost",
+                            Required = false,
+                            ScreenName = "BOMLabourCost",
+                            Topic = "Enable Labour Cost Display in Each Screen"
+                        },
+                        new
+                        {
+                            Id = 16,
+                            Description = "When enabled, allows users to add and manage labour-related additional charges within the BOM costing screen.",
+                            Display = "Add Additional Charges",
+                            Required = false,
+                            ScreenName = "BOMLabourCost",
+                            Topic = "Enable Add Additional Charges Button in BOM Screen"
+                        },
+                        new
+                        {
+                            Id = 17,
+                            Description = "When enabled, the system validates during Receive Material entry that the item exists in the BOM and is marked as Customer Material. Only such items will be allowed for receipt.",
+                            Display = "Customer Material Validation",
+                            Required = false,
+                            ScreenName = "BOM",
+                            Topic = "BOM Customer Material Check in Receive Material"
                         });
                 });
 
@@ -7194,6 +7310,20 @@ namespace IQSMART.Shared.Migrations
                             IsPrintRequired = false,
                             ScreenCode = 99,
                             ScreenName = "Printing Map"
+                        },
+                        new
+                        {
+                            Id = 100,
+                            IsPrintRequired = false,
+                            ScreenCode = 100,
+                            ScreenName = "LabourCostManagement"
+                        },
+                        new
+                        {
+                            Id = 101,
+                            IsPrintRequired = false,
+                            ScreenCode = 101,
+                            ScreenName = "BOMLabourCost"
                         });
                 });
 

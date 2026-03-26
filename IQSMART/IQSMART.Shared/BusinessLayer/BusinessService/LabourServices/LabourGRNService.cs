@@ -471,23 +471,40 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.LabourServices
         {
             try
             {
+                bool isSameItemAsIn = await GetIsSameItemasInAsync();
 
-                var entity = await _unitOfWork.LabourGRNs.GetQueryable()
-                .AsNoTracking()
-                .AsSplitQuery()
-                .Include(g => g.LabourGRNSubs).ThenInclude(s => s.Item).ThenInclude(i => i.Category)
-                .Include(g => g.LabourGRNSubs).ThenInclude(s => s.MfgPoSub).ThenInclude(m => m.MfgPo)
-                .Include(g => g.Customer)
-                .Include(g => g.Store)
-                .FirstOrDefaultAsync(g => g.GRNId == GRNId);
+                var query = _unitOfWork.LabourGRNs.GetQueryable()
+                    .AsNoTracking()
+                    .AsSplitQuery()
+                    .Include(g => g.LabourGRNSubs)
+                        .ThenInclude(s => s.Item)
+                        .ThenInclude(i => i.Category)
+                    .Include(g => g.LabourGRNSubs)
+                        .ThenInclude(s => s.MfgPoSub)
+                        .ThenInclude(m => m.MfgPo)
+                    .Include(g => g.Customer)
+                    .Include(g => g.Store)
+                    .Where(g => g.GRNId == GRNId);
+
+                var entity = await query.FirstOrDefaultAsync();
 
                 if (entity == null)
                     return null;
 
-
-                entity.LabourGRNSubs = entity.LabourGRNSubs
-                    .OrderBy(s => s.SlNo)
-                    .ToList();
+                // ✅ Apply condition here
+                if (isSameItemAsIn)
+                {
+                    entity.LabourGRNSubs = entity.LabourGRNSubs
+                        .Where(s => s.TransType == "In")
+                        .OrderBy(s => s.SlNo)
+                        .ToList();
+                }
+                else
+                {
+                    entity.LabourGRNSubs = entity.LabourGRNSubs
+                        .OrderBy(s => s.SlNo)
+                        .ToList();
+                }
 
                 return _mapper.Map<LabourGRNVM?>(entity);
             }
@@ -1489,7 +1506,8 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.LabourServices
                         HSNCode = a.PartItem.HSNCode,
                         CategoryName = a.PartItem.Category.CategoryName,
                         UtilQty = a.UtilQty,
-                        ReqQty = a.UtilQty
+                        ReqQty = a.UtilQty,
+                        IsLabourMaterial=a.IsLabourMaterial
                     })
                     .AsNoTracking()
                     .ToListAsync();

@@ -1,6 +1,0 @@
-Sl. No.,Main Assy,Sub Assy1,Sub Assy2,Sub Assy3,CATEGORY,PART NUMBER,PART NAME,Specification,QTY,UOM,Rate,ROL,HSN Code,SAC Code,Item Type,Shape,Material,Mtl.Grade,Density,OD/Length,ID/Width,Thickness/Length/Height,Wall Thickness,OD/Length RM,ID/Width RM,Thickness/Length/Height RM,Wall Thickness RM,RM UOM,RM Qty,RM Wt.,Remarks
-1,,,,,3-ASSEMBLY,AAAAAAA,TLAP-01-95-65310-0103-N01,.,1,NOS-NUMBERS,1,,84663020,9900887,Mfg-Manufacturing,,,,,,,,,,,,,,,,
-2,AAAAAAA,,,,7-SUB-ASSEMBLY,BBBBB,DRILL BLOCK,.,1,NOS-NUMBERS,1,,84663020,9900887,Mfg-Manufacturing,,,,,,,,,,,,,,,,
-3,AAAAAAA,,,,2-COMPONENT,CCCCCC,SUPPORT BLOCK,.,1,NOS-NUMBERS,1,,84663020,9900887,Mfg-Manufacturing,Square Plate,HYLAM,F2,2.2,300,111.5,19,,305,1155,24,,NOS-NUMBERS,1,18.60012,
-,,BBBBB,,,9-BOUGHTOUT ITEMS,dddddd,..,.,1,NOS-NUMBERS,1,,84663020,9900887,Mfg-Manufacturing,Rectangle Plate,Aluminium,AL-6061-T6,2.8,300,162,37,,305,167,42,,NOS-NUMBERS,1,5.989956,
-,,BBBBB,,,9-BOUGHTOUT ITEMS,gggggg,..,.,1,NOS-NUMBERS,1,,84663020,9900887,Mfg-Manufacturing,Rectangle Plate,Aluminium,AL-6061-T6,2.8,300,162,37,,305,167,42,,NOS-NUMBERS,1,5.989956,

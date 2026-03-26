@@ -116,6 +116,9 @@ else
                                                         <th style="width: 120px;">Process</th>
                                                     }
                                                     <th style="width: 90px;">Cancel</th>
+                                                    @* SNS *@
+                                                     <th style="width: 200px;">Customer Material</th>
+
                                                     <th style="width: 220px;">Remarks</th>
                                                     <th style="width: 120px;">Action</th>
                                                 </tr>
@@ -198,6 +201,17 @@ else
                                                                     <ValidationMessage For="@(() => row.Cancel)" 
                                                                         class="text-danger fw-semibold small mt-2 d-block" />
 
+                                                            </td>
+                                                            <td class="text-center align-middle">
+                                                                <div class="form-check form-switch d-flex justify-content-center">
+
+                                                                    <InputCheckbox @bind-Value="row.IsLabourMaterial"
+                                                                                    class="form-check-input border border-2 shadow-lg p-2 fs-4 rounded-pill" />
+
+                                                                </div>
+
+                                                                <ValidationMessage For="@(() => row.IsLabourMaterial)"
+                                                                                    class="text-danger fw-semibold small mt-2 d-block" />
                                                             </td>
 
                                                             <td>

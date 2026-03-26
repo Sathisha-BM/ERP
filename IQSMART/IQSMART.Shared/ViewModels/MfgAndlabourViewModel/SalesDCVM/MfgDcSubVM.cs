@@ -39,6 +39,8 @@ namespace IQSMART.Shared.ViewModels.MfgAndlabourViewModel.SalesDCVM
         [Range(0.0001, double.MaxValue, ErrorMessage = "UnitPrice must be greater than 0.")]
         public decimal? UnitPrice { get; set; }
 
+        public decimal? LabourCost { get; set; }
+
         [Range(0, double.MaxValue, ErrorMessage = "BalQty cannot be negative.")]
         public decimal BalQty { get; set; }
 

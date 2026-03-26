@@ -1,6 +1,13 @@
 ﻿@page "/master-upload"
+
 @using System.Data
 @using ExcelDataReader
+@using OfficeOpenXml;
+@using OfficeOpenXml.Drawing;
+@using System.Drawing;
+@using System.IO;
+@using System.Collections.Generic;
+@using System.Threading.Tasks;
 
 @using IQSMART.Shared.Data.Master.Accounts
 @using IQSMART.Shared.Data.Master.General
@@ -9,6 +16,7 @@
 @using IQSMART.Shared.Repository.IRepository.IMasterRepository.IAccountsRepository
 @using System.ComponentModel.DataAnnotations
 @using Microsoft.VisualBasic
+
 @inherits BaseUserRightsComponent
 
 @inject CurrentUserService _currentUserService
@@ -17,6 +25,7 @@
 @inject IFileUploadService corresFile
 @inject NavigationManager _navigationManager
 @inject IJSRuntime _js
+@inject IExcelTemplateService _excelTemplateService
 
 <BsModal OnModalConfirmation="confirmUpsert_Click"
          ButtonBootstrapStyle="btn-success"
@@ -213,8 +222,7 @@ else
                                             <th style="width: 200px; font-size: 13px;">Specification</th>
                                             <th style="width: 200px; font-size: 13px;">Remark</th>
                                             <th style="width: 150px; font-size: 13px;">Make</th>
-                                            <!--Sathish-->
-                                            <th style="width: 150px; font-size: 13px;">Drawing Image Path</th>
+                                            <th style="width: 150px; font-size: 13px;">Drawing</th>
                                         </tr>
                                         break;
                                 }
@@ -234,18 +242,41 @@ else
                                                 var value = row.Data.ContainsKey(Clean(header))
                                                 ? row.Data[Clean(header)]
                                                 : "";
+                                                if (header != "Drawing Image")
+                                                {
+                                                    <td style="font-size:13px;" class="@(error != null ? "table-danger" : "")">
+                                                        <div>@value</div>
 
-                                                <td style="font-size:13px;" class="@(error != null ? "table-danger" : "")">
-                                                    <div>@value</div>
+                                                        @if (error != null)
+                                                        {
+                                                            <div style="color:red;font-size:11px;">
+                                                                @error.Split('|')[1]
+                                                            </div>
+                                                        }
+                                                    </td>
+                                                }
+                                                else
+                                                {
+                                                    <td>
+                                                        @{
+                                                            var itemcode = row.Data.ContainsKey(Clean("Item Code / Part No.")) ? row.Data[Clean("Item Code / Part No.")] : "";
+                                                            var img = itemImagesMap.ContainsKey(itemcode) ? itemImagesMap[itemcode] : null;
+                                                            @if (img != null)
+                                                            {
+                                                                var base64 = Convert.ToBase64String(img);
+                                                                var src = $"data:image/png;base64,{base64}";
 
-                                                    @if (error != null)
-                                                    {
-                                                        <div style="color:red;font-size:11px;">
-                                                            @error.Split('|')[1]
-                                                        </div>
-                                                    }
-                                                </td>
+                                                                <img src="@src" style="width:50px;height:50px;margin:2px;" />
+                                                            }
+                                                            else
+                                                            {
+                                                                <div style="font-size:11px;">No image found</div>
+                                                            }
+                                                        }
+                                                    </td>
+                                                }
                                             }
+
                                         </tr>
                                     }
                                 }
@@ -257,11 +288,8 @@ else
                                         </td>
                                     </tr>
                                 }
+
                             </tbody>
-
-
-
-
                         </table>
                     </div>
 
@@ -327,20 +355,9 @@ else
 
     //Drawing Image Upload files
     //Sathish
-    public string fileName { get; set; }
-    public string filePath { get; set; }
+    Dictionary<string, byte[]> itemImagesMap = new Dictionary<string, byte[]>();
     private List<Item> UploadedItems = new List<Item>();
-    private Dictionary<string, FilePaths> itemFileMap = new Dictionary<string, FilePaths>();
-    public class FilePaths
-    {
-        public string savedPath { get; set; }
-        public string FullPath { get; set; }
-        public string OriginalfileName { get; set; }
-    }
     private string createdBy = "";
-    private List<Correspondence> CorrespondenceList = new List<Correspondence>();
-
-
 
     private List<PageHeader.BreadcrumbItem> masterUploadBreadcrumbs = new()
     {
@@ -425,8 +442,7 @@ else
         { "Weight", "RM Wt." },
         { "Specification", "Specification" },
         { "Remarks", "Remark" },
-        { "Make", "Make" },
-        { "DrawingImage", "Drawing Image" }
+        { "Make", "Make" }
     };
 
     private async Task OnSelectedSheetChanged(ChangeEventArgs e)
@@ -504,7 +520,6 @@ else
         return int.TryParse(input, out var value) ? value : (int?)null;
     }
 
-
     private async Task HandleUpsert()
     {
         try
@@ -518,6 +533,7 @@ else
             await _loggingService.LogDeveloperError(ex, "Error in MasterUpload HandleUpsert event changed");
         }
     }
+
     private async Task confirmUpsert_Click(bool isConfirmed)
     {
         try
@@ -546,25 +562,17 @@ else
                         foreach (var item in UploadedItems)
                         {
                             // Try get the tuple (RelativePath, FullPath) from dictionary
-                            if (itemFileMap.TryGetValue(item.ItemCode, out var paths))
+                            // Check if Excel has an image for this item
+                            if (itemImagesMap.TryGetValue(item.ItemCode, out var imageBytes))
                             {
-                                // Use the FullPath to read the file
-                                if (!File.Exists(paths.FullPath))
-                                {
-                                    // Handle missing file gracefully
-                                    // You can log or skip
-                                    await _js.ToastrError($"File not found: {paths.FullPath}");
-                                    continue;
-                                }
-
-                                byte[] imageBytes = await File.ReadAllBytesAsync(paths.FullPath);
-
+                                // Save to server folder or DB
+                                var (relativePath, fullpath) = await corresFile.SaveFileAsync(imageBytes, $"{item.ItemCode}.png", "Item", "Drawing");
                                 var correspondence = new Correspondence
                                 {
-                                    FileName = paths.OriginalfileName,
-                                    FilePath = paths.savedPath,   // store relative path in DB
-                                    FileSize = new FileInfo(paths.FullPath).Length.ToString(),
-                                    FileType = Path.GetExtension(paths.FullPath),
+                                    FileName = $"{item.ItemCode}.png",
+                                    FilePath = relativePath,
+                                    FileSize = imageBytes.Length.ToString(),
+                                    FileType = ".png",
                                     UploadedOn = DateTime.Now,
                                     UploadedBy = createdBy,
                                     ReferenceType = "Item",
@@ -584,6 +592,7 @@ else
                         await _js.ToastrSuccess("Item records saved successfully");
                         _navigationManager.NavigateTo("/itemList");
                         break;
+
                     case "Vendor":
                         await _unitOfWork.SaveAsync();
                         await _loggingService.LogUserAction(UserName: await _userService.GetUsernameAsync(), Machine: _userService.MachineName, IP_Address: _userService.IpAddress, screen: "Master Upload", action: $"Vendor Master Uploaded",
@@ -762,7 +771,6 @@ else
                     var rowData = row.ItemArray.Select(x => x?.ToString() ?? "").ToList();
                     excelData.Add(rowData);
                 }
-
                 if (excelData != null && excelData.Count > 0)
                 {
                     int rowIndex = 0;
@@ -770,6 +778,17 @@ else
                     bool isDuplicate = false;
                     string gst = "", CurrName = "", type = "", hsn = "", catCode = "", sac = "";
                     int? rmId = null;
+
+                    //Sathish
+                    if (uploadType == "Item")
+                    {
+                        using var stream1 = file.OpenReadStream(50 * 1024 * 1024); // 50MB
+                        using var memoryStream1 = new MemoryStream();
+                        await stream1.CopyToAsync(memoryStream1);   // ✅ async copy
+                        memoryStream1.Position = 0;                // ✅ VERY IMPORTANT
+                        itemImagesMap = await _excelTemplateService.ExtractImagesFromExcelAsync(memoryStream1, SelectedSheet);
+                    }
+
                     foreach (var data in excelData)
                     {
                         var row = new ExcelRowData { RowIndex = rowIndex };
@@ -1047,6 +1066,8 @@ else
 
                                 var validationContextItem = new ValidationContext(item);
                                 var resultsItem = new List<ValidationResult>();
+                                // ❌ REMOVE this line from top
+                                // processedRows.Add(row);
 
                                 if (!Validator.TryValidateObject(item, validationContextItem, resultsItem, true))
                                 {
@@ -1066,78 +1087,31 @@ else
                                     }
                                 }
 
-                                // Add the row after validation errors are processed
-                                //processedRows.Add(row);
-
-                                // Skip creating if there are errors
+                                // ❌ If validation errors → stop
                                 if (row.Errors.Any())
+                                {
+                                    processedRows.Add(row);
                                     continue;
+                                }
 
-                                isDuplicate = await _unitOfWork.ItemRepositories.ExistsByNameAsync("ItemCode", GetValue("Item Code / Part No.", data, columnIndex).Trim(), "ItemId", null);
+                                // 🔍 Duplicate check
+                                isDuplicate = await _unitOfWork.ItemRepositories.ExistsByNameAsync("ItemCode", GetValue("Item Code / Part No.", data, columnIndex).Trim(),
+                                                                                                   "ItemId", null);
+
                                 if (isDuplicate)
                                 {
+                                    // row.Errors.Add("Item already exists"); // optional message
                                     processedRows.Add(row);
                                     continue;
                                 }
+
+                                // ✅ Create item
                                 await _unitOfWork.ItemRepositories.CreateAsync(item);
 
-                                //Sathish
+                                // ✅ Add to uploaded list
                                 UploadedItems.Add(item);
-                                filePath = GetValue("Drawing Image", data, columnIndex)?.Trim().Trim('"');
 
-                                var itemCode = GetValue("Item Code / Part No.", data, columnIndex).Trim();
-                                var fileColumnHeader = "Drawing Image"; // Must match the header used in your Razor table
-
-                                if (!string.IsNullOrWhiteSpace(filePath))
-                                {
-                                    var fileName = Path.GetFileName(filePath);
-
-                                    // File existence check
-                                    if (!File.Exists(filePath))
-                                    {
-                                        row.Errors.Add($"{fileColumnHeader}|File not found: {filePath}");
-                                        processedRows.Add(row);
-                                        continue;
-                                    }
-
-                                    // File extension check
-                                    var extension = Path.GetExtension(filePath).ToLower();
-                                    var allowedExtensions = new[] { ".png", ".jpg", ".jpeg", ".pdf" };
-                                    if (!allowedExtensions.Contains(extension))
-                                    {
-                                        row.Errors.Add($"{fileColumnHeader}|Invalid file type: {extension}");
-                                        processedRows.Add(row);
-                                        continue;
-                                    }
-
-                                    // File size check
-                                    var fileInfo = new FileInfo(filePath);
-                                    if (fileInfo.Length > 20 * 1024 * 1024)
-                                    {
-                                        row.Errors.Add($"{fileColumnHeader}|File size exceeds 20MB.");
-                                        processedRows.Add(row);
-                                        continue;
-                                    }
-                                    var _originalFileName = Path.GetFileName(filePath);
-                                    // Save the file and get paths
-                                    var (_savedPath, _fullPath) = await corresFile.SaveCorresFileAsync(filePath, "Item", "Drawing");
-
-                                    if (!itemFileMap.ContainsKey(itemCode))
-                                    {
-                                        itemFileMap[itemCode] = new FilePaths
-                                        {
-                                            savedPath = _savedPath,
-                                            FullPath = _fullPath,
-                                            OriginalfileName = _originalFileName
-                                        };
-                                    }
-                                }
-                                else
-                                {
-                                    // If no file path provided
-                                    row.Errors.Add($"{fileColumnHeader}|No file provided.");
-                                    processedRows.Add(row);
-                                }
+                                // ✅ Add row ONLY ONCE
                                 processedRows.Add(row);
                                 break;
 
@@ -1170,7 +1144,6 @@ else
                                                 action: $"While Uploading Created Currency",
                                                 additionalInfo: $"CurrencuName: {CurrName}");
                                     }
-
                                     return currency;
                                 }
 
@@ -1254,7 +1227,6 @@ else
                             additionalInfo: $"uploadType: {uploadType}");
                 }
             }
-
         }
         catch (Exception ex)
         {
@@ -1262,5 +1234,6 @@ else
             await _loggingService.LogDeveloperError(ex, "Error in MasterUpload on ProcessExcelUploadAsync method");
         }
     }
+
 
 }

@@ -59,8 +59,7 @@ namespace IQSMART.Shared.ViewModels.MfgAndlabourViewModel.MfgInvVM
         [Required(ErrorMessage = "Unit price is required.")]
         [Range(0.0001, double.MaxValue, ErrorMessage = "Unit price must be non-negative.")]
         public decimal? UnitPrice { get; set; }
-
-
+        public decimal? LabourCost { get; set; }
 
         [Range(0, 100, ErrorMessage = "Discount percent must be between 0 and 100.")]
         public decimal? LineDiscountPercent { get; set; }
