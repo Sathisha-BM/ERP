@@ -1,6 +1,7 @@
 ﻿@page "/performaInv/details/{InvId:int}"
 
 @using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.ISalesService
+@using IQSMART.Shared.Services.ReportViewer
 @using IQSMART.Shared.ViewModels.MasterViewModel.GeneralViewModel
 @using IQSMART.Shared.ViewModels.MfgAndlabourViewModel.PerformaInvoiceVM
 @using IQSMART.Shared.ViewModels.MfgAndlabourViewModel.QuotationVM
@@ -12,6 +13,7 @@
 @inject IJSRuntime _js
 @inject NavigationManager _navigationManager
 @inject ILoggingService LoggingService
+@inject ReportService reportService
 
 @if (isProcessing)
 {
@@ -363,7 +365,7 @@ else
     private bool isProcessing { get; set; } = true;
     private PerformaInvVM PerformaInvVMs { get; set; } = new PerformaInvVM();
     private CustomerVM CustomerVMs { get; set; } = new CustomerVM();
-
+    string? pdfBase64;
     private List<PerformaInvSubVM> refPos = new();
     private int Decimalplaces { get; set; } = 2;
 
@@ -440,6 +442,39 @@ else
         {
             await _js.ToastrError("Error Occured in  LoadPerformaInv() in PerformaDetails");
             await LoggingService.LogDeveloperError(ex, "Error Occured in  LoadPerformaInv() in PerformaDetails");
+        }
+    }
+
+    private async Task GenerateAndOpenPdf()
+    {
+        try
+        {
+            isProcessing = true;
+            pdfBase64 = null;
+
+            var pdfBytes = await reportService.Generate_Report(InvId, "PerformaInvoice.frx", "InvId", PerformaInvVMs.InvCancl, "Performa Invoice", "Sp_Print_PerformaInvoice");
+
+            if (pdfBytes == null || pdfBytes.Length == 0)
+            {
+                await _js.ToastrError("PDF generation failed.");
+                return;
+            }
+
+            pdfBase64 = Convert.ToBase64String(pdfBytes);
+            await _js.InvokeVoidAsync("openPdfFromBase64", pdfBase64);
+        }
+        catch (InvalidOperationException ex)
+        {
+            await _js.ToastrError(ex.Message);
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "Error in GenerateAndOpenPdf Performa Invoice");
+            await _js.ToastrError("An unexpected error occurred while generating the PDF in Performa Invoice.");
+        }
+        finally
+        {
+            isProcessing = false;
         }
     }
 }

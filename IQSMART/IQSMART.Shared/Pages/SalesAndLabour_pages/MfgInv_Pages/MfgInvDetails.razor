@@ -3,12 +3,14 @@
 @inherits BaseUserRightsComponent
 
 @using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.ISalesService
+@using IQSMART.Shared.Services.ReportViewer
 @using IQSMART.Shared.ViewModels.MasterViewModel.GeneralViewModel
 @using IQSMART.Shared.ViewModels.MfgAndlabourViewModel.MfgInvVM
 @using IQSMART.Shared.ViewModels.MfgAndlabourViewModel.QuotationVM
 @inject IMfgInvService mfgInvService
 @inject IJSRuntime _js
 @inject ILoggingService LoggingService
+@inject ReportService reportService
 
 @if (isProcessing)
 {
@@ -465,9 +467,11 @@ else
             <a href="@($"/mfgInv/update/{InvId}")" class="btn btn-outline-primary">
                 <i class="bi bi-pencil-square"></i> Modify
             </a>
-            <button class="btn btn-outline-success" onclick="window.print()">
+
+            <button class="btn btn-outline-success" @onclick="GenerateAndOpenPdf">
                 <i class="bi bi-printer"></i> Print
             </button>
+
         </div>
     </div>
 }
@@ -481,7 +485,7 @@ else
     private bool isProcessing { get; set; } = true;
     private MfgInvVM MfgInvVMs { get; set; } = new MfgInvVM();
     private CustomerVM CustomerVMs { get; set; } = new CustomerVM();
-
+    string? pdfBase64;
     private Companydetails company { get; set; } = new Companydetails();
     private List<MfgInvSubVM> refEnquiries = new();
     private string refEnqNosDisplay = "N/A";
@@ -535,6 +539,39 @@ else
         {
             await LoggingService.LogDeveloperError(ex, $"LoadQInvoice({InvId})");
 
+        }
+    }
+
+    private async Task GenerateAndOpenPdf()
+    {
+        try
+        {
+            isProcessing = true;
+            pdfBase64 = null;
+
+            var pdfBytes = await reportService.Generate_Report(InvId, "MfgInvoice.frx", "InvId", MfgInvVMs.IsCancel, "Manufacturing Invoice", "Sp_Print_MfgInv");
+
+            if (pdfBytes == null || pdfBytes.Length == 0)
+            {
+                await _js.ToastrError("PDF generation failed.");
+                return;
+            }
+
+            pdfBase64 = Convert.ToBase64String(pdfBytes);
+            await _js.InvokeVoidAsync("openPdfFromBase64", pdfBase64);
+        }
+        catch (InvalidOperationException ex)
+        {
+            await _js.ToastrError(ex.Message);
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "Error in GenerateAndOpenPdf Manufacturing Invoice");
+            await _js.ToastrError("An unexpected error occurred while generating the PDF in Manufacturing Invoice.");
+        }
+        finally
+        {
+            isProcessing = false;
         }
     }
 }

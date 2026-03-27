@@ -6592,6 +6592,15 @@ namespace IQSMART.Shared.Migrations
                             Required = false,
                             ScreenName = "BOM",
                             Topic = "BOM Customer Material Check in Receive Material"
+                        },
+                        new
+                        {
+                            Id = 18,
+                            Description = "When enabled, the Labour button in the Sales Order screen will be set to true by default for all new entries, ensuring the Labour option is readily available without manual activation.",
+                            Display = "Enable Labour Button by Default",
+                            Required = false,
+                            ScreenName = "Sales-Order",
+                            Topic = "Automatically enable Labour button in Sales PO"
                         });
                 });
 
@@ -13087,6 +13096,9 @@ namespace IQSMART.Shared.Migrations
                     b.Property<string>("EwayNo")
                         .HasMaxLength(20)
                         .HasColumnType("nvarchar(20)");
+
+                    b.Property<bool?>("IsManualDcNo")
+                        .HasColumnType("bit");
 
                     b.Property<bool>("IsSameAsShipping")
                         .HasColumnType("bit");

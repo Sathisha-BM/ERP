@@ -7,11 +7,11 @@ SELECT
     ld.DcNo,
     CONVERT(VARCHAR, CAST(ld.DcDate AS DATE), 103) AS DcDate,
 
-    -- ✅ PO Details
+    -- PO Details
     mp.PONo,
     CONVERT(VARCHAR, CAST(mp.PODate AS DATE), 103) AS PODate,
 
-    -- ✅ GRN Details (FIXED)
+    -- GRN Details (FIXED)
     gm.GrnNo,
     CONVERT(VARCHAR, CAST(gm.GrnDate AS DATE), 103) AS GrnDate,
     gs.ItemSpecification,
@@ -26,6 +26,7 @@ SELECT
     c.PANNo,
     c.StateId,
     c.ContactNo,
+    c.StateName,
 
     ci.AltCustName,
     CONCAT(ci.AltCustAddr1, ' ', ci.AltCustAddr2) AS ConsigneeAddress,
@@ -46,6 +47,7 @@ SELECT
 
     ld.Remarks,
     lds.DcRowRem,
+
 
     CASE 
         WHEN ld.TransportMode = '1' THEN 'ByRoad'

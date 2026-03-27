@@ -55,6 +55,13 @@ select
     li.GrandTotal,
     li.TotalBasicAmount,
     li.MainRemark,
+    convert(varchar,cast(li.ACKNODate as date),103) as ACKNODate,
+	li.ACKNO,
+	li.IRNNo,
+	li.SignedInvoiceQrCode,
+	li.EWayNo,
+	ci.ContactPerson,
+	c.StateName,
 
     CASE 
         WHEN ld.TransportMode = '1' THEN 'ByRoad'

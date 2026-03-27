@@ -65,6 +65,7 @@ namespace IQSMART.Shared.ViewModels.MasterViewModel.GeneralViewModel
         public decimal TDSBillval { get; set; }
         public decimal TDSDeductper { get; set; }
 
+        [Required(ErrorMessage ="Currencey Name selection is required")]
         public int? CurrId { get; set; }
         public string? CurrencyName { get; set; } 
 

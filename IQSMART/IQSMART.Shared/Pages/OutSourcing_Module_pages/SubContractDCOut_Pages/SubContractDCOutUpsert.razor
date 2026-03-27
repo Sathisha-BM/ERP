@@ -120,7 +120,7 @@ else
     <div class="container-fluid px-2 px-md-5 mt-4">
         <div class="card shadow-sm border-1">
 
-            <PageHeader TitleText="@(SubConDcOutVMs.DcId > 0 ? "Update Material Issue" : "Create Material Issue")"
+            <PageHeader TitleText="@(SubConDcOutVMs.DcId > 0 ? "Update Delivery Challan" : "Create Delivery Challan")"
                         TitleIcon="bi bi-tag"
                         Breadcrumbs="@DuSubContractDcOutgoing" />
 
@@ -1103,8 +1103,8 @@ else
     private List<PageHeader.BreadcrumbItem> DuSubContractDcOutgoing = new()
     {
         new PageHeader.BreadcrumbItem { Text = "OutSourcing" },
-        new PageHeader.BreadcrumbItem { Text = "SubContract" },
-        new PageHeader.BreadcrumbItem { Text = "DuSubContractDcOutgoing", IsLast = true }
+        new PageHeader.BreadcrumbItem { Text = "Sub Contract" },
+        new PageHeader.BreadcrumbItem { Text = "Delivery Challan", IsLast = true }
     };
 
     private int DecimalPlaces { get; set; } = 2;
