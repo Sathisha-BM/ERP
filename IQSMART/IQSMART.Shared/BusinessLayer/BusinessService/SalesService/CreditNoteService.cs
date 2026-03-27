@@ -1153,7 +1153,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.SalesService
             foreach (var sub in existingInv.CreditNoteSubs.Where(s => !incomingSubIds.Contains(s.CrSubId)).ToList())
             {
                 changes.AppendLine($"Child Deleted - InvSubId: {sub.CrSubId}, Item: {sub.Item?.ItemCode}");
-                await _unitOfWork.MfgInvSubs.DeleteAsync(sub.CrSubId);
+                await _unitOfWork.CreditNoteSubs.DeleteAsync(sub.CrSubId);
                 await _unitOfWork.SaveAsync();
 
                 RefInvSubId = sub.RefInvSubId ?? sub.LabInvSubId ?? sub.ExpInvSubId;

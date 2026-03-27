@@ -910,6 +910,23 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.SalesService
                     }
                 }
 
+                //----------------AutoInvRunning-------------------------------------
+                var runningRow = await _unitOfWork.InvoiceAutoRunningNumbers
+                            .GetQueryable()
+                            .FirstOrDefaultAsync(x =>
+                                x.InvoiceType == "MFGINV" &&
+                                x.Suffix == quotation.Suffix);
+                if (runningRow != null)
+                {
+                    long oldInvNo = 0;
+                    long.TryParse(quotation.InvNo.ToString(), out oldInvNo);
+                    if (runningRow.LastNumber == oldInvNo && runningRow.LastNumber > 1)
+                    {
+                        runningRow.LastNumber = (oldInvNo - 1);
+                        await _unitOfWork.InvoiceAutoRunningNumbers.UpdateAsync(runningRow);
+                    }
+                }
+
                 // Delete the quotation
                 var deleted = await _unitOfWork.MfgInvs.DeleteAsync(InvId);
                 if (!deleted) return false;
@@ -1270,23 +1287,9 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.SalesService
         {
             try
             {
-                var lastQuote = await _unitOfWork.MfgInvs
-                    .GetQueryable()
-                    .Where(q => q.Suffix == suffix)
-                    .OrderByDescending(q => Convert.ToInt32(q.InvNo))
-                    .FirstOrDefaultAsync();
-
-                int nextNumber = 1;
-                if (lastQuote != null)
-                {
-                    var parts = lastQuote.InvNo.Split('/');
-                    if (int.TryParse(parts[0], out int lastNumber))
-                        nextNumber = lastNumber + 1;
-                }
+                string nextNumber = await _commonService.GeneratePreviewInvoiceAutoRunningNoAsync("MFGINV", suffix);
 
                 return $"{nextNumber}";
-                //var lastInvoice = await _commonService.GenerateInvoiceAutoRunningNoAsync("MFGINV", suffix);
-                //return $"{lastInvoice}";
             }
             catch (Exception ex)
             {

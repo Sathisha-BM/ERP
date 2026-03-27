@@ -970,8 +970,8 @@ else
                     RefMReqSubId = RefEnqSubId ?? 0,
                     RefMReqNo = item.ContainsKey("MreqNo") ? item["MreqNo"]?.ToString() : "",
                     RefMReqDate = item.ContainsKey("MreqDate") && item["MreqDate"] != null
-                        ? Convert.ToDateTime(item["MreqDate"])
-                         : (DateTime?)null,
+                                    ? DateTime.ParseExact(item["MreqDate"].ToString(), "dd/MM/yyyy", System.Globalization.CultureInfo.InvariantCulture)
+                                    : (DateTime?)null,
                     ItemId = itemId,
                     ItemCode = item.ContainsKey("ItemCode") ? item["ItemCode"]?.ToString() : "",
                     ItemName = item.ContainsKey("ItemName") ? item["ItemName"]?.ToString() : "",
@@ -993,7 +993,7 @@ else
                     ProjectNo = item.ContainsKey("CostCenterName") ? item["CostCenterName"]?.ToString() : "",
 
                     DueDate = item.ContainsKey("DueDate") && item["DueDate"] != null
-                                ? Convert.ToDateTime(item["DueDate"])
+                                ? DateTime.ParseExact(item["DueDate"].ToString(), "dd/MM/yyyy", System.Globalization.CultureInfo.InvariantCulture)
                                 : DateTime.Today,
 
                     IsEditable = true

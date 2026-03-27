@@ -1471,6 +1471,11 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Materi
             if (sub.RefPoSubId.GetValueOrDefault() <= 0 && sub.ItemId.GetValueOrDefault() <= 0)
                 return;
 
+            var isPoExist = await _unitOfWork.MfgPoSubs.GetQueryable()
+                           .AnyAsync(p => p.PoSubId == sub.RefPoSubId && p.ItemId == sub.ItemId);
+
+            if (!isPoExist) return;
+
             var poEntity = await _unitOfWork.MfgPoSubs.GetQueryable()
                 .Where(m => m.PoSubId == sub.RefPoSubId && m.ItemId == sub.ItemId).FirstOrDefaultAsync();
 

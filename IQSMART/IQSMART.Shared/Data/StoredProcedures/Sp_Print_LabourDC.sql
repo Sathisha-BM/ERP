@@ -1,29 +1,92 @@
 ﻿CREATE OR ALTER Procedure Sp_Print_LabourDC
-@DcId int
-As
+@DcId INT
+AS
+BEGIN
 
-select ld.DcNo,convert(varchar,cast(ld.DcDate as date),103)[DcDate],mp.PONo,convert(varchar,cast(mp.PODate as date),103)[PODate],
-ld.VehicleNo,ld.EwayNo,lg.RefDcNo,convert(varchar,cast(lg.RefDcDate as date),103)[RefDcDate],c.CustName,c.CustAddr,
-c.VendorCode,c.GSTNo,c.PANNo,c.StateId,c.ContactNo,ci.AltCustName,CONCAT(ci.AltCustAddr1, ' ', ci.AltCustAddr2) AS ConsigneeAddress,
-ci.GSTNo as congst,ci.ContactNo,ci.State,ci.PANNo as congpan,lds.SlNo,i.ItemCode,i.ItemName,i.MeasureUnit,i.HSNCode,
-lds.Qty,lds.UnitPrice,(lds.Qty * lds.UnitPrice) as Itemamount,ld.Remarks,lds.DcRowRem,
-CASE 
- WHEN ld.TransportMode = '1'
-        Then 'ByRoad'
- WHEN ld.TransportMode = '2'
-        Then 'ByRailway'
- WHEN ld.TransportMode = '3'
-        Then 'ByAirway'
- WHEN ld.TransportMode = '4'
-        Then 'BySeaway'
- ELSE ''
-END AS TransMode
-from LabourDcOutgoing ld join LabourDcOutgoingSub lds on ld.DcId=lds.DcId
-left join MfgPoSub mps on mps.PoSubId = lds.RefPoSubId
-left join MfgPo mp on mp.PoId=mps.PoId
-left join LabourGRNSub lgs on lgs.GRNSubId=lds.RefGRNSubId
-left join LabourGRN lg on lg.GRNId=lgs.GRNId
-left join Customer c on c.CustId=ld.CustId
-left join CustomerIndirect ci on ci.CustId=ld.CustId
-left join Item i on i.ItemId=lds.ItemId
-where ld.DcId=@DcId 
+SELECT 
+    ld.DcNo,
+    CONVERT(VARCHAR, CAST(ld.DcDate AS DATE), 103) AS DcDate,
+
+    -- ✅ PO Details
+    mp.PONo,
+    CONVERT(VARCHAR, CAST(mp.PODate AS DATE), 103) AS PODate,
+
+    -- ✅ GRN Details (FIXED)
+    gm.GrnNo,
+    CONVERT(VARCHAR, CAST(gm.GrnDate AS DATE), 103) AS GrnDate,
+    gs.ItemSpecification,
+
+    ld.VehicleNo,
+    ld.EwayNo,
+
+    c.CustName,
+    c.CustAddr,
+    c.VendorCode,
+    c.GSTNo,
+    c.PANNo,
+    c.StateId,
+    c.ContactNo,
+
+    ci.AltCustName,
+    CONCAT(ci.AltCustAddr1, ' ', ci.AltCustAddr2) AS ConsigneeAddress,
+    ci.GSTNo AS congst,
+    ci.ContactNo,
+    ci.State,
+    ci.PANNo AS congpan,
+
+    lds.SlNo,
+    i.ItemCode,
+    i.ItemName,
+    i.MeasureUnit,
+    i.HSNCode,
+
+    lds.Qty,
+    lds.UnitPrice,
+    (lds.Qty * lds.UnitPrice) AS Itemamount,
+
+    ld.Remarks,
+    lds.DcRowRem,
+
+    CASE 
+        WHEN ld.TransportMode = '1' THEN 'ByRoad'
+        WHEN ld.TransportMode = '2' THEN 'ByRailway'
+        WHEN ld.TransportMode = '3' THEN 'ByAirway'
+        WHEN ld.TransportMode = '4' THEN 'BySeaway'
+        ELSE ''
+    END AS TransMode
+
+FROM LabourDcOutgoing ld
+
+JOIN LabourDcOutgoingSub lds 
+    ON ld.DcId = lds.DcId
+
+-- ✅ 🔥 CORRECT GRN LINK (same as Invoice)
+LEFT JOIN LabourDcReturnCompTrack rt 
+    ON lds.DcSubId = rt.RefDcSubId
+
+LEFT JOIN LabourGRNSub gs 
+    ON rt.RefGrnSubId = gs.GrnSubId
+
+LEFT JOIN LabourGRN gm 
+    ON gs.GrnId = gm.GrnId
+
+-- ✅ PO LINK
+LEFT JOIN MfgPoSub mps 
+    ON mps.PoSubId = lds.RefPoSubId
+
+LEFT JOIN MfgPo mp 
+    ON mp.PoId = mps.PoId
+
+-- Other joins
+LEFT JOIN Customer c 
+    ON c.CustId = ld.CustId
+
+LEFT JOIN CustomerIndirect ci 
+    ON ci.CustId = ld.CustId
+
+LEFT JOIN Item i 
+    ON i.ItemId = lds.ItemId
+
+WHERE ld.DcId = @DcId
+
+END

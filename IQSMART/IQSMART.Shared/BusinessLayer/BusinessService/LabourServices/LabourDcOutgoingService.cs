@@ -344,6 +344,26 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.LabourServices
 
                 }
 
+                //----------------AutoDcRunning-------------------------------------
+                var runningRow = await _unitOfWork.DcRunningNumbers
+                            .GetQueryable()
+                            .FirstOrDefaultAsync(x =>
+                                x.DcType == "LABOURDCOUTGOING" &&
+                                x.Suffix == grn.Suffix);
+                if (runningRow != null)
+                {
+                    long oldDcNo = 0;
+                    long.TryParse(grn.DcNo.ToString(), out oldDcNo);
+                    if (runningRow.LastNumber == oldDcNo && runningRow.LastNumber > 1)
+                    {
+                        runningRow.LastNumber = (oldDcNo - 1);
+                        await _unitOfWork.DcRunningNumbers.UpdateAsync(runningRow);
+                    }
+                }
+                //----------------------------------------------------------------------------
+
+
+
                 var deleted = await _unitOfWork.LabourDcOutgoings.DeleteAsync(DcId);
                 if (!deleted) return false;
 
@@ -517,19 +537,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.LabourServices
         {
             try
             {
-                var lastGrn = await _unitOfWork.LabourDcOutgoings
-                                 .GetQueryable()
-                                 .Where(q => q.Suffix == suffix && q.DcNo != null)
-                                 .OrderByDescending(q => Convert.ToInt32(q.DcNo))
-                                 .FirstOrDefaultAsync();
-
-                int nextNumber = 1;
-                if (lastGrn != null)
-                {
-                    var parts = lastGrn.DcNo.Split('/');
-                    if (int.TryParse(parts[0], out int lastNumber))
-                        nextNumber = lastNumber + 1;
-                }
+                string nextNumber = await _commonService.GeneratePreviewAutoDcRunningNoAsync("LABOURDCOUTGOING", suffix);
 
                 return $"{nextNumber}";
 

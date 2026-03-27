@@ -1822,9 +1822,13 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService
                 {
                     startNumber = subcon;
                 }
-                else if (bookTypeDc == 2)
+                else if (bookTypeDc == 2 && (dcType == "MFGDC" || dcType == "LABOURDCOUTGOING"))
                 {
                     startNumber = Math.Max(mfg, lab) + 1;
+                }
+                else if (bookTypeDc == 2 && dcType == "SUBCONDCOUT")
+                {
+                    startNumber = subcon + 1;
                 }
                 else if (bookTypeDc == 3)
                 {
@@ -1885,15 +1889,249 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService
                 await _loggingService.LogDeveloperError(ex, "Error generating auto running number.");
                 return null;
             }
-            
+
         }
 
-        
+        public async Task<string> GeneratePreviewAutoDcRunningNoAsync(string dcType, string suffix)
+        {
+            try
+            {
+                DateTime now = DateTime.Now;
+                int currentYear = now.Month > 3 ? now.Year : now.Year - 1;
+                string financialYear = $"{currentYear % 100:D2}-{(currentYear + 1) % 100:D2}";
+
+                dcType = dcType.ToUpper();
+
+                byte bookTypeDc = await _unitOfWork.Companies
+                                        .GetQueryable()
+                                        .Select(c => c.BookTypeDc)
+                                        .FirstOrDefaultAsync();
+
+                long startNumber = 1;
+
+                var mfg = await _unitOfWork.DcRunningNumbers
+                            .GetQueryable()
+                            .Where(x => x.DcType == "MFGDC"
+                                     && x.Suffix == suffix)
+                            .Select(x => x.LastNumber)
+                            .FirstOrDefaultAsync();
+
+                var lab = await _unitOfWork.DcRunningNumbers
+                            .GetQueryable()
+                            .Where(x => x.DcType == "LABOURDCOUTGOING"
+                                     && x.Suffix == suffix)
+                            .Select(x => x.LastNumber)
+                            .FirstOrDefaultAsync();
+
+                var subcon = await _unitOfWork.DcRunningNumbers
+                            .GetQueryable()
+                            .Where(x => x.DcType == "SUBCONDCOUT"
+                                     && x.Suffix == suffix)
+                            .Select(x => x.LastNumber)
+                            .FirstOrDefaultAsync();
+
+                if (bookTypeDc == 1 && dcType == "MFGDC")
+                {
+                    startNumber = mfg;
+                }
+                else if (bookTypeDc == 1 && dcType == "LABOURDCOUTGOING")
+                {
+                    startNumber = lab;
+                }
+                else if (bookTypeDc == 1 && dcType == "SUBCONDCOUT")
+                {
+                    startNumber = subcon;
+                }
+                else if (bookTypeDc == 2 && (dcType == "MFGDC" || dcType == "LABOURDCOUTGOING"))
+                {
+                    startNumber = Math.Max(mfg, lab) + 1;
+                }
+                else if (bookTypeDc == 2 && dcType == "SUBCONDCOUT")
+                {
+                    startNumber = subcon + 1;
+                }
+                else if (bookTypeDc == 3)
+                {
+
+                    startNumber = Math.Max(Math.Max(mfg, lab), subcon) + 1;
+                }
+
+                var runningRow = await _unitOfWork.DcRunningNumbers
+                    .GetQueryable()
+                    .FirstOrDefaultAsync(x =>
+                        x.DcType == dcType &&
+                        x.Suffix == suffix);
+
+                if (runningRow == null)
+                {
+                    runningRow = new DcRunningNumber
+                    {
+                        DcType = dcType,
+                        Suffix = suffix,
+                        LastNumber = startNumber
+                    };
+
+                }
+                else
+                {
+                    if (bookTypeDc <= 0)
+                    {
+                        if (dcType == "MFGDC")
+                        {
+                            startNumber = mfg + 1;
+                        }
+                        else if (dcType == "LABOURDCOUTGOING")
+                        {
+                            startNumber = lab + 1;
+                        }
+                        else if (dcType == "SUBCONDCOUT")
+                        {
+                            startNumber = subcon + 1;
+                        }
+
+                    }
+
+                }
+
+                return $"{startNumber}";
+            }
+            catch (Exception ex)
+            {
+                await _loggingService.LogDeveloperError(ex, "Error GeneratePreviewAutoDcRunningNoAsync auto running number.");
+                return null;
+            }
+        }
 
 
         #region Outgoing Invoice and Export Invoice (For Generating auto Running No)
 
         public async Task<string> GenerateInvoiceAutoRunningNoAsync(string invType, string Suffix)
+        {
+            try
+            {
+                DateTime now = DateTime.Now;
+                int currentYear = now.Month > 3 ? now.Year : now.Year - 1;
+
+                DateTime startDate = new DateTime(currentYear, 4, 1);
+                DateTime endDate = new DateTime(currentYear + 1, 3, 31, 23, 59, 59);
+
+                byte bookTypeInv = await _unitOfWork.Companies
+                                        .GetQueryable()
+                                        .Select(c => c.BookTypeInvoice)
+                                        .FirstOrDefaultAsync();
+
+                invType = invType.ToUpper();
+
+                long startNumber = 1;
+
+                var mfg = await _unitOfWork.InvoiceAutoRunningNumbers
+                            .GetQueryable()
+                            .Where(x => x.InvoiceType == "MFGINV"
+                                     && x.Suffix == Suffix)
+                            .Select(x => x.LastNumber)
+                            .FirstOrDefaultAsync();
+
+                var lab = await _unitOfWork.InvoiceAutoRunningNumbers
+                           .GetQueryable()
+                           .Where(x => x.InvoiceType == "LABINV"
+                                    && x.Suffix == Suffix)
+                           .Select(x => x.LastNumber)
+                           .FirstOrDefaultAsync();
+
+                var expinv = await _unitOfWork.InvoiceAutoRunningNumbers
+                            .GetQueryable()
+                            .Where(x => x.InvoiceType == "EXPINV"
+                                     && x.Suffix == Suffix)
+                            .Select(x => x.LastNumber)
+                            .FirstOrDefaultAsync();
+
+
+                if (bookTypeInv == 2 && invType == "MFGINV")
+                {
+                    startNumber = mfg;
+                }
+                else if (bookTypeInv == 2 && invType == "LABINV")
+                {
+                    startNumber = lab;
+                }
+                else if (bookTypeInv == 2 && invType == "EXPINV")
+                {
+                    startNumber = expinv;
+                }
+                else if (bookTypeInv == 1 && (invType == "MFGINV" || invType == "LABINV"))
+                {
+                    startNumber = Math.Max(mfg, lab) + 1;
+                }
+                else if (bookTypeInv == 1 && invType == "EXPINV")
+                {
+                    startNumber = expinv + 1;
+                }
+                else if (bookTypeInv == 3)
+                {
+
+                    startNumber = Math.Max(Math.Max(mfg, lab), expinv) + 1;
+                }
+
+                var runningRow = await _unitOfWork.InvoiceAutoRunningNumbers
+                    .GetQueryable()
+                    .FirstOrDefaultAsync(x =>
+                        x.InvoiceType == invType &&
+                        x.Suffix == Suffix);
+
+                if (runningRow == null)
+                {
+                    runningRow = new InvoiceAutoRunningNumber
+                    {
+                        InvoiceType = invType,
+                        Suffix = Suffix,
+                        LastNumber = startNumber
+                    };
+
+                    await _unitOfWork.InvoiceAutoRunningNumbers.CreateAsync(runningRow);
+                }
+                else
+                {
+                    if (bookTypeInv <= 0)
+                    {
+                        if (invType == "MFGINV")
+                        {
+                            startNumber = mfg + 1;
+                        }
+                        else if (invType == "LABINV")
+                        {
+                            startNumber = lab + 1;
+                        }
+                        else if (invType == "EXPINV")
+                        {
+                            startNumber = expinv + 1;
+                        }
+                        runningRow.LastNumber = startNumber;
+                        await _unitOfWork.InvoiceAutoRunningNumbers.UpdateAsync(runningRow);
+                    }
+                    else
+                    {
+                        runningRow.LastNumber = startNumber;
+                        await _unitOfWork.InvoiceAutoRunningNumbers.UpdateAsync(runningRow);
+                    }
+
+                }
+
+                await _unitOfWork.SaveAsync();
+
+                return $"{runningRow.LastNumber}";
+
+
+            }
+            catch (Exception ex)
+            {
+                await _loggingService.LogDeveloperError(ex, "Error generating Invoice auto running number.");
+                return null;
+            }
+
+        }
+
+
+        public async Task<string> GeneratePreviewInvoiceAutoRunningNoAsync(string invType, string Suffix)
         {
             try
             {
@@ -1946,9 +2184,13 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService
                 {
                     startNumber = expinv;
                 }
-                else if (bookTypeDc == 1)
+                else if (bookTypeDc == 1 && (invType == "MFGINV" || invType == "LABINV"))
                 {
                     startNumber = Math.Max(mfg, lab) + 1;
+                }
+                else if (bookTypeDc == 1 && invType == "EXPINV")
+                {
+                    startNumber = expinv + 1;
                 }
                 else if (bookTypeDc == 3)
                 {
@@ -1971,7 +2213,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService
                         LastNumber = startNumber
                     };
 
-                    await _unitOfWork.InvoiceAutoRunningNumbers.CreateAsync(runningRow);
+
                 }
                 else
                 {
@@ -1989,29 +2231,20 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService
                         {
                             startNumber = expinv + 1;
                         }
-                        runningRow.LastNumber = startNumber;
-                        await _unitOfWork.InvoiceAutoRunningNumbers.UpdateAsync(runningRow);
-                    }
-                    else
-                    {
-                        runningRow.LastNumber = startNumber;
-                        await _unitOfWork.InvoiceAutoRunningNumbers.UpdateAsync(runningRow);
+
                     }
 
                 }
 
-                await _unitOfWork.SaveAsync();
-
-                return $"{runningRow.LastNumber}";
+                return $"{startNumber}";
 
 
             }
             catch (Exception ex)
             {
-                await _loggingService.LogDeveloperError(ex, "Error generating Invoice auto running number.");
+                await _loggingService.LogDeveloperError(ex, "Error  GeneratePreviewInvoiceAutoRunningNoAsync auto running number.");
                 return null;
             }
-            
         }
 
         #endregion

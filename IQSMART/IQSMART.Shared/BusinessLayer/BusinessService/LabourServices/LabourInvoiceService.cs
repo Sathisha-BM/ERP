@@ -615,6 +615,26 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.LabourServices
                     }
                 }
 
+                //----------------AutoInvRunning-------------------------------------
+                var runningRow = await _unitOfWork.InvoiceAutoRunningNumbers
+                            .GetQueryable()
+                            .FirstOrDefaultAsync(x =>
+                                x.InvoiceType == "LABINV" &&
+                                x.Suffix == quotation.Suffix);
+                if (runningRow != null)
+                {
+                    long oldInvNo = 0;
+                    long.TryParse(quotation.LabInvNo.ToString(), out oldInvNo);
+                    if (runningRow.LastNumber == oldInvNo && runningRow.LastNumber > 1)
+                    {
+                        runningRow.LastNumber = (oldInvNo - 1);
+                        await _unitOfWork.InvoiceAutoRunningNumbers.UpdateAsync(runningRow);
+                    }
+                }
+
+                //----------------------------------------------------------------------------
+
+
                 // Delete the quotation
                 var deleted = await _unitOfWork.LabInvs.DeleteAsync(invid);
                 if (!deleted) return false;
@@ -855,19 +875,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.LabourServices
         {
             try
             {
-                var lastQuote = await _unitOfWork.LabInvs
-                    .GetQueryable()
-                    .Where(q => q.Suffix == suffix)
-                    .OrderByDescending(q => q.LabInvNo)
-                    .FirstOrDefaultAsync();
-
-                int nextNumber = 1;
-                if (lastQuote != null)
-                {
-                    var parts = lastQuote.LabInvNo.Split('/');
-                    if (int.TryParse(parts[0], out int lastNumber))
-                        nextNumber = lastNumber + 1;
-                }
+                string nextNumber = await _commonService.GeneratePreviewInvoiceAutoRunningNoAsync("LABINV", suffix);
 
                 return $"{nextNumber}";
             }

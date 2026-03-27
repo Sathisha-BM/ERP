@@ -121,7 +121,9 @@ namespace IQSMART.Shared.ViewModels.MfgAndlabourViewModel.LabourDc_VM
         [MaxLength(250, ErrorMessage = "RejectionReason cannot exceed 250 characters")]
         public string? RejectionReason { get; set; }
 
-        public bool ReduceInvAsPerRej { get; set; } 
+        public bool ReduceInvAsPerRej { get; set; }
+
+        public bool? IsManualDcNo { get; set; } = false;
 
 
         [MaxLength(50)]
@@ -213,9 +215,6 @@ namespace IQSMART.Shared.ViewModels.MfgAndlabourViewModel.LabourDc_VM
                     }
                 }
             }
-        
-      }
+        }
     }
-
-
 }

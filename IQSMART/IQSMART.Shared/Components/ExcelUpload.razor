@@ -544,6 +544,7 @@ else
 
             ExcelUploadList.Clear();
 
+            //Sathish
             // 1️⃣ Collect all item codes first
             var itemCodes = rows.Select(r => Normalize(GetValue(r, actualHeaders, "Item Code / Part No.")))
                            .Where(x => !string.IsNullOrWhiteSpace(x))
@@ -563,6 +564,7 @@ else
             foreach (var values in rows)
             {
                 var model = await MapToBomViewModel(values, actualHeaders, sl);
+                //Sathish
                 model.ItemCode = Normalize(model.ItemCode ?? "");
                 // 3️⃣ Local check instead of DB call
                 model.IsNewItem = !existingItemSet.Contains(model.ItemCode);
@@ -692,36 +694,38 @@ else
 
     private async Task confirmSave_Click()
     {
-        // Begin Transaction
+        if (ExcelUploadList == null || !ExcelUploadList.Any())
+        {
+            await _js.ToastrWarning("No items to upload.");
+            return;
+        }
+
         using var transaction = await _unitOfWork.BeginTransactionAsync();
 
         try
         {
             isProcessing = true;
+            StateHasChanged();
+            await Task.Yield();
 
-            if (ExcelUploadList == null || !ExcelUploadList.Any())
+            var validRows = ExcelUploadList
+                .Where(row => !string.IsNullOrWhiteSpace(row.ItemCode))
+                .ToList();
+
+            foreach (var row in validRows)
             {
-                await _js.ToastrWarning("No items to upload.");
-                return;
-            }
-
-            foreach (var row in ExcelUploadList)
-            {
-                if (string.IsNullOrWhiteSpace(row.ItemCode))
-                    continue;
-
                 var item = await uploadExcelService.GetOrCreateItemByCodeAsync(
                     row.ItemCode,
-                    row.ItemName ?? "",
+                    row.ItemName ?? string.Empty,
                     row.ItemSpeification,
-                    row.MeasureUnit ?? "",
-                    row.HSNCode ?? "",
-                    row.SACCode ?? "",
-                    row.ItemType ?? "",
+                    row.MeasureUnit ?? string.Empty,
+                    row.HSNCode ?? string.Empty,
+                    row.SACCode ?? string.Empty,
+                    row.ItemType ?? string.Empty,
                     row.categorycode ?? 0,
                     row.ItemWeight ?? 0,
                     row.ItemArea ?? 0,
-                    row.Remarks ?? ""
+                    row.Remarks ?? string.Empty
                 );
 
                 row.ItemId = item.ItemId;
@@ -729,26 +733,22 @@ else
                 await uploadExcelService.AssignItemToCustomer(CustomerId, item.ItemId);
             }
 
-            // Commit Transaction
             await transaction.CommitAsync();
 
-            await OnUploadCompleted.InvokeAsync(ExcelUploadList);
-            await _js.ToastrSuccess($"{ExcelUploadList.Count} items Uploaded successfully");
+            await OnUploadCompleted.InvokeAsync(validRows);
+            await _js.ToastrSuccess($"{validRows.Count} items uploaded successfully");
             await OnClose.InvokeAsync();
         }
         catch (Exception ex)
         {
-            // Rollback Transaction
             await transaction.RollbackAsync();
-
-            await _js.ToastrError("An error occurred while uploading Items.");
-            await LoggingService.LogDeveloperError(ex, "An error occurred while uploading Items.");
+            await _js.ToastrError("An error occurred while uploading items.");
+            await LoggingService.LogDeveloperError(ex, "Upload error");
         }
         finally
         {
-            await transaction.RollbackAsync();
-
             isProcessing = false;
+            StateHasChanged();
         }
     }
 
@@ -783,6 +783,7 @@ else
         return "";
     }
 
+    //Sathish
     private string Normalize(string val)
     {
         return val?

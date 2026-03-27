@@ -237,6 +237,25 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.SalesService
                     }
                 }
 
+                //----------------AutoExpInvRunning-------------------------------------
+                var runningRow = await _unitOfWork.InvoiceAutoRunningNumbers
+                            .GetQueryable()
+                            .FirstOrDefaultAsync(x =>
+                                x.InvoiceType == "EXPINV" &&
+                                x.Suffix == expinv.Suffix);
+                if (runningRow != null)
+                {
+                    long oldExpInvNo = 0;
+                    long.TryParse(expinv.ExpInvNo.ToString(), out oldExpInvNo);
+                    if (runningRow.LastNumber == oldExpInvNo && runningRow.LastNumber > 1)
+                    {
+                        runningRow.LastNumber = (oldExpInvNo - 1);
+                        await _unitOfWork.InvoiceAutoRunningNumbers.UpdateAsync(runningRow);
+                    }
+                }
+
+                //----------------------------------------------------------------------------
+
                 // Delete the quotation
                 var deleted = await _unitOfWork.ExpInvs.DeleteAsync(ExpInvId);
                 if (!deleted) return false;
@@ -489,24 +508,9 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.SalesService
         {
             try
             {
-                var lastQuote = await _unitOfWork.ExpInvs
-                    .GetQueryable()
-                    .Where(q => q.Suffix == suffix)
-                    .OrderByDescending(q => Convert.ToInt32(q.ExpInvNo))
-                    .FirstOrDefaultAsync();
-
-                int nextNumber = 1;
-                if (lastQuote != null)
-                {
-                    var parts = lastQuote.ExpInvNo.Split('/');
-                    if (int.TryParse(parts[0], out int lastNumber))
-                        nextNumber = lastNumber + 1;
-                }
+                string nextNumber = await _commonService.GeneratePreviewInvoiceAutoRunningNoAsync("EXPINV", suffix);
 
                 return $"{nextNumber}";
-
-                //var lastInvoice = await _commonService.GenerateInvoiceAutoRunningNoAsync("EXPINV", suffix);
-                //return $"{lastInvoice}";
 
 
             }

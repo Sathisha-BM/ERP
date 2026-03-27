@@ -277,22 +277,8 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.SalesService
         {
             try
             {
-                var lastQuote = await _unitOfWork.MfgDcs
-                    .GetQueryable()
-                    .Where(q => q.Suffix == suffix)
-                    .OrderByDescending(q => Convert.ToInt32(q.DcNo))
-                    .FirstOrDefaultAsync();
-
-                int nextNumber = 1;
-                if (lastQuote != null)
-                {
-                    var parts = lastQuote.DcNo.Split('/');
-                    if (int.TryParse(parts[0], out int lastNumber))
-                        nextNumber = lastNumber + 1;
-                }
-
+                string nextNumber = await _commonService.GeneratePreviewAutoDcRunningNoAsync("MFGDC", suffix);
                 return $"{nextNumber}";
-               
             }
             catch (Exception ex)
             {
@@ -377,6 +363,24 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.SalesService
                         await AdjustSCNSubBalanceAsync(sub.RefSCNSubId, sub.Qty, 0, "Dc Creation");
                     }
                 }
+
+                //----------------AutoDcRunning-------------------------------------
+                var runningRow = await _unitOfWork.DcRunningNumbers
+                            .GetQueryable()
+                            .FirstOrDefaultAsync(x =>
+                                x.DcType == "MFGDC" &&
+                                x.Suffix == dc.Suffix);
+                if (runningRow != null)
+                {
+                    long oldDcNo = 0;
+                    long.TryParse(dc.DcNo.ToString(), out oldDcNo);
+                    if (runningRow.LastNumber == oldDcNo && runningRow.LastNumber > 1)
+                    {
+                        runningRow.LastNumber = (oldDcNo - 1);
+                        await _unitOfWork.DcRunningNumbers.UpdateAsync(runningRow);
+                    }
+                }
+                //----------------------------------------------------------------------------
 
                 var deleted = await _unitOfWork.MfgDcs.DeleteAsync(dcId);
                 if (!deleted) return false;

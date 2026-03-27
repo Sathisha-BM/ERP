@@ -84,5 +84,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.ISalesSe
         Task<List<MfgPoSubVM>> GetDistinctRefQuoteByPoIdAsync(int poId);
         Task<byte[]> CreateTemplateAsync(string uploadtype);
 
+        Task<bool> IsLabourPoByDefault();
+
     }
 }

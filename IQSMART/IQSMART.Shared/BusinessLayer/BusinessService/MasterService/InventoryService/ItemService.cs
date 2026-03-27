@@ -1285,6 +1285,15 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.MasterService.InventorySe
 
                 if (item != null)
                 {
+                    var correspondences = await _unitOfWork.Correspondances
+                        .GetAllAsync(x => x.ReferenceId == itemId && x.ReferenceType == "Item");
+
+                    if (correspondences != null && correspondences.Any())
+                    {
+
+                        await _unitOfWork.Correspondances.DeleteRangeAsync(correspondences);
+                    }
+
                     await _unitOfWork.ItemRepositories.DeleteAsync(item);
                     await _unitOfWork.SaveAsync();
                 }

@@ -929,7 +929,17 @@ namespace IQSMART.Shared.Data
                      Topic = "BOM Customer Material Check in Receive Material",
                      Description = "When enabled, the system validates during Receive Material entry that the item exists in the BOM and is marked as Customer Material. Only such items will be allowed for receipt.",
                      Required = false
-                 }
+                 },
+
+                new ScreenManagement
+                {
+                    Id = 18,
+                    ScreenName = "Sales-Order",
+                    Display = "Enable Labour Button by Default",
+                    Topic = "Automatically enable Labour button in Sales PO",
+                    Description = "When enabled, the Labour button in the Sales Order screen will be set to true by default for all new entries, ensuring the Labour option is readily available without manual activation.",
+                    Required = false
+                }
 
             );
 

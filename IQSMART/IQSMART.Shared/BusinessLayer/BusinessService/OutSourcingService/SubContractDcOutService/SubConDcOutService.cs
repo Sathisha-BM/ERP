@@ -263,23 +263,9 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
         {
             try
             {
-                //var lastGrn = await _unitOfWork.SubConDCOuts
-                //            .GetQueryable()
-                //            .Where(q => q.Suffix == suffix)
-                //            .OrderByDescending(q => q.DcNo)
-                //            .FirstOrDefaultAsync();
+                string nextNumber = await _commonService.GeneratePreviewAutoDcRunningNoAsync("SUBCONDCOUT", suffix);
 
-                //int nextNumber = 1;
-                //if (lastGrn != null)
-                //{
-                //    var parts = lastGrn.DcNo.Split('/');
-                //    if (int.TryParse(parts[0], out int lastNumber))
-                //        nextNumber = lastNumber + 1;
-                //}
-
-                //return $"{nextNumber}";
-                var lastDc = await _commonService.GenerateAutoRunningNoAsync("SUBCONDCOUT", suffix);
-                return $"{lastDc}";
+                return $"{nextNumber}";
             }
             catch (Exception ex)
             {
@@ -1178,6 +1164,24 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
                         await DeleteStockIssueAndTrackAsync(sub.DcSubId, sub.ItemId, screenCode);
                     }
                 }
+
+                //----------------AutoDcRunning-------------------------------------
+                var runningRow = await _unitOfWork.DcRunningNumbers
+                            .GetQueryable()
+                            .FirstOrDefaultAsync(x =>
+                                x.DcType == "SUBCONDCOUT" &&
+                                x.Suffix == productionIssueAssy.Suffix);
+                if (runningRow != null)
+                {
+                    long oldDcNo = 0;
+                    long.TryParse(productionIssueAssy.DcNo.ToString(), out oldDcNo);
+                    if (runningRow.LastNumber == oldDcNo && runningRow.LastNumber > 1)
+                    {
+                        runningRow.LastNumber = (oldDcNo - 1);
+                        await _unitOfWork.DcRunningNumbers.UpdateAsync(runningRow);
+                    }
+                }
+                //----------------------------------------------------------------------------
 
                 var ProductionIssueComp = await _unitOfWork.SubConDCOuts.GetAsync(issueId);
                 await _unitOfWork.SubConDCOuts.DeleteAsync(ProductionIssueComp);

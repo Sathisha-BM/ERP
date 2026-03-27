@@ -115,6 +115,8 @@ namespace IQSMART.Shared.Data.SalesAndLabour.LabourDC
         public string? RejectionReason { get; set; }
         public bool ReduceInvAsPerRej { get; set; }
 
+        public bool? IsManualDcNo { get; set; } = false;
+
         [MaxLength(50)]
         public string CanceledBy { get; set; } = string.Empty;
 

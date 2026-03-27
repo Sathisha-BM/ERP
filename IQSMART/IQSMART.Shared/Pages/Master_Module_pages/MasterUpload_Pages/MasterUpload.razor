@@ -160,8 +160,6 @@ else
                                             <th style="width: 150px; font-size: 13px;">Location</th>
                                             <th style="width: 100px; font-size: 13px;">Distance</th>
                                             <th style="width: 180px; font-size: 13px;">Customer SupplyType</th>
-
-
                                             <th style="width: 150px; font-size: 13px;">VenderCode</th>
                                             <th style="width: 150px; font-size: 13px;">Contact No.</th>
                                             <th style="width: 150px; font-size: 13px;">Opening Balance</th>
@@ -222,6 +220,7 @@ else
                                             <th style="width: 200px; font-size: 13px;">Specification</th>
                                             <th style="width: 200px; font-size: 13px;">Remark</th>
                                             <th style="width: 150px; font-size: 13px;">Make</th>
+                                            <th style="width: 150px; font-size: 13px;">Total Area</th>
                                             <th style="width: 150px; font-size: 13px;">Drawing</th>
                                         </tr>
                                         break;
@@ -1061,7 +1060,8 @@ else
                                     Remarks = GetValue("Remark", data, columnIndex),
                                     Make = GetValue("Make", data, columnIndex),
                                     CreatedDate = DateTime.Now,
-                                    CreatedBy = createdBy
+                                    CreatedBy = createdBy,
+                                    TotalArea = decimal.TryParse(GetValue("Total Area", data, columnIndex), out decimal totalarea) ? totalarea : 0,
                                 };
 
                                 var validationContextItem = new ValidationContext(item);

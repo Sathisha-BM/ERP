@@ -941,7 +941,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.MasterService.InventorySe
 
                     changes.AppendLine("BOM Updated.");
                 }
-
+                await _unitOfWork.SaveAsync();
                 await transaction.CommitAsync();
 
                 await LogChangesAsync(changes, parentAssyVM.Id == 0 ? "BOM Created" : "BOM Updated");

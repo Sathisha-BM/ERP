@@ -3520,6 +3520,9 @@ else
                     PartWeight=weight,
                     RcSubIds = item.ContainsKey("RcSubId") ? item["RcSubId"]?.ToString() : "",
 
+                     CreditNos = new List<string>(),    
+                     CreditDates = new List<DateTime>(),
+
                     LineDiscountPercent = poDiscPercent,
                     LineDiscountAmount = recalculatedDiscount, 
 

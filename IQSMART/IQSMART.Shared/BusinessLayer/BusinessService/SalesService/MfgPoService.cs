@@ -1746,6 +1746,22 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.SalesService
             entity.RejectReason = string.Empty;
         }
 
+        public async Task<bool> IsLabourPoByDefault()
+        {
+            try
+            {
+                var screenSetting = await _unitOfWork.ScreenManagements.GetQueryable()
+                    .Where(s => s.ScreenName == "Sales-Order" && s.Display == "Enable Labour Button by Default")
+                    .Select(s => s.Required)
+                    .FirstOrDefaultAsync();
+                return screenSetting;
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, "Error in IsLabourPoByDefault");
+                return false;
+            }
+        }
 
     }
 

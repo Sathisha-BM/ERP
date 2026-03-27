@@ -447,6 +447,11 @@ else
             <a href="@($"/LabourInvoice/update/{LabInvId}")" class="btn btn-outline-primary">
                 <i class="bi bi-pencil-square"></i> Modify
             </a>
+
+            <button class="btn btn-outline-warning" @onclick="GenerateTagsprint">
+                <i class="bi bi-tags"></i> Tags Print
+            </button>
+
             <button class="btn btn-outline-success" @onclick="GenerateAndOpenPdf">
                 <i class="bi bi-printer"></i> Print
             </button>
@@ -539,6 +544,30 @@ else
         {
             await LoggingService.LogDeveloperError(ex, "Error in GenerateAndOpenPdf Labour Delivery Challan");
             await _js.ToastrError("An unexpected error occurred while generating the PDF in Labour Delivery Challan.");
+        }
+        finally
+        {
+            isProcessing = false;
+        }
+    }
+
+    private async Task GenerateTagsprint()
+    {
+        try
+        {
+            isProcessing = true;
+            pdfBase64 = null;
+            var pdfBytes = await reportService.Generate_Report(LabInvId, "LabInvPrintingStickerLabel.frx", "INVID", LabInvVMs.InvCancel, "Labour Invoice", "Sp_InvDetailsLabelPrint");
+            if (pdfBytes != null && pdfBytes.Length > 0)
+            {
+                pdfBase64 = Convert.ToBase64String(pdfBytes);
+                await _js.InvokeVoidAsync("openPdfFromBase64", pdfBase64);
+            }
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "Error in GenerateAndOpenPdf Labour GRN");
+            await _js.ToastrError("An unexpected error occurred while generating the PDF in Labour GRN.");
         }
         finally
         {

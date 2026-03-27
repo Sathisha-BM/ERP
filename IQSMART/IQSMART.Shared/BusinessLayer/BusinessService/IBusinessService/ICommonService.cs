@@ -223,7 +223,13 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService
         #region DC Outgoint Type(For Generating Auto Running No.)
         Task<string> GenerateAutoRunningNoAsync(string dcType, string Suffix);
 
+        //Preview AutoDcNumber
+        Task<string> GeneratePreviewAutoDcRunningNoAsync(string dcType, string suffix);
+
         Task<string> GenerateInvoiceAutoRunningNoAsync(string invType, string Suffix);
+
+        //Preview AutoInvoiceNumber
+        Task<string> GeneratePreviewInvoiceAutoRunningNoAsync(string invType, string Suffix);
         #endregion
 
 

@@ -58,6 +58,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.EInvoiceAPIService
                                          .Select(x => x.Prefix)
                                          .FirstOrDefaultAsync();
                         break;
+
                     case "Labour":
                         ScreenName = "Labour Invoice";
                         prefix = await _unitOfWork.LabInvs.GetQueryable()
@@ -65,6 +66,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.EInvoiceAPIService
                                          .Select(x => x.Prefix)
                                          .FirstOrDefaultAsync();
                         break;
+
                     case "Export":
                         ScreenName = "Export Invoice";
                         prefix = await _unitOfWork.ExpInvs.GetQueryable()
@@ -72,14 +74,15 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.EInvoiceAPIService
                                          .Select(x => x.Prefix)
                                          .FirstOrDefaultAsync();
                         break;
+
                     case "CreditNote":
                         ScreenName = "Credit Note";
                         prefix = await _unitOfWork.CreditNotes.GetQueryable()
                                          .Where(x => x.CreditNo == InvNo)
                                          .Select(x => x.Prefix)
                                          .FirstOrDefaultAsync();
-
                         break;
+
                     case "DebitNote":
                         ScreenName = "Manufacturing Invoice";
                         break;
@@ -463,7 +466,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.EInvoiceAPIService
 
 
                 //Before Changing ANything Once get clarified nd move further because some calculations are changes here According to particular Customers
-                bool IsExportCred = false;//repositaryService.Retrieve_Value<bool>($"Select Export From CreditNote Where CrNo = '{r["InvNo"].ToString().Trim()}'").ToString().ValueConverter<bool>();
+                bool IsExportCred = await IsCreditNoteExportedAsync(r["DocNo"].ToString().Trim()); //repositaryService.Retrieve_Value<bool>($"Select Export From CreditNote Where CrNo = '{r["InvNo"].ToString().Trim()}'").ToString().ValueConverter<bool>();
                 if (InvType.Equals(Enums.InvType.Export) || InvType.Equals(Enums.InvType.CreditNote) && IsExportCred)//Export Invoice Calculations
                 {
                     todayval = r["TodayVal"].ToString().ValueConverter<decimal>();
@@ -645,20 +648,20 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.EInvoiceAPIService
             }
         }
 
-        private async Task<int> ExportInvCalculations(DataSet dInvoiceDet, IMainTaxCalculation mainTaxCalculation, JsonSerializer JsonSerializer, List<ItemList> itemLists, int slno, decimal disc, decimal freight, decimal PandF,decimal packfamt,decimal insurance,decimal insamt, decimal TCS,decimal tcsamt, decimal OtherChrg, decimal todayval, decimal Cgst, decimal Sgst, decimal Igst)
+        private async Task<int> ExportInvCalculations(DataSet dInvoiceDet, IMainTaxCalculation mainTaxCalculation, JsonSerializer JsonSerializer, List<ItemList> itemLists, int slno, decimal disc, decimal freight, decimal PandF, decimal packfamt, decimal insurance, decimal insamt, decimal TCS, decimal tcsamt, decimal OtherChrg, decimal todayval, decimal Cgst, decimal Sgst, decimal Igst)
         {
             decimal TotAssVal = 0;
             decimal FrgtIgstAmt = 0;
             decimal FrgtCgstAmt = 0;
             decimal FrgtSgstAmt = 0;
             decimal FrgtTotVal = 0;
-           
+
             decimal PandFAmt = 0;
             decimal PandFIgstAmt = 0;
             decimal PandFCgstAmt = 0;
             decimal PandFSgstAmt = 0;
             decimal PandFTotVal = 0;
-          
+
             decimal InsAmt = 0;
             decimal InsIgstAmt = 0;
             decimal InsCgstAmt = 0;
@@ -672,33 +675,35 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.EInvoiceAPIService
                 decimal.TryParse(row["UnitPrice"].ToString(), out decimal rate);
                 decimal Rate = row["UnitPrice"].ToString().ValueConverter<decimal>();
 
-                decimal TotalAmount = Math.Round(Qty * Rate, 2).ToString().ValueConverter<decimal>();
+                decimal TotalAmount = Math.Round(Qty * Rate, 5).ToString().ValueConverter<decimal>();
                 decimal itemDiscVal = (TotalAmount * disc / 100).ToString().ValueConverter<decimal>();
                 decimal AssAmt = (TotalAmount - itemDiscVal).ToString().ValueConverter<decimal>();
-                
+
                 decimal TotItemVal = Math.Round(AssAmt, 2);
-                await AddNewItem(itemLists, slno, 0, row, Qty, Math.Round(rate, 2), TotalAmount, Math.Round(itemDiscVal,2), Math.Round(AssAmt,2), 0, 0, 0, TotItemVal);
-                TotAssVal = Math.Round(TotAssVal + AssAmt, 2).ToString().ValueConverter<decimal>();
-                
+                await AddNewItem(itemLists, slno, 0, row, Qty, Math.Round(rate, 2), TotalAmount, Math.Round(itemDiscVal, 2), Math.Round(AssAmt, 2), 0, 0, 0, TotItemVal);
+                TotAssVal = Math.Round(TotAssVal + AssAmt, 5).ToString().ValueConverter<decimal>();
+
             }
             //18032026 vivek commited
             //decimal freightamt = Math.Round(TotAssVal * freight / 100, 2).ToString().ValueConverter<decimal>();
             //decimal pandfamt = Math.Round((TotAssVal + freightamt) * PandF / 100, 2).ToString().ValueConverter<decimal>();
-            DataRow r = dInvoiceDet.Tables[0].Rows[0];
+            DataRow r = dInvoiceDet.Tables[1].Rows[0];
 
             if (freight > 0)
             {
+                freight = (freight * todayval);
                 FrgtIgstAmt = mainTaxCalculation.GetTaxAmt(freight, Igst);
                 FrgtCgstAmt = mainTaxCalculation.GetTaxAmt(freight, Cgst);
                 FrgtSgstAmt = mainTaxCalculation.GetTaxAmt(freight, Sgst);
                 FrgtTotVal = mainTaxCalculation.GetTotalTaxAmt(freight, FrgtIgstAmt, FrgtSgstAmt, FrgtCgstAmt);
             }
 
+            PandF = PandF > 0 ? PandF : packfamt;
             if (PandF > 0)
             {
                 var PandAmtorPer = r["PandFAmtOrPer"].ToString();
-                
-                PandFAmt = Math.Round(PandAmtorPer == "True" ? (TotAssVal) * PandF / 100 :packfamt, 2).ToString().ValueConverter<decimal>();
+
+                PandFAmt = Math.Round(PandAmtorPer == "True" ? (TotAssVal) * PandF / 100 : packfamt, 2).ToString().ValueConverter<decimal>();
 
                 PandFIgstAmt = mainTaxCalculation.GetTaxAmt(PandFAmt, Igst);
                 PandFCgstAmt = mainTaxCalculation.GetTaxAmt(PandFAmt, Cgst);
@@ -706,34 +711,44 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.EInvoiceAPIService
                 PandFTotVal = mainTaxCalculation.GetTotalTaxAmt(PandFAmt, PandFIgstAmt, PandFCgstAmt, PandFSgstAmt);
             }
 
+            insurance = insurance > 0 ? insurance : insamt;
             if (insurance > 0)
             {
                 var InsAmtorPer = r["InsuranceAmtOrPer"].ToString();
-                
+
                 InsAmt = Math.Round(InsAmtorPer == "True" ? (TotAssVal) * insurance / 100 : insamt, 2).ToString().ValueConverter<decimal>();
-                
+
                 InsIgstAmt = mainTaxCalculation.GetTaxAmt(InsAmt, Igst);
                 InsCgstAmt = mainTaxCalculation.GetTaxAmt(InsAmt, Cgst);
                 InsSgstAmt = mainTaxCalculation.GetTaxAmt(InsAmt, Sgst);
                 InsTotVal = mainTaxCalculation.GetTotalTaxAmt(InsAmt, InsIgstAmt, InsCgstAmt, InsSgstAmt);
             }
 
-            decimal freightamt = Math.Round(freight,2).ToString().ValueConverter<decimal>();
 
-            decimal pandfamt = PandF>0? Math.Round((TotAssVal) * PandF / 100, 2).ToString().ValueConverter<decimal>(): packfamt;
+            AddFreightChargesForExport(itemLists, ref slno, 0, freight, FrgtTotVal, FrgtIgstAmt, FrgtCgstAmt, FrgtSgstAmt, FrgtTotVal);
 
-            
+            AddPackForwardingChargesForExport(itemLists, ref slno, 0, PandF, PandFTotVal, PandFIgstAmt, PandFCgstAmt, PandFSgstAmt, PandFTotVal);
 
-            AddFreightChargesForExport(itemLists, ref slno, 0, freight, FrgtTotVal, 0, 0, 0, FrgtTotVal);
+            AddInsuranceChargesForExport(itemLists, ref slno, 0, insurance, InsTotVal, InsIgstAmt, InsCgstAmt, InsSgstAmt, InsTotVal);
 
-            AddPackForwardingChargesForExport(itemLists, ref slno, 0, PandF, PandFTotVal, 0, 0, 0, PandFTotVal);
+            TotAssVal = (TotAssVal + FrgtTotVal + PandFTotVal + InsTotVal).ToString().ValueConverter<decimal>();
+            decimal TaxIgstAmt = mainTaxCalculation.GetTaxAmt(TotAssVal, Igst);
+            decimal TaxCgstAmt = mainTaxCalculation.GetTaxAmt(TotAssVal, Cgst);
+            decimal TaxSgstAmt = mainTaxCalculation.GetTaxAmt(TotAssVal, Sgst);
 
+            decimal TaxTotVal = mainTaxCalculation.GetTotalTaxAmt(TotAssVal, TaxIgstAmt, TaxCgstAmt, TaxSgstAmt);
 
+            var TCSAmt = Math.Round(TCS > 0 ? TaxTotVal * TCS / 100 : 0, 2).ToString().ValueConverter<decimal>();
 
-            TotAssVal = (TotAssVal + freightamt + pandfamt).ToString().ValueConverter<decimal>();
-            var totval = (TotAssVal + (OtherChrg * todayval)).ToString().ValueConverter<decimal>();
+            bool.TryParse(r["RoffSales"].ToString(), out bool isRound);
 
-            ValDtls ValDtls = GetValueDtls(TotAssVal, 0, 0, 0, totval, OtherChrg);
+            decimal TCSOThers = (TCSAmt + OtherChrg).ToString().ValueConverter<decimal>();
+
+            //TaxTotVal = (isRound ? (int)Math.Round(TaxTotVal + TCSOThers, MidpointRounding.AwayFromZero) : TaxTotVal + TCSOThers).ToString().ValueConverter<decimal>();
+
+            var totval = (TaxTotVal + Math.Round(TCSOThers * todayval, 2)).ToString().ValueConverter<decimal>();
+
+            ValDtls ValDtls = GetValueDtls(Math.Round(TotAssVal, 2), TaxIgstAmt, TaxCgstAmt, TaxSgstAmt, totval, Math.Round(TCSOThers * todayval, 2));
             JsonSerializer.ValDtls = ValDtls;
             return slno;
         }
@@ -1776,6 +1791,13 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.EInvoiceAPIService
                 return InvNo;
 
             return InvNo + suffix;
+        }
+
+        public async Task<bool> IsCreditNoteExportedAsync(string creditNo)
+        {
+            return await _unitOfWork.CreditNotes
+                .GetQueryable()
+                .AnyAsync(x => x.CreditNo == creditNo && x.Export == true);
         }
     }
 }

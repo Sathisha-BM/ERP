@@ -1724,7 +1724,7 @@ else
                     if(sub.RefBomId.GetValueOrDefault()> 0)
                         await  _mreqService.ValidateBOMBalanceBeforeRevertAsync(sub);
 
-                    else if(sub.RefPoSubId > 0)
+                    else if (sub.RefPoSubId.GetValueOrDefault() > 0)
                         await _mreqService.ValidatePoBalanceBeforeRevertAsync(sub);
                 }
             }
