@@ -105,6 +105,10 @@ namespace IQSMART.Shared.Data.OutSourcing.SubContractDC
 
         [StringLength(250)]
         public string? CancelReason { get; set; }
+        public DateTime? CancelDate { get; set; }
+        public string? CancelBy { get; set; }
+        public bool ShortClose { get; set; }
+
 
         // ===== Flags =====
         public bool IsVendor { get; set; }

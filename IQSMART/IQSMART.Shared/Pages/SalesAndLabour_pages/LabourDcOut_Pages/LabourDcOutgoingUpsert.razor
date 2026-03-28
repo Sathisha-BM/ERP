@@ -1693,6 +1693,7 @@ else
             isTrasactionmade = await _dcService.CanlabourDcOutgoingTrasByDcsubIdAsync(dcSubIds);
 
             IsSomeItemsTransMade = await CheckIsTransMade();
+
             IsCancelOutItem = await _dcService.GetLabourDcByIdIsCancelOutItemByAsync(dcid);
         }
         catch (Exception ex)

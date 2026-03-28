@@ -141,8 +141,13 @@ namespace IQSMART.Shared.ViewModels.OutSourcingViewModel.SubContractViewModel
         public bool DcTally { get; set; }
         public bool Cancel { get; set; }
 
+        public bool ShortClose { get; set; }
+
         [StringLength(250, ErrorMessage = "Cancel reason cannot exceed 250 characters.")]
         public string? CancelReason { get; set; }
+
+        public DateTime? CancelDate { get; set; }
+        public string? CancelBy { get; set; }
 
         // ===== Audit =====
         public string? CreatedBy { get; set; }

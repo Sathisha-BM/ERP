@@ -43,7 +43,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSour
 
 
         /////////////
-
+        Task<bool> IsSubConDcTransactionsMatchedAsync(int DcId, SubConDcOutVM subConDcOutVM);
         Task<decimal> GetRouteCardSubBalQtyFromRcSubId(int rcSubId);
         Task<decimal> GetPurchPoItemBalQtyFromPoSubId(int poSubId);
         Task<CompMasterVM?> GetDefaultRawMaterialItemAsync(int compItemId);
@@ -51,7 +51,8 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSour
         Task<List<SubConDcOutSubVM>> GetSubConDcOutSubsByDcIdAsync(int dcId);
         Task<decimal> GetRcItemBalQtyFromRcSubId(int rcSubId);
         Task<SubConDcOutSubVM?> GetSubItemDetailByIssueIdAsync(int issueSubId);
-        Task<SubConDcOutVM?> GetProductionByIssueIdAsync(int issueId);
+
+        Task<SubConDcOutVM?> GetSubConDcOutByDcIdAsync(int dcId);
         Task<bool> DeleteProdCompIssueByIssueIdAsync(int issueId, int screenCode);
         Task<(List<SubConDcOutVM> issueCompVMs, int TotalCount)> SearchWithDynamicFilterAsync(int pageNumber, int pageSize,
                     Dictionary<string, object>? filters);
@@ -79,15 +80,20 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSour
 
         Task ValidatePurchaseEnquiryBalanceBeforeRevertAsync(SubConDcOutSubVM sub);
 
-        Task UpdatedCancelStatusAndAddOrRevertQty(SubConDcOutVM quoteVM, string topic);
+        Task UpdatedCancelStatusAndAddOrRevertQty(SubConDcOutVM quoteVM, int screenCode);
 
         Task UpdateDcTallyStatusAsync(int QuoteId);
 
         Task<SubConDcOut> UpsertPurchaseQuoteShortCloseAsync(SubConDcOutVM dcSubCon);
 
+        Task<List<SubConDcOutSub>> GetSubConDcSubDetailsByDcIdAsync(int dcId);
+
+        Task ValidatePoBalanceBeforeRevertAsync(SubConDcOutSub sub);
+        Task ValidateRcBalanceBeforeRevertAsync(SubConDcOutSub sub);
+
 
         //------------**********Dc Details for EWAY *****-----------------------\\
-
+        Task UpsertSubConDcShortCloseAsync(SubConDcOutVM subConDcOutVM);
         Task<List<EWayDocument>> GetSubConDcByVendorCodeAsync(int VendorCode);
     }
 }

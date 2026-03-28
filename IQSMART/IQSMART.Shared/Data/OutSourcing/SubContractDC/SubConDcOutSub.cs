@@ -13,6 +13,8 @@ namespace IQSMART.Shared.Data.OutSourcing.SubContractDC
         [Key]
         public int DcSubId { get; set; }
 
+        public bool IsOpenPo { get; set; } = false;
+
         [Required]
         [Range(1, int.MaxValue)]
         public int SlNo { get; set; }

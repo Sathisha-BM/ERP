@@ -92,7 +92,8 @@
     {
         <CorrespondenceListByReference refType="Item" refId="@AttachItemSelected.ItemId"
                                        refName="@AttachItemSelected.ItemCode" docType="Drawing" isModelVisible="true" />
-    }else if (ActiveModal == "Eway")
+    }
+    else if (ActiveModal == "Eway")
     {
          <EwayDcListModel isDcListDetailsModelVisible=true CustId=@SubConDcOutVMs.VendorCode.Value Customer=@SubConDcOutVMs.VendorName DcType="SubConDc" OnClose="CloseModal" />
     }
@@ -119,6 +120,16 @@ else
 {
     <div class="container-fluid px-2 px-md-5 mt-4">
         <div class="card shadow-sm border-1">
+
+            <!-- Cancelled Watermark -->
+            @if (SubConDcOutVMs.Cancel)
+            {
+                <div class="cancelWatermark">CANCELLED</div>
+            }
+            else if (SubConDcOutVMs.ShortClose)
+            {
+                <div class="cancelWatermark">SHORT CLOSED</div>
+            }
 
             <PageHeader TitleText="@(SubConDcOutVMs.DcId > 0 ? "Update Delivery Challan" : "Create Delivery Challan")"
                         TitleIcon="bi bi-tag"
@@ -365,225 +376,248 @@ else
                         </div>
 
 
-                    <!-- =================== Dc Detail =================== -->
-                    <div class="col-12 col-lg-6 mb-2">
-                        <div class="card h-100 shadow-sm">
+                        <!-- =================== Dc Detail =================== -->
+                        <div class="col-12 col-lg-6 mb-2">
 
-                            <!-- Header -->
-                            <div class="card-header d-flex justify-content-between align-items-center bg-primary-subtle text-dark">
-                                <span class="fw-bold fs-6">Delivery Challan Outgoing Details</span>
+                            <div class="card h-100 shadow-sm">
 
-                                @if (SubConDcOutVMs.DcId > 0)
-                                {
-                                    <button type="button"
-                                            class="btn btn-sm rounded-3 @(SubConDcOutVMs.Cancel ? "btn-success" : "btn-danger")"
-                                            @onclick="Cancel">
+                                <!-- Header -->
+                                <div class="card-header d-flex justify-content-between align-items-center bg-primary-subtle text-dark">
+                                    <span class="fw-bold fs-6">Delivery Challan Outgoing Details</span>
 
-                                        @if (!SubConDcOutVMs.Cancel)
+                                    @if (SubConDcOutVMs.DcId > 0)
+                                    {
+                                        <div class="d-flex gap-2">
+
+                                            <button type="button"
+                                                    class="btn btn-sm rounded-3 @(SubConDcOutVMs.Cancel ? "btn-success" : "btn-danger")"
+                                                    @onclick="Cancel">
+
+                                                @if (!SubConDcOutVMs.Cancel)
+                                                {
+                                                    <i class="bi bi-x-circle me-1"></i> <span>Cancel</span>
+                                                }
+                                                else
+                                                {
+                                                    <i class="bi bi-arrow-counterclockwise me-1"></i> <span>Revert</span>
+                                                }
+                                            </button>
+
+                                            <!-- Short Close / Re-Open -->
+                                            <button type="button"
+                                                class="btn btn-sm rounded-3 @(SubConDcOutVMs.ShortClose ? "btn-success" : "btn-warning")"
+                                                @onclick="() => AskToShortCloseAsync(SubConDcOutVMs)"
+                                                disabled="@SubConDcOutVMs.Cancel">
+
+                                                @if (!SubConDcOutVMs.ShortClose)
+                                                {
+                                                    <i class="bi bi-box-seam me-1"></i>
+                                                    <span>Short Close</span>
+                                                }
+                                                else
+                                                {
+                                                    <i class="bi bi-arrow-counterclockwise me-1"></i>
+                                                    <span>Re-Open</span>
+                                                }
+                                            </button>
+
+                                        </div>
+                                    }
+                                </div>
+
+                                <div class="card-body">
+
+                                    <div class="mb-2 row g-2">
+
+                                        @if (SubConDcOutVMs.SubConDcOutSubVMs.Any(x => x.RefPoSubId.HasValue))
                                         {
-                                            <i class="bi bi-x-circle me-1"></i> <span>Cancel</span>
+                                            <!-- Manual Material Out -->
+                                            <div class="col-12 col-sm-6 col-md-4">
+                                                <div class="form-check form-switch d-flex align-items-center">
+                                                    <input class="form-check-input"
+                                                           type="checkbox"
+                                                           id="IsManualMaterialOut"
+                                                           checked="@SubConDcOutVMs.IsManualMaterialOut"
+                                                           @onchange="ToggleManualMaterialOut"
+                                                           disabled="@(SubConDcOutVMs.IsManualMaterialOut 
+                                                                        && (SubConDcOutVMs.DcId > 0 
+                                                                        || SubConDcOutVMs.SubConDcOutSubVMs?.Any(x => x.ItemId.HasValue) == true))"/>
+                                                    <label class="form-check-label ms-2 fw-semibold" for="IsManualMaterialOut">
+                                                        Manual Material Out
+                                                    </label>
+                                                </div>
+                                            </div>
                                         }
                                         else
                                         {
-                                            <i class="bi bi-arrow-counterclockwise me-1"></i> <span>Revert</span>
+                                            <!-- Without PO DC -->
+                                            <div class="col-12 col-sm-6 col-md-4">
+                                                <div class="form-check form-switch d-flex align-items-center">
+                                                    <input class="form-check-input"
+                                                           type="checkbox"
+                                                           id="IsWithoutPoDc"
+                                                           checked="@SubConDcOutVMs.IsWithoutPoDc"
+                                                           @onchange="ToggleDc"
+                                                           disabled="@(SubConDcOutVMs.DcId > 0)" />
+                                                    <label class="form-check-label ms-2 fw-semibold" for="IsWithoutPoDc">
+                                                        Without Purchase Order
+                                                    </label>
+                                                </div>
+                                            </div>
+
+                                            <!-- Purchase Rework -->
+                                            <div class="col-12 col-sm-6 col-md-4">
+                                                <div class="form-check form-switch d-flex align-items-center">
+                                                    <input class="form-check-input"
+                                                           type="checkbox"
+                                                           id="IsPurchaseRework"
+                                                           checked="@SubConDcOutVMs.IsPurchaseRework"
+                                                           @onchange="TogglePurchRework"
+                                                           disabled="@(SubConDcOutVMs.DcId > 0)" />
+                                                    <label class="form-check-label ms-2 fw-semibold" for="IsPurchaseRework">
+                                                        Is Purchase Rework
+                                                    </label>
+                                                </div>
+                                            </div>
                                         }
-                                    </button>
-                                }
-                            </div>
+                                    </div>
 
-                            <div class="card-body">
 
-                                <div class="mb-2 row g-2">
+                                    <!-- Dc No -->
+                                    <div class="mb-2 row">
+                                        <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
+                                            <small>Dc No.</small>
+                                        </label>
+                                        <div class="col-12 col-sm-9">
+                                            <div class="input-group input-group-sm flex-wrap w-100">
+                                                <input type="text"
+                                                       class="form-control form-control-sm rounded-start"
+                                                       placeholder="Prefix"
+                                                       maxlength="10"
+                                                       @bind="SubConDcOutVMs.Prefix" />
 
-                                    @if (SubConDcOutVMs.SubConDcOutSubVMs.Any(x => x.RefPoSubId.HasValue))
+                                                <input type="text"
+                                                       class="form-control form-control-sm"
+                                                       placeholder="Dc No."
+                                                       @bind="SubConDcOutVMs.DcNo"/>
+
+                                                <span class="input-group-text rounded-end">@SubConDcOutVMs.Suffix</span>
+                                            </div>
+                                            <ValidationMessage For="@(() => SubConDcOutVMs.Prefix)" />
+                                            <ValidationMessage For="@(() => SubConDcOutVMs.DcNo)" />
+                                            <ValidationMessage For="@(() => SubConDcOutVMs.Suffix)" />
+                                        </div>
+                                    </div>
+
+                                    <!-- Dc Date -->
+                                    <div class="mb-2 row">
+                                        <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
+                                            <small>DC Date</small>
+                                        </label>
+                                        <div class="col-12 col-sm-9">
+                                            <InputDate class="form-control form-control-sm rounded-3"
+                                                @bind-Value="@SubConDcOutVMs.DcDate" />
+                                            <ValidationMessage For="@(() => SubConDcOutVMs.DcDate)" />
+                                        </div>
+                                    </div>
+
+                                    @if (!SubConDcOutVMs.IsWithoutPoDc)
                                     {
-                                          <!-- Manual Material Out -->
-                                        <div class="col-12 col-sm-6 col-md-4">
-                                            <div class="form-check form-switch d-flex align-items-center">
-                                                <input class="form-check-input"
-                                                       type="checkbox"
-                                                       id="IsManualMaterialOut"
-                                                       checked="@SubConDcOutVMs.IsManualMaterialOut"
-                                                       @onchange="ToggleManualMaterialOut"
-                                                       disabled="@(SubConDcOutVMs.IsManualMaterialOut 
-                                                                    && (SubConDcOutVMs.DcId > 0 
-                                                                    || SubConDcOutVMs.SubConDcOutSubVMs?.Any(x => x.ItemId.HasValue) == true))"/>
-                                                <label class="form-check-label ms-2 fw-semibold" for="IsManualMaterialOut">
-                                                    Manual Material Out
-                                                </label>
+                                        <div class="mb-2 row align-items-center g-2">
+
+                                            <!-- Label -->
+                                            <label class="col-12 col-md-3 col-form-label text-dark">
+                                                <small>References</small>
+                                            </label>
+
+                                            <div class="col-12 col-md-9">
+                                                <div class="row g-2">
+
+                                                    @* ===== Normal Flow ===== *@
+                                                    @if (!SubConDcOutVMs.IsPurchaseRework)
+                                                    {
+                                                        @if (poPendingCount > 0)
+                                                        {
+                                                            <div class="col-12 col-sm-6">
+                                                                <button type="button"
+                                                                        class="btn btn-sm btn-primary w-100 d-flex align-items-center justify-content-center rounded-3"
+                                                                        @onclick="ShowPoDetails">
+                                                                    <i class="bi bi-list-ul me-1"></i> PO Details
+                                                                </button>
+                                                            </div>
+                                                        }
+
+                                                        @if (rcPendingCount > 0)
+                                                        {
+                                                            <div class="col-12 col-sm-6">
+                                                                <button type="button"
+                                                                        class="btn btn-sm btn-primary w-100 d-flex align-items-center justify-content-center rounded-3"
+                                                                        @onclick="ShowRcDetails">
+                                                                    <i class="bi bi-list-ul me-1"></i> Route Card Details
+                                                                </button>
+                                                            </div>
+                                                        }
+                                                    }
+
+                                                    @* ===== Purchase Rework Flow ===== *@
+                                                    else if (poPendingCount > 0)
+                                                    {
+                                                        <div class="col-12 col-sm-6">
+                                                            <button type="button"
+                                                                    class="btn btn-sm btn-primary w-100 d-flex align-items-center justify-content-center rounded-3"
+                                                                    @onclick="ShowPurchaseReworkDetails">
+                                                                <i class="bi bi-list-ul me-1"></i> Purchase Rework Details
+                                                            </button>
+                                                        </div>
+                                                    }
+
+                                                </div>
                                             </div>
                                         </div>
                                     }
-                                    else
-                                    {
-                                        <!-- Without PO DC -->
-                                        <div class="col-12 col-sm-6 col-md-4">
-                                            <div class="form-check form-switch d-flex align-items-center">
-                                                <input class="form-check-input"
-                                                       type="checkbox"
-                                                       id="IsWithoutPoDc"
-                                                       checked="@SubConDcOutVMs.IsWithoutPoDc"
-                                                       @onchange="ToggleDc"
-                                                       disabled="@(SubConDcOutVMs.DcId > 0)" />
-                                                <label class="form-check-label ms-2 fw-semibold" for="IsWithoutPoDc">
-                                                    Without Purchase Order
-                                                </label>
-                                            </div>
-                                        </div>
-
-                                        <!-- Purchase Rework -->
-                                        <div class="col-12 col-sm-6 col-md-4">
-                                            <div class="form-check form-switch d-flex align-items-center">
-                                                <input class="form-check-input"
-                                                       type="checkbox"
-                                                       id="IsPurchaseRework"
-                                                       checked="@SubConDcOutVMs.IsPurchaseRework"
-                                                       @onchange="TogglePurchRework"
-                                                       disabled="@(SubConDcOutVMs.DcId > 0)" />
-                                                <label class="form-check-label ms-2 fw-semibold" for="IsPurchaseRework">
-                                                    Is Purchase Rework
-                                                </label>
-                                            </div>
-                                        </div>
-                                    }
-                                </div>
 
 
-                                <!-- Dc No -->
-                                <div class="mb-2 row">
-                                    <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
-                                        <small>Dc No.</small>
-                                    </label>
-                                    <div class="col-12 col-sm-9">
-                                        <div class="input-group input-group-sm flex-wrap w-100">
-                                            <input type="text"
-                                                   class="form-control form-control-sm rounded-start"
-                                                   placeholder="Prefix"
-                                                   maxlength="10"
-                                                   @bind="SubConDcOutVMs.Prefix" />
-
-                                            <input type="text"
-                                                   class="form-control form-control-sm"
-                                                   placeholder="Dc No."
-                                                   @bind="SubConDcOutVMs.DcNo"/>
-
-                                            <span class="input-group-text rounded-end">@SubConDcOutVMs.Suffix</span>
-                                        </div>
-                                        <ValidationMessage For="@(() => SubConDcOutVMs.Prefix)" />
-                                        <ValidationMessage For="@(() => SubConDcOutVMs.DcNo)" />
-                                        <ValidationMessage For="@(() => SubConDcOutVMs.Suffix)" />
-                                    </div>
-                                </div>
-
-                                <!-- Dc Date -->
-                                <div class="mb-2 row">
-                                    <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
-                                        <small>DC Date</small>
-                                    </label>
-                                    <div class="col-12 col-sm-9">
-                                        <InputDate class="form-control form-control-sm rounded-3"
-                                            @bind-Value="@SubConDcOutVMs.DcDate" />
-                                        <ValidationMessage For="@(() => SubConDcOutVMs.DcDate)" />
-                                    </div>
-                                </div>
-
-                                @if (!SubConDcOutVMs.IsWithoutPoDc)
-                                {
-                                    <div class="mb-2 row align-items-center g-2">
-
-                                        <!-- Label -->
-                                        <label class="col-12 col-md-3 col-form-label text-dark">
-                                            <small>References</small>
+                                    <!-- Issue From Store -->
+                                    <div class="mb-2 row">
+                                        <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
+                                            <small>Issue From Store</small>
                                         </label>
 
-                                        <div class="col-12 col-md-9">
-                                            <div class="row g-2">
+                                        <div class="col-12 col-sm-9">
+                                            <select @bind="SubConDcOutVMs.StoreIssId"
+                                                    class="form-select form-select-sm rounded-3 w-100"
+                                                    id="SubConDcOut"
+                                                    disabled="@(DcId.GetValueOrDefault() > 0)">
+            
+                                                <option value="0">--Select Store--</option>
 
-                                                @* ===== Normal Flow ===== *@
-                                                @if (!SubConDcOutVMs.IsPurchaseRework)
+                                                @foreach (var storeid in stores)
                                                 {
-                                                    @if (poPendingCount > 0)
-                                                    {
-                                                        <div class="col-12 col-sm-6">
-                                                            <button type="button"
-                                                                    class="btn btn-sm btn-primary w-100 d-flex align-items-center justify-content-center rounded-3"
-                                                                    @onclick="ShowPoDetails">
-                                                                <i class="bi bi-list-ul me-1"></i> PO Details
-                                                            </button>
-                                                        </div>
-                                                    }
-
-                                                    @if (rcPendingCount > 0)
-                                                    {
-                                                        <div class="col-12 col-sm-6">
-                                                            <button type="button"
-                                                                    class="btn btn-sm btn-primary w-100 d-flex align-items-center justify-content-center rounded-3"
-                                                                    @onclick="ShowRcDetails">
-                                                                <i class="bi bi-list-ul me-1"></i> Route Card Details
-                                                            </button>
-                                                        </div>
-                                                    }
+                                                    <option value="@storeid.StoreId">@storeid.StoreName</option>
                                                 }
+                                            </select>
 
-                                                @* ===== Purchase Rework Flow ===== *@
-                                                else if (poPendingCount > 0)
-                                                {
-                                                    <div class="col-12 col-sm-6">
-                                                        <button type="button"
-                                                                class="btn btn-sm btn-primary w-100 d-flex align-items-center justify-content-center rounded-3"
-                                                                @onclick="ShowPurchaseReworkDetails">
-                                                            <i class="bi bi-list-ul me-1"></i> Purchase Rework Details
-                                                        </button>
-                                                    </div>
-                                                }
-
-                                            </div>
+                                            <ValidationMessage For="@(() => SubConDcOutVMs.StoreIssId)" />
                                         </div>
                                     </div>
-                                }
 
 
-                                <!-- Issue From Store -->
-                                <div class="mb-2 row">
-                                    <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
-                                        <small>Issue From Store</small>
-                                    </label>
-
-                                    <div class="col-12 col-sm-9">
-                                        <select @bind="SubConDcOutVMs.StoreIssId"
-                                                class="form-select form-select-sm rounded-3 w-100"
-                                                id="SubConDcOut"
-                                                disabled="@(DcId.GetValueOrDefault() > 0)">
-            
-                                            <option value="0">--Select Store--</option>
-
-                                            @foreach (var storeid in stores)
-                                            {
-                                                <option value="@storeid.StoreId">@storeid.StoreName</option>
-                                            }
-                                        </select>
-
-                                        <ValidationMessage For="@(() => SubConDcOutVMs.StoreIssId)" />
+                                    <!-- Remarks -->
+                                    <div class="mb-2 row">
+                                        <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
+                                            <small>Remarks</small>
+                                        </label>
+                                        <div class="col-12 col-sm-9">
+                                            <textarea class="form-control form-control-sm rounded-3 w-100"
+                                                      rows="1"
+                                                      @bind="SubConDcOutVMs.MainRemarks"></textarea>
+                                            <ValidationMessage For="@(() => SubConDcOutVMs.MainRemarks)" />
+                                        </div>
                                     </div>
+
                                 </div>
-
-
-                                <!-- Remarks -->
-                                <div class="mb-2 row">
-                                    <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
-                                        <small>Remarks</small>
-                                    </label>
-                                    <div class="col-12 col-sm-9">
-                                        <textarea class="form-control form-control-sm rounded-3 w-100"
-                                                  rows="1"
-                                                  @bind="SubConDcOutVMs.MainRemarks"></textarea>
-                                        <ValidationMessage For="@(() => SubConDcOutVMs.MainRemarks)" />
-                                    </div>
-                                </div>
-
                             </div>
                         </div>
-                    </div>
 
 
                         <!-- =================== Item Details =================== -->
@@ -630,7 +664,15 @@ else
 
                                                     <th style="width:120px;">Cost Center</th>
 
-                                                    <th style="width:90px;" class="freeze-last-col text-end">Action</th>
+                                                    @if (!SubConDcOutVMs.Cancel && (DcId.GetValueOrDefault() > 0))
+                                                    {
+                                                        <th style="width:130px;">Item Cancel</th>
+                                                        <th style="width:160px;">Cancel Reason</th>
+                                                    }
+                                                    @if (!SubConDcOutVMs.Cancel && !SubConDcOutVMs.ShortClose)
+                                                    {
+                                                        <th style="width:130px;" class="freeze-last-col text-end">Action</th>
+                                                    }
                                                 </tr>
                                             </thead>
 
@@ -667,8 +709,7 @@ else
                                                                         @if (subitem.IsEditable
                                                                             && subitem.RefPoSubId == null
                                                                             && subitem.RcSubId == null
-                                                                            && subitem.Qty == subitem.BalQty
-                                                                            && ( SubConDcOutVMs.IsWithoutPoDc || SubConDcOutVMs.IsManualMaterialOut))
+                                                                            && subitem.Qty.GetValueOrDefault() == subitem.BalQty.GetValueOrDefault())
                                                                         {
                                                                             <MudAutocomplete T="ItemVM"
                                                                                 Value="subitem.SelectedItem"
@@ -819,33 +860,81 @@ else
 
                                                             <td>@subitem.ProjectNo</td>
 
-                                                            <td class="freeze-last-col text-end">
-                                                                <div class="d-flex justify-content-end gap-1">
+                                                            @if (!SubConDcOutVMs.Cancel  && (DcId.GetValueOrDefault() > 0))
+                                                            {
+                                                                <td class="text-center align-middle">
+                                                                    
+                                                                    <div class="form-check form-switch d-flex justify-content-center">
+                                                                        <InputCheckbox 
+                                                                            @bind-Value="subitem.ItemCancel"
+                                                                            @bind-Value:event="onchange"
+                                                                            ValueChanged="@(async (value) => await OnItemCancelChanged(subitem))"
+                                                                            class="form-check-input border border-2 shadow-lg focus-ring focus-ring-primary p-2 fs-4 rounded-pill" />
+                                                                    </div>
+                                                                    <ValidationMessage For="@(() => subitem.ItemCancel)" />
+                                                                    
+                                                                </td>
+
+                                                                <td>
+                                                                    @subitem.ItemCancelReason 
+                                                                </td>
+                                                            }
+
+                                                            <!-- Action Buttons -->
+                                                            @if (!SubConDcOutVMs.Cancel && !SubConDcOutVMs.ShortClose)
+                                                            {
+                                                                <td class="position-sticky end-0 bg-light text-end">
+
                                                                     @if (subitem.IsEditable)
                                                                     {
-                                                                        <button type="button" class="btn btn-success btn-icon btn-sm" title="Save"
-                                                                                @onclick="async () => await SaveRow(subitem)">
+                                                                        <button type="button"
+                                                                                class="btn btn-success btn-sm me-1"
+                                                                                title="Save"
+                                                                                @onclick="async () => await SaveRow(subitem)"
+                                                                                disabled="@subitem.ItemCancel">
                                                                             <i class="bi bi-check-lg"></i>
                                                                         </button>
-                                                                        <button type="button" class="btn btn-secondary btn-icon btn-sm" title="Cancel"
-                                                                                @onclick="async () => await CancelEdit(subitem, SubConDcOutVMs)">
+
+                                                                        <button type="button"
+                                                                                class="btn btn-secondary btn-sm"
+                                                                                title="Cancel"
+                                                                                @onclick="async () => await CancelEdit(subitem, SubConDcOutVMs)"
+                                                                                disabled="@subitem.ItemCancel">
                                                                             <i class="bi bi-x-lg"></i>
                                                                         </button>
                                                                     }
                                                                     else
                                                                     {
-                                                                        <button type="button" class="btn btn-primary btn-icon btn-sm" title="Edit"
-                                                                                @onclick="async () => await EditRowAsync(subitem)">
+                                                                        <button type="button"
+                                                                                class="btn btn-primary btn-sm me-1"
+                                                                                title="Edit"
+                                                                                @onclick="async () => await EditRowAsync(subitem)"
+                                                                                disabled="@subitem.ItemCancel">
                                                                             <i class="bi bi-pencil"></i>
                                                                         </button>
-                                                                        <button type="button" class="btn btn-danger btn-icon btn-sm" title="Delete"
-                                                                                @onclick="async () => await RemoveRow(subitem)">
+
+                                                                        <button type="button"
+                                                                                class="btn btn-danger btn-sm"
+                                                                                title="Delete"
+                                                                                @onclick="async () => await RemoveRow(subitem)"
+                                                                                disabled="@subitem.ItemCancel">
                                                                             <i class="bi bi-trash"></i>
                                                                         </button>
                                                                     }
-                                                                </div>
-                                                            </td>
 
+                                                                    @if(subitem.TransType =="In" )
+                                                                    {
+                                                                        <button type="button"
+                                                                                class="btn btn-info btn-icon btn-sm"
+                                                                                title="Add to Group"
+                                                                                @onclick="async () => await AddToGroup(subitem)"
+                                                                                disabled="@subitem.ItemCancel">
+                                                                            <i class="bi bi-plus-lg"></i>
+                                                                        </button>
+                                                                    }
+
+                                                                </td>
+                                                            }
                                                         </tr>
                                                     }
                                                 }
@@ -868,21 +957,44 @@ else
                                                 <tfoot class="table-warning text-dark fw-bold">
                                                     <tr>
                                                         <td colspan="5" class="text-end">Totals:</td>
-                                                        <td>@SubConDcOutVMs.SubConDcOutSubVMs.Sum(x => x.Qty)</td>
-                                                        <td> Avg:@SubConDcOutVMs.SubConDcOutSubVMs.Average(x => x.UnitPrice)</td>
-                                                        <td>@SubConDcOutVMs.SubConDcOutSubVMs.Sum(x => x.BalQty)</td>
-                                                        <td>@SubConDcOutVMs.SubConDcOutSubVMs.Sum(x => x.StockQty)</td>
-                                                        @if(SubConDcOutVMs.SubConDcOutSubVMs.Any(x => x.RefPoSubId > 0))
+
+                                                        <td>
+                                                            @(SubConDcOutVMs?.SubConDcOutSubVMs?
+                                                                .Sum(x => x.Qty ?? 0).ToString("F3") ?? "0.000")
+                                                        </td>
+
+                                                        <td>
+                                                            Avg:
+                                                            @(SubConDcOutVMs?.SubConDcOutSubVMs != null 
+                                                                && SubConDcOutVMs.SubConDcOutSubVMs.Any()
+                                                                ? SubConDcOutVMs.SubConDcOutSubVMs
+                                                                    .Average(x => x.UnitPrice ?? 0).ToString("F3")
+                                                                : "0.000")
+                                                        </td>
+
+                                                        <td>
+                                                            @(SubConDcOutVMs?.SubConDcOutSubVMs?
+                                                                .Sum(x => x.BalQty ?? 0).ToString("F3") ?? "0.000")
+                                                        </td>
+
+                                                        <td>
+                                                            @(SubConDcOutVMs?.SubConDcOutSubVMs?
+                                                                .Sum(x => x.StockQty ?? 0).ToString("F3") ?? "0.000")
+                                                        </td>
+
+                                                        @if(SubConDcOutVMs?.SubConDcOutSubVMs?.Any(x => x.RefPoSubId > 0) == true)
                                                         {
                                                             <td colspan="7"></td>
                                                         }
-                                                        else if(SubConDcOutVMs.SubConDcOutSubVMs.Any(x => x.RcSubId > 0))
+                                                        else if(SubConDcOutVMs?.SubConDcOutSubVMs?.Any(x => x.RcSubId > 0) == true)
                                                         {
                                                             <td colspan="9"></td>
                                                         }
+
                                                         <td colspan="5"></td>
                                                     </tr>
                                                 </tfoot>
+
                                             }
                                         </table>
                                     </div>
@@ -984,6 +1096,8 @@ else
         </div>
     </div>
 }
+
+
 
 
 @code
@@ -1096,7 +1210,6 @@ else
         "CostCenterId"
     };
 
-
     #endregion
 
 
@@ -1142,11 +1255,11 @@ else
 
             if (DcId.HasValue)
             {
-                await LoadExistingProductionIssue(DcId.Value);
+                await LoadExistingSubConDc(DcId.Value);
             }
             else
             {
-                await InitializeNewMaterialIssue();
+                await InitializeNewSubConDc();
             }
         }
         catch (Exception ex)
@@ -1160,11 +1273,11 @@ else
         }
     }
 
-    private async Task LoadExistingProductionIssue(int issueId)
+    private async Task LoadExistingSubConDc(int dcId)
     {
         try
         {
-            SubConDcOutVMs = await subConDcOutService.GetProductionByIssueIdAsync(issueId);
+            SubConDcOutVMs = await subConDcOutService.GetSubConDcOutByDcIdAsync(dcId);
 
             if (SubConDcOutVMs == null)
             {
@@ -1187,11 +1300,11 @@ else
         catch (Exception ex)
         {
             await _JS.ToastrError("Failed to load existing production Issue Component.");
-            await LoggingService.LogDeveloperError(ex, $"LoadExistingProductionIssue failed for DcId: {issueId}");
+            await LoggingService.LogDeveloperError(ex, $"LoadExistingProductionIssue failed for DcId: {dcId}");
         }
     }
 
-    private async Task InitializeNewMaterialIssue()
+    private async Task InitializeNewSubConDc()
     {
         try
         {
@@ -1207,8 +1320,12 @@ else
             }
             SelectedVendor = await subConDcOutService.GetVendorByIdAsync(VendorCode);
             if (SelectedVendor != null)
+            {
                 await ApplyVendorSelectionAsync(SelectedVendor);
+            }
 
+            SubConDcOutVMs.ModeOfTransportId = 1;
+            SubConDcOutVMs.SubSupplyType = 4;
 
         }
         catch (Exception ex)
@@ -1223,34 +1340,18 @@ else
     {
         try
         {
-            var list = SubConDcOutVMs?.SubConDcOutSubVMs?
-                    .Where(x => x.TransType == "Out")
-                    .ToList();
-
-
-            // var list = SubConDcOutVMs?.SubConDcOutSubVMs;
-            if (list == null || list.Count == 0)
+            if (!DcId.HasValue)
                 return false;
 
-            decimal totalQty = 0, totalBalQty = 0;
-
-            for (int i = 0; i < list.Count; i++)
-            {
-                totalQty += list[i].Qty ?? 0;
-                totalBalQty += list[i].BalQty ?? 0;
-            }
-
-            return totalQty != totalBalQty;
-
+            return await subConDcOutService.IsSubConDcTransactionsMatchedAsync(DcId.Value, SubConDcOutVMs);
         }
         catch (Exception ex)
         {
-            await LoggingService.LogDeveloperError(ex, "CheckIsTransMade failed.");
+            await _JS.ToastrError("Failed to check transaction exists.");
+            await LoggingService.LogDeveloperError(ex, "[CheckIsTransMade] failed");
             return false;
         }
     }
-
-
 
     #endregion
 
@@ -1882,6 +1983,47 @@ else
     }
 
 
+    private async Task AddToGroup(SubConDcOutSubVM item)
+    {
+        try
+        {
+            if (item == null)
+            {
+                await _JS.ToastrWarning("Invalid row selected.");
+                return;
+            }
+
+            var list = SubConDcOutVMs?.SubConDcOutSubVMs;
+
+            if (list == null || !list.Any())
+            {
+                await _JS.ToastrWarning("No rows available.");
+                return;
+            }
+
+            int insertIndex = list.IndexOf(item);
+
+            if (insertIndex < 0)
+                insertIndex = list.Count - 1;
+
+            var newRow = new SubConDcOutSubVM
+            {
+                TransType = "OUT",
+                IsEditable = true
+            };
+
+            list.Insert(insertIndex + 1, newRow);
+
+            await ResetSlno();
+            StateHasChanged();
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, $"AddToGroup() failed. ItemId: {item?.ItemId}");
+            await _JS.ToastrError("Error processing AddToGroup().");
+        }
+    }
+
 
 
 
@@ -2009,40 +2151,7 @@ else
     }
 
 
-    private async Task HandleModalConfirmation(bool isConfirmed)
-    {
 
-        try
-        {
-            await _JS.InvokeVoidAsync("HideConfirmationModal");
-
-            if (!isConfirmed)
-                return;
-
-            switch (confirmation)
-            {
-                case "confirmDeleteRow_Click":
-                    await confirmDeleteRow_Click(true);
-                    break;
-
-                case "OpenFiles":
-                    if (AttachItemSelected != null)
-                        await OpenModal("Attachments");
-                    break;
-
-                default:
-                    await _JS.ToastrWarning("Unknown confirmation action.");
-                    break;
-            }
-        }
-        catch (Exception ex)
-        {
-            await LoggingService.LogDeveloperError(ex, $"HandleModalConfirmation failed for action in DcSubConOutgoingUpsert: {confirmation}");
-            await _JS.ToastrError("An error occurred while processing your action in DcSubConOutgoingUpsert. Please try again.");
-        }
-
-
-    }
 
 
 
@@ -2835,7 +2944,7 @@ else
         }
     }
 
-     private async Task OnVendorChanged(VendorVM? vendor)
+    private async Task OnVendorChanged(VendorVM? vendor)
     {
         try
         {
@@ -2879,7 +2988,7 @@ else
             await _JS.ToastrError("Failed to apply vendor selection. Please try again.");
         }
     }
-     private int SelectedSubSupplyType
+    private int SelectedSubSupplyType
     {
         get => SubConDcOutVMs.SubSupplyType??0;
         set
@@ -2896,7 +3005,7 @@ else
             InvokeAsync(StateHasChanged);
         }
     }
-      private async Task<IEnumerable<VendorVM>> SearchVendors(string value, CancellationToken token)
+    private async Task<IEnumerable<VendorVM>> SearchVendors(string value, CancellationToken token)
     {
         if (string.IsNullOrWhiteSpace(value) || value.Length < 3)
             return Enumerable.Empty<VendorVM>();
@@ -2969,25 +3078,64 @@ else
 
     #endregion
 
+    #region Cancel And Short-Close
+
     private async Task Cancel()
     {
         try
         {
-            if(IsSomeItemsTransMade)
+            if (DcId.GetValueOrDefault() == 0)
             {
-                await _JS.ToastrWarning("Some Items Transaction Are Made!.. You Can't Cancel the Complete DcSubConOutgoing");
+                await _JS.ToastrError("Save the Subcontract DC Outgoing first.");
                 return;
             }
 
-            if(!string.IsNullOrEmpty(SubConDcOutVMs.EwayBillNumber))
+            if (IsSomeItemsTransMade)
             {
-                await _JS.ToastrWarning("This Dc cannot be cancel because Eway transactions are done.");
+                await _JS.ToastrWarning("Some Items Transaction Are Made!.. You Can't Cancel the Complete Subcontract DC");
                 return;
+            }
+
+
+            if (SubConDcOutVMs.ShortClose)
+            {
+                await _JS.ToastrError("Delivery Challan is already short closed. You can't cancel it.");
+                return;
+            }
+
+            // If ANY item is already cancelled → stop GRN cancel
+            if (SubConDcOutVMs.SubConDcOutSubVMs.Any(s => s.ItemCancel))
+            {
+                await _JS.ToastrWarning("DC cannot be cancelled — one or more items are already cancelled.");
+                return;
+            }
+
+            if(SubConDcOutVMs.Cancel)
+            {
+                var subs = await subConDcOutService.GetSubConDcSubDetailsByDcIdAsync(SubConDcOutVMs.DcId);
+
+                if (subs == null || subs.Count == 0)
+                    return;
+                
+                foreach (var sub in subs)
+                {
+                    if(sub.TransType =="In")
+                    {
+                        if(sub.RefPoSubId.GetValueOrDefault() > 0)
+                        {
+                            await subConDcOutService.ValidatePoBalanceBeforeRevertAsync(sub);
+                        }
+                        else if(sub.RcSubId.GetValueOrDefault() > 0)
+                        {
+                            await subConDcOutService.ValidateRcBalanceBeforeRevertAsync(sub);
+                        }
+                    }
+                }
             }
 
             if (!SubConDcOutVMs.Cancel)
             {
-                ModalTitle = "Are you sure you want to Cancel this DcSubConOutgoing?";
+                ModalTitle = "Are you sure you want to Cancel this Delivery Challan?";
                 btnColor = "btn-danger";
                 btnText = "Yes! Cancel";
                 confirmation = "Cancel";
@@ -2995,7 +3143,7 @@ else
             }
             else
             {
-                ModalTitle = "Are you sure you want to Revert this DcSubConOutgoing?";
+                ModalTitle = "Are you sure you want to Revert this Delivery Challan?";
                 btnColor = "btn-success";
                 btnText = "Yes! Revert";
                 confirmation = "Revert";
@@ -3004,16 +3152,239 @@ else
 
             await _JS.InvokeVoidAsync("ShowConfirmationModal");
         }
+        catch (InvalidOperationException ex)
+        {
+            SubConDcOutVMs = await subConDcOutService.GetSubConDcOutByDcIdAsync(DcId.Value);
+            await _JS.ToastrWarning(ex.Message);
+            await LoggingService.LogDeveloperError(ex, $"Qty miss-match While cancelling");
+        }
         catch (Exception ex)
         {
-            await _JS.ToastrError("An error occurred while processing the DcSubConOutgoing.Cancel method");
-            await LoggingService.LogDeveloperError(ex, "Error in DcSubConOutgoing Cancel() method");
+            await _JS.ToastrError("An error occurred while processing the Subcontract Delivery Challan .Cancel method");
+            await LoggingService.LogDeveloperError(ex, "Error in Subcontract Delivery Challan Cancel() method");
         }
         finally
         {
             isProcessing = false;
         }
     }
+
+    private async Task AskToShortCloseAsync(SubConDcOutVM subConDcOutVMs)
+    {
+       try
+        {
+            if (subConDcOutVMs == null)
+            {
+                await _JS.ToastrError("Invalid Delivery Challan selected.");
+                return;
+            }
+
+            if (!DcId.HasValue || DcId == 0)
+            {
+                await _JS.ToastrError("Delivery challan Short Close is not allowed before saving the Delivery Challan.");
+                return;
+            }
+
+            if (subConDcOutVMs.DcTally)
+            {
+                await _JS.ToastrWarning("This Delivery Challan is already completed. Short-close or reopen action is not allowed.");
+                return;
+            }
+
+            if (subConDcOutVMs.Cancel)
+            {
+                await _JS.ToastrWarning("This Delivery Challan is already cancelled. Short-close or reopen action is not allowed.");
+                return;
+            }
+
+            if (!subConDcOutVMs.ShortClose)
+            {
+                ModalTitle = "Are you sure you want to Short-Close this Delivery Challan?";
+                btnText = "Short Close";
+                btnColor = "btn-danger";
+                confirmation = "ShortClose";
+                showCancelReasonBox = false;
+            }
+            else
+            {
+                showCancelReasonBox = false;
+                ModalTitle = "Do you want to ReOpen this Delivery Challan?";
+                btnText = "Open";
+                btnColor = "btn-success";
+                confirmation = "ShortClose";
+            }
+
+            await _JS.InvokeVoidAsync("ShowConfirmationModal");
+        }
+        catch (Exception ex)
+        {
+            await _JS.ToastrError("An error occurred while AskToShortCloseAsync Delivery Challan.");
+            await LoggingService.LogDeveloperError(ex, "Error in AskToShortCloseAsync()");
+        }
+        finally
+        {
+            isProcessing = false;
+        }
+    }
+
+    #endregion
+
+    #region Model Handler
+
+    private async Task HandleModalConfirmation(bool isConfirmed)
+    {
+
+        try
+        {
+            await _JS.InvokeVoidAsync("HideConfirmationModal");
+
+            if (!isConfirmed)
+                return;
+
+            switch (confirmation)
+            {
+                case "confirmDeleteRow_Click":
+                    await confirmDeleteRow_Click(true);
+                    break;
+
+                case "OpenFiles":
+                    if (AttachItemSelected != null)
+                        await OpenModal("Attachments");
+                    break;
+
+                case "Cancel":
+                case "Revert":
+                    await CancelDc();
+                    break;
+
+                // case "ItemCancel":
+                //     await CancelItem(rowToCancel);
+                //     break;
+
+                case "ShortClose":
+                    await ShortCloseSubConDC();
+                    break;
+
+                default:
+                    await _JS.ToastrWarning("Unknown confirmation action.");
+                    break;
+            }
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, $"HandleModalConfirmation failed for action in DcSubConOutgoingUpsert: {confirmation}");
+            await _JS.ToastrError("An error occurred while processing your action in DcSubConOutgoingUpsert. Please try again.");
+        }
+    }
+
+    #endregion
+
+
+    #region Confirmation Cancel Dc And Short Close
+    
+    private async Task CancelDc()
+    {
+        try
+        {
+            isProcessing = true;
+
+            var username = await _userService.GetUsernameAsync();
+            var machine = _userService.MachineName;
+            var ip = _userService.IpAddress;
+
+            if (!SubConDcOutVMs.Cancel)
+            {
+                SubConDcOutVMs.Cancel = true;
+                SubConDcOutVMs.CancelReason = cancelReason;
+                SubConDcOutVMs.CancelDate = DateTime.Now;
+                SubConDcOutVMs.CancelBy = username;
+
+                await subConDcOutService.UpdatedCancelStatusAndAddOrRevertQty(SubConDcOutVMs, screenCode);
+
+                await LoggingService.LogUserAction(
+                    UserName: username,
+                    Machine: machine,
+                    IP_Address: ip,
+                    screen: "Subcontract Delivery Challan",
+                    action: $"Cancelled DC No: {SubConDcOutVMs.DcNo}",
+                    additionalInfo: $"Dc Id: {SubConDcOutVMs.DcId}"
+                );
+
+                await _JS.ToastrSuccess("Delivery Challan cancelled successfully.");
+            }
+            else
+            {
+                SubConDcOutVMs.Cancel = false;
+                SubConDcOutVMs.CancelReason = string.Empty;
+                SubConDcOutVMs.CancelDate = null;
+                SubConDcOutVMs.CancelBy = string.Empty;
+
+                await subConDcOutService.UpdatedCancelStatusAndAddOrRevertQty(SubConDcOutVMs, screenCode);
+
+                await LoggingService.LogUserAction(
+                    UserName: username,
+                    Machine: machine,
+                    IP_Address: ip,
+                    screen: "Subcontract Delivery Challan",
+                    action: $"Cancelled DC No: {SubConDcOutVMs.DcNo}",
+                    additionalInfo: $"Dc Id: {SubConDcOutVMs.DcId}"
+                );
+
+                await _JS.ToastrSuccess("Delivery Challan has been reverted successfully.");
+            }
+
+            StateHasChanged();
+        }
+        catch (InvalidOperationException ex)
+        {
+            SubConDcOutVMs = await subConDcOutService.GetSubConDcOutByDcIdAsync(SubConDcOutVMs.DcId);
+            await _JS.ToastrWarning(ex.Message);
+            await LoggingService.LogDeveloperError(ex, $"CancelDc failed for DcId: {SubConDcOutVMs.DcId}");
+        }
+        catch (Exception ex)
+        {
+            await _JS.ToastrError("An error occurred while cancelling/reverting the Subcontract DC.");
+            await LoggingService.LogDeveloperError(ex, $"Cancel Subcontract DC failed for DcId: {SubConDcOutVMs.DcId}");
+        }
+        finally
+        {
+            isProcessing = false;
+        }
+    }
+
+    private async Task ShortCloseSubConDC()
+    {
+        if (SubConDcOutVMs == null)
+        {
+            await _JS.ToastrError("No Deleivery Challan selected.");
+            return;
+        }
+        try
+        {
+            isProcessing = true;
+            SubConDcOutVMs.ShortClose = !SubConDcOutVMs.ShortClose;
+            await subConDcOutService.UpsertSubConDcShortCloseAsync(SubConDcOutVMs);
+
+            StateHasChanged();
+
+            string msg = SubConDcOutVMs.ShortClose
+                 ? "Delivery Challan ShortClose Successfully!"
+                 : "Delivery Challan ReOpen Successfully!";
+            await _JS.ToastrSuccess(msg);
+        }
+        catch (Exception ex)
+        {
+            await _JS.ToastrError("An error occurred while updating ShortClose");
+            await LoggingService.LogDeveloperError(ex, "Error in ShortClose()");
+        }
+        finally
+        {
+            isProcessing = false;
+        }
+    }
+
+
+    #endregion
 
     #region Formatting
 
@@ -3054,4 +3425,82 @@ else
     }
 
     #endregion 
+
+
+    #region Item Cancel
+
+    private async Task OnItemCancelChanged(SubConDcOutSubVM subitem)
+    {
+        // try
+        // {
+        //     if (subitem.DcSubId == 0)
+        //     {
+        //         await _JS.ToastrError("Labour GRN cancel is not allowed before saving.");
+        //         return;
+        //     }
+        //     if (subitem.Qty.GetValueOrDefault() != subitem.BalQty.GetValueOrDefault())
+        //     {
+        //         await _JS.ToastrWarning("Item cannot be cancelled/Revert — some transactions have been made on it.");
+        //         return;
+        //     }
+        //     if (LabourGRNVMs.DcCancel)
+        //     {
+        //         await _JS.ToastrWarning("Item cannot be cancelled — GRN is already cancelled.");
+        //         return;
+        //     }
+
+        //     var (CanItemCancel, message) = await _grnService.CanLabourGRNItemCancelCheckAsync(subitem);
+
+        //     if (!CanItemCancel)
+        //     {
+        //         await _JS.ToastrWarning(message);
+        //         return;
+        //     }
+
+        //     if (subitem.ItemId.HasValue)
+        //     {
+        //         if (!subitem.ItemCancel)
+        //         {
+        //             ModalTitle = "Are you sure you want to Cancel this Item?";
+        //             btnColor = "btn-danger";
+        //             btnText = "Yes! Cancel";
+        //             confirmation = "ItemCancel";
+        //             showCancelReasonBox = true;
+        //         }
+        //         else
+        //         {
+        //             ModalTitle = "Are you sure you want to Revert this Item?";
+        //             btnColor = "btn-success";
+        //             btnText = "Yes! Revert";
+        //             confirmation = "ItemCancel";
+        //             showCancelReasonBox = false;
+        //         }
+        //         rowToCancel = subitem;
+
+        //         await _JS.InvokeVoidAsync("ShowConfirmationModal");
+        //     }
+        //     else
+        //     {
+        //         await _JS.ToastrError("ItemCode is missing or invalid.");
+        //         return;
+        //     }
+        // }
+        // catch (InvalidOperationException ex)
+        // {
+        //     await LoadExistingGRN(GRNId.Value);
+        //     await _JS.ToastrWarning(ex.Message);
+        //     await LoggingService.LogDeveloperError(ex, $"Qty miss-match While cancelling Item in Labour GRN");
+        // }
+        // catch (Exception ex)
+        // {
+        //     await _JS.ToastrError("An error occurred while processing the Item.Cancel method");
+        //     await LoggingService.LogDeveloperError(ex, "Error in Item Cancel in PO Purchase");
+        // }
+        // finally
+        // {
+        //     isProcessing = false;
+        // }
+    }
+
+    #endregion
 }

@@ -8956,6 +8956,12 @@ namespace IQSMART.Shared.Migrations
                     b.Property<bool>("Cancel")
                         .HasColumnType("bit");
 
+                    b.Property<string>("CancelBy")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime?>("CancelDate")
+                        .HasColumnType("datetime2");
+
                     b.Property<string>("CancelReason")
                         .HasMaxLength(250)
                         .HasColumnType("nvarchar(250)");
@@ -9065,6 +9071,9 @@ namespace IQSMART.Shared.Migrations
                     b.Property<int?>("ShipAddrsId")
                         .HasColumnType("int");
 
+                    b.Property<bool>("ShortClose")
+                        .HasColumnType("bit");
+
                     b.Property<int>("StoreIssId")
                         .HasColumnType("int");
 
@@ -9130,6 +9139,9 @@ namespace IQSMART.Shared.Migrations
                     b.Property<string>("HeatNo")
                         .HasMaxLength(50)
                         .HasColumnType("nvarchar(50)");
+
+                    b.Property<bool>("IsOpenPo")
+                        .HasColumnType("bit");
 
                     b.Property<bool>("ItemCancel")
                         .HasColumnType("bit");

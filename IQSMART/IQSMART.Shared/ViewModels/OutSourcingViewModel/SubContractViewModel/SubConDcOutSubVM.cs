@@ -17,6 +17,7 @@ namespace IQSMART.Shared.ViewModels.OutSourcingViewModel.SubContractViewModel
         public int SlNo { get; set; }
         public int? DcId { get; set; }
 
+        public bool IsOpenPo { get; set; } = false;
 
         // =============Transaction ============
 

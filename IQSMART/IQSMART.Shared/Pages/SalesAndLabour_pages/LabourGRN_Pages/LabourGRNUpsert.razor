@@ -81,7 +81,6 @@ else
     <div class="container-fluid px-2 px-md-5 mt-4">
         <div class="card shadow-sm border-1">
             <!-- Cancelled Watermark -->
-           
             @if (LabourGRNVMs.DcCancel)
             {
                 <div class="cancelWatermark">CANCELLED</div>
@@ -90,6 +89,7 @@ else
             {
                 <div class="cancelWatermark">SHORT CLOSED</div>
             }
+
             <PageHeader TitleText="@(LabourGRNVMs.GRNId > 0 ? "Update Goods Received Note cum DC" : "Create Goods Received Note cum DC")"
                         TitleIcon="bi bi-tag"
                         Breadcrumbs="@LabourGRNBreadcrumbs" />
@@ -3229,4 +3229,6 @@ else
             await _JS.ToastrError("Error processing AddToGroup().");
         }
     }
+
+
 }
