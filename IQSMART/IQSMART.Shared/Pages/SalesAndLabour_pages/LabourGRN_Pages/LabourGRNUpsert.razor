@@ -2479,7 +2479,7 @@ else
         }
         finally
         {
-            // rowToDelete = null;
+            rowToDelete = null;
             StateHasChanged();
         }
     }
@@ -2523,6 +2523,7 @@ else
     #endregion
 
     #region CostCenter And terms
+
     private Task OnCostCenterChanged(ChangeEventArgs e, LabourGRNSubVM row)
     {
         if (e?.Value != null && int.TryParse(e.Value.ToString(), out int selectedId))

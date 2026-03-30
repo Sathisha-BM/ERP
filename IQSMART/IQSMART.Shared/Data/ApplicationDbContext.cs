@@ -964,6 +964,7 @@ namespace IQSMART.Shared.Data
 
             );
 
+
             builder.Entity<Category>().HasData(
                 new Category { CategoryCode = 1, CategoryName = "RAW MATERIAL", CategoryDesc = "Basic unprocessed materials used in the manufacturing of products.", IsSystemDefined = true },
                 new Category { CategoryCode = 2, CategoryName = "COMPONENT", CategoryDesc = "Individual parts or elements that make up a final product or assembly.", IsSystemDefined = true },

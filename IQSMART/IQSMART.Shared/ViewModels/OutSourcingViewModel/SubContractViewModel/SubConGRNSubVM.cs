@@ -65,6 +65,11 @@ namespace IQSMART.Shared.ViewModels.OutSourcingViewModel.SubContractViewModel
         [StringLength(250, ErrorMessage = "Remarks cannot exceed 250 characters.")]
         public string? Remarks { get; set; }
 
+        public bool ItemCancel { get; set; } = false;
+
+        [StringLength(250)]
+        public string? ItemCancelReason { get; set; }
+
         public bool IsEditable { get; set; } = true;
     }
 }

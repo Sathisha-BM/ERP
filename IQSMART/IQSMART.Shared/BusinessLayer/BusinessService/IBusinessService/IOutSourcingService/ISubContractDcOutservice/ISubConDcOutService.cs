@@ -34,7 +34,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSour
         Task<(int StoreId, string StoreName)> GetMappedStoreForFormAsync(string formName);
         Task<(List<SubConDcOutVM> dcout, int totalCount)> GetPagedDcSubConOutAsync(int pageNumber, int pageSize, string search);
         Task<SubConDcOutVM> GetDcSubConByIdAsync(int DcId);
-        Task DeleteAndResequenceAsync(SubConDcOutSubVM subitem, SubConDcOutVM dcVM, int screencode);
+        Task DeleteAndResequenceAsync(SubConDcOutSubVM subitem, SubConDcOutVM subConDcOutVM, int screenCode);
         Task<decimal> GetStockForItemsAsync(int itemId, int storeId);
 
         Task<decimal> GetAvailableStockByItemIdAndRcAndScreenAsync(int itemId, int? storeId, int rcSubId);
@@ -43,6 +43,14 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSour
 
 
         /////////////
+
+        Task<(List<SubConDcOutVM> subConDcOutVMs, int TotalCount)> SearchWithDynamicFilterAsync(int pageNumber, int pageSize,
+                    Dictionary<string, object>? filters);
+        Task<(bool CanDelete, string Message)> CanDeleteSubconDcOutgoingAsync(int dcId, int screenCode);
+        Task<bool> DeleteSubconDcByDcIdAsync(int dcId, int screenCode);
+
+        Task UpdateItemCancelAndAddorRevertAsync(SubConDcOutSubVM subItem,int screenCode);
+        Task<(bool CanItemCancel, string Message)> CanSubconDcItemCancelCheckAsync(SubConDcOutSubVM subItem);
         Task<bool> IsSubConDcTransactionsMatchedAsync(int DcId, SubConDcOutVM subConDcOutVM);
         Task<decimal> GetRouteCardSubBalQtyFromRcSubId(int rcSubId);
         Task<decimal> GetPurchPoItemBalQtyFromPoSubId(int poSubId);
@@ -54,8 +62,6 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSour
 
         Task<SubConDcOutVM?> GetSubConDcOutByDcIdAsync(int dcId);
         Task<bool> DeleteProdCompIssueByIssueIdAsync(int issueId, int screenCode);
-        Task<(List<SubConDcOutVM> issueCompVMs, int TotalCount)> SearchWithDynamicFilterAsync(int pageNumber, int pageSize,
-                    Dictionary<string, object>? filters);
         Task<SubConDcOutVM> UpsertDeliveryChallan(SubConDcOutVM issueVM, int screenCode);
         Task<List<Dictionary<string, object>>> GetPoDetailsByCustId(int custId, int? storeId);
         Task<Dictionary<int, decimal>> GetBulkLastUnitPricesAsync(List<int> itemIds, int? custId);
@@ -66,17 +72,11 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSour
         Task<int> GetPendingPoCountAsync(int VendorCode);
         Task<decimal> GetPoItemBalQtyFromPoSubId(int poSubId);
         Task<bool> IsOpenPoAsync(int poSubId);
-        Task<bool> DeletePurchaseGRNByIdAsync(int GRNId, int screenCode);
-        Task<(bool CanDelete, string Message)> ToCheck_Stock_Qty_Issued(int GRNId, int screenCode, string refNo);
-
 
         ///////////Cancel DeleteValidation
         Task<(bool CanDelete, string Message)> CanDeleteSubConDcOutgoing(int IssueId);
 
         Task<(bool CanDelete, string Message)> CanRemoveSubConDcOutAsync(int IssueId, int IssuedIdSub);
-
-        Task UpdateItemCancelAndAddorRevertAsync(SubConDcOutSubVM subItem, int QuoteId, int VendorCode);
-
 
         Task ValidatePurchaseEnquiryBalanceBeforeRevertAsync(SubConDcOutSubVM sub);
 

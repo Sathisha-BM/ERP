@@ -1844,30 +1844,51 @@ else
                 return;
             }
 
-            if(IsSomeItemsTransMade)
+            // New validation
+            var dcItems = SubConDcOutVMs.SubConDcOutSubVMs
+                    .Where(x => x.DcId == item.DcId)
+                    .ToList();
+
+            int dcCount = dcItems.Count();
+            int inCount = dcItems.Count(x => x.TransType == "In");
+            int outCount = dcItems.Count(x => x.TransType == "Out");
+
+            bool isOnlyOneDc = dcCount <= 1;
+            bool isOnlyOneInItem = inCount <= 1 && item.TransType == "In";
+            bool isOnlyOneOutItem = outCount <= 1 && item.TransType == "Out";
+
+            bool isExistingGRNSub = item.DcSubId > 0;
+
+            if ((isOnlyOneDc || isOnlyOneInItem || isOnlyOneOutItem) && isExistingGRNSub)
+            {
+                await _JS.ToastrWarning("Cannot delete. At least one In and one Out item required.");
+                return;
+            }
+
+            if (SubConDcOutVMs.Cancel)
+            {
+                await _JS.ToastrError("This SubContract DC is already cancelled. Row deletion is not allowed.");
+                return;
+            }
+
+            if (SubConDcOutVMs.ShortClose)
+            {
+                await _JS.ToastrError("This SubContract DC is already short closed. Row deletion is not allowed.");
+                return;
+            }
+
+            if (item.ItemCancel)
+            {
+                await _JS.ToastrWarning("This item has already been cancelled and cannot be removed.");
+                return;
+            }
+
+            if (IsSomeItemsTransMade)
             {
                 await _JS.ToastrWarning("One or more items have associated transactions. Row deletion is not allowed to maintain transaction history.");
                 return;
             }
 
-            if ((item.Qty ?? 0) != (item.BalQty ?? 0))
-            {
-                await _JS.ToastrWarning("This row cannot be deleted because some transactions are done.");
-                return;
-            }
-
-            if(!string.IsNullOrEmpty(SubConDcOutVMs.EwayBillNumber))
-            {
-                await _JS.ToastrWarning("This Dc cannot be delete because Eway transactions are done.");
-                return;
-            }
-
-            var (canDelete, message) = await subConDcOutService.CanRemoveSubConDcOutAsync(item.DcId.Value,item.DcSubId);
-            if (!canDelete)
-            {
-                await _JS.ToastrWarning(message);
-                return;
-            }
             if (item.ItemId == 0)
             {
                 SubConDcOutVMs.SubConDcOutSubVMs.Remove(item);
@@ -1875,7 +1896,7 @@ else
 
                 if (!SubConDcOutVMs.SubConDcOutSubVMs.Any())
                     SubConDcOutVMs.SubConDcOutSubVMs = new List<SubConDcOutSubVM>();
-
+                
                 await ResetSlno();
                 StateHasChanged();
                 return;
@@ -1886,13 +1907,14 @@ else
             btnColor = "btn-danger";
             btnText = "Yes! Delete";
             confirmation = "confirmDeleteRow_Click";
+
             showCancelReasonBox = false;
 
             await _JS.InvokeVoidAsync("ShowConfirmationModal");
         }
         catch (Exception ex)
         {
-            await LoggingService.LogDeveloperError(ex, $"RemoveRow failed for IssueSubId: {item?.DcSubId}");
+            await LoggingService.LogDeveloperError(ex, $"RemoveRow failed for DcSubid: {item?.DcSubId}");
             await _JS.ToastrError("Failed to remove the row. Please try again.");
         }
     }
@@ -2093,12 +2115,8 @@ else
         }
         catch (Exception ex)
         {
-            await LoggingService.LogDeveloperError(
-                ex,
-                $"OnItemChanged failed for ItemId: {item?.ItemId}");
-
-            await _JS.ToastrError(
-                "Failed to apply item selection. Please try again.");
+            await LoggingService.LogDeveloperError(ex,$"OnItemChanged failed for ItemId: {item?.ItemId}");
+            await _JS.ToastrError("Failed to apply item selection. Please try again.");
         }
     }
 
@@ -2151,12 +2169,6 @@ else
     }
 
 
-
-
-
-
-
-
     private async Task confirmDeleteRow_Click(bool isConfirmed)
     {
         try
@@ -2174,7 +2186,6 @@ else
             if (rowToDelete.DcId  > 0)
             {
                 await subConDcOutService.DeleteAndResequenceAsync(rowToDelete, SubConDcOutVMs,screenCode);
-
 
                 SubConDcOutVMs.SubConDcOutSubVMs = await subConDcOutService.GetSubConDcOutSubsByDcIdAsync(SubConDcOutVMs.DcId);
             }
@@ -2208,7 +2219,7 @@ else
         }
         finally
         {
-            // rowToDelete = null;
+            rowToDelete = null;
             StateHasChanged();
         }
     }
@@ -3257,9 +3268,9 @@ else
                     await CancelDc();
                     break;
 
-                // case "ItemCancel":
-                //     await CancelItem(rowToCancel);
-                //     break;
+                case "ItemCancel":
+                    await CancelItem(rowToCancel);
+                    break;
 
                 case "ShortClose":
                     await ShortCloseSubConDC();
@@ -3280,7 +3291,7 @@ else
     #endregion
 
 
-    #region Confirmation Cancel Dc And Short Close
+    #region Confirmation Cancel Dc And Short Close And Item cancel
     
     private async Task CancelDc()
     {
@@ -3383,6 +3394,72 @@ else
         }
     }
 
+    private async Task CancelItem(SubConDcOutSubVM rowToCancel)
+    {
+        if (rowToCancel == null  || isProcessing)
+            return;
+
+        try
+        {
+            isProcessing = true;
+
+            var username = await _userService.GetUsernameAsync();
+            var machine = _userService.MachineName;
+            var ip = _userService.IpAddress;
+
+            if (!rowToCancel.ItemCancel)
+            {
+                rowToCancel.ItemCancel = true;
+                rowToCancel.ItemCancelReason = cancelReason;
+
+                await subConDcOutService.UpdateItemCancelAndAddorRevertAsync(rowToCancel, screenCode);
+                await LoggingService.LogUserAction(
+                UserName: username,
+                Machine: machine,
+                IP_Address: ip,
+                screen: "subcontract DC",
+                action: $"Cancelled Subcontract DC No:{SubConDcOutVMs.DcNo} And ItemCode: {rowToCancel.ItemCode}",
+                additionalInfo: $"DC No: {SubConDcOutVMs.DcNo}");
+
+            }
+            else
+            {
+                rowToCancel.ItemCancel = false;
+                rowToCancel.ItemCancelReason = string.Empty; ;
+                await subConDcOutService.UpdateItemCancelAndAddorRevertAsync(rowToCancel, screenCode);
+
+                await LoggingService.LogUserAction(
+                username, machine, ip,
+                screen: "Subcontract DC",
+                action: $"Reverted Subcontract Dc No: {SubConDcOutVMs.DcNo} And ItemCode: {rowToCancel.ItemCode}",
+                additionalInfo: $"Reason: {cancelReason}");
+            }
+
+            SubConDcOutVMs = await subConDcOutService.GetSubConDcOutByDcIdAsync(SubConDcOutVMs.DcId);
+
+            await ResetSlno();
+
+            var toastMessage = rowToCancel.ItemCancel
+                ? "Item cancelled successfully."
+                : "Item has been reverted successfully.";
+
+            await _JS.ToastrSuccess(toastMessage);
+            rowToCancel = null;
+
+            StateHasChanged();
+        }
+        catch (Exception ex)
+        {
+            rowToCancel = null;
+            await _JS.ToastrError("An error occurred while cancelling/reverting the Item.");
+            await LoggingService.LogDeveloperError(ex, $"Item Cancel/Reverse failed for DcId: {SubConDcOutVMs.DcId}");
+        }
+        finally
+        {
+            rowToCancel = null;
+            isProcessing = false;
+        }
+    }
 
     #endregion
 
@@ -3431,75 +3508,75 @@ else
 
     private async Task OnItemCancelChanged(SubConDcOutSubVM subitem)
     {
-        // try
-        // {
-        //     if (subitem.DcSubId == 0)
-        //     {
-        //         await _JS.ToastrError("Labour GRN cancel is not allowed before saving.");
-        //         return;
-        //     }
-        //     if (subitem.Qty.GetValueOrDefault() != subitem.BalQty.GetValueOrDefault())
-        //     {
-        //         await _JS.ToastrWarning("Item cannot be cancelled/Revert — some transactions have been made on it.");
-        //         return;
-        //     }
-        //     if (LabourGRNVMs.DcCancel)
-        //     {
-        //         await _JS.ToastrWarning("Item cannot be cancelled — GRN is already cancelled.");
-        //         return;
-        //     }
+        try
+        {
+            if (subitem.DcSubId == 0)
+            {
+                await _JS.ToastrError("Subcontract DC cancel is not allowed before saving.");
+                return;
+            }
+            if (subitem.Qty.GetValueOrDefault() != subitem.BalQty.GetValueOrDefault())
+            {
+                await _JS.ToastrWarning("Item cannot be cancelled/Revert — some transactions have been made on it.");
+                return;
+            }
+            if (SubConDcOutVMs.Cancel)
+            {
+                await _JS.ToastrWarning("Item cannot be cancelled — Subcontract DC is already cancelled.");
+                return;
+            }
 
-        //     var (CanItemCancel, message) = await _grnService.CanLabourGRNItemCancelCheckAsync(subitem);
+            var (CanItemCancel, message) = await subConDcOutService.CanSubconDcItemCancelCheckAsync(subitem);
 
-        //     if (!CanItemCancel)
-        //     {
-        //         await _JS.ToastrWarning(message);
-        //         return;
-        //     }
+            if (!CanItemCancel)
+            {
+                await _JS.ToastrWarning(message);
+                return;
+            }
 
-        //     if (subitem.ItemId.HasValue)
-        //     {
-        //         if (!subitem.ItemCancel)
-        //         {
-        //             ModalTitle = "Are you sure you want to Cancel this Item?";
-        //             btnColor = "btn-danger";
-        //             btnText = "Yes! Cancel";
-        //             confirmation = "ItemCancel";
-        //             showCancelReasonBox = true;
-        //         }
-        //         else
-        //         {
-        //             ModalTitle = "Are you sure you want to Revert this Item?";
-        //             btnColor = "btn-success";
-        //             btnText = "Yes! Revert";
-        //             confirmation = "ItemCancel";
-        //             showCancelReasonBox = false;
-        //         }
-        //         rowToCancel = subitem;
+            if (subitem.ItemId.HasValue)
+            {
+                if (!subitem.ItemCancel)
+                {
+                    ModalTitle = "Are you sure you want to Cancel this Item?";
+                    btnColor = "btn-danger";
+                    btnText = "Yes! Cancel";
+                    confirmation = "ItemCancel";
+                    showCancelReasonBox = true;
+                }
+                else
+                {
+                    ModalTitle = "Are you sure you want to Revert this Item?";
+                    btnColor = "btn-success";
+                    btnText = "Yes! Revert";
+                    confirmation = "ItemCancel";
+                    showCancelReasonBox = false;
+                }
+                rowToCancel = subitem;
 
-        //         await _JS.InvokeVoidAsync("ShowConfirmationModal");
-        //     }
-        //     else
-        //     {
-        //         await _JS.ToastrError("ItemCode is missing or invalid.");
-        //         return;
-        //     }
-        // }
-        // catch (InvalidOperationException ex)
-        // {
-        //     await LoadExistingGRN(GRNId.Value);
-        //     await _JS.ToastrWarning(ex.Message);
-        //     await LoggingService.LogDeveloperError(ex, $"Qty miss-match While cancelling Item in Labour GRN");
-        // }
-        // catch (Exception ex)
-        // {
-        //     await _JS.ToastrError("An error occurred while processing the Item.Cancel method");
-        //     await LoggingService.LogDeveloperError(ex, "Error in Item Cancel in PO Purchase");
-        // }
-        // finally
-        // {
-        //     isProcessing = false;
-        // }
+                await _JS.InvokeVoidAsync("ShowConfirmationModal");
+            }
+            else
+            {
+                await _JS.ToastrError("ItemCode is missing or invalid.");
+                return;
+            }
+        }
+        catch (InvalidOperationException ex)
+        {
+            await LoadExistingSubConDc(DcId.Value);
+            await _JS.ToastrWarning(ex.Message);
+            await LoggingService.LogDeveloperError(ex, $"Qty miss-match While cancelling Item in Subcontract DC");
+        }
+        catch (Exception ex)
+        {
+            await _JS.ToastrError("An error occurred while processing the Item.Cancel method");
+            await LoggingService.LogDeveloperError(ex, "Error in Item Cancel in Subcontract DC");
+        }
+        finally
+        {
+            isProcessing = false;
+        }
     }
 
     #endregion

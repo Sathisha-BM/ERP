@@ -128,6 +128,131 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
 
         //SubContract DC-OUT Operations
 
+        public async Task<(bool CanDelete, string Message)> CanDeleteSubconDcOutgoingAsync(int dcId, int screenCode)
+        {
+            try
+            {
+                var subConDc = await _unitOfWork.SubConDCOuts
+                                .GetQueryable()
+                                .Include(e => e.SubConDcOutSubs)
+                                .Where(e => e.DcId == dcId).FirstOrDefaultAsync();
+
+                if (subConDc == null)
+                    return (true, "Subcontract Dc can be safely deleted.");
+
+                var dcSubIds = subConDc.SubConDcOutSubs
+                    .Select(es => es.DcSubId)
+                    .ToList();
+
+                bool hasGRN = await _unitOfWork.SubConGRNSubs
+                    .GetQueryable()
+                    .AnyAsync(qs =>
+                        qs.RefDcSubId.HasValue &&
+                        dcSubIds.Contains(qs.RefDcSubId.Value));
+
+                if (hasGRN)
+                    return (false, "Cannot delete this Subcontract DC as a GRN exists.");
+
+                if (subConDc.SubConDcOutSubs.Any(es => es.ItemCancel))
+                    return (false, "Cannot delete this Subcontract DC as one or more DC items are cancelled.");
+
+                if (subConDc.Cancel || subConDc.ShortClose)
+                    return (false, "Cannot delete this Subcontract DC as it is Cancelled or Short-Closed.");
+
+                return (true, "Subcontract DC can be safely deleted.");
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, $"Error in CanDeleteSubconDcOutgoingAsync for DcId: {dcId}");
+                return (false, "Unable to verify item CanDeleteSubconDcOutgoingAsync. Please try again or contact support.");
+            }
+        }
+
+
+        public async Task<bool> DeleteSubconDcByDcIdAsync(int dcId, int screenCode)
+        {
+            using var transaction = await _unitOfWork.BeginTransactionAsync();
+            try
+            {
+                var dc = await _unitOfWork.SubConDCOuts
+                    .GetQueryable()
+                    .Include(e => e.SubConDcOutSubs)
+                    .FirstOrDefaultAsync(e => e.DcId == dcId);
+
+                if (dc == null)
+                    return false;
+
+                var changes = new StringBuilder();
+
+                foreach (var sub in dc.SubConDcOutSubs)
+                {
+                    if (sub.TransType == "In")
+                    {
+                        if (sub.RcSubId.GetValueOrDefault() > 0)
+                        {
+                            await AdjustRcBalanceAsync(sub.RcSubId, sub.Qty, 0, "Subcontract DC Delete");
+                        }
+                        else
+                        {
+                            if (sub.RefPoSubId.GetValueOrDefault() > 0)
+                            {
+                                await AdjustPoSubBalanceAsync(sub.RefPoSubId, sub.Qty, 0, "Subcontract DC Delete");
+                            }
+                        }
+                    }
+                    else
+                    {
+                        await DeleteStockIssueAndTrackAsync(sub.DcSubId, sub.ItemId, screenCode);
+                    }
+                }
+
+                await _unitOfWork.SubConDCOuts.DeleteAsync(dc);
+
+                await _unitOfWork.SaveAsync();
+
+                await transaction.CommitAsync();
+
+                await _logs.LogUserAction(
+                    UserName: await _currentUserService.GetUsernameAsync(),
+                    Machine: _currentUserService.MachineName,
+                    IP_Address: _currentUserService.IpAddress,
+                    screen: "Subcontract Delivery Challan",
+                    action: $"Deleted Delivery Challan: {dc.DcNo}",
+                    additionalInfo: $"Dc Id: {dc.DcId}\n{changes}"
+                );
+
+                return true;
+            }
+            catch (Exception ex)
+            {
+                await transaction.RollbackAsync();
+                await _logs.LogDeveloperError(ex, $"Failed to delete Dc: {dcId}");
+                throw;
+            }
+        }
+
+
+        public async Task<(bool CanItemCancel, string Message)> CanSubconDcItemCancelCheckAsync(SubConDcOutSubVM subItem)
+        {
+            try
+            {
+                bool hasDc = await _unitOfWork.SubConGRNSubs
+                    .GetQueryable()
+                    .AnyAsync(qs => qs.RefDcSubId.HasValue && qs.RefDcSubId == subItem.DcSubId && !qs.ItemCancel);
+
+                if (hasDc)
+                    return (false, "Cannot cancel this Item as a Subcontract GRN transaction exists.");
+
+                return (true, "Item can be safely Cancell.");
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, $"Error in CanLabourGRNItemCancelCheckAsync for DcSubId: {subItem.DcSubId}");
+                return (false, "Unable to verify item cancellation status. Please try again or contact support.");
+            }
+        }
+
+
         public async Task<bool> IsSubConDcTransactionsMatchedAsync(int DcId, SubConDcOutVM subConDcOutVM)
         {
             try
@@ -1081,7 +1206,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
             }
         }
 
-        public async Task<(List<SubConDcOutVM> issueCompVMs, int TotalCount)> SearchWithDynamicFilterAsync(int pageNumber, int pageSize,
+        public async Task<(List<SubConDcOutVM> subConDcOutVMs, int TotalCount)> SearchWithDynamicFilterAsync(int pageNumber, int pageSize,
                     Dictionary<string, object>? filters)
         {
             var query = _unitOfWork.SubConDCOuts.GetQueryable()
@@ -1100,7 +1225,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
             {
                 foreach (var f in filters)
                 {
-                    query = MaterialIssueFilterBuilder.ApplyFilter(query, f.Key, f.Value);
+                    query = DcFilterBuilder.ApplyFilter(query, f.Key, f.Value);
                 }
             }
 
@@ -1118,7 +1243,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
             return (vmList, total);
         }
 
-        public static class MaterialIssueFilterBuilder
+        public static class DcFilterBuilder
         {
             public static IQueryable<SubConDcOut> ApplyFilter(
                 IQueryable<SubConDcOut> query, string field, object value)
@@ -1719,110 +1844,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
             }
         }
 
-        public async Task<bool> DeletePurchaseGRNByIdAsync(int GRNId, int screenCode)
-        {
-            using var transaction = await _unitOfWork.BeginTransactionAsync();
-            try
-            {
-                //var grn = await _unitOfWork.PurchaseGRNs
-                //    .GetQueryable()
-                //    .Include(e => e.PurchaseGRNSubs)
-                //    .FirstOrDefaultAsync(e => e.GRNId == GRNId);
-
-                //if (grn == null)
-                //    return false;
-
-                //var changes = new StringBuilder();
-
-                //foreach (var sub in grn.PurchaseGRNSubs)
-                //{
-                //    if (sub.RefPoSubId > 0)
-                //    {
-                //        await AdjustPoSubBalanceAsync(sub.RefPoSubId, sub.Qty, 0, "GRN Deletion");
-                //    }
-                //    await DeleteStockAddAsync(sub.GRNSubId, sub.ItemId, screenCode, grn.GRNNo);
-
-                //}
-
-                //var deleted = await _unitOfWork.PurchaseGRNs.DeleteAsync(GRNId);
-                //if (!deleted) return false;
-
-                //await _unitOfWork.SaveAsync();
-                //await transaction.CommitAsync();
-
-                //await _logs.LogUserAction(
-                //    UserName: await _currentUserService.GetUsernameAsync(),
-                //    Machine: _currentUserService.MachineName,
-                //    IP_Address: _currentUserService.IpAddress,
-                //    screen: "Purchase GRN",
-                //    action: $"Deleted GRN: {grn.GRNNo}",
-                //    additionalInfo: $"GRN Id: {grn.GRNId}\n{changes}"
-                //);
-
-                return true;
-            }
-            catch (Exception ex)
-            {
-                await transaction.RollbackAsync();
-                await _logs.LogDeveloperError(ex, $"Failed to delete GRN: {GRNId}");
-                throw;
-            }
-        }
-
-        public async Task<(bool CanDelete, string Message)> ToCheck_Stock_Qty_Issued(int GRNId, int screenCode, string refNo)
-        {
-            try
-            {
-                //var GRNSubIds = await _unitOfWork.PurchaseGRNSubs
-                //    .GetQueryable()
-                //    .Where(s => s.GRNId == GRNId)
-                //    .Select(s => s.GRNSubId)
-                //    .ToListAsync();
-
-                //var usedStock = await _unitOfWork.StockAdds.GetQueryable()
-                //    .Where(sa =>
-                //        GRNSubIds.Contains(sa.SubItemRefID) &&
-                //        sa.ScreenCode == screenCode && sa.RefNo == refNo &&
-                //        sa.BalQty < sa.AddQty)
-                //    .AnyAsync();
-
-                //if (usedStock)
-                //    return (false, "Cannot delete Purchase GRN. Some sub-items have already been transacted/issued.");
-
-                return (true, "Purchase GRN can be safely deleted.");
-            }
-            catch (Exception ex)
-            {
-                await _logs.LogDeveloperError(ex, $"Error in ToCheck_Stock_Qty_Issued for GRNId: {GRNId}");
-                throw new Exception("Error checking PurchaseGRN delete eligibility", ex);
-            }
-        }
-
-
-        private async Task ValidatePurchasePoBalanceBeforeRevertAsync(ProductionIssueCompSub sub)
-        {
-            //if (sub.RefPoSubId.GetValueOrDefault() <= 0)
-            //    return;
-
-            //var entity = await _unitOfWork.PurchPoSubs.GetAsync(sub.RefPoSubId.Value);
-
-
-
-            //if (entity == null)
-            //    throw new InvalidOperationException($"enquiry not found for RefEnqSubId: {sub.RefPoSubId}");
-
-            //decimal balQty = entity.BalQty;   // ✅ handle nullable
-            //decimal qty = (decimal)sub.Qty;
-
-            //if (balQty < qty)
-            //{
-            //    throw new InvalidOperationException(
-            //        $"Cannot revert because PO balance ({entity.BalQty}) is less than required quantity ({sub.Qty})."
-            //    );
-            //}
-        }
-
-        public async Task DeleteAndResequenceAsync(SubConDcOutSubVM subitem, SubConDcOutVM compIssueVM, int screencode)
+        public async Task DeleteAndResequenceAsync(SubConDcOutSubVM subitem, SubConDcOutVM subConDcOutVM, int screenCode)
         {
             using var transaction = await _unitOfWork.BeginTransactionAsync();
             var changes = new StringBuilder();
@@ -1832,23 +1854,26 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
                 if (subitem.DcSubId > 0) // persisted subitem
                 {
                     var entity = await _unitOfWork.SubConDCOutSubs.GetAsync(subitem.DcSubId);
+
                     if (entity == null)
                         throw new InvalidOperationException("Sub item not found.");
 
-                    // Restore balance qty
-                    //if (entity.RefPoSubId > 0)
-                    //{
-                    //    await AdjustPoSubBalanceAsync(subitem.RefPoSubId, entity.Qty ?? 0, 0, "GRN Deletion");
-                    //}
-                    //else
-                    //{
-                    //    await UpdateCostCenterAsync(subitem.CostId, false, changes);
-                    //}
-                    if (subitem.TransType == "Out" && subitem.Qty > 0)
-                    {
-                        await DeleteStockIssueAndTrackAsync(subitem.DcSubId, subitem.ItemId ?? 0, screencode);
-                    }
 
+                    if (subitem.TransType == "In")
+                    {
+                        if (subitem.RefPoSubId.GetValueOrDefault() > 0 && !subitem.IsOpenPo)
+                        {
+                            await AdjustPoSubBalanceAsync(subitem.RefPoSubId.Value, subitem.Qty.GetValueOrDefault(), 0, $"Subcontract Dc Item Deleted - {subConDcOutVM.DcNo}");
+                        }
+                        else if (subitem.RcSubId.GetValueOrDefault() > 0)
+                        {
+                            await AdjustRcBalanceAsync(subitem.RcSubId.Value, subitem.Qty.GetValueOrDefault(), 0, $"Subcontract Dc Cancelled - {subConDcOutVM.DcNo}");
+                        }
+                    }
+                    else
+                    {
+                        await DeleteStockIssueAndTrackAsync(subitem.DcSubId, subitem.ItemId.Value, screenCode);
+                    }
 
                     // Delete from DB
                     await _unitOfWork.SubConDCOutSubs.DeleteAsync(entity.DcSubId);
@@ -1859,22 +1884,22 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
                         await _currentUserService.GetUsernameAsync(),
                         _currentUserService.MachineName,
                         _currentUserService.IpAddress,
-                        "DcSubConOut",
+                        "Sub Contract Outgoing DC",
                         $"Deleted Item: {subitem.ItemCode}",
-                        $"DcNo No: {compIssueVM?.DcNo}"
+                        $"DcNo No: {subConDcOutVM?.DcNo}"
                     );
                 }
                 else
                 {
                     // Not yet persisted → just remove from VM
-                    compIssueVM.SubConDcOutSubVMs.Remove(subitem);
+                    subConDcOutVM.SubConDcOutSubVMs.Remove(subitem);
                     return;
                 }
 
                 // Resequence persisted subitems
                 var remaining = await _unitOfWork.SubConDCOutSubs
                     .GetQueryable()
-                    .Where(x => x.DcId == compIssueVM.DcId)
+                    .Where(x => x.DcId == subConDcOutVM.DcId)
                     .OrderBy(x => x.SlNo)
                     .ToListAsync();
 
@@ -1896,7 +1921,6 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
 
 
         //Auot Generated Purchase SCN
-
 
         public async Task<(List<SubConDcOutVM> dcout, int totalCount)> GetPagedDcSubConOutAsync(int pageNumber, int pageSize, string search)
         {
@@ -2170,37 +2194,102 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
                 throw new Exception("Error checking Purchase Quotation delete eligibility", ex);
             }
         }
-        public async Task UpdateItemCancelAndAddorRevertAsync(SubConDcOutSubVM subItem, int QuoteId, int VendorCode)
+
+
+        public async Task UpdateItemCancelAndAddorRevertAsync(
+            SubConDcOutSubVM subItem,
+            int screenCode)
         {
             await using var transaction = await _unitOfWork.BeginTransactionAsync();
+
             try
             {
-                var subEntity = await _unitOfWork.SubConDCOutSubs.GetQueryable().Where
-                                (x => x.DcSubId == subItem.DcSubId).FirstOrDefaultAsync();
 
-                if (subEntity == null)
-                    throw new KeyNotFoundException($"Subitem with QuoteSubId {subItem.DcSubId} not found.");
+                var existingSubconDc = await _unitOfWork.SubConDCOuts.GetAsync(subItem.DcId);
+                if (existingSubconDc == null)
+                    throw new InvalidOperationException("Subcontract Delivery Challan not found.");
 
-                //if (!subItem.ItemCancel)
-                //{
-                //    await ValidatePurchaseEnquiryBalanceBeforeRevertAsync(subEntity);
-                //}
 
-                //subEntity.ItemCancel = subItem.ItemCancel;
-                //subEntity.ItemCancelReason = subItem.ItemCancelReason;
-                await _unitOfWork.SubConDCOutSubs.UpdateAsync(subEntity);
+                var subentity = await _unitOfWork.SubConDCOutSubs
+                    .GetQueryable()
+                    .FirstOrDefaultAsync(x => x.DcSubId == subItem.DcSubId);
+
+                if (subentity == null)
+                    throw new KeyNotFoundException($"Subitem with DcSubid {subItem.DcSubId} not found.");
+
+                if (!subItem.ItemCancel && subItem.TransType == "In")
+                {
+                    if(subItem.RefPoSubId.GetValueOrDefault() > 0 && !subItem.IsOpenPo)
+                    {
+                        await ValidatePoBalanceBeforeRevertAsync(subentity);
+                    }
+
+                    if(subItem.RcSubId.GetValueOrDefault() > 0)
+                    {
+                        await ValidateRcBalanceBeforeRevertAsync(subentity);
+                    }
+                }
+
+                subentity.ItemCancel = subItem.ItemCancel;
+                subentity.ItemCancelReason = subItem.ItemCancelReason;
+
+                await _unitOfWork.SubConDCOutSubs.UpdateAsync(subentity);
                 await _unitOfWork.SaveAsync();
 
-                //if (subItem.ItemCancel)
-                //{
-                //    await AdjustEnquiryBalanceAsync(subEntity.RefEnqSubId, subEntity.Qty, 0, $"Purchase Quote Item Cancel - {subItem.ItemCode}", VendorCode, "Cancelled");
-                //}
-                //else
-                //{
-                //    await AdjustEnquiryBalanceAsync(subEntity.RefEnqSubId, 0, subEntity.Qty, $"Purchase Quote Revert Cancel - {subItem.ItemCode}", VendorCode, "");
-                //}
+                bool isCancel = subItem.ItemCancel;
 
-                await UpdateDcTallyStatusAsync(QuoteId);
+                // ================= CANCEL LOGIC =================
+
+                if (isCancel)
+                {
+                    if (subentity.TransType == "In")
+                    {
+                        if (subentity.RefPoSubId.GetValueOrDefault() > 0 && !subentity.IsOpenPo)
+                        {
+                            await AdjustPoSubBalanceAsync(subentity.RefPoSubId.Value, subentity.Qty, 0, $"Subcontract Dc Item Cancelled - {existingSubconDc.DcNo}");
+                        }
+                        else if (subentity.RcSubId.GetValueOrDefault() > 0)
+                        {
+                            await AdjustRcBalanceAsync(subentity.RcSubId.Value, subentity.Qty, 0, $"Subcontract Dc Item Cancelled - {existingSubconDc.DcNo}");
+                        }
+                    }
+                    else
+                    {
+                        await DeleteStockIssueAndTrackAsync(subentity.DcSubId, subentity.ItemId, screenCode);
+                    }
+                }
+                else
+                {
+                    if (subentity.TransType == "In")
+                    {
+                        if (subentity.RefPoSubId.GetValueOrDefault() > 0 && !subentity.IsOpenPo)
+                        {
+                            await AdjustPoSubBalanceAsync(subentity.RefPoSubId.Value, 0, subentity.Qty, $"Subcontract Dc Itemn Reverted - {existingSubconDc.DcNo}");
+                        }
+                        else if (subentity.RefPoSubId.GetValueOrDefault() > 0)
+                        {
+                            await AdjustRcBalanceAsync(subentity.RcSubId.Value, 0, subentity.Qty, $"Subcontract Dc Item Reverted - {existingSubconDc.DcNo}");
+                        }
+                    }
+                    else
+                    {
+                        if (subentity.RcSubId.GetValueOrDefault() > 0)
+                        {
+                            await IssueStockBySeqLogicAsync(subentity, existingSubconDc, screenCode);
+                        }
+                        else
+                        {
+                            await _stockManagerService.IssueOrUpdateStockAsync(subentity.ItemId, existingSubconDc.StoreIssId, subentity.Qty, subentity.UnitPrice,
+                                subentity.BatchNo, screenCode, subentity.DcSubId, existingSubconDc.DcNo, existingSubconDc.DcDate, null, false);
+                        }
+                    }
+                }
+
+
+                await _unitOfWork.SaveAsync();
+
+                // Update GRN tally/status
+                await UpdateDcTallyStatusAsync(existingSubconDc.DcId);
 
                 await transaction.CommitAsync();
             }
@@ -2217,6 +2306,8 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
                 throw new InvalidOperationException("Failed to update Item cancel/revert status. Please contact support.");
             }
         }
+
+
         public async Task ValidatePurchaseEnquiryBalanceBeforeRevertAsync(SubConDcOutSubVM sub)
         {
             if (sub.RefPoSubId <= 0)

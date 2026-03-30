@@ -15,7 +15,8 @@ namespace IQSMART.Shared.ViewModels.OutSourcingViewModel.SubContractViewModel
         [Required(ErrorMessage = "Serial number is required.")]
         [Range(1, int.MaxValue, ErrorMessage = "Serial number must be greater than zero.")]
         public int SlNo { get; set; }
-        public int? DcId { get; set; }
+
+        public int DcId { get; set; }
 
         public bool IsOpenPo { get; set; } = false;
 

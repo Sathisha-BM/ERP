@@ -9336,6 +9336,13 @@ namespace IQSMART.Shared.Migrations
                     b.Property<int>("GRNId")
                         .HasColumnType("int");
 
+                    b.Property<bool>("ItemCancel")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("ItemCancelReason")
+                        .HasMaxLength(250)
+                        .HasColumnType("nvarchar(250)");
+
                     b.Property<int?>("ItemId")
                         .HasColumnType("int");
 
