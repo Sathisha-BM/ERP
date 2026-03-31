@@ -44,8 +44,12 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSour
 
         Task<List<Machine>> GetAllActiveMachinesAsync();
 
+
+
         // 🔹 Production Component - specific logic
 
+        Task<List<int>> GetDcIdsByDcSubIdAsync(int DcSubId);
+        Task<List<Dictionary<string, object>>> GetDCDetailsByVendorId(int vendorCode);
         Task<List<SubConGRNSubVM>> GetSubConDcOutDataByDcIdsAsync(List<int> dcIds);
         Task<List<SubConGRNSubVM>> GetSubConDcOutDataByDcIdAndRmIdAsync(List<int> dcIds, int rmItemId);
         Task<int?> GetDefaultRawMaterialItemIdAsync(int compItemId);
@@ -81,8 +85,6 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSour
         Task<SubConGRNSubVM?> GetProductionReturnSubItemDetailByReturnSubIdAsync(int returnSubId);
         Task<SubConGRNSubVM?> GetProdReturnSubItemDetailByReturnSubIdAsync(int returnSubId);
         Task<bool> DeleteProdAssyReturnByReturnIdAsync(int returnId, int screenCode);
-        Task<List<Dictionary<string, object>>> GetDCDetailsByCustId(int VendorCode);
-        Task<List<int>> GetIssueIdsByDcSubIdAsync(int DcSubId);
         Task<int> GetDcdetailsForVendor(int vendorCode);
 
         Task UpsertDCOutgoingIssuedQtyAsync(int? refIssSubId, int itemid, decimal oldQty, decimal newQty, string context);

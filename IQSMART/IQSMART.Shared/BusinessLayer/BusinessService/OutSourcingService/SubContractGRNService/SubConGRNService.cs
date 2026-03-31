@@ -274,63 +274,57 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
             }
         }
 
-        public async Task<List<Dictionary<string, object>>> GetDCDetailsByCustId(int VendorCode)
+        public async Task<List<Dictionary<string, object>>> GetDCDetailsByVendorId(int vendorCode)
         {
             try
             {
-                var dcData = await (from p in _unitOfWork.SubConDCOuts.GetQueryable()
-                                    join ps in _unitOfWork.SubConDCOutSubs.GetQueryable()
-                                        on p.DcId equals ps.DcId
-                                    join i in _unitOfWork.ItemRepositories.GetQueryable()
-                                        on ps.ItemId equals i.ItemId
-                                    where ps.TransType == "In"
-                                          && ps.BalQty > 0
-                                          && p.VendorCode == VendorCode
-                                          && _unitOfWork.SubConDCOutSubs.GetQueryable().Any(dsOut =>
-                                                 dsOut.DcId == ps.DcId
-                                              && dsOut.TransType == "Out"
-                                              && dsOut.BalQty > 0
-                                          )
+                var subQuery = _unitOfWork.SubConDCOutSubs.GetQueryable();
 
+                var dcData = await (
+                    from p in _unitOfWork.SubConDCOuts.GetQueryable()
 
+                    join ps in subQuery
+                        on p.DcId equals ps.DcId
 
-                                    //                                   (
-                                    //from p in _unitOfWork.SubConDcOuts.GetQueryable()
-                                    //join ps in _unitOfWork.SubConDcOutSubs.GetQueryable()
-                                    //    on p.IssueId equals ps.IssueId
-                                    //join i in _unitOfWork.ItemRepositories.GetQueryable()
-                                    //    on ps.ItemId equals i.ItemId
-                                    //where 
-                                    //      ps.TransType == "In"
-                                    //      && p.IssueTally != true
-                                    //      && p.VendorCode == 2
-                                    //      && !_unitOfWork.SubConDcOutSubs.GetQueryable()
-                                    //            .Where(x => x.TransType == "Out" && x.BalQty > 0)
-                                    //            .Select(x => x.IssueSubId)
-                                    //            .Contains(ps.IssueSubId)
-                                    select new
-                                    {
-                                        ps.DcSubId,
-                                        p.DcId,
-                                        p.DcNo,
+                    join i in _unitOfWork.ItemRepositories.GetQueryable()
+                        on ps.ItemId equals i.ItemId
 
-                                        ps.ItemId,
-                                        ps.Item.ItemCode,
-                                        ps.Item.ItemName,
-                                        ps.Item.MeasureUnit,
+                    where ps.TransType == "In"
+                          && ps.BalQty > 0
+                          && p.VendorCode == vendorCode
 
-                                        i.CategoryCode,
-                                        i.Category.CategoryName,
+                          // Optimized EXISTS
+                          && subQuery.Any(dsOut =>
+                                dsOut.DcId == ps.DcId
+                                && dsOut.TransType == "Out"
+                                && dsOut.BalQty > 0
+                          )
 
-                                        ps.BalQty,
-                                        ps.UnitPrice,
+                    select new
+                    {
+                        ps.DcSubId,
+                        p.DcId,
+                        p.DcNo,
+                        p.Suffix,
+                        p.DcDate,
 
-                                        CostCenterId = ps.CostId == 0 ? (int?)null : ps.CostId,
-                                        ProjectNo = ps.CostCenter != null ? ps.CostCenter.ProjectNo : null,
+                        ps.ItemId,
+                        i.ItemCode,
+                        i.ItemName,
+                        i.MeasureUnit,
 
-                                        p.MainRemark
-                                    }
-                            ).ToListAsync();
+                        i.CategoryCode,
+                        CategoryName = i.Category.CategoryName,
+
+                        ps.BalQty,
+                        ps.UnitPrice,
+
+                        CostCenterId = ps.CostId == 0 ? (int?)null : ps.CostId,
+                        ProjectNo = ps.CostCenter != null ? ps.CostCenter.ProjectNo : null,
+
+                        MainRemarks = p.MainRemarks
+                    }
+                ).ToListAsync();
 
                 if (!dcData.Any())
                     return new List<Dictionary<string, object>>();
@@ -339,20 +333,20 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
                 {
                     ["Selected"] = false,
 
-                    ["IssueSubId"] = r.DcSubId,
-                    ["IssueId"] = r.DcId,
-                    ["IssueNo"] = r.DcNo,
+                    ["DcSubId"] = r.DcSubId,
+                    ["DcId"] = r.DcId,
+                    ["DcNo"] = $"{r.DcNo}{r.Suffix}",
+                    ["DcDate"] = r.DcDate.ToString("dd/MM/yyyy"),
 
                     ["TransType"] = "In",
-                    ["IsWithoutPO"] = true,
 
                     ["ItemId"] = r.ItemId,
                     ["ItemCode"] = r.ItemCode ?? string.Empty,
                     ["ItemName"] = r.ItemName ?? string.Empty,
-                    ["UOM"] = r.MeasureUnit ?? string.Empty,
+                    ["MeasureUnit"] = r.MeasureUnit ?? string.Empty,
 
                     ["CategoryCode"] = r.CategoryCode,
-                    ["Category"] = r.CategoryName ?? string.Empty,
+                    ["CategoryName"] = r.CategoryName ?? string.Empty,
 
                     ["Qty"] = r.BalQty,
                     ["BalQty"] = r.BalQty,
@@ -362,14 +356,14 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
                     ["CostCenterId"] = r.CostCenterId,
                     ["ProjectNo"] = r.ProjectNo ?? string.Empty,
 
-                    ["Remark"] = r.MainRemark ?? string.Empty
+                    ["Remark"] = r.MainRemarks ?? string.Empty
                 }).ToList();
 
                 return result;
             }
             catch (Exception ex)
             {
-                await _logs.LogDeveloperError(ex, $"Error fetching WITHOUT PO DC details (IN only) for VendorCode: {VendorCode}");
+                await _logs.LogDeveloperError(ex,$"Error fetching DC details for VendorCode: {vendorCode}");
                 throw new InvalidOperationException("Failed to retrieve DC details.", ex);
             }
         }
@@ -393,7 +387,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
             }
         }
 
-        public async Task<List<int>> GetIssueIdsByDcSubIdAsync(int DcSubId)
+        public async Task<List<int>> GetDcIdsByDcSubIdAsync(int DcSubId)
         {
             try
             {
@@ -406,10 +400,11 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
             }
             catch (Exception ex)
             {
-                await _logs.LogDeveloperError(ex, $"Error fetching IssueIds for DcSubId: {DcSubId}");
-                throw new InvalidOperationException("Failed to retrieve Issue details for the selected dc. Please try again.", ex);
+                await _logs.LogDeveloperError(ex, $"Error fetching DcIds for DcSubId: {DcSubId}");
+                throw new InvalidOperationException("Failed to retrieve DC details for the selected dc. Please try again.", ex);
             }
         }
+
         public async Task<List<int>> GetIssueIdsByRcSubIdAsync(int rcSubId)
         {
             try
@@ -2292,7 +2287,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
 
             if (refPoSubId > 0)
             {
-                issueIds = await GetIssueIdsByDcSubIdAsync(refPoSubId);
+                issueIds = await GetDcIdsByDcSubIdAsync(refPoSubId);
                 if (issueIds == null || !issueIds.Any())
                     return;
             }
