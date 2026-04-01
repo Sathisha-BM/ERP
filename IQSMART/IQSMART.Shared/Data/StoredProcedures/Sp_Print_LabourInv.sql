@@ -4,7 +4,7 @@ As
 BEGIN
 
 select 
-    li.LabInvNo,
+    Concat(li.Prefix, ' ',li.LabInvNo, ' ',li.Suffix) as LabInvNo ,
     convert(varchar,cast(li.LabInvDate as date),103) as LabInvDate,
 
     -- 🔥 GRN Details Added
@@ -59,7 +59,6 @@ select
 	li.ACKNO,
 	li.IRNNo,
 	li.SignedInvoiceQrCode,
-	li.EWayNo,
 	ci.ContactPerson,
 	c.StateName,
 

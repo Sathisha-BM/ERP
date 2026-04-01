@@ -2,7 +2,7 @@ Create Or ALTER Procedure [dbo].[Sp_Print_MfgInv]
 @InvId int
 As
 
-select mi.InvNo,convert(varchar,cast(mi.InvDate as date),103)[InvDate],md.DcNo,Convert(varchar,cast(md.DcDate as date),103)[DcDate],
+select Concat(mi.Prefix, ' ',mi.InvNo, ' ',mi.Suffix) as InvNo,convert(varchar,cast(mi.InvDate as date),103)[InvDate],md.DcNo,Convert(varchar,cast(md.DcDate as date),103)[DcDate],
 si.StoreName as issuestore,md.VehicleNo,md.TransFrom,md.TransTo,mi.MainRemark,c.CustName,c.CustAddr,c.VendorCode,
 c.StateId,c.GSTNo,c.PANNo,c.ContactNo,ci.AltCustName,concat(ci.AltCustAddr1,' ',ci.AltCustAddr2) as ConsigneeAddress,
 ci.State as CongState,ci.GSTNo as CongGst,ci.PANNo as CongPan,ci.ContactNo as CongContactNo,mis.SlNo,i.ItemCode,

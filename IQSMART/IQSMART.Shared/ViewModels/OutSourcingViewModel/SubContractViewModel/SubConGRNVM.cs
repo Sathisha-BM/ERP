@@ -34,7 +34,11 @@ namespace IQSMART.Shared.ViewModels.OutSourcingViewModel.SubContractViewModel
         [Required(ErrorMessage = "Please select a vendor.")]
         public int? VendorCode { get; set; }
         public string? VendorName { get; set; }
-
+       
+        public string? VendorAddress { get; set; }
+        public string? VendorGstNo { get; set; }
+        public string? VendorContactNo { get; set; }
+        public string? KindofAttention { get; set; }
         public int? AddStoreId { get; set; }
         public string? StoreName { get; set; }
 

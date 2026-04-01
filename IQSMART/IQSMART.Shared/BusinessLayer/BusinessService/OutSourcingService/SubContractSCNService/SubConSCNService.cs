@@ -1232,6 +1232,51 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
                     throw new InvalidOperationException("Failed to retrieve Production SCN sub-item details.");
                 }
             }
+        public async Task<SubConSCNVM> GetSubconSCNByIdAsync(int SCNId)
+        {
+            try
+            {
+                var entity = await _unitOfWork.SubConSCNs.GetQueryable()
+                              .AsNoTracking()
+                              .AsSplitQuery()
+                              .Include(q => q.SubConSCNSubs).ThenInclude(s => s.SubConGRNSub.SubConGRNs)
+                              .Include(q => q.SubConSCNSubs)
+                              .ThenInclude(s => s.Item)
+                              .ThenInclude(c => c.Category)
+                              .Include(q => q.vendor)
+                              .FirstOrDefaultAsync(q => q.SCNId == SCNId);
+
+                var scnVM = _mapper.Map<SubConSCNVM?>(entity);
+
+                //var itemIds = scnVM.SubConSCNSubs
+                //    .Where(s => s.ItemId.HasValue)
+                //    .Select(s => s.ItemId!.Value)
+                //    .Distinct()
+                //    .ToList();
+
+                //if (itemIds.Count > 0 && scnVM.StoreIssId.HasValue)
+                //{
+                //    var stockDict = await _stockManagerService.GetStockForItemsAsync(itemIds, scnVM.StoreIssId ?? 0);
+
+                //    foreach (var sub in scnVM.LabourSCNSubVMs)
+                //    {
+                //        if (sub.ItemId.HasValue && stockDict.TryGetValue(sub.ItemId ?? 0, out var qty))
+                //            sub.StockQty = qty;
+                //        else
+                //            sub.StockQty = 0m;
+                //    }
+                //}
+
+                return scnVM;
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, $"GetLabourSCNByIdAsync({SCNId})");
+                return null;
+            }
+        }
+        public async Task<VendorVM?> GetVendorByIdAsync(int vendorCode)
+                => await _commonService.GetVendorByVenerCodeAsync(vendorCode);
 
 
     }

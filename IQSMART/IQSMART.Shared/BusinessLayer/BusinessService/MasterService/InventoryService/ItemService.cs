@@ -27,10 +27,12 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.MasterService.InventorySe
         private readonly CurrentUserService _userService;
         private readonly ICommonService _commonService;
         private readonly ForeignKeyUsageChecker _fkChecker;
+        private readonly IFileUploadService _fileuploadservice;
 
         public ItemService(IUnitOfWork unitOfWork, IMapper mapper, ILoggingService loggingService,
                             CurrentUserService userService, ICommonService commonService,
-                            ForeignKeyUsageChecker foreignKeyUsageChecker)
+                            ForeignKeyUsageChecker foreignKeyUsageChecker,
+                            IFileUploadService fileuploadservice)
         {
             _unitOfWork = unitOfWork;
             _mapper = mapper;
@@ -38,6 +40,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.MasterService.InventorySe
             _userService = userService;
             _commonService = commonService;
             _fkChecker = foreignKeyUsageChecker;
+            _fileuploadservice = fileuploadservice;
         }
 
         public async Task<List<Category>> GetAllCategoriesAsync()
@@ -1277,6 +1280,8 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.MasterService.InventorySe
             }
         }
 
+
+
         public async Task DeleteItemAsync(int itemId)
         {
             try
@@ -1285,12 +1290,17 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.MasterService.InventorySe
 
                 if (item != null)
                 {
+                    // 🔥 1. Get all related correspondence records
                     var correspondences = await _unitOfWork.Correspondances
                         .GetAllAsync(x => x.ReferenceId == itemId && x.ReferenceType == "Item");
 
+                    // 🔥 2. Delete them first
                     if (correspondences != null && correspondences.Any())
                     {
-
+                        foreach (var correspondence in correspondences)
+                        {
+                            await _fileuploadservice.DeleteFileAsync(correspondence.FilePath);
+                        }
                         await _unitOfWork.Correspondances.DeleteRangeAsync(correspondences);
                     }
 

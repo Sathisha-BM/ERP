@@ -393,15 +393,15 @@ else
             }
 
             var allRightsFromDb = await _unitOfWork.UserRights
-                .GetQueryable()
-                .Where(r => r.UserId == selectedUserId)
-                .ToListAsync();
+                                .GetQueryable()
+                                .Where(r => r.UserId == selectedUserId)
+                                .ToListAsync();
 
 
             foreach (var right in userRights)
             {
                 var existing = allRightsFromDb.FirstOrDefault(r => r.ScreenId == right.ScreenId);
-                var screen = await _unitOfWork.Screens.GetAsync(right.Id);
+                var screen = await _unitOfWork.Screens.GetAsync(right.ScreenId);
 
                 string rightsSummary = $@"Screen: {screen.ScreenName}, View: {right.CanView}, Create: {right.CanCreate},
                        Edit: {right.CanEdit}, Delete: {right.CanDelete}, Hide: {right.IsHide}";

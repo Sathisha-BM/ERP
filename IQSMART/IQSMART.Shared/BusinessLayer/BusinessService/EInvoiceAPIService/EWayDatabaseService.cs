@@ -213,7 +213,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.EInvoiceAPIService
                     switch (ewayType)
                     {
                         case EwayType.MfgDc:
-                            var Mfgrecords = await _unitOfWork.MfgDcs.GetQueryable().Where(x => docList.Contains(x.DcNo)).ToArrayAsync();
+                            var Mfgrecords = await _unitOfWork.MfgDcs.GetQueryable().Where(x => docList.Contains(x.DcNo + x.Suffix)).ToArrayAsync();
                             foreach (var item in Mfgrecords)
                             {
                                 item.EwayBillNo = ewayResponse.ewayBillNo;
@@ -224,7 +224,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.EInvoiceAPIService
                             //_js.ToastrSuccess("E-Way Bill Successfully Updated, BHARGAVI SOFT-TECH PVT LTD");
                             break;
                         case EwayType.MfgInv:
-                            var MfgInvrecords = await _unitOfWork.MfgInvs.GetQueryable().Where(x => docList.Contains(x.InvNo)).ToArrayAsync();
+                            var MfgInvrecords = await _unitOfWork.MfgInvs.GetQueryable().Where(x => docList.Contains(x.InvNo+x.Suffix)).ToArrayAsync();
                             foreach (var item in MfgInvrecords)
                             {
                                 item.EWayNo = ewayResponse.ewayBillNo;
@@ -236,7 +236,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.EInvoiceAPIService
 
 
                         case EwayType.LabourDc:
-                            var Labrecords = await _unitOfWork.LabourDcOutgoings.GetQueryable().Where(x => docList.Contains(x.DcNo)).ToArrayAsync();
+                            var Labrecords = await _unitOfWork.LabourDcOutgoings.GetQueryable().Where(x => docList.Contains(x.DcNo + x.Suffix)).ToArrayAsync();
                             foreach (var item in Labrecords)
                             {
                                 item.EwayNo = ewayResponse.ewayBillNo;
@@ -248,7 +248,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.EInvoiceAPIService
                             break;
                         
                         case EwayType.SubConDc:
-                            var Subrecords = await _unitOfWork.SubConDCOuts.GetQueryable().Where(x => docList.Contains(x.DcNo)).ToArrayAsync();
+                            var Subrecords = await _unitOfWork.SubConDCOuts.GetQueryable().Where(x => docList.Contains(x.DcNo + x.Suffix)).ToArrayAsync();
                             foreach (var item in Subrecords)
                             {
                                 item.EwayBillNumber = ewayResponse.ewayBillNo;
@@ -708,7 +708,45 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.EInvoiceAPIService
                 var rawDate = r["docType"].ToString() == "BIL" ||
                 r["docType"].ToString() == "CHL" ? r["DocDate"] : r["DocDate"];
 
-                string dateString = rawDate.ToString();
+                DateTime invDate;
+
+
+                if (rawDate is DateTime dtValue)
+                {
+                    invDate = dtValue;
+                }
+                else
+                {
+
+                    string dateStr = rawDate?.ToString()?.Trim();
+
+                    string[] formats =
+                    {
+                        "dd-MM-yyyy HH:mm:ss",
+                        "MM-dd-yyyy HH:mm:ss",
+                        "yyyy-MM-dd HH:mm:ss",
+
+                        "dd-MM-yyyy",
+                        "MM-dd-yyyy",
+                        "yyyy-MM-dd",
+
+                        "dd/MM/yyyy",
+                        "MM/dd/yyyy",
+                        "yyyy/MM/dd"
+                    };
+
+                    if (!DateTime.TryParseExact(
+                            dateStr,   // ✅ string
+                            formats,
+                            System.Globalization.CultureInfo.InvariantCulture,
+                            System.Globalization.DateTimeStyles.AllowWhiteSpaces,
+                            out invDate))
+                    {
+                        throw new Exception($"Invalid DocDate format: {dateStr}");
+                    }
+                }
+
+                string dateString = invDate.ToString("dd/MM/yyyy");
 
                 string DocDate = Regex.Replace(
                     dateString,

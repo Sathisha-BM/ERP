@@ -12,4 +12,4 @@ left join LabourDcOutgoing ld on ld.DcNo=lg.RefDcNo
 left join MfgPoSub mps ON mps.PoSubId=lgs.RefPoSubId
 left join MfgPo mp on mp.PoId=mps.PoId
 left join Item i on i.ItemId=lgs.ItemId
-where lg.GRNId=@GRNID
+where lg.GRNId=@GRNID and lgs.TransType='In'

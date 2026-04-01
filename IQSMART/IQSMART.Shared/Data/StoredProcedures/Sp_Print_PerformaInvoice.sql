@@ -3,7 +3,7 @@ Create Or ALTER Procedure [dbo].[Sp_Print_PerformaInvoice]
 @InvId int
 As
 
-SELECT pn.InvNo,Convert(Varchar,cast(pn.InvDate as date),103)[InvDate],pns.RefPoNo,convert(varchar,cast(pns.RefPoDate as date),103)[RefPoDate],
+SELECT  Concat(pn.Prefix, ' ',pn.InvNo, ' ',pn.suffix) as InvNo, Convert(Varchar,cast(pn.InvDate as date),103)[InvDate],pns.RefPoNo,convert(varchar,cast(pns.RefPoDate as date),103)[RefPoDate],
 c.CustName,c.CustAddr,c.VendorCode,c.GSTNo,c.PANNo,c.ContactNo,c.StateId,i.ItemCode,i.ItemName,i.MeasureUnit,i.HSNCode,
 pns.DueDate,pns.Qty,pns.UnitPrice,(pns.Qty*pns.UnitPrice) as ItemAmount,pn.TotalGrossAmount,pn.TotalBasicAmount,
 pn.OtherCharges,pn.TotalTaxable,pn.GrandTotal,pn.FreightCharges,cu.currid,pns.slno,cu.CurrSub,cu.Symbol,pn.MainRemark,

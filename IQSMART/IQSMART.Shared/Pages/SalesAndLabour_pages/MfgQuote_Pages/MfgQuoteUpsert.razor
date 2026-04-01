@@ -1052,15 +1052,19 @@ else
 
 
                                         <!-- ================= Selected Terms Display ================= -->
+
                                         @if (!string.IsNullOrEmpty(MfgQuoteVM.Details))
                                         {
                                             <div class="col-12">
                                                 <div class="p-3 border rounded-3 bg-light shadow-sm">
                                                     <h6 class="fw-bold text-primary mb-1">Details</h6>
-                                                    <p class="mb-0 text-muted">@MfgQuoteVM.Details</p>
+                                                    <p class="mb-0 text-muted" style="white-space: pre-line;">
+                                                        @MfgQuoteVM.Details
+                                                    </p>
                                                 </div>
                                             </div>
                                         }
+                                        
                                     </div>
                                 </div>
                             </div>
@@ -1134,6 +1138,7 @@ else
                                             </small>
                                         }
                                     </div>
+
                                 </div>
 
                                 <!-- SubTotal -->

@@ -3,7 +3,7 @@ Create Or ALTER Procedure [dbo].[Sp_Print_SubConDcOut]
 As
 select dc.VehicleNo,dc.EwayBillNumber,v.VendorName,v.VendorAddress,v.VendorCode,v.StateCode,v.GSTNo,v.PANNo,v.ContactNo,
 dcs.SlNo,i.ItemCode,i.ItemName,i.MeasureUnit,i.HSNCode,dcs.Qty,dcs.UnitPrice,(dcs.Qty*dcs.UnitPrice) as ItemAmount,
-dcs.Remark,dc.DcNo,Convert(Varchar,cast(dc.DcDate as date),103)[DcDate],pp.PONo,Convert(Varchar,Cast(pp.PODate as date),103)[PODate],dc.MainRemark,
+dcs.Remark,Concat(dc.Prefix, ' ',dc.DcNo, ' ',dc.suffix) as DcNo,Convert(Varchar,cast(dc.DcDate as date),103)[DcDate],pp.PONo,Convert(Varchar,Cast(pp.PODate as date),103)[PODate],dc.MainRemark,
 CASE 
  WHEN dc.ModeOfTransportId = '1'
         Then 'ByRoad'

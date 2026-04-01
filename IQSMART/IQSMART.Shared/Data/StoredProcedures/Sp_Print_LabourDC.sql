@@ -4,7 +4,7 @@ AS
 BEGIN
 
 SELECT 
-    ld.DcNo,
+    CONCAT(LD.Prefix, ' ',ld.DcNo, ' ',LD.Suffix) AS DcNo,
     CONVERT(VARCHAR, CAST(ld.DcDate AS DATE), 103) AS DcDate,
 
     -- PO Details
@@ -18,7 +18,7 @@ SELECT
 
     ld.VehicleNo,
     ld.EwayNo,
-
+    ld.EwayDate,
     c.CustName,
     c.CustAddr,
     c.VendorCode,

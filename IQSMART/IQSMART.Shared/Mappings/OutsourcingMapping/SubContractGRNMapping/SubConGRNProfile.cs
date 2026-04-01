@@ -18,6 +18,12 @@ namespace IQSMART.Shared.Mappings.OutsourcingMapping.SubContractGRNMapping
             CreateMap<SubConGRN, SubConGRNVM>()
                 .ForMember(dest => dest.VendorName, opt => opt.MapFrom(src => src.vendor != null ? src.vendor.VendorName : null))
 
+                 .ForMember(dest => dest.VendorAddress,
+                     opt => opt.MapFrom(src => src.vendor != null ? src.vendor.VendorAddress : string.Empty))
+                 .ForMember(dest => dest.VendorGstNo,
+                     opt => opt.MapFrom(src => src.vendor != null ? src.vendor.GSTNo : string.Empty))
+                 .ForMember(dest => dest.VendorContactNo,
+                 opt => opt.MapFrom(src => src.vendor != null ? src.vendor.ContactNo : string.Empty))
                 .ForMember(dest => dest.StoreName, opt => opt.MapFrom(src => src.AddStore != null ? src.AddStore.StoreName : null))
 
                 .ForMember(dest => dest.NoOfItems, opt => opt.MapFrom(src => src.SubConGRNSubs.Count))

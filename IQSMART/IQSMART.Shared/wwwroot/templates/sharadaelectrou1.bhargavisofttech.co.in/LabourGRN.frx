@@ -1,7 +1,7 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
-<Report ScriptLanguage="CSharp" DoublePass="true" ReportInfo.Created="01/12/2026 17:47:30" ReportInfo.Modified="03/26/2026 14:27:52" ReportInfo.CreatorVersion="2026.1.4.0">
+<Report ScriptLanguage="CSharp" DoublePass="true" ReportInfo.Created="01/12/2026 17:47:30" ReportInfo.Modified="03/30/2026 12:59:25" ReportInfo.CreatorVersion="2026.1.4.0">
   <Dictionary>
-    <MsSqlDataConnection Name="Connection" ConnectionString="rijcmlq2C5rfBekhIxQouaddX4EjwAuvpzuVmLRp+80E8RE0yTkKI0fWgP2Pm+sp6F6gh3UFbtHHaCtxsB6PV9V34e+z+wGZzQzh1ANY9H1N0pwoloo0XDFnQXYHfbWX1ocIGgS/wIb/ZntCpUD8e+7/UkGNOXNJk4kvpjNzPuPkShIC/1SK7OiQ2CxwFj2HVMaLzNaQQflUNh+jaKr0GZgUcjhXA==">
+    <MsSqlDataConnection Name="Connection" ConnectionString="rijcmlq2C5rfBekhIxQouaddX4EjwAuvpzuVmLRp+80E8RE0yTkKI0fWgP2Pm+sp6F6gh3UFbtHHaCtxsB6PV9V34e+z+wGZzQzh1ANY9H1N0pwoloo0XDFnQXYHfbWX1ocIGgS/wIb/ZntCpUD8e+7/UkGNOXNJk4kvpjNzPuPkShIC/1SK7OiQ2CxwFj2HVMaLzNajmgdObuwYO5nmbzSHy7ZQQ==">
       <ProcedureDataSource Name="Sp_Print_CompanyDetails" DataType="System.Int32" Enabled="true" TableName="Sp_Print_CompanyDetails" SelectCommand="Sp_Print_CompanyDetails">
         <Column Name="CompanyName" DataType="System.String"/>
         <Column Name="RegisteredAddress" DataType="System.String"/>
@@ -88,7 +88,7 @@
         <Column Name="Remarks" DataType="System.String"/>
         <Column Name="dcqty" DataType="System.Decimal"/>
         <Column Name="ItemSpecification" DataType="System.String"/>
-        <ProcedureParameter Name="@GRNID" DataType="8" DefaultValue="5" Direction="Input"/>
+        <ProcedureParameter Name="@GRNID" DataType="8" DefaultValue="11" Direction="Input"/>
       </ProcedureDataSource>
     </MsSqlDataConnection>
     <Parameter Name="CopyName" DataType="System.String" AsString=""/>
@@ -160,18 +160,18 @@
       <TextObject Name="Text53" Left="416.11" Width="58.59" Height="34.02" Border.Lines="Right" Text="AsPer DC Qty." Padding="0, 0, 0, 0" HorzAlign="Center" VertAlign="Center" Font="Arial, 9pt, style=Bold"/>
       <TextObject Name="Text77" Left="243.22" Width="121.98" Height="34.02" Border.Lines="Left" Text="Output Part No." HorzAlign="Center" VertAlign="Center" Font="Arial, 9pt, style=Bold"/>
     </ColumnHeaderBand>
-    <DataBand Name="Data1" Top="281.62" Width="718.2" Height="24.35" CanGrow="true" CanShrink="true" KeepTogether="true" KeepDetail="true">
+    <DataBand Name="Data1" Top="281.62" Width="718.2" Height="25.9" CanGrow="true" CanShrink="true" DataSource="Sp_Print_LabourGRN" KeepTogether="true" KeepDetail="true">
       <LineObject Name="Line6" Width="718.2"/>
-      <TextObject Name="Text78" Left="27.8" Top="1.45" Width="215.5" Height="22.9" Border.Lines="Right" CanGrow="true" GrowToBottom="true" Text="[Sp_Print_LabourGRN.ItemCode]" Font="Arial, 9pt"/>
-      <TextObject Name="Text79" Left="243.75" Top="1.45" Width="121.5" Height="22.9" Border.Lines="Right" CanGrow="true" GrowToBottom="true" Text="[Sp_Print_LabourGRN.ItemSpecification]" Font="Arial, 9pt"/>
-      <TextObject Name="Text80" Left="364.7" Top="1.45" Width="51.5" Height="22.9" Border.Lines="Right" CanGrow="true" GrowToBottom="true" Text="[Sp_Print_LabourGRN.MeasureUnit]" Font="Arial, 9pt"/>
-      <TextObject Name="Text81" Left="480.3" Top="1.45" Width="64.5" Height="22.9" Border.Lines="Right" CanGrow="true" GrowToBottom="true" Text="[Sp_Print_LabourGRN.Qty]" Format="Number" Format.UseLocale="true" Format.DecimalDigits="2" HorzAlign="Right" WordWrap="false" Font="Arial, 9pt" Trimming="EllipsisCharacter"/>
-      <TextObject Name="Text82" Left="417.35" Top="1.45" Width="57.5" Height="22.9" Border.Lines="Right" CanGrow="true" GrowToBottom="true" Text="[Sp_Print_LabourGRN.dcqty]" Format="Number" Format.UseLocale="true" Format.DecimalDigits="2" HorzAlign="Right" WordWrap="false" Font="Arial, 9pt" Trimming="EllipsisCharacter"/>
-      <TextObject Name="Text83" Left="546.7" Top="1" Width="86.5" Height="22.9" Border.Lines="Right" CanGrow="true" GrowToBottom="true" Text="[Sp_Print_LabourGRN.UnitPrice]" Format="Currency" Format.UseLocale="true" Format.DecimalDigits="2" HorzAlign="Right" WordWrap="false" Font="Arial, 9pt" Trimming="EllipsisCharacter"/>
-      <TextObject Name="Text84" Left="-1" Top="0.45" Width="29.5" Height="23.9" Border.Lines="Right" CanGrow="true" GrowToBottom="true" Text="[Sp_Print_LabourGRN.SlNo]" Font="Arial, 9pt"/>
-      <TextObject Name="Text85" Left="634.55" Top="1.45" Width="83.5" Height="22.9" Border.Lines="Right" CanGrow="true" GrowToBottom="true" Text="[Sp_Print_LabourGRN.ItemAmount]" Format="Currency" Format.UseLocale="true" Format.DecimalDigits="2" HorzAlign="Right" WordWrap="false" Font="Arial, 9pt" Trimming="EllipsisCharacter"/>
+      <TextObject Name="Text78" Left="27.8" Top="1.45" Width="215.5" Height="22.9" Border.Lines="Right" CanGrow="true" GrowToBottom="true" Text="[Sp_Print_LabourGRN.ItemCode]" VertAlign="Bottom" Font="Arial, 9pt"/>
+      <TextObject Name="Text79" Left="243.75" Top="1.45" Width="121.5" Height="22.9" Border.Lines="Right" CanGrow="true" GrowToBottom="true" Text="[Sp_Print_LabourGRN.ItemSpecification]" VertAlign="Bottom" Font="Arial, 9pt"/>
+      <TextObject Name="Text80" Left="364.7" Top="1.45" Width="51.5" Height="22.9" Border.Lines="Right" CanGrow="true" GrowToBottom="true" Text="[Sp_Print_LabourGRN.MeasureUnit]" VertAlign="Bottom" Font="Arial, 9pt"/>
+      <TextObject Name="Text81" Left="480.3" Top="1.45" Width="64.5" Height="22.9" Border.Lines="Right" CanGrow="true" GrowToBottom="true" Text="[Sp_Print_LabourGRN.Qty]" Format="Number" Format.UseLocale="true" Format.DecimalDigits="2" HorzAlign="Right" VertAlign="Bottom" WordWrap="false" Font="Arial, 9pt" Trimming="EllipsisCharacter"/>
+      <TextObject Name="Text82" Left="417.35" Top="1.45" Width="57.5" Height="22.9" Border.Lines="Right" CanGrow="true" GrowToBottom="true" Text="[Sp_Print_LabourGRN.dcqty]" Format="Number" Format.UseLocale="true" Format.DecimalDigits="2" HorzAlign="Right" VertAlign="Bottom" WordWrap="false" Font="Arial, 9pt" Trimming="EllipsisCharacter"/>
+      <TextObject Name="Text83" Left="546.7" Top="1" Width="86.5" Height="22.9" Border.Lines="Right" CanGrow="true" GrowToBottom="true" Text="[Sp_Print_LabourGRN.UnitPrice]" Format="Currency" Format.UseLocale="true" Format.DecimalDigits="2" HorzAlign="Right" VertAlign="Bottom" WordWrap="false" Font="Arial, 9pt" Trimming="EllipsisCharacter"/>
+      <TextObject Name="Text85" Left="634.55" Top="1.45" Width="83.5" Height="22.9" Border.Lines="Right" CanGrow="true" GrowToBottom="true" Text="[Sp_Print_LabourGRN.ItemAmount]" Format="Currency" Format.UseLocale="true" Format.DecimalDigits="2" HorzAlign="Right" VertAlign="Bottom" WordWrap="false" Font="Arial, 9pt" Trimming="EllipsisCharacter"/>
+      <TextObject Name="Text217" Top="1" Width="28.5" Height="22.9" Border.Lines="Right" Text="[Row#]" HorzAlign="Center" VertAlign="Bottom" Font="Arial, 9pt"/>
     </DataBand>
-    <ReportSummaryBand Name="ReportSummary1" Top="336.65" Width="718.2" Height="94.29" Border.Lines="Top" PrintOnBottom="true">
+    <ReportSummaryBand Name="ReportSummary1" Top="338.2" Width="718.2" Height="94.29" Border.Lines="Top" PrintOnBottom="true">
       <TextObject Name="Text52" Left="1.46" Width="71.93" Height="26.46" Border.Lines="Bottom" Text="Remarks:" Padding="0, 0, 0, 0" VertAlign="Center" Font="Arial, 10pt, style=Bold"/>
       <TextObject Name="txtNote" Left="73.6" Width="644.16" Height="26.46" Border.Lines="Bottom" Text="[Sp_Print_LabourGRN.Remarks]" VertAlign="Center" Font="Arial, 10pt"/>
       <TextObject Name="Text49" Left="595.02" Top="80.39" Width="117.18" Height="13.9" Text="Approved By" HorzAlign="Center" VertAlign="Center" Font="Arial, 10pt, style=Bold"/>
@@ -180,13 +180,13 @@
       <TextObject Name="Text67" Left="298.07" Top="80.39" Width="117.18" Height="13.9" Text="Inspected By" HorzAlign="Center" VertAlign="Center" Font="Arial, 10pt, style=Bold"/>
       <TextObject Name="Text68" Left="447.27" Top="80.39" Width="117.18" Height="13.9" Text="Indented By" HorzAlign="Center" VertAlign="Center" Font="Arial, 10pt, style=Bold"/>
     </ReportSummaryBand>
-    <ColumnFooterBand Name="ColumnFooter1" Top="309.97" Width="718.2" Height="22.68" Border.Lines="All">
+    <ColumnFooterBand Name="ColumnFooter1" Top="311.52" Width="718.2" Height="22.68" Border.Lines="All">
       <TextObject Name="txtTotQty" Left="419.82" Top="3.78" Width="49.93" Height="18.9" Text="[DcQty]" Padding="0, 0, 0, 0" HorzAlign="Center" VertAlign="Center" Font="Arial, 10pt, style=Bold"/>
       <TextObject Name="Text47" Left="361.04" Top="3.78" Width="56.7" Height="18.9" Text="Total:" Padding="0, 0, 0, 0" HorzAlign="Center" VertAlign="Center" Font="Arial, 10pt, style=Bold"/>
       <TextObject Name="txtTotAmt" Left="635.55" Top="3.78" Width="81.27" Height="18.9" Text="[Amount]" Padding="0, 0, 0, 0" HorzAlign="Center" VertAlign="Center" Font="Arial, 10pt, style=Bold"/>
       <TextObject Name="Text65" Left="480.49" Top="3.78" Width="60.6" Height="18.9" Text="[ActualQty]" Padding="0, 0, 0, 0" HorzAlign="Center" VertAlign="Center" Font="Arial, 10pt, style=Bold"/>
     </ColumnFooterBand>
-    <PageFooterBand Name="PageFooter1" Top="434.94" Width="718.2" Height="20.79" Border.Lines="Top">
+    <PageFooterBand Name="PageFooter1" Top="436.49" Width="718.2" Height="20.79" Border.Lines="Top">
       <TextObject Name="Text3" Left="301.25" Top="3.78" Width="115.29" Height="17.01" Text="[PageNofM]" HorzAlign="Center" VertAlign="Center" Font="Arial, 10pt, style=Bold"/>
       <TextObject Name="Text87" Left="606.25" Width="108.5" Height="18.9" Text="[CopyName]" Font="Arial, 10pt"/>
     </PageFooterBand>

@@ -3,12 +3,14 @@
 @inherits BaseUserRightsComponent
 
 @using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.ISalesService
+@using IQSMART.Shared.Services.ReportViewer
 @using IQSMART.Shared.ViewModels.MasterViewModel.GeneralViewModel
 @using IQSMART.Shared.ViewModels.MfgAndlabourViewModel.QuotationVM
 @inject IMfgQuotationService _quoteService
 @inject IJSRuntime _js
 @inject ILoggingService LoggingService
 @inject NavigationManager _navigationManager
+@inject ReportService reportService
 
 @if (isProcessing)
 {
@@ -364,14 +366,16 @@ else
                     <a href="@($"/MfgQuote/update/{QuoteId}")" class="btn btn-outline-primary">
                         <i class="bi bi-pencil-square"></i> Modify
                     </a>
-                    <button class="btn btn-outline-success" onclick="window.print()">
+
+                    <button class="btn btn-outline-success" @onclick="GenerateAndOpenPdf">
                         <i class="bi bi-printer"></i> Print
                     </button>
+
                 </div>
             }
         </div>
     }
-}
+ }
 
 @code {
 
@@ -385,7 +389,7 @@ else
     private bool isProcessing { get; set; } = true;
     private MfgQuoteVM MfgQuoteVMs { get; set; } = new MfgQuoteVM();
     private CustomerVM CustomerVMs { get; set; } = new CustomerVM();
-
+    private string? pdfBase64;
 
     private List<MfgQuoteSubVM> refEnquiries = new();
     private string refEnqNosDisplay = "N/A";
@@ -462,6 +466,39 @@ else
         {
             await LoggingService.LogDeveloperError(ex, "Error while Loading LoadQuotation in MfgQuote Details");
             await _js.ToastrError("Error while Loading LoadQuotation in MfgQuote Details");
+        }
+    }
+
+    private async Task GenerateAndOpenPdf()
+    {
+        try
+        {
+            isProcessing = true;
+            pdfBase64 = null;
+
+            var pdfBytes = await reportService.Generate_Report(QuoteId, "Quotation.frx", "QuoteId", MfgQuoteVMs.IsCancel, ScreenName, "Sp_Print_MfgQuote");
+
+            if (pdfBytes == null || pdfBytes.Length == 0)
+            {
+                await _js.ToastrError("PDF generation failed.");
+                return;
+            }
+
+            pdfBase64 = Convert.ToBase64String(pdfBytes);
+            await _js.InvokeVoidAsync("openPdfFromBase64", pdfBase64);
+        }
+        catch (InvalidOperationException ex)
+        {
+            await _js.ToastrError(ex.Message);
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "Error in GenerateAndOpenPdf Manufacturing Invoice");
+            await _js.ToastrError("An unexpected error occurred while generating the PDF in Manufacturing Invoice.");
+        }
+        finally
+        {
+            isProcessing = false;
         }
     }
 }

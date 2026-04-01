@@ -50,5 +50,8 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSour
         Task<int> GetReturnPendingCountAsync();
 
         Task<List<SubConSCNSubVM>> GetDistinctRefGRNNOsbySCNIdAsync(int SCNId);
+        Task<SubConSCNVM> GetSubconSCNByIdAsync(int SCNId);
+
+        Task<VendorVM?> GetVendorByIdAsync(int vendorCode);
     }
 }

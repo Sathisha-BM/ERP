@@ -1514,6 +1514,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
                 var entity = await _unitOfWork.SubConGRNs
                      .GetQueryable()
                      .AsNoTracking()
+                     .Include(v => v.vendor)
                     .Include(q => q.AddStore)
                     .Include(q => q.SubConGRNSubs)
                     .Include(q => q.SubConGRNSubs)
@@ -1529,6 +1530,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
                     .Include(q => q.SubConGRNSubs)
                     .ThenInclude(s => s.PurchPoSub)
                     .ThenInclude(s => s.PurchPo)
+                     .Include(q => q.SubConGRNSubs).ThenInclude(d => d.SubConDcOutSub).ThenInclude(s => s.SubConDcOut)
                     .FirstOrDefaultAsync(q => q.GRNId == returnId);
                 if (entity == null)
                     return null;
@@ -1676,6 +1678,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
                 throw new InvalidOperationException("Failed to retrieve Job Order Balance quantity.");
             }
         }
+
         public async Task<SubConGRNSubVM?> GetProductionReturnSubItemDetailByReturnSubIdAsync(int returnSubId)
         {
             try

@@ -467,10 +467,10 @@ else
             <a href="@($"/mfgInv/update/{InvId}")" class="btn btn-outline-primary">
                 <i class="bi bi-pencil-square"></i> Modify
             </a>
-
             <button class="btn btn-outline-success" @onclick="GenerateAndOpenPdf">
                 <i class="bi bi-printer"></i> Print
             </button>
+
 
         </div>
     </div>
@@ -485,7 +485,7 @@ else
     private bool isProcessing { get; set; } = true;
     private MfgInvVM MfgInvVMs { get; set; } = new MfgInvVM();
     private CustomerVM CustomerVMs { get; set; } = new CustomerVM();
-    string? pdfBase64;
+    private string? pdfBase64;
     private Companydetails company { get; set; } = new Companydetails();
     private List<MfgInvSubVM> refEnquiries = new();
     private string refEnqNosDisplay = "N/A";

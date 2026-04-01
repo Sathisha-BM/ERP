@@ -1,10 +1,25 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
-<Report ScriptLanguage="CSharp" ReportInfo.Created="02/26/2026 12:28:01" ReportInfo.Modified="03/18/2026 14:26:15" ReportInfo.CreatorVersion="2026.1.4.0">
+<Report ScriptLanguage="CSharp" ReportInfo.Created="02/26/2026 12:28:01" ReportInfo.Modified="03/31/2026 16:37:59" ReportInfo.CreatorVersion="2026.1.4.0">
   <Dictionary>
-    <MsSqlDataConnection Name="Connection" ConnectionString="rijcmlq2C5rfBekhIxQouaddX4EjwAuvpzuVmLRp+80E8RE0yTkKI0fWgP2Pm+sp6F6gh3UFbtHHaCtxsB6PV9V34e+z+wGZzQzh1ANY9H1N0pwoloo0XDFnQXYHfbWX1ocIGgS/wIb/ZntCpUD8e+7/UkGNBWVHnSm/wG/oasmh/7CzDmnJlc1jHuj4EpG9fd+yV/wqLTEWosneVSmNOJlUD+eOg==">
+    <MsSqlDataConnection Name="Connection" ConnectionString="rijcmlq2C5rfBekhIxQouaddX4EjwAuvpzuVmLRp+80E8RE0yTkKI0fWgP2Pm+sp6F6gh3UFbtHHaCtxsB6PV9V34e+z+wGZzQzh1ANY9H1N0pwoloo0XDFnQXYHfbWX1ocIGgS/wIb/ZntCpUD8e+7/UkGNOXNJk4kvpjNzPuPkShIC/1SK7OiQ2CxwFj2HVMaLzNag4aNjyy72mxuQPxIpZTRyg==">
+      <ProcedureDataSource Name="Sp_Print_GRNDetailsLabelPrint" DataType="System.Int32" Enabled="true" TableName="Sp_Print_GRNDetailsLabelPrint" SelectCommand="Sp_Print_GRNDetailsLabelPrint">
+        <Column Name="ItemCode" DataType="System.String"/>
+        <Column Name="ItemName" DataType="System.String"/>
+        <Column Name="PartWeight" DataType="System.Decimal"/>
+        <Column Name="TotalArea" DataType="System.Decimal"/>
+        <Column Name="Process" DataType="System.String"/>
+        <Column Name="OutputPartName" DataType="System.String"/>
+        <Column Name="CustName" DataType="System.String"/>
+        <Column Name="RefDcNo" DataType="System.String"/>
+        <Column Name="FilePath" DataType="System.String"/>
+        <Column Name="Image" DataType="System.Byte[]" BindableControl="Picture"/>
+        <Column Name="GRNNoWithSuffix" DataType="System.String"/>
+        <Column Name="Qty" DataType="System.Decimal"/>
+        <Column Name="RefDcDate" DataType="System.DateTime" Format="Date"/>
+        <ProcedureParameter Name="@GRNId" DataType="8" DefaultValue="5" Direction="Input"/>
+      </ProcedureDataSource>
       <ProcedureDataSource Name="Sp_Print_CompanyDetails" DataType="System.Int32" Enabled="true" TableName="Sp_Print_CompanyDetails" SelectCommand="Sp_Print_CompanyDetails">
         <Column Name="CompanyName" DataType="System.String"/>
-        <Column Name="IndustryType" DataType="System.String"/>
         <Column Name="RegisteredAddress" DataType="System.String"/>
         <Column Name="BillingAddress" DataType="System.String"/>
         <Column Name="ShippingAddress" DataType="System.String"/>
@@ -59,80 +74,68 @@
         <Column Name="CustomFinancialYearType" DataType="System.String"/>
         <Column Name="CustomBusinessType" DataType="System.String"/>
         <Column Name="CustomIndustryType" DataType="System.String"/>
-        <ProcedureParameter Name="@CompanyId" DataType="8" DefaultValue="1" Direction="Input"/>
-      </ProcedureDataSource>
-      <ProcedureDataSource Name="Sp_Print_GRNDetailsLabelPrint" DataType="System.Int32" Enabled="true" TableName="Sp_Print_GRNDetailsLabelPrint" SelectCommand="Sp_Print_GRNDetailsLabelPrint">
-        <Column Name="ItemCode" DataType="System.String"/>
-        <Column Name="ItemName" DataType="System.String"/>
-        <Column Name="PartWeight" DataType="System.Decimal"/>
-        <Column Name="TotalArea" DataType="System.Decimal"/>
-        <Column Name="Process" DataType="System.String"/>
-        <Column Name="OutputPartName" DataType="System.String"/>
-        <Column Name="CustName" DataType="System.String"/>
-        <Column Name="RefDcNo" DataType="System.String"/>
-        <Column Name="GRNNoWithSuffix" DataType="System.String"/>
-        <Column Name="Qty" DataType="System.Decimal"/>
-        <Column Name="FilePath" DataType="System.String"/>
-        <Column Name="Image" DataType="System.Byte[]" BindableControl="Picture"/>
-        <ProcedureParameter Name="@GRNId" DataType="8" DefaultValue="2" Direction="Input"/>
+        <Column Name="IsActive" DataType="System.Boolean" BindableControl="CheckBox"/>
+        <Column Name="DecimalPlaces" DataType="System.Int32"/>
+        <Column Name="CreatedBy" DataType="System.String"/>
+        <Column Name="CreatedDate" DataType="System.DateTime"/>
+        <Column Name="ModifiedBy" DataType="System.String"/>
+        <Column Name="ModifiedDate" DataType="System.DateTime"/>
       </ProcedureDataSource>
     </MsSqlDataConnection>
   </Dictionary>
-  <ReportPage Name="Page1" Landscape="true" PaperWidth="150" PaperHeight="100" Watermark.Font="Arial, 60pt">
-    <PageHeaderBand Name="PageHeader1" Width="491.4" Height="23.35">
-      <TextObject Name="Text4" Left="-0.3" Top="0.45" Width="491.4" Height="22.9" Text="INPROCESS TAG" HorzAlign="Center" VertAlign="Center" Font="Calibri, 14pt, style=Bold"/>
-    </PageHeaderBand>
-    <DataBand Name="Data1" Top="27.35" Width="491.4" Height="265.35" Border.Lines="All" CanGrow="true" DataSource="Sp_Print_GRNDetailsLabelPrint">
-      <TableObject Name="Table1" Left="0.45" Top="48" Width="490.26" Height="170.12" Border.Lines="Left">
-        <TableColumn Name="Column1" Width="150.65"/>
-        <TableColumn Name="Column2" Width="339.61"/>
-        <TableRow Name="Row1" Height="22.55">
-          <TableCell Name="Cell1" Border.Lines="All" Text="CUSTOMER NAME : " VertAlign="Bottom" Font="Calibri, 8pt, style=Bold"/>
-          <TableCell Name="Cell2" Border.Lines="Right, Top, Bottom" Text="[Sp_Print_GRNDetailsLabelPrint.CustName]" VertAlign="Bottom" Font="Calibri, 8pt, style=Bold"/>
+  <ReportPage Name="Page1" Landscape="true" PaperWidth="150" PaperHeight="100" LeftMargin="5" TopMargin="5" RightMargin="5" BottomMargin="5" Watermark.Font="Arial, 60pt">
+    <DataBand Name="Data1" Width="529.2" Height="331.5" Border.Lines="All" CanGrow="true" DataSource="Sp_Print_GRNDetailsLabelPrint">
+      <TableObject Name="Table1" Left="0.45" Top="73" Width="528.26" Height="226.84" Border.Lines="Left">
+        <TableColumn Name="Column1" Width="169.65"/>
+        <TableColumn Name="Column2" Width="358.61"/>
+        <TableRow Name="Row1" Height="29.64">
+          <TableCell Name="Cell1" Border.Lines="All" Text="CUSTOMER NAME : " VertAlign="Bottom" Font="Arial, 10pt, style=Bold"/>
+          <TableCell Name="Cell2" Border.Lines="Right, Top, Bottom" Text="[Sp_Print_GRNDetailsLabelPrint.CustName]" VertAlign="Bottom" Font="Arial, 10pt, style=Bold"/>
         </TableRow>
-        <TableRow Name="Row2" Height="22.55">
-          <TableCell Name="Cell6" Border.Lines="All" Text="PART NUMBER : " VertAlign="Bottom" Font="Calibri, 8pt, style=Bold"/>
-          <TableCell Name="Cell7" Border.Lines="Right, Top, Bottom" Text="[Sp_Print_GRNDetailsLabelPrint.ItemCode]" VertAlign="Bottom" Font="Calibri, 8pt, style=Bold"/>
+        <TableRow Name="Row2" Height="29.64">
+          <TableCell Name="Cell6" Border.Lines="All" Text="PART NUMBER : " VertAlign="Bottom" Font="Arial, 10pt, style=Bold"/>
+          <TableCell Name="Cell7" Border.Lines="Right, Top, Bottom" Text="[Sp_Print_GRNDetailsLabelPrint.ItemCode]" VertAlign="Bottom" Font="Arial, 10pt, style=Bold"/>
         </TableRow>
-        <TableRow Name="Row3" Height="22.55">
-          <TableCell Name="Cell11" Border.Lines="All" Text="O/P PART NUMBER : " VertAlign="Bottom" Font="Calibri, 8pt, style=Bold"/>
-          <TableCell Name="Cell12" Border.Lines="Right, Top, Bottom" Text="[Sp_Print_GRNDetailsLabelPrint.OutputPartName]" VertAlign="Bottom" Font="Calibri, 8pt, style=Bold"/>
+        <TableRow Name="Row3" Height="29.64">
+          <TableCell Name="Cell11" Border.Lines="All" Text="O/P PART NUMBER : " VertAlign="Bottom" Font="Arial, 10pt, style=Bold"/>
+          <TableCell Name="Cell12" Border.Lines="Right, Top, Bottom" Text="[Sp_Print_GRNDetailsLabelPrint.OutputPartName]" VertAlign="Bottom" Font="Arial, 10pt, style=Bold"/>
         </TableRow>
-        <TableRow Name="Row4" Height="22.55">
-          <TableCell Name="Cell16" Border.Lines="All" Text="SQFT" VertAlign="Bottom" Font="Calibri, 8pt, style=Bold"/>
-          <TableCell Name="Cell17" Border.Lines="Right" Text="[Sp_Print_GRNDetailsLabelPrint.TotalArea]" VertAlign="Bottom" Font="Calibri, 8pt, style=Bold">
-            <PictureObject Name="ItemDrawing" Left="189" Width="151.2" Height="101.95" Border.Lines="Left, Right, Top" DataColumn="Sp_Print_GRNDetailsLabelPrint.Image"/>
+        <TableRow Name="Row4" Height="29.64">
+          <TableCell Name="Cell16" Border.Lines="All" Text="SQFT" VertAlign="Bottom" Font="Arial, 10pt, style=Bold"/>
+          <TableCell Name="Cell17" Border.Lines="Right" Text="[Sp_Print_GRNDetailsLabelPrint.TotalArea]" VertAlign="Bottom" Font="Arial, 10pt, style=Bold">
+            <PictureObject Name="ItemDrawing" Left="189" Width="169.2" Height="136.95" Border.Lines="Left, Top" DataColumn="Sp_Print_GRNDetailsLabelPrint.Image"/>
           </TableCell>
         </TableRow>
-        <TableRow Name="Row5" Height="20.34">
-          <TableCell Name="Cell18" Border.Lines="All" Text="DC NUMBER : " VertAlign="Bottom" Font="Calibri, 8pt, style=Bold"/>
-          <TableCell Name="Cell19" Border.Lines="Right" Text="[Sp_Print_GRNDetailsLabelPrint.RefDcNo]" VertAlign="Bottom" Font="Calibri, 8pt, style=Bold">
+        <TableRow Name="Row5" Height="27.43">
+          <TableCell Name="Cell18" Border.Lines="All" Text="DC NUMBER : " VertAlign="Bottom" Font="Arial, 10pt, style=Bold"/>
+          <TableCell Name="Cell19" Border.Lines="Right" Text="[Sp_Print_GRNDetailsLabelPrint.RefDcNo] ([FormatDateTime([Sp_Print_GRNDetailsLabelPrint.RefDcDate],&quot;dd-MM-yyyy&quot;)])" VertAlign="Bottom" Font="Arial, 10pt, style=Bold">
             <LineObject Name="Line2" Width="189"/>
           </TableCell>
         </TableRow>
-        <TableRow Name="Row6" Height="20.34">
-          <TableCell Name="Cell20" Border.Lines="All" Text="BATCH No:" VertAlign="Bottom" Font="Calibri, 8pt, style=Bold"/>
-          <TableCell Name="Cell21" Border.Lines="Right" Text="[Sp_Print_GRNDetailsLabelPrint.GRNNoWithSuffix]" VertAlign="Bottom" Font="Calibri, 8pt, style=Bold">
+        <TableRow Name="Row6" Height="27.43">
+          <TableCell Name="Cell20" Border.Lines="All" Text="BATCH No:" VertAlign="Bottom" Font="Arial, 10pt, style=Bold"/>
+          <TableCell Name="Cell21" Border.Lines="Right" Text="[Sp_Print_GRNDetailsLabelPrint.GRNNoWithSuffix]" VertAlign="Bottom" Font="Arial, 10pt, style=Bold">
             <LineObject Name="Line3" Left="1.45" Width="186.55"/>
           </TableCell>
         </TableRow>
-        <TableRow Name="Row7" Height="20.34">
-          <TableCell Name="Cell22" Border.Lines="All" Text="PROCESS : " VertAlign="Bottom" Font="Calibri, 8pt, style=Bold"/>
-          <TableCell Name="Cell23" Border.Lines="Right" Text="[Sp_Print_GRNDetailsLabelPrint.Process]" VertAlign="Bottom" Font="Calibri, 8pt, style=Bold">
+        <TableRow Name="Row7" Height="27.43">
+          <TableCell Name="Cell22" Border.Lines="All" Text="PROCESS : " VertAlign="Bottom" Font="Arial, 10pt, style=Bold"/>
+          <TableCell Name="Cell23" Border.Lines="Right" Text="[Sp_Print_GRNDetailsLabelPrint.Process]" VertAlign="Bottom" Font="Arial, 10pt, style=Bold">
             <LineObject Name="Line4" Width="189"/>
-            <LineObject Name="Line5" Left="1.45" Top="19.9" Width="186.55"/>
           </TableCell>
         </TableRow>
-        <TableRow Name="Row8">
-          <TableCell Name="Cell24" Border.Lines="Right, Bottom" Text="QTY :" VertAlign="Bottom" Font="Calibri, 8pt, style=Bold"/>
-          <TableCell Name="Cell25" Border.Lines="Right, Bottom" Text="[Sp_Print_GRNDetailsLabelPrint.Qty]" VertAlign="Bottom" Font="Calibri, 8pt, style=Bold"/>
+        <TableRow Name="Row8" Height="25.99">
+          <TableCell Name="Cell24" Border.Lines="Right, Bottom" Text="QTY :" VertAlign="Bottom" Font="Arial, 10pt, style=Bold"/>
+          <TableCell Name="Cell25" Border.Lines="Right, Bottom" Text="[Sp_Print_GRNDetailsLabelPrint.Qty]" VertAlign="Bottom" Font="Arial, 10pt, style=Bold">
+            <LineObject Name="Line5" Left="1.45" Top="0.55" Width="186.55"/>
+          </TableCell>
         </TableRow>
       </TableObject>
-      <TextObject Name="Text2" Left="27" Top="246.45" Width="122.85" Height="18.9" Text="INSPECTED BY" VertAlign="Bottom" Font="Calibri, 8pt, style=Bold"/>
-      <TextObject Name="Text3" Left="370.65" Top="246.45" Width="94.5" Height="18.9" Text="APPROVED BY" VertAlign="Bottom" Font="Calibri, 8pt, style=Bold"/>
-      <PictureObject Name="Logo" Left="11.65" Top="4.45" Width="113.4" Height="37.8" DataColumn="Sp_Print_CompanyDetails.LogoPath"/>
-      <TextObject Name="Text1" Left="180.3" Top="13.45" Width="264.6" Height="18.9" Text="[Sp_Print_CompanyDetails.CompanyName]" HorzAlign="Center" Font="Cambria, 11pt, style=Bold"/>
-      <LineObject Name="Line1" Left="151.5" Height="47.25"/>
+      <TextObject Name="Text2" Left="1" Top="306.6" Width="122.85" Height="18.9" Text="INSPECTED BY : " VertAlign="Bottom" Font="Arial, 10pt, style=Bold"/>
+      <TextObject Name="Text3" Left="266.2" Top="306.6" Width="117.5" Height="18.9" Text="APPROVED BY : " VertAlign="Bottom" Font="Arial, 10pt, style=Bold"/>
+      <PictureObject Name="Logo" Left="6.2" Top="5.45" Width="158.65" Height="60.8" DataColumn="Sp_Print_CompanyDetails.LogoPath"/>
+      <TextObject Name="Text1" Left="209.3" Top="21.45" Width="275.6" Height="38.9" Text="INPROCESS TAG" HorzAlign="Center" Font="Arial, 20pt, style=Bold"/>
+      <LineObject Name="Line6" Left="170.1" Height="73.7"/>
     </DataBand>
   </ReportPage>
 </Report>

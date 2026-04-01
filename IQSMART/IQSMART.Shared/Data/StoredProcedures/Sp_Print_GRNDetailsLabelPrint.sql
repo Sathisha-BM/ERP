@@ -11,6 +11,7 @@ BEGIN
         labsub.ItemSpecification AS OutputPartName,
         c.CustName,
         lab.RefDcNo,
+        convert(varchar,cast(lab.RefDcDate as date),103) as RefDcDate,
 		co.FilePath,
 		co.Image,
         lab.GRNNo AS GRNNoWithSuffix,

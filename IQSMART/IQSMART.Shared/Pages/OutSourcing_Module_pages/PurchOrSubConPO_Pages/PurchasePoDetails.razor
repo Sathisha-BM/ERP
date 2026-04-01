@@ -6,6 +6,7 @@
 @using IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.PurchOrSubConPoService
 @using IQSMART.Shared.Data.SalesAndLabour.SalesEnquiry
 @using IQSMART.Shared.Repository.IRepository.IMasterRepository.IAdmins
+@using IQSMART.Shared.Services.ReportViewer
 @using IQSMART.Shared.ViewModels.MfgAndlabourViewModel.SalesEnquiryVM
 @using IQSMART.Shared.ViewModels.OutSourcingViewModel.PurchOrSubConEnquiryVM
 @using IQSMART.Shared.ViewModels.OutSourcingViewModel.PurchPoVM
@@ -17,6 +18,7 @@
 @inject ILoggingService LoggingService
 @inject IUserAuthorityRepository userAuthority
 @inject IJSRuntime _js
+@inject ReportService reportService
 
 @if (isProcessing)
 {
@@ -187,9 +189,10 @@ else
 
                     @if ((!Autharization) || (Autharization && PurchPoVMs.Authorized))
                     {
-                        <button class="btn btn-success" @onclick="OpenPdf">
-                            <i class="bi bi-file-earmark-pdf"></i> Open PDF
+                        <button class="btn btn-outline-success" @onclick="GenerateAndOpenPdf">
+                            <i class="bi bi-printer"></i> Print
                         </button>
+
                     }
                     else if (Autharization && !PurchPoVMs.Authorized)
                     {
@@ -226,6 +229,8 @@ else
     [Parameter] public int PoId { get; set; }
     [Parameter] public bool isOtherScreen { get; set; }
     public bool isProcessing { get; set; } = true;
+
+    private string? pdfBase64;
 
     private PurchPoVM PurchPoVMs { get; set; } = new PurchPoVM();
     public bool Autharization = false;
@@ -287,15 +292,37 @@ else
         }
     }
 
-    private async Task OpenPdf()
+    private async Task GenerateAndOpenPdf()
     {
-        // var pdfBytes = await ReportService.Generate_Report(EnquiryId, "PurchaseEnquiry.frx", "EnquiryId", EnquiryPurchaseVM.Cancel);
-        // if (pdfBytes != null)
-        // {
-        //     var base64 = Convert.ToBase64String(pdfBytes);
-        //     await _js.InvokeVoidAsync("openPdf", base64);
+        try
+        {
+            isProcessing = true;
+            pdfBase64 = null;
 
-        // }
+            var pdfBytes = await reportService.Generate_Report(PoId, "PurchaseOrder.frx", "PoId", PurchPoVMs.PoCancl, ScreenName, "Sp_Print_PurchaseOrder");
+
+            if (pdfBytes == null || pdfBytes.Length == 0)
+            {
+                await _js.ToastrError("PDF generation failed.");
+                return;
+            }
+
+            pdfBase64 = Convert.ToBase64String(pdfBytes);
+            await _js.InvokeVoidAsync("openPdfFromBase64", pdfBase64);
+        }
+        catch (InvalidOperationException ex)
+        {
+            await _js.ToastrError(ex.Message);
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "Error in GenerateAndOpenPdf Manufacturing Invoice");
+            await _js.ToastrError("An unexpected error occurred while generating the PDF in Manufacturing Invoice.");
+        }
+        finally
+        {
+            isProcessing = false;
+        }
     }
 
 }

@@ -7,6 +7,7 @@ using IQSMART.Shared.Pages.Master_Module_pages.Items_Pages;
 using IQSMART.Shared.Repository.IRepository;
 using IQSMART.Shared.Repository.IRepository.IMasterRepository.IMasterSettings;
 using IQSMART.Shared.Services;
+using IQSMART.Shared.Services.MultiCompanyService;
 using IQSMART.Shared.ViewModels.EWayModel;
 using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
@@ -30,6 +31,8 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.EInvoiceAPIService
         private readonly ILoggingService _logs;
         private readonly IScreenManagementRepository _screenManage;
 
+        private readonly ITenantProvider _tenantProvider;
+
         public bool IsPrefix = false, IsEway = false;
 
         public string ScreenName = "";
@@ -37,11 +40,12 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.EInvoiceAPIService
 
         public static event EventHandler<APIEventArgs> ThrowExceptionEvent;
 
-        public EinvoiceDatabaseService(IUnitOfWork unitOfWork, ILoggingService logs, IScreenManagementRepository screenManage   )
+        public EinvoiceDatabaseService(IUnitOfWork unitOfWork, ILoggingService logs, IScreenManagementRepository screenManage, ITenantProvider tenant)
         {
             _unitOfWork = unitOfWork;
             _logs = logs;
             _screenManage = screenManage;
+            _tenantProvider = tenant;
         }
 
         public async Task GetRequiredDetailsFromDb(string InvNo, string InvType, bool isPreView)
@@ -528,10 +532,11 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.EInvoiceAPIService
                 EwayDtls(InvType, JsonSerializer, IsEWay, r);
 
                 string JSONString = Newtonsoft.Json.JsonConvert.SerializeObject(JsonSerializer, Newtonsoft.Json.Formatting.Indented);
-               
-                return await SaveAndReadJson(JSONString);
 
+                
 
+                var path = await SaveJson(JSONString);
+                return await File.ReadAllTextAsync(path);
 
                 //return Newtonsoft.Json.JsonConvert.SerializeObject(JsonSerializer, Newtonsoft.Json.Formatting.Indented);
             }
@@ -1293,23 +1298,51 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.EInvoiceAPIService
         {
             try
             {
-                DateTime.TryParse(r["DocDate"].ToString(), out var Invdate);
-                var indvdate = Invdate.ToString("dd/MM/yyyy");
+                string rawDate = r["DocDate"]?.ToString()?.Trim();
 
-                string DocDate = Regex.Replace(indvdate, @"^(\d{2})-(\d{2})-(\d{4}).*","$1/$2/$3");
+                rawDate = rawDate?.Split(' ')[0];
 
-                var Invno = IsPrefix ? string.Concat(r["Prefix"].ToString().Trim(), r["DocNo"].ToString().Trim()) : r["DocNo"].ToString().Trim();
-                DocDtls DocDtls = new DocDtls()
+                DateTime invDate;
+                string[] formats =
                 {
-                    Typ = r["InvType"].ToString().Trim(),//CRN/DRN
-                    No = Invno,
-                    Dt = DocDate
+                     "dd-MM-yyyy",
+                     "MM-dd-yyyy",
+                     "yyyy-MM-dd",
+                     "dd/MM/yyyy",
+                     "MM/dd/yyyy",
+                     "yyyy/MM/dd"
+                 };
+
+                if (!DateTime.TryParseExact(rawDate, formats,
+                        System.Globalization.CultureInfo.InvariantCulture,
+                        System.Globalization.DateTimeStyles.None,
+                        out invDate))
+                {
+                    throw new Exception($"Invalid DocDate format: {rawDate}");
+                }
+
+                string dateString = invDate.ToString("dd/MM/yyyy");
+
+                string docDate = Regex.Replace(
+                    dateString,
+                    @"^(\d{2})-(\d{2})-(\d{4}).*",
+                    "$1/$2/$3"
+                );
+
+                var invNo = IsPrefix
+                    ? string.Concat(r["Prefix"]?.ToString()?.Trim(), r["DocNo"]?.ToString()?.Trim())
+                    : r["DocNo"]?.ToString()?.Trim();
+
+                return new DocDtls()
+                {
+                    Typ = r["InvType"]?.ToString()?.Trim(),
+                    No = invNo,
+                    Dt = docDate
                 };
-                return DocDtls;
             }
             catch (Exception ex)
             {
-                throw ex;
+                throw new Exception("Error in GetDocDtls: " + ex.Message);
             }
         }
 
@@ -1342,17 +1375,25 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.EInvoiceAPIService
             }
         }
 
-        public async Task<string> SaveAndReadJson(string jsonString)
+   
+
+        public string GetUploadsRootPath()
         {
             try
             {
-                string basePath =await GetDefaultBasePath();
-                string folderPath = Path.Combine(basePath, "MyERPApp", "JSON");
-                Directory.CreateDirectory(folderPath);
+                var baseDir = AppContext.BaseDirectory;
+                DirectoryInfo dir = new DirectoryInfo(baseDir);
 
-                string filePath = Path.Combine(folderPath, "E-Inv.json");
-                File.WriteAllText(filePath, jsonString);
-                return File.ReadAllText(filePath);
+                while (dir != null && !Directory.Exists(Path.Combine(dir.FullName, "wwwroot")))
+                {
+                    dir = dir.Parent;
+                }
+
+                if (dir != null)
+                {
+                    return Path.Combine(dir.FullName, "wwwroot");
+                }
+                return Path.Combine(baseDir, "wwwroot");
 
             }
             catch (Exception ex)
@@ -1362,19 +1403,39 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.EInvoiceAPIService
             }
         }
 
-        public async Task<string> GetDefaultBasePath()
+        public async Task<string> SaveJson(string jsonString, string refType = "ManualUpload")
         {
-            if (Type.GetType("Microsoft.AspNetCore.Hosting.IWebHostEnvironment, Microsoft.AspNetCore.Hosting.Abstractions") != null)
+            try
             {
-                // Web: Use content root path
-                return AppDomain.CurrentDomain.BaseDirectory; 
+                var tenant = _tenantProvider.GetCurrentTenant();
+                string companyName = tenant?.Hostname;
+
+                companyName = string.IsNullOrWhiteSpace(companyName) ? "DefaultCompany" : companyName.Trim();
+                refType = string.IsNullOrWhiteSpace(refType) ? "ManualUpload" : refType.Trim();
+
+                var safeCompany = string.Concat(companyName.Where(c => !Path.GetInvalidFileNameChars().Contains(c))).ToLower();
+                var safeRefType = string.Concat(refType.Where(c => !Path.GetInvalidFileNameChars().Contains(c))).ToLower();
+
+                var basePath = GetUploadsRootPath();
+
+                string folderPath = Path.Combine(basePath, "uploads", safeCompany, "json");
+
+                if (!Directory.Exists(folderPath))
+                    Directory.CreateDirectory(folderPath);
+
+                string fileName = $"EInv.json";
+                string fullPath = Path.Combine(folderPath, fileName);
+
+                await File.WriteAllTextAsync(fullPath, jsonString);
+
+                return fullPath;
             }
-            else
+            catch (Exception ex)
             {
-                return AppContext.BaseDirectory;
+
+                throw;
             }
         }
-
 
 
         //MfgInvoice
