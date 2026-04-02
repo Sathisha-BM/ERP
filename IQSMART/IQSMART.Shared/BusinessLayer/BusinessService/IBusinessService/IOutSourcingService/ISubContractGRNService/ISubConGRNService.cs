@@ -31,23 +31,25 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSour
         Task<IEnumerable<VendorVM>> SearchVendorsAsync(string searchText);
         Task<decimal?> GetLatestCurrencyValueAsync(int currId);
         Task<int> GetDecimalPlacesAsync();
-
         Task<List<ContactPerson>> GetContactPersonsAsync(int custId);
         Task<List<CustomerIndirect>> GetConsigneeAddressesAsync(int custId);
-
         Task<List<CostCenterVM>> GetCostCenterDetailsByCustId(int custId, HashSet<int> usedCostCenterIds);
         Task<int> GetCorrespondenceAttachmentsCountAsync(int refId, string refType);
         Task<Companydetails?> GetCompanyDetailsAsync();
         Task<List<Store>> GetAllActiveStoresAsync();
         Task<(int StoreId, string StoreName)> GetMappedStoreForFormAsync(string formName);
         Task<int> GetScreenCodeByScreenNameAsync(string screenName);
-
         Task<List<Machine>> GetAllActiveMachinesAsync();
 
 
+        // Subcontract GRN - specific logic
 
-        // 🔹 Production Component - specific logic
+        Task<bool> DeleteSubconGRNByIdAsync(int GRNId, int screenCode);
+        Task<(bool CanDelete, string Message)> CanDeleteSubconGRNAsync(int GRNId, int screenCode);
 
+        Task<(List<SubConGRNVM> SubconGRNVMs, int TotalCount)>
+                          SearchWithDynamicFilterAsync(int pageNumber, int pageSize,
+                          Dictionary<string, object>? filters);
         Task<List<int>> GetDcIdsByDcSubIdAsync(int DcSubId);
         Task<List<Dictionary<string, object>>> GetDCDetailsByVendorId(int vendorCode);
         Task<List<SubConGRNSubVM>> GetSubConDcOutDataByDcIdsAsync(List<int> dcIds);
@@ -71,12 +73,8 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSour
                         int storeId,
                         int itemId,
                         int subItemRefId);
-        Task<(bool CanDelete, string Message)> CanDeleteProductionReturnCompAsync(int returnId, int screenCode);
         Task<int> GetPendingJobOrdersCountAsync();
         Task<(bool IsValid, string Message)> ValidateDeleteAsync(int jobId, int itemId, decimal qtyReturned, int addStoreId);
-        Task<(List<SubConGRNVM> returnCompVMs, int TotalCount)> SearchWithDynamicFilterAsync(int pageNumber, int pageSize,
-                    Dictionary<string, object>? filters);
-
         Task<decimal?> GetIssueBalQtyByIssueSubId(int issueSubId);
         Task<List<Dictionary<string, object>>> GetAllProductionIssuedItemsAsync();
         Task<string> GetProductionReturnNumberAsync(string suffix);
@@ -87,7 +85,6 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSour
         Task<bool> DeleteProdAssyReturnByReturnIdAsync(int returnId, int screenCode);
         Task<int> GetDcdetailsForVendor(int vendorCode);
 
-        Task UpsertDCOutgoingIssuedQtyAsync(int? refIssSubId, int itemid, decimal oldQty, decimal newQty, string context);
         Task<SubConGRNSubVM?> GetProdReturnSubItemDetailByOutGoingSubIdAsync(int IssueSubId);
 
         Task<bool> DeleteByDcsubConIncomingSubIdAsync(int returnSubId, int screenCode);

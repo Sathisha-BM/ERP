@@ -193,7 +193,7 @@ namespace IQSMART
 
             // Core Libraries
             builder.Services.AddMudServices();
-            builder.Services.AddAutoMapper(AppDomain.CurrentDomain.GetAssemblies());
+
 
             // HttpClient with timeout
             builder.Services.AddScoped<HttpClient>(sp =>
@@ -215,7 +215,10 @@ namespace IQSMART
             builder.Services.AddSingleton<IFileOpener, DesktopFileOpener>();
 
             // Register AutoMapper: scan the assembly that contains MappingProfileMarker
-            builder.Services.AddAutoMapper(typeof(MappingProfileMarker).Assembly);
+            builder.Services.AddAutoMapper(cfg =>
+            {
+                cfg.AddMaps(typeof(MappingProfileMarker).Assembly);
+            });
 
             // Repository & UnitOfWork
             builder.Services.AddScoped(typeof(IRepository<>), typeof(Repository<>));

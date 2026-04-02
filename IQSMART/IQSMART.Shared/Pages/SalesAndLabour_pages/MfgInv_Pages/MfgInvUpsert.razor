@@ -1886,7 +1886,7 @@ else
     private string MasterModalTitle = "";
 
     private int DecimalPlaces { get; set; } = 2;
-  
+
     private bool IsLabourCost { get; set; } = false;
 
     #endregion
@@ -1963,7 +1963,15 @@ else
             else if (CustId > 0)
             {
                 await InitializeNewQuote(CustId);
+                if(MfgInvVMs.DcCumInv)
+                {
+                    MfgInvVMs.TransportMode = 1;
+                    MfgInvVMs.SubSupplyType = 1;
+                }
             }
+
+            
+
         }
         catch (Exception ex)
         {

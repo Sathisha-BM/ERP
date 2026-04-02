@@ -1,5 +1,5 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
-<Report ScriptLanguage="CSharp" ReportInfo.Created="01/12/2026 17:47:30" ReportInfo.Modified="03/31/2026 16:09:12" ReportInfo.CreatorVersion="2026.1.3.0">
+<Report ScriptLanguage="CSharp" ReportInfo.Created="01/12/2026 17:47:30" ReportInfo.Modified="04/02/2026 13:48:21" ReportInfo.CreatorVersion="2026.1.3.0">
   <ScriptText>using System;
 using System.Collections;
 using System.Collections.Generic;
@@ -72,14 +72,69 @@ namespace FastReport
 }
 </ScriptText>
   <Dictionary>
-    <MsSqlDataConnection Name="Connection" ConnectionString="rijcmlqM7gJFg/iaLrqMhRfGy5lGhrSZAdAM+aLsv/KzIU4BD2Ez22uqG1Q7p+YRkjAKgoBsS24fqd+577EhB/GDGlvqXoclPIm09ZdmId1R80OMqQgHRByfrSkbBLYLXHGWjDupCvSQb904Mv3EWXiQ8EiiecdN1pYmSkogR3PzSf4rF/jyMlK58dKlHYXWXkWypm6/plcG7E+pPV8dlUyNSsQU/RDDrD4PpvCCXsgPJtMbHo=">
+    <MsSqlDataConnection Name="Connection" ConnectionString="rijcmlqM7gJFg/iaLrqMhRfGy5lGhrSZAdAM+aLsv/KzIU4BD2Ez22uqG1Q7p+YRkjAKgoBsS24fqd+577EhB/GDGlvqQ8pghoFSzuPo3xHorU9usnPG0jdkOw63vJAW2iaTw05K7ogCopxI960O6Agv+TqM6bJwlHQpCwvSxuFyWBcV/HWjQgpzXz4ZPVxr/YYcezQCCf7DO6kPqG2t+K2JLsEUtkwTmCtBNpCquQk/YRhcZod+8CD7YkP2Dncd2hSCuSz">
       <ProcedureDataSource Name="Sp_Print_CompanyDetails" DataType="System.Int32" Enabled="true" TableName="Sp_Print_CompanyDetails" SelectCommand="Sp_Print_CompanyDetails">
         <Column Name="CompanyName" DataType="System.String"/>
         <Column Name="RegisteredAddress" DataType="System.String"/>
+        <Column Name="BillingAddress" DataType="System.String"/>
+        <Column Name="ShippingAddress" DataType="System.String"/>
+        <Column Name="City" DataType="System.String"/>
+        <Column Name="StateName" DataType="System.String"/>
+        <Column Name="Country" DataType="System.String"/>
+        <Column Name="ZipCode" DataType="System.String"/>
+        <Column Name="PhoneNumber" DataType="System.String"/>
+        <Column Name="MobileNumber" DataType="System.String"/>
+        <Column Name="EmailId" DataType="System.String"/>
+        <Column Name="Website" DataType="System.String"/>
         <Column Name="GSTIN" DataType="System.String"/>
         <Column Name="PAN" DataType="System.String"/>
+        <Column Name="IECNumber" DataType="System.String"/>
+        <Column Name="IsEOURegistered" DataType="System.Boolean" BindableControl="CheckBox"/>
+        <Column Name="LUTNumber" DataType="System.String"/>
+        <Column Name="BankAuthorizedDealerCode" DataType="System.String"/>
+        <Column Name="EOURegistrationNo" DataType="System.String"/>
+        <Column Name="EOURegistrationDate" DataType="System.DateTime"/>
+        <Column Name="EOUStatus" DataType="System.String"/>
+        <Column Name="EOUValidityTill" DataType="System.DateTime"/>
+        <Column Name="FinancialYearType" DataType="System.String"/>
+        <Column Name="OpeningBalance" DataType="System.Decimal"/>
+        <Column Name="OpeningBalanceDate" DataType="System.DateTime"/>
         <Column Name="LogoPath" DataType="System.String"/>
+        <Column Name="LogoUrl" DataType="System.String"/>
         <Column Name="IsoLogoPath" DataType="System.String"/>
+        <Column Name="IsoLogoUrl" DataType="System.String"/>
+        <Column Name="CurrencyCode" DataType="System.Int32"/>
+        <Column Name="TimeZone" DataType="System.String"/>
+        <Column Name="CIN" DataType="System.String"/>
+        <Column Name="TIN" DataType="System.String"/>
+        <Column Name="BankName" DataType="System.String"/>
+        <Column Name="BankBranch" DataType="System.String"/>
+        <Column Name="BankAccountNumber" DataType="System.String"/>
+        <Column Name="BankAddress" DataType="System.String"/>
+        <Column Name="BankCity" DataType="System.String"/>
+        <Column Name="BankState" DataType="System.String"/>
+        <Column Name="AccountType" DataType="System.String"/>
+        <Column Name="IFSCCode" DataType="System.String"/>
+        <Column Name="MICRCode" DataType="System.String"/>
+        <Column Name="SWIFTCode" DataType="System.String"/>
+        <Column Name="UdyamNumber" DataType="System.String"/>
+        <Column Name="PFRegistrationNumber" DataType="System.String"/>
+        <Column Name="ESIRegistrationNumber" DataType="System.String"/>
+        <Column Name="ShopEstablishmentNumber" DataType="System.String"/>
+        <Column Name="ExciseRegistrationNumber" DataType="System.String"/>
+        <Column Name="SEZRegistrationNumber" DataType="System.String"/>
+        <Column Name="CustomsRegistrationNumber" DataType="System.String"/>
+        <Column Name="AlternateEmail" DataType="System.String"/>
+        <Column Name="ContactPersonName" DataType="System.String"/>
+        <Column Name="CustomFinancialYearType" DataType="System.String"/>
+        <Column Name="CustomBusinessType" DataType="System.String"/>
+        <Column Name="CustomIndustryType" DataType="System.String"/>
+        <Column Name="IsActive" DataType="System.Boolean" BindableControl="CheckBox"/>
+        <Column Name="DecimalPlaces" DataType="System.Int32"/>
+        <Column Name="CreatedBy" DataType="System.String"/>
+        <Column Name="CreatedDate" DataType="System.DateTime"/>
+        <Column Name="ModifiedBy" DataType="System.String"/>
+        <Column Name="ModifiedDate" DataType="System.DateTime"/>
       </ProcedureDataSource>
       <ProcedureDataSource Name="Sp_Print_MfgQuote" DataType="System.Int32" Enabled="true" TableName="Sp_Print_MfgQuote" SelectCommand="Sp_Print_MfgQuote">
         <Column Name="CustName" DataType="System.String"/>
@@ -88,6 +143,7 @@ namespace FastReport
         <Column Name="GSTNo" DataType="System.String"/>
         <Column Name="PANNo" DataType="System.String"/>
         <Column Name="ContactNo" DataType="System.String"/>
+        <Column Name="QuoteNo" DataType="System.String"/>
         <Column Name="QuoteDate" DataType="System.String"/>
         <Column Name="Symbol" DataType="System.String"/>
         <Column Name="CurrName" DataType="System.String"/>
@@ -125,8 +181,7 @@ namespace FastReport
         <Column Name="PackAmount" DataType="System.String"/>
         <Column Name="DiscSymbol" DataType="System.String"/>
         <Column Name="DiscountAmount" DataType="System.String"/>
-        <Column Name="QuoteNo" DataType="System.String"/>
-        <ProcedureParameter Name="@QuoteId" DataType="8" DefaultValue="1" Direction="Input"/>
+        <ProcedureParameter Name="@QuoteId" DataType="8" DefaultValue="3" Direction="Input"/>
       </ProcedureDataSource>
     </MsSqlDataConnection>
     <Parameter Name="PoId" DataType="System.String" AsString=""/>
@@ -136,14 +191,14 @@ namespace FastReport
     <ReportTitleBand Name="ReportTitle1" Width="718.2" Height="110.75" Guides="147.42,147.42,143.64,143.64">
       <TextObject Name="txtCompName" Left="103.95" Top="25.08" Width="510.3" Height="32.5" Text="[Sp_Print_CompanyDetails.CompanyName]" HorzAlign="Center" VertAlign="Center" Font="Arial, 18pt, style=Bold" TextFill.Color="Firebrick"/>
       <TextObject Name="txtAdd" Left="108.93" Top="59.92" Width="503.46" Height="50.09" Text="[Sp_Print_CompanyDetails.RegisteredAddress]" HorzAlign="Center" Font="Calibri, 11pt"/>
-      <PictureObject Name="Logo" Left="2.24" Top="26.46" Width="95.92" Height="81.16" Image=""/>
+      <PictureObject Name="Logo" Left="2.24" Top="26.46" Width="95.92" Height="81.16" DataColumn="Sp_Print_CompanyDetails.LogoPath"/>
       <PictureObject Name="IsoLogo" Left="619.7" Top="24.1" Width="90.6" Height="84.6" DataColumn="Sp_Print_CompanyDetails.IsoLogoPath"/>
       <LineObject Name="Line2" Left="2.28" Top="23.39" Width="713.68"/>
       <TextObject Name="Text190" Left="2.26" Top="3.05" Width="47.93" Height="17.38" Tag="GSTIN" Text="GSTIN" Padding="0, 0, 0, 0" VertAlign="Center" Font="Calibri, 12pt, style=Bold"/>
       <TextObject Name="Text191" Left="53.67" Top="1.51" Width="9.5" Height="14.1" Text=":" Font="Calibri, 11.25pt, style=Bold"/>
       <TextObject Name="txtGstin" Left="68.04" Top="4.55" Width="187.68" Height="15.86" Tag="GSTIN" Text="[Sp_Print_CompanyDetails.GSTIN]" Padding="0, 0, 0, 0" VertAlign="Center" Font="Calibri, 12pt, style=Bold"/>
       <TextObject Name="Text2" Left="271.61" Top="3.06" Width="162.87" Height="16.6" Text="QUOTATION" HorzAlign="Center" VertAlign="Center" Font="Calibri, 12pt, style=Bold"/>
-      <TextObject Name="Text192" Left="593.97" Top="1.51" Width="94.5" Height="18.9" Text="CopyName" Font="Calibri, 11pt"/>
+      <TextObject Name="Text221" Left="583.63" Top="0.76" Width="122.62" Height="18.9" Text="[CopyName]" Font="Calibri, 11pt"/>
     </ReportTitleBand>
     <PageHeaderBand Name="PageHeader1" Top="114.75" Width="718.2" Border.Lines="Top, Bottom" Guides="35.91">
       <ChildBand Name="Child2" Top="118.75" Width="718.2" Height="122.85">
@@ -186,21 +241,21 @@ namespace FastReport
       <TextObject Name="Text103" Left="590.81" Top="0.11" Width="43.15" Height="34.02" Border.Lines="Left, Top, Bottom" Text="Disc %" Padding="0, 0, 0, 0" HorzAlign="Center" VertAlign="Center" Font="Calibri, 11pt, style=Bold"/>
       <TextObject Name="Text105" Left="634.72" Width="82.37" Height="34.12" Border.Lines="Left, Top, Bottom" Text="Total" Padding="0, 0, 0, 0" HorzAlign="Center" VertAlign="Center" Font="Calibri, 11pt, style=Bold"/>
     </ColumnHeaderBand>
-    <DataBand Name="Data1" Top="283.84" Width="718.2" Height="30.3" CanGrow="true" CanShrink="true" Guides="43.47" DataSource="Sp_Print_MfgQuote" KeepTogether="true" KeepDetail="true">
-      <TextObject Name="Text212" Left="-0.16" Top="-0.01" Width="29.9" Height="30.3" Border.Lines="Right, Bottom" Text="[Sp_Print_MfgQuote.SlNo]" VertAlign="Center" Font="Calibri, 11pt"/>
-      <TextObject Name="Text213" Left="30.97" Top="0.74" Width="96.78" Height="29.54" Border.Lines="Right, Bottom" Text="[Sp_Print_MfgQuote.ItemCode]" VertAlign="Center" Font="Calibri, 11pt"/>
-      <TextObject Name="Text214" Left="128.52" Top="0.75" Width="223.7" Height="29.54" Border.Lines="Right, Bottom" Text="[Sp_Print_MfgQuote.ItemName]" VertAlign="Center" Font="Calibri, 11pt"/>
-      <TextObject Name="Text215" Left="353.04" Top="0.74" Width="36.74" Height="29.54" Border.Lines="Right, Bottom" Text="[Sp_Print_MfgQuote.UOM]" VertAlign="Center" Font="Calibri, 11pt"/>
-      <TextObject Name="Text216" Left="390.85" Top="0.76" Width="78.54" Height="29.54" Border.Lines="Right, Bottom" Text="[Sp_Print_MfgQuote.HSNCode]" VertAlign="Center" Font="Calibri, 11pt"/>
-      <TextObject Name="Text217" Left="470.22" Top="0.73" Width="55.94" Height="29.54" Border.Lines="Right, Bottom" Text="[Sp_Print_MfgQuote.Qty]" Format="Number" Format.UseLocale="true" Format.DecimalDigits="2" HorzAlign="Right" VertAlign="Center" WordWrap="false" Font="Calibri, 11pt" Trimming="EllipsisCharacter"/>
-      <TextObject Name="Text218" Left="526.93" Top="0.74" Width="63.5" Height="29.54" Border.Lines="Right, Bottom" Text="[Sp_Print_MfgQuote.UnitPrice]" Format="Number" Format.UseLocale="true" Format.DecimalDigits="2" HorzAlign="Right" VertAlign="Center" WordWrap="false" Font="Calibri, 11pt" Trimming="EllipsisCharacter"/>
-      <TextObject Name="Text219" Left="590.44" Top="0.76" Width="44.59" Height="29.54" Border.Lines="Right, Bottom" Text="[Sp_Print_MfgQuote.LineDiscountPercent]" Format="Number" Format.UseLocale="true" Format.DecimalDigits="2" HorzAlign="Right" VertAlign="Center" WordWrap="false" Font="Calibri, 11pt" Trimming="EllipsisCharacter"/>
-      <TextObject Name="Text220" Left="635.04" Top="0.76" Width="81.58" Height="29.54" Border.Lines="Bottom" Text="[Sp_Print_MfgQuote.LineBasicAmount]" Format="Number" Format.UseLocale="true" Format.DecimalDigits="2" HorzAlign="Right" VertAlign="Center" WordWrap="false" Font="Calibri, 11pt" Trimming="EllipsisCharacter"/>
+    <DataBand Name="Data1" Top="283.84" Width="718.2" Height="30.3" CanGrow="true" CanShrink="true" Guides="43.47" KeepTogether="true" KeepDetail="true">
+      <TextObject Name="Text212" Left="-0.16" Top="-0.01" Width="29.9" Height="30.3" Border.Lines="Right, Bottom" CanGrow="true" GrowToBottom="true" Text="[Sp_Print_MfgQuote.SlNo]" VertAlign="Center" Font="Calibri, 11pt"/>
+      <TextObject Name="Text213" Left="31.73" Top="0.74" Width="96.78" Height="29.54" Border.Lines="Right, Bottom" CanGrow="true" GrowToBottom="true" Text="[Sp_Print_MfgQuote.ItemCode]" VertAlign="Center" Font="Calibri, 11pt"/>
+      <TextObject Name="Text214" Left="129.28" Top="0.75" Width="222.94" Height="29.54" Border.Lines="Right, Bottom" CanGrow="true" GrowToBottom="true" Text="[Sp_Print_MfgQuote.ItemName]" VertAlign="Center" Font="Calibri, 11pt"/>
+      <TextObject Name="Text215" Left="353.04" Top="0.74" Width="36.74" Height="29.54" Border.Lines="Right, Bottom" CanGrow="true" GrowToBottom="true" Text="[Sp_Print_MfgQuote.UOM]" VertAlign="Center" Font="Calibri, 11pt"/>
+      <TextObject Name="Text216" Left="390.85" Top="0.76" Width="79.3" Height="29.54" Border.Lines="Right, Bottom" CanGrow="true" GrowToBottom="true" Text="[Sp_Print_MfgQuote.HSNCode]" VertAlign="Center" Font="Calibri, 11pt"/>
+      <TextObject Name="Text217" Left="470.22" Top="0.73" Width="56.7" Height="29.54" Border.Lines="Right, Bottom" CanGrow="true" GrowToBottom="true" Text="[Sp_Print_MfgQuote.Qty]" Format="Number" Format.UseLocale="true" Format.DecimalDigits="2" HorzAlign="Right" VertAlign="Center" WordWrap="false" Font="Calibri, 11pt" Trimming="EllipsisCharacter"/>
+      <TextObject Name="Text218" Left="526.93" Top="0.74" Width="64.26" Height="29.54" Border.Lines="Right, Bottom" CanGrow="true" GrowToBottom="true" Text="[Sp_Print_MfgQuote.UnitPrice]" Format="Number" Format.UseLocale="true" Format.DecimalDigits="2" HorzAlign="Right" VertAlign="Center" WordWrap="false" Font="Calibri, 11pt" Trimming="EllipsisCharacter"/>
+      <TextObject Name="Text219" Left="590.44" Top="0.76" Width="44.59" Height="29.54" Border.Lines="Right, Bottom" CanGrow="true" GrowToBottom="true" Text="[Sp_Print_MfgQuote.LineDiscountPercent]" Format="Number" Format.UseLocale="true" Format.DecimalDigits="2" HorzAlign="Right" VertAlign="Center" WordWrap="false" Font="Calibri, 11pt" Trimming="EllipsisCharacter"/>
+      <TextObject Name="Text220" Left="635.04" Top="0.76" Width="81.58" Height="29.54" Border.Lines="Bottom" CanGrow="true" GrowToBottom="true" Text="[Sp_Print_MfgQuote.LineBasicAmount]" Format="Number" Format.UseLocale="true" Format.DecimalDigits="2" HorzAlign="Right" VertAlign="Center" WordWrap="false" Font="Calibri, 11pt" Trimming="EllipsisCharacter"/>
       <DataFooterBand Name="DataFooter1" Top="318.14" Width="718.2" Border.Lines="Top" CanGrow="true" CanShrink="true" KeepWithData="true"/>
     </DataBand>
-    <ReportSummaryBand Name="ReportSummary1" Top="322.14" Width="718.2" Height="210.11" CanGrow="true" CanShrink="true" CanBreak="true" PrintOnBottom="true" KeepWithData="true">
+    <ReportSummaryBand Name="ReportSummary1" Top="322.14" Width="718.2" Height="210.11" CanGrow="true" CanShrink="true" PrintOnBottom="true" KeepWithData="true">
       <TextObject Name="Text83" Left="1.6" Top="41.63" Width="140.24" Height="20.79" Text="Terms and Conditions" Padding="0, 0, 0, 0" VertAlign="Center" Font="Calibri, 11pt, style=Bold"/>
-      <TableObject Name="Table1" Left="444.19" Top="2.21" Width="271.82" Height="207.9" Border.Lines="All">
+      <TableObject Name="Table1" Left="445.71" Top="2.21" Width="271.82" Height="207.9" Border.Lines="All">
         <TableColumn Name="Column1" Width="107"/>
         <TableColumn Name="Column2" Width="51.03"/>
         <TableColumn Name="Column3" Width="113.79"/>
@@ -265,8 +320,8 @@ namespace FastReport
       <LineObject Name="Line5" Left="-0.01" Top="40.75" Width="445.7"/>
       <TextObject Name="Text203" Left="160.07" Top="4.51" Width="286.81" Height="33.33" Text="[RupeesToWords([Sp_Print_MfgQuote.GrandTotal])]" Font="Calibri, 10pt"/>
       <TextObject Name="Text210" Left="145.14" Top="42.34" Width="11.5" Height="18.9" Text=":" Font="Calibri, 11.25pt, style=Bold"/>
-      <TextObject Name="Text211" Left="0.75" Top="69.53" Width="440.76" Height="136.89" Text="[Sp_Print_MfgQuote.Details]" Font="Calibri, 10pt"/>
-      <LineObject Name="Line4" Left="1.5" Top="2.41" Width="441.22"/>
+      <TextObject Name="Text211" Left="0.75" Top="64.97" Width="440.76" Height="142.21" CanGrow="true" GrowToBottom="true" Text="[Sp_Print_MfgQuote.Details]" Font="Calibri, 10pt"/>
+      <LineObject Name="Line4" Left="1.5" Top="2.41" Width="442.74"/>
       <ChildBand Name="Child3" Top="536.25" Width="718.2" Height="96.78" Border.Lines="Top" PrintOnBottom="true">
         <TextObject Name="Text49" Left="462.39" Top="77.38" Width="253.37" Height="17.01" Text="Authorised Signatory" HorzAlign="Center" VertAlign="Center" Font="Calibri, 12pt, style=Bold"/>
         <TextObject Name="txtForComp" Left="473.36" Top="1.87" Width="241.97" Height="18.9" Text="[Sp_Print_CompanyDetails.CompanyName]" HorzAlign="Center" VertAlign="Center" Font="Calibri, 10pt, style=Bold" TextFill.Color="Firebrick"/>

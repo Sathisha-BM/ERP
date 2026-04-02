@@ -1,4 +1,4 @@
-﻿@page "/DcSubConIncoming/create"
+﻿@page "/DcSubConIncoming/create/{VendorCode:int}"
 @page "/DcSubConIncoming/update/{ReturnId:int}"
 
 
@@ -725,6 +725,9 @@ else
     [Parameter]
     public int? ReturnId { get; set; }
 
+    [Parameter]
+    public int? VendorCode { get; set; }
+
     private bool isProcessing = true;
 
     private SubConGRNVM SubConGRNVMs { get; set; } = new();
@@ -1103,6 +1106,13 @@ else
                 SubConGRNVMs.AddStoreId = null;
                 SubConGRNVMs.StoreName = null;
             }
+
+            SelectedVendor = await subConGRNService.GetVendorByVenerCodeAsync(VendorCode.Value);
+
+            if (SelectedVendor != null)
+            {
+                await ApplyVendorSelectionAsync(SelectedVendor);
+            }
         }
         catch (InvalidOperationException ex)
         {
@@ -1112,6 +1122,27 @@ else
         {
             await _js.ToastrError("Failed to initialize new Production Return Number.");
             await logs.LogDeveloperError(ex, "InitializeNewProductionReturnAssy failed");
+        }
+    }
+
+
+    private async Task ApplyVendorSelectionAsync(VendorVM? vendor) 
+    {
+        try
+        {
+            SelectedVendor = vendor;
+            SubConGRNVMs.VendorCode = vendor?.VendorCode ?? 0;
+            SubConGRNVMs.VendorName = vendor?.VendorName;
+            SubConGRNVMs.VendorAddress = vendor?.VendorAddress;
+            SubConGRNVMs.VendorGstNo = vendor?.GSTNo;
+            SubConGRNVMs.VendorContactNo = vendor?.ContactNo;
+
+            StateHasChanged();
+        }
+        catch (Exception ex)
+        {
+            await logs.LogDeveloperError(ex, $"ApplyVendorSelectionAsync failed for VendorCode: {vendor?.VendorCode}");
+            await _js.ToastrError("Failed to apply vendor selection. Please try again.");
         }
     }
 
@@ -2631,11 +2662,9 @@ else
                                 var difference = line.Qty.GetValueOrDefault() - origQty;
                                 line.BalQty = Math.Max(0m, origBalQty + difference);
                             }
-
                         }
                         else
                         {
-
                             var originalSub = await subConGRNService.GetProdReturnSubItemDetailByOutGoingSubIdAsync(line.RefDcSubId.Value);
                             var PossibleQty = originalSub.BalQty;
                             var maxAllowedQty = original.Qty + PossibleQty.GetValueOrDefault();

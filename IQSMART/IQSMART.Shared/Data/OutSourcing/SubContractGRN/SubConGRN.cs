@@ -60,6 +60,20 @@ namespace IQSMART.Shared.Data.OutSourcing.SubContractGRN
 
         public bool GRNTally { get; set; } = false;
 
+
+        public bool Cancel { get; set; } = false;
+
+        [StringLength(250)]
+        public string? CancelBy { get; set; }
+
+        public DateTime? CancelDate { get; set; }
+
+        [StringLength(500)]
+        public string? CancelReason { get; set; }
+
+        public bool ShortClose { get; set; } = false;
+
+
         [MaxLength(50)]
         public string? CreatedBy { get; set; }
         public DateTime CreatedDate { get; set; }

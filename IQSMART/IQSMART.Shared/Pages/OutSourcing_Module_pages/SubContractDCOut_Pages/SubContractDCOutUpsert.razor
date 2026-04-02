@@ -1098,8 +1098,6 @@ else
 }
 
 
-
-
 @code
 {
 
@@ -1318,6 +1316,7 @@ else
                 SubConDcOutVMs.StoreIssId = MapStoreForMaterialIssue.StoreId;
                 SubConDcOutVMs.StoreIssueName = MapStoreForMaterialIssue.StoreName;
             }
+
             SelectedVendor = await subConDcOutService.GetVendorByIdAsync(VendorCode);
             if (SelectedVendor != null)
             {

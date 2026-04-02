@@ -1,7 +1,4 @@
 ﻿@page "/subConGrnList"
-@using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSourcingService.ISubContractGRNService
-@using IQSMART.Shared.ViewModels.OutSourcingViewModel.SubContractViewModel
-
 
 @inherits BaseUserRightsComponent
 @inject ILoggingService LoggingService
@@ -9,20 +6,30 @@
 @inject IJSRuntime _JS
 @inject IColumnPreferenceService PreferenceService
 @inject NavigationManager _navigation
+@inject ISubConGRNService _grnService
 
-@inject ISubConGRNService subConGRNService
+<style>
+    .pagination-fixed {
+        position: fixed;
+        bottom: 0;
+        left: 0;
+        right: 0;
+        z-index: 1030; /* keeps above table */
+    }
+</style>
 
-<MasterModal IsVisible="isModalVisible" Title="@MasterModalTitle" MaxWidth="800px" OnClose="CloseModal">
+<MasterModal IsVisible="isModalVisible" Title="@MasterModalTitle" MaxWidth="1200px" OnClose="CloseModal">
+
     @if (ActiveModal == "InstantSearch")
     {
-        <InstantSearch 
-            isModelVisible="true" 
-            Screen="@ScreenName" 
-            Filters="SearchFilters"
-            OnClose="CloseModal"
-            OnSearch="ApplySearchFilters" />
+        <InstantSearch isModelVisible="true"
+                       Screen="@ScreenName"
+                       Filters="SearchFilters"
+                       OnClose="CloseModal"
+                       OnSearch="ApplySearchFilters" />
     }
 </MasterModal>
+
 
 <BsModal OnModalConfirmation="HandleModalConfirmation"
          Title="@ModalTitle"
@@ -46,26 +53,25 @@ else
 {
     <div class="container-fluid px-2 px-md-5 mt-4">
         <div class="card shadow-sm border-1">
-
-            <PageHeader TitleText="Production Return Component List"
-                        TitleIcon="bi bi-receipt-cutoff"
-                        Breadcrumbs="@returnGRNBreadcrumbs" />
+            <PageHeader TitleText="SubContract GRN List"
+                        TitleIcon="bi bi-list-check"
+                        Breadcrumbs="@SubconGRNBreadcrumbs" />
 
             <div class="card-body p-4">
 
                 <div class="row g-2 g-md-3 mb-3">
-                    <!-- Column Settings -->
+
                     <div class="col-6 col-md-2">
                         <ColumnMenu Columns="Columns"
-                                    ScreenName="@ScreenName"
+                                    ScreenName="LabourGRNList"
                                     UserId="@UserName"
-                                    MaxVisible=int.MaxValue
+                                    MaxVisible="int.MaxValue"
                                     OnChanged="HandleColumnChange" />
                     </div>
 
                     <div class="col-6 col-md-2">
                         <button type="button" class="btn btn-outline-danger btn-sm w-100 shadow-sm"
-                                 @onclick='() => OpenModal("InstantSearch")'>
+                                @onclick='() => OpenModal("InstantSearch")'>
                             <i class="bi bi-search"></i> Search
                         </button>
                     </div>
@@ -77,11 +83,10 @@ else
                         </button>
                     </div>
 
-
-                    <div class="col-6 col-md-2 text-end">
-                        <select class="form-select form-select-sm shadow-sm w-100"
-                                value="@pageSize"
-                                @onchange="OnPageSizeChanged">
+                    <div class="col-6 col-md-2">
+                        <select class="form-select form-select-sm shadow-sm"
+                                @onchange="OnPageSizeChanged"
+                                title="Select number of records per page">
                             <option value="10" selected>10 per page</option>
                             <option value="20">20 per page</option>
                             <option value="50">50 per page</option>
@@ -90,35 +95,34 @@ else
 
                     <div class="col-6 col-md-2">
                         <select class="form-select form-select-sm shadow-sm"
-                                 value="@selectedStatus"
+                                value="@selectedStatus"
                                 @onchange="OnStatusChanged"
-                                title="Select item status">
-
-                            <option value="">All</option>
+                                title="Select status of records">
+                            <option value="">-- Select Status --</option>
                             <option value="Completed">Completed</option>
                             <option value="Pending">Pending</option>
+                            <option value="Short Closed">Short Closed</option>
+                            <option value="Cancelled">Cancelled</option>
                         </select>
                     </div>
 
-
                     @if (CanCreate)
                     {
-                       <div class="col-12 col-md-2 ms-md-auto text-end">
-                            <a href="DcSubConIncoming/create"
-                               class="btn btn-success btn-sm shadow-sm d-block d-md-inline-block w-100 w-md-auto"
-                               title="Create New">
-                                <i class="bi-box-seam"></i> Add New
-                            </a>
-                       </div>
+                        <div class="col-12 col-lg-2 ms-md-auto text-end">
+                            <button type="button" class="btn btn-success btn-sm shadow-sm d-block d-md-inline-block w-100 w-md-auto"
+                                    @onclick="AddNewGRN">
+                                <i class="bi bi-plus-square me-1"></i> Add New GRN
+                            </button>
+                        </div>
                     }
                 </div>
-
 
                 @if (SubConGRNVMs.Any())
                 {
                     <div class="table-responsive">
 
-                        <QuickGrid Items="SubConGRNVMs.AsQueryable()"
+                        <QuickGrid Items="@SubConGRNVMs.AsQueryable()"
+                                   Pagination="@pagination"
                                    Class="quickgrid table table-bordered text-wrap">
 
                             @if (Columns.Count(c => c.IsVisible) >= 1)
@@ -128,57 +132,161 @@ else
                                     <div>
                                         @switch (col.Field)
                                         {
-                                            case "ReturnId":
-                                                <PropertyColumn Title="Return ID" Property="@(c => c.GRNId)" />
+                                            // Keys & Main Info
+                                            case "GRNId":
+                                                <PropertyColumn Title="GRN ID" Property="@(c => c.GRNId)" />
                                                 break;
 
-                                            case "ReturnNo":
-                                                <PropertyColumn Title="Return No"
-                                                                Property="@(c => c.GRNNo + c.Suffix)"
+                                            case "GRNNo":
+                                                <PropertyColumn Title="GRN No"
+                                                                Property="@(c => $"{c.GRNNo}-{c.Suffix}")"
                                                                 Sortable="true" />
                                                 break;
 
-                                            case "ReturnDate":
-                                                <PropertyColumn Title="Return Date" Property="@(c => c.GRNDate)" Format="dd/MM/yyyy" Sortable="true" />
+                                            case "GRNDate":
+                                                <PropertyColumn Title="GRN Date"
+                                                                Property="@(c => c.GRNDate)"
+                                                                Format="dd/MM/yyyy" />
                                                 break;
 
-                                            case "ReturnDateNow":
-                                                <PropertyColumn Title="Current Return Date" Property="@(c => c.GRNDateNow)" Format="dd/MM/yyyy" />
+                                            case "GRNDateNow":
+                                                <PropertyColumn Title="GRN Date Now"
+                                                                Property="@(c => c.GRNDateNow)"
+                                                                Format="dd/MM/yyyy" />
                                                 break;
 
-                                            case "ReturnTally":
-                                                <TemplateColumn Title="Status" Context="c">
-                                                    @if (c.GRNTally == true)
+                                            // Vendor (Replaced Customer)
+                                            case "VendorCode":
+                                                <PropertyColumn Title="Vendor Code" Property="@(c => c.VendorCode)" />
+                                                break;
+
+                                            case "VendorName":
+                                                <PropertyColumn Title="Vendor Name" Property="@(c => c.VendorName)" Sortable="true" />
+                                                break;
+
+                                            case "VendorAddress":
+                                                <PropertyColumn Title="Vendor Address" Property="@(c => c.VendorAddress)" />
+                                                break;
+
+                                            case "VendorGstNo":
+                                                <PropertyColumn Title="Vendor GST No" Property="@(c => c.VendorGstNo)" />
+                                                break;
+
+                                            case "VendorContactNo":
+                                                <PropertyColumn Title="Vendor Contact No" Property="@(c => c.VendorContactNo)" />
+                                                break;
+
+                                            case "KindofAttention":
+                                                <PropertyColumn Title="Kind Of Attention" Property="@(c => c.KindofAttention)" />
+                                                break;
+
+                                            // Store
+                                            case "AddStoreId":
+                                                <PropertyColumn Title="Store Id" Property="@(c => c.AddStoreId)" />
+                                                break;
+
+                                            case "StoreName":
+                                                <PropertyColumn Title="Store Name" Property="@(c => c.StoreName)" />
+                                                break;
+
+                                            // Party DC (Replaced RefDc)
+                                            case "PartyDC":
+                                                <PropertyColumn Title="Party DC No" Property="@(c => c.PartyDC)" />
+                                                break;
+
+                                            case "PartyDCDate":
+                                                <PropertyColumn Title="Party DC Date"
+                                                                Property="@(c => c.PartyDCDate)"
+                                                                Format="dd/MM/yyyy" />
+                                                break;
+
+                                             //  Flags (Optional Visibility)
+                                            case "IsNoInspection":
+                                                <PropertyColumn Title="No Inspection" Property="@(c => c.IsNoInspection)" />
+                                                break;
+
+                                            case "IsManual":
+                                                <PropertyColumn Title="Manual" Property="@(c => c.IsManual)" />
+                                                break;
+
+                                            case "Rejection":
+                                                <PropertyColumn Title="Rejection" Property="@(c => c.Rejection)" />
+                                                break;
+
+                                            case "IsReturn":
+                                                <PropertyColumn Title="Return" Property="@(c => c.IsReturn)" />
+                                                break;
+
+
+                                            // Status (UPDATED LOGIC)
+                                            case "Status":
+                                                <TemplateColumn Title="GRN Status" Context="c">
+                                                    @if (c.Cancel)
                                                     {
-                                                        <span class="badge text-bg-success bg-gradient shadow-sm px-3 py-1 rounded-pill">
-                                                            <i class="bi bi-check-circle me-1"></i> Complete
+                                                        <span class="badge bg-danger rounded-pill px-3">
+                                                            <i class="bi bi-x-circle me-1"></i> Cancelled
+                                                        </span>
+                                                    }
+                                                    else if (c.ShortClose)
+                                                    {
+                                                        <span class="badge bg-secondary rounded-pill px-3">
+                                                            <i class="bi bi-slash-circle me-1"></i> Short Closed
+                                                        </span>
+                                                    }
+                                                    else if (c.GRNTally)
+                                                    {
+                                                        <span class="badge bg-success rounded-pill px-3">
+                                                            <i class="bi bi-check-circle me-1"></i> Completed
                                                         </span>
                                                     }
                                                     else
                                                     {
-                                                        <span class="badge text-bg-warning bg-gradient shadow-sm px-3 py-1 rounded-pill">
+                                                        <span class="badge bg-warning text-dark rounded-pill px-3">
                                                             <i class="bi bi-hourglass-split me-1"></i> Pending
                                                         </span>
                                                     }
                                                 </TemplateColumn>
                                                 break;
 
-
-
-                                            case "AddStoreName":
-                                                <PropertyColumn Title="Add Store" Property="@(c => c.StoreName)" Sortable="true" />
+                                         
+                                            // 🔹 Cancel Details
+                                            case "CancelBy":
+                                                <PropertyColumn Title="Cancel By" Property="@(c => c.CancelBy)" />
                                                 break;
 
+                                            case "CancelDate":
+                                                <PropertyColumn Title="Cancel Date"
+                                                                Property="@(c => c.CancelDate)"
+                                                                Format="dd/MM/yyyy" />
+                                                break;
+
+                                            case "CancelReason":
+                                                <PropertyColumn Title="Cancel Reason" Property="@(c => c.CancelReason)" />
+                                                break;
+
+
+                                            // 🔹 Other Info
                                             case "MainRemark":
-                                                <PropertyColumn Title="Main Remarks" Property="@(c => c.MainRemark)" />
+                                                <PropertyColumn Title="Main Remark" Property="@(c => c.MainRemark)" />
                                                 break;
 
+                                            case "NoOfItems":
+                                                <PropertyColumn Title="No Of Items" Property="@(c => c.NoOfItems)" />
+                                                break;
+
+                                            case "TotalQty":
+                                                <PropertyColumn Title="Total Qty" Property="@(c => c.TotalQty)" />
+                                                break;
+
+                                            // 🔹 Audit
                                             case "CreatedBy":
                                                 <PropertyColumn Title="Created By" Property="@(c => c.CreatedBy)" />
                                                 break;
 
                                             case "CreatedDate":
-                                                <PropertyColumn Title="Created Date" Property="@(c => c.CreatedDate)" Format="dd/MM/yyyy" />
+                                                <PropertyColumn Title="Created Date"
+                                                                Property="@(c => c.CreatedDate)"
+                                                                Format="dd/MM/yyyy" />
                                                 break;
 
                                             case "ModifiedBy":
@@ -186,43 +294,24 @@ else
                                                 break;
 
                                             case "ModifiedDate":
-                                                <PropertyColumn Title="Modified Date" Property="@(c => c.ModifiedDate)" Format="dd/MM/yyyy" />
+                                                <PropertyColumn Title="Modified Date"
+                                                                Property="@(c => c.ModifiedDate)"
+                                                                Format="dd/MM/yyyy" />
                                                 break;
                                         }
                                     </div>
                                 }
                             }
-                            else
-                            {
-                                <PropertyColumn Title="Return No" Property="@(c => c.GRNNo)" />
-                                <PropertyColumn Title="Suffix" Property="@(c => c.Suffix)" />
-                                <PropertyColumn Title="Return Date" Property="@(c => c.GRNDate)" Format="dd/MM/yyyy" />
-                                <PropertyColumn Title="Vendor Name" Property="@(c => c.VendorName)" Sortable="true" />
-                                <PropertyColumn Title="Add Store" Property="@(c => c.StoreName)" />
-                                <TemplateColumn Title="Status" Context="c">
-                                    @if (c.GRNTally == true)
-                                    {
-                                        <span class="badge text-bg-success bg-gradient shadow-sm px-3 py-1 rounded-pill">
-                                            <i class="bi bi-check-circle me-1"></i> Complete
-                                        </span>
-                                    }
-                                    else
-                                    {
-                                        <span class="badge text-bg-warning bg-gradient shadow-sm px-3 py-1 rounded-pill">
-                                            <i class="bi bi-hourglass-split me-1"></i> Pending
-                                        </span>
-                                    }
-                                </TemplateColumn>
-                                <PropertyColumn Title="Main Remarks" Property="@(c => c.MainRemark)" />
-                            }
 
+
+                            <!-- Actions -->
                             <TemplateColumn Title="Actions" Context="c">
-                                <div class="d-flex justify-content-end gap-2">
+                                <div class="d-flex gap-2">
                                     @if (CanEdit)
                                     {
                                         <a href="@($"DcSubConIncoming/update/{c.GRNId}")"
                                            class="btn btn-sm btn-outline-primary"
-                                           title="Edit Production Return">
+                                           title="Edit GRN">
                                             <i class="bi bi-pencil-square"></i>
                                         </a>
                                     }
@@ -230,8 +319,8 @@ else
                                     @if (CanView)
                                     {
                                         <a href="@($"DcSubConIncoming/details/{c.GRNId}")"
-                                            class="btn btn-sm btn-outline-info"
-                                            title="View">
+                                           class="btn btn-sm btn-outline-info"
+                                           title="View GRN">
                                             <i class="bi bi-eye"></i>
                                         </a>
                                     }
@@ -239,8 +328,8 @@ else
                                     @if (CanDelete)
                                     {
                                         <button class="btn btn-sm btn-outline-danger"
-                                                title="Delete Return"
-                                                @onclick="() => HandleDelete(c.GRNId)">
+                                                title="Delete GRN"
+                                                @onclick="() => HandleDelete(c)">
                                             <i class="bi bi-trash3"></i>
                                         </button>
                                     }
@@ -248,8 +337,8 @@ else
                             </TemplateColumn>
 
                         </QuickGrid>
-                    </div>
 
+                    </div>
 
                     <div class="pagination-fixed bg-white shadow-sm py-2 border-top">
                         <div class="d-flex align-items-center gap-2 justify-content-center">
@@ -280,8 +369,9 @@ else
                 }
                 else
                 {
-                    <p class="text-center">No Item available.</p>
+                    <p class="text-center">No Labour GRN found.</p>
                 }
+
 
             </div>
         </div>
@@ -289,39 +379,30 @@ else
 }
 
 
-
-@code {
-
-    #region === Screen Configuration ===
-
+@code
+{
     protected override string ScreenName => "Sub-Contrect GRN";
-    private bool isProcessing = true;
-    private bool preferencesLoaded = false;
+    private bool isProcessing = false;
     private string? UserName;
-    private int DeleteReturnId = 0;
-    private string searchText = string.Empty;
-    private string selectedStatus = "";
+    private int DeleteGRNID = 0;
+    private string selectedStatus = string.Empty;
+    private PaginationState pagination = new() { ItemsPerPage = 10 };
+    public List<GridColumn> Columns { get; set; }
 
-    private int screenCode{ get; set; }
+    private int screenCode { get; set; }
+
+    private int totalItems;
+    private int currentPage = 1;
+    private int pageSize = 10;
+    private string searchTerm;
+    private int totalPages => (int)Math.Ceiling((double)totalItems / pageSize);
 
     private List<SubConGRNVM> SubConGRNVMs = new();
 
-        // === Paging & Search ===
-    private int totalItems;
-    private int currentPage = 1;
-    private int pageSize { get; set; } = 10;
-
-    private int totalPages => (int)Math.Ceiling((double)totalItems / pageSize);
-    public List<GridColumn> Columns { get; set; }
-
-        // Instant Search filter parameter
-    [Parameter,SupplyParameterFromQuery] public string? Filter { get; set; }
+    [SupplyParameterFromQuery] public string? Filter { get; set; }
     private Dictionary<string, object>? SearchFilters { get; set; } = new();
 
-    #endregion
-
-    #region === Modal State ===
-
+    // Modal state
     private bool isModalVisible = false;
     private string ActiveModal = "";
     private string MasterModalTitle = "";
@@ -333,23 +414,25 @@ else
     private bool showCancelReasonBox = false;
     public string? cancelReason { get; set; }
 
-    #endregion
 
-
-    private List<PageHeader.BreadcrumbItem> returnGRNBreadcrumbs = new()
+    private void AddNewGRN()
     {
-        new PageHeader.BreadcrumbItem { Text = "OutSourcing" },
-        new PageHeader.BreadcrumbItem { Text = "Subcontract" },
-        new PageHeader.BreadcrumbItem { Text = "SubContract GRN", IsLast = true }
-    };
+        var returnUrl = Uri.EscapeDataString("DcSubConIncoming/create/{id}");
+        _navigation.NavigateTo($"/Vendor/Select?ReturnUrl={returnUrl}");
+    }
 
-    
-    #region === initilization ===
+    private List<PageHeader.BreadcrumbItem> SubconGRNBreadcrumbs = new()
+    {
+        new PageHeader.BreadcrumbItem { Text = "Out Sourcing" },
+        new PageHeader.BreadcrumbItem { Text = "Sub Contract" },
+        new PageHeader.BreadcrumbItem { Text = "Goods Received Note", IsLast = true }
+    };
 
     protected override async Task OnInitializedAsync()
     {
         try
         {
+            isProcessing = true;
             await LoadRightsAsync();
 
             if (!CanView)
@@ -357,37 +440,41 @@ else
                 _navigation.NavigateTo("/access-denied");
                 return;
             }
-
             await InitializeColumns(IsHidden);
-
-            screenCode = await subConGRNService.GetScreenCodeByScreenNameAsync(ScreenName);
             UserName = await CurrentUserService.GetUsernameAsync();
 
-            //InstantSearch
-            //Important : Deserialize Filter parameter from query string if exists
             if (!string.IsNullOrEmpty(Filter))
             {
                 SearchFilters = JsonSerializer.Deserialize<Dictionary<string, object>>(Filter);
             }
 
-            await LoadAllProuctionCompReturns();
-            await LoadColumnPreferences(UserName);
+            await LoadAllSubconGRNDetailsAsync();
+            screenCode = await _grnService.GetScreenCodeByScreenNameAsync(ScreenName);
+
+            var saved = await PreferenceService.LoadPreferencesAsync(ScreenName, UserName);
+            if (saved?.Any() == true)
+            {
+                foreach (var col in Columns)
+                {
+                    var match = saved.FirstOrDefault(s => s.Field == col.Field);
+                    if (match != null)
+                        col.IsVisible = match.IsVisible;
+                }
+            }
+
+            isProcessing = false;
         }
         catch (Exception ex)
         {
-            await LoggingService.LogDeveloperError(ex, "Error in OnInitializedAsync()");
+            await LoggingService.LogDeveloperError(ex, "An error occurred while handling the Subcontract GRN List OnInitializedAsync() method");
+
         }
         finally
         {
             isProcessing = false;
-            preferencesLoaded = true;
         }
     }
 
-    #endregion
-
-
-    #region ===  Columns ===
 
     public async Task InitializeColumns(bool Hidden)
     {
@@ -395,52 +482,86 @@ else
         {
             Columns = new List<GridColumn>
             {
-                new() { Title = "Return ID", Field = "ReturnId", IsVisible = false },
-                new() { Title = "Return No", Field = "ReturnNo", IsVisible = true },
-                new() { Title = "Return Date", Field = "ReturnDate", IsVisible = true },
-                new() { Title = "Current Return Date", Field = "ReturnDateNow", IsVisible = false },
-                new() { Title = "Returned By", Field = "ReturnBy", IsVisible = true },
-                new() { Title = "Add Store", Field = "AddStoreName", IsVisible = true },
-                new() { Title = "Main Remarks", Field = "MainRemark", IsVisible = true },
-                new() { Title = "Status", Field = "ReturnTally", IsVisible = true },
-                new() { Title = "Created By", Field = "CreatedBy", IsVisible = false },
-                new() { Title = "Created Date", Field = "CreatedDate", IsVisible = false },
-                new() { Title = "Modified By", Field = "ModifiedBy", IsVisible = false },
-                new() { Title = "Modified Date", Field = "ModifiedDate", IsVisible = false }
+                new() { Title = "GRN ID", Field = "GRNId", IsVisible = false },
 
+                new() { Title = "Is No Inspection", Field = "IsNoInspection", IsVisible = false },
+                new() { Title = "Is Manual", Field = "IsManual", IsVisible = false },
+                new() { Title = "Rejection", Field = "Rejection", IsVisible = false },
+                new() { Title = "Is Return", Field = "IsReturn", IsVisible = false },
+
+                new() { Title = "GRN No", Field = "GRNNo", IsVisible = true },
+                new() { Title = "Suffix", Field = "Suffix", IsVisible = true },
+                new() { Title = "GRN Date", Field = "GRNDate", IsVisible = true },
+                new() { Title = "GRN Date Now", Field = "GRNDateNow", IsVisible = false },
+
+                new() { Title = "Vendor Code", Field = "VendorCode", IsVisible = false },
+                new() { Title = "Vendor Name", Field = "VendorName", IsVisible = true },
+                new() { Title = "Vendor Address", Field = "VendorAddress", IsVisible = false },
+                new() { Title = "Vendor GST No", Field = "VendorGstNo", IsVisible = false },
+                new() { Title = "Vendor Contact No", Field = "VendorContactNo", IsVisible = false },
+
+                new() { Title = "Kind Of Attention", Field = "KindofAttention", IsVisible = false },
+
+                new() { Title = "Store Id", Field = "AddStoreId", IsVisible = false },
+                new() { Title = "Store Name", Field = "StoreName", IsVisible = true },
+
+                new() { Title = "Main Remark", Field = "MainRemark", IsVisible = false },
+
+                new() { Title = "Party DC No", Field = "PartyDC", IsVisible = true },
+                new() { Title = "Party DC Date", Field = "PartyDCDate", IsVisible = true },
+
+                new() { Title = "Status", Field = "Status", IsVisible = true },
+
+                new() { Title = "Cancel", Field = "Cancel", IsVisible = true },
+                new() { Title = "Cancel By", Field = "CancelBy", IsVisible = false },
+                new() { Title = "Cancel Date", Field = "CancelDate", IsVisible = false },
+                new() { Title = "Cancel Reason", Field = "CancelReason", IsVisible = false },
+
+                new() { Title = "Short Close", Field = "ShortClose", IsVisible = true },
+
+                new() { Title = "Created By", Field = "CreatedBy", IsVisible = true },
+                new() { Title = "Created Date", Field = "CreatedDate", IsVisible = true },
+
+                new() { Title = "Modified By", Field = "ModifiedBy", IsVisible = false },
+                new() { Title = "Modified Date", Field = "ModifiedDate", IsVisible = false },
+
+                // Computed Fields
+                new() { Title = "No Of Items", Field = "NoOfItems", IsVisible = true },
+                new() { Title = "Total Qty", Field = "TotalQty", IsVisible = true },
             };
 
             if (!Hidden)
             {
-                
+                // Optional: show all columns if needed
+                // Columns.ForEach(c => c.IsVisible = true);
             }
         }
         catch (Exception ex)
         {
-            await LoggingService.LogDeveloperError(ex, "Error in InitializeColumns()");
+            await LoggingService.LogDeveloperError(ex,"Error in SubConGRN InitializeColumns()");
+            await _JS.ToastrError("Error while initializing GRN columns");
         }
     }
 
-    private async Task LoadColumnPreferences(string UserName)
+
+    private async Task LoadAllSubconGRNDetailsAsync()
     {
+        isProcessing = true;
         try
         {
-            var saved = await PreferenceService.LoadPreferencesAsync(ScreenName, UserName);
-
-            if (saved != null && saved.Any())
-            {
-                foreach (var col in Columns)
-                {
-                    var match = saved.FirstOrDefault(x => x.Field == col.Field);
-                    if (match != null)
-                        col.IsVisible = match.IsVisible;
-                }
-            }
+            var result = await _grnService.SearchWithDynamicFilterAsync(pageNumber: currentPage, pageSize: pageSize, filters: SearchFilters);
+            SubConGRNVMs = result.SubconGRNVMs;
+            this.totalItems = result.TotalCount;
         }
         catch (Exception ex)
         {
-            await LoggingService.LogDeveloperError(ex, "Error loading column preferences for Production Return list");
-            await _JS.ToastrError("Failed to load column preferences.");
+            await LoggingService.LogDeveloperError(ex, "LoadAllSubconGRNDetailsAsync in SubconGRNList");
+            await _JS.ToastrError("Failed to load LoadAllSubconGRNDetailsAsync data in SubconGRNList");
+
+        }
+        finally
+        {
+            isProcessing = false;
         }
     }
 
@@ -448,135 +569,13 @@ else
     {
         try
         {
-            Columns = updated;
-            StateHasChanged();
+            Columns = updated ?? new List<GridColumn>();
+            await InvokeAsync(StateHasChanged);
         }
         catch (Exception ex)
         {
-            await LoggingService.LogDeveloperError(ex, "An error occurred while handling the ItemList HandleColumnChange() Method");
-        }
-    }
-
-    #endregion
-
-        #region === Data Loading ===
-
-    private async Task LoadAllProuctionCompReturns()
-    {
-        try
-        {
-            isProcessing = true;
-
-            var result = await subConGRNService.SearchWithDynamicFilterAsync(
-                pageNumber: currentPage,
-                pageSize: pageSize,
-                filters: SearchFilters
-            );
-
-            SubConGRNVMs = result.returnCompVMs ?? new List<SubConGRNVM>();
-            totalItems = result.TotalCount;
-        }
-        catch (Exception ex)
-        {
-            await LoggingService.LogDeveloperError(ex, "Error loading Production Return Component");
-        }
-        finally
-        {
-            isProcessing = false;
-        }
-    }
-
-    #endregion
-
-
-    #region == PAGINATION ==
-
-    private async Task FirstPage()
-    {
-        try
-        {
-            isProcessing = true;
-            if (currentPage != 1)
-            {
-                currentPage = 1;
-                await LoadAllProuctionCompReturns();
-            }
-        }
-        catch (Exception ex)
-        {
-
-            await LoggingService.LogDeveloperError(ex, "Error navigating to first page in Production Component Return");
-            await _JS.ToastrError("Failed to navigate to first page.");
-        }
-        finally
-        {
-            isProcessing = false;
-        }
-    }
-
-    private async Task PreviousPage()
-    {
-        try
-        {
-            isProcessing = true;
-            if (currentPage > 1)
-            {
-                currentPage--;
-                await LoadAllProuctionCompReturns();
-            }
-        }
-        catch (Exception ex)
-        {
-            await LoggingService.LogDeveloperError(ex, "Error navigating to previous page in Production Component Return");
-            await _JS.ToastrError("Failed to navigate to previous page.");
-        }
-        finally
-        {
-            isProcessing = false;
-        }
-    }
-
-    private async Task NextPage()
-    {
-        try
-        {
-            isProcessing = true;
-            if (currentPage < totalPages)
-            {
-                currentPage++;
-                await LoadAllProuctionCompReturns();
-            }
-        }
-        catch (Exception ex)
-        {
-            await LoggingService.LogDeveloperError(ex, "Error navigating to next page in Production Component Return");
-            await _JS.ToastrError("Failed to navigate to next page.");
-        }
-        finally
-        {
-            isProcessing = false;
-        }
-    }
-
-    private async Task LastPage()
-    {
-        try
-        {
-            isProcessing = true;
-            if (currentPage != totalPages)
-            {
-                currentPage = totalPages;
-                await LoadAllProuctionCompReturns();
-            }
-        }
-        catch (Exception ex)
-        {
-            await LoggingService.LogDeveloperError(ex, "Error navigating to last page in Production Component Return");
-            await _JS.ToastrError("Failed to navigate to last page.");
-        }
-        finally
-        {
-            isProcessing = false;
+            await LoggingService.LogDeveloperError(ex, "HandleColumnChange in subconGRNList");
+            await _JS.ToastrError("Failed to update column preferences in subconGRNList .");
         }
     }
 
@@ -584,85 +583,25 @@ else
     {
         try
         {
-            isProcessing = true;
-            pageSize = int.Parse(e.Value?.ToString() ?? "10");
-            currentPage = 1;
-            await LoadAllProuctionCompReturns();
+            if (e?.Value is not null && int.TryParse(e.Value.ToString(), out int pageSize))
+            {
+                pagination.ItemsPerPage = pageSize;
+                await InvokeAsync(StateHasChanged);
+            }
         }
         catch (Exception ex)
         {
-            await LoggingService.LogDeveloperError(ex, "Error changing page size in Production Component Return");
-            await _JS.ToastrError("Failed to change page size.");
-        }
-        finally
-        {
-            isProcessing = false;
+            await LoggingService.LogDeveloperError(ex, "OnPageSizeChanged in subconGRNList");
+            await _JS.ToastrError("Failed to update page size in subconGRNList.");
         }
     }
 
-    private async Task RefreshPage()
+    private async Task HandleDelete(SubConGRNVM grn)
     {
         try
         {
-            isProcessing = true;
-            SearchFilters = new Dictionary<string, object>();
-            await LoadAllProuctionCompReturns();
-            StateHasChanged();
-        }
-        catch (Exception ex)
-        {
-            await LoggingService.LogDeveloperError(ex, "Error refreshing Production Component Return page");
-            await _JS.ToastrError("Failed to refresh page.");
-        }
-        finally
-        {
-            isProcessing = false;
-        }
-    }
 
-    #endregion
-
-
-    #region Production Material Return Status Changes
-
-    private async Task OnStatusChanged(ChangeEventArgs e)
-    {
-        try
-        {
-            isProcessing = true;
-
-            SearchFilters = new();
-            selectedStatus = e.Value?.ToString() ?? "";
-
-            if (string.IsNullOrWhiteSpace(selectedStatus))
-                SearchFilters.Remove("Status");
-            else
-                SearchFilters["Status"] = selectedStatus;
-
-            currentPage = 1;
-            await LoadAllProuctionCompReturns();
-        }
-        catch (Exception ex)
-        {
-            await LoggingService.LogDeveloperError(ex, "Error OnStatusChanged in Production Component Return");
-            await _JS.ToastrError("Failed to Load Production Component Return filters.");
-        }
-        finally
-        {
-            isProcessing = false;
-        }
-    }
-
-    #endregion 
-
-
-    #region === Deletion Flow ===
-
-    private async Task HandleDelete(int returnId)
-    {
-        try
-        {
-            var (canDelete, message) = await subConGRNService.CanDeleteProductionReturnCompAsync(returnId,screenCode);
+            var (canDelete, message) = await _grnService.CanDeleteSubconGRNAsync(grn.GRNId, screenCode);
 
             if (!canDelete)
             {
@@ -670,19 +609,41 @@ else
                 return;
             }
 
-            ModalTitle = "Are you sure you want to delete this Production Return Assembly?";
+            DeleteGRNID = grn.GRNId;
+
+            ModalTitle = "Are you sure you want to delete this Subcontract GRN";
             btnColor = "btn-danger";
-            btnText = "Yes, Delete";
+            btnText = "Yes! Delete";
             confirmation = "Delete";
             showCancelReasonBox = false;
 
-            DeleteReturnId = returnId;
             await _JS.InvokeVoidAsync("ShowConfirmationModal");
         }
         catch (Exception ex)
         {
-            await LoggingService.LogDeveloperError(ex, $"Error initiating delete for ReturnId: {returnId}");
-            await _JS.ToastrError("Failed to initiate delete operation.");
+            await LoggingService.LogDeveloperError(ex, "Error while HandleDelete in Subcontract GRN List");
+            await _JS.ToastrError("Failed to  HandleDelete data.");
+        }
+    }
+
+    private async Task HandleModalConfirmation(bool isConfirmed)
+    {
+        try
+        {
+            await _JS.InvokeVoidAsync("HideConfirmationModal");
+
+            if (!isConfirmed)
+                return;
+
+            if (confirmation == "Delete")
+                await ConfirmDelete_Click(isConfirmed);
+            else
+                await _JS.ToastrWarning("Unknown confirmation action.");
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, $"HandleModalConfirmation failed for action: {confirmation}");
+            await _JS.ToastrError("An error occurred while processing your action. Please try again.");
         }
     }
 
@@ -694,33 +655,87 @@ else
 
             if (!isConfirmed) return;
 
-            var deleted = await subConGRNService.DeleteProdAssyReturnByReturnIdAsync(DeleteReturnId, screenCode);
-            if (deleted)
+            isProcessing = true;
+
+            bool success = await _grnService.DeleteSubconGRNByIdAsync(DeleteGRNID, screenCode);
+
+            if (success)
             {
-                await _JS.ToastrSuccess("Production Return Assembly deleted successfully.");
-                await LoadAllProuctionCompReturns();
-                await InvokeAsync(StateHasChanged);
+                await _JS.ToastrSuccess("Subcontract GRN Deleted successfully.");
+                await LoadAllSubconGRNDetailsAsync();
             }
             else
             {
-                await _JS.ToastrWarning("Production Return Assembly could not be deleted. It may not exist or has dependencies.");
+                await _JS.ToastrWarning("Subcontract GRN Delete failed.");
             }
         }
         catch (Exception ex)
         {
-            await LoggingService.LogDeveloperError(ex, $"Error deleting ReturnId: {DeleteReturnId}");
-            await _JS.ToastrError("Failed to delete Production Return Assy.");
+            await LoggingService.LogDeveloperError(ex, "An error occurred while handling the SubcontractGRNList confirmDelete_Click() method");
+            await _JS.ToastrError("An error occurred while handling the Subcontract GRN List confirmDelete_Click() method");
         }
         finally
         {
-            DeleteReturnId = 0;
+            DeleteGRNID = 0;
+            isProcessing = false;
         }
     }
 
-    #endregion
+    private async Task FirstPage()
+    {
+        if (currentPage != 1)
+        {
+            currentPage = 1;
+            await LoadAllSubconGRNDetailsAsync();
+        }
+    }
 
+    private async Task PreviousPage()
+    {
+        if (currentPage > 1)
+        {
+            currentPage--;
+            await LoadAllSubconGRNDetailsAsync();
+        }
+    }
 
-    #region === Modal Management ===
+    private async Task NextPage()
+    {
+        if (currentPage < totalPages)
+        {
+            currentPage++;
+            await LoadAllSubconGRNDetailsAsync();
+        }
+    }
+
+    private async Task LastPage()
+    {
+        if (currentPage != totalPages)
+        {
+            currentPage = totalPages;
+            await LoadAllSubconGRNDetailsAsync();
+        }
+    }
+
+    private async Task RefreshPage()
+    {
+        try
+        {
+            isProcessing = true;
+            SearchFilters = new Dictionary<string, object>();
+            await LoadAllSubconGRNDetailsAsync();
+            StateHasChanged();
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "Error refreshing Subcontract GRN  page");
+            await _JS.ToastrError("Failed to refresh page.");
+        }
+        finally
+        {
+            isProcessing = false;
+        }
+    }
 
     private async Task OpenModal(string type)
     {
@@ -757,32 +772,8 @@ else
         }
     }
 
-    private async Task HandleModalConfirmation(bool isConfirmed)
-    {
-        try
-        {
-            await _JS.InvokeVoidAsync("HideConfirmationModal");
 
-            if (!isConfirmed)
-                return;
-
-            if (confirmation == "Delete")
-                await ConfirmDelete_Click(isConfirmed);
-            else
-                await _JS.ToastrWarning("Unknown confirmation action.");
-        }
-        catch (Exception ex)
-        {
-            await LoggingService.LogDeveloperError(ex, $"HandleModalConfirmation failed for action: {confirmation}");
-            await _JS.ToastrError("An error occurred while processing your action. Please try again.");
-        }
-    }
-
-    #endregion
-
-
-    #region SEARCH FILTER
-
+    #region SEARCH FILTERS
     private async Task ApplySearchFilters(Dictionary<string, object> filters)
     {
         try
@@ -790,12 +781,12 @@ else
             isProcessing = true;
             SearchFilters = filters;
             currentPage = 1;
-            await LoadAllProuctionCompReturns();
+            await LoadAllSubconGRNDetailsAsync();
             StateHasChanged();
         }
         catch (Exception ex)
         {
-            await LoggingService.LogDeveloperError(ex, "Error applying search filters in Production Component Returns");
+            await LoggingService.LogDeveloperError(ex, "Error applying search filters in Subcontract GRN List");
             await _JS.ToastrError("Failed to apply search filters.");
         }
         finally
@@ -804,7 +795,25 @@ else
         }
 
     }
+    #endregion
+
+    #region Search order Status Changes
+
+    private async Task OnStatusChanged(ChangeEventArgs e)
+    {
+        selectedStatus = e.Value?.ToString() ?? "";
+
+
+        if (string.IsNullOrWhiteSpace(selectedStatus))
+            SearchFilters.Remove("Status");
+        else
+            SearchFilters["Status"] = selectedStatus;
+
+
+        currentPage = 1;
+        await LoadAllSubconGRNDetailsAsync();
+    }
 
     #endregion
-}
 
+}

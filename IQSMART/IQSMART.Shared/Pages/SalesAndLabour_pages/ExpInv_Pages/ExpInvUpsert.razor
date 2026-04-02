@@ -4,6 +4,7 @@
 @using IQSMART.Shared.ViewModels.MasterViewModel.AccountsViewModel
 @using IQSMART.Shared.ViewModels.MasterViewModel.GeneralViewModel
 @using IQSMART.Shared.ViewModels.MfgAndlabourViewModel.ExpInv_VM
+@using Microsoft.AspNetCore.Components.Forms
 @using MudBlazor
 
 @inherits BaseUserRightsComponent
@@ -144,7 +145,7 @@ else
 
                    </div>
 
-
+                   
                     <div class="row g-3 mb-2">
                         <!-- =================== Customer Information Card =================== -->
                         <div class="col-12 col-lg-6 mb-2">
@@ -1991,7 +1992,13 @@ else
             else if (CustId > 0)
             {
                 await InitializeNewExport(CustId);
+                if(ExpInvVMs.DcCumInv)
+                {
+                    ExpInvVMs.TransportMode = 1;
+                    ExpInvVMs.SubSupplyType = 1;
+                }
             }
+            
         }
         catch (Exception ex)
         {

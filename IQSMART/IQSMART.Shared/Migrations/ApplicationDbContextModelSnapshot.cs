@@ -9241,6 +9241,20 @@ namespace IQSMART.Shared.Migrations
                     b.Property<int?>("AddStoreId")
                         .HasColumnType("int");
 
+                    b.Property<bool>("Cancel")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("CancelBy")
+                        .HasMaxLength(250)
+                        .HasColumnType("nvarchar(250)");
+
+                    b.Property<DateTime?>("CancelDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("CancelReason")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
                     b.Property<string>("CreatedBy")
                         .HasMaxLength(50)
                         .HasColumnType("nvarchar(50)");
@@ -9296,6 +9310,9 @@ namespace IQSMART.Shared.Migrations
                         .HasColumnType("bit");
 
                     b.Property<bool>("Return")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("ShortClose")
                         .HasColumnType("bit");
 
                     b.Property<string>("Suffix")

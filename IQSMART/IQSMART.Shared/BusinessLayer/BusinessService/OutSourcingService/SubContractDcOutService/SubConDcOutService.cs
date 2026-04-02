@@ -378,26 +378,31 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
                 var entity = await _unitOfWork.SubConDCOuts.GetQueryable()
                     .Include(q => q.StoreIssue)
                     .Include(q => q.Vendor)
+                    .Include(q => q.SubConDcOutSubs.OrderBy(s => s.SlNo)) // FIX HERE
+                        .ThenInclude(s => s.Item)
                     .Include(q => q.SubConDcOutSubs)
-                    .ThenInclude(s => s.Item)
+                        .ThenInclude(s => s.CostCenter)
                     .Include(q => q.SubConDcOutSubs)
-                    .ThenInclude(s => s.CostCenter)
+                        .ThenInclude(s => s.PurchPoSub)
+                            .ThenInclude(s => s.PurchPo)
                     .Include(q => q.SubConDcOutSubs)
-                    .ThenInclude(s => s.PurchPoSub)
-                    .ThenInclude(s => s.PurchPo)
+                        .ThenInclude(s => s.ComponentRouteCardSub)
+                            .ThenInclude(s => s.RouteCard)
                     .Include(q => q.SubConDcOutSubs)
-                    .ThenInclude(s => s.ComponentRouteCardSub)
-                    .ThenInclude(s => s.RouteCard)
+                        .ThenInclude(s => s.Process)
                     .Include(q => q.SubConDcOutSubs)
-                    .ThenInclude(s => s.Process)
-                    .Include(q => q.SubConDcOutSubs)
-                    .ThenInclude(s => s.Machine)
+                        .ThenInclude(s => s.Machine)
                     .FirstOrDefaultAsync(q => q.DcId == dcId);
 
                 if (entity == null)
                     return null;
 
                 var vm = _mapper.Map<SubConDcOutVM>(entity);
+
+                // Ensure order after mapping also (safe side)
+                vm.SubConDcOutSubVMs = vm.SubConDcOutSubVMs
+                    .OrderBy(s => s.SlNo)
+                    .ToList();
 
                 var itemIds = vm.SubConDcOutSubVMs
                     .Where(s => s.ItemId.HasValue)
@@ -407,25 +412,31 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
 
                 if (itemIds.Count > 0 && vm.StoreIssId.HasValue)
                 {
-                    var stockDict = await _stockManagerService.GetStockForItemsAsync(itemIds, vm.StoreIssId.Value);
+                    var stockDict = await _stockManagerService
+                        .GetStockForItemsAsync(itemIds, vm.StoreIssId.Value);
 
                     foreach (var sub in vm.SubConDcOutSubVMs)
                     {
-                        if (sub.ItemId.HasValue && stockDict.TryGetValue(sub.ItemId.Value, out var qty))
+                        if (sub.ItemId.HasValue &&
+                            stockDict.TryGetValue(sub.ItemId.Value, out var qty))
+                        {
                             sub.StockQty = qty;
+                        }
                         else
+                        {
                             sub.StockQty = 0m;
+                        }
                     }
                 }
+
                 return vm;
             }
             catch (Exception ex)
             {
-                await _logs.LogDeveloperError(ex, $"GetProductionByIssueIdAsync({dcId})");
+                await _logs.LogDeveloperError(ex, $"GetSubConDcOutByDcIdAsync({dcId})");
                 return null;
             }
         }
-
         public async Task<int> GetPendingRcCountAsync()
         {
             return await _unitOfWork.RouteCards

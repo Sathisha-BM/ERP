@@ -1,3 +1,4 @@
+using AutoMapper;
 using DocumentFormat.OpenXml.Office2016.Drawing.ChartDrawing;
 using IQSMART.Shared.Authentication;
 using IQSMART.Shared.BusinessLayer.BusinessService;
@@ -182,11 +183,13 @@ builder.Services.AddDbContext<MasterDbContext>(options =>
     options.UseSqlServer(builder.Configuration.GetConnectionString("MasterDb")));
 
 // Register AutoMapper: scan the assembly that contains MappingProfileMarker
-builder.Services.AddAutoMapper(typeof(MappingProfileMarker).Assembly);
+builder.Services.AddAutoMapper(cfg =>
+{
+    cfg.AddMaps(typeof(MappingProfileMarker).Assembly);
+});
 
 // Shared Services
 builder.Services.AddMudServices();
-builder.Services.AddAutoMapper(AppDomain.CurrentDomain.GetAssemblies());
 builder.Services.AddHttpClient();
 builder.Services.AddAuthorizationCore();
 
@@ -496,6 +499,13 @@ if (!app.Environment.IsDevelopment())
     app.UseExceptionHandler("/Error", createScopeForErrors: true);
     app.UseHsts();
 }
+
+////Auto Mapper 
+//using (var scope = app.Services.CreateScope())
+//{
+//    var mapper = scope.ServiceProvider.GetRequiredService<IMapper>();
+//    mapper.ConfigurationProvider.AssertConfigurationIsValid();
+//}
 
 app.UseForwardedHeaders();
 

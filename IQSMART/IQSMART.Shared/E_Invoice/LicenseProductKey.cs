@@ -50,33 +50,69 @@ namespace IQSMART.Shared.E_Invoice
         private bool CheckForNoOfDays(string endDate, out int noOfDays)
         {
             noOfDays = 0;
-            if (endDate != null)
+
+            if (!string.IsNullOrWhiteSpace(endDate))
             {
                 DateTime startDate = DateTime.Today;
-                TimeSpan difference = Convert.ToDateTime(endDate) - startDate;
+
+                string[] formats =
+                {
+                     "dd-MM-yyyy HH:mm:ss",
+                     "dd-MM-yyyy",
+                     "yyyy-MM-dd HH:mm:ss",
+                     "yyyy-MM-dd"
+                 };
+
+                if (!DateTime.TryParseExact(
+                        endDate.Trim(),
+                        formats,
+                        System.Globalization.CultureInfo.InvariantCulture,
+                        System.Globalization.DateTimeStyles.None,
+                        out DateTime parsedDate))
+                {
+                    throw new Exception($"Invalid EndDate format: {endDate}");
+                }
+
+                TimeSpan difference = parsedDate - startDate;
                 noOfDays = (int)difference.TotalDays;
             }
+
             return noOfDays > 0;
         }
 
         public async Task<bool> IsValidProductKey()
         {
-            if (decryptedDictionary != null)
+            try
             {
-                if (decryptedDictionary.TryGetValue("EndDate", out var endDate))
+                if (decryptedDictionary != null)
                 {
-                    if (!CheckForNoOfDays(endDate, out var noOfDays))
+                    if (decryptedDictionary.TryGetValue("EndDate", out var endDate))
                     {
-                        //await _js.ToastrWarning("Sorry!!! Evaluation of E-Invoice has been Expired! Please contact Bhargavi Soft-Tech Pvt Ltd: +91-9844046791, 8660821782, BHARGAVI SOFT-TECH PVT LTD");
-                        return false;
-                    }
-                    else if (noOfDays < 7)
-                    {
-                        //await _js.ToastrWarning($"E-Invoice License is going to expire in {noOfDays} days, Please contact: +91-9844046791, 8660821782, BHARGAVI SOFT-TECH PVT LTD");
+                        if (!CheckForNoOfDays(endDate, out var noOfDays))
+                        {
+                            throw new InvalidOperationException("Sorry!!! Evaluation of E-Invoice has been Expired! Please contact Bhargavi Soft-Tech Pvt Ltd: +91-9844046791, 8660821782, BHARGAVI SOFT-TECH PVT LTD");
+                            //await _js.ToastrWarning("Sorry!!! Evaluation of E-Invoice has been Expired! Please contact Bhargavi Soft-Tech Pvt Ltd: +91-9844046791, 8660821782, BHARGAVI SOFT-TECH PVT LTD");
+                            //return false;
+                        }
+                        else if (noOfDays < 7)
+                        {
+                            throw new InvalidOperationException("E-Invoice License is going to expire in {noOfDays} days, Please contact: +91-9844046791, 8660821782, BHARGAVI SOFT-TECH PVT LTD");
+                            //await _js.ToastrWarning($"E-Invoice License is going to expire in {noOfDays} days, Please contact: +91-9844046791, 8660821782, BHARGAVI SOFT-TECH PVT LTD");
+                        }
                     }
                 }
+                return true;
+
             }
-            return true;
+            catch (InvalidOperationException ex)
+            {
+                throw;
+            }
+            catch (Exception ex)
+            {
+
+                throw;
+            }
         }
         public async Task<AuthEinvoice> GetUserName()
         {

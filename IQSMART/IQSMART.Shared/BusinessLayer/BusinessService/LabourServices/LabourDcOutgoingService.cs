@@ -2806,6 +2806,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.LabourServices
                             await UpsertLabourGRNQtyAsync(sub.RefGRNSubId ?? 0, sub.ItemId, sub.Qty, 0, "Labour GRN create   ");
 
                     }
+
                     if (sub.RefPoSubId > 0)
                     {
                         rejRetrack = await HasRejectReworkPoByPoSubidAsync(sub.RefPoSubId ?? 0);

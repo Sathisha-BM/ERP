@@ -436,7 +436,8 @@ else
         try
         {
             ListNameFilter = e.Value?.ToString();
-            if (ListNameFilter.IsNullOrEmpty())
+
+            if (string.IsNullOrEmpty(ListNameFilter))
             {
                 await LoadMaintenanceScheduleList();
                 StateHasChanged();
