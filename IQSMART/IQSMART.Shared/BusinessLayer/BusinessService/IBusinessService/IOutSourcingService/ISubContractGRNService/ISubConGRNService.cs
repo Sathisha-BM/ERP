@@ -3,6 +3,7 @@ using IQSMART.Shared.Data.Master.Company_Module;
 using IQSMART.Shared.Data.Master.General;
 using IQSMART.Shared.Data.Master.Inventory;
 using IQSMART.Shared.Data.Master.MasterScreeenManagement_Module;
+using IQSMART.Shared.Data.OutSourcing.SubContractGRN;
 using IQSMART.Shared.Data.Planning.ComponentRouteCard;
 using IQSMART.Shared.ViewModels;
 using IQSMART.Shared.ViewModels.MasterViewModel.AccountsViewModel;
@@ -44,6 +45,9 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSour
 
         // Subcontract GRN - specific logic
 
+        Task<List<SubConGRNSub>> GetSubcontractGRNSubByGRNIdAsync(int grnId);
+        Task<SubConGRNVM?> GetSubcontractGRNByGRNIdAsync(int grnId);
+        Task<string> GetSubconGRNNoAsync(string suffix);
         Task<bool> DeleteSubconGRNByIdAsync(int GRNId, int screenCode);
         Task<(bool CanDelete, string Message)> CanDeleteSubconGRNAsync(int GRNId, int screenCode);
 
@@ -65,7 +69,6 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSour
         Task<List<SubConDcOutSubVM>> GetIssuedQtyByIssueIdsAsync(List<int> issueIds);
         Task<List<int>> GetSubConDcOutIdsByPoSubIdAsync(int poSubId);
         Task<List<Dictionary<string, object>>> GetPoDetailsByCustId(int custId);
-        Task<SubConGRNVM?> GetProductionByReturnIdAsync(int returnId);
         Task<List<int>> GetIssueIdsByRcSubIdAsync(int rcSubId);
         Task<List<SubConGRNTrackVM>> GetAllExistingRouteCardAsync();
         Task<(decimal AddQty, decimal BalQty)> GetQtyBalQtyByStockAddAsync(
@@ -77,8 +80,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSour
         Task<(bool IsValid, string Message)> ValidateDeleteAsync(int jobId, int itemId, decimal qtyReturned, int addStoreId);
         Task<decimal?> GetIssueBalQtyByIssueSubId(int issueSubId);
         Task<List<Dictionary<string, object>>> GetAllProductionIssuedItemsAsync();
-        Task<string> GetProductionReturnNumberAsync(string suffix);
-        Task<List<SubConGRNSubVM>> GetProductionReturnSubByReturnIdAsync(int returnId);
+
         Task<decimal> GetJobOrderBalQtyFromJobId(int jobId);
         Task<SubConGRNSubVM?> GetProductionReturnSubItemDetailByReturnSubIdAsync(int returnSubId);
         Task<SubConGRNSubVM?> GetProdReturnSubItemDetailByReturnSubIdAsync(int returnSubId);
@@ -90,5 +92,6 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSour
         Task<bool> DeleteByDcsubConIncomingSubIdAsync(int returnSubId, int screenCode);
 
         Task<(bool CanDelete, string Message)> CanRemoveSubConGRNAsync(int ReturnId, int ReturnSubId);
+        Task ValidateDcOutogoingItemBalanceBeforeRevertAsync(SubConGRNSub sub);
     }
 }

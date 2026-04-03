@@ -1597,7 +1597,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
         }
 
 
-        public async Task<SubConGRNVM?> GetProductionByReturnIdAsync(int returnId)
+        public async Task<SubConGRNVM?> GetSubcontractGRNByGRNIdAsync(int grnId)
         {
             try
             {
@@ -1621,7 +1621,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
                     .ThenInclude(s => s.PurchPoSub)
                     .ThenInclude(s => s.PurchPo)
                      .Include(q => q.SubConGRNSubs).ThenInclude(d => d.SubConDcOutSub).ThenInclude(s => s.SubConDcOut)
-                    .FirstOrDefaultAsync(q => q.GRNId == returnId);
+                    .FirstOrDefaultAsync(q => q.GRNId == grnId);
                 if (entity == null)
                     return null;
 
@@ -1630,12 +1630,12 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
             }
             catch (Exception ex)
             {
-                await _logs.LogDeveloperError(ex, $"GetProductionByReturnIdAsync({returnId})");
+                await _logs.LogDeveloperError(ex, $"GetSubcontractGRNByGRNIdAsync({grnId})");
                 return null;
             }
         }
 
-        public async Task<string> GetProductionReturnNumberAsync(string suffix)
+        public async Task<string> GetSubconGRNNoAsync(string suffix)
         {
             try
             {
@@ -1657,7 +1657,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
             }
             catch (Exception ex)
             {
-                await _logs.LogDeveloperError(ex, $"Error generating Production Return number for suffix: {suffix}");
+                await _logs.LogDeveloperError(ex, $"Error generating Subcontract GRNNo for suffix: {suffix}");
                 throw new InvalidOperationException(ex.Message);
             }
         }
@@ -1733,23 +1733,23 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
             }
         }
 
-        public async Task<List<SubConGRNSubVM>> GetProductionReturnSubByReturnIdAsync(int returnId)
+        public async Task<List<SubConGRNSub>> GetSubcontractGRNSubByGRNIdAsync(int grnId)
         {
             try
             {
                 var subs = await _unitOfWork.SubConGRNSubs
                     .GetQueryable()
                     .Include(s => s.Item)
-                    .Where(s => s.GRNId == returnId)
+                    .Where(s => s.GRNId == grnId)
                     .OrderBy(s => s.SlNo)
                     .ToListAsync();
 
-                return _mapper.Map<List<SubConGRNSubVM>>(subs);
+                return subs;
             }
             catch (Exception ex)
             {
-                await _logs.LogDeveloperError(ex, $"Error fetching Production Return sub items for Return: {returnId}");
-                throw new InvalidOperationException("Failed to retrieve Production Return sub-items. Please try again.");
+                await _logs.LogDeveloperError(ex, $"Error fetching Subcontract GRN items for GRNId: {grnId}");
+                throw new InvalidOperationException("Failed to retrieve Subcontract GRN sub-items. Please try again.");
             }
         }
 
@@ -3301,6 +3301,24 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
             {
                 await _logs.LogDeveloperError(ex, $"Error in CanDeleteEnquiryAsync for Quoteid: {ReturnId}");
                 throw new Exception("Error checking Purchase Quotation delete eligibility", ex);
+            }
+        }
+
+        public async Task ValidateDcOutogoingItemBalanceBeforeRevertAsync(SubConGRNSub sub)
+        {
+            if (sub.RefDcSubId.GetValueOrDefault() <= 0)
+                return;
+
+            var entity = await _unitOfWork.SubConDCOutSubs.GetAsync(sub.RefDcSubId.Value);
+
+            if (entity == null)
+                throw new InvalidOperationException($"Subcontract Dc not found for RefDcSubId: {sub.RefDcSubId}");
+
+            if (entity.BalQty < sub.Qty && !entity.ItemCancel)
+            {
+                throw new InvalidOperationException(
+                    $"Cannot revert because Sun contract Dc balance ({entity.BalQty}) is less than required quantity ({sub.Qty})."
+                );
             }
         }
 

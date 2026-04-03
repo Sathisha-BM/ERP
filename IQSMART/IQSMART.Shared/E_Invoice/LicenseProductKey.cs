@@ -51,69 +51,65 @@ namespace IQSMART.Shared.E_Invoice
         {
             noOfDays = 0;
 
-            if (!string.IsNullOrWhiteSpace(endDate))
+            if (string.IsNullOrWhiteSpace(endDate))
+                return false;
+
+            string[] formats =
             {
-                DateTime startDate = DateTime.Today;
+                "dd/MM/yyyy HH:mm:ss",
+                "MM/dd/yyyy HH:mm:ss",
+                "yyyy-MM-dd HH:mm:ss",
 
-                string[] formats =
-                {
-                     "dd-MM-yyyy HH:mm:ss",
-                     "dd-MM-yyyy",
-                     "yyyy-MM-dd HH:mm:ss",
-                     "yyyy-MM-dd"
-                 };
+                "dd-MM-yyyy HH:mm:ss",
+                "MM-dd-yyyy HH:mm:ss",
 
-                if (!DateTime.TryParseExact(
-                        endDate.Trim(),
-                        formats,
-                        System.Globalization.CultureInfo.InvariantCulture,
-                        System.Globalization.DateTimeStyles.None,
-                        out DateTime parsedDate))
-                {
-                    throw new Exception($"Invalid EndDate format: {endDate}");
-                }
+                "dd/MM/yyyy",
+                "MM/dd/yyyy",
+                "yyyy/MM/dd",
 
-                TimeSpan difference = parsedDate - startDate;
-                noOfDays = (int)difference.TotalDays;
+                "dd-MM-yyyy",
+                "MM-dd-yyyy",
+                "yyyy-MM-dd"
+            };
+
+            if (!DateTime.TryParseExact(
+                    endDate.Trim(),
+                    formats,
+                    System.Globalization.CultureInfo.InvariantCulture,
+                    System.Globalization.DateTimeStyles.None,
+                    out DateTime parsedDate))
+            {
+                throw new Exception($"Invalid EndDate format: {endDate}");
             }
+
+            noOfDays = (parsedDate.Date - DateTime.Today).Days;
 
             return noOfDays > 0;
         }
 
         public async Task<bool> IsValidProductKey()
         {
-            try
-            {
-                if (decryptedDictionary != null)
-                {
-                    if (decryptedDictionary.TryGetValue("EndDate", out var endDate))
-                    {
-                        if (!CheckForNoOfDays(endDate, out var noOfDays))
-                        {
-                            throw new InvalidOperationException("Sorry!!! Evaluation of E-Invoice has been Expired! Please contact Bhargavi Soft-Tech Pvt Ltd: +91-9844046791, 8660821782, BHARGAVI SOFT-TECH PVT LTD");
-                            //await _js.ToastrWarning("Sorry!!! Evaluation of E-Invoice has been Expired! Please contact Bhargavi Soft-Tech Pvt Ltd: +91-9844046791, 8660821782, BHARGAVI SOFT-TECH PVT LTD");
-                            //return false;
-                        }
-                        else if (noOfDays < 7)
-                        {
-                            throw new InvalidOperationException("E-Invoice License is going to expire in {noOfDays} days, Please contact: +91-9844046791, 8660821782, BHARGAVI SOFT-TECH PVT LTD");
-                            //await _js.ToastrWarning($"E-Invoice License is going to expire in {noOfDays} days, Please contact: +91-9844046791, 8660821782, BHARGAVI SOFT-TECH PVT LTD");
-                        }
-                    }
-                }
+            if (decryptedDictionary == null)
                 return true;
 
-            }
-            catch (InvalidOperationException ex)
-            {
-                throw;
-            }
-            catch (Exception ex)
-            {
+            if (!decryptedDictionary.TryGetValue("EndDate", out var endDate))
+                return true;
 
-                throw;
+            if (!CheckForNoOfDays(endDate, out var noOfDays))
+            {
+                throw new InvalidOperationException(
+                    "Sorry!!! Evaluation of E-Invoice has been Expired! Please contact Bhargavi Soft-Tech Pvt Ltd: +91-9844046791, 8660821782, BHARGAVI SOFT-TECH PVT LTD");
             }
+
+            if (noOfDays < 7)
+            {
+                throw new InvalidOperationException(
+                    $"E-Invoice License is going to expire in {noOfDays} days, Please contact: +91-9844046791, 8660821782, BHARGAVI SOFT-TECH PVT LTD");
+            }
+
+            return true;
         }
+
         public async Task<AuthEinvoice> GetUserName()
         {
             if (decryptedDictionary != null)

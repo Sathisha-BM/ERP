@@ -1,5 +1,5 @@
 ﻿@page "/DcSubConIncoming/create/{VendorCode:int}"
-@page "/DcSubConIncoming/update/{ReturnId:int}"
+@page "/DcSubConIncoming/update/{GRNId:int}"
 
 
 @using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSourcingService.ISubContractGRNService
@@ -124,321 +124,301 @@ else
 
                         <!-- =================== Document Information Card =================== -->
                         <div class="col-12 col-lg-6 mb-2">
-                            <div class="card h-100 shadow-sm">
+                                <div class="card h-100 shadow-sm">
 
-                                <!-- Header -->
-                                <div class="card-header d-flex justify-content-between align-items-center bg-primary-subtle text-dark">
-                                    <span class="fw-bold fs-6">Document Details</span>
-                                </div>
-
-                                <div class="card-body">
-
-                                    <!-- Customer Autocomplete -->
-                                    <div class="mb-2 row">
-                                        <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
-                                            <small>M/S.*</small>
-                                        </label>
-                                        <div class="col-12 col-sm-9">
-                                            <MudAutocomplete T="VendorVM"
-                                                             Value="SubConGRNVMs.SelectedVendor"
-                                                             ValueChanged="@(async c => await OnVendorChanged(c))"
-                                                             ToStringFunc="@(c => c?.VendorName ?? string.Empty)"
-                                                             SearchFunc="SearchCustomers"
-                                                             Dense="true"
-                                                             Variant="Variant.Outlined"
-                                                             Placeholder="Search Vendor"
-                                                             Title="Search at least 3 letters in Vendor"
-                                                             Class="w-100 autocomplete-sm"
-                                                             MaxItems="50"
-                                                             Clearable="true"
-                                                             ResetValueOnEmptyText="true" />
-                                        </div>
-
+                                    <!-- Header -->
+                                    <div class="card-header d-flex justify-content-between align-items-center bg-primary-subtle text-dark">
+                                        <span class="fw-bold fs-6">Document Details</span>
                                     </div>
 
-                                    @* <!-- PO Details -->
-                                    <div class="mb-2 row">
-                                        <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
-                                            <small>Ref. PO</small>
-                                        </label>
-                                        <div class="col-12 col-sm-9 position-relative">
-                                            <button type="button"
-                                            class="btn btn-sm btn-primary w-100 d-flex align-items-center justify-content-center"
-                                            @onclick="ShowPoDetails">
-                                                <i class="bi bi-list-ul me-1"></i> PO Details
-                                            </button>
-                                        </div>
-                                    </div> *@
+                                    <div class="card-body">
 
-                                    <!-- DC Details -->
-                                    @*  @if (DcOutCount > 0)
-                                    { *@
-                                    <div class="mb-2 row">
-                                        <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
-                                            <small>Ref. DC</small>
-                                        </label>
-                                        <div class="col-12 col-sm-9 position-relative">
-                                            <button type="button"
-                                                    class="btn btn-sm btn-primary w-100 d-flex align-items-center justify-content-center"
-                                                    @onclick="ShowDcDetails">
-                                                <i class="bi bi-list-ul me-1"></i> DC Details
-                                            </button>
-                                        </div>
-                                    </div>
-                                    @* } *@
-
-                                    @if (jobOrderPendingCount > 0)
-                                    {
+                                        <!-- Customer Autocomplete -->
                                         <div class="mb-2 row">
                                             <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
-                                                <small>Route Card</small>
+                                                <small>M/S.*</small>
+                                            </label>
+                                            <div class="col-12 col-sm-9">
+                                                <MudAutocomplete T="VendorVM"
+                                                                 Value="SubConGRNVMs.SelectedVendor"
+                                                                 ValueChanged="@(async c => await OnVendorChanged(c))"
+                                                                 ToStringFunc="@(c => c?.VendorName ?? string.Empty)"
+                                                                 SearchFunc="SearchCustomers"
+                                                                 Dense="true"
+                                                                 Variant="Variant.Outlined"
+                                                                 Placeholder="Search Vendor"
+                                                                 Title="Search at least 3 letters in Vendor"
+                                                                 Class="w-100 autocomplete-sm"
+                                                                 MaxItems="50"
+                                                                 Clearable="true"
+                                                                 ResetValueOnEmptyText="true" />
+                                            </div>
+
+                                        </div>
+
+                                        @* <!-- PO Details -->
+                                        <div class="mb-2 row">
+                                            <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
+                                                <small>Ref. PO</small>
                                             </label>
                                             <div class="col-12 col-sm-9 position-relative">
                                                 <button type="button"
-                                                        class="btn btn-sm btn-warning w-100 d-flex align-items-center justify-content-center"
-                                                        @onclick="ShowRcDetails">
-                                                    <i class="bi bi-list-ul me-1"></i> Route Card Details
+                                                class="btn btn-sm btn-primary w-100 d-flex align-items-center justify-content-center"
+                                                @onclick="ShowPoDetails">
+                                                    <i class="bi bi-list-ul me-1"></i> PO Details
+                                                </button>
+                                            </div>
+                                        </div> *@
+
+                                        <!-- DC Details -->
+                                        @*  @if (DcOutCount > 0)
+                                        { *@
+                                        <div class="mb-2 row">
+                                            <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
+                                                <small>Ref. DC</small>
+                                            </label>
+                                            <div class="col-12 col-sm-9 position-relative">
+                                                <button type="button"
+                                                        class="btn btn-sm btn-primary w-100 d-flex align-items-center justify-content-center"
+                                                        @onclick="ShowDcDetails">
+                                                    <i class="bi bi-list-ul me-1"></i> DC Details
                                                 </button>
                                             </div>
                                         </div>
-                                    }
+                                        @* } *@
 
-                                <div class="mb-3 row">
-                                    <label class="col-12 col-sm-3 col-form-label fw-semibold text-dark pt-2">
-                                        <small>Options</small>
-                                    </label>
+                                        @if (jobOrderPendingCount > 0)
+                                        {
+                                            <div class="mb-2 row">
+                                                <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
+                                                    <small>Route Card</small>
+                                                </label>
+                                                <div class="col-12 col-sm-9 position-relative">
+                                                    <button type="button"
+                                                            class="btn btn-sm btn-warning w-100 d-flex align-items-center justify-content-center"
+                                                            @onclick="ShowRcDetails">
+                                                        <i class="bi bi-list-ul me-1"></i> Route Card Details
+                                                    </button>
+                                                </div>
+                                            </div>
+                                        }
 
-                                    <div class="col-12 col-sm-9 d-flex align-items-center gap-4">
+                                    <div class="mb-3 row">
+                                        <label class="col-12 col-sm-3 col-form-label fw-semibold text-dark pt-2">
+                                            <small>Options</small>
+                                        </label>
 
-                                        <!-- Rejection Switch -->
-                                        <div class="form-check form-switch">
-                                            <input class="form-check-input"
-                                                   type="checkbox"
-                                                   role="switch"
-                                                   id="rejSwitch"
-                                                   checked="@SubConGRNVMs.Rejection"
-                                                   @onchange="OnRejectionChanged"
-                                                   disabled="@IsBothDisabled">
-                                            <label class="form-check-label fw-medium
-                                                            @(SubConGRNVMs.Rejection ? "text-danger fw-bold" : "text-dark")"
-                                                   for="rejSwitch">
-                                                Rejection
-                                            </label>
+                                        <div class="col-12 col-sm-9 d-flex align-items-center gap-4">
+
+                                            <!-- Rejection Switch -->
+                                            <div class="form-check form-switch">
+                                                <input class="form-check-input"
+                                                       type="checkbox"
+                                                       role="switch"
+                                                       id="rejSwitch"
+                                                       checked="@SubConGRNVMs.Rejection"
+                                                       @onchange="OnRejectionChanged"
+                                                       disabled="@IsBothDisabled">
+                                                <label class="form-check-label fw-medium
+                                                                @(SubConGRNVMs.Rejection ? "text-danger fw-bold" : "text-dark")"
+                                                       for="rejSwitch">
+                                                    Rejection
+                                                </label>
+                                            </div>
+
+                                            <!-- Return Switch -->
+                                            <div class="form-check form-switch">
+                                                <input class="form-check-input"
+                                                       type="checkbox"
+                                                       role="switch"
+                                                       id="returnSwitch"
+                                                       checked="@SubConGRNVMs.IsReturn"
+                                                       @onchange="OnReturnChanged"
+                                                       disabled="@IsBothDisabled">
+
+                                                <label class="form-check-label fw-medium
+                                                            @(SubConGRNVMs.IsReturn ? "text-success fw-bold" : "text-dark")"
+                                                       for="returnSwitch">
+                                                    Return
+                                                </label>
+                                            </div>
+
                                         </div>
-
-                                        <!-- Return Switch -->
-                                        <div class="form-check form-switch">
-                                            <input class="form-check-input"
-                                                   type="checkbox"
-                                                   role="switch"
-                                                   id="returnSwitch"
-                                                   checked="@SubConGRNVMs.IsReturn"
-                                                   @onchange="OnReturnChanged"
-                                                   disabled="@IsBothDisabled">
-
-                                            <label class="form-check-label fw-medium
-                                                        @(SubConGRNVMs.IsReturn ? "text-success fw-bold" : "text-dark")"
-                                                   for="returnSwitch">
-                                                Return
-                                            </label>
-                                        </div>
-
                                     </div>
+                                    @* } *@
                                 </div>
-                                @* } *@
                             </div>
                         </div>
                     </div>
 
                     <!-- =================== Production Material Issue Detail =================== -->
                     <div class="col-12 col-lg-6 mb-2">
+
                         <div class="card h-100 shadow-sm">
 
                             <!-- Header -->
                             <div class="card-header d-flex justify-content-between align-items-center bg-primary-subtle text-dark">
                                 <span class="fw-bold fs-6">GRN Details</span>
+                                @if (SubConGRNVMs.GRNId > 0)
+                                {
+                                    <div class="d-flex gap-2">
+                                        <button type="button"
+                                                class="btn btn-sm rounded-3 @(SubConGRNVMs.Cancel ? "btn-success" : "btn-danger")"
+                                                @onclick="Cancel">
+
+                                            @if (!SubConGRNVMs.Cancel)
+                                            {
+                                                <i class="bi bi-x-circle me-1"></i> <span>Cancel</span>
+                                            }
+                                            else
+                                            {
+                                                <i class="bi bi-arrow-counterclockwise me-1"></i> <span>Revert</span>
+                                            }
+                                        </button>
+                                        <!-- Short Close / Re-Open -->
+                                        <button type="button"
+                                            class="btn btn-sm rounded-3 @(SubConGRNVMs.ShortClose ? "btn-success" : "btn-warning")"
+                                            @onclick="() => AskToShortCloseAsync(SubConGRNVMs)"
+                                            disabled="@SubConGRNVMs.Cancel">
+
+                                            @if (!SubConGRNVMs.ShortClose)
+                                            {
+                                                <i class="bi bi-box-seam me-1"></i>
+                                                <span>Short Close</span>
+                                            }
+                                            else
+                                            {
+                                                <i class="bi bi-arrow-counterclockwise me-1"></i>
+                                                <span>Re-Open</span>
+                                            }
+                                        </button>
+                                    </div>
+                                }
+
                             </div>
 
-                            <div class="card-body">
+                            <div class="card-body p-2">
 
-                                <div class="row g-2 mb-2 align-items-stretch">
+                                <!-- Toggle Cards -->
+                                <div class="row g-2 mb-3">
 
                                     <!-- No Inspection -->
-                                    <div class="col-12 col-sm-6">
-                                        <div class="card shadow-sm border-2
-                                                 @(SubConGRNVMs.IsNoInspection
-                                                                                                                                               ? "border-success bg-success-subtle selected-card"
-                                                                                                                                               : "border-light")
-                                                                                                                                                                                                                                          @(SubConGRNVMs.GRNId > 0 ? "disabled-card" : "")"
-                                                                                                                                                                style="cursor:@(SubConGRNVMs.GRNId > 0 ? "not-allowed" : "pointer"); height:60px;"
-                                                                                                                                                                @onclick="SubConGRNVMs.GRNId > 0 ? null : (() => ToggleNoInspection(true))">
+                                    <div class="col-12 col-md-6">
+                                        <div class="card shadow-sm border-2 h-100
+                                            @(SubConGRNVMs.IsNoInspection ? "border-success bg-success-subtle selected-card" : "border-light")
+                                            @(SubConGRNVMs.GRNId > 0 ? "disabled-card" : "")"
+                                                style="cursor:@(SubConGRNVMs.GRNId > 0 ? "not-allowed" : "pointer");"
+                                                @onclick="SubConGRNVMs.GRNId > 0 ? null : (() => ToggleNoInspection(true))">
 
-                                            <div class="card-body d-flex align-items-center justify-content-center py-2 px-2">
-                                                <i class="bi
-                                                        @(SubConGRNVMs.IsNoInspection
-                                                                                                                                                                  ? "bi-check-circle-fill text-success"
-                                                                                                                                                                  : "bi-circle text-muted") me-2"></i>
-
-                                                <span class="fw-semibold
-                                                        @(SubConGRNVMs.IsNoInspection
-                                                                                                                                                                        ? "text-success"
-                                                                                                                                                                        : "text-dark")">
-                                                                                                                                                                                    No Inspection
-                                                                                                                                                                                </span>
-
+                                            <div class="card-body d-flex align-items-center justify-content-center py-2">
+                                                <i class="bi @(SubConGRNVMs.IsNoInspection ? "bi-check-circle-fill text-success" : "bi-circle text-muted") me-2"></i>
+                                                <span class="fw-semibold @(SubConGRNVMs.IsNoInspection ? "text-success" : "text-dark")">
+                                                    No Inspection
+                                                </span>
                                             </div>
                                         </div>
                                     </div>
 
-                                    <div class="col-12 col-sm-6">
-                                        <div class="card shadow-sm border-2
-                                                    @(SubConGRNVMs.IsManual
-                                                                                                                                              ? "border-success bg-success-subtle selected-card"
-                                                                                                                                              : "border-light")
-                                                                                                                                                                                                                                           @(SubConGRNVMs.GRNId > 0 ? "disabled-card" : "")"
-                                                                                                                                                               style="cursor:@(SubConGRNVMs.GRNId > 0 ? "not-allowed" : "pointer"); height:60px;"
-                                                                                                                                                               @onclick="SubConGRNVMs.GRNId > 0 ? null : (() => ToggleManualSelection(true))">
+                                    <!-- Manual Selection -->
+                                    <div class="col-12 col-md-6">
+                                        <div class="card shadow-sm border-2 h-100
+                                            @(SubConGRNVMs.IsManual ? "border-success bg-success-subtle selected-card" : "border-light")
+                                            @(SubConGRNVMs.GRNId > 0 ? "disabled-card" : "")"
+                                                style="cursor:@(SubConGRNVMs.GRNId > 0 ? "not-allowed" : "pointer");"
+                                                @onclick="SubConGRNVMs.GRNId > 0 ? null : (() => ToggleManualSelection(true))">
 
-                                            <div class="card-body d-flex align-items-center justify-content-center py-2 px-2">
-                                                <i class="bi
-                                                        @(SubConGRNVMs.IsManual
-                                                                                                                                                                  ? "bi-check-circle-fill text-success"
-                                                                                                                                                                  : "bi-circle text-muted") me-2"></i>
-
-                                                <span class="fw-semibold
-                                                        @(SubConGRNVMs.IsManual
-                                                                                                                                                                        ? "text-success"
-                                                                                                                                                                        : "text-dark")">
+                                            <div class="card-body d-flex align-items-center justify-content-center py-2">
+                                                <i class="bi @(SubConGRNVMs.IsManual ? "bi-check-circle-fill text-success" : "bi-circle text-muted") me-2"></i>
+                                                <span class="fw-semibold @(SubConGRNVMs.IsManual ? "text-success" : "text-dark")">
                                                     Manual Selection
                                                 </span>
                                             </div>
                                         </div>
                                     </div>
 
+                                </div>
 
-                                        <!-- Manual Selection -->
-                                        @*  <div class="col-12 col-sm-6">
-                                                <div class="card shadow-sm border-2
-                                                     @(SubConGRNVMs.ManualSelection
-                                                       ? "border-success bg-success-subtle"
-                                                       : "border-light")"
-                                                     style="cursor:pointer; height:60px;"
-                                                     @onclick="() => ToggleManualSelection(true)">
+                                <!-- Form Section -->
+                                <div class="row g-2">
 
-                                                    <div class="card-body d-flex align-items-center justify-content-center py-2 px-2">
-                                                        <i class="bi bi-check-circle-fill text-dark me-2"></i>
-                                                        <span class="fw-semibold text-dark">
-                                                            Manual Selection
-                                                        </span>
-                                                    </div>
-                                                </div>
-                                            </div> *@
+                                    <!-- Party DC -->
+                                    <div class="col-12">
+                                        <label class="form-label fw-semibold mb-1">Party DC</label>
 
-                                    </div>
+                                        <div class="row g-2">
+                                            <div class="col-12 col-md-6">
+                                                <InputText class="form-control form-control-sm"
+                                                            placeholder="Party DC No."
+                                                            maxlength="30"
+                                                            @bind-Value="SubConGRNVMs.PartyDC" />
+                                                <ValidationMessage For="@(() => SubConGRNVMs.PartyDC)" />
+                                            </div>
 
-
-                                    <!-- Party DC Details -->
-                                    <div class="mb-2 row">
-                                        <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
-                                            <small>Party DC</small>
-                                        </label>
-
-                                        <div class="col-12 col-sm-9">
-                                            <div class="row">
-                                                <!-- Party DC No -->
-                                                <div class="col-12 col-sm-6 mb-1">
-                                                    <div class="input-group input-group-sm">
-                                                        <InputText class="form-control form-control-sm rounded-3"
-                                                                   placeholder="Party DC No."
-                                                                   maxlength="30"
-                                                                   @bind-Value="SubConGRNVMs.PartyDC" />
-                                                    </div>
-                                                    <ValidationMessage For="@(() => SubConGRNVMs.PartyDC)" />
-                                                </div>
-
-                                                <!-- Party DC Date -->
-                                                <div class="col-12 col-sm-6 mb-1">
-                                                    <div class="input-group input-group-sm">
-                                                        <InputDate class="form-control form-control-sm rounded-3"
-                                                                   @bind-Value="SubConGRNVMs.PartyDCDate" />
-                                                    </div>
-                                                    <ValidationMessage For="@(() => SubConGRNVMs.PartyDCDate)" />
-                                                </div>
+                                            <div class="col-12 col-md-6">
+                                                <InputDate class="form-control form-control-sm"
+                                                            @bind-Value="SubConGRNVMs.PartyDCDate" />
+                                                <ValidationMessage For="@(() => SubConGRNVMs.PartyDCDate)" />
                                             </div>
                                         </div>
                                     </div>
 
+                                    <!-- GRN No -->
+                                    <div class="col-12">
+                                        <label class="form-label fw-semibold mb-1">GRN No</label>
 
-                                    <!-- Material Return No -->
-                                    <div class="mb-2 row">
-                                        <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
-                                            <small>GRN No.</small>
-                                        </label>
-                                        <div class="col-12 col-sm-9">
-                                            <div class="input-group input-group-sm w-100 rounded-3">
-                                                <InputText class="form-control form-control-sm rounded-3"
-                                                           placeholder="Material Return No."
-                                                           maxlength="30"
-                                                           @bind-Value="@SubConGRNVMs.GRNNo"
-                                                           readonly />
+                                        <div class="input-group input-group-sm">
+                                            <InputText class="form-control"
+                                                        placeholder="GRN No"
+                                                        @bind-Value="SubConGRNVMs.GRNNo"
+                                                        readonly />
 
-                                                <span class="input-group-text rounded-3">@SubConGRNVMs.Suffix</span>
-                                            </div>
-                                            <ValidationMessage For="@(() => SubConGRNVMs.GRNNo)" />
-                                            <ValidationMessage For="@(() => SubConGRNVMs.Suffix)" />
+                                            <span class="input-group-text">@SubConGRNVMs.Suffix</span>
                                         </div>
+
+                                        <ValidationMessage For="@(() => SubConGRNVMs.GRNNo)" />
                                     </div>
 
-                                    <!-- Material Return Date -->
-                                    <div class="mb-2 row">
-                                        <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
-                                            <small>GRN Date</small>
-                                        </label>
-                                        <div class="col-12 col-sm-9">
-                                            <InputDate class="form-control form-control-sm rounded-3"
-                                                       @bind-Value="@SubConGRNVMs.GRNDate" />
-                                            <ValidationMessage For="@(() => SubConGRNVMs.GRNDate)" />
-                                        </div>
+                                    <!-- GRN Date -->
+                                    <div class="col-12">
+                                        <label class="form-label fw-semibold mb-1">GRN Date</label>
+
+                                        <InputDate class="form-control form-control-sm"
+                                                    @bind-Value="SubConGRNVMs.GRNDate" />
+
+                                        <ValidationMessage For="@(() => SubConGRNVMs.GRNDate)" />
                                     </div>
 
-                                    <!-- Stores -->
-                                    <div class="mb-2 row">
-                                        <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
-                                            <small>Add To Store</small>
-                                        </label>
-                                        <div class="col-12 col-sm-9">
-                                            <select class="form-select form-select-sm rounded-3 w-100"
-                                                    disabled>
-                                                @* disabled="@(SubConGRNVMs.Rejection)"> *@
+                                    <!-- Store -->
+                                    <div class="col-12">
+                                        <label class="form-label fw-semibold mb-1">Add To Store</label>
+
+                                        <select class="form-select form-select-sm" disabled>
                                             @foreach (var store in Stores)
-                                                {
-                                                    <option value="@store.StoreId"
-                                                            selected="@(store.StoreId == SubConGRNVMs.AddStoreId)">
-                                                        @store.StoreName
-                                                    </option>
-                                                }
-                                            </select>
-
-                                        </div>
+                                            {
+                                                <option value="@store.StoreId"
+                                                        selected="@(store.StoreId == SubConGRNVMs.AddStoreId)">
+                                                    @store.StoreName
+                                                </option>
+                                            }
+                                        </select>
                                     </div>
 
                                     <!-- Remarks -->
-                                    <div class="mb-2 row">
-                                        <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
-                                            <small>Remarks</small>
-                                        </label>
-                                        <div class="col-12 col-sm-9">
-                                            <textarea class="form-control form-control-sm rounded-3 w-100"
-                                                      rows="1"
-                                                      @bind="SubConGRNVMs.MainRemark"></textarea>
-                                            <ValidationMessage For="@(() => SubConGRNVMs.MainRemark)" />
-                                        </div>
+                                    <div class="col-12">
+                                        <label class="form-label fw-semibold mb-1">Remarks</label>
+
+                                        <textarea class="form-control form-control-sm"
+                                                    rows="2"
+                                                    @bind="SubConGRNVMs.MainRemark">
+                                        </textarea>
+
+                                        <ValidationMessage For="@(() => SubConGRNVMs.MainRemark)" />
                                     </div>
 
                                 </div>
+
                             </div>
                         </div>
-
 
                         <!-- =================== Item Details =================== -->
                         <div class="col-12">
@@ -723,7 +703,7 @@ else
     private int screenCode { get; set; }
 
     [Parameter]
-    public int? ReturnId { get; set; }
+    public int? GRNId { get; set; }
 
     [Parameter]
     public int? VendorCode { get; set; }
@@ -842,6 +822,8 @@ else
     }
 
     #endregion
+
+
     #region  Toggle Manual
 
     private void ToggleManualSelection(bool ManualSelection)
@@ -890,13 +872,13 @@ else
             jobOrderPendingCount = await subConGRNService.GetPendingJobOrdersCountAsync();
             MachineList = await subConGRNService.GetAllActiveMachinesAsync();
 
-            if (ReturnId.HasValue)
+            if (GRNId.HasValue)
             {
-                await LoadExistingProductionReturnComp(ReturnId.Value);
+                await LoadExistingSubconGRNByGRNId(GRNId.Value);
             }
             else
             {
-                await InitializeNewProductionReturnComp();
+                await InitializeNewSubconGRN();
             }
         }
         catch (Exception ex)
@@ -910,15 +892,15 @@ else
         }
     }
 
-    private async Task LoadExistingProductionReturnComp(int returnId)
+    private async Task LoadExistingSubconGRNByGRNId(int GRNId)
     {
         try
         {
-            SubConGRNVMs = await subConGRNService.GetProductionByReturnIdAsync(returnId);
+            SubConGRNVMs = await subConGRNService.GetSubcontractGRNByGRNIdAsync(GRNId);
 
             if (SubConGRNVMs == null)
             {
-                await _js.ToastrWarning("Production Return Component not found.");
+                await _js.ToastrWarning("Subcontract GRN not found.");
                 return;
             }
 
@@ -939,8 +921,7 @@ else
                 // =====================================================
                 if (!isReturnOrRejection && sub.RefPoSubId.HasValue && sub.RefPoSubId > 0)
                 {
-                    var issueIds =
-                        await subConGRNService.GetSubConDcOutIdsByPoSubIdAsync(sub.RefPoSubId.Value);
+                    var issueIds = await subConGRNService.GetSubConDcOutIdsByPoSubIdAsync(sub.RefPoSubId.Value);
 
                     var issuedData = issueIds.Any()
                         ? await subConGRNService.GetIssuedQtyByIssueIdsAsync(issueIds)
@@ -989,16 +970,12 @@ else
                 // =====================================================
                 else if (!isReturnOrRejection && sub.RefRcSubId.HasValue && sub.RefRcSubId > 0)
                 {
-                    var issueIds =
-                        await subConGRNService.GetIssueIdsByRcSubIdAsync(sub.RefRcSubId.Value);
+                    var issueIds = await subConGRNService.GetIssueIdsByRcSubIdAsync(sub.RefRcSubId.Value);
 
                     if (issueIds.Any())
                     {
-                        var issuedData =
-                            await subConGRNService.GetIssuedQtyByIssueIdsAsync(issueIds);
-
-                        var rcData =
-                            await subConGRNService.GetRcDetailsByRcSubIdAsync(sub.RefRcSubId.Value);
+                        var issuedData = await subConGRNService.GetIssuedQtyByIssueIdsAsync(issueIds);
+                        var rcData = await subConGRNService.GetRcDetailsByRcSubIdAsync(sub.RefRcSubId.Value);
 
                         if (rcData != null)
                         {
@@ -1059,10 +1036,8 @@ else
         }
         catch (Exception ex)
         {
-            await _js.ToastrError("Failed to load existing Production Return Component.");
-            await logs.LogDeveloperError(ex,
-                $"LoadExistingProductionReturn failed for ReturnId: {returnId}"
-            );
+            await _js.ToastrError("Failed to load existing Subcontract GRN.");
+            await logs.LogDeveloperError(ex,$"LoadExistingSubcontractGRN failed for GRNId: {GRNId}");
         }
     }
 
@@ -1084,7 +1059,7 @@ else
         return totalQty != totalBalQty;
     }
 
-    private async Task InitializeNewProductionReturnComp()
+    private async Task InitializeNewSubconGRN()
     {
         try
         {
@@ -1092,9 +1067,9 @@ else
                 SubConGRNVMs = new SubConGRNVM();
 
             SubConGRNVMs.Suffix = FinancialYearHelper.GetFinancialYearSuffix(DateTime.Now);
-            SubConGRNVMs.GRNNo = await subConGRNService.GetProductionReturnNumberAsync(SubConGRNVMs.Suffix);
+            SubConGRNVMs.GRNNo = await subConGRNService.GetSubconGRNNoAsync(SubConGRNVMs.Suffix);
 
-            var MapStoreForProdReturn = await subConGRNService.GetMappedStoreForFormAsync("PMReturnForm");
+            var MapStoreForProdReturn = await subConGRNService.GetMappedStoreForFormAsync("SubConGRNForm");
 
             if (MapStoreForProdReturn.StoreId > 0)
             {
@@ -1120,13 +1095,13 @@ else
         }
         catch (Exception ex)
         {
-            await _js.ToastrError("Failed to initialize new Production Return Number.");
-            await logs.LogDeveloperError(ex, "InitializeNewProductionReturnAssy failed");
+            await _js.ToastrError("Failed to initialize new Subcontract GRN.");
+            await logs.LogDeveloperError(ex, "InitializeNewSubconGRN failed");
         }
     }
 
 
-    private async Task ApplyVendorSelectionAsync(VendorVM? vendor) 
+    private async Task ApplyVendorSelectionAsync(VendorVM? vendor)
     {
         try
         {
@@ -2482,7 +2457,7 @@ else
             {
                 await subConGRNService.DeleteByDcsubConIncomingSubIdAsync(rowToDelete.GRNSubId, screenCode);
 
-                await LoadExistingProductionReturnComp(SubConGRNVMs.GRNId);
+                await LoadExistingSubconGRNByGRNId(SubConGRNVMs.GRNId);
             }
             else
             {
@@ -2508,7 +2483,7 @@ else
         catch (Exception ex)
         {
             await logs.LogDeveloperError(ex,
-                $"Error confirming deletion for ReturnId: {SubConGRNVMs.GRNId}");
+                $"Error confirming deletion for GRNId: {SubConGRNVMs.GRNId}");
             await _js.ToastrError("An error occurred during deletion. Please try again.");
         }
         finally
@@ -2683,7 +2658,6 @@ else
             }
             else
             {
-
                 // if (line.ReturnSubId == 0 && line.RefIssueSubId > 0)
                 // {
                 //     var issueAssyItemBalQty = await subConGRNService.GetIssueBalQtyByIssueSubId(line.RefIssueSubId.GetValueOrDefault());
@@ -2899,9 +2873,6 @@ else
                         SubVM.Qty = newQty;
                         SubVM.BalQty = newQty - alreadyTransacted;
                     }
-
-
-
                 }
             }
         }
@@ -2909,6 +2880,149 @@ else
         {
             await logs.LogDeveloperError(ex, $"OnQtyChange failed for ReturnSubId: {SubVM?.GRNSubId}");
             await _js.ToastrError("Failed to update quantity. Please try again.");
+        }
+    }
+
+    #endregion
+
+    #region Cancel And Shortclose
+
+    private async Task Cancel()
+    {
+        try
+        {
+            if (!GRNId.HasValue || GRNId == 0)
+            {
+                await _js.ToastrError("Sobcontract GRN cancel is not allowed before saving the Sobcontract GRN.");
+                return;
+            }
+            if (IsSomeItemsTransMade)
+            {
+                await _js.ToastrWarning("Some Items Transaction Are Made!.. You Can't Cancel the Complete Sobcontract GRN");
+                return;
+            }
+
+
+            if (SubConDcOutVMs.ShortClose)
+            {
+                await _js.ToastrError("Quotation is already short closed. You can't cancel it.");
+                return;
+            }
+            // If ANY item is already cancelled → stop GRN cancel
+            if (SubConDcOutVMs.SubConDcOutSubVMs.Any(s => s.ItemCancel))
+            {
+                await _js.ToastrWarning("GRN cannot be cancelled — one or more items are already cancelled.");
+                return;
+            }
+
+            if(SubConDcOutVMs.Cancel)
+            {
+
+                var subs = await subConGRNService.GetSubcontractGRNSubByGRNIdAsync(SubConGRNVMs.GRNId);
+
+                if (subs == null || subs.Count == 0)
+                    return;
+
+                foreach (var sub in subs)
+                {
+                    if(sub.TransType =="In")
+                    {
+                        await subConGRNService.ValidateDcOutogoingItemBalanceBeforeRevertAsync(sub);
+                    }
+                }
+            }
+
+            if (!SubConDcOutVMs.Cancel)
+            {
+                ModalTitle = "Are you sure you want to Cancel this GRN?";
+                btnColor = "btn-danger";
+                btnText = "Yes! Cancel";
+                confirmation = "Cancel";
+                showCancelReasonBox = true;
+            }
+            else
+            {
+                ModalTitle = "Are you sure you want to Revert this GRN?";
+                btnColor = "btn-success";
+                btnText = "Yes! Revert";
+                confirmation = "Revert";
+                showCancelReasonBox = false;
+            }
+
+            await _js.InvokeVoidAsync("ShowConfirmationModal");
+        }
+        catch (InvalidOperationException ex)
+        {
+            SubConGRNVMs= await subConGRNService.GetSubcontractGRNByGRNIdAsync(GRNId.Value);
+            await _js.ToastrWarning(ex.Message);
+            await logs.LogDeveloperError(ex, $"Qty miss-match While cancelling");
+        }
+        catch (Exception ex)
+        {
+            await _js.ToastrError("An error occurred while processing the Subcontract GRN.Cancel method");
+            await logs.LogDeveloperError(ex, "Error in Subcontract GRN  Cancel() method");
+        }
+        finally
+        {
+            isProcessing = false;
+        }
+    }
+
+    private async Task AskToShortCloseAsync(SubConGRNVM subConGRNVMs)
+    {
+        try
+        {
+            if (subConGRNVMs == null)
+            {
+                await _js.ToastrError("Invalid Subcontract GRN  selected.");
+                return;
+            }
+
+            if (!GRNId.HasValue || GRNId == 0)
+            {
+                await _js.ToastrError("Subontract GRN Short Close is not allowed before saving the Subcontract GRN.");
+                return;
+            }
+
+            if (subConGRNVMs.GRNTally)
+            {
+                await _js.ToastrWarning("This Labour GRN is already completed. Short-close or reopen action is not allowed.");
+                return;
+            }
+
+            if (subConGRNVMs.Cancel)
+            {
+                await _js.ToastrWarning("This Labour GRN is already cancelled. Short-close or reopen action is not allowed.");
+                return;
+            }
+
+            if (!subConGRNVMs.ShortClose)
+            {
+                ModalTitle = "Are you sure you want to Short-Close this Subcontract GRN?";
+                btnText = "Short Close";
+                btnColor = "btn-danger";
+                confirmation = "ShortClose";
+                showCancelReasonBox = false;
+            }
+            else
+            {
+                showCancelReasonBox = false;
+                ModalTitle = "Do you want to ReOpen this Subcontract GRN?";
+                btnText = "Open";
+                btnColor = "btn-success";
+                confirmation = "ShortClose";
+            }
+
+            await _js.InvokeVoidAsync("ShowConfirmationModal");
+        }
+        catch (Exception ex)
+        {
+            await _js.ToastrError("An error occurred while AskToShortCloseAsync Subcontract GRN.");
+            await logs.LogDeveloperError(ex, "Error in AskToShortCloseAsync()");
+        }
+        finally
+        {
+            isProcessing = false;
         }
     }
 

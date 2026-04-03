@@ -144,9 +144,8 @@ else
                                             case "Prefix":
                                                 <PropertyColumn Title="Prefix" Property="@(c => c.Prefix)" />
                                                 break;
-
                                             case "InvNo":
-                                                <PropertyColumn Title="Invoice No" Property="@(c => c.InvNo)" />
+                                                <PropertyColumn Title="Invoice No" Property="@(c => $"{c.InvNo}{c.Suffix ?? string.Empty}")" />
                                                 break;
 
                                             case "Suffix":

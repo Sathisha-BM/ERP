@@ -1903,7 +1903,11 @@ else
             await SetStores();
             PoPendingCount = await mfgInvService.GetPendingPoCountAsync(MfgInvVMs.CustId.Value);
             DcPendingCount = 0;
-
+            if(MfgInvVMs.DcCumInv)
+            {
+                MfgInvVMs.TransportMode = 1;
+                MfgInvVMs.SubSupplyType = 1;
+            }
         }
         else
         {
@@ -1963,11 +1967,7 @@ else
             else if (CustId > 0)
             {
                 await InitializeNewQuote(CustId);
-                if(MfgInvVMs.DcCumInv)
-                {
-                    MfgInvVMs.TransportMode = 1;
-                    MfgInvVMs.SubSupplyType = 1;
-                }
+                
             }
 
             

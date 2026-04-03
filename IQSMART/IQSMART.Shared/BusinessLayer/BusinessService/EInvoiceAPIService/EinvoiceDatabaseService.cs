@@ -433,6 +433,9 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.EInvoiceAPIService
                 BuyerDtls BuyerDtls =await GetBuyerDtls(r);
                 JsonSerializer.BuyerDtls = BuyerDtls;
 
+                ShipDtls ShipDtls = await GetShipDtls(r, InvType.ToString());
+                JsonSerializer.ShipDtls = ShipDtls;
+
                 List<ItemList> itemLists = new List<ItemList>();
 
                 int slno = 0;
@@ -1138,23 +1141,23 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.EInvoiceAPIService
                 {
                     case Enums.InvType.Sales:
                         var mfgResult = await GetMfgInvoiceByInvNo(Invno);
-                        var mfgdt = EinvoiceDatabaseService.ToDataTable(new List<EInvoiceDocument> { mfgResult });
+                        var mfgdt = EinvoiceDatabaseService.ToDataTable(mfgResult);
                         dinvoiceDet.Tables.Add(mfgdt);
                         break;
                     case Enums.InvType.Labour:
                         var labResult = await GetLabourInvoiceByInvNo(Invno);
-                        var labdt = EinvoiceDatabaseService.ToDataTable(new List<EInvoiceDocument> { labResult });
+                        var labdt = EinvoiceDatabaseService.ToDataTable(labResult);
                         dinvoiceDet.Tables.Add(labdt);
                         break;
                     case Enums.InvType.Export:
-                        var expResult=await GetExportInvoiceByInvNo(Invno);
-                        var expdt = EinvoiceDatabaseService.ToDataTable(new List<EInvoiceDocument> { expResult });
+                        var expResult = await GetExportInvoiceByInvNo(Invno);
+                        var expdt = EinvoiceDatabaseService.ToDataTable(expResult);
                         dinvoiceDet.Tables.Add(expdt);
 
                         break;
                     case Enums.InvType.CreditNote:
                         var crResult = await GetCreditNoteInvoiceByInvNo(Invno);
-                        var crdt = EinvoiceDatabaseService.ToDataTable(new List<EInvoiceDocument> { crResult });
+                        var crdt = EinvoiceDatabaseService.ToDataTable(crResult);
                         dinvoiceDet.Tables.Add(crdt);
                         break;
                     case Enums.InvType.DebitNote:
@@ -1298,36 +1301,8 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.EInvoiceAPIService
         {
             try
             {
-                string rawDate = r["DocDate"]?.ToString()?.Trim();
-
-                rawDate = rawDate?.Split(' ')[0];
-
-                DateTime invDate;
-                string[] formats =
-                {
-                     "dd-MM-yyyy",
-                     "MM-dd-yyyy",
-                     "yyyy-MM-dd",
-                     "dd/MM/yyyy",
-                     "MM/dd/yyyy",
-                     "yyyy/MM/dd"
-                 };
-
-                if (!DateTime.TryParseExact(rawDate, formats,
-                        System.Globalization.CultureInfo.InvariantCulture,
-                        System.Globalization.DateTimeStyles.None,
-                        out invDate))
-                {
-                    throw new Exception($"Invalid DocDate format: {rawDate}");
-                }
-
-                string dateString = invDate.ToString("dd/MM/yyyy");
-
-                string docDate = Regex.Replace(
-                    dateString,
-                    @"^(\d{2})-(\d{2})-(\d{4}).*",
-                    "$1/$2/$3"
-                );
+                var invDate = Convert.ToDateTime(r["DocDate"]);
+                string docDate = invDate.ToString("dd/MM/yyyy");
 
                 var invNo = IsPrefix
                     ? string.Concat(r["Prefix"]?.ToString()?.Trim(), r["DocNo"]?.ToString()?.Trim())
@@ -1343,6 +1318,61 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.EInvoiceAPIService
             catch (Exception ex)
             {
                 throw new Exception("Error in GetDocDtls: " + ex.Message);
+            }
+        }
+
+        private async Task<ShipDtls> GetShipDtls(DataRow r, string invType)
+        {
+            try
+            {
+                if (invType != "CreditNote")
+                {
+                    if (r.Table.Columns.Contains("AltPincode") && !string.IsNullOrWhiteSpace(r["AltPincode"].ToString()))
+                    {
+                        int.TryParse(r["AltPincode"].ToString(), out var Bpincode);
+                        var addr1 = r["AltCustAddr1"].ToString().Trim();
+                        var addr2 = r["AltCustAddr2"].ToString().Trim();
+
+                        if (addr1.Length > 100)
+                        {
+                            addr2 = addr1.Substring(100).Trim();
+                            addr1 = addr1.Substring(0, 100).Trim();
+                        }
+                        else
+                        {
+                            if (addr2.Length > 0)
+                            {
+                                addr2 = addr2;
+                                addr1 = addr1.Substring(0, addr1.Length).Trim();
+                            }
+                            else
+                            {
+                                addr2 = "   ";
+                                addr1 = addr1.Substring(0, addr1.Length).Trim();
+                            }
+
+                        }
+
+                        ShipDtls ShipDtls = new ShipDtls()
+                        {
+                            Gstin = r["AltGSTNo"].ToString().Trim().ToUpper(),
+                            LglNm = r["AltCustName"].ToString().Trim(),
+                            Addr1 = addr1,
+                            Addr2 = addr2,
+                            Loc = r["AltLocation"].ToString().Trim(),
+                            Pin = Bpincode,
+                            Stcd = r["AltStateCode"].ToString().Trim(),
+                        };
+                        return ShipDtls;
+                    }
+
+
+                }
+                return null;
+            }
+            catch (Exception ex)
+            {
+                throw ex;
             }
         }
 
@@ -1438,424 +1468,466 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.EInvoiceAPIService
         }
 
 
-        //MfgInvoice
-        private async Task<EInvoiceDocument> GetMfgInvoiceByInvNo(string InvNo)
+        private async Task<List<EInvoiceDocument>> GetMfgInvoiceByInvNo(string invNo)
         {
             try
             {
-                if(string.IsNullOrEmpty(InvNo))
+                if (string.IsNullOrWhiteSpace(invNo))
                     return null;
 
-                var flatData = await
+                var data = await
                     (from d in _unitOfWork.MfgInvs.GetQueryable().AsNoTracking()
-                     join s in _unitOfWork.MfgInvSubs.GetQueryable()
+                     join s in _unitOfWork.MfgInvSubs.GetQueryable().AsNoTracking()
                          on d.InvId equals s.InvId
-                     join i in _unitOfWork.ItemRepositories.GetQueryable()
+                     join i in _unitOfWork.ItemRepositories.GetQueryable().AsNoTracking()
                          on s.ItemId equals i.ItemId
-                     join c in _unitOfWork.Customers.GetQueryable()
+                     join c in _unitOfWork.Customers.GetQueryable().AsNoTracking()
                          on d.CustId equals c.CustId
-                     where !d.IsCancel && !d.PoShortClose &&
-                           (string.IsNullOrEmpty(d.ACKNO) || d.ACKNO == "0")
-                           && d.InvNo== InvNo 
-                     select new { d, s, i, c })
-                    .ToListAsync();
 
-                if (!flatData.Any())
-                    return null;
+                     // ✅ LEFT JOIN CustomerIndirects
+                     join ci in _unitOfWork.CustomerIndirects.GetQueryable().AsNoTracking()
+                         on d.ShipAddrsId equals ci.AltCustId into ciGrp
+                     from ci in ciGrp.DefaultIfEmpty()
 
-                var first = flatData.First();
+                         // ✅ LEFT JOIN States
+                     join st in _unitOfWork.States.GetQueryable().AsNoTracking()
+                         on ci.State equals st.StateName into stGrp
+                     from st in stGrp.DefaultIfEmpty()
 
-                var document = new EInvoiceDocument
-                {
-                   
-                    InvType = first.d.InvType,
-                    Prefix = first.d.Prefix,
-                    InvId = first.d.InvId,
-                    DocNo = EnsureSuffix(first.d.InvNo, first.d.Suffix),
-                    DocDate = first.d.InvDate,
-                    Distance = (decimal)first.c.Distance,
-                    TodayVal=first.d.TodayVal,
+                     where !d.IsCancel
+                           && !d.PoShortClose
+                           && (string.IsNullOrEmpty(d.ACKNO) || d.ACKNO == "0")
+                           && d.InvNo == invNo
+                     select new EInvoiceDocument
+                     {
+                         // ================= HEADER =================
+                         InvType = d.InvType,
+                         Prefix = d.Prefix,
+                         InvId = d.InvId,
+                         DocNo = EnsureSuffix(d.InvNo, d.Suffix),
+                         DocDate = d.InvDate,
+                         TodayVal = d.TodayVal,
 
-                    CustId = first.c.CustId,
-                    CustName = first.c.CustName,
-                    CustAddress = first.c.CustAddr,
-                    CustGstNo = first.c.GSTNo,
-                    Location = first.c.Location,
-                    PinCode = first.c.PinCode,
-                    StateCode = first.c.StateId,
-                    Email = first.c.Email,
-                    CustSupType = first.c.SupTyp,
+                         CustId = c.CustId,
+                         CustName = c.CustName,
+                         CustAddress = c.CustAddr,
+                         CustGstNo = c.GSTNo,
+                         Location = c.Location,
+                         PinCode = c.PinCode,
+                         StateCode = c.StateId,
+                         Email = c.Email,
+                         CustSupType = c.SupTyp,
+                         Distance = (decimal?)c.Distance,
 
-                    TotVal =Math.Round(first.d.GrandTotal,2),
-                    MainDiscount = first.d.DiscountPercent,
-                    MainDiscAmtOrPer = first.d.DiscAmtOrPer==true?false:true,
-                    FreightCharges = first.d.FreightCharges,
-                    PandF = first.d.PackingPercent,
-                    PandFAmtOrPer = first.d.PackingAmtOrPer==true?false:true,
-                    Insurance = first.d.InsurancePercent,
-                    InsuranceAmtOrPer = first.d.InsuranceAmtOrPer==true?false:true,
+                         TotVal = Math.Round(d.GrandTotal, 2),
+                         MainDiscount = d.DiscountPercent,
+                         MainDiscAmtOrPer = d.DiscAmtOrPer == true ? false : true,
 
-                    OtherCharges =Math.Round(first.d.OtherCharges,2),
+                         FreightCharges = d.FreightCharges,
+                         PandF = d.PackingPercent,
+                         PandFAmtOrPer = d.PackingAmtOrPer == true ? false : true,
+                         PackingCharges = d.PackingCharges,
 
-                    Cgst = first.d.CGstRate,
-                    Sgst = first.d.SGstRate,
-                    Igst = first.d.IGstRate,
-                    TCS = first.d.TCSPercent,
-                    TCSAmtOrPer = first.d.TCSAmtOrPer == true ? false : true,
+                         Insurance = d.InsurancePercent,
+                         InsuranceAmtOrPer = d.InsuranceAmtOrPer == true ? false : true,
+                         Insurancecharges = d.InsuranceCharges,
 
+                         OtherCharges = Math.Round(Convert.ToDecimal(d.OtherCharges), 2),
 
-                    Insurancecharges = first.d.InsuranceCharges,
+                         Cgst = d.CGstRate,
+                         Sgst = d.SGstRate,
+                         Igst = d.IGstRate,
 
-                    PackingCharges = first.d.PackingCharges,
+                         TCS = d.TCSPercent,
+                         TCSAmtOrPer = d.TCSAmtOrPer == true ? false : true,
+                         TCSCharges = d.TCSAmount,
 
-                    TCSCharges = first.d.TCSAmount,
+                         TransportMode = d.TransportMode != null ? d.TransportMode.ToString() : "0",
+                         VehicleNo = d.VehicleNo,
+                         EwayTransId = d.TransId,
+                         EwayTransName = d.TransName,
+                         EwayTransDocNo = d.TransDocNo,
 
+                         RoffSales = d.IsRoundOffEnabled,
 
-
-                    TransportMode = first.d.TransportMode?.ToString() ?? "0",
-                    VehicleNo = first.d.VehicleNo,
-                    EwayTransId = first.d.TransId,
-                    EwayTransName = first.d.TransName,
-                    EwayTransDocNo = first.d.TransDocNo,
-
-                    RoffSales = first.d.IsRoundOffEnabled,
-
-                    TotalAmount = Math.Round(first.s.Qty * first.s.UnitPrice,2),
-                    ItemDiscAmt = Math.Round(first.d.DiscountAmount,2),
-
-                    Qty = Math.Round(first.s.Qty, 2),
-                    UnitPrice = Math.Round(first.s.UnitPrice, 2),
-                    ItemCode = first.i?.ItemCode,
-                    ItemName = first.i?.ItemName,
-                    HSNCode = first.i?.HSNCode,
-                    MeasureUnit = first.i?.MeasureUnit,
-                    IsService = first.i?.IsServcS,
+                         // ================= ITEM =================
+                         InvSubId = s.InvSubId,
+                         Qty = Math.Round(s.Qty, 2),
+                         UnitPrice = Math.Round(s.UnitPrice, 2),
+                         TotalAmount = Math.Round(s.Qty * s.UnitPrice, 2),
+                         ItemDiscAmt = Math.Round(d.DiscountAmount, 2),
 
 
-                };
-                return document;
+                         ItemCode = i.ItemCode,
+                         ItemName = i.ItemName,
+                         HSNCode = i.HSNCode,
+                         MeasureUnit = i.MeasureUnit,
+                         IsService = i.IsServcS,
 
+
+                         // ================= ALT ADDRESS SAFE =================
+                         AltPincode = ci != null ? ci.Pincode : null,
+                         AltCustAddr1 = ci != null ? ci.AltCustAddr1 : null,
+                         AltCustAddr2 = ci != null ? ci.AltCustAddr2 : null,
+                         AltGSTNo = ci != null ? ci.GSTNo : null,
+                         AltCustName = ci != null ? ci.AltCustName : null,
+                         AltLocation = ci != null ? ci.City : null,
+
+                         AltStateCode = st != null ? st.StateCode : 0
+
+                     }).ToListAsync();
+
+                return data;
             }
-            catch (Exception ex)
+            catch (Exception)
             {
-
                 throw;
             }
         }
 
-        //Labour Invoice
-        private async Task<EInvoiceDocument> GetLabourInvoiceByInvNo(string InvNo)
+        private async Task<List<EInvoiceDocument>> GetLabourInvoiceByInvNo(string invNo)
         {
             try
             {
-                if (string.IsNullOrEmpty(InvNo))
+                if (string.IsNullOrWhiteSpace(invNo))
                     return null;
 
-                var flatData = await
-                    (from d in _unitOfWork.LabInvs.GetQueryable().AsNoTracking()
-                     join s in _unitOfWork.LabInvSubs.GetQueryable()
-                         on d.LabInvId equals s.LabInvId
-                     join i in _unitOfWork.ItemRepositories.GetQueryable()
-                         on s.ItemId equals i.ItemId
-                     join c in _unitOfWork.Customers.GetQueryable()
-                         on d.CustId equals c.CustId
-                     where !d.InvCancel && !d.ShortClose &&
-                           (string.IsNullOrEmpty(d.ACKNO) || d.ACKNO == "0")
-                           && d.LabInvNo == InvNo 
-                     select new { d, s, i, c })
-                    .ToListAsync();
+                var data = await (
+                    from d in _unitOfWork.LabInvs.GetQueryable().AsNoTracking()
+                    join s in _unitOfWork.LabInvSubs.GetQueryable().AsNoTracking()
+                        on d.LabInvId equals s.LabInvId
+                    join i in _unitOfWork.ItemRepositories.GetQueryable().AsNoTracking()
+                        on s.ItemId equals i.ItemId
+                    join c in _unitOfWork.Customers.GetQueryable().AsNoTracking()
+                        on d.CustId equals c.CustId
 
-                if (!flatData.Any())
-                    return null;
+                    // ✅ LEFT JOIN CustomerIndirects
+                    join ci in _unitOfWork.CustomerIndirects.GetQueryable().AsNoTracking()
+                        on d.ShipAddrsId equals ci.AltCustId into ciGrp
+                    from ci in ciGrp.DefaultIfEmpty()
 
-                var first = flatData.First();
+                        // ✅ LEFT JOIN States
+                    join st in _unitOfWork.States.GetQueryable().AsNoTracking()
+                        on ci.State equals st.StateName into stGrp
+                    from st in stGrp.DefaultIfEmpty()
+                    where !d.InvCancel
+                          && !d.ShortClose
+                          && (string.IsNullOrEmpty(d.ACKNO) || d.ACKNO == "0")
+                          && d.LabInvNo == invNo
+                    select new EInvoiceDocument
+                    {
+                        // ================= HEADER =================
+                        InvType = d.InvType,
+                        Prefix = d.Prefix,
+                        InvId = d.LabInvId,
+                        DocNo = EnsureSuffix(d.LabInvNo, d.Suffix),
+                        DocDate = d.LabInvDate,
+                        TodayVal = d.TodayVal,
 
-                var document = new EInvoiceDocument
-                {
+                        CustId = c.CustId,
+                        CustName = c.CustName,
+                        CustAddress = c.CustAddr,
+                        CustGstNo = c.GSTNo,
+                        Location = c.Location,
+                        PinCode = c.PinCode,
+                        StateCode = c.StateId,
+                        Email = c.Email,
+                        CustSupType = c.SupTyp,
+                        Distance = (decimal?)c.Distance,
 
-                    InvType = first.d.InvType,
-                    Prefix = first.d.Prefix,
-                    InvId = first.d.LabInvId,
-                    DocNo = EnsureSuffix(first.d.LabInvNo, first.d.Suffix),
-                    DocDate = first.d.LabInvDate,
-                    Distance = (decimal)first.c.Distance,
-                    TodayVal = first.d.TodayVal,
+                        TotVal = Math.Round(d.GrandTotal, 2),
+                        MainDiscount = d.DiscountPercent,
+                        MainDiscAmtOrPer = d.DiscAmtOrPer == true ? false : true,
 
-                    CustId = first.c.CustId,
-                    CustName = first.c.CustName,
-                    CustAddress = first.c.CustAddr,
-                    CustGstNo = first.c.GSTNo,
-                    Location = first.c.Location,
-                    PinCode = first.c.PinCode,
-                    StateCode = first.c.StateId,
-                    Email = first.c.Email,
-                    CustSupType = first.c.SupTyp,
+                        FreightCharges = d.FreightCharges,
+                        PandF = d.PackingPercent,
+                        PandFAmtOrPer = d.PackingAmtOrPer == true ? false : true,
+                        PackingCharges = d.PackingCharges,
 
-                    TotVal = Math.Round(first.d.GrandTotal, 2),
-                    MainDiscount = first.d.DiscountPercent,
-                    MainDiscAmtOrPer = first.d.DiscAmtOrPer == true ? false : true,
-                    FreightCharges = first.d.FreightCharges,
-                    PandF = first.d.PackingPercent,
-                    PandFAmtOrPer = first.d.PackingAmtOrPer == true ? false : true,
-                    Insurance = first.d.InsurancePercent,
-                    InsuranceAmtOrPer = first.d.InsuranceAmtOrPer == true ? false : true,
+                        Insurance = d.InsurancePercent,
+                        InsuranceAmtOrPer = d.InsuranceAmtOrPer == true ? false : true,
+                        Insurancecharges = d.InsuranceCharges,
 
-                    OtherCharges = Math.Round(first.d.OtherCharges, 2),
+                        OtherCharges = Math.Round(Convert.ToDecimal(d.OtherCharges), 2),
 
-                    Cgst = first.d.CGstRate,
-                    Sgst = first.d.SGstRate,
-                    Igst = first.d.IGstRate,
-                    TCS = first.d.TCSPercent,
-                    TCSAmtOrPer = first.d.TCSAmtOrPer == true ? false : true,
+                        Cgst = d.CGstRate,
+                        Sgst = d.SGstRate,
+                        Igst = d.IGstRate,
 
+                        TCS = d.TCSPercent,
+                        TCSAmtOrPer = d.TCSAmtOrPer == true ? false : true,
+                        TCSCharges = d.TCSAmount,
 
-                    Insurancecharges = first.d.InsuranceCharges,
+                        RoffSales = d.IsRoundOffEnabled,
 
-                    PackingCharges = first.d.PackingCharges,
+                        // ================= ITEM =================
+                        InvSubId = s.LabInvSubId,
+                        Qty = Math.Round(s.Qty),
+                        UnitPrice = Math.Round(s.UnitPrice),
+                        TotalAmount = Math.Round(s.Qty * s.UnitPrice, 2),
 
-                    TCSCharges = first.d.TCSAmount,
-                    //TransportMode = first.d.tr?.ToString() ?? "0",
-                    //VehicleNo = first.d.VehicleNo,
-                    //EwayTransId = first.d.TransId,
-                    //EwayTransName = first.d.TransName,
-                    //EwayTransDocNo = first.d.TransDocNo,
+                        ItemDiscAmt = Math.Round(d.DiscountAmount, 2),
 
-                    RoffSales = first.d.IsRoundOffEnabled,
-
-                    TotalAmount = Math.Round(first.s.Qty * first.s.UnitPrice, 2),
-                    ItemDiscAmt = Math.Round(first.d.DiscountAmount, 2),
-
-                    Qty = Math.Round(first.s.Qty),
-                    UnitPrice = Math.Round(first.s.UnitPrice),
-                    ItemCode = first.i?.ItemCode,
-                    ItemName = first.i?.ItemName,
-                    HSNCode = first.i?.HSNCode,
-                    MeasureUnit = first.i?.MeasureUnit,
-                    IsService = first.i?.IsServcL,
+                        ItemCode = i.ItemCode,
+                        ItemName = i.ItemName,
+                        HSNCode = i.HSNCode,
+                        MeasureUnit = i.MeasureUnit,
+                        IsService = i.IsServcL,
 
 
-                };
-                return document;
+                        // ================= ALT ADDRESS SAFE =================
+                        AltPincode = ci != null ? ci.Pincode : null,
+                        AltCustAddr1 = ci != null ? ci.AltCustAddr1 : null,
+                        AltCustAddr2 = ci != null ? ci.AltCustAddr2 : null,
+                        AltGSTNo = ci != null ? ci.GSTNo : null,
+                        AltCustName = ci != null ? ci.AltCustName : null,
+                        AltLocation = ci != null ? ci.City : null,
 
+                        AltStateCode = st != null ? st.StateCode : 0
+
+
+                    }).ToListAsync();
+
+                return data;
             }
-            catch (Exception ex)
+            catch (Exception)
             {
-
                 throw;
             }
         }
 
 
         //Export Invoice
-        private async Task<EInvoiceDocument> GetExportInvoiceByInvNo(string InvNo)
+        private async Task<List<EInvoiceDocument>> GetExportInvoiceByInvNo(string InvNo)
         {
+
             try
             {
-                if (string.IsNullOrEmpty(InvNo))
+                if (string.IsNullOrWhiteSpace(InvNo))
                     return null;
 
-                var flatData = await
+                var data = await
                     (from d in _unitOfWork.ExpInvs.GetQueryable().AsNoTracking()
-                     join s in _unitOfWork.ExpInvSubs.GetQueryable()
+                     join s in _unitOfWork.ExpInvSubs.GetQueryable().AsNoTracking()
                          on d.ExpInvId equals s.ExpInvId
-                     join i in _unitOfWork.ItemRepositories.GetQueryable()
+                     join i in _unitOfWork.ItemRepositories.GetQueryable().AsNoTracking()
                          on s.ItemId equals i.ItemId
-                     join c in _unitOfWork.Customers.GetQueryable()
+                     join c in _unitOfWork.Customers.GetQueryable().AsNoTracking()
                          on d.CustId equals c.CustId
-                     where !d.IsCancel && !d.InvShortClose &&
-                           (string.IsNullOrEmpty(d.ACKNO) || d.ACKNO == "0")
+
+                     // ✅ LEFT JOIN CustomerIndirects
+                     join ci in _unitOfWork.CustomerIndirects.GetQueryable().AsNoTracking()
+                         on d.ShipAddrsId equals ci.AltCustId into ciGrp
+                     from ci in ciGrp.DefaultIfEmpty()
+
+                         // ✅ LEFT JOIN States
+                     join st in _unitOfWork.States.GetQueryable().AsNoTracking()
+                         on ci.State equals st.StateName into stGrp
+                     from st in stGrp.DefaultIfEmpty()
+
+                     where !d.IsCancel
+                           && !d.InvShortClose
+                           && (string.IsNullOrEmpty(d.ACKNO) || d.ACKNO == "0")
                            && d.ExpInvNo == InvNo
-                     select new { d, s, i, c })
-                    .ToListAsync();
+                     select new EInvoiceDocument
+                     {
+                         // ================= HEADER =================
+                         InvType = d.InvType,
+                         Prefix = d.Prefix,
+                         InvId = d.ExpInvId,
+                         DocNo = EnsureSuffix(d.ExpInvNo, d.Suffix),
+                         DocDate = d.ExpInvDate,
+                         TodayVal = d.TodayVal,
 
-                if (!flatData.Any())
-                    return null;
+                         CustId = c.CustId,
+                         CustName = c.CustName,
+                         CustAddress = c.CustAddr,
+                         CustGstNo = c.GSTNo,
+                         Location = c.Location,
+                         PinCode = c.PinCode,
+                         StateCode = c.StateId,
+                         Email = c.Email,
+                         CustSupType = c.SupTyp,
+                         Distance = (decimal?)c.Distance,
 
-                var first = flatData.First();
+                         TotVal = Math.Round(d.GrandTotal, 2),
+                         MainDiscount = d.DiscountPercent,
+                         MainDiscAmtOrPer = d.DiscAmtOrPer == true ? false : true,
 
-                var document = new EInvoiceDocument
-                {
+                         FreightCharges = d.FreightCharges,
+                         PandF = d.PackingPercent,
+                         PandFAmtOrPer = d.PackingAmtOrPer == true ? false : true,
+                         PackingCharges = d.PackingCharges,
 
-                    InvType = first.d.InvType,
-                    Prefix = first.d.Prefix,
-                    InvId = first.d.ExpInvId,
-                    DocNo = EnsureSuffix(first.d.ExpInvNo, first.d.Suffix),
-                    DocDate = first.d.ExpInvDate,
-                    Distance = (decimal)first.c.Distance,
-                    TodayVal = first.d.TodayVal,
+                         Insurance = d.InsurancePercent,
+                         InsuranceAmtOrPer = d.InsuranceAmtOrPer == true ? false : true,
+                         Insurancecharges = d.InsuranceCharges,
 
-                    CustId = first.c.CustId,
-                    CustName = first.c.CustName,
-                    CustAddress = first.c.CustAddr,
-                    CustGstNo = first.c.GSTNo,
-                    Location = first.c.Location,
-                    PinCode = first.c.PinCode,
-                    StateCode = first.c.StateId,
-                    Email = first.c.Email,
-                    CustSupType = first.c.SupTyp,
+                         OtherCharges = Math.Round(Convert.ToDecimal(d.OtherCharges), 2),
 
-                    TotVal = Math.Round(first.d.GrandTotal, 2),
-                    MainDiscount = first.d.DiscountPercent,
-                    MainDiscAmtOrPer = first.d.DiscAmtOrPer == true ? false : true,
-                    FreightCharges = first.d.FreightCharges,
+                         Cgst = d.CGstRate,
+                         Sgst = d.SGstRate,
+                         Igst = d.IGstRate,
 
-                    PandF = first.d.PackingPercent,
-                    PandFAmtOrPer = first.d.PackingAmtOrPer == true ? false : true,
-                    PackingCharges = first.d.PackingCharges,
+                         TCS = d.TCSPercent,
+                         TCSAmtOrPer = d.TCSAmtOrPer == true ? false : true,
+                         TCSCharges = d.TCSAmount,
 
-                    Insurance = first.d.InsurancePercent,
-                    InsuranceAmtOrPer = first.d.InsuranceAmtOrPer == true ? false : true,
-                    Insurancecharges = first.d.InsuranceCharges,
+                         TransportMode = d.TransportMode != null ? d.TransportMode.ToString() : "0",
+                         VehicleNo = d.VehicleNo,
+                         EwayTransId = d.TransId,
+                         EwayTransName = d.TransName,
+                         EwayTransDocNo = d.TransDocNo,
 
-                    OtherCharges = Math.Round(first.d.OtherCharges, 2),
+                         RoffSales = d.IsRoundOffEnabled,
 
-                    Cgst = first.d.CGstRate,
-                    Sgst = first.d.SGstRate,
-                    Igst = first.d.IGstRate,
-                    TCS = first.d.TCSPercent,
-                    TCSAmtOrPer = first.d.TCSAmtOrPer == true ? false : true,
-                    TCSCharges=first.d.TCSAmount ,
-
-
-
-
-                    TransportMode = first.d.TransportMode?.ToString() ?? "0",
-                    VehicleNo = first.d.VehicleNo,
-                    EwayTransId = first.d.TransId,
-                    EwayTransName = first.d.TransName,
-                    EwayTransDocNo = first.d.TransDocNo,
-
-                    RoffSales = first.d.IsRoundOffEnabled,
-
-                    //TotalAmount = Math.Round(first.s.Qty * first.s.UnitPrice, 2),
-                    //ItemDiscAmt = Math.Round(first.d.DiscountAmount, 2),
-
-                    Qty = Math.Round(first.s.Qty,2),
-                    //UnitPrice = Math.Round(first.s.UnitPrice,2),
-                    UnitPrice = Math.Round(first.s.UnitPrice * first.d.TodayVal, 5, MidpointRounding.AwayFromZero),
-                    TotalAmount = Math.Round(first.s.Qty * first.s.UnitPrice, 2),
-                    ItemDiscAmt = Math.Round((first.s.Qty * (first.s.UnitPrice * first.d.TodayVal)) * first.s.LineDiscountPercent.Value / 100, 5, MidpointRounding.AwayFromZero),
+                         // ================= ITEM =================
+                         InvSubId = s.ExpInvSubId,
+                         Qty = Math.Round(s.Qty, 2),
+                         UnitPrice = Math.Round(s.UnitPrice, 2),
+                         TotalAmount = Math.Round(s.Qty * s.UnitPrice, 2),
+                         ItemDiscAmt = Math.Round(d.DiscountAmount, 2),
 
 
-                    ItemCode = first.i?.ItemCode,
-                    ItemName = first.i?.ItemName,
-                    HSNCode = first.i?.HSNCode,
-                    MeasureUnit = first.i?.MeasureUnit,
-                    IsService = first.i?.IsServcS,
+                         ItemCode = i.ItemCode,
+                         ItemName = i.ItemName,
+                         HSNCode = i.HSNCode,
+                         MeasureUnit = i.MeasureUnit,
+                         IsService = i.IsServcS,
 
 
-                };
-                return document;
+                         // ================= ALT ADDRESS SAFE =================
+                         AltPincode = ci != null ? ci.Pincode : null,
+                         AltCustAddr1 = ci != null ? ci.AltCustAddr1 : null,
+                         AltCustAddr2 = ci != null ? ci.AltCustAddr2 : null,
+                         AltGSTNo = ci != null ? ci.GSTNo : null,
+                         AltCustName = ci != null ? ci.AltCustName : null,
+                         AltLocation = ci != null ? ci.City : null,
 
+                         AltStateCode = st != null ? st.StateCode : 0
+
+                     }).ToListAsync();
+
+                return data;
             }
-            catch (Exception ex)
+            catch (Exception)
             {
-
                 throw;
             }
         }
 
         //Credit Note 
-        private async Task<EInvoiceDocument> GetCreditNoteInvoiceByInvNo(string InvNo)
+        private async Task<List<EInvoiceDocument>> GetCreditNoteInvoiceByInvNo(string InvNo)
         {
             try
             {
-                if (string.IsNullOrEmpty(InvNo))
+                if (string.IsNullOrWhiteSpace(InvNo))
                     return null;
 
-                var flatData = await
+                var data = await
                     (from d in _unitOfWork.CreditNotes.GetQueryable().AsNoTracking()
-                     join s in _unitOfWork.CreditNoteSubs.GetQueryable()
+                     join s in _unitOfWork.CreditNoteSubs.GetQueryable().AsNoTracking()
                          on d.CrId equals s.CrId
-                     join i in _unitOfWork.ItemRepositories.GetQueryable()
+                     join i in _unitOfWork.ItemRepositories.GetQueryable().AsNoTracking()
                          on s.ItemId equals i.ItemId
-                     join c in _unitOfWork.Customers.GetQueryable()
+                     join c in _unitOfWork.Customers.GetQueryable().AsNoTracking()
                          on d.CustId equals c.CustId
-                     where 
-                           (string.IsNullOrEmpty(d.ACKNO) || d.ACKNO == "0")
+
+                     // ✅ LEFT JOIN CustomerIndirects
+                     join ci in _unitOfWork.CustomerIndirects.GetQueryable().AsNoTracking()
+                         on d.ShipAddrsId equals ci.AltCustId into ciGrp
+                     from ci in ciGrp.DefaultIfEmpty()
+
+                         // ✅ LEFT JOIN States
+                     join st in _unitOfWork.States.GetQueryable().AsNoTracking()
+                         on ci.State equals st.StateName into stGrp
+                     from st in stGrp.DefaultIfEmpty()
+                     where
+                          (string.IsNullOrEmpty(d.ACKNO) || d.ACKNO == "0")
                            && d.CreditNo == InvNo
-                     select new { d, s, i, c })
-                    .ToListAsync();
+                     select new EInvoiceDocument
+                     {
+                         // ================= HEADER =================
+                         InvType = d.InvType,
+                         Prefix = d.Prefix,
+                         InvId = d.CrId,
+                         DocNo = EnsureSuffix(d.CreditNo, d.Suffix),
+                         DocDate = d.CreditDate,
+                         TodayVal = d.TodayVal,
 
-                if (!flatData.Any())
-                    return null;
+                         CustId = c.CustId,
+                         CustName = c.CustName,
+                         CustAddress = c.CustAddr,
+                         CustGstNo = c.GSTNo,
+                         Location = c.Location,
+                         PinCode = c.PinCode,
+                         StateCode = c.StateId,
+                         Email = c.Email,
+                         CustSupType = c.SupTyp,
+                         Distance = (decimal?)c.Distance,
 
-                var first = flatData.First();
+                         TotVal = Math.Round(d.GrandTotal, 2),
+                         MainDiscount = d.DiscountPercent,
+                         MainDiscAmtOrPer = d.DiscAmtOrPer == true ? false : true,
 
-                var document = new EInvoiceDocument
-                {
+                         FreightCharges = d.FreightCharges,
+                         PandF = d.PackingPercent,
+                         PandFAmtOrPer = d.PackingAmtOrPer == true ? false : true,
+                         PackingCharges = d.PackingCharges,
 
-                    InvType = first.d.InvType,
-                    Prefix = first.d.Prefix,
-                    InvId = first.d.CrId,
-                    DocNo = EnsureSuffix(first.d.CreditNo, first.d.Suffix),
-                
-                    DocDate = first.d.CreditDate,
-                    Distance = (decimal)first.c.Distance,
-                    TodayVal = first.d.TodayVal,
+                         Insurance = d.InsurancePercent,
+                         InsuranceAmtOrPer = d.InsuranceAmtOrPer == true ? false : true,
+                         Insurancecharges = d.InsuranceCharges,
 
-                    CustId = first.c.CustId,
-                    CustName = first.c.CustName,
-                    CustAddress = first.c.CustAddr,
-                    CustGstNo = first.c.GSTNo,
-                    Location = first.c.Location,
-                    PinCode = first.c.PinCode,
-                    StateCode = first.c.StateId,
-                    Email = first.c.Email,
-                    CustSupType = first.c.SupTyp,
+                         OtherCharges = Math.Round(Convert.ToDecimal(d.OtherCharges), 2),
 
-                    TotVal = Math.Round(first.d.GrandTotal, 2),
-                    MainDiscount = first.d.DiscountPercent,
-                    MainDiscAmtOrPer = first.d.DiscAmtOrPer == true ? false : true,
-                    FreightCharges = first.d.FreightCharges,
-                    PandF = first.d.PackingPercent,
-                    PandFAmtOrPer = first.d.PackingAmtOrPer == true ? false : true,
-                    Insurance = first.d.InsurancePercent,
-                    InsuranceAmtOrPer = first.d.InsuranceAmtOrPer == true ? false : true,
+                         Cgst = d.CGstRate,
+                         Sgst = d.SGstRate,
+                         Igst = d.IGstRate,
 
-                    OtherCharges = Math.Round(first.d.OtherCharges, 2),
+                         TCS = d.TCSPercent,
+                         TCSAmtOrPer = d.TCSAmtOrPer == true ? false : true,
+                         TCSCharges = d.TCSAmount,
 
-                    Cgst = first.d.CGstRate,
-                    Sgst = first.d.SGstRate,
-                    Igst = first.d.IGstRate,
-                    TCS = first.d.TCSPercent,
-                    TCSAmtOrPer = first.d.TCSAmtOrPer == true ? false : true,
+                         //TransportMode = d.TransportMode != null ? d.TransportMode.ToString() : "0",
+                         //VehicleNo = d.VehicleNo,
+                         //EwayTransId = d.TransId,
+                         //EwayTransName = d.TransName,
+                         //EwayTransDocNo = d.TransDocNo,
 
+                         RoffSales = d.IsRoundOffEnabled,
 
-                    Insurancecharges = first.d.InsuranceCharges,
-
-                    PackingCharges = first.d.PackingCharges,
-
-                    TCSCharges = first.d.TCSAmount,
-
-
-                    //TransportMode = first.d.TransportMode?.ToString() ?? "0",
-                    //VehicleNo = first.d.VehicleNo,
-                    //EwayTransId = first.d.TransId,
-                    //EwayTransName = first.d.TransName,
-                    //EwayTransDocNo = first.d.TransDocNo,
-
-                    RoffSales = first.d.IsRoundOffEnabled,
-
-                    TotalAmount = first.d.Rejection.Value ?  Math.Round(first.s.RejQty * first.s.UnitPrice, 2) : Math.Round(first.s.CrDrQty * first.s.CrDrUnitPrice, 2),
-                    ItemDiscAmt = Math.Round(first.d.DiscountAmount, 2),
-
-                    Qty = first.d.Rejection.Value? Math.Round(first.s.RejQty, 2) : Math.Round(first.s.CrDrQty, 2),
-                    UnitPrice = first.d.Rejection.Value ?  Math.Round(first.s.UnitPrice, 2):Math.Round(first.s.CrDrUnitPrice, 2),
-                    ItemCode = first.i?.ItemCode,
-                    ItemName = first.i?.ItemName,
-                    HSNCode = first.i?.HSNCode,
-                    MeasureUnit = first.i?.MeasureUnit,
-                    IsService = first.i?.IsServcS,
+                         // ================= ITEM =================
+                         InvSubId = s.ExpInvSubId,
+                         Qty = Math.Round(s.Qty, 2),
+                         UnitPrice = Math.Round(s.UnitPrice, 2),
+                         TotalAmount = Math.Round(s.Qty * s.UnitPrice, 2),
+                         ItemDiscAmt = Math.Round(d.DiscountAmount, 2),
 
 
-                };
-                return document;
+                         ItemCode = i.ItemCode,
+                         ItemName = i.ItemName,
+                         HSNCode = i.HSNCode,
+                         MeasureUnit = i.MeasureUnit,
+                         IsService = i.IsServcS,
 
+
+                         // ================= ALT ADDRESS SAFE =================
+                         AltPincode = ci != null ? ci.Pincode : null,
+                         AltCustAddr1 = ci != null ? ci.AltCustAddr1 : null,
+                         AltCustAddr2 = ci != null ? ci.AltCustAddr2 : null,
+                         AltGSTNo = ci != null ? ci.GSTNo : null,
+                         AltCustName = ci != null ? ci.AltCustName : null,
+                         AltLocation = ci != null ? ci.City : null,
+
+                         AltStateCode = st != null ? st.StateCode : 0
+
+                     }).ToListAsync();
+
+                return data;
             }
-            catch (Exception ex)
+            catch (Exception)
             {
-
                 throw;
             }
         }

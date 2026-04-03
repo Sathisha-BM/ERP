@@ -138,8 +138,9 @@ else if (!CanView)
                                                 <PropertyColumn Title="Prefix" Property="@(c => c.Prefix)" />
                                                 break;
 
+
                                             case "CreditNo":
-                                                <PropertyColumn Title="CreditNote No." Property="@(c => c.CreditNo)" />
+                                                <PropertyColumn Title="CreditNote No." Property="@(c => $"{c.CreditNo}{c.Suffix ?? string.Empty}")" />
                                                 break;
 
                                             case "Suffix":

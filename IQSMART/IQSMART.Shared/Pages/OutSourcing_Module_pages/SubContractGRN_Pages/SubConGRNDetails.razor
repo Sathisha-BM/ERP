@@ -1,4 +1,4 @@
-﻿@page "/DcSubConIncoming/details/{ReturnId:int}"
+﻿@page "/DcSubConIncoming/details/{GRNId:int}"
 @using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSourcingService.ISubContractGRNService
 @using IQSMART.Shared.Services.ReportViewer
 @using IQSMART.Shared.ViewModels.OutSourcingViewModel.SubContractViewModel
@@ -160,7 +160,7 @@ else
                 <a href="/subConGrnList" class="btn btn-outline-secondary">
                     <i class="bi bi-arrow-left-circle"></i> Back To List
                 </a>
-                <a href="@($"/DcSubConIncoming/update/{ReturnId}")" class="btn btn-outline-primary">
+                <a href="@($"/DcSubConIncoming/update/{GRNId}")" class="btn btn-outline-primary">
                     <i class="bi bi-pencil-square"></i> Modify
                 </a>
                 <button class="btn btn-outline-success" @onclick="GenerateAndOpenPdf">
@@ -178,7 +178,7 @@ else
     protected override string ScreenName => "Sub-Contrect GRN";
 
     [Parameter]
-    public int ReturnId { get; set; }
+    public int GRNId { get; set; }
     string? pdfBase64;
     private bool isProcessing { get; set; } = true;
     private SubConGRNVM SubConGRNVMs { get; set; } = new SubConGRNVM();
@@ -234,9 +234,9 @@ else
     {
         try
         {
-            if (ReturnId > 0)
+            if (GRNId > 0)
             {
-                var grn = await subConGRNService.GetProductionByReturnIdAsync(ReturnId);
+                var grn = await subConGRNService.GetSubcontractGRNByGRNIdAsync(GRNId);
                 if (grn != null)
                 {
                     SubConGRNVMs = grn;
@@ -272,7 +272,7 @@ else
         {
             isProcessing = true;
             pdfBase64 = null;
-            var pdfBytes = await reportService.Generate_Report(ReturnId, "PurchaseGRN.frx", "GRNId", false, "PurchaseGRN", "Sp_Print_PurchaseGRN");
+            var pdfBytes = await reportService.Generate_Report(GRNId, "PurchaseGRN.frx", "GRNId", false, "PurchaseGRN", "Sp_Print_PurchaseGRN");
             if (pdfBytes != null && pdfBytes.Length > 0)
             {
                 pdfBase64 = Convert.ToBase64String(pdfBytes);

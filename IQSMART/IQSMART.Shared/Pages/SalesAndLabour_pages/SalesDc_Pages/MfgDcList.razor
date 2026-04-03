@@ -134,9 +134,11 @@ else
                                                 <PropertyColumn Title="Prefix" Property="@(c => c.Prefix)" />
                                                 break;
 
+
                                             case "DcNo":
-                                                <PropertyColumn Title="DC No" Property="@(c => c.DcNo)" Sortable="true" />
+                                                <PropertyColumn Title="DC No" Property="@(c => $"{c.DcNo}{c.Suffix ?? string.Empty}")" Sortable="true" />
                                                 break;
+
 
                                             case "Suffix":
                                                 <PropertyColumn Title="Suffix" Property="@(c => c.Suffix)" />

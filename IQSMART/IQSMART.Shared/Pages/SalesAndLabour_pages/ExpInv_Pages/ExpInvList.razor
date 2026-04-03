@@ -136,8 +136,9 @@ else if (!CanView)
                                                 break;
 
                                             case "ExpInvNo":
-                                                <PropertyColumn Title="ExpInvoice No" Property="@(c => c.ExpInvNo)" />
+                                                <PropertyColumn Title="ExpInvoice No" Property="@(c => $"{c.ExpInvNo}{c.Suffix ?? string.Empty}")" />
                                                 break;
+
 
                                             case "Suffix":
                                                 <PropertyColumn Title="Suffix" Property="@(c => c.Suffix)" />

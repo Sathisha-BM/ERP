@@ -1906,7 +1906,11 @@ else
             await SetStores();
             PoPendingCount = await _expInvService.GetPendingPoCountAsync(ExpInvVMs.CustId.Value);
             DcPendingCount = 0;
-
+            if(ExpInvVMs.DcCumInv)
+            {
+                ExpInvVMs.TransportMode = 1;
+                ExpInvVMs.SubSupplyType = 1;
+            }
         }
         else
         {
@@ -1992,11 +1996,7 @@ else
             else if (CustId > 0)
             {
                 await InitializeNewExport(CustId);
-                if(ExpInvVMs.DcCumInv)
-                {
-                    ExpInvVMs.TransportMode = 1;
-                    ExpInvVMs.SubSupplyType = 1;
-                }
+                
             }
             
         }

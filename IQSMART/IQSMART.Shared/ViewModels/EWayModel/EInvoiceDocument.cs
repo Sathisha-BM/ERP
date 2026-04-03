@@ -79,6 +79,13 @@ namespace IQSMART.Shared.ViewModels.EWayModel
 
         public bool RoffSales { get; set; }
 
+        public string? AltPincode { get; set; }
+        public string? AltCustAddr1 { get; set; }
+        public string? AltCustAddr2 { get; set; }
+        public string? AltGSTNo { get; set; }
+        public string? AltCustName { get; set; }
+        public string? AltLocation { get; set; }
+        public int AltStateCode { get; set; }
 
     }
 }

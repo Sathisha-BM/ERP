@@ -491,20 +491,11 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.LabourServices
                 if (entity == null)
                     return null;
 
-                // ✅ Apply condition here
-                if (isSameItemAsIn)
-                {
-                    entity.LabourGRNSubs = entity.LabourGRNSubs
-                        .Where(s => s.TransType == "In")
-                        .OrderBy(s => s.SlNo)
-                        .ToList();
-                }
-                else
-                {
-                    entity.LabourGRNSubs = entity.LabourGRNSubs
-                        .OrderBy(s => s.SlNo)
-                        .ToList();
-                }
+
+                entity.LabourGRNSubs = entity.LabourGRNSubs
+                    .OrderBy(s => s.SlNo)
+                    .ToList();
+                
 
                 return _mapper.Map<LabourGRNVM?>(entity);
             }

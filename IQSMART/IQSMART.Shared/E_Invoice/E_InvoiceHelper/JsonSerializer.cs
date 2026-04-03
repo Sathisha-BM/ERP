@@ -14,6 +14,7 @@ namespace IQSMART.Shared.E_Invoice.E_InvoiceHelper
         public DocDtls DocDtls;
         public SellerDtls SellerDtls;
         public BuyerDtls BuyerDtls;
+        public ShipDtls ShipDtls;
         public List<ItemList> ItemList;
         public ValDtls ValDtls;
         public Ewaybill EwbDtls;
@@ -62,7 +63,16 @@ namespace IQSMART.Shared.E_Invoice.E_InvoiceHelper
         public string Ph { set; get; }
         public string Em { set; get; }
     }
-
+    public class ShipDtls
+    {
+        public string Gstin { set; get; }
+        public string LglNm { set; get; }
+        public string Addr1 { set; get; }
+        public string Addr2 { set; get; }
+        public string Loc { set; get; }
+        public int Pin { set; get; }
+        public string Stcd { set; get; }
+    }
     public class ItemList
     {
         public string SlNo { set; get; }

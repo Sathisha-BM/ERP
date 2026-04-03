@@ -543,7 +543,6 @@ else
         }
     }
 
-
     private async Task LoadAllSubconGRNDetailsAsync()
     {
         isProcessing = true;
@@ -557,7 +556,6 @@ else
         {
             await LoggingService.LogDeveloperError(ex, "LoadAllSubconGRNDetailsAsync in SubconGRNList");
             await _JS.ToastrError("Failed to load LoadAllSubconGRNDetailsAsync data in SubconGRNList");
-
         }
         finally
         {
