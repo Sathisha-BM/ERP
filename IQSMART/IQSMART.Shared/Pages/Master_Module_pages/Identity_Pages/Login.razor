@@ -1,5 +1,4 @@
 ﻿@page "/login"
-@using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IStoredProcedure_Service
 @using IQSMART.Shared.Repository.IRepository.IMasterRepository.IAdminRepository
 
 @inject AuthenticationStateProvider AuthStateProvider
@@ -9,8 +8,6 @@
 @inject IJSRuntime _js
 @inject ILoggingService LoggingService
 @inject IUserRightService userRightService
-
-@inject IStoredProcedureService _storedProcedureService
 
 @if (isProcessing)
 {
@@ -101,26 +98,13 @@ else
             {
                 customAuth.MarkUserAsAuthenticated(user.UserName, user.UserId, user.Role.ToString());
             }
-
+            
             // Allocate all screen rights to Administrator on login
             if (user.UserId == 1)
             {
                 await LoggingService.LogDeveloperInfo($"[UserRights] Administrator login detected. Syncing rights for UserId: {user.UserId}.");
                 await userRightService.SyncRightsForUserAsync(user.UserId);
             }
-
-            #if DEBUG
-
-            try
-            {
-                await _storedProcedureService.SyncProceduresAsync();
-            }
-            catch (Exception ex)
-            {
-                await LoggingService.LogDeveloperError(ex, "Error syncing stored procedures after login");
-            }
-
-            #endif
 
             await _js.InvokeVoidAsync("toastr.success", "Login successful!");
 
