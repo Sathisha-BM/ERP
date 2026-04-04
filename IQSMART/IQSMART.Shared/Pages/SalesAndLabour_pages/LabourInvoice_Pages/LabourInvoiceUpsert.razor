@@ -750,13 +750,13 @@ else
 
                                                         <!-- Qty -->
                                                         <td>
-
                                                             @if (subitem.IsEditable)
                                                             {
                                                                   <input type="number"
                                                                            class="form-control form-control-sm"
                                                                            placeholder="Qty"
                                                                            title="Enter Quantity"
+                                                                           step="any"
                                                                            @bind="subitem.Qty"
                                                                            @bind:event="oninput"
                                                                            @onchange="@(e => OnQtyChange(e, subitem))" />
@@ -773,6 +773,7 @@ else
                                                             @if (subitem.IsEditable)
                                                             {
                                                                 <input type="number" class="form-control form-control-sm" placeholder="Price" title="Enter Unit Price"
+                                                                        step="any"
                                                                         @bind="subitem.UnitPrice" @bind:event="oninput"
                                                                         @bind:after='() => _calculationService.UpdateTotalsAsync(LabourInvoiceVM)' readonly="@pricelock"/>
                                                                 <ValidationMessage For="@(() => subitem.UnitPrice)" />

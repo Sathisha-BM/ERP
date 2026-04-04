@@ -746,7 +746,8 @@ namespace IQSMART.Shared.Data
                 new Screens { Id = 99, ScreenCode = 99, ScreenName = "Printing Map", IsPrintRequired = false },
 
                 new Screens { Id = 100, ScreenCode = 100, ScreenName = "LabourCostManagement", IsPrintRequired = false },
-                new Screens { Id = 101, ScreenCode = 101, ScreenName = "BOMLabourCost", IsPrintRequired = false }
+                new Screens { Id = 101, ScreenCode = 101, ScreenName = "BOMLabourCost", IsPrintRequired = false },
+                new Screens { Id = 102, ScreenCode = 102, ScreenName = "Labour Track Report", IsPrintRequired = false }
 
             );
 

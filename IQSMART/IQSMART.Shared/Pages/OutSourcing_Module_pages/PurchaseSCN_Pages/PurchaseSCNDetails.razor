@@ -294,13 +294,16 @@ else
         }
     }
 
+
+
     private async Task GenerateAndOpenPdf()
     {
         try
         {
             isProcessing = true;
             pdfBase64 = null;
-            var pdfBytes = await reportService.Generate_Report(SCNId, "PurchaseSCN.frx", "SCNId", PurchaseSCNVMs.SCNCancel, "PurchaseSCN", "Sp_Print_PurchaseSCN");
+
+            var pdfBytes = await reportService.Generate_Report(SCNId, "PurchaseSCN.frx", "SCNId", PurchaseSCNVMs.SCNCancel, ScreenName, "Sp_Print_PurchaseSCN");
             if (pdfBytes != null && pdfBytes.Length > 0)
             {
                 pdfBase64 = Convert.ToBase64String(pdfBytes);
@@ -317,4 +320,5 @@ else
             isProcessing = false;
         }
     }
+
 }

@@ -1,7 +1,11 @@
 ﻿@page "/routeCard/details/{RcId:int}"
+@using IQSMART.Shared.Services.ReportViewer
 @using IQSMART.Shared.ViewModels.PlanningViewModel.RouteCardViewModel
 
 @inherits BaseUserRightsComponent
+
+@inject ReportService reportService
+@inject ILoggingService _logs
 
 @inject NavigationManager _navigationManager
 @inject IRouteCardService rcService
@@ -45,8 +49,8 @@ else
                         </div>
                         <div class="card-body bg-light rounded-bottom-3 h-100">
                             <div class="d-flex flex-column flex-md-row
-                                                                justify-content-center justify-content-md-around
-                                                                align-items-center gap-4 h-100">
+                                        justify-content-center justify-content-md-around
+                                        align-items-center gap-4 h-100">
 
                                 @if (!string.IsNullOrWhiteSpace(RouteCardVMs.BarCodeBase64))
                                 {
@@ -67,6 +71,7 @@ else
                                              style="width:100px; height:100px; object-fit:contain;" />
                                     </div>
                                 }
+
                             </div>
                         </div>
                     </div>
@@ -241,9 +246,11 @@ else
                 <a href="@($"/routeCard/update/{RcId}")" class="btn btn-outline-primary">
                     <i class="bi bi-pencil-square"></i> Modify
                 </a>
-                <button class="btn btn-outline-success" onclick="window.print()">
+
+                <button class="btn btn-outline-success" @onclick="GenerateAndOpenPdf">
                     <i class="bi bi-printer"></i> Print
                 </button>
+
             </div>
         </div>
     }
@@ -255,6 +262,8 @@ else
 
     [Parameter]
     public int RcId { get; set; }
+
+    private string? pdfBase64;
 
     private bool isProcessing { get; set; } = true;
     private RouteCardVM RouteCardVMs { get; set; } = new RouteCardVM();
@@ -300,4 +309,46 @@ else
             await LoggingService.LogDeveloperError(ex, "Error while Loading LoadManufacturingPo() in MfgPODetails()");
         }
     }
+
+    private async Task GenerateAndOpenPdf()
+    {
+        try
+        {
+            isProcessing = true;
+            pdfBase64 = null;
+
+            bool Cancel = false;
+
+            if (RouteCardVMs.RcStatus == 3)
+            {
+                Cancel = true;
+            }
+
+            var pdfBytes = await reportService.Generate_Report(RcId, "RouteCard.frx", "RcId", Cancel, ScreenName, "Sp_Print_RouteCard");
+
+            if (pdfBytes == null || pdfBytes.Length == 0)
+            {
+                await _js.ToastrError("PDF generation failed.");
+                return;
+            }
+
+            pdfBase64 = Convert.ToBase64String(pdfBytes);
+            await _js.InvokeVoidAsync("openPdfFromBase64", pdfBase64);
+
+        }
+        catch (InvalidOperationException ex)
+        {
+            await _js.ToastrError(ex.Message);
+        }
+        catch (Exception ex)
+        {
+            await _logs.LogDeveloperError(ex, "Error in GenerateAndOpenPdf Manufacturing Invoice");
+            await _js.ToastrError("An unexpected error occurred while generating the PDF in Manufacturing Invoice.");
+        }
+        finally
+        {
+            isProcessing = false;
+        }
+    }
+
 }

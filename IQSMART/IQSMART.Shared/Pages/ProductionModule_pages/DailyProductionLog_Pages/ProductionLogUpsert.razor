@@ -213,7 +213,7 @@ else
                                         <div class="col-12 col-sm-9">
                                             <div class="input-group input-group-sm w-100 rounded-3">
                                                 <input type="number" class="form-control form-control-sm rounded-3 w-100"
-                                                       value="@ProductionLogVMs.RCQty" readonly />
+                                                    step="any" value="@ProductionLogVMs.RCQty" readonly />
                                             </div>
                                         </div>
                                     </div>
@@ -467,6 +467,7 @@ else
                                             <label class="form-label small fw-semibold">RM Stock Qty</label>
                                             <input class="form-control form-control-sm fw-bold text-danger bg-light border-danger"
                                                     value="@ProductionLogVMs.RMStock"
+                                                   step="any"
                                                     readonly />
                                         </div>
 
@@ -487,6 +488,7 @@ else
                                                    @onchange="@(e => OnQtyChange(e, ProductionLogVMs))"
                                                    min="0"
                                                    max="@ProductionLogVMs.MaxAllowedQty"
+                                                   step="any"
                                                    readonly="@(ProductionLogVMs.LogId > 0)" />
                                             <ValidationMessage For="@(() => ProductionLogVMs.InputQty)" />
                                         </div>

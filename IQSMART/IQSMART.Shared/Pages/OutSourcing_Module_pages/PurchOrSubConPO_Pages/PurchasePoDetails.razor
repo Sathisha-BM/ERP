@@ -299,7 +299,7 @@ else
             isProcessing = true;
             pdfBase64 = null;
 
-            var pdfBytes = await reportService.Generate_Report(PoId, "PurchaseOrder.frx", "PoId", PurchPoVMs.PoCancl, ScreenName, "Sp_Print_PurchaseOrder");
+            var pdfBytes = await reportService.Generate_Report(PoId, "PurchaseOrder.frx", "PoId", PurchPoVMs.PoCancl, ScreenName, "Sp_Print_PurchasePo");
 
             if (pdfBytes == null || pdfBytes.Length == 0)
             {

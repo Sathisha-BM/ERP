@@ -445,6 +445,7 @@ else
                                                                            class="form-control form-control-sm"
                                                                            placeholder="Qty"
                                                                            title="Enter Quantity"
+                                                                           step="any"
                                                                            @bind="subitem.Qty"
                                                                            @bind:event="oninput"
                                                                            @onchange="@(e => OnQtyChange(e, subitem))" />
@@ -463,6 +464,7 @@ else
                                                                            class="form-control form-control-sm"
                                                                            placeholder="Unit Price"
                                                                            title="Enter Unit Price"
+                                                                           step="any"
                                                                            @bind="subitem.UnitPrice" />
                                                                     <ValidationMessage For="@(() => subitem.UnitPrice)" />
                                                                 }

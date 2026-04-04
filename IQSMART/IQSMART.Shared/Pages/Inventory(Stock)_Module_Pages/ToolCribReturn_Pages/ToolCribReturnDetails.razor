@@ -1,4 +1,5 @@
 ﻿@page "/tcr/details/{DcId:int}"
+@using IQSMART.Shared.Services.ReportViewer
 @using IQSMART.Shared.ViewModels.InventoryViewModel
 @using IQSMART.Shared.ViewModels.InventoryViewModel.ToolCribViewModels
 @using IQSMART.Shared.ViewModels.MasterViewModel.GeneralViewModel
@@ -7,6 +8,7 @@
 @inject IJSRuntime _js
 @inject ILoggingService _logs
 
+@inject ReportService _reportService
 @inherits BaseUserRightsComponent
 
 @inject NavigationManager _navigationManager
@@ -55,6 +57,7 @@ else
                                         <td class="text-secondary" style="width: 40%;"><strong>ToolCribReturn Date</strong></td>
                                         <td>@(TCRVMs?.TCReturnDate.ToString("dd/MM/yyyy") ?? "N/A")</td>
                                     </tr>
+
                                     <tr>
                                         <td class="text-secondary" style="width: 40%;"><strong>Ref Issue No.</strong></td>
                                         <td>@refTCNosDisplay</td>
@@ -158,12 +161,15 @@ else
                 <a href="/tcReturnList" class="btn btn-outline-secondary">
                     <i class="bi bi-arrow-left-circle"></i> Back To List
                 </a>
+
                 <a href="@($"/tcr/update/{DcId}")" class="btn btn-outline-primary">
                     <i class="bi bi-pencil-square"></i> Modify
                 </a>
-                <button class="btn btn-outline-success" onclick="window.print()">
+
+                <button class="btn btn-outline-success" @onclick="GenerateAndOpenPdf">
                     <i class="bi bi-printer"></i> Print
                 </button>
+
             </div>
         </div>
     }
@@ -173,6 +179,8 @@ else
     protected override string ScreenName => "Tool-Crib Return";
     [Parameter]
     public int DcId { get; set; }
+
+    private string? pdfBase64 { get; set; } = string.Empty;
 
     private bool isProcessing { get; set; } = true;
     private ToolCribReturnVM TCRVMs { get; set; } = new ToolCribReturnVM();
@@ -251,5 +259,25 @@ else
             await _logs.LogDeveloperError(ex, "Error Occured in LoadToolCribReturn()");
         }
     }
+
+    private async Task GenerateAndOpenPdf()
+    {
+        try
+        {
+            var pdfBytes = await _reportService.Generate_Report(DcId, "ToolCribReturnNote.frx", "DcId", false, ScreenName, "Sp_Print_ToolCribReturn");
+
+            if (pdfBytes != null && pdfBytes.Length > 0)
+            {
+                pdfBase64 = Convert.ToBase64String(pdfBytes);
+                await _js.InvokeVoidAsync("openPdfFromBase64", pdfBase64);
+            }
+        }
+        catch (Exception ex)
+        {
+            await _logs.LogDeveloperError(ex, "Error in GenerateAndOpenPdf SalesEnquiry");
+            await _js.ToastrError("An unexpected error occurred while generating the PDF in SalesEnquiry.");
+        }
+    }
+
 
 }

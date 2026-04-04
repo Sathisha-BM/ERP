@@ -150,9 +150,11 @@ else
             <a href="@($"/enquirysales/update/{EnquiryId}")" class="btn btn-outline-primary">
                 <i class="bi bi-pencil-square"></i> Modify
             </a>
+
             <button class="btn btn-outline-success" @onclick="GenerateAndOpenPdf">
                 <i class="bi bi-printer"></i> Print
             </button>
+
         </div>
     </div>
     }
@@ -226,7 +228,8 @@ else
     {
         try
         {
-            var pdfBytes = await _reportService.Generate_Report(EnquiryId, "SalesEnquiry.frx", "EnquiryId", EnquirySalesVM.Cancel, "EnquirySales", "Sp_Print_EnquirySales");
+            var pdfBytes = await _reportService.Generate_Report(EnquiryId, "SalesEnquiry.frx", "EnquiryId", EnquirySalesVM.Cancel, ScreenName, "Sp_Print_EnquirySales");
+            
             if (pdfBytes != null && pdfBytes.Length > 0)
             {
                 pdfBase64 = Convert.ToBase64String(pdfBytes);

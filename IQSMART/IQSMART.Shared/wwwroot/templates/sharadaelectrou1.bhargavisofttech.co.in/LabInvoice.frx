@@ -1,5 +1,5 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
-<Report ScriptLanguage="CSharp" DoublePass="true" ReportInfo.Created="01/12/2026 17:47:30" ReportInfo.Modified="03/30/2026 16:09:15" ReportInfo.CreatorVersion="2026.1.4.0">
+<Report ScriptLanguage="CSharp" DoublePass="true" ReportInfo.Created="01/12/2026 17:47:30" ReportInfo.Modified="04/03/2026 18:42:26" ReportInfo.CreatorVersion="2026.1.4.0">
   <ScriptText>using System;
 using System.Collections;
 using System.Collections.Generic;
@@ -72,7 +72,7 @@ namespace FastReport
 }
 </ScriptText>
   <Dictionary>
-    <MsSqlDataConnection Name="Connection" ConnectionString="rijcmlq2C5rfBekhIxQouaddX4EjwAuvpzuVmLRp+80E8RE0yTkKI0fWgP2Pm+sp6F6gh3UFbtHHaCtxsB6PV9V34e+z+wGZzQzh1ANY9H1N0pwoloo0XDFnQXYHfbWX1ocIGgS/wIb/ZntCpUD8e+7/UkGNOXNJk4kvpjNzPuPkShIC/1SK7OiQ2CxwFj2HVMaLzNaUjzzOvnzE8/leT+NU9vuuA==">
+    <MsSqlDataConnection Name="Connection" ConnectionString="rijcmlq2C5rfBekhIxQouaddX4EjwAuvpzuVmLRp+80E8RE0yTkKI0fWgP2Pm+sp6F6gh3UFbtHHaCtxsB6PV9V34e+z+wGZzQzh1ANY9H1N0pwoloo0XDFnQXYHfbWX1ocIGgS/wIb/ZntCpUD8e+7/UkGNOXNJk4kvpjNzPuPkShIC/1SK7OiQ2CxwFj2HVMaLzNaHfg3nVa9zq7eEi0lLMFx1A==">
       <ProcedureDataSource Name="Sp_Print_CompanyDetails" DataType="System.Int32" Enabled="true" TableName="Sp_Print_CompanyDetails" SelectCommand="Sp_Print_CompanyDetails">
         <Column Name="CompanyName" DataType="System.String"/>
         <Column Name="RegisteredAddress" DataType="System.String"/>
@@ -177,8 +177,23 @@ namespace FastReport
         <Column Name="TotalBasicAmount" DataType="System.Decimal"/>
         <Column Name="MainRemark" DataType="System.String"/>
         <Column Name="TransMode" DataType="System.String"/>
+        <Column Name="GrnNo" DataType="System.String"/>
+        <Column Name="GrnDate" DataType="System.String"/>
+        <Column Name="ItemSpecification" DataType="System.String"/>
+        <Column Name="ACKNO" DataType="System.String"/>
+        <Column Name="IRNNo" DataType="System.String"/>
+        <Column Name="SignedInvoiceQrCode" DataType="System.String"/>
+        <Column Name="ACKNODate" DataType="System.String"/>
+        <Column Name="RefDcNo" DataType="System.String"/>
+        <Column Name="RefDcDate" DataType="System.String"/>
+        <Column Name="ContactPerson" DataType="System.String"/>
+        <Column Name="StateName" DataType="System.String"/>
+        <Column Name="RefDcDetails" DataType="System.String"/>
+        <Column Name="RefQtyDetails" DataType="System.String"/>
+        <Column Name="RefBatchDetails" DataType="System.String"/>
         <Column Name="InsuranceSymbol" DataType="System.String"/>
         <Column Name="InsuranceAmount" DataType="System.String"/>
+        <Column Name="TcsSymbol" DataType="System.String"/>
         <Column Name="TcsAmount" DataType="System.String"/>
         <Column Name="PackSymbol" DataType="System.String"/>
         <Column Name="PackAmount" DataType="System.String"/>
@@ -190,15 +205,7 @@ namespace FastReport
         <Column Name="PrintGSTNo" DataType="System.String"/>
         <Column Name="PrintPANNo" DataType="System.String"/>
         <Column Name="PrintState" DataType="System.Int32"/>
-        <Column Name="GrnNo" DataType="System.String"/>
-        <Column Name="GrnDate" DataType="System.String"/>
-        <Column Name="ItemSpecification" DataType="System.String"/>
-        <Column Name="TcsSymbol" DataType="System.String"/>
-        <Column Name="ACKNO" DataType="System.String"/>
-        <Column Name="IRNNo" DataType="System.String"/>
-        <Column Name="SignedInvoiceQrCode" DataType="System.String"/>
-        <Column Name="ACKNODate" DataType="System.String"/>
-        <ProcedureParameter Name="@LabInvId" DataType="8" DefaultValue="9" Direction="Input"/>
+        <ProcedureParameter Name="@LabInvId" DataType="8" DefaultValue="10" Direction="Input"/>
       </ProcedureDataSource>
     </MsSqlDataConnection>
     <Parameter Name="CopyName" DataType="System.String" AsString=""/>
@@ -291,14 +298,16 @@ namespace FastReport
     <DataBand Name="Data1" Top="398.14" Width="718.2" Height="28.02" CanGrow="true" CanShrink="true" DataSource="Sp_Print_LabourInv" KeepTogether="true" KeepDetail="true">
       <LineObject Name="Line6" Width="718.2"/>
       <TextObject Name="Text184" Left="2.45" Top="0.45" Width="34.5" Height="26.9" Border.Lines="Right" CanGrow="true" GrowToBottom="true" Text="[Sp_Print_LabourInv.SlNo]" Font="Arial, 8pt"/>
-      <TextObject Name="Text185" Left="38.15" Top="0.45" Width="241.5" Height="16" Border.Lines="Right" CanGrow="true" GrowToBottom="true" Text="[Sp_Print_LabourInv.ItemCode]" Font="Arial, 8pt"/>
-      <TextObject Name="Text186" Left="279.4" Top="0.45" Width="82.5" Height="23.45" Border.Lines="Right" CanGrow="true" GrowToBottom="true" Text="[Sp_Print_LabourInv.ItemSpecification]" Font="Arial, 8pt"/>
+      <TextObject Name="Text185" Left="38.15" Top="0.45" Width="241.5" Height="15.45" Border.Lines="Right" CanGrow="true" GrowToBottom="true" Text="[Sp_Print_LabourInv.ItemCode]" Font="Arial, 8pt"/>
+      <TextObject Name="Text186" Left="279.4" Top="1.45" Width="82.5" Height="16.45" Border.Lines="Right" CanGrow="true" GrowToBottom="true" Text="[Sp_Print_LabourInv.ItemSpecification]" Font="Arial, 8pt"/>
       <TextObject Name="Text187" Left="362.5" Top="0.45" Width="64.5" Height="23.45" Border.Lines="Right" CanGrow="true" GrowToBottom="true" Text="[Sp_Print_LabourInv.MeasureUnit]" Font="Arial, 8pt"/>
       <TextObject Name="Text188" Left="428.2" Width="73.5" Height="22.45" Border.Lines="Right" CanGrow="true" GrowToBottom="true" Text="[Sp_Print_LabourInv.HSNCode]" Font="Arial, 8pt"/>
-      <TextObject Name="Text190" Left="506.05" Top="0.45" Width="58.5" Height="23.45" Border.Lines="Right" CanGrow="true" GrowToBottom="true" Text="[Sp_Print_LabourInv.Qty]" Format="Number" Format.UseLocale="true" Format.DecimalDigits="2" HorzAlign="Right" WordWrap="false" Font="Arial, 10pt" Trimming="EllipsisCharacter"/>
+      <TextObject Name="Text190" Left="506.05" Top="0.45" Width="58.5" Height="11.45" Border.Lines="Right" CanGrow="true" GrowToBottom="true" Text="[Sp_Print_LabourInv.Qty]" Format="Number" Format.UseLocale="true" Format.DecimalDigits="2" HorzAlign="Right" WordWrap="false" Font="Arial, 10pt" Trimming="EllipsisCharacter"/>
       <TextObject Name="Text191" Left="567.3" Top="1" Width="64.6" Height="22.45" Border.Lines="Right" CanGrow="true" GrowToBottom="true" Text="[Sp_Print_LabourInv.UnitPrice]" Format="Currency" Format.UseLocale="true" Format.DecimalDigits="2" HorzAlign="Right" WordWrap="false" Font="Arial, 8pt" Trimming="EllipsisCharacter"/>
       <TextObject Name="Text193" Left="635.15" Top="0.45" Width="79.5" Height="23.45" CanGrow="true" Text="[Sp_Print_LabourInv.LineBasicAmount]" Format="Currency" Format.UseLocale="true" Format.DecimalDigits="2" HorzAlign="Right" WordWrap="false" Font="Arial, 8pt" Trimming="EllipsisCharacter"/>
-      <TextObject Name="Text208" Left="39.8" Top="15.12" Width="238.85" Height="12.9" Fill.Color="White" Text="PO :  [Sp_Print_LabourInv.PONo]([Sp_Print_LabourInv.PODate])     IDC : [Sp_Print_LabourInv.GrnNo]([Sp_Print_LabourInv.GrnDate])  " Font="Arial, 7pt, style=Bold"/>
+      <TextObject Name="Text208" Left="39.8" Top="15.12" Width="238.85" Height="12.9" Fill.Color="White" CanGrow="true" Text="[Sp_Print_LabourInv.RefDcDetails]" Font="Arial, 7pt, style=Bold"/>
+      <TextObject Name="Text211" Left="282.5" Top="14.67" Width="75.85" Height="12.9" Fill.Color="White" CanGrow="true" Text="[Sp_Print_LabourInv.RefBatchDetails]" Font="Arial, 7pt, style=Bold"/>
+      <TextObject Name="Text212" Left="507.85" Top="15" Width="53.85" Height="11.9" Fill.Color="White" CanGrow="true" Text="[Sp_Print_LabourInv.RefQtyDetails]" HorzAlign="Right" Font="Arial, 7pt, style=Bold"/>
       <DataFooterBand Name="DataFooter1" Top="430.16" Width="718.2" Height="18.01" Border.Lines="All" Fill.Color="White" RepeatOnEveryPage="true">
         <TextObject Name="Text47" Left="398.09" Top="2" Width="75.71" Height="15.01" Text="Total Qty:" Padding="0, 0, 0, 0" HorzAlign="Center" VertAlign="Center" Font="Calibri, 10pt, style=Bold"/>
         <TextObject Name="Text71" Left="606.02" Top="2" Width="24.58" Height="15.01" Text="Rs." Padding="0, 0, 0, 0" HorzAlign="Center" VertAlign="Center" Font="Calibri, 10pt"/>

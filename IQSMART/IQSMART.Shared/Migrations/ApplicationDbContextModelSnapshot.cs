@@ -7355,6 +7355,13 @@ namespace IQSMART.Shared.Migrations
                             IsPrintRequired = false,
                             ScreenCode = 101,
                             ScreenName = "BOMLabourCost"
+                        },
+                        new
+                        {
+                            Id = 102,
+                            IsPrintRequired = false,
+                            ScreenCode = 102,
+                            ScreenName = "Labour Track Report"
                         });
                 });
 

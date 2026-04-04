@@ -64,6 +64,7 @@ using IQSMART.Shared.Repository.IRepository.IProductionRepository.IProductionLog
 using IQSMART.Shared.Repository.IRepository.IProductionRepository.IProductionReturnAssyRepo;
 using IQSMART.Shared.Repository.IRepository.IProductionRepository.IProductionSCNAssyRepo;
 using IQSMART.Shared.Repository.IRepository.IPurchaseAndSubConRepository.IPurchQuote;
+using IQSMART.Shared.Repository.IRepository.IReportRepository.ITrackReportRepository;
 using IQSMART.Shared.Repository.IRepository.ISalesAndLabourRepository;
 using IQSMART.Shared.Repository.IRepository.ISalesAndLabourRepository.IContractReviewRepository;
 using IQSMART.Shared.Repository.IRepository.ISalesAndLabourRepository.ICreditNote_Repository;
@@ -116,6 +117,7 @@ using IQSMART.Shared.Repository.ProductionRepository.ProductionReturnAssyRepo;
 using IQSMART.Shared.Repository.ProductionRepository.ProductionSCNAssyRepo;
 using IQSMART.Shared.Repository.ProductionRepository.ProuctionCompRepo;
 using IQSMART.Shared.Repository.PurchaseAndSubConRepository.PurchaseQuotation;
+using IQSMART.Shared.Repository.ReportRepository.TrackReportRepository;
 using IQSMART.Shared.Repository.SalesAndLabourRepository;
 using IQSMART.Shared.Repository.SalesAndLabourRepository.ContractReviewRepository;
 using IQSMART.Shared.Repository.SalesAndLabourRepository.CreditNote_Repository;
@@ -402,6 +404,15 @@ namespace IQSMART.Shared.Repository
 
 
 
+        // Reports 
+        #region Track Reports
+
+        public ILabourTrackRepository LabourTracks { get; private set; }
+
+        #endregion
+
+
+
         public UnitOfWork(ITenantDbContextFactory dbFactory, IPasswordHasher<User> passwordHasher, ILoggingService loggingService,
                             CurrentUserService currentUserService)
         {
@@ -654,6 +665,10 @@ namespace IQSMART.Shared.Repository
             //SNS
             AssemblyCharges = new AssemblyChargeRepository(_db, loggingService, currentUserService);
 
+            //Reports
+            //Track reports
+
+            LabourTracks = new LabourTrackRepository(_db, loggingService);
 
 
         }

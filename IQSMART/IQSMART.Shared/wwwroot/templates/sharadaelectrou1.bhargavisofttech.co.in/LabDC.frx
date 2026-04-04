@@ -1,7 +1,7 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
-<Report ScriptLanguage="CSharp" DoublePass="true" ReportInfo.Created="01/12/2026 17:47:30" ReportInfo.Modified="03/30/2026 16:17:33" ReportInfo.CreatorVersion="2026.1.4.0">
+<Report ScriptLanguage="CSharp" DoublePass="true" ReportInfo.Created="01/12/2026 17:47:30" ReportInfo.Modified="04/03/2026 18:01:24" ReportInfo.CreatorVersion="2026.1.4.0">
   <Dictionary>
-    <MsSqlDataConnection Name="Connection" ConnectionString="rijcmlq2C5rfBekhIxQouaddX4EjwAuvpzuVmLRp+80E8RE0yTkKI0fWgP2Pm+sp6F6gh3UFbtHHaCtxsB6PV9V34e+z+wGZzQzh1ANY9H1N0pwoloo0XDFnQXYHfbWX1ocIGgS/wIb/ZntCpUD8e+7/UkGNOXNJk4kvpjNzPuPkShIC/1SK7OiQ2CxwFj2HVMaLzNaa9XiKn5IkMfzW7dTu25dfQ==">
+    <MsSqlDataConnection Name="Connection" ConnectionString="rijcmlq2C5rfBekhIxQouaddX4EjwAuvpzuVmLRp+80E8RE0yTkKI0fWgP2Pm+sp6F6gh3UFbtHHaCtxsB6PV9V34e+z+wGZzQzh1ANY9H1N0pwoloo0XDFnQXYHfbWX1ocIGgS/wIb/ZntCpUD8e+7/UkGNOXNJk4kvpjNzPuPkShIC/1SK7OiQ2CxwFj2HVMaLzNanxoQes7VTtA31rcSuoqKRA==">
       <ProcedureDataSource Name="Sp_Print_CompanyDetails" DataType="System.Int32" Enabled="true" TableName="Sp_Print_CompanyDetails" SelectCommand="Sp_Print_CompanyDetails">
         <Column Name="CompanyName" DataType="System.String"/>
         <Column Name="RegisteredAddress" DataType="System.String"/>
@@ -70,6 +70,11 @@
         <Column Name="DcDate" DataType="System.String"/>
         <Column Name="PONo" DataType="System.String"/>
         <Column Name="PODate" DataType="System.String"/>
+        <Column Name="GrnNo" DataType="System.String"/>
+        <Column Name="GrnDate" DataType="System.String"/>
+        <Column Name="RefDcNo" DataType="System.String"/>
+        <Column Name="RefDcDate" DataType="System.String"/>
+        <Column Name="ItemSpecification" DataType="System.String"/>
         <Column Name="VehicleNo" DataType="System.String"/>
         <Column Name="EwayNo" DataType="System.String"/>
         <Column Name="CustName" DataType="System.String"/>
@@ -79,11 +84,10 @@
         <Column Name="PANNo" DataType="System.String"/>
         <Column Name="StateId" DataType="System.Int32"/>
         <Column Name="ContactNo" DataType="System.String"/>
+        <Column Name="StateName" DataType="System.String"/>
         <Column Name="AltCustName" DataType="System.String"/>
         <Column Name="ConsigneeAddress" DataType="System.String"/>
         <Column Name="congst" DataType="System.String"/>
-        <Column Name="ContactNo1" DataType="System.String"/>
-        <Column Name="State" DataType="System.String"/>
         <Column Name="congpan" DataType="System.String"/>
         <Column Name="SlNo" DataType="System.Int32"/>
         <Column Name="ItemCode" DataType="System.String"/>
@@ -96,11 +100,13 @@
         <Column Name="Remarks" DataType="System.String"/>
         <Column Name="DcRowRem" DataType="System.String"/>
         <Column Name="TransMode" DataType="System.String"/>
-        <Column Name="GrnNo" DataType="System.String"/>
-        <Column Name="GrnDate" DataType="System.String"/>
-        <Column Name="ItemSpecification" DataType="System.String"/>
-        <Column Name="EwayDate" DataType="System.DateTime"/>
-        <ProcedureParameter Name="@DcId" DataType="8" DefaultValue="8" Direction="Input"/>
+        <Column Name="IDC_Details" DataType="System.String"/>
+        <Column Name="RefQtyDetails" DataType="System.String"/>
+        <Column Name="ContactNo1" DataType="System.String"/>
+        <Column Name="State" DataType="System.String"/>
+        <Column Name="BatchDetails" DataType="System.String"/>
+        <Column Name="EwayDate" DataType="System.String"/>
+        <ProcedureParameter Name="@DcId" DataType="8" DefaultValue="12" Direction="Input"/>
       </ProcedureDataSource>
     </MsSqlDataConnection>
     <Parameter Name="CopyName" DataType="System.String" AsString=""/>
@@ -124,7 +130,7 @@
       <TextObject Name="Text2" Left="136.1" Top="2" Width="459.27" Height="22.68" Text="Delivery Challan " HorzAlign="Center" VertAlign="Center" Font="Arial, 14pt, style=Bold"/>
       <ChildBand Name="Child1" Top="134.97" Width="718.2" Height="78.6">
         <TextObject Name="Text27" Width="53.36" Height="18.9" Text="DC No" Padding="0, 0, 0, 0" Font="Arial, 10pt, style=Bold"/>
-        <TextObject Name="txtDCNo" Left="86.39" Width="105.86" Height="18.9" Text="[Sp_Print_LabourDc.DcNo]" Padding="0, 0, 0, 0" Font="Arial, 10pt"/>
+        <TextObject Name="txtDCNo" Left="86.39" Width="105.86" Height="18.9" Text="[Sp_Print_LabourDC.DcNo]" Padding="0, 0, 0, 0" Font="Arial, 10pt"/>
         <TextObject Name="Text28" Left="208.1" Width="58.59" Height="18.9" Text="DC Date" Padding="0, 0, 0, 0" HorzAlign="Right" Font="Arial, 10pt, style=Bold"/>
         <TextObject Name="txtDCDate" Left="283.15" Width="74.38" Height="18.9" Text="[Sp_Print_LabourDc.DcDate]" Padding="0, 0, 0, 0" Font="Arial, 10pt"/>
         <TextObject Name="Text29" Top="18.9" Width="53.36" Height="18.9" Text="PO No" Padding="0, 0, 0, 0" Font="Arial, 10pt, style=Bold"/>
@@ -136,7 +142,7 @@
         <TextObject Name="Text34" Left="364.88" Top="18.9" Width="83.49" Height="18.9" Text="Vehicle No" Padding="0, 0, 0, 0" Font="Arial, 10pt, style=Bold"/>
         <TextObject Name="txtVeclNo" Left="518.53" Top="18.9" Width="185.22" Height="18.9" Text="[Sp_Print_LabourDc.VehicleNo]" Padding="0, 0, 0, 0" Font="Arial, 10pt"/>
         <TextObject Name="Text36" Left="364.88" Top="39.02" Width="92.61" Height="18.9" Text="e-Way Bill No" Padding="0, 0, 0, 0" Font="Arial, 10pt, style=Bold"/>
-        <TextObject Name="txtEwayBill" Left="518.53" Top="39.02" Width="220.24" Height="18.9" Text="[Sp_Print_LabourDc.EwayNo]" Padding="0, 0, 0, 0" Font="Arial, 10pt"/>
+        <TextObject Name="txtEwayBill" Left="518.53" Top="39.02" Width="201.24" Height="18.9" Text="[Sp_Print_LabourDc.EwayNo]" Padding="0, 0, 0, 0" Font="Arial, 10pt"/>
         <TextObject Name="Text57" Left="65.14" Width="11.34" Height="18.9" Text=":" Font="Arial, 10pt, style=Bold"/>
         <TextObject Name="Text58" Left="269.38" Width="11.34" Height="18.9" Text=":" Font="Arial, 10pt, style=Bold"/>
         <TextObject Name="Text59" Left="65.14" Top="20.79" Width="11.34" Height="18.9" Text=":" Font="Arial, 10pt, style=Bold"/>
@@ -146,16 +152,16 @@
         <TextObject Name="Text64" Left="500.51" Top="39.69" Width="11.34" Height="18.9" Text=":" Font="Arial, 10pt, style=Bold"/>
         <TextObject Name="Text212" Left="365.55" Top="60.7" Width="111.61" Height="17.9" Text="e-Way Bill Date" Padding="0, 0, 0, 0" Font="Arial, 10pt, style=Bold"/>
         <TextObject Name="Text214" Left="500.85" Top="63.15" Width="11.34" Height="14.9" Text=":" Font="Arial, 10pt, style=Bold"/>
-        <TextObject Name="Text215" Left="518.53" Top="57.7" Width="180.5" Height="18.9" Text="[Sp_Print_LabourDC.EwayDate]" Format="Date" Format.Format="d" Font="Arial, 10pt"/>
+        <TextObject Name="Text218" Left="519.75" Top="57.7" Width="197.24" Height="18.9" Text="[Sp_Print_LabourDC.EwayDate]" Padding="0, 0, 0, 0" Font="Arial, 10pt"/>
         <ChildBand Name="Child2" Top="217.57" Width="718.2" Height="132" Border.Lines="Top">
           <TextObject Name="Text12" Left="1.25" Top="112.1" Width="69.93" Height="18.9" Text="Contact No" Padding="0, 0, 0, 0" Font="Arial, 8pt, style=Bold"/>
           <TextObject Name="txtCustContNo" Left="91.98" Top="112.1" Width="224.91" Height="18.9" Text="[Sp_Print_LabourDc.ContactNo]" Padding="0, 0, 0, 0" Font="Arial, 8pt"/>
           <TextObject Name="Text26" Left="366.36" Top="113.1" Width="71.82" Height="18.9" Text="Contact No" Padding="0, 0, 0, 0" Font="Arial, 8pt, style=Bold"/>
-          <TextObject Name="txtShipCustContNo" Left="460.55" Top="112.1" Width="217.35" Height="18.9" Text="[Sp_Print_LabourDc.ContactNo1]" Padding="0, 0, 0, 0" Font="Arial, 8pt"/>
+          <TextObject Name="txtShipCustContNo" Left="460.55" Top="112.1" Width="217.35" Height="18.9" Text="[Sp_Print_LabourDC.ContactNo1]" Padding="0, 0, 0, 0" Font="Arial, 8pt"/>
           <TextObject Name="Text10" Left="1.25" Top="92.42" Width="39.69" Height="18.9" Text="GSTIN" Padding="0, 0, 0, 0" Font="Arial, 8pt, style=Bold"/>
           <TextObject Name="txtCustGST" Left="87.86" Top="92.42" Width="132.3" Height="18.9" Text="[Sp_Print_LabourDc.GSTNo]" Padding="0, 0, 0, 0" Font="Arial, 8pt"/>
           <TextObject Name="Text11" Left="213.81" Top="92.42" Width="28.35" Height="18.9" Text="PAN" Padding="0, 0, 0, 0" HorzAlign="Right" Font="Arial, 8pt, style=Bold"/>
-          <TextObject Name="txtcustPan" Left="261.98" Top="92.42" Width="98.28" Height="18.9" Text="[Sp_Print_LabourDc.PANNo]" Padding="0, 0, 0, 0" Font="Arial, 11pt"/>
+          <TextObject Name="txtcustPan" Left="261.98" Top="92.42" Width="98.28" Height="18.9" Text="[Sp_Print_LabourDc.PANNo]" Padding="0, 0, 0, 0" Font="Arial, 8pt"/>
           <TextObject Name="Text22" Left="366.36" Top="92.42" Width="39.69" Height="18.9" Text="GSTIN" Padding="0, 0, 0, 0" Font="Arial, 8pt, style=Bold"/>
           <TextObject Name="txtShipCustGST" Left="417.86" Top="93.42" Width="126.63" Height="18.9" Text="[Sp_Print_LabourDc.congst]" Padding="0, 0, 0, 0" Font="Arial, 8pt"/>
           <TextObject Name="Text24" Left="544.68" Top="92.42" Width="28.35" Height="18.9" Text="PAN" Padding="0, 0, 0, 0" Font="Arial, 8pt, style=Bold"/>
@@ -165,7 +171,7 @@
           <TextObject Name="Text9" Left="176.68" Top="73.52" Width="66.15" Height="18.9" Text="State Code" Padding="0, 0, 0, 0" HorzAlign="Right" Font="Arial, 8pt, style=Bold"/>
           <TextObject Name="txtStateCode" Left="264.07" Top="73.52" Width="82.36" Height="18.9" Text="[Sp_Print_LabourDc.StateId]" Padding="0, 0, 0, 0" Font="Arial, 8pt"/>
           <TextObject Name="Text20" Left="367.24" Top="71.63" Width="71.82" Height="18.9" Text="State Name" Padding="0, 0, 0, 0" Font="Arial, 8pt, style=Bold"/>
-          <TextObject Name="txtShipCustStateCode" Left="462.44" Top="71.63" Width="134.19" Height="18.9" Text="[Sp_Print_LabourDc.State]" Padding="0, 0, 0, 0" Font="Arial, 8pt"/>
+          <TextObject Name="txtShipCustStateCode" Left="462.44" Top="71.63" Width="134.19" Height="18.9" Padding="0, 0, 0, 0" Font="Arial, 8pt"/>
           <TextObject Name="txtCustAdd" Left="38.25" Top="41.82" Width="319.41" Height="27.81" Text="[Sp_Print_LabourDc.CustAddr]" Padding="0, 0, 0, 0" Font="Arial, 8pt"/>
           <TextObject Name="txtShipCustAdd" Left="403.05" Top="41.82" Width="311.85" Height="24.81" Text="[Sp_Print_LabourDc.ConsigneeAddress]" Padding="0, 0, 0, 0" Font="Arial, 8pt"/>
           <TextObject Name="Text5" Left="1.55" Top="22.92" Width="39.69" Height="18.9" Text="M/s." Padding="0, 0, 0, 0" VertAlign="Center" Font="Arial, 11pt, style=Bold"/>
@@ -203,7 +209,7 @@
           <TableCell Name="Cell1" Font="Arial, 10pt"/>
           <TableCell Name="Cell2" Font="Arial, 10pt"/>
           <TableCell Name="Cell3" Font="Arial, 10pt">
-            <TextObject Name="Text39" Left="133" Top="2" Width="97.76" Height="36.02" Border.Lines="Right" Text="Output Part No." Padding="0, 0, 0, 0" HorzAlign="Center" VertAlign="Center" Font="Arial, 8pt, style=Bold"/>
+            <TextObject Name="Text39" Left="133" Top="1" Width="97.76" Height="36.02" Border.Lines="Right" Text="Output Part No." Padding="0, 0, 0, 0" HorzAlign="Center" VertAlign="Center" Font="Arial, 8pt, style=Bold"/>
           </TableCell>
           <TableCell Name="Cell4" Font="Arial, 10pt"/>
           <TableCell Name="Cell5" Font="Arial, 10pt">
@@ -228,13 +234,15 @@
       <LineObject Name="Line6" Width="718.2"/>
       <TextObject Name="Text87" Left="2" Top="0.45" Width="36.5" Height="28.9" Border.Lines="Right" CanGrow="true" GrowToBottom="true" Text="[Sp_Print_LabourDC.SlNo]" Font="Arial, 8pt"/>
       <TextObject Name="Text88" Left="36.4" Top="0.45" Width="228.45" Height="17" Border.Lines="Right" CanGrow="true" GrowToBottom="true" Text="[Sp_Print_LabourDC.ItemCode]" Font="Arial, 8pt"/>
-      <TextObject Name="Text89" Left="265.8" Top="0.45" Width="97.6" Height="28.9" Border.Lines="Right" CanGrow="true" GrowToBottom="true" Text="[Sp_Print_LabourDC.ItemName]" Font="Arial, 8pt"/>
+      <TextObject Name="Text89" Left="265.8" Top="0.45" Width="97.6" Height="14.9" Border.Lines="Right" CanGrow="true" GrowToBottom="true" Text="[Sp_Print_LabourDC.ItemSpecification]" Font="Arial, 8pt"/>
       <TextObject Name="Text90" Left="642.2" Top="0.45" Width="74.5" Height="29.9" CanGrow="true" GrowToBottom="true" Text="[Sp_Print_LabourDC.Itemamount]" Format="Currency" Format.UseLocale="true" Format.DecimalDigits="2" HorzAlign="Right" WordWrap="false" Font="Arial, 8pt" Trimming="EllipsisCharacter"/>
       <TextObject Name="Text93" Left="364.85" Top="0.45" Width="55.5" Height="29.9" Border.Lines="Right" CanGrow="true" GrowToBottom="true" Text="[Sp_Print_LabourDC.MeasureUnit]" Font="Arial, 8pt"/>
       <TextObject Name="Text94" Left="419.55" Top="0.45" Width="65.5" Height="29.9" Border.Lines="Right" CanGrow="true" GrowToBottom="true" Text="[Sp_Print_LabourDC.HSNCode]" Font="Arial, 8pt"/>
-      <TextObject Name="Text95" Left="488.25" Top="-0.55" Width="69.5" Height="30.9" Border.Lines="Right" CanGrow="true" GrowToBottom="true" Text="[Sp_Print_LabourDC.Qty]" Format="Number" Format.UseLocale="true" Format.DecimalDigits="2" HorzAlign="Right" WordWrap="false" Font="Arial, 8pt" Trimming="EllipsisCharacter"/>
+      <TextObject Name="Text95" Left="488.25" Top="-0.55" Width="69.5" Height="18.9" Border.Lines="Right" CanGrow="true" GrowToBottom="true" Text="[Sp_Print_LabourDC.Qty]" Format="Number" Format.UseLocale="true" Format.DecimalDigits="2" HorzAlign="Right" WordWrap="false" Font="Arial, 8pt" Trimming="EllipsisCharacter"/>
       <TextObject Name="Text96" Left="558.4" Top="-0.55" Width="80.5" Height="30.9" Border.Lines="Right" CanGrow="true" GrowToBottom="true" Text="[Sp_Print_LabourDC.UnitPrice]" Format="Currency" Format.UseLocale="true" Format.DecimalDigits="2" HorzAlign="Right" WordWrap="false" Font="Arial, 8pt" Trimming="EllipsisCharacter"/>
-      <TextObject Name="Text208" Left="39.95" Top="19.9" Width="222.25" Height="12.9" Fill.Color="White" Text="PO : [Sp_Print_LabourDC.PONo]([Sp_Print_LabourDC.PODate])    IDC : [Sp_Print_LabourDC.GrnNo]([Sp_Print_LabourDC.GrnDate])" Font="Arial, 7pt, style=Bold"/>
+      <TextObject Name="Text208" Left="39.95" Top="19.9" Width="222.25" Height="12.9" Fill.Color="White" CanGrow="true" Text="[Sp_Print_LabourDC.IDC_Details]" Font="Arial, 7pt, style=Bold"/>
+      <TextObject Name="Text216" Left="269.05" Top="19.9" Width="91.25" Height="12.9" Fill.Color="White" CanGrow="true" Text="[Sp_Print_LabourDC.BatchDetails]" Font="Arial, 7pt, style=Bold"/>
+      <TextObject Name="Text217" Left="490.4" Top="18.9" Width="64.25" Height="12.9" Fill.Color="White" CanGrow="true" Text="[Sp_Print_LabourDC.RefQtyDetails]" HorzAlign="Right" Font="Arial, 7pt, style=Bold"/>
     </DataBand>
     <ReportSummaryBand Name="ReportSummary1" Top="456.07" Width="718.2" Height="37.8" Border.Lines="Top, Bottom">
       <TextObject Name="Text52" Left="1.46" Top="-1.22" Width="58.59" Height="37.8" Text="Remark" Padding="0, 0, 0, 0" VertAlign="Center" Font="Arial, 10pt, style=Bold"/>

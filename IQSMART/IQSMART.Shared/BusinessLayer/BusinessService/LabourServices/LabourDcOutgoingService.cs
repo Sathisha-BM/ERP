@@ -3679,24 +3679,24 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.LabourServices
 
         public async Task<Dictionary<int, int?>> GetPoSubIdByScnSubIdsAsync(List<int> scnSubIds)
         {
-            var query =
-                from scn in _unitOfWork.LabourSCNSubs.GetQueryable()
+                var query =
+                    from scn in _unitOfWork.LabourSCNSubs.GetQueryable()
 
-                join grnIn in _unitOfWork.LabourGRNSubs.GetQueryable()
-                    on scn.RefGRNSubId equals grnIn.GRNSubId
+                    join grnIn in _unitOfWork.LabourGRNSubs.GetQueryable()
+                        on scn.RefGRNSubId equals grnIn.GRNSubId
 
-                join grnOut in _unitOfWork.LabourGRNSubs.GetQueryable()
-                    on new { grnIn.GRNId, grnIn.ItemId }
-                    equals new { grnOut.GRNId, grnOut.ItemId }
+                    join grnOut in _unitOfWork.LabourGRNSubs.GetQueryable()
+                        on new { grnIn.GRNId, grnIn.ItemId }
+                        equals new { grnOut.GRNId, grnOut.ItemId }
 
-                where scnSubIds.Contains(scn.SCNSubId)
-                      && grnOut.TransType == "Out"
+                    where scnSubIds.Contains(scn.SCNSubId)
+                          && grnOut.TransType == "Out"
 
-                select new
-                {
-                    scn.SCNSubId,
-                    grnOut.RefPoSubId
-                };
+                    select new
+                    {
+                        scn.SCNSubId,
+                        grnOut.RefPoSubId
+                    };
 
             // Print Generated SQL Query
             Console.WriteLine(query.ToQueryString());

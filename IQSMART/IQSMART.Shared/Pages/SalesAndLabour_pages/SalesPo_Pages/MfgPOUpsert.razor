@@ -1,9 +1,11 @@
 ﻿@page "/MfgPO/create/{CustId:int}"
 @page "/MfgPO/update/{PoId:int}"
 
+@using IQSMART.Shared.Services.ReportViewer
 @using IQSMART.Shared.ViewModels.MasterViewModel.AccountsViewModel
 @using IQSMART.Shared.ViewModels.MasterViewModel.GeneralViewModel
 @using MudBlazor
+@inject ReportService reportService
 
 @inherits BaseUserRightsComponent
 
@@ -68,9 +70,11 @@
             <button class="btn btn-primary" @onclick="SaveOrderAcceptance" disabled="@isProcessing">
                 <i class="bi bi-save me-1"></i> @OAbuttonText
             </button>
+
             <button class="btn btn-info text-white" @onclick="PrintOrderAcceptance" disabled="@isProcessing">
                 <i class="bi bi-printer me-1"></i> Print
             </button>
+
             <button class="btn btn-secondary" @onclick="CloseModal" disabled="@isProcessing">
                 <i class="bi bi-x-circle me-1"></i> Close
             </button>
@@ -1624,6 +1628,8 @@ else
     #region Parameters & Properties
 
     protected override string ScreenName => "Sales Order";
+
+    private string? pdfBase64;
 
     [Parameter] public int? PoId { get; set; }
     [Parameter] public int CustId { get; set; }
@@ -3492,9 +3498,37 @@ else
         }
     }
 
-    private void PrintOrderAcceptance()
+    private async Task PrintOrderAcceptance()
     {
-        _js.InvokeVoidAsync("window.print");
+        try
+        {
+            isProcessing = true;
+            pdfBase64 = null;
+
+            var pdfBytes = await reportService.Generate_Report(PoId.Value, "OrderAccept.frx", "PoId", MfgPoVMs.PoCancl, ScreenName, "SP_Print_OrderAcceptance");
+
+            if (pdfBytes == null || pdfBytes.Length == 0)
+            {
+                await _js.ToastrError("PDF generation failed.");
+                return;
+            }
+
+            pdfBase64 = Convert.ToBase64String(pdfBytes);
+            await _js.InvokeVoidAsync("openPdfFromBase64", pdfBase64);
+        }
+        catch (InvalidOperationException ex)
+        {
+            await _js.ToastrError(ex.Message);
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "Error in GenerateAndOpenPdf Manufacturing Invoice");
+            await _js.ToastrError("An unexpected error occurred while generating the PDF in Manufacturing Invoice.");
+        }
+        finally
+        {
+            isProcessing = false;
+        }
     }
 
     private async Task OrderAcceptance()

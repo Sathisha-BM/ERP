@@ -1,4 +1,5 @@
 ﻿@page "/materialRequisition/details/{MReqId:int}"
+@using IQSMART.Shared.Services.ReportViewer
 
 @inherits BaseUserRightsComponent
 
@@ -7,6 +8,8 @@
 
 @inject ILoggingService _logs
 @inject NavigationManager _navigationManager
+
+@inject ReportService reportService
 
 @if (isProcessing)
 {
@@ -160,7 +163,7 @@ else
                     </a>
                     @if (MReqVMs.IsAuthorized)
                     {
-                        <button class="btn btn-outline-success" onclick="window.print()">
+                        <button class="btn btn-outline-success" @onclick="GenerateAndOpenPdf">
                             <i class="bi bi-printer"></i> Print
                         </button>
                     }
@@ -178,6 +181,8 @@ else
     public int MReqId { get; set; }
     [Parameter]
     public bool isOtherScreen { get; set; }
+
+    private string? pdfBase64;
 
     private bool isProcessing { get; set; } = true;
     private MaterialReqVM MReqVMs { get; set; } = new MaterialReqVM();
@@ -296,6 +301,40 @@ else
             return false;
         }
 
+    }
+
+
+    private async Task GenerateAndOpenPdf()
+    {
+        try
+        {
+            isProcessing = true;
+            pdfBase64 = null;
+
+            var pdfBytes = await reportService.Generate_Report(MReqId, "PurchReq.frx", "MReqId", MReqVMs.MreqCancel, ScreenName, "Sp_Print_MaterialReq");
+
+            if (pdfBytes == null || pdfBytes.Length == 0)
+            {
+                await _js.ToastrError("PDF generation failed.");
+                return;
+            }
+
+            pdfBase64 = Convert.ToBase64String(pdfBytes);
+            await _js.InvokeVoidAsync("openPdfFromBase64", pdfBase64);
+        }
+        catch (InvalidOperationException ex)
+        {
+            await _js.ToastrError(ex.Message);
+        }
+        catch (Exception ex)
+        {
+            await _logs.LogDeveloperError(ex, "Error in GenerateAndOpenPdf Manufacturing Invoice");
+            await _js.ToastrError("An unexpected error occurred while generating the PDF in Manufacturing Invoice.");
+        }
+        finally
+        {
+            isProcessing = false;
+        }
     }
 
 }

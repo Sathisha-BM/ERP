@@ -1,10 +1,12 @@
 ﻿@page "/toolcribissueDetails/{TCId:int}"
+@using IQSMART.Shared.Services.ReportViewer
 @using IQSMART.Shared.ViewModels.InventoryViewModel
 @using IQSMART.Shared.ViewModels.InventoryViewModel.ToolCribViewModels
 @inject IToolCribIssueService tcIssueService
 @inject IJSRuntime _js
 @inherits BaseUserRightsComponent
 
+@inject ReportService _reportService
 @inject ILoggingService _logs
 @inject NavigationManager _navigationManager
 
@@ -132,12 +134,15 @@ else
                 <a href="/enquirysales" class="btn btn-outline-secondary">
                     <i class="bi bi-arrow-left-circle"></i> Back To List
                 </a>
+
                 <a href="@($"/tci/update/{TCId}")" class="btn btn-outline-primary">
                     <i class="bi bi-pencil-square"></i> Modify
                 </a>
-                <button class="btn btn-outline-success" onclick="window.print()">
+
+                <button class="btn btn-outline-success" @onclick="GenerateAndOpenPdf">
                     <i class="bi bi-printer"></i> Print
                 </button>
+
             </div>
         </div>
     }
@@ -149,6 +154,8 @@ else
 
     [Parameter]
     public int TCId { get; set; }
+
+    private string? pdfBase64 { get; set; } = string.Empty;
 
     public bool isProcessing { get; set; } = true;
 
@@ -193,4 +200,24 @@ else
             await _logs.LogDeveloperError(ex, "Error Occured in GetDetails() in ToolCribIssueDetails");
         }
     }
+
+    private async Task GenerateAndOpenPdf()
+    {
+        try
+        {
+            var pdfBytes = await _reportService.Generate_Report(TCId, "ToolCribIssueNote.frx", "TCId", false, ScreenName, "Sp_Print_ToolCribIssueNote");
+
+            if (pdfBytes != null && pdfBytes.Length > 0)
+            {
+                pdfBase64 = Convert.ToBase64String(pdfBytes);
+                await _js.InvokeVoidAsync("openPdfFromBase64", pdfBase64);
+            }
+        }
+        catch (Exception ex)
+        {
+            await _logs.LogDeveloperError(ex, "Error in GenerateAndOpenPdf SalesEnquiry");
+            await _js.ToastrError("An unexpected error occurred while generating the PDF in SalesEnquiry.");
+        }
+    }
+
 }

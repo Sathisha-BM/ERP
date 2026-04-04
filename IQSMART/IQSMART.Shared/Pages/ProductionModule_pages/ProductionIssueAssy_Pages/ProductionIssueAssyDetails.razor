@@ -1,10 +1,16 @@
 ﻿@page "/productionIssueAssy/details/{IssueId:int}"
+
+@using IQSMART.Shared.Services.ReportViewer
+
 @inherits BaseUserRightsComponent
 
 @inject IProductionIssueAssyService prodIssueAssyService
 @inject IJSRuntime js
 @inject ILoggingService logs
 @inject NavigationManager _nav
+
+@inject ReportService reportService
+
 
 @if (isProcessing)
 {
@@ -184,6 +190,11 @@ else
                 <a href="@($"/productionIssueAssy/update/{IssueId}")" class="btn btn-outline-primary">
                     <i class="bi bi-pencil-square"></i> Modify
                 </a>
+
+                <button class="btn btn-outline-success" @onclick="GenerateAndOpenPdf">
+                    <i class="bi bi-printer"></i> Print
+                </button>
+
             </div>
 
         </div>
@@ -195,6 +206,8 @@ else
     protected override string ScreenName => "Production Issue WO Assembly";
 
     [Parameter] public int IssueId { get; set; }
+
+    private string? pdfBase64;
 
     private bool isProcessing { get; set; } = true;
     private ProductionIssueAssyVM ProductionIssueAssyVMs { get; set; } = new();
@@ -262,5 +275,39 @@ else
             await js.ToastrError("Failed to load Production Issue Assembly details.");
         }
     }
+
+    private async Task GenerateAndOpenPdf()
+    {
+        try
+        {
+            isProcessing = true;
+            pdfBase64 = null;
+
+            var pdfBytes = await reportService.Generate_Report(IssueId, "ProdMtlIssNoteAssy.frx", "IssueId", false, ScreenName, "Sp_Print_ProductionIssueAss");
+
+            if (pdfBytes == null || pdfBytes.Length == 0)
+            {
+                await js.ToastrError("PDF generation failed.");
+                return;
+            }
+
+            pdfBase64 = Convert.ToBase64String(pdfBytes);
+            await js.InvokeVoidAsync("openPdfFromBase64", pdfBase64);
+        }
+        catch (InvalidOperationException ex)
+        {
+            await js.ToastrError(ex.Message);
+        }
+        catch (Exception ex)
+        {
+            await logs.LogDeveloperError(ex, "Error in GenerateAndOpenPdf Performa Invoice");
+            await js.ToastrError("An unexpected error occurred while generating the PDF in Performa Invoice.");
+        }
+        finally
+        {
+            isProcessing = false;
+        }
+    }
+
 
 }

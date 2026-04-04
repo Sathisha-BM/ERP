@@ -476,7 +476,7 @@ else
             isProcessing = true;
             pdfBase64 = null;
 
-            var pdfBytes = await reportService.Generate_Report(QuoteId, "Quotation.frx", "QuoteId", MfgQuoteVMs.IsCancel, ScreenName, "Sp_Print_MfgQuote");
+            var pdfBytes = await reportService.Generate_Report(QuoteId, "MfgQuote.frx", "QuoteId", MfgQuoteVMs.IsCancel, ScreenName, "Sp_Print_MfgQuote");
 
             if (pdfBytes == null || pdfBytes.Length == 0)
             {

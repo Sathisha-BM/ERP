@@ -880,7 +880,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.EInvoiceAPIService
                 ewayJsonSerializer.transporterName = string.IsNullOrEmpty(r["EwayTransName"].ToString()) ? "" : r["EwayTransName"].ToString().Trim();
                 ewayJsonSerializer.transDocNo = string.IsNullOrEmpty(r["EwayTransDocNo"].ToString()) ? "" : r["EwayTransDocNo"].ToString().Trim();
                 ewayJsonSerializer.transMode = r["ModeofTrasnport"].ToString();
-                ewayJsonSerializer.transDistance = r["Distance"].ToString().ValueConverter<int>();
+                ewayJsonSerializer.transDistance = r["Distance"] != DBNull.Value ? Convert.ToInt32(Convert.ToDecimal(r["Distance"])) : 0;
                 ewayJsonSerializer.transDocDate = DocDate;
                 ewayJsonSerializer.vehicleNo = r["VehicleNo"].ToString();
                 ewayJsonSerializer.vehicleType = "R";
@@ -921,83 +921,67 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.EInvoiceAPIService
             }
         }
 
-        //MfgDc E-way
         public async Task<List<EWayDocument>> GetMfgDcByDcNos(string dcNos)
         {
             try
             {
-                
                 var dcNoList = dcNos.Split(',', StringSplitOptions.RemoveEmptyEntries)
                                     .Select(x => x.Trim())
                                     .ToList();
 
-                var flatData =await
+                var result = await
                     (from d in _unitOfWork.MfgDcs.GetQueryable().AsNoTracking()
-                     join s in _unitOfWork.MfgDcSubs.GetQueryable()
+                     join s in _unitOfWork.MfgDcSubs.GetQueryable().AsNoTracking()
                          on d.DcId equals s.DcId
-                     join i in _unitOfWork.ItemRepositories.GetQueryable()
+                     join i in _unitOfWork.ItemRepositories.GetQueryable().AsNoTracking()
                          on s.ItemId equals i.ItemId
-                     join c in _unitOfWork.Customers.GetQueryable()
+                     join c in _unitOfWork.Customers.GetQueryable().AsNoTracking()
                          on d.CustId equals c.CustId
-                     where 
-                           (string.IsNullOrEmpty(d.EwayBillNo) || d.EwayBillNo == "0")
-                           && dcNoList.Contains(d.DcNo+d.Suffix)
-                           
-                     select new { d, s, i, c })
-                    .ToListAsync();
+                     where (string.IsNullOrEmpty(d.EwayBillNo) || d.EwayBillNo == "0")
+                           && dcNoList.Contains(d.DcNo + d.Suffix)
+                     select new EWayDocument
+                     {
+                         DcId = d.DcId,
+                         Prefix = d.Prefix,
+                         DocNo = EnsureSuffix(d.DcNo, d.Suffix),
+                         Suffix = d.Suffix,
 
-                var result = flatData
-                    .GroupBy(x => x.d.DcId)
-                    .Select(g =>
-                    {
-                        var first = g.First();
-                        var dc = first.d;
-                        return new EWayDocument
-                        {
-                            DcId = dc.DcId,
-                            Prefix=dc.Prefix,
-                            DocNo = EnsureSuffix(dc.DcNo, dc.Suffix),
-                            Suffix =dc.Suffix,
-                            
-                            DocDate = dc.DcDate,
+                         DocDate = d.DcDate,
 
-                            ModeofTrasnport = dc.ModeofTrasnport.ToString(),
-                            SubSupplyDesc = dc.SubSupplyDesc,
-                            SubSuppType=dc.SubSuppType.ToString(),
-                            CustId = dc.CustId,
-                            CustName = first.c.CustName,
-                            CustAddress = first.c.CustAddr,
-                            CustGstNo = first.c.GSTNo,
-                            Location = first.c.Location,
-                            PinCode = first.c.PinCode,
-                            StateCode = first.c.StateId,
+                         ModeofTrasnport = d.ModeofTrasnport.ToString(),
+                         SubSupplyDesc = d.SubSupplyDesc,
+                         SubSuppType = d.SubSuppType.ToString(),
+                         CustId = d.CustId,
+                         CustName = c.CustName,
+                         CustAddress = c.CustAddr,
+                         CustGstNo = c.GSTNo,
+                         Location = c.Location,
+                         PinCode = c.PinCode,
+                         StateCode = c.StateId,
 
-                            DocType = "BIL",
-                            DcSubId = first.s.DcSubId,
-                            ItemId = first.s.ItemId,
-                            Qty = first.s.Qty,
-                            UnitPrice = first.s.UnitPrice,
-                            TotalAmount=(first.s.Qty*first.s.UnitPrice),
-                            ItemDiscAmt=0,
-                            EwayTransId=dc.TransId,
-                            EwayTransName=dc.TransName,
-                            EwayTransDocNo=dc.TransDocNo,
-                            VehicleNo=dc.VehicleNo,
-                            Distance= (decimal?)first.c.Distance,
-                            // ✅ IMPORTANT FIX — Use first.i NOT first.s.Item
-                            ItemCode = first.i?.ItemCode,
-                            ItemName = first.i?.ItemName,
-                            HSNCode = first.i?.HSNCode,
-                            MeasureUnit = first.i?.MeasureUnit,
-                            RoffSales=false,
-
-                        };
-                    })
-                    .ToList();
+                         DocType = "BIL",
+                         DcSubId = s.DcSubId,
+                         ItemId = s.ItemId,
+                         Qty = s.Qty,
+                         UnitPrice = s.UnitPrice,
+                         TotalAmount = (s.Qty * s.UnitPrice),
+                         ItemDiscAmt = 0,
+                         EwayTransId = d.TransId,
+                         EwayTransName = d.TransName,
+                         EwayTransDocNo = d.TransDocNo,
+                         VehicleNo = d.VehicleNo,
+                         Distance = (decimal?)c.Distance,
+                         // ✅ IMPORTANT FIX — Use i NOT s.Item
+                         ItemCode = i.ItemCode,
+                         ItemName = i.ItemName,
+                         HSNCode = i.HSNCode,
+                         MeasureUnit = i.MeasureUnit,
+                         RoffSales = false,
+                     }).ToListAsync();
 
                 return result;
             }
-            catch (Exception ex)
+            catch
             {
                 return new List<EWayDocument>();
             }
@@ -1008,100 +992,87 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.EInvoiceAPIService
         {
             try
             {
-                var invNoList = invNos.Split(',', StringSplitOptions.RemoveEmptyEntries)
+                var dcNoList = invNos.Split(',', StringSplitOptions.RemoveEmptyEntries)
                                     .Select(x => x.Trim())
                                     .ToList();
-                var flatData = await
+
+                var result = await
                     (from d in _unitOfWork.MfgInvs.GetQueryable().AsNoTracking()
-                     join s in _unitOfWork.MfgInvSubs.GetQueryable()
+                     join s in _unitOfWork.MfgInvSubs.GetQueryable().AsNoTracking()
                          on d.InvId equals s.InvId
-                     join i in _unitOfWork.ItemRepositories.GetQueryable()
+                     join i in _unitOfWork.ItemRepositories.GetQueryable().AsNoTracking()
                          on s.ItemId equals i.ItemId
-                     join c in _unitOfWork.Customers.GetQueryable()
+                     join c in _unitOfWork.Customers.GetQueryable().AsNoTracking()
                          on d.CustId equals c.CustId
-                     where
-                           (string.IsNullOrEmpty(d.EWayNo) || d.EWayNo == "0")
-                           && invNoList.Contains(d.InvNo+ d.Suffix)
+                     where (string.IsNullOrEmpty(d.EWayNo) || d.EWayNo == "0")
+                           && dcNoList.Contains(d.InvNo + d.Suffix)
+                     select new EWayDocument
+                     {
+                         DcId = d.InvId,
+                         Prefix = d.Prefix,
+                         DocNo = EnsureSuffix(d.InvNo, d.Suffix),
+                         Suffix = d.Suffix,
 
-                     select new { d, s, i, c })
-                    .ToListAsync();
+                         DocDate = d.InvDate,
 
-                var result = flatData
-                    .GroupBy(x => x.d.InvId)
-                    .Select(g =>
-                    {
-                        var first = g.First();
-                        var dc = first.d;
-                        
-                        return new EWayDocument
-                        {
-                            DcId = dc.InvId,
-                            Prefix = dc.Prefix,
-                            DocNo = EnsureSuffix(dc.InvNo, dc.Suffix),
-                            Suffix = dc.Suffix,
-
-                            DocDate = dc.InvDate,
-
-                            ModeofTrasnport = dc.TransportMode?.ToString()??"",
-                            SubSupplyDesc = dc.SubSupplyDesc,
-                            SubSuppType = dc.SubSupplyType.ToString(),
-                            CustId = dc.CustId,
-                            CustName = first.c.CustName,
-                            CustAddress = first.c.CustAddr,
-                            CustGstNo = first.c.GSTNo,
-                            Location = first.c.Location,
-                            PinCode = first.c.PinCode,
-                            StateCode = first.c.StateId,
+                         ModeofTrasnport = d.TransportMode.ToString() ?? "",
+                         SubSupplyDesc = d.SubSupplyDesc,
+                         SubSuppType = d.SubSupplyType.ToString(),
+                         CustId = d.CustId,
+                         CustName = c.CustName,
+                         CustAddress = c.CustAddr,
+                         CustGstNo = c.GSTNo,
+                         Location = c.Location,
+                         PinCode = c.PinCode,
+                         StateCode = c.StateId,
 
 
 
-                            DocType = "INV",
-                            DcSubId = first.s.InvSubId,
-                            EwayTransId = dc.TransId,
-                            EwayTransName = dc.TransName,
-                            EwayTransDocNo = dc.TransDocNo,
-                            VehicleNo = dc.VehicleNo,
-                            Distance = (decimal?)first.c.Distance,
+                         DocType = "INV",
+                         DcSubId = s.InvSubId,
+                         EwayTransId = d.TransId,
+                         EwayTransName = d.TransName,
+                         EwayTransDocNo = d.TransDocNo,
+                         VehicleNo = d.VehicleNo,
+                         Distance = (decimal?)c.Distance,
 
-                            ItemId = first.s.ItemId,
-                            Qty = first.s.Qty,
-                            UnitPrice = first.s.UnitPrice,
-                            TotalAmount = (first.s.Qty * first.s.UnitPrice),
-                            ItemDiscAmt = dc.DiscountAmount,
-                            TotVal =dc.GrandTotal,
-                           
-                            MainDiscount =dc.DiscountPercent,
-                            MainDiscAmtOrPer =dc.DiscAmtOrPer==true?false:true,
+                         ItemId = s.ItemId,
+                         Qty = s.Qty,
+                         UnitPrice = s.UnitPrice,
+                         TotalAmount = (s.Qty * s.UnitPrice),
+                         ItemDiscAmt = d.DiscountAmount,
+                         TotVal = d.GrandTotal,
 
-                            FreightCharges =dc.FreightCharges,
-                            PandF =dc.PackingPercent,
-                            PandFAmtOrPer =dc.PackingAmtOrPer == true ? false : true,
+                         MainDiscount = d.DiscountPercent,
+                         MainDiscAmtOrPer = d.DiscAmtOrPer == true ? false : true,
 
-                            Insurance =dc.InsurancePercent,
-                            InsuranceAmtOrPer =dc.InsuranceAmtOrPer == true ? false : true ,
+                         FreightCharges = d.FreightCharges,
+                         PandF = d.PackingPercent,
+                         PandFAmtOrPer = d.PackingAmtOrPer == true ? false : true,
 
-                            Cgst =dc.CGstRate,
-                            Sgst =dc.SGstRate,
-                            Igst =dc.IGstRate,
+                         Insurance = d.InsurancePercent,
+                         InsuranceAmtOrPer = d.InsuranceAmtOrPer == true ? false : true,
 
-                            ItemwiseCgst =0,
-                            ItemwiseSgst =0,
-                            ItemwiseIgst =0,
+                         Cgst = d.CGstRate,
+                         Sgst = d.SGstRate,
+                         Igst = d.IGstRate,
 
-                            TCS =dc.TCSPercent,
-                            TCSAmtOrPer =dc.TCSAmtOrPer == true ? false : true,
+                         ItemwiseCgst = 0,
+                         ItemwiseSgst = 0,
+                         ItemwiseIgst = 0,
+
+                         TCS = d.TCSPercent,
+                         TCSAmtOrPer = d.TCSAmtOrPer == true ? false : true,
 
 
-                            // ✅ IMPORTANT FIX — Use first.i NOT first.s.Item
-                            ItemCode = first.i?.ItemCode,
-                            ItemName = first.i?.ItemName,
-                            HSNCode = first.i?.HSNCode,
-                            MeasureUnit = first.i?.MeasureUnit,
-                            RoffSales = dc.IsRoundOffEnabled,
+                         // ✅ IMPORTANT FIX — Use first.i NOT first.s.Item
+                         ItemCode = i.ItemCode,
+                         ItemName = i.ItemName,
+                         HSNCode = i.HSNCode,
+                         MeasureUnit = i.MeasureUnit,
+                         RoffSales = d.IsRoundOffEnabled,
 
-                        };
-                    })
-                    .ToList();
+                     }).ToListAsync();
 
                 return result;
             }
@@ -1120,72 +1091,56 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.EInvoiceAPIService
                 var dcNoList = dcNos.Split(',', StringSplitOptions.RemoveEmptyEntries)
                                     .Select(x => x.Trim())
                                     .ToList();
+                var result = await
+                (from d in _unitOfWork.LabourDcOutgoings.GetQueryable().AsNoTracking()
+                 join s in _unitOfWork.LabourDcOutgoingSubs.GetQueryable().AsNoTracking()
+                     on d.DcId equals s.DcId
+                 join i in _unitOfWork.ItemRepositories.GetQueryable().AsNoTracking()
+                     on s.ItemId equals i.ItemId
+                 join c in _unitOfWork.Customers.GetQueryable().AsNoTracking()
+                     on d.CustId equals c.CustId
+                 where (string.IsNullOrEmpty(d.EwayNo) || d.EwayNo == "0")
+                       && dcNoList.Contains(d.DcNo + d.Suffix)
+                 select new EWayDocument
+                 {
+                     DcId = d.DcId,
+                     Prefix = d.Prefix,
+                     DocNo = EnsureSuffix(d.DcNo, d.Suffix),
+                     Suffix = d.Suffix,
 
-                var flatData = await
-                    (from d in _unitOfWork.LabourDcOutgoings.GetQueryable().AsNoTracking()
-                     join s in _unitOfWork.LabourDcOutgoingSubs.GetQueryable()
-                         on d.DcId equals s.DcId
-                     join i in _unitOfWork.ItemRepositories.GetQueryable()
-                         on s.ItemId equals i.ItemId
-                     join c in _unitOfWork.Customers.GetQueryable()
-                         on d.CustId equals c.CustId
-                     where 
-                           (string.IsNullOrEmpty(d.EwayNo) || d.EwayNo == "0")
-                           && dcNoList.Contains(d.DcNo + d.Suffix)
-                           
-                     select new { d, s, i, c })
-                    .ToListAsync();
+                     DocDate = d.DcDate,
 
-                var result = flatData
-                    .GroupBy(x => x.d.DcId)
-                    .Select(g =>
-                    {
-                        var first = g.First();
-                        var dc = first.d;
+                     ModeofTrasnport = d.TransportMode.ToString() ?? "",
+                     SubSupplyDesc = d.SubSupplyDesc,
+                     SubSuppType = d.SubSupplyType.ToString() ?? "",
+                     CustId = d.CustId,
+                     CustName = c.CustName,
+                     CustAddress = c.CustAddr,
+                     CustGstNo = c.GSTNo,
+                     Location = c.Location,
+                     PinCode = c.PinCode,
+                     StateCode = c.StateId,
 
-                        
-                        return new EWayDocument
-                        {
-                            DcId = dc.DcId,
-                            Prefix = dc.Prefix,
-                            DocNo = EnsureSuffix(dc.DcNo, dc.Suffix),
-                            Suffix = dc.Suffix,
+                     DocType = d.SubSupplyType == 1 ? "BIL" : "CHL",
+                     DcSubId = s.DcSubId,
+                     ItemId = s.ItemId,
+                     Qty = s.Qty,
+                     UnitPrice = s.UnitPrice,
+                     TotalAmount = (s.Qty * s.UnitPrice),
+                     ItemDiscAmt = 0,
+                     EwayTransId = d.TransId,
+                     EwayTransName = d.TransName,
+                     EwayTransDocNo = d.TransDocNo,
+                     VehicleNo = d.VehicleNo,
+                     Distance = (decimal?)c.Distance,
+                     // ✅ IMPORTANT FIX — Use first.i NOT first.s.Item
+                     ItemCode = i.ItemCode,
+                     ItemName = i.ItemName,
+                     HSNCode = i.HSNCode,
+                     MeasureUnit = i.MeasureUnit,
+                     RoffSales = false,
 
-                            DocDate = dc.DcDate,
-
-                            ModeofTrasnport = dc.TransportMode?.ToString() ?? "",
-                            SubSupplyDesc = dc.SubSupplyDesc,
-                            SubSuppType = dc.SubSupplyType?.ToString()??"",
-                            CustId = dc.CustId,
-                            CustName = first.c.CustName,
-                            CustAddress = first.c.CustAddr,
-                            CustGstNo = first.c.GSTNo,
-                            Location = first.c.Location,
-                            PinCode = first.c.PinCode,
-                            StateCode = first.c.StateId,
-
-                            DocType =dc.SubSupplyType==1? "BIL": "CHL",
-                            DcSubId = first.s.DcSubId,
-                            ItemId = first.s.ItemId,
-                            Qty = first.s.Qty,
-                            UnitPrice = first.s.UnitPrice,
-                            TotalAmount = (first.s.Qty * first.s.UnitPrice),
-                            ItemDiscAmt = 0,
-                            EwayTransId = dc.TransId,
-                            EwayTransName = dc.TransName,
-                            EwayTransDocNo = dc.TransDocNo,
-                            VehicleNo = dc.VehicleNo,
-                            Distance = (decimal?)first.c.Distance,
-                            // ✅ IMPORTANT FIX — Use first.i NOT first.s.Item
-                            ItemCode = first.i?.ItemCode,
-                            ItemName = first.i?.ItemName,
-                            HSNCode = first.i?.HSNCode,
-                            MeasureUnit = first.i?.MeasureUnit,
-                            RoffSales = false,
-
-                        };
-                    })
-                    .ToList();
+                 }).ToListAsync();
 
                 return result;
             }
@@ -1195,7 +1150,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.EInvoiceAPIService
             }
         }
 
-       // SubContractDc E-way
+        // SubContractDc E-way
         public async Task<List<EWayDocument>> GetSubConDcByDcNos(string dcNos)
         {
             try
@@ -1213,63 +1168,51 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.EInvoiceAPIService
                          on s.ItemId equals i.ItemId
                      join c in _unitOfWork.Vendors.GetQueryable()
                          on d.VendorCode equals c.VendorCode
-                     where 
+                     where
                           (string.IsNullOrEmpty(d.EwayBillNumber) || d.EwayBillNumber == "0")
-                           && dcNoList.Contains(d.DcNo+d.Suffix)
-                     select new { d, s, i, c })
-                    .ToListAsync();
+                           && dcNoList.Contains(d.DcNo + d.Suffix)
+                     select new EWayDocument
+                     {
+                         DcId = d.DcId,
+                         Prefix = d.Prefix,
+                         DocNo = EnsureSuffix(d.DcNo, d.Suffix),
+                         Suffix = d.Suffix,
 
-                var result = flatData
-                    .GroupBy(x => x.d.DcId)
-                    .Select(g =>
-                    {
-                        var first = g.First();
-                        var dc = first.d;
+                         DocDate = d.DcDate,
 
-                        return new EWayDocument
-                        {
-                            DcId = dc.DcId,
-                            Prefix = dc.Prefix,
-                            DocNo = EnsureSuffix(dc.DcNo, dc.Suffix),
-                            Suffix = dc.Suffix,
+                         ModeofTrasnport = d.ModeOfTransportId.ToString() ?? "",
+                         SubSupplyDesc = d.SubSupplyDesc,
+                         SubSuppType = d.SubSupplyType.ToString() ?? "",
+                         CustId = d.VendorCode,
+                         CustName = c.VendorName,
+                         CustAddress = c.VendorAddress,
+                         CustGstNo = c.GSTNo,
+                         Location = c.Location,
+                         PinCode = c.PinCode,
+                         StateCode = c.StateCode,
 
-                            DocDate = dc.DcDate,
+                         DocType = "CHL",
+                         DcSubId = s.DcSubId,
+                         ItemId = s.ItemId,
+                         Qty = s.Qty,
+                         UnitPrice = s.UnitPrice,
+                         TotalAmount = (s.Qty * s.UnitPrice),
+                         ItemDiscAmt = 0,
+                         EwayTransId = d.EwayTransId,
+                         EwayTransName = d.EwayTransName,
+                         EwayTransDocNo = d.EwayTransDocNo,
+                         VehicleNo = d.VehicleNo,
+                         Distance = (decimal?)c.Distance,
+                         // ✅ IMPORTANT FIX — Use i NOT s.Item
+                         ItemCode = i.ItemCode,
+                         ItemName = i.ItemName,
+                         HSNCode = i.HSNCode,
+                         MeasureUnit = i.MeasureUnit,
+                         RoffSales = false,
+                     }).ToListAsync();
 
-                            ModeofTrasnport = dc.ModeOfTransportId?.ToString() ?? "",
-                            SubSupplyDesc = dc.SubSupplyDesc,
-                            SubSuppType = dc.SubSupplyType?.ToString() ?? "",
-                            CustId = dc.VendorCode,
-                            CustName = first.c.VendorName,
-                            CustAddress = first.c.VendorAddress,
-                            CustGstNo = first.c.GSTNo,
-                            Location = first.c.Location,
-                            PinCode = first.c.PinCode,
-                            StateCode = first.c.StateCode,
 
-                            DocType ="CHL",
-                            DcSubId = first.s.DcSubId,
-                            ItemId = first.s.ItemId,
-                            Qty = first.s.Qty,
-                            UnitPrice = first.s.UnitPrice,
-                            TotalAmount = (first.s.Qty * first.s.UnitPrice),
-                            ItemDiscAmt = 0,
-                            EwayTransId = dc.EwayTransId,
-                            EwayTransName = dc.EwayTransName,
-                            EwayTransDocNo = dc.EwayTransDocNo,
-                            VehicleNo = dc.VehicleNo,
-                            Distance = (decimal?)first.c.Distance,
-                            // ✅ IMPORTANT FIX — Use first.i NOT first.s.Item
-                            ItemCode = first.i?.ItemCode,
-                            ItemName = first.i?.ItemName,
-                            HSNCode = first.i?.HSNCode,
-                            MeasureUnit = first.i?.MeasureUnit,
-                            RoffSales = false,
-
-                        };
-                    })
-                    .ToList();
-
-                return result;
+                return flatData;
             }
             catch (Exception ex)
             {

@@ -46,6 +46,7 @@ using IQSMART.Shared.Repository.IRepository.IProductionRepository.IProductionLog
 using IQSMART.Shared.Repository.IRepository.IProductionRepository.IProductionReturnAssyRepo;
 using IQSMART.Shared.Repository.IRepository.IProductionRepository.IProductionSCNAssyRepo;
 using IQSMART.Shared.Repository.IRepository.IPurchaseAndSubConRepository.IPurchQuote;
+using IQSMART.Shared.Repository.IRepository.IReportRepository.ITrackReportRepository;
 using IQSMART.Shared.Repository.IRepository.ISalesAndLabourRepository;
 using IQSMART.Shared.Repository.IRepository.ISalesAndLabourRepository.IContractReviewRepository;
 using IQSMART.Shared.Repository.IRepository.ISalesAndLabourRepository.ICreditNote_Repository;
@@ -313,6 +314,12 @@ namespace IQSMART.Shared.Repository.IRepository
         IInvoiceAutoRunningNumberRepository InvoiceAutoRunningNumbers { get; }
 
         IAssemblyChargeRepository AssemblyCharges { get; }
+
+
+
+        // Track Reports
+
+        ILabourTrackRepository LabourTracks { get; }
 
 
     }

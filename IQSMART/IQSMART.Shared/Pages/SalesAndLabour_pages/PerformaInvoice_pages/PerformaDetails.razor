@@ -351,6 +351,7 @@ else
                 <button class="btn btn-outline-success" @onclick="GenerateAndOpenPdf">
                     <i class="bi bi-printer"></i> Print
                 </button>
+
             </div>
         </div>
     }
@@ -366,7 +367,7 @@ else
     private bool isProcessing { get; set; } = true;
     private PerformaInvVM PerformaInvVMs { get; set; } = new PerformaInvVM();
     private CustomerVM CustomerVMs { get; set; } = new CustomerVM();
-    string? pdfBase64;
+    private string? pdfBase64;
     private List<PerformaInvSubVM> refPos = new();
     private int Decimalplaces { get; set; } = 2;
 
@@ -453,7 +454,7 @@ else
             isProcessing = true;
             pdfBase64 = null;
 
-            var pdfBytes = await reportService.Generate_Report(InvId, "PerformaInvoice.frx", "InvId", PerformaInvVMs.InvCancl, "Performa Invoice", "Sp_Print_PerformaInvoice");
+            var pdfBytes = await reportService.Generate_Report(InvId, "PerformaInvoice.frx", "InvId", PerformaInvVMs.InvCancl, ScreenName, "Sp_Print_PerformaInvoice");
 
             if (pdfBytes == null || pdfBytes.Length == 0)
             {
@@ -478,4 +479,5 @@ else
             isProcessing = false;
         }
     }
+
 }

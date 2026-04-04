@@ -270,7 +270,7 @@ else
         {
             isProcessing = true;
             pdfBase64 = null;
-            var pdfBytes = await reportService.Generate_Report(GRNId, "PurchaseGRN.frx", "GRNId", PurchaseGRNVMs.GRNCancel, "PurchaseGRN", "Sp_Print_PurchaseGRN");
+            var pdfBytes = await reportService.Generate_Report(GRNId, "PurchaseGRN.frx", "GRNId", PurchaseGRNVMs.GRNCancel, ScreenName, "Sp_Print_PurchaseGRN");
             if (pdfBytes != null && pdfBytes.Length > 0)
             {
                 pdfBase64 = Convert.ToBase64String(pdfBytes);

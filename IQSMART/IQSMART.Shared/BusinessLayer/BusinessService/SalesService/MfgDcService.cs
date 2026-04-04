@@ -829,7 +829,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.SalesService
                                 Suffix = entity.Suffix
                             };
 
-                            await _unitOfWork.DcRunningNumbers.CreateAsync(runningRow);
+                            await _unitOfWork.DcRunningNumbers.CreateAsync(dcrunn);
                         }
                         else
                         {

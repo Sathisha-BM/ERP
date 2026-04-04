@@ -1,7 +1,9 @@
 ﻿@page "/minIss/details/{MINId:int}"
+@using IQSMART.Shared.Services.ReportViewer
 @using IQSMART.Shared.ViewModels.InventoryViewModel.MaterialIssueNoteVM
 
 @inherits BaseUserRightsComponent
+@inject ReportService reportService
 
 @inject NavigationManager _navigationManager
 @inject ILoggingService loggingService
@@ -187,9 +189,11 @@ else
                 <a href="@($"/minIss/update/{MINId}")" class="btn btn-outline-primary">
                     <i class="bi bi-pencil-square"></i> Modify
                 </a>
-                <button class="btn btn-outline-success" onclick="window.print()">
+
+                <button class="btn btn-outline-success" @onclick="GenerateAndOpenPdf">
                     <i class="bi bi-printer"></i> Print
                 </button>
+
             </div>
 
         </div>
@@ -198,10 +202,12 @@ else
 
 
 @code {
-    protected override string ScreenName => "Stock-Add";
+    protected override string ScreenName => "Material Issue-Note";
 
     [Parameter]
     public int MINId { get; set; }
+
+    private string? pdfBase64;
 
     private bool isProcessing { get; set; } = true;
     private MaterialIssNoteVM MINVMs { get; set; } = new MaterialIssNoteVM();
@@ -268,4 +274,24 @@ else
             await loggingService.LogDeveloperError(ex, "Error Occured in LoadMINDetails()");
         }
     }
+
+    private async Task GenerateAndOpenPdf()
+    {
+        try
+        {
+            pdfBase64 = null;
+            var pdfBytes = await reportService.Generate_Report(MINId, "MaterialIssueNoteReduction.frx", "MINId", false, ScreenName, "Sp_Print_MaterialIssueNoteReduction");
+            if (pdfBytes != null && pdfBytes.Length > 0)
+            {
+                pdfBase64 = Convert.ToBase64String(pdfBytes);
+                await _js.InvokeVoidAsync("openPdfFromBase64", pdfBase64);
+            }
+        }
+        catch (Exception ex)
+        {
+            await loggingService.LogDeveloperError(ex, "Error in GenerateAndOpenPdf JobOrder");
+            await _js.ToastrError("An unexpected error occurred while generating the PDF in JobOrder.");
+        }
+    }
+
 }

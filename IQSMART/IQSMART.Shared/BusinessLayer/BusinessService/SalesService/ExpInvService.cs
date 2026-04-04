@@ -1204,7 +1204,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.SalesService
                                 Suffix = entity.Suffix
                             };
 
-                            await _unitOfWork.InvoiceAutoRunningNumbers.CreateAsync(runningRow);
+                            await _unitOfWork.InvoiceAutoRunningNumbers.CreateAsync(dcrunn);
                         }
                         else
                         {

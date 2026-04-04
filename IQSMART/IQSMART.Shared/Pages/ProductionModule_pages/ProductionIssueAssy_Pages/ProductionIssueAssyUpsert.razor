@@ -339,7 +339,7 @@ else
                                                                     <div class="col-10">@subitem.ItemCode</div>
                                                                     <div class="col-2 text-center">
                                                                         @if (subitem.ItemId is not null && subitem.ItemId > 0
-                                                                                                                                    && attachmentCounts.TryGetValue(subitem.ItemId.Value, out var count) && count > 0)
+                                                                            && attachmentCounts.TryGetValue(subitem.ItemId.Value, out var count) && count > 0)
                                                                         {
                                                                             <MudIconButton Icon="@Icons.Material.Filled.AttachFile"
                                                                                            Size="Size.Small"
@@ -362,6 +362,7 @@ else
                                                                            class="form-control form-control-sm"
                                                                            placeholder="Issue Qty"
                                                                            title="Enter Issue Quantity"
+                                                                           step="any"
                                                                            @bind="subitem.IssueQty"
                                                                            @bind:event="oninput"
                                                                            @onchange="@(e => OnIssueQtyChanged(e, subitem))" />
@@ -380,6 +381,7 @@ else
                                                                            class="form-control form-control-sm"
                                                                            placeholder="Unit Price"
                                                                            title="Enter Unit Price"
+                                                                           step="any"
                                                                            @bind="subitem.UnitPrice" />
                                                                     <ValidationMessage For="@(() => subitem.UnitPrice)" />
                                                                 }

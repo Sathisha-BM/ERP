@@ -1,6 +1,9 @@
 ﻿@page "/storeInterTrans/details/{ISTId:int}"
+@using IQSMART.Shared.Services.ReportViewer
 @using IQSMART.Shared.ViewModels.InventoryViewModel.StoreInterTransferViewModel
 
+@inject ReportService _reportService
+@inject ILoggingService _logs
 
 @inject IStoreInterTransService _storeInterTransService
 @inject IJSRuntime _js
@@ -133,15 +136,19 @@ else
 
         <!-- Actions -->
         <div class="d-flex gap-2 justify-content-end">
+
             <a href="/storeIntertransList" class="btn btn-outline-secondary">
                 <i class="bi bi-arrow-left-circle"></i> Back To List
             </a>
+
             <a href="@($"/storeInterTrans/update/{ISTId}")" class="btn btn-outline-primary">
                 <i class="bi bi-pencil-square"></i> Modify
             </a>
-            <button class="btn btn-outline-success" onclick="window.print()">
+
+            <button class="btn btn-outline-success" @onclick="GenerateAndOpenPdf">
                 <i class="bi bi-printer"></i> Print
             </button>
+
         </div>
 
     </div>
@@ -154,6 +161,8 @@ else
 
     private bool isProcessing { get; set; } = true;
     private StoreInterTransVM SITVMs { get; set; } = new StoreInterTransVM();
+
+    private string? pdfBase64 { get; set; } = string.Empty;
 
     private Companydetails company { get; set; } = new Companydetails();
 
@@ -186,4 +195,24 @@ else
             Decimalplaces = await _storeInterTransService.GetDecimalPlacesAsync();
         }
     }
+
+    private async Task GenerateAndOpenPdf()
+    {
+        try
+        {
+            var pdfBytes = await _reportService.Generate_Report(ISTId, "StoreInterTransfer.frx", "ISTId", false, "StoreInterTrans", "Sp_Print_InterStoreTransfer");
+            
+            if (pdfBytes != null && pdfBytes.Length > 0)
+            {
+                pdfBase64 = Convert.ToBase64String(pdfBytes);
+                await _js.InvokeVoidAsync("openPdfFromBase64", pdfBase64);
+            }
+        }
+        catch (Exception ex)
+        {
+            await _logs.LogDeveloperError(ex, "Error in GenerateAndOpenPdf SalesEnquiry");
+            await _js.ToastrError("An unexpected error occurred while generating the PDF in SalesEnquiry.");
+        }
+    }
+
 }

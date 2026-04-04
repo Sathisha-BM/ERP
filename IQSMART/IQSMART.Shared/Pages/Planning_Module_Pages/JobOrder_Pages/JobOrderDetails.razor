@@ -1,4 +1,5 @@
 ﻿@page "/jobOrder/details/{JobId:int}"
+@using IQSMART.Shared.Services.ReportViewer
 @using IQSMART.Shared.ViewModels.MasterViewModel.GeneralViewModel
 @inherits BaseUserRightsComponent
 
@@ -6,6 +7,7 @@
 @inject IJSRuntime js
 @inject ILoggingService logs
 @inject NavigationManager _nav
+@inject ReportService reportService
 
 @if (isProcessing)
 {
@@ -189,6 +191,12 @@ else
             <a href="@($"/jobOrder/update/{JobId}")" class="btn btn-outline-primary">
                 <i class="bi bi-pencil-square"></i> Modify
             </a>
+
+            <button class="btn btn-outline-success" @onclick="GenerateAndOpenPdf">
+                <i class="bi bi-printer"></i> Print
+            </button>
+
+
         </div>
 
     </div>
@@ -200,7 +208,7 @@ else
     protected override string ScreenName => "Job Order";
 
     [Parameter] public int JobId { get; set; }
-
+    private string? pdfBase64;
     private bool isProcessing { get; set; } = true;
     private JobOrderVM JobOrderVMs { get; set; } = new();
     private CustomerVM CustomerVMs { get; set; } = new();
@@ -255,6 +263,25 @@ else
         {
             await logs.LogDeveloperError(ex, "Error loading Job Order by JobId");
             await js.ToastrError("Failed to load Job Order details.");
+        }
+    }
+
+    private async Task GenerateAndOpenPdf()
+    {
+        try
+        {
+            pdfBase64 = null;
+            var pdfBytes = await reportService.Generate_Report(JobId, "JobOrder.frx", "JobId", false, ScreenName, "Sp_Print_JobOrder");
+            if (pdfBytes != null && pdfBytes.Length > 0)
+            {
+                pdfBase64 = Convert.ToBase64String(pdfBytes);
+                await js.InvokeVoidAsync("openPdfFromBase64", pdfBase64);
+            }
+        }
+        catch (Exception ex)
+        {
+            await logs.LogDeveloperError(ex, "Error in GenerateAndOpenPdf JobOrder");
+            await js.ToastrError("An unexpected error occurred while generating the PDF in JobOrder.");
         }
     }
 

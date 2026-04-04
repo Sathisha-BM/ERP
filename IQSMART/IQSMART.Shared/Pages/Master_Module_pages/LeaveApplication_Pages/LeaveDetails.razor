@@ -1,8 +1,13 @@
 ﻿@page "/leaveDetails/{leaveAppId:int}"
 @using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IMasterServices.IHRMasterservice
 @using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.ISalesService
+@using IQSMART.Shared.Services.ReportViewer
 @inject ILeaveApplicationService leaveAppService
 @inject ICommonService commonService
+
+@inject JSRuntime _js
+@inject ReportService reportService
+@inject ILoggingService _logs
 
 @if (LeaveApplication == null)
 {
@@ -124,12 +129,16 @@ else
                 <a href="/leaveApplication" class="btn btn-outline-secondary">
                     <i class="bi bi-arrow-left-circle"></i> Back To List
                 </a>
+
                 <a href="@($"/leaveApplication/update/{leaveAppId}")" class="btn btn-outline-primary">
                     <i class="bi bi-pencil-square"></i> Modify
                 </a>
-                <button class="btn btn-outline-success" onclick="window.print()">
+
+                <button class="btn btn-outline-success" @onclick="GenerateAndOpenPdf">
                     <i class="bi bi-printer"></i> Print
                 </button>
+
+
             </div>
         }
     </div>
@@ -139,6 +148,7 @@ else
     [Parameter] public int leaveAppId { get; set; }
     [Parameter] public bool isOtherScreen { get; set; }
 
+    private string? pdfBase64;
 
     private LeaveApplication LeaveApplication { get; set; }
     private Companydetails company { get; set; } = new Companydetails();
@@ -162,4 +172,24 @@ else
         "Rejected" => "danger",
         _ => "secondary"
     };
+
+    private async Task GenerateAndOpenPdf()
+    {
+        try
+        {
+            pdfBase64 = null;
+            var pdfBytes = await reportService.Generate_Report(leaveAppId, "LeaveApplication.frx", "leaveAppId", false, "Leave Application", "Sp_Print_LeaveApplication");
+            if (pdfBytes != null && pdfBytes.Length > 0)
+            {
+                pdfBase64 = Convert.ToBase64String(pdfBytes);
+                await _js.InvokeVoidAsync("openPdfFromBase64", pdfBase64);
+            }
+        }
+        catch (Exception ex)
+        {
+            await _logs.LogDeveloperError(ex, "Error in GenerateAndOpenPdf JobOrder");
+            await _js.ToastrError("An unexpected error occurred while generating the PDF in JobOrder.");
+        }
+    }
+
 }

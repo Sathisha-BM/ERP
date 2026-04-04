@@ -346,15 +346,19 @@ else
 
             <!-- Actions -->
             <div class="d-flex gap-2 justify-content-end">
+
                 <a href="/purchaseQuoteList" class="btn btn-outline-secondary">
                     <i class="bi bi-arrow-left-circle"></i> Back To List
                 </a>
+
                 <a href="@($"/PurchaseQuote/update/{QuoteId}")" class="btn btn-outline-primary">
                     <i class="bi bi-pencil-square"></i> Modify
                 </a>
-                <button class="btn btn-outline-success" @onclick="GenerateAndOpenPdf">
+
+@*              <button class="btn btn-outline-success" @onclick="GenerateAndOpenPdf">
                     <i class="bi bi-printer"></i> Print
-                </button>
+                </button> *@
+
             </div>
         </div>
     }
@@ -451,20 +455,34 @@ else
 
     private async Task GenerateAndOpenPdf()
     {
-        try
-        {
-            pdfBase64 = null;
-            // var pdfBytes = await reportService.Generate_Report(QuoteId, "PurchaseQuotation.frx", "QuoteId", PurchaseQuoteVM.IsCancel, "Purchase-Quotation");
-            // if (pdfBytes != null && pdfBytes.Length > 0)
-            // {
-            //     pdfBase64 = Convert.ToBase64String(pdfBytes);
-            //     await _js.InvokeVoidAsync("openPdfFromBase64", pdfBase64);
-            // }
-        }
-        catch (Exception ex)
-        {
-            await LoggingService.LogDeveloperError(ex, "Error in GenerateAndOpenPdf PurchaseQuotation");
-            await _js.ToastrError("An unexpected error occurred while generating the PDF in PurchaseQuotation.");
-        }
+        // try
+        // {
+        //     isProcessing = true;
+        //     pdfBase64 = null;
+
+        //     var pdfBytes = await reportService.Generate_Report(QuoteId, "PurchaseOrder.frx", "QuoteId", Purch.PoCancl, ScreenName, "Sp_Print_PurchasePo");
+
+        //     if (pdfBytes == null || pdfBytes.Length == 0)
+        //     {
+        //         await _js.ToastrError("PDF generation failed.");
+        //         return;
+        //     }
+
+        //     pdfBase64 = Convert.ToBase64String(pdfBytes);
+        //     await _js.InvokeVoidAsync("openPdfFromBase64", pdfBase64);
+        // }
+        // catch (InvalidOperationException ex)
+        // {
+        //     await _js.ToastrError(ex.Message);
+        // }
+        // catch (Exception ex)
+        // {
+        //     await LoggingService.LogDeveloperError(ex, "Error in GenerateAndOpenPdf Manufacturing Invoice");
+        //     await _js.ToastrError("An unexpected error occurred while generating the PDF in Manufacturing Invoice.");
+        // }
+        // finally
+        // {
+        //     isProcessing = false;
+        // }
     }
 }

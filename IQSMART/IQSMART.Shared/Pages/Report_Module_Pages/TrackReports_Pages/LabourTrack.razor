@@ -1,0 +1,630 @@
+﻿@page "/labourTrack"
+
+@using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IReportService.ITrackReportService
+@using IQSMART.Shared.ViewModels.ReportViewModel.TrakReportsViewModel.LabourTrackViewModel
+
+@inherits BaseUserRightsComponent
+
+@inject ILoggingService LoggingService
+@inject CurrentUserService CurrentUserService
+@inject IJSRuntime _JS
+@inject IColumnPreferenceService PreferenceService
+@inject NavigationManager _navigation
+
+@inject ILabourTrackReportService labourTrackReportService
+
+@if (isProcessing)
+{
+    <ProcessingOverlay Visible="@isProcessing" Message="Please wait..." />
+}
+else if (!CanView)
+{
+    <RedirectToLogin />
+    return;
+}
+else
+{
+    <div class="container-fluid px-2 px-md-5 mt-4">
+        <div class="card shadow-sm border-1">
+
+            <PageHeader TitleText="Sales Quotation List"
+                        TitleIcon="bi bi-receipt-cutoff"
+                        Breadcrumbs="@LabTrackBreadcrumbs" />
+
+            <!-- FILTER SECTION -->
+            <div class="bg-white rounded-3 shadow-sm p-3 p-md-4">
+
+                <div class="row g-3 align-items-end">
+
+                    <!-- Customer -->
+                    <div class="col-12 col-sm-6 col-lg-3">
+                        <MudBlazor.MudAutocomplete T="CustomerVM"
+                                         Label="Customer"
+                                         Value="SelectedCustomer"
+                                         ValueChanged="OnCustomerChanged"
+                                         ToStringFunc="@(c => c?.CustName ?? string.Empty)"
+                                         SearchFunc="SearchCustomers"
+                                                   Variant="MudBlazor.Variant.Outlined"
+                                         Dense="true"
+                                         Clearable="true"
+                                         Class="w-100" />
+                    </div>
+
+                    <!-- Document Type -->
+                    <div class="col-12 col-sm-6 col-lg-3">
+                        <div class="form-floating">
+                            <InputSelect class="form-select"
+                                         style="height:56px;"
+                                         @bind-Value="SelectedDocType"
+                                         @onchange="OnDocTypeChanged">
+                                <option value="">Select</option>
+                                @foreach (var type in DocumentTypes)
+                                {
+                                    <option value="@type">@type</option>
+                                }
+                            </InputSelect>
+                            <label>Document Type</label>
+                        </div>
+                    </div>
+
+                    <!-- Document No -->
+                    <div class="col-12 col-sm-6 col-lg-3">
+                        <div class="form-floating">
+                            <InputSelect class="form-select"
+                                         style="height:56px;"
+                                         @bind-Value="SelectedDocNo"
+                                         disabled="@(!DocumentNumbers.Any())">
+                                <option value="">Select</option>
+                                @foreach (var doc in DocumentNumbers)
+                                {
+                                    <option value="@doc">@doc</option>
+                                }
+                            </InputSelect>
+                            <label>Document No</label>
+                        </div>
+                    </div>
+
+                    <!-- Item -->
+                    <div class="col-12 col-sm-6 col-lg-3">
+                        <MudBlazor.MudAutocomplete T="ItemVM"
+                                         Label="Item"
+                                         @bind-Value="SelectedItem"
+                                         SearchFunc="SearchItems"
+                                         ToStringFunc="@(i => i == null ? null : $"{i.ItemCode} - {i.ItemName}")"
+                                         Variant="MudBlazor.Variant.Outlined"
+                                         Dense="true"
+                                         Clearable="true"
+                                         Class="w-100" />
+                    </div>
+                </div>
+            </div>
+
+            <div class="card-body p-4">
+
+                <div class="row g-2 g-md-3 mb-3">
+                    <!-- Column Settings -->
+                    <div class="col-6 col-md-2">
+                        <ColumnMenu Columns="Columns"
+                                    ScreenName="@ScreenName"
+                                    UserId="@UserName"
+                                    MaxVisible=int.MaxValue
+                                    OnChanged="HandleColumnChange" />
+                    </div>
+                </div>
+
+                @if (LabourTrackSummaryVMs.Any())
+                {
+                    <div class="table-responsive">
+
+                        <QuickGrid Items="LabourTrackSummaryVMs.AsQueryable()"
+                                   Class="quickgrid table table-bordered text-wrap">
+
+                            @if (Columns.Any(c => c.IsVisible))
+                            {
+
+                                @foreach (var col in Columns.Where(c => c.IsVisible))
+                                {
+                                    <div>
+                                        @switch (col.Field)
+                                        {
+                                            // =========================
+                                            // CUSTOMER
+                                            // =========================
+                                            case "CustId":
+                                                <PropertyColumn Title="Customer ID" Property="@(x => x.CustId)" />
+                                                break;
+
+                                            case "CustName":
+                                                <PropertyColumn Title="Customer Name"
+                                                                Property="@(x => x.CustName)"
+                                                                Sortable="true" />
+                                                break;
+
+                                            // =========================
+                                            // PO
+                                            // =========================
+                                            case "PoId":
+                                                <PropertyColumn Title="PO ID" Property="@(x => x.PoId)" />
+                                                break;
+
+                                            case "PONo":
+                                                <PropertyColumn Title="PO No"
+                                                                Property="@(x => x.PONo)"
+                                                                Sortable="true" />
+                                                break;
+
+                                            case "PODate":
+                                                <PropertyColumn Title="PO Date"
+                                                                Property="@(x => x.PODate)"
+                                                                Format="dd/MM/yyyy"
+                                                                Sortable="true" />
+                                                break;
+
+                                            case "POStatus":
+                                                <TemplateColumn Title="PO Status" Context="x">
+                                                    @if (x.POStatus == "Completed")
+                                                    {
+                                                        <span class="badge bg-success rounded-pill px-3">Completed</span>
+                                                    }
+                                                    else if (x.POStatus == "Cancelled")
+                                                    {
+                                                        <span class="badge bg-danger rounded-pill px-3">Cancelled</span>
+                                                    }
+                                                    else
+                                                    {
+                                                        <span class="badge bg-warning text-dark rounded-pill px-3">Pending</span>
+                                                    }
+                                                </TemplateColumn>
+                                                break;
+
+                                            // =========================
+                                            // GRN
+                                            // =========================
+                                            case "GRNId":
+                                                <PropertyColumn Title="GRN ID" Property="@(x => x.GRNId)" />
+                                                break;
+
+                                            case "GRNNo":
+                                                <PropertyColumn Title="GRN No"
+                                                                Property="@(x => x.GRNNo)" />
+                                                break;
+
+                                            case "GRNDate":
+                                                <PropertyColumn Title="GRN Date"
+                                                                Property="@(x => x.GRNDate)"
+                                                                Format="dd/MM/yyyy" />
+                                                break;
+
+                                            case "GRNStatus":
+                                                <TemplateColumn Title="GRN Status" Context="x">
+                                                    @if (x.GRNStatus == "Completed")
+                                                    {
+                                                        <span class="badge bg-success px-3">Completed</span>
+                                                    }
+                                                    else if (x.GRNStatus == "Cancelled")
+                                                    {
+                                                        <span class="badge bg-danger px-3">Cancelled</span>
+                                                    }
+                                                    else
+                                                    {
+                                                        <span class="badge bg-warning text-dark px-3">Pending</span>
+                                                    }
+                                                </TemplateColumn>
+                                                break;
+
+                                            // =========================
+                                            // SCN
+                                            // =========================
+                                            case "SCNId":
+                                                <PropertyColumn Title="SCN ID" Property="@(x => x.SCNId)" />
+                                                break;
+
+                                            case "SCNNo":
+                                                <PropertyColumn Title="SCN No"
+                                                                Property="@(x => x.SCNNo)" />
+                                                break;
+
+                                            case "SCNDate":
+                                                <PropertyColumn Title="SCN Date"
+                                                                Property="@(x => x.SCNDate)"
+                                                                Format="dd/MM/yyyy" />
+                                                break;
+
+                                            case "SCNStatus":
+                                                <TemplateColumn Title="SCN Status" Context="x">
+                                                    @if (x.SCNStatus == "Completed")
+                                                    {
+                                                        <span class="badge bg-success px-3">Completed</span>
+                                                    }
+                                                    else if (x.SCNStatus == "Cancelled")
+                                                    {
+                                                        <span class="badge bg-danger px-3">Cancelled</span>
+                                                    }
+                                                    else
+                                                    {
+                                                        <span class="badge bg-warning text-dark px-3">Pending</span>
+                                                    }
+                                                </TemplateColumn>
+                                                break;
+
+                                            // =========================
+                                            // DC
+                                            // =========================
+                                            case "DCId":
+                                                <PropertyColumn Title="DC ID" Property="@(x => x.DCId)" />
+                                                break;
+
+                                            case "DCNo":
+                                                <PropertyColumn Title="DC No"
+                                                                Property="@(x => x.DCNo)" />
+                                                break;
+
+                                            case "DCDate":
+                                                <PropertyColumn Title="DC Date"
+                                                                Property="@(x => x.DCDate)"
+                                                                Format="dd/MM/yyyy" />
+                                                break;
+
+                                            case "DCStatus":
+                                                <TemplateColumn Title="DC Status" Context="x">
+                                                    @if (x.DCStatus == "Completed")
+                                                    {
+                                                        <span class="badge bg-success px-3">Completed</span>
+                                                    }
+                                                    else if (x.DCStatus == "Cancelled")
+                                                    {
+                                                        <span class="badge bg-danger px-3">Cancelled</span>
+                                                    }
+                                                    else
+                                                    {
+                                                        <span class="badge bg-warning text-dark px-3">Pending</span>
+                                                    }
+                                                </TemplateColumn>
+                                                break;
+
+                                            // =========================
+                                            // INVOICE
+                                            // =========================
+                                            case "InvId":
+                                                <PropertyColumn Title="Invoice ID" Property="@(x => x.InvId)" />
+                                                break;
+
+                                            case "InvNo":
+                                                <PropertyColumn Title="Invoice No"
+                                                                Property="@(x => x.InvNo)" />
+                                                break;
+
+                                            case "InvDate":
+                                                <PropertyColumn Title="Invoice Date"
+                                                                Property="@(x => x.InvDate)"
+                                                                Format="dd/MM/yyyy" />
+                                                break;
+
+                                            case "InvStatus":
+                                                <TemplateColumn Title="Invoice Status" Context="x">
+                                                    @if (x.InvStatus == "Completed")
+                                                    {
+                                                        <span class="badge bg-success px-3">Completed</span>
+                                                    }
+                                                    else if (x.InvStatus == "Cancelled")
+                                                    {
+                                                        <span class="badge bg-danger px-3">Cancelled</span>
+                                                    }
+                                                    else
+                                                    {
+                                                        <span class="badge bg-warning text-dark px-3">Pending</span>
+                                                    }
+                                                </TemplateColumn>
+                                                break;
+                                        }
+                                    </div>
+                                }
+                            }
+
+                        </QuickGrid>
+                    </div>
+
+                }
+                else
+                {
+                    <p class="text-center">No Item available.</p>
+                }
+
+
+
+            </div>
+        </div>
+    </div>
+
+}
+
+
+
+@code {
+
+    #region === Screen Configuration ===
+
+    protected override string ScreenName => "Labour Track Report";
+
+    private bool isProcessing = true;
+    private bool preferencesLoaded = false;
+    private string? UserName;
+
+    private List<LabourTrackSummaryVM> LabourTrackSummaryVMs = new();
+    private List<LabourTrackDetailVM> LabourTrackDetailVMs = new();
+
+    public List<GridColumn> Columns { get; set; }
+
+    private List<PageHeader.BreadcrumbItem> LabTrackBreadcrumbs = new()
+    {
+        new PageHeader.BreadcrumbItem { Text = "Reports" },
+        new PageHeader.BreadcrumbItem { Text = "Track Reports" },
+        new PageHeader.BreadcrumbItem { Text = "Labour Track", IsLast = true }
+    };
+
+    #endregion
+
+    #region === Variables ===
+
+    private CustomerVM? SelectedCustomer;
+    private ItemVM? SelectedItem;
+
+    private string? SelectedDocType;
+    private string? SelectedDocNo;
+
+    private List<string> DocumentTypes = new()
+    {
+        "DC Out",
+        "GRN",
+        "Invoice"
+    };
+
+    private List<string> DocumentNumbers = new();
+
+    #endregion
+
+    #region === Initialization ===
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            await LoadRightsAsync();
+
+            if (!CanView)
+            {
+                _navigation.NavigateTo("/access-denied");
+                return;
+            }
+
+            UserName = await CurrentUserService.GetUsernameAsync();
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "Error in Labour Track Init");
+        }
+        finally
+        {
+            isProcessing = false;
+        }
+    }
+
+    #endregion
+
+
+    #region ===  Columns ===
+
+    public async Task InitializeColumns(bool Hidden)
+    {
+        try
+        {
+            Columns = new List<GridColumn>
+            {
+                // =========================
+                // CUSTOMER DETAILS
+                // =========================
+                new() { Title = "Customer ID", Field = "CustId", IsVisible = false },
+                new() { Title = "Customer Name", Field = "CustName", IsVisible = true },
+
+                // =========================
+                // PURCHASE ORDER (PO)
+                // =========================
+                new() { Title = "PO ID", Field = "PoId", IsVisible = false },
+                new() { Title = "PO No", Field = "PONo", IsVisible = true },
+                new() { Title = "PO Date", Field = "PODate", IsVisible = true },
+                new() { Title = "PO Status", Field = "POStatus", IsVisible = true },
+
+                // =========================
+                // GRN (Goods Received Note)
+                // =========================
+                new() { Title = "GRN ID", Field = "GRNId", IsVisible = false },
+                new() { Title = "GRN No", Field = "GRNNo", IsVisible = true },
+                new() { Title = "GRN Date", Field = "GRNDate", IsVisible = true },
+                new() { Title = "GRN Status", Field = "GRNStatus", IsVisible = true },
+
+                // =========================
+                // SCN (Store Credit Note)
+                // =========================
+                new() { Title = "SCN ID", Field = "SCNId", IsVisible = false },
+                new() { Title = "SCN No", Field = "SCNNo", IsVisible = true },
+                new() { Title = "SCN Date", Field = "SCNDate", IsVisible = true },
+                new() { Title = "SCN Status", Field = "SCNStatus", IsVisible = true },
+
+                // =========================
+                // DC (Delivery Challan)
+                // =========================
+                new() { Title = "DC ID", Field = "DCId", IsVisible = false },
+                new() { Title = "DC No", Field = "DCNo", IsVisible = true },
+                new() { Title = "DC Date", Field = "DCDate", IsVisible = true },
+                new() { Title = "DC Status", Field = "DCStatus", IsVisible = true },
+
+                // =========================
+                // INVOICE
+                // =========================
+                new() { Title = "Invoice ID", Field = "InvId", IsVisible = false },
+                new() { Title = "Invoice No", Field = "InvNo", IsVisible = true },
+                new() { Title = "Invoice Date", Field = "InvDate", IsVisible = true },
+                new() { Title = "Invoice Status", Field = "InvStatus", IsVisible = true },
+            };
+
+            if (!Hidden)
+            {
+                // Optional future columns
+            }
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "Error in InitializeColumns()");
+        }
+    }
+
+    private async Task LoadColumnPreferences(string UserName)
+    {
+        try
+        {
+            var saved = await PreferenceService.LoadPreferencesAsync(ScreenName, UserName);
+
+            if (saved != null && saved.Any())
+            {
+                foreach (var col in Columns)
+                {
+                    var match = saved.FirstOrDefault(x => x.Field == col.Field);
+                    if (match != null)
+                        col.IsVisible = match.IsVisible;
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "Error loading column preferences for Sales Quoatation List");
+            await _JS.ToastrError("Failed to load column preferences.");
+        }
+    }
+
+    private async Task HandleColumnChange(List<GridColumn> updated)
+    {
+        try
+        {
+            Columns = updated;
+            StateHasChanged();
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "An error occurred while handling the SalesEnquiryList HandleColumnChange() Method");
+        }
+    }
+
+    #endregion
+
+    #region === Customer Search ===
+
+    private async Task<IEnumerable<CustomerVM>> SearchCustomers(string value, CancellationToken token)
+    {
+        if (string.IsNullOrWhiteSpace(value) || value.Length < 3)
+            return Enumerable.Empty<CustomerVM>();
+
+        try
+        {
+            var results = await labourTrackReportService.SearchCustomersAsync(value);
+            return results?.Take(50) ?? Enumerable.Empty<CustomerVM>();
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, $"Customer search failed: {value}");
+            await _JS.ToastrError("Customer search failed");
+            return Enumerable.Empty<CustomerVM>();
+        }
+    }
+
+    private async Task OnCustomerChanged(CustomerVM? customer)
+    {
+        SelectedCustomer = customer;
+        DocumentNumbers.Clear();
+        SelectedDocNo = null;
+        SelectedItem = null;
+
+        await LoadLabourTrackSummaryReport();
+
+
+        await Task.CompletedTask;
+    }
+
+    #endregion
+
+    #region === Item Search ===
+
+    private async Task<IEnumerable<ItemVM>> SearchItems(string value, CancellationToken token)
+    {
+        if (string.IsNullOrWhiteSpace(value) || value.Length < 2)
+            return Enumerable.Empty<ItemVM>();
+
+        try
+        {
+            var results = await labourTrackReportService.SearchItemsAsync(value);
+            return results?.Take(50) ?? Enumerable.Empty<ItemVM>();
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, $"Item search failed: {value}");
+            return Enumerable.Empty<ItemVM>();
+        }
+    }
+
+    #endregion
+
+    #region === Doc Type Change ===
+
+    private async Task OnDocTypeChanged(ChangeEventArgs e)
+    {
+        SelectedDocType = e.Value?.ToString();
+
+        if (SelectedCustomer != null && !string.IsNullOrEmpty(SelectedDocType))
+        {
+            DocumentNumbers = await labourTrackReportService.GetDocumentNumbersAsync(SelectedCustomer.CustId, SelectedDocType);
+        }
+    }
+
+    #endregion
+
+    #region === Actions ===
+
+    private async Task LoadReport()
+    {
+        LabourTrackDetailVMs = await labourTrackReportService.GetLabourTrackReportAsync(
+            SelectedCustomer?.CustId,
+            SelectedDocType,
+            SelectedDocNo,
+            SelectedItem?.ItemId
+        );
+    }
+
+    private void ClearFilters()
+    {
+        SelectedCustomer = null;
+        SelectedItem = null;
+        SelectedDocType = null;
+        SelectedDocNo = null;
+
+        DocumentNumbers.Clear();
+    }
+
+    #endregion
+
+
+    #region Load Reports 
+
+    private async Task LoadLabourTrackSummaryReport()
+    {
+        // LabourTrackSummaryVMs = await labourTrackReportService.GetLabourTrackReportAsync(
+        //     SelectedCustomer?.CustId,
+        //     SelectedDocType,
+        //     SelectedDocNo,
+        //     SelectedItem?.ItemId
+        // );
+        LabourTrackSummaryVMs = new List<LabourTrackSummaryVM>();
+    }
+
+    #endregion 
+
+
+}

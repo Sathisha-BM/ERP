@@ -29,6 +29,7 @@ using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSourcing
 using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IPlanningService;
 using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IProductionService;
 using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IPurchaseService;
+using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IReportService.ITrackReportService;
 using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.ISalesService;
 using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.ISalesService.IEnquiryFesibility;
 using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.ISettingsService;
@@ -59,6 +60,7 @@ using IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubContrac
 using IQSMART.Shared.BusinessLayer.BusinessService.PlanningService;
 using IQSMART.Shared.BusinessLayer.BusinessService.ProductionService;
 using IQSMART.Shared.BusinessLayer.BusinessService.PurchaseService;
+using IQSMART.Shared.BusinessLayer.BusinessService.ReportService.TrackReportService;
 using IQSMART.Shared.BusinessLayer.BusinessService.SalesService;
 using IQSMART.Shared.BusinessLayer.BusinessService.SalesService.EnqiryFeasibility;
 using IQSMART.Shared.BusinessLayer.BusinessService.SettingsService;
@@ -487,6 +489,13 @@ builder.Services.AddScoped<IEWayDatabaseService, EWayDatabaseService>();
 builder.Services.AddScoped<IEinvoiceDatabaseService, EinvoiceDatabaseService>();
 //SNS
 builder.Services.AddScoped<ICostingService, CostingService>();
+
+
+// Report Service
+
+// Track Reports Service
+builder.Services.AddScoped<ILabourTrackReportService, LabourTrackReportService>();
+
 
 
 // ===============================
