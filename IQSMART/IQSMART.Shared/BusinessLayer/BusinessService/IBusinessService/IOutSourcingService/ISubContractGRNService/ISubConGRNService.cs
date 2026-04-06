@@ -8,6 +8,7 @@ using IQSMART.Shared.Data.Planning.ComponentRouteCard;
 using IQSMART.Shared.ViewModels;
 using IQSMART.Shared.ViewModels.MasterViewModel.AccountsViewModel;
 using IQSMART.Shared.ViewModels.MasterViewModel.GeneralViewModel;
+using IQSMART.Shared.ViewModels.MasterViewModel.InventoryViewModel;
 using IQSMART.Shared.ViewModels.OutSourcingViewModel.SubContractViewModel;
 using System;
 using System.Collections.Generic;
@@ -44,7 +45,11 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSour
 
 
         // Subcontract GRN - specific logic
-
+        Task<List<SubConGRNSubVM>> GetSubConGrnSubVMsByDcIdsAsync(List<int> dcIds);
+        Task<List<int>> GetDcIdsByDcSubIdsAsync(List<int> dcSubIds);
+        Task<List<int>> GetSubConDcOutIdsByDcSubIdAsync(int dcSubId);
+        Task<List<ItemVM>> GetRawMaterialItemsAsync(int compItemId);
+        Task<List<AssemblyDefVM>> GetAssemblyItemsAsync(int assemblyId);
         Task<List<SubConGRNSub>> GetSubcontractGRNSubByGRNIdAsync(int grnId);
         Task<SubConGRNVM?> GetSubcontractGRNByGRNIdAsync(int grnId);
         Task<string> GetSubconGRNNoAsync(string suffix);
@@ -66,8 +71,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSour
         Task<RouteCardSub?> GetRcDetailsByRcSubIdAsync(int rcSubId);
         Task<List<Dictionary<string, object>>> GetAllOpenRcDetailsAsync(int? custId);
         Task<SubConGRNVM> UpsertSubConGRNAsync(SubConGRNVM prodReturnCompVM, int screenCode);
-        Task<List<SubConDcOutSubVM>> GetIssuedQtyByIssueIdsAsync(List<int> issueIds);
-        Task<List<int>> GetSubConDcOutIdsByPoSubIdAsync(int poSubId);
+
         Task<List<Dictionary<string, object>>> GetPoDetailsByCustId(int custId);
         Task<List<int>> GetIssueIdsByRcSubIdAsync(int rcSubId);
         Task<List<SubConGRNTrackVM>> GetAllExistingRouteCardAsync();

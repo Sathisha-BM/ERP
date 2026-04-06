@@ -70,6 +70,6 @@ namespace IQSMART.Shared.ViewModels.OutSourcingViewModel.SubContractViewModel
         [StringLength(250)]
         public string? ItemCancelReason { get; set; }
 
-        public bool IsEditable { get; set; } = true;
+        public bool IsEditable { get; set; } = false;
     }
 }

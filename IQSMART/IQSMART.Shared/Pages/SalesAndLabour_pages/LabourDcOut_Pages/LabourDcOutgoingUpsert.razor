@@ -1845,7 +1845,7 @@ else
             isProcessing = true;
 
             // VALIDATION
-            if (CustId <= 0)
+            if (LabourDcOutgoingVMs.CustId <= 0)
             {
                 await _JS.ToastrWarning("Select Customer First.");
                 return;
@@ -1858,7 +1858,7 @@ else
             }
 
             // DATA LOAD
-            ModelData = await _dcService.GetPOGRNSCNItemDetailsByCustId(CustId,LabourDcOutgoingVMs.StoreIssId.Value);
+            ModelData = await _dcService.GetPOGRNSCNItemDetailsByCustId(LabourDcOutgoingVMs.CustId.Value, LabourDcOutgoingVMs.StoreIssId.Value);
 
             // OPEN MODAL ONLY IF DATA EXISTS
             if (ModelData != null && ModelData.Any())
@@ -1920,7 +1920,6 @@ else
             Console.Error.WriteLine($"Error in OnCustomerChanged: {ex}");
             await LoggingService.LogDeveloperError(ex, "Error in OnCustomerChanged");
             await _JS.ToastrError("Error while selecting");
-            
         }
     }
 

@@ -221,7 +221,8 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.LabourServices
                              && !x.ItemCancel
                              && !x.LabourGRN.DcCancel
                              && !x.LabourGRN.ShortClose
-                             && x.TransType == "Out")
+                             && x.TransType == "Out"
+                             && x.LabourGRN.CustId == custId)
                     .Select(x => new
                     {
                         x.GRNSubId,
@@ -2885,10 +2886,9 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.LabourServices
             catch (Exception ex)
             {
                 await _logs.LogDeveloperError(ex, $"Failed to GetPropertyChanges in CreateTrackAndReduceIssueAndUpadteIssueTallyManualAsync");
-
             }
-
         }
+
         private string GetPropertyChanges<TSource, TTarget>(TSource entity, TTarget vm)
         {
             try
