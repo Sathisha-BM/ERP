@@ -1470,8 +1470,6 @@ else
                 foreach (var sub in LabourDcOutgoingVMs.LabourDcOutgoingSubVMs)
                 {
                     attachmentCounts[sub.ItemId] = await _dcService.GetCorrespondenceAttachmentsCountAsync(sub.ItemId, "Item");
-
-
                     sub.PossibleQty = await CalculatePossibleQtyAsync(sub);
                 }
             }
@@ -1537,8 +1535,9 @@ else
             // =============================
             // PO BASED ITEMS
             // =============================
-            if (sub.RefPoSubId.HasValue && sub.RefPoSubId > 0)
+            if (sub.RefPoSubId.GetValueOrDefault() > 0)
             {
+
                 bool IsOutItemSameAsInItem = await _dcService.CheckIsSameAsOutItemByPoSubId(sub.RefPoSubId.Value);
 
                 if (LabourDcOutgoingVMs.Manual)
@@ -1550,6 +1549,13 @@ else
                     possibleQty = await CalculatePoBasedQtyAsync(sub, sub.BalQty, IsOutItemSameAsInItem);
                 }
             }
+
+            if(sub.RefGRNSubId.GetValueOrDefault() > 0)
+            {
+                  possibleQty = await CalculatePoBasedQtyAsync(sub, sub.BalQty, false);
+            }
+
+
 
             // =============================
             // MANUAL OUT ITEM (GRN)
@@ -1569,11 +1575,10 @@ else
             // =============================
             if (sub.TransType == "In" || LabourDcOutgoingVMs.ReceivedReturnRM)
             {
-                possibleQty =
-                    (await _dcService.GetSCNBalQtyBySCNSubId(
-                        sub.RefSCNSubId ?? 0,
-                        LabourDcOutgoingVMs.SCNRejectReworkReturn))
-                    .GetValueOrDefault();
+                possibleQty = (await _dcService.GetSCNBalQtyBySCNSubId(
+                                sub.RefSCNSubId ?? 0,
+                                LabourDcOutgoingVMs.SCNRejectReworkReturn))
+                                .GetValueOrDefault();
             }
 
             // =============================
@@ -1610,7 +1615,7 @@ else
                     .ToDictionary(g => g.Key, g => g.Sum(x => x.BalQty ?? 0));
                 
                 decimal PosibleQty = 0;
-
+                
                 if (receivedLookup.TryGetValue(sub.ItemId, out decimal availableQty))
                 {
                     decimal allocatedQty = Math.Min(availableQty, balQty);
@@ -1631,11 +1636,11 @@ else
             var received = scnIds.Any()
                 ? await _dcService.GetReceivedQtyByScnSubIdsAsync(scnIds)
                 : new List<LabourSCNSubVM>();
-
+            
             var issuedLookup = received
                 .Where(x => x.ItemId.HasValue)
                 .ToLookup(x => x.ItemId!.Value);
-
+            
             if(sub.RefGRNSubId > 0)
             {
                 grnBalQty = await _dcService.GetLabourGrnItemBalQtyByGrnSubId(sub.RefGRNSubId ?? 0); 
@@ -2148,6 +2153,7 @@ else
 
             bool rejRetrack = false;
             decimal newAcceptedQty = 0;
+
             // NEW Po line
             if (SubVM.DcSubId == 0)
             {
@@ -2213,7 +2219,7 @@ else
 
                         if (await ValidateAndAdjustAsync(SubVM, SubVM.Qty??0, SubVM.RejectQty??0, SubVM.ReworkQty??0, "Rejected",LabourDcOutgoingVMs.ReduceInvAsPerRej))
                             SubVM.RejectQty = SubVM.RejectQty;
-
+                                
                         return;
                     }
 
@@ -2222,12 +2228,10 @@ else
                         decimal PossibleQty = SubVM.PossibleQty??0;
 
                         decimal grnBalQty = await _dcService.GetLabourGrnItemBalQtyByGrnSubId(SubVM.RefGRNSubId ?? 0);
-
                         decimal originalQty = original.Qty ?? 0m;
                         decimal rejectQty   = original.RejectQty ?? 0m;
 
                         decimal maxAllowedQty = (originalQty - rejectQty) + grnBalQty;
-
 
                         if (newQty > maxAllowedQty)
                         {
@@ -2243,7 +2247,6 @@ else
                     }
                     else
                     {
-
                         decimal PossibleQty = SubVM.PossibleQty??0;
                         decimal originalQty = original.Qty??0;
                         decimal rejectQty   = original.RejectQty ?? 0m;
@@ -2261,12 +2264,10 @@ else
                             SubVM.Qty = newQty;
                             SubVM.BalQty = newQty - alreadyTransacted;
                         }
-
                     }
                 }
                 else
-                {                     
-
+                {
                     decimal PossibleQty = SubVM.PossibleQty??0;
                     decimal maxAllowedQty = original.Qty + PossibleQty??0;
 
@@ -2274,20 +2275,18 @@ else
                     {
                         SubVM.Qty = maxAllowedQty;
 
-                        await _JS.ToastrWarning(
-                            $"Qty cannot be greater than original qty ({maxAllowedQty}).");
+                        await _JS.ToastrWarning($"Qty cannot be greater than original qty ({maxAllowedQty}).");
 
                         if (await ValidateAndAdjustAsync(SubVM, SubVM.Qty??0, SubVM.RejectQty??0, SubVM.ReworkQty??0, "Rejected",LabourDcOutgoingVMs.ReduceInvAsPerRej))
                             SubVM.RejectQty = SubVM.RejectQty;
                         return;
                     }
-
                 }
-
             }
 
             if (await ValidateAndAdjustAsync(SubVM, SubVM.Qty??0, SubVM.RejectQty??0, SubVM.ReworkQty??0, "Rejected",LabourDcOutgoingVMs.ReduceInvAsPerRej))
                 SubVM.RejectQty = SubVM.RejectQty;
+            
         }
         catch (Exception ex)
         {

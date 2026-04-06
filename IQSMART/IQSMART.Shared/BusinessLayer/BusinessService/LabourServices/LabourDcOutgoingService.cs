@@ -519,26 +519,20 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.LabourServices
 
                     bool rejRetrack = false;
 
-                    if (sub.RefPoSubId > 0)
+                    if (sub.RefPoSubId.GetValueOrDefault() > 0 || sub.RefGRNSubId.GetValueOrDefault() > 0)
                     {
                         rejRetrack = await HasRejectReworkPoByPoSubidAsync(sub.RefPoSubId ?? 0);
-
                         if (rejRetrack)
                         {
                             oldAcceptedQty = sub.Qty - sub.RejectQty.GetValueOrDefault();
-
                         }
                         else
                         {
                             oldAcceptedQty = sub.Qty;
                         }
-
-                    }
-
-                    if (sub.RefGRNSubId.GetValueOrDefault() > 0)
-                    {
                         await AdjustGrnOutBalanceAsync(sub.RefGRNSubId, oldAcceptedQty, 0, "Labour DcOutgoing Deleted");
                     }
+
 
                     if (sub.DcSubId > 0)
                     {
@@ -1459,28 +1453,21 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.LabourServices
                             await RollbackTracksAddIssueQtyAsync(sub.DcSubId, existingDC.SCNRejectReworkReturn);
                         }
 
-                        if (sub.RefPoSubId > 0)
+                        if (sub.RefPoSubId.GetValueOrDefault() > 0 || sub.RefGRNSubId.GetValueOrDefault() > 0)
                         {
                             rejRetrack = await HasRejectReworkPoByPoSubidAsync(sub.RefPoSubId ?? 0);
 
                             if (rejRetrack)
                             {
                                 oldAcceptedQty = sub.Qty - sub.RejectQty.GetValueOrDefault();
-
                             }
                             else
                             {
                                 oldAcceptedQty = sub.Qty;
                             }
-                        }
-
-                        if (sub.RefGRNSubId.GetValueOrDefault() > 0)
-                        {
                             await AdjustGrnOutBalanceAsync(sub.RefGRNSubId, oldAcceptedQty, 0, "Labour Dc Outgoing updated");
                         }
-
                         await DeleteStockIssueAndTrackAsync(sub.DcSubId, sub.ItemId, screenCode);
-
                     }
                     else
                     {
@@ -2695,9 +2682,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.LabourServices
 
                         if (sub.TransType == "Out")
                         {
-                            if (refGrnSubId > 0 &&
-                                !string.IsNullOrWhiteSpace(sub.RcSubIds) &&
-                                sub.Item?.Category?.CategoryCode == 2)
+                            if (refGrnSubId > 0 && !string.IsNullOrWhiteSpace(sub.RcSubIds) && sub.Item?.Category?.CategoryCode == 2)
                             {
                                 await IssueStockBySeqLogicAsync(sub, entity, screenCode);
                             }
@@ -2720,10 +2705,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.LabourServices
 
                         if (refGrnSubId > 0)
                         {
-                            await AdjustGrnOutBalanceAsync(refGrnSubId,
-                                0,
-                                sub.Qty,
-                                "Labour Dc Create");
+                            await AdjustGrnOutBalanceAsync(refGrnSubId, 0, sub.Qty, "Labour Dc Create");
                         }
                     }
 
@@ -2751,9 +2733,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.LabourServices
                 }
 
                 await _unitOfWork.SaveAsync();
-
                 await UpdateDcTallyStatusAsync(labourDcVM.DcId);
-
                 await transaction.CommitAsync();
 
                 await LogChangesAsync(changes, labourDcVM.DcId == 0 ? "Labour Dc Created" : "Labour Dc  Updated");
@@ -2984,26 +2964,20 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.LabourServices
                     if (sub.DcSubId > 0)
                     {
                         await RollbackTracksAddIssueQtyAsync(sub.DcSubId, existingDc.SCNRejectReworkReturn);
-
                     }
 
-                    if (sub.RefPoSubId > 0)
+                    if (sub.RefPoSubId.GetValueOrDefault() > 0 || sub.RefGRNSubId.GetValueOrDefault() > 0)
                     {
                         rejRetrack = await HasRejectReworkPoByPoSubidAsync(sub.RefPoSubId ?? 0);
 
                         if (rejRetrack)
                         {
                             newAcceptedQty = sub.Qty - sub.RejectQty.GetValueOrDefault();
-
                         }
                         else
                         {
                             newAcceptedQty = sub.Qty;
                         }
-                    }
-
-                    if (sub.RefGRNSubId.GetValueOrDefault() > 0)
-                    {
                         await AdjustGrnOutBalanceAsync(sub.RefGRNSubId, newAcceptedQty, 0, "Labour Dc Delete");
                     }
 
@@ -3066,7 +3040,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.LabourServices
 
                         // ================= BALANCE UPDATE =================
 
-                        if (subVM.RefPoSubId > 0)
+                        if (subVM.RefPoSubId.GetValueOrDefault() > 0 || subVM.RefGRNSubId.GetValueOrDefault() > 0)
                         {
                             rejRetrack = await HasRejectReworkPoByPoSubidAsync(subVM.RefPoSubId ?? 0);
 
@@ -3075,16 +3049,8 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.LabourServices
                             else
                                 newAcceptedQty = subVM.Qty.GetValueOrDefault();
 
-                           
-                        }
+                            await AdjustGrnOutBalanceAsync(subVM.RefGRNSubId,0,newAcceptedQty,"Labour Dc Create");
 
-                        if (subVM.RefGRNSubId.GetValueOrDefault() > 0)
-                        {
-                            await AdjustGrnOutBalanceAsync(
-                                subVM.RefGRNSubId,
-                                0,
-                                newAcceptedQty,
-                                "Labour Dc Create");
                         }
 
                         // ================= STOCK ISSUE =================
@@ -3121,7 +3087,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.LabourServices
                             {
                                 await RollbackTracksAddIssueQtyAsync(existingSub.DcSubId,existingDc.SCNRejectReworkReturn);
                                 
-                                if (subVM.RefPoSubId > 0)
+                                if (subVM.RefPoSubId.GetValueOrDefault() > 0 || existingSub.RefGRNSubId.GetValueOrDefault() > 0)
                                 {
 
                                      rejRetrack = await HasRejectReworkPoByPoSubidAsync(subVM.RefPoSubId ?? 0);
@@ -3138,10 +3104,6 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.LabourServices
                                         newAcceptedQty = subVM.Qty.GetValueOrDefault();
                                     }
 
-                                }
-
-                                if (existingSub.RefGRNSubId.GetValueOrDefault() > 0)
-                                {
                                     await AdjustGrnOutBalanceAsync(existingSub.RefGRNSubId, oldAcceptedQty, newAcceptedQty, "Labour Dc Create");
                                 }
                             }
