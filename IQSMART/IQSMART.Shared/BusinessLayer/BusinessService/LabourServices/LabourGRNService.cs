@@ -400,8 +400,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.LabourServices
                              p.MfgORLab == false &&
                              p.IsOpenPO == false &&
                              p.MfgPoSubs.Any(ps =>
-                                 (ps.ItemCancel == false || ps.ItemCancel == null) &&
-                                 ps.BalQty > 0
+                                 (ps.ItemCancel == false || ps.ItemCancel == null)
                              )
                          )
                          .CountAsync();

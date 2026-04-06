@@ -48,15 +48,14 @@ namespace IQSMART.Shared.ViewModels.MfgAndlabourViewModel.LabourDc_VM
         [Required(ErrorMessage = "Mode of Transport is required.")]
         public int? TransportMode { get; set; }
 
-        [Required(ErrorMessage = "Vehicle No is required.")]
         [RegularExpression(@"^[A-Z]{2}[0-9]{1,2}[A-Z]{1,2}[0-9]{4}$",
             ErrorMessage = "Invalid Vehicle No (e.g., KA01AB1234).")]
         public string? VehicleNo { get; set; } = string.Empty;
 
-        [Required, StringLength(50, ErrorMessage = "Transport From cannot exceed 50 characters.")]
+        [StringLength(50, ErrorMessage = "Transport From cannot exceed 50 characters.")]
         public string? TransFrom { get; set; }
 
-        [Required, StringLength(50, ErrorMessage = "Transport To cannot exceed 50 characters.")]
+        [StringLength(50, ErrorMessage = "Transport To cannot exceed 50 characters.")]
         public string? TransTo { get; set; }
 
         public int NoOfItems { get; set; }

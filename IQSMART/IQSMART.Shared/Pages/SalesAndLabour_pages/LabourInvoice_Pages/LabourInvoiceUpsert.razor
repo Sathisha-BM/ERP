@@ -1517,9 +1517,9 @@ else
     private ItemVM? AttachItemSelected = null;
     private Dictionary<int, int> attachmentCounts = new();
 
-    private List<string> DcColumns = new() { "RefDcSubId","DcNo", "DcDate","Item Id", "Item Code", "Item Name","UOM", "DC Qty","Invoice Qty","Cost-Center Id","Project No" };
+    private List<string> DcColumns = new() { "RefDcSubId","DC No.", "DC Date","ItemId", "Item Code", "Item Name","UOM", "DC Qty","Invoice Qty","CostCenterId","Project No." };
     private List<string> DcFields = new() { "RefDcSubId","DcNo","DcDate","ItemId" ,"ItemCode", "ItemName","UOM", "Qty", "BalQty","CostCenterId" ,"ProjectNo"};
-    private List<string> DcHiddenColumns = new() { "DcSubId", "Item Id", "Cost-Center Id" };
+    private List<string> DcHiddenColumns = new() { "RefDcSubId", "ItemId", "CostCenterId" };
 
     private List<PageHeader.BreadcrumbItem> LabourInvoiceFormBreadcrumbs = new()
     {

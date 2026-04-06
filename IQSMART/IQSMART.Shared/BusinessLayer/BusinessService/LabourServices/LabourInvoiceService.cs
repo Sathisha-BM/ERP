@@ -705,7 +705,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.LabourServices
         {
             try
             {
-                var result = await (from e in _unitOfWork.LabourDcOutgoings.GetQueryable()
+                    var result = await (from e in _unitOfWork.LabourDcOutgoings.GetQueryable()
                                     join es in _unitOfWork.LabourDcOutgoingSubs.GetQueryable()
                                         on e.DcId equals es.DcId
                                     where e.CustId == custId && !e.DcTally && !e.DcCancel && es.BalQty > 0 &&  es.TransType=="Out" && !e.ReceivedReturnRM && es.DcRowRem.ToUpper()!="NV"
@@ -713,6 +713,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.LabourServices
                                     {
                                         es.DcSubId,
                                         e.DcNo,
+                                        e.Suffix,
                                         e.DcDate,
                                         es.ItemId,
                                         es.Item.ItemCode,
@@ -730,12 +731,14 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.LabourServices
                 {
                     ["Selected"] = false,
                     ["RefDcSubId"] = r.DcSubId,
-                    ["DcNo"] = r.DcNo,
+                    ["DcNo"] = $"{r.DcNo}{r.Suffix}",
                     ["DcDate"] = r.DcDate,
+
                     ["ItemId"] = r.ItemId,
                     ["ItemCode"] = r.ItemCode ?? string.Empty,
                     ["ItemName"] = r.ItemName ?? string.Empty,
                     ["UOM"] = r.MeasureUnit ?? string.Empty,
+
                     ["SACCode"] =r.SACCode ?? string.Empty,
                     ["Qty"] = r.Qty,
                     ["BalQty"] = r.BalQty,

@@ -68,7 +68,11 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.ILabourS
 
         //---------------------------------------Dc outgoing operation--------------------------
 
-        Task<decimal?> GetLaboourPoItemBalQtyByPoSubId(int poSubId);
+        Task<decimal> GetLabourGrnItemBalQtyByGrnSubId(int grnSubId);
+        Task<List<int>> GetSCNIdsByGRNSubIdAsync(int refGRNSubId);
+
+        Task<List<int>> GetSCNIdsByGRNIds(List<int> grnIds);
+        Task<List<Dictionary<string, object>>> GetPOGRNSCNItemDetailsByCustId(int CustId, int StoreId);
         Task<string> GetLastDcNumberAsync(string suffix);
 
         Task<LabourDcOutgoingVM> GetLabourDcByIdAsync(int DcId);

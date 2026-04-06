@@ -350,8 +350,8 @@ else
                                     </div>
 
                                     <!-- PO Details -->
-                                    @if (poPendingCount > 0 && !LabourGRNVMs.WithoutPoGRN)
-                                    {
+@*                                     @if (poPendingCount > 0 && !LabourGRNVMs.WithoutPoGRN)
+                                    { *@
                                         <div class="mb-2 row">
                                             <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
                                                 <small>Ref. PO</small>
@@ -364,7 +364,7 @@ else
                                                 </button>
                                             </div>
                                         </div>
-                                    }
+                                    @* } *@
 
                                     <!-- Dc No -->
                                     <div class="mb-2 row">

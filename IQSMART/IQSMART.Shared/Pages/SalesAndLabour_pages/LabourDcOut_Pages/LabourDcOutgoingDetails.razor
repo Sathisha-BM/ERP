@@ -265,21 +265,16 @@ else
                             <th>Qty</th>
                             <th>Unit Price</th>
                             <th>Basic Amount</th>
-                            @if (LabourDcOutgoingVMs.LabourDcOutgoingSubVMs.Any(x=>x.RefPoSubId>0))
-                            {
-                                <th>PO BalQty</th>
-                                <th>Ref Po No</th>
-                                <th>Ref Po Date</th>
-                            }
-                            else
-                            {
-                               
-                                <th>Ref GRN No</th>
-                                <th>Ref GRN Date</th>
 
-                                <th>Ref Dc No</th>
-                                <th>Ref Dc Date</th>
-                            }
+                            <th>Ref Po No</th>
+                            <th>Ref Po Date</th>
+  
+                               
+                            <th>Ref GRN No</th>
+                            <th>Ref GRN Date</th>
+
+                            <th>Ref Dc No</th>
+                          
                             <th>Remarks</th>
                             <th>Cost Center</th>
                             <th>Batch No</th>
@@ -306,20 +301,16 @@ else
                                     <td>@FormatDecimal(item.Qty)</td>
                                     <td>@FormatDecimal(item.UnitPrice)</td>
                                     <td>@FormatDecimal(item.Qty * item.UnitPrice)</td>
-                                    @if (item.RefPoSubId>0)
-                                    {
-                                        <td>@item.PoBalQty</td>
-                                        <td>@item.RefPoNo</td>
-                                        <td>@item.RefPoDate?.ToString("dd/MM/yyyy")</td>
-                                    }
-                                    else
-                                    {
-                                        <td>@item.RefGRNNo</td>
-                                        <td>@item.RefGRNDate?.ToString("dd/MM/yyyy")</td>
 
-                                        <td>@item.RefDcNo</td>
-                                        <td>@item.RefDcDate?.ToString("dd/MM/yyyy")</td>
-                                    }
+                                    <td>@item.RefPoNo</td>
+                                    <td>@item.RefPoDate?.ToString("dd/MM/yyyy")</td>
+                                  
+                                    <td>@item.RefGRNNo</td>
+                                    <td>@item.RefGRNDate?.ToString("dd/MM/yyyy")</td>
+
+                                    <td>@item.RefDcNo</td>
+                                    <td>@item.RefDcDate?.ToString("dd/MM/yyyy")</td>
+                                    
                                     <td>@item.DcRowRem</td>
                                     <td>@item.ProjectNo</td>
                                     <td>@item.BatchNo</td>
@@ -356,14 +347,12 @@ else
             @* <button class="btn btn-outline-success" onclick="window.print()">
                 <i class="bi bi-printer"></i> Print
             </button> *@
+
             <button class="btn btn-outline-success" @onclick="GenerateAndOpenPdf">
                 <i class="bi bi-printer"></i> Print
             </button>
-
         </div>
-
     </div>
-
 }
 
 @code

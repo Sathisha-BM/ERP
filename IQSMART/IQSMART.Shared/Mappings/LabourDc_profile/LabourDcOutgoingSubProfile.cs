@@ -57,8 +57,6 @@ namespace IQSMART.Shared.Mappings.LabourDc_profile
                 .ForMember(d => d.RefPoDate,
                     o => o.MapFrom(s => s.MfgPoSub != null ? s.MfgPoSub.MfgPo.PODate : (DateTime?)null))
 
-                .ForMember(d => d.PoBalQty,
-                    o => o.MapFrom(s => s.MfgPoSub != null ? s.MfgPoSub.BalQty : 0))
 
                 // SCN
                 .ForMember(d => d.RefSCNNo,

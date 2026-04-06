@@ -77,7 +77,7 @@ namespace IQSMART.Shared.ViewModels.MfgAndlabourViewModel.LabourDc_VM
         public int? RefPoSubId { get; set; }
         public string? RcSubIds { get; set; }
         public int? PoId { get; set; }
-        public decimal PoBalQty { get; set; }
+
         public string? RefPoNo { get; set; }
         public DateTime? RefPoDate { get; set; }
         public DateTime? PoDueDate { get; set; }
@@ -120,9 +120,6 @@ namespace IQSMART.Shared.ViewModels.MfgAndlabourViewModel.LabourDc_VM
 
             if (BalQty > StockQty)
                 yield return new ValidationResult("BalQty cannot exceed Stock Qty.", new[] { nameof(StockQty) });
-
-            if (BalQty > PoBalQty)
-                yield return new ValidationResult("BalQty cannot exceed PoBalQty.", new[] { nameof(PoBalQty) });
 
             // OUT → UnitPrice mandatory
             if (TransType == "Out")
