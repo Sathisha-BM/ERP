@@ -881,7 +881,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.PlanningService
             {
                 if ((!poId.HasValue || poId == 0) && (!compItemId.HasValue || compItemId == 0)) return;
 
-                var poSub = await _unitOfWork.MfgPoSubs.GetQueryable().Where(X => X.PoId == poId && X.ItemId == compItemId && X.RouteCardBalQty > 0).FirstOrDefaultAsync();
+                var poSub = await _unitOfWork.MfgPoSubs.GetQueryable().Where(X => X.PoId == poId && X.ItemId == compItemId).FirstOrDefaultAsync();
                 if (poSub == null) return;
 
                 if (oldQty > 0)

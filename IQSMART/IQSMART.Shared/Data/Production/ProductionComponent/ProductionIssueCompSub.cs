@@ -48,6 +48,8 @@ namespace IQSMART.Shared.Data.Production.ProductionComponent
         [Precision(18, 4)]
         public decimal UnitPrice { get; set; }
 
+        public decimal QtyPerUnit { get; set; }
+
         [Precision(18, 4)]
         public decimal ProcessCost { get; set; }
 

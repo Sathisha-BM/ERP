@@ -14,12 +14,14 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IPlannin
     {
         Task<CustomerVM?> GetCustomerByIdAsync(int custId);
 
-
         Task<decimal> GetPendingRcBalQtyByPoSubIdAsync(int poSubId);
         Task<bool> IsRcReleaseTransactionsMatchedAsync(int RcreleaseId, RouteCardReleaseVM rcReleaseVMs);
         Task UpsertRcReleaseShortCloseAsync(RouteCardReleaseVM rcRelaseVM);
         Task UpdatedCancelStatusAndAddOrRevertQty(RouteCardReleaseVM RcReleaseVM);
         Task<List<RouteCardReleaseSub>> GetRcReleaseSubByRcReleaseIdAsync(int RcReleaseId);
+
+
+        Task<decimal> GetExactRcReleaseQtyByRcReleaseIdAsync(int rcReleaseId);
         Task<RouteCardReleaseVM?> GetRcReleaseByRcIdAsync(int rcReleaseId);
         Task<RouteCardReleaseVM> UpsertRouteCardReleaseAsync(RouteCardReleaseVM releaseVM);
         Task<IEnumerable<CustomerVM>> SearchCustomersAsync(string searchText);

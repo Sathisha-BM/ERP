@@ -70,6 +70,23 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.PlanningService
             return rcBalQty;
         }
 
+        public async Task<decimal> GetExactRcReleaseQtyByRcReleaseIdAsync(int rcReleaseId)
+        {
+            try
+            {
+                var qty = await _unitOfWork.RcReleases
+                    .GetQueryable()
+                    .Where(x => x.RouteCardReleaseId == rcReleaseId)
+                    .Select(x => (decimal?)x.ReleaseQty)
+                    .SumAsync();
+
+                return qty ?? 0;
+            }
+            catch (Exception ex)
+            {
+                throw new Exception("Error while fetching RC Release Qty", ex);
+            }
+        }
         public async Task<List<RouteCardReleaseSub>> GetRcReleaseSubByRcReleaseIdAsync(int RcReleaseId)
         {
             try

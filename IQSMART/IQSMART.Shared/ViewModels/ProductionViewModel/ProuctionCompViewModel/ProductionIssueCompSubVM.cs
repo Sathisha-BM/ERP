@@ -48,6 +48,7 @@ namespace IQSMART.Shared.ViewModels.ProductionViewModel.ProuctionCompViewModel
         [Precision(18, 3)]
         public decimal? StockQty { get; set; }
 
+        public decimal QtyPerUnit { get; set; }
 
         // References
         public int? RcSubId { get; set; }

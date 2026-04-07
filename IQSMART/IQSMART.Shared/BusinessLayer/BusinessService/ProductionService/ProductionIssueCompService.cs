@@ -116,6 +116,21 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
 
         //Material Issue Operations
 
+        public async Task<decimal> GetMfgPoProdCompBalQtyFromPoSubId(int poSubId)
+        {
+            try
+            {
+                return await _unitOfWork.MfgPoSubs.GetQueryable()
+                    .Where(e => e.PoSubId == poSubId)
+                    .Select(e => e.ProdCompBalQty)
+                    .FirstOrDefaultAsync();
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, $"Error fetching BalQty for PoSubId: {poSubId}");
+                throw new InvalidOperationException("Failed to retrieve Purchase Po balance quantity.");
+            }
+        }
         public async Task<decimal> GetRcItemBalQtyFromRcSubId(int rcSubId)
         {
             try
@@ -265,12 +280,14 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
                 throw new InvalidOperationException("Failed to generate Material Issue number.");
             }
         }
-
-        public async Task<List<Dictionary<string, object>>> GetAllOpenRcAsync(int storeId)
+        public async Task<List<Dictionary<string, object>>> GetAllOpenRcAsync(int storeId, int? custId)
         {
             try
             {
-                var routeCards = await _unitOfWork.RouteCards.GetQueryable()
+                // =============================
+                // BASE QUERY
+                // =============================
+                var query = _unitOfWork.RouteCards.GetQueryable()
                     .Include(r => r.CostCenter)
                     .Include(r => r.RouteCardSubs)
                         .ThenInclude(s => s.IncomingItem)
@@ -280,11 +297,23 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
                         .ThenInclude(s => s.Machine)
                     .Include(r => r.RouteCardSubs)
                         .ThenInclude(s => s.Process)
-                    .Where(r => r.RcStatus < 2)
-                    .ToListAsync();
+                    .Where(r => r.RcStatus < 2);
+
+                // =============================
+                // APPLY CUSTOMER FILTER
+                // =============================
+                if (custId.HasValue && custId > 0)
+                {
+                    query = query.Where(r => r.CustId == custId.Value);
+                }
+
+                var routeCards = await query.ToListAsync();
 
                 var finalList = new List<Dictionary<string, object>>();
 
+                // =============================
+                // GET ALL ITEM IDS FOR STOCK RATE
+                // =============================
                 var allItemIds = routeCards
                     .SelectMany(r => r.RouteCardSubs)
                     .Where(s => s.ItemIdOut.HasValue && s.BalQty > 0)
@@ -295,6 +324,9 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
                 var stockRateDict =
                     await _stockManagerService.GetStockRateForItemsAsync(allItemIds, storeId);
 
+                // =============================
+                // MAIN LOOP
+                // =============================
                 foreach (var rc in routeCards)
                 {
                     var subs = rc.RouteCardSubs
@@ -310,9 +342,9 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
 
                         decimal stockQty = 0m;
 
-                        // ==========================================
-                        // ✅ SEQ NO CHECK CORRECTLY ON SUB TABLE
-                        // ==========================================
+                        // =============================
+                        // STOCK CALCULATION
+                        // =============================
                         if (s.SeqNo == 1)
                         {
                             stockQty = await GetAvailableStockByItemIdAsync(
@@ -320,26 +352,49 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
                         }
                         else
                         {
-                            var sourceRcSubIds =
-                                await GetIssueSourceRCSubIdsAsync(
-                                    rc.RCId,
-                                    s.SeqNo ?? 0,
-                                    s.RCSubId);
+                            var sourceRcSubIds = await GetIssueSourceRCSubIdsAsync(
+                                rc.RCId,
+                                s.SeqNo ?? 0,
+                                s.RCSubId);
 
                             foreach (var srcSubId in sourceRcSubIds)
                             {
-                                var availableStock =await GetAvailableStockByItemIdAndRcAndScreenAsync(s.ItemIdOut.Value, storeId, srcSubId);
+                                var availableStock =
+                                    await GetAvailableStockByItemIdAndRcAndScreenAsync(
+                                        s.ItemIdOut.Value, storeId, srcSubId);
+
                                 stockQty += availableStock;
                             }
                         }
 
+                        // =============================
+                        // UNIT PRICE
+                        // =============================
                         var unitPrice = stockRateDict.TryGetValue(
                             s.ItemIdOut.Value, out var rate)
                             ? rate
                             : 0m;
 
+                        // =============================
+                        // QTY IN
+                        // =============================
                         var qtyIn = s.SeqNo == 1 ? rc.RcQty : s.BalQty;
 
+                        // =============================
+                        //  QTY PER UNIT (NEW LOGIC)
+                        // =============================
+                        decimal qtyPerUnit = 0;
+
+                        if (rc != null && rc.RcQty > 0)
+                        {
+                            qtyPerUnit = s.SeqNo == 1
+                                ? rc.RMWeight
+                                : 1;
+                        }
+
+                        // =============================
+                        // FINAL RESULT
+                        // =============================
                         finalList.Add(new Dictionary<string, object>
                         {
                             ["Selected"] = false,
@@ -367,6 +422,8 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
                             ["MachineName"] = s.Machine?.MachineName ?? "",
 
                             ["QtyOut"] = Math.Round(s.BalQty, 3),
+                            ["QtyPerUnit"] = Math.Round(qtyPerUnit, 3),
+
                             ["StockQty"] = Math.Round(stockQty, 3),
                             ["UnitPrice"] = Math.Round(unitPrice, 2),
 
@@ -383,8 +440,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
             catch (Exception ex)
             {
                 await _logs.LogDeveloperError(ex, "Error fetching open Route Card");
-                throw new InvalidOperationException(
-                    "Failed to retrieve open Route Card. Please try again.", ex);
+                throw new InvalidOperationException("Failed to retrieve open Route Card. Please try again.", ex);
             }
         }
 

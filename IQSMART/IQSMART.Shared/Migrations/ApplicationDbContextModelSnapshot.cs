@@ -10886,6 +10886,9 @@ namespace IQSMART.Shared.Migrations
                         .HasPrecision(18, 3)
                         .HasColumnType("decimal(18,3)");
 
+                    b.Property<decimal>("QtyPerUnit")
+                        .HasColumnType("decimal(18,2)");
+
                     b.Property<int?>("RcSubId")
                         .HasColumnType("int");
 

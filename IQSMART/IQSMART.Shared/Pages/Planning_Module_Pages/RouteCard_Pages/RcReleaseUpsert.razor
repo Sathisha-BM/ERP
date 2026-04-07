@@ -276,7 +276,7 @@ else
 
                                 <div class="card-body">
 
-                                    <!-- Quotation No -->
+                                    <!-- Rc Release No -->
                                     <div class="mb-2 row">
                                         <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
                                             <small>RC Release No.</small>
@@ -294,10 +294,10 @@ else
                                         </div>
                                     </div>
 
-                                    <!-- Quotation Date -->
+                                    <!-- Rc Release Date -->
                                     <div class="mb-2 row">
                                         <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
-                                            <small>Quotation Date</small>
+                                            <small>Rc Release Date</small>
                                         </label>
                                         <div class="col-12 col-sm-9">
                                             <InputDate class="form-control form-control-sm rounded-3"
@@ -770,7 +770,7 @@ else
             await _JS.ToastrWarning("Rc Release Qty cannot be negative.");
         }
 
-        // 🔹 Minimum Restriction (Already Transacted Qty)
+        // Minimum Restriction
         decimal minReleaseQty = CalculateMinReleaseQty(model.RouteCardReleaseSubs);
 
         if (newQty < minReleaseQty)
@@ -779,9 +779,24 @@ else
             newQty = minReleaseQty;
         }
 
+        // Get PO RC Balance
+        var poRcBalQty = await rcReleaseService.GetPendingRcBalQtyByPoSubIdAsync(model.PoSubId.Value);
+
+        //  KEY: Calculate Existing Qty dynamically
+        decimal existingQty = await rcReleaseService.GetExactRcReleaseQtyByRcReleaseIdAsync(model.RouteCardReleaseId);
+
+        // FINAL MAX LOGIC
+        decimal maxAllowedQty = existingQty + poRcBalQty;
+
+        if (newQty > maxAllowedQty)
+        {
+            await _JS.ToastrWarning($"Max allowed Qty is {maxAllowedQty} (Existing {existingQty} + Balance {poRcBalQty}).");
+            newQty = maxAllowedQty;
+        }
+
         model.ReleaseQty = newQty;
 
-        // 🔹 Recalculate components using corrected qty
+        // Recalculate
         model.RouteCardReleaseSubs =
             await rcReleaseService.GetAssemblyComponentsForReleaseAsync(
                 model.AssemblyItemId.Value,
