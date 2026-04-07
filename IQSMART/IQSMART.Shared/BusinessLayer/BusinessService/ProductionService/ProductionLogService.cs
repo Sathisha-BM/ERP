@@ -208,6 +208,8 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
 
         public async Task<bool> DeleteProductionLogByLogId(long logId, int screenCode)
         {
+            using var transaction = await _unitOfWork.BeginTransactionAsync();
+
             try
             {
                 var prodLog = await _unitOfWork.ProductionLogs
@@ -221,129 +223,147 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
                 if (!canDelete)
                     throw new Exception(message);
 
-                if (!prodLog.RCProcessId.HasValue)
-                    return true;
+                RouteCardSub rcProcess = null;
 
-                var rcProcess = await _unitOfWork.RouteCardSubs
-                    .GetQueryable()
-                    .Include(x => x.RouteCard)
-                    .FirstOrDefaultAsync(x => x.RCSubId == prodLog.RCProcessId.Value);
-
-                if (rcProcess == null)
-                    return true;
+                if (prodLog.RCProcessId.HasValue)
+                {
+                    rcProcess = await _unitOfWork.RouteCardSubs
+                        .GetQueryable()
+                        .Include(x => x.RouteCard)
+                        .FirstOrDefaultAsync(x => x.RCSubId == prodLog.RCProcessId.Value);
+                }
 
                 bool hasOutput = (prodLog.AccQty + prodLog.RejQty + prodLog.RewQty + prodLog.ReturnQty) > 0;
 
                 // ----------------------------
                 // REVERSE PROCESS QTY
                 // ----------------------------
-
-                if (hasOutput)
+                if (rcProcess != null)
                 {
-                    rcProcess.AccQty = Math.Max(0, rcProcess.AccQty - prodLog.AccQty);
-                    rcProcess.RejQty = Math.Max(0, rcProcess.RejQty - prodLog.RejQty);
-                    rcProcess.RewQty = Math.Max(0, rcProcess.RewQty - prodLog.RewQty);
-
-                    rcProcess.NextProcessQty = Math.Max(0, rcProcess.NextProcessQty - prodLog.AccQty);
-
-                    if (prodLog.ReturnQty > 0)
+                    if (hasOutput)
                     {
-                        rcProcess.IssuedQty += prodLog.ReturnQty;
-                        rcProcess.BalQty = Math.Max(0, rcProcess.BalQty - prodLog.ReturnQty);
+                        if(prodLog.AccQty + prodLog.RejQty + prodLog.RewQty > 0)
+                        {
+                            // ----------------------------
+                            // STOCK REVERSAL
+                            // ----------------------------
+                            var stockAdds = await _unitOfWork.StockAdds
+                                .GetQueryable()
+                                .Where(x => x.SubItemRefID == prodLog.LogId)
+                                .ToListAsync();
+
+
+                            foreach (var add in stockAdds)
+                                await _stockManagerService.DeleteStockAddAsync(add.AddId);
+                        }
+
+                        if(prodLog.ReturnQty > 0)
+                        {
+                            var stockIssues = await _unitOfWork.StockIssues
+                                .GetQueryable()
+                                .Where(x => x.SubItemRefID == prodLog.LogId)
+                                .ToListAsync();
+
+                            foreach (var issue in stockIssues)
+                                await _stockManagerService.DeleteStockIssueAsync(issue.IssueId);
+                        }
+
+                        rcProcess.AccQty = Math.Max(0, rcProcess.AccQty - prodLog.AccQty);
+                        rcProcess.RejQty = Math.Max(0, rcProcess.RejQty - prodLog.RejQty);
+                        rcProcess.RewQty = Math.Max(0, rcProcess.RewQty - prodLog.RewQty);
+
+                        rcProcess.NextProcessQty = Math.Max(0, rcProcess.NextProcessQty - prodLog.AccQty);
+
+                        if (prodLog.ReturnQty > 0)
+                        {
+                            rcProcess.IssuedQty += prodLog.ReturnQty;
+                            rcProcess.BalQty = Math.Max(0, rcProcess.BalQty - prodLog.ReturnQty);
+                        }
+
+                        // Reset log qty
+                        prodLog.AccQty = 0;
+                        prodLog.RejQty = 0;
+                        prodLog.RewQty = 0;
+                        prodLog.ReturnQty = 0;
+
+                        await _unitOfWork.ProductionLogs.UpdateAsync(prodLog);
+
+                    }
+                    else
+                    {
+                        rcProcess.IssuedQty = Math.Max(0, rcProcess.IssuedQty - prodLog.InputQty);
+                        rcProcess.BalQty += prodLog.InputQty;
+
+                        if (prodLog.QtyOut > 0)
+                        {
+                            var stockIssues = await _unitOfWork.StockIssues
+                                .GetQueryable()
+                                .Where(x => x.SubItemRefID == prodLog.LogId)
+                                .ToListAsync();
+
+                            foreach (var issue in stockIssues)
+                                await _stockManagerService.DeleteStockIssueAsync(issue.IssueId);
+                        }
+
+                        await _unitOfWork.ProductionLogs.DeleteAsync(prodLog);
                     }
 
-                    // Reset log qty
-                    prodLog.AccQty = 0;
-                    prodLog.RejQty = 0;
-                    prodLog.RewQty = 0;
-                    prodLog.ReturnQty = 0;
+                    // ----------------------------
+                    // PROCESS STATUS RECALC
+                    // ----------------------------
+                    rcProcess.ProcessStatus = await GetProcessStatusAsync(rcProcess);
+                    await _unitOfWork.RouteCardSubs.UpdateAsync(rcProcess);
 
-                    await _unitOfWork.ProductionLogs.UpdateAsync(prodLog);
-                    await _unitOfWork.SaveAsync();
-                }
-                else
-                {
-                    // Reverse only issue
-                    rcProcess.IssuedQty = Math.Max(0, rcProcess.IssuedQty - prodLog.InputQty);
-                    rcProcess.BalQty += prodLog.InputQty;
-
-                    await _unitOfWork.ProductionLogs.DeleteAsync(prodLog);
-                    await _unitOfWork.SaveAsync();
-                }
-
-                // ----------------------------
-                // PROCESS STATUS RECALC
-                // ----------------------------
-
-                rcProcess.ProcessStatus = await GetProcessStatusAsync(rcProcess);
-                await _unitOfWork.RouteCardSubs.UpdateAsync(rcProcess);
-                await _unitOfWork.SaveAsync();
-
-                // ----------------------------
-                // ROUTE CARD STATUS RECALC
-                // ----------------------------
-
-                if (prodLog.RCId.HasValue && prodLog.RCId > 0)
-                {
-                    var rc = await _unitOfWork.RouteCards.GetAsync(prodLog.RCId.Value);
-
-                    if (rc != null)
+                    // ----------------------------
+                    // ROUTE CARD STATUS RECALC
+                    // ----------------------------
+                    if (prodLog.RCId.HasValue && prodLog.RCId > 0)
                     {
-                        bool isCompleted =
-                            rcProcess.IsFinalProcess &&
-                            rcProcess.IssuedQty ==
-                            (rcProcess.AccQty + rcProcess.RejQty + rcProcess.RewQty) &&
-                            rcProcess.BalQty == 0;
+                        var rc = await _unitOfWork.RouteCards.GetAsync(prodLog.RCId.Value);
 
-                        bool isStarted =
-                            rcProcess.IssuedQty > 0 ||
-                            rcProcess.AccQty > 0 ||
-                            rcProcess.RejQty > 0 ||
-                            rcProcess.RewQty > 0;
+                        if (rc != null)
+                        {
+                            bool isCompleted =
+                                rcProcess.IsFinalProcess &&
+                                rcProcess.IssuedQty ==
+                                (rcProcess.AccQty + rcProcess.RejQty + rcProcess.RewQty) &&
+                                rcProcess.BalQty == 0;
 
-                        rc.RcStatus = isCompleted
-                            ? (byte)2          // Completed
-                            : isStarted
-                                ? (byte)1      // In Progress
-                                : (byte)0;     // Pending
+                            bool isStarted =
+                                rcProcess.IssuedQty > 0 ||
+                                rcProcess.AccQty > 0 ||
+                                rcProcess.RejQty > 0 ||
+                                rcProcess.RewQty > 0;
 
-                        await _unitOfWork.RouteCards.UpdateAsync(rc);
-                        await _unitOfWork.SaveAsync();
+                            rc.RcStatus = isCompleted
+                                ? (byte)2
+                                : isStarted
+                                    ? (byte)1
+                                    : (byte)0;
+
+                            await _unitOfWork.RouteCards.UpdateAsync(rc);
+                        }
                     }
                 }
 
-                // ----------------------------
-                // STOCK REVERSAL
-                // ----------------------------
 
-                var stockAdds = await _unitOfWork.StockAdds
-                    .GetQueryable()
-                    .Where(x => x.SubItemRefID == prodLog.LogId)
-                    .ToListAsync();
-
-                foreach (var add in stockAdds)
-                    await _stockManagerService.DeleteStockAddAsync(add.AddId);
-
-                var stockIssues = await _unitOfWork.StockIssues
-                    .GetQueryable()
-                    .Where(x => x.SubItemRefID == prodLog.LogId)
-                    .ToListAsync();
-
-                foreach (var issue in stockIssues)
-                    await _stockManagerService.DeleteStockIssueAsync(issue.IssueId);
-
+                // SINGLE SAVE
                 await _unitOfWork.SaveAsync();
+
+                // COMMIT
+                await transaction.CommitAsync();
 
                 return true;
             }
             catch (Exception ex)
             {
+                // ROLLBACK EVERYTHING
+                await transaction.RollbackAsync();
+
                 await _logs.LogDeveloperError(ex, $"Error deleting Production Log {logId}");
                 throw;
             }
         }
-
-
 
         public async Task<(List<ProductionLogVM> logVMs, int TotalCount)>SearchWithDynamicFilterAsync(int pageNumber,int pageSize,Dictionary<string, object>? filters)
         {
@@ -1218,7 +1238,6 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
 
                     // RC-Process -Status Update
                     await UpdateRouteCardProcessQtyAsync(entity);
-
 
 
                     if (entity.AccQty > 0)
