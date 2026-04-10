@@ -44,6 +44,8 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.PlanningService
             _materialReqService = materialReqService;
             _userService = userService;
         }
+        public async Task<bool> IsItemROlDisplayEnabledAsync()
+           => await _commonService.GetScreenPermissionsAsync("Purchase Order", "ROL");
 
         public async Task<IEnumerable<CustomerVM>> SearchCustomersAsync(string searchText)
         {
@@ -141,7 +143,8 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.PlanningService
                         CostId = sub.CostId,
                         ProjectNo = sub.CostCenter != null ? sub.CostCenter.ProjectNo : string.Empty,
 
-                        RefPoDate = sub.MfgPo.PODate ?? DateTime.MinValue
+                        RefPoDate = sub.MfgPo.PODate ?? DateTime.MinValue,
+                        IsLabourMaterial = sub.Item.IsLabourItem
                     })
                     .ToListAsync();
 
@@ -193,7 +196,9 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.PlanningService
                             UtilQty = a.UtilQty,
                             ItemCode = a.PartItem!.ItemCode,
                             ItemName = a.PartItem.ItemName,
-                            categoryCode = a.PartItem.CategoryCode
+                            categoryCode = a.PartItem.CategoryCode,
+                            IsLabourMaterial = a.IsLabourMaterial,
+
                         })
                         .ToListAsync();
 

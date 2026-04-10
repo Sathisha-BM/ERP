@@ -25,6 +25,6 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IPlannin
                     string selectedFilter,
                     List<MRAPoItems> poItems,
                     List<MRAPoSubItemsVM> mraPOSubItems);
-
+      Task<bool> IsItemROlDisplayEnabledAsync();
     }
 }

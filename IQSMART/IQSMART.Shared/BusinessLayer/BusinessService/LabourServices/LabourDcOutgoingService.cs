@@ -555,7 +555,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.LabourServices
                 {
                     long oldDcNo = 0;
                     long.TryParse(grn.DcNo.ToString(), out oldDcNo);
-                    if (runningRow.LastNumber == oldDcNo && runningRow.LastNumber > 1)
+                    if (runningRow.LastNumber == oldDcNo)
                     {
                         runningRow.LastNumber = (oldDcNo - 1);
                         await _unitOfWork.DcRunningNumbers.UpdateAsync(runningRow);
@@ -2640,7 +2640,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.LabourServices
 
                     await _unitOfWork.LabourDcOutgoings.CreateAsync(entity);
                     await _unitOfWork.SaveAsync();
-
+                    
                     foreach (var sub in entity.LabourDcOutgoingSubs)
                     {
                         int refPoSubId = sub.RefPoSubId ?? 0;
@@ -2652,16 +2652,15 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.LabourServices
                             sub.TransType == "Out" &&
                             !labourDcVM.Manual)
                         {
-                            await CreateTracksForSubsAndReduceIssueAndUpdateIssueTallyAsync(
-                                sub.DcSubId,
-                                refPoSubId,
-                                sub.ItemId,
-                                sub.Qty,
-                                screenCode,
-                                currentUser,
-                                now,
-                                refGrnSubId,
-                                labourDcVM.SCNRejectReworkReturn);
+                            await CreateTrackAndReduceIssueAndUpadteIssueTallyManualAsync(
+                               sub.DcSubId,
+                               sub.ItemId,
+                               sub.Qty,
+                               currentUser,
+                               now,
+                               labourDcVM.LabourDcOutgoingSubVMs,
+                               labourDcVM.ReceivedReturnRM,
+                               labourDcVM.SCNRejectReworkReturn);
                         }
 
                         // ================= MANUAL TRACK =================
@@ -2986,6 +2985,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.LabourServices
                 }
 
                 // ADD or UPDATE children
+               
                 foreach (var subVM in incomingSubVMs)
                 {
                     decimal.TryParse((subVM.Qty).ToString(), out decimal qty);
@@ -3010,16 +3010,17 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.LabourServices
 
                         if ((subVM.RefPoSubId > 0 || subVM.RefGRNSubId > 0) && !existingDc.Manual)
                         {
-                            await CreateTracksForSubsAndReduceIssueAndUpdateIssueTallyAsync(
+
+                            await CreateTrackAndReduceIssueAndUpadteIssueTallyManualAsync(
                                 newDcSubId,
-                                subVM.RefPoSubId ?? 0,
                                 subVM.ItemId,
                                 subVM.Qty ?? 0,
-                                screenCode,
                                 currentUser,
                                 now,
-                                subVM.RefGRNSubId ?? 0,
+                                incomingSubVMs,
+                                existingDc.ReceivedReturnRM,
                                 existingDc.SCNRejectReworkReturn);
+
                         }
 
                         // ================= MANUAL TRACK =================

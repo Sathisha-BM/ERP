@@ -130,10 +130,10 @@ else
                                         </label>
                                             <div class="col-12 col-sm-9">
                                                 <MudAutocomplete T="VendorVM"
-                                                    Value="SubConGRNVMs.SelectedVendor"
+                                                    Value="SelectedVendor"
                                                     ValueChanged="@(async c => await OnVendorChanged(c))"
                                                     ToStringFunc="@(c => c?.VendorName ?? string.Empty)"
-                                                    SearchFunc="SearchCustomers"
+                                                    SearchFunc="SearchVendors"
                                                     Dense="true"
                                                     Variant="Variant.Outlined"
                                                     Placeholder="Search Vendor"
@@ -1809,7 +1809,7 @@ else
 
     #region Customer data Handlers
 
-    private async Task<IEnumerable<VendorVM>> SearchCustomers(string value, CancellationToken token)
+    private async Task<IEnumerable<VendorVM>> SearchVendors(string value, CancellationToken token)
     {
         if (string.IsNullOrWhiteSpace(value) || value.Length < 3)
             return Enumerable.Empty<VendorVM>();

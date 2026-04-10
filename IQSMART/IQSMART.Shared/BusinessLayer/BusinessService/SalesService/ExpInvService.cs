@@ -247,7 +247,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.SalesService
                 {
                     long oldExpInvNo = 0;
                     long.TryParse(expinv.ExpInvNo.ToString(), out oldExpInvNo);
-                    if (runningRow.LastNumber == oldExpInvNo && runningRow.LastNumber > 1)
+                    if (runningRow.LastNumber == oldExpInvNo)
                     {
                         runningRow.LastNumber = (oldExpInvNo - 1);
                         await _unitOfWork.InvoiceAutoRunningNumbers.UpdateAsync(runningRow);

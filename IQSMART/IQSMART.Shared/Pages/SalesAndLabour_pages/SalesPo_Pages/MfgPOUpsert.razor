@@ -705,6 +705,10 @@ else
                                                     {
                                                         <th style="width:140px;">WO No.</th>
                                                     }
+                                                    @if (SelectedCustomer.LineId)
+                                                    {
+                                                        <th style="width:130px;"> Po Date</th>
+                                                    }
                                                     <th style="width:130px;"> Due Date</th>
                                                     <th style="width:200px;">Remarks</th>
                                                     <th style="width:110px;">Ref Quote No.</th>
@@ -988,6 +992,23 @@ else
                                                                 }
                                                             </td>
                                                         }
+                                                         @if (SelectedCustomer.LineId)
+                                                            {
+                                                                <td>
+                                                                    @if (subitem.IsEditable)
+                                                                    {
+                                                                        <InputDate @bind-Value="subitem.PoDate"
+                                                                                class="form-control form-control-sm"
+                                                                                placeholder="Enter PO Date" />
+                                                                        <ValidationMessage For="@(() => subitem.PoDate)" />
+                                                                    }
+                                                                    else
+                                                                    {
+                                                                        @subitem.PoDate.ToString("dd/MM/yyyy")
+                                                                    }
+                                                                </td>
+
+                                                            }   
 
                                                         <td>
                                                             @if (subitem.IsEditable)
@@ -3737,11 +3758,12 @@ else
             {
                 SlNo = item.SlNo,
                 ItemId = item.ItemId,
+                LineNo=item.LineNo,
                 ItemCode = item.ItemCode,
                 ItemName = item.ItemName,
                 Qty = item.Qty,
                 BalQty = item.Qty,
-
+                ItemSpecification = item.ItemSpeification, 
                 IndentBalQty = item.Qty.Value,
                 WOBalQty = item.Qty.Value,
                 PerformaBalQty = item.Qty.Value,
@@ -3755,7 +3777,8 @@ else
                 LineCGSTRate = item.LineCGSTRate,
                 LineSGSTRate = item.LineSGSTRate,
                 LineIGSTRate = item.LineIGSTRate,
-                DueDate = item.DueDate ?? DateTime.Now
+                DueDate = item.DueDate ?? DateTime.Now,
+                PoDate = item.PoDate ?? DateTime.Now
             }).ToList();
 
             // Update totals

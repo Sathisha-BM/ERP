@@ -15489,6 +15489,9 @@ namespace IQSMART.Shared.Migrations
                         .HasPrecision(18, 3)
                         .HasColumnType("decimal(18,3)");
 
+                    b.Property<DateTime>("PoDate")
+                        .HasColumnType("datetime2");
+
                     b.Property<int>("PoId")
                         .HasColumnType("int");
 

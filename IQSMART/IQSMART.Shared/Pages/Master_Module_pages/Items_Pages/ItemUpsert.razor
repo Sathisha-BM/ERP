@@ -464,6 +464,18 @@ else
                                                                                 <ValidationMessage For="@(() => Items.IGST)" />
                                                                             </div>
                                                                         </div>
+                                                                           <!-- Handling Charges -->
+                                                                          <div class="col-12">
+                                                                              <div class="form-floating">
+                                                                                  <InputNumber class="form-control"
+                                                                                               step="0.001"
+                                                                                               @bind-Value="Items.HandlingCharges"
+                                                                                               placeholder="Hangling Charges"
+                                                                                               />
+                                                                                  <label>Handling Charges</label>
+                                                                                  <ValidationMessage For="@(() => Items.HandlingCharges)" />
+                                                                              </div>
+                                                                          </div>
 
                                                                     </div>
 

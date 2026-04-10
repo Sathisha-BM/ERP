@@ -52,10 +52,10 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.EInvoiceAPIService
             {
                 var productKey = await GetProductKeyAsync();
 
-                var license = new LicenseProductKey(productKey);
-
                 if (string.IsNullOrWhiteSpace(productKey))
                     throw new InvalidOperationException("Your API product key is empty. Please contact ERP Admin.");
+
+                var license = new LicenseProductKey(productKey);
 
                 var auth = await GetUserNameandPassword(license);
 
@@ -1170,7 +1170,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.EInvoiceAPIService
                          on d.VendorCode equals c.VendorCode
                      where
                           (string.IsNullOrEmpty(d.EwayBillNumber) || d.EwayBillNumber == "0")
-                           && dcNoList.Contains(d.DcNo + d.Suffix)
+                           && dcNoList.Contains(d.DcNo + d.Suffix) && s.TransType=="Out"
                      select new EWayDocument
                      {
                          DcId = d.DcId,

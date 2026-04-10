@@ -106,6 +106,7 @@
 
     private List<DictionaryRow> WrappedData { get; set; } = new();
     private string SearchTerm { get; set; } = string.Empty;
+    private int selectionCounter = 0;
 
     private IEnumerable<DictionaryRow> FilteredData =>
         string.IsNullOrWhiteSpace(SearchTerm)
@@ -139,6 +140,7 @@
             {
                 var selectedItems = WrappedData
                     .Where(w => w.Selected)
+                    .OrderBy(w => w.SelectionOrder)
                     .Select(w => w.Data)
                     .ToList();
 
@@ -161,6 +163,7 @@
     {
         public Dictionary<string, object> Data { get; set; } = new();
         public bool Selected { get; set; } = false;
+        public int? SelectionOrder { get; set; }
     }
 
     // ------------------ Select All logic (Filtered Rows Only) ------------------
@@ -172,13 +175,34 @@
         foreach (var row in FilteredData)
         {
             row.Selected = value;
+            if (value)
+            {
+                selectionCounter++;
+                row.SelectionOrder = selectionCounter;
+            }
+            else
+            {
+                row.SelectionOrder = null;
+            }
         }
         StateHasChanged();
     }
 
     private void OnRowSelectionChanged(DictionaryRow row, ChangeEventArgs e)
     {
-        row.Selected = (bool)e.Value;
+        bool isChecked = (bool)e.Value;
+        row.Selected = isChecked;
+
+        if (isChecked)
+        {
+            selectionCounter++;
+            row.SelectionOrder = selectionCounter;  // 👈 assign order
+        }
+        else
+        {
+            row.SelectionOrder = null; // 👈 remove order if unchecked
+        }
+
         StateHasChanged();
     }
 

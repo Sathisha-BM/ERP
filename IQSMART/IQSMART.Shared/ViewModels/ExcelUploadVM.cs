@@ -1,4 +1,5 @@
-﻿using System;
+﻿using Microsoft.EntityFrameworkCore;
+using System;
 using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
 using System.Linq;
@@ -61,10 +62,32 @@ namespace IQSMART.Shared.ViewModels
 
         public string? HeatNo { get; set; }
         public DateTime? DueDate { get; set; }
+           public DateTime? PoDate { get; set; }
 
         public string TransType { get; set; }
 
         public bool IsNewItem { get; set; } = false;
+
+        [Precision(18, 3)]
+        [Range(0, 100, ErrorMessage = "LabourPricePerHour must be between 0 and 100")]
+        public decimal? LabourPricePerHour { get; set; } = 0;
+
+
+        [Precision(18, 3)]
+        [Range(0, 100, ErrorMessage = "LabourTimeMinutes must be between 0 and 100")]
+        public decimal? LabourTimeMinutes { get; set; } = 0;
+
+
+        [Precision(18, 3)]
+        [Range(0, (double)decimal.MaxValue, ErrorMessage = "LabourPrice must be a non-negative value.")]
+        public decimal LabourPrice { get; set; } = 0;
+
+        [Precision(18, 3)]
+        [Range(0, (double)decimal.MaxValue, ErrorMessage = "AssemblyPrice must be a non-negative value.")]
+        public decimal AssemblyPrice { get; set; } = 0;
+
+        [Range(0, 100, ErrorMessage = "HandlingCharges must be between 0 and 100%.")]
+        public decimal HandlingCharges { get; set; } = 0;
 
         // 🔴 Column-level validation errors
         public Dictionary<string, string> ColumnErrors { get; set; } = new();

@@ -374,7 +374,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.SalesService
                 {
                     long oldDcNo = 0;
                     long.TryParse(dc.DcNo.ToString(), out oldDcNo);
-                    if (runningRow.LastNumber == oldDcNo && runningRow.LastNumber > 1)
+                    if (runningRow.LastNumber == oldDcNo )
                     {
                         runningRow.LastNumber = (oldDcNo - 1);
                         await _unitOfWork.DcRunningNumbers.UpdateAsync(runningRow);

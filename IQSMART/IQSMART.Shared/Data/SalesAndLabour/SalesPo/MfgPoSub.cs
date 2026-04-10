@@ -75,6 +75,10 @@ namespace IQSMART.Shared.Data.SalesAndLabour.SalesPo
         [Required]
         public DateTime DueDate { get; set; } = DateTime.Now;
 
+        [Required]
+        public DateTime PoDate { get; set; } = DateTime.Now;
+
+
         public string? WoNO { get; set; }
 
         [Precision(18, 3)]

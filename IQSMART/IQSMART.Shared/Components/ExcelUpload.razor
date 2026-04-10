@@ -112,6 +112,7 @@ else
                                     @if (IsSalesPo)
                                     {
                                         <th style="width: 120px; background-color:#2883c1; color: white;">DueDate</th>
+                                        <th style="width: 120px; background-color:#2883c1; color: white;">PoDate</th>
                                     }
                                     else if (IsLabourGRN)
                                     {
@@ -266,6 +267,7 @@ else
                                         @if (IsSalesPo)
                                         {
                                             <td>@row.DueDate</td>
+                                            <td>@row.PoDate</td>
                                         }
 
                                         @if (IsLabourGRN)
@@ -668,6 +670,7 @@ else
                 ProjectNo = Get("Cost Center"),
                 BatchNo = Get("Batch No"),
                 DueDate = GetDate("Due Date"),
+                PoDate = GetDate("PODate"),
                 HeatNo = Get("Heat No"),
                 SACCode = Get("Sac Code"),
                 ItemType = Get("ItemType"),

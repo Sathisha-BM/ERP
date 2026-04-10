@@ -48,7 +48,7 @@ else
     <div class="container-fluid px-2 px-md-5 mt-4">
         <div class="card shadow-sm border-1">
 
-            <PageHeader TitleText="Production SCN Component List"
+            <PageHeader TitleText="SubContract SCN List"
                         TitleIcon="bi bi-receipt-cutoff"
                         Breadcrumbs="@scnBreadcrumbs" />
 
@@ -95,13 +95,19 @@ else
 
                     @if (CanCreate)
                     {
-                       <div class="col-12 col-md-2 ms-md-auto text-end">
+                      @*  <div class="col-12 col-md-2 ms-md-auto text-end">
                             <a href="DcSubConSCN/create"
                                class="btn btn-success btn-sm shadow-sm d-block d-md-inline-block w-100 w-md-auto"
                                title="Create New">
                                 <i class="bi-box-seam"></i> Add New
                             </a>
-                       </div>
+                       </div> *@
+                        <div class="col-12 col-md-2 ms-md-auto text-end">
+                            <button type="button" class="btn btn-success btn-sm shadow-sm d-block d-md-inline-block w-100 w-md-auto"
+                                    @onclick="AddNewDc">
+                                <i class="bi bi-plus-square me-1"></i> Add New SCN
+                            </button>
+                        </div>
                     }
 
                 </div>
@@ -380,6 +386,11 @@ else
         {
             await LoggingService.LogDeveloperError(ex, "Error in InitializeColumns()");
         }
+    }
+    private void AddNewDc()
+    {
+        var returnUrl = Uri.EscapeDataString("DcSubConSCN/create/{id}");
+        _navigation.NavigateTo($"/Vendor/Select?ReturnUrl={returnUrl}");
     }
 
     private async Task LoadColumnPreferences(string UserName)

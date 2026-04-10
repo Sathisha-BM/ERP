@@ -206,6 +206,28 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
                     }
                 }
 
+
+                //----------------AutoDcRunning-------------------------------------
+                var runningRow = await _unitOfWork.DcRunningNumbers
+                            .GetQueryable()
+                            .FirstOrDefaultAsync(x =>
+                                x.DcType == "SUBCONDCOUT" &&
+                                x.Suffix == dc.Suffix);
+                if (runningRow != null)
+                {
+                    long oldDcNo = 0;
+                    long.TryParse(dc.DcNo.ToString(), out oldDcNo);
+                    if (runningRow.LastNumber == oldDcNo)
+                    {
+                        runningRow.LastNumber = (oldDcNo - 1);
+                        await _unitOfWork.DcRunningNumbers.UpdateAsync(runningRow);
+                    }
+                }
+                //----------------------------------------------------------------------------
+
+
+
+
                 await _unitOfWork.SubConDCOuts.DeleteAsync(dc);
 
                 await _unitOfWork.SaveAsync();

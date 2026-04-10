@@ -62,7 +62,7 @@ namespace IQSMART.Shared.Services
                     {
                     "LineId","ItemType","Category","Item Code / Part No.", "Item Descriptions",
                     "Item Specification","UOM","PurchaseUnit", "HSN Code", "Sac Code","Item Weight","Item Area","Item Remarks",
-                    "Qty", "Rate", "Discount %","Discount Amount","CGST", "SGST", "IGST", "Due Date"
+                    "Qty", "Rate", "Discount %","Discount Amount","CGST", "SGST", "IGST", "Due Date","PODate"
                     },
 
                     UploadTypes.LabourGRN => new[]
@@ -164,6 +164,10 @@ namespace IQSMART.Shared.Services
                     PurchaseUnit = uom,
                     HSNCode = hsn?.Trim() ?? "",
                     SACCode = scn?.Trim() ?? "",
+                    //------------
+                    IsServcL = hsn?.StartsWith("99") == true ? "Y" : "N",
+                    IsServcS = scn?.StartsWith("99") == true ? "Y" : "N",
+                    ///---------
                     CategoryCode = categorycode,
                     Remarks = Remarks?.Trim(),
                     CreatedDate = DateTime.Now

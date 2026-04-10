@@ -1074,14 +1074,26 @@ else
                             <!-- Action Buttons -->
                             @if (CanCreate || CanEdit)
                             {
-                                <div class="col-6 col-md-3 mt-3">
+                                <div class="col-4 col-md-3 mt-3">
                                     <button type="submit" class="btn btn-primary w-100 rounded-3" disabled="@isProcessing">
                                         <i class="bi bi-floppy2-fill me-1"></i> @(SubConDcOutVMs.DcId > 0 ? "Update" : "Create")
                                     </button>
                                 </div>
                             }
 
-                            <div class="col-6 col-md-3 mt-3">
+                            
+                            @if(SubConDcOutVMs.DcId>0 && string.IsNullOrEmpty(SubConDcOutVMs.EwayBillNumber))
+                            {
+                                 <div class="col-4 col-md-3 mt-3">
+                                    <button type="button" class="btn  btn-success w-100 rounded-3 rounded-3" @onclick='() => OpenModal("Eway")'>
+                                        <i class="bi bi-person-add me-1"></i> E-Way
+                                    </button>
+                            
+                                 </div>
+                            }
+
+
+                            <div class="col-4 col-md-3 mt-3">
                                 <a href="/subConDcOutList" class="btn btn-secondary w-100 rounded-3" disabled="@isProcessing">
                                     <i class="bi bi-arrow-bar-left me-1"></i> Back To List
                                 </a>
@@ -1309,7 +1321,7 @@ else
             SubConDcOutVMs.Suffix = FinancialYearHelper.GetFinancialYearSuffix(DateTime.Now);
             SubConDcOutVMs.DcNo = await subConDcOutService.GetMaterialIssueNumberAsync(SubConDcOutVMs.Suffix);
 
-            var MapStoreForMaterialIssue = await subConDcOutService.GetMappedStoreForFormAsync("PMIssueForm");
+            var MapStoreForMaterialIssue = await subConDcOutService.GetMappedStoreForFormAsync("SubContractDCForm");
 
             if (MapStoreForMaterialIssue.StoreId > 0)
             {
@@ -2134,7 +2146,7 @@ else
                 "Vendor" => "Add New Vendor",
                 "Item" => "Add New Item",
                 "Attachments" => "Attached Drawings",
-
+                "Eway"=>"E-Way Settings",
                 _ => "Modal"
             };
             isModalVisible = true;

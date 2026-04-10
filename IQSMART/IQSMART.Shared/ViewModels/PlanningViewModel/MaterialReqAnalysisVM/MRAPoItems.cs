@@ -31,8 +31,8 @@ namespace IQSMART.Shared.ViewModels.PlanningViewModel.MaterialReqAnalysisVM
 
         public int? CostId { get; set; }
         public string? ProjectNo { get; set; }
-
-
         public string? Type { get; set; }
+        public bool IsLabourMaterial { get; set; }
+        public string MaterialType => IsLabourMaterial ? "Customer Supplied" : "In-House";
     }
 }

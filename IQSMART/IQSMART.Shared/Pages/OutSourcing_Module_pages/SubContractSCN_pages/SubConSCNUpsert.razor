@@ -1,4 +1,4 @@
-﻿@page "/DcSubConSCN/create"
+﻿@page "/DcSubConSCN/create/{VendorCode:int}"
 @page "/DcSubConSCN/update/{SCNId:int}"
 
 
@@ -68,7 +68,7 @@ else
     <div class="container-fluid px-2 px-md-5 mt-4">
         <div class="card shadow-sm border-1">
 
-            <PageHeader TitleText="@(SubConSCNVMs.SCNId > 0 ? "Update Production SCN" : "Create Production SCN")"
+            <PageHeader TitleText="@(SubConSCNVMs.SCNId > 0 ? "Update SubContract SCN" : "Create SubContract SCN")"
                         TitleIcon="bi bi-tag"
                         Breadcrumbs="@scnBreadcrumbs" />
 
@@ -115,7 +115,7 @@ else
                                         {
                                             <div class="col-12 col-sm-9">
                                                 <MudAutocomplete T="VendorVM"
-                                                    Value="SubConSCNVMs.SelectedVendor"
+                                                    Value="SelectedVendor"
                                                     ValueChanged="@(async c => await OnCustomerChanged(c))"
                                                     ToStringFunc="@(c => c?.VendorName ?? string.Empty)"
                                                     SearchFunc="SearchCustomers"
@@ -540,7 +540,7 @@ else
                         }
 
                         <div class="col-6 col-md-3 mt-3">
-                            <a href="/productionCompSCNList" class="btn btn-secondary w-100 rounded-3" disabled="@isProcessing">
+                            <a href="/subConScnList" class="btn btn-secondary w-100 rounded-3" disabled="@isProcessing">
                                 <i class="bi bi-arrow-bar-left me-1"></i> Back To List
                             </a>
                         </div>
@@ -561,6 +561,7 @@ else
 
     [Parameter] 
     public int? SCNId { get; set; }
+    [Parameter] public int VendorCode { get; set; }
     private int screenCode { get; set; }
     private bool isProcessing = true;
 
@@ -622,9 +623,9 @@ else
     protected override async Task OnInitializedAsync()
     {
         try
-         {
+        {
             isProcessing = true;
-             await LoadRightsAsync();
+            await LoadRightsAsync();
             if (!CanView)
             {
                 _navigationManager.NavigateTo("/access-denied");
@@ -673,7 +674,7 @@ else
                     await subConSCNService.GetCorrespondenceAttachmentsCountAsync(sub.ItemId.Value, "Item");
             }
 
-               SelectedVendor = await subConSCNService.GetVendorByVenerCodeAsync(SubConSCNVMs.VendorCode.Value);
+            SelectedVendor = await subConSCNService.GetVendorByVenerCodeAsync(SubConSCNVMs.VendorCode.Value);
             if (SelectedVendor != null)
                 await ApplyCustomerSelectionAsync(SelectedVendor);
 
@@ -697,7 +698,7 @@ else
         }
     }
 
-    
+
 
     private async Task InitializeNewProdScn()
     {
@@ -706,7 +707,7 @@ else
             SubConSCNVMs.Suffix = FinancialYearHelper.GetFinancialYearSuffix(DateTime.Now);
             SubConSCNVMs.SCNNo = await subConSCNService.GetSCNNumberAsync(SubConSCNVMs.Suffix);
 
-            var MapStoreForProdIssue = await subConSCNService.GetMappedStoreForFormAsync("PMReturnAssyForm");
+            var MapStoreForProdIssue = await subConSCNService.GetMappedStoreForFormAsync("SubConGRNForm");
             if (MapStoreForProdIssue.StoreId > 0)
             {
                 SubConSCNVMs.IssueStoreId = MapStoreForProdIssue.StoreId;
@@ -718,7 +719,7 @@ else
                 SubConSCNVMs.IssueStoreName = null;
             }
 
-            var MapStoreFromProdAdd = await subConSCNService.GetMappedStoreForFormAsync("SCNProductionAssyForm");
+            var MapStoreFromProdAdd = await subConSCNService.GetMappedStoreForFormAsync("SubConSCNForm");
             if (MapStoreFromProdAdd.StoreId > 0)
             {
                 SubConSCNVMs.AddStoreId = MapStoreFromProdAdd.StoreId;
@@ -729,7 +730,11 @@ else
                 SubConSCNVMs.AddStoreId = null;
                 SubConSCNVMs.AddStoreName = null;
             }
-
+            SelectedVendor = await subConSCNService.GetVendorByIdAsync(VendorCode);
+            if (SelectedVendor != null)
+            {
+                await ApplyVendorSelectionAsync(SelectedVendor);
+            }
 
         }
         catch (Exception ex)
@@ -738,10 +743,33 @@ else
             await LoggingService.LogDeveloperError(ex, $"InitializeNewProdScn failed");
         }
     }
+    private async Task ApplyVendorSelectionAsync(VendorVM? vendor)
+    {
+        try
+        {
+            SelectedVendor = vendor;
+            SubConSCNVMs.VendorCode = vendor?.VendorCode ?? 0;
+            SubConSCNVMs.VendorName = vendor?.VendorName;
+            SubConSCNVMs.VendorAddress = vendor?.VendorAddress;
+            SubConSCNVMs.VendorContactNo = vendor?.ContactNo;
+
+            if (vendor == null)
+            {
+                return;
+            }
+
+            StateHasChanged();
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, $"ApplyVendorSelectionAsync failed for VendorCode: {vendor?.VendorCode}");
+            await _js.ToastrError("Failed to apply vendor selection. Please try again.");
+        }
+    }
 
     #endregion
 
-     #region Customer data Handlers
+    #region Customer data Handlers
 
     private async Task<IEnumerable<VendorVM>> SearchCustomers(string value, CancellationToken token)
     {
@@ -1286,8 +1314,7 @@ else
 
         if (enteredTotal > finalMaxAllowed)
         {
-            await _js.ToastrWarning(
-                $"{fieldName} change exceeded limit. Max allowed total is {finalMaxAllowed}. Auto-adjusted.");
+            await _js.ToastrWarning($"{fieldName} change exceeded limit. Max allowed total is {finalMaxAllowed}. Auto-adjusted.");
 
             if (fieldName == "Accepted")
                 subVM.AccQty = finalMaxAllowed - (newRej + newRew);
@@ -1468,6 +1495,7 @@ else
                     line.RewQty = 0;
                     line.BalQty = returnBalQty;
                     await _js.ToastrWarning($"Qty cannot exceed Production Return Balance Qty ({returnBalQty}).");
+                    return false;
                 }
             }
             else if (line.SCNSubId > 0)
@@ -1484,6 +1512,7 @@ else
                         line.AccQty = alreadyTransacted;
                         line.BalQty = 0m;
                         await _js.ToastrWarning($"AccQty cannot be less than {alreadyTransacted} (already transacted).");
+                        return false;
                     }
                     else
                     {

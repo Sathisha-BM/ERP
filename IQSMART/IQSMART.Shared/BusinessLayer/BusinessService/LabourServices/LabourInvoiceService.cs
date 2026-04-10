@@ -625,7 +625,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.LabourServices
                 {
                     long oldInvNo = 0;
                     long.TryParse(quotation.LabInvNo.ToString(), out oldInvNo);
-                    if (runningRow.LastNumber == oldInvNo && runningRow.LastNumber > 1)
+                    if (runningRow.LastNumber == oldInvNo)
                     {
                         runningRow.LastNumber = (oldInvNo - 1);
                         await _unitOfWork.InvoiceAutoRunningNumbers.UpdateAsync(runningRow);
@@ -927,20 +927,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.LabourServices
             }
         }
 
-        //public async Task<List<LabInvSubVM>> GetDistinctRefEnquiriesByQuoteIdAsync(int quoteId)
-        //{
-        //    return await _unitOfWork.LabInvSubs
-        //        .GetQueryable()
-        //        .Where(s => s.LabInvId == quoteId)
-        //        .GroupBy(s => new { s.RefDcNo, s.RefDcDate })
-        //        .Select(g => new LabInvSubVM
-        //        {
-        //            RefDcNo = g.Key.RefDcNo,
-        //            RefDcDate = g.Key.RefDcDate
-        //        })
-        //        .ToListAsync();
-        //}
-
+       
         public async Task<(List<LabInvVM> LabInv, int TotalCount)> SearchWithDynamicFilterAsync(int pageNumber, int pageSize,
                     Dictionary<string, object>? filters)
         {

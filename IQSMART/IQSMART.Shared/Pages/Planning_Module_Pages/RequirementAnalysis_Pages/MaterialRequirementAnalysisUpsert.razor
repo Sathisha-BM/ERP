@@ -145,6 +145,7 @@ else
                                                 <th style="width: 100px;">Required Qty</th>
                                                 <th style="width: 80px;">Stock Qty</th>
                                                 <th style="width: 100px;">Cost-Center</th>
+                                                <th style="width: 120px;">CustomerMaterial</th>
                                             </tr>
                                         </thead>
 
@@ -196,6 +197,11 @@ else
                                                     <td class="text-danger fw-bold">@item.StockQty</td>
                                                     <td>@item.ProjectNo</td>
 
+                                                    <td>
+                                                        <span class="badge @(item.IsLabourMaterial ? "bg-warning text-dark" : "bg-secondary")">
+                                                            @item.MaterialType
+                                                        </span>
+                                                    </td>
                                                   
                                                 </tr>
                                             }
@@ -248,6 +254,7 @@ else
                                                 <th style="width: 120px;">RM Diff Qty</th>
                                                 <th style="width: 120px;">Type</th>
                                                 <th style="width: 120px;">Cost-Center</th>
+                                                <th style="width: 120px;">MaterialType</th>
                                             </tr>
                                         </thead>
 
@@ -281,6 +288,11 @@ else
                                                     <td>@FormatQty(item.RMDiffQty)</td>
                                                     <td>@item.Type</td>
                                                     <td>@item.ProjectNo</td>
+                                                    <td>
+                                                        <span class="badge @(item.IsLabourMaterial ? "bg-warning text-dark" : "bg-secondary")">
+                                                            @item.MaterialType
+                                                        </span>
+                                                    </td>
                                                 </tr>
                                             }
                                          </tbody>
@@ -313,6 +325,13 @@ else
                                         Only Deficit Items
                                     </label>
                                 </div>
+                                 <div class="form-check form-check-inline">
+                                     <input class="form-check-input" type="radio" name="itemFilter" id="radioCustomer" value="In-House"
+                                            @onchange="FilterChanged" checked="@(selectedFilter == "In-House")">
+                                     <label class="form-check-label @(selectedFilter == "In-House" ? "text-warning fw-bold" : "")" for="radioCustomer">
+                                         Only In-House Material
+                                     </label>
+                                 </div>
 
                             </div>
 
@@ -383,6 +402,8 @@ else
     private bool showCancelReasonBox = false;
     public string? cancelReason { get; set; }
 
+    private bool IsItemROLenable { get; set; } = false;
+
     #endregion
 
 
@@ -392,6 +413,7 @@ else
         try
         {
             await LoadRightsAsync();
+            IsItemROLenable = await _mraService.IsItemROlDisplayEnabledAsync();
             if (!CanView)
             {
                 _navigationManager.NavigateTo("/access-denied");
@@ -410,9 +432,36 @@ else
         }
     }
 
-    private void FilterChanged(ChangeEventArgs e)
+    private async Task FilterChanged(ChangeEventArgs e)
     {
         selectedFilter = e.Value.ToString();
+
+        await UpdateAllSelectedItems();
+        switch (selectedFilter)
+        {
+            case "In-House":
+
+                mrapoSubItems = mrapoSubItems
+                    .Where(x => !x.IsLabourMaterial)
+                    .ToList();
+                break;
+
+                // case "Pending":
+                //     mrapoSubItems = mrapoSubItems
+                //         .Where(x => x.AssyCompReqQty > x.AssyCompUtilityQty)
+                //         .ToList();
+                //     break;
+
+                // case "Deficit":
+                //     mrapoSubItems = mrapoSubItems
+                //         .Where(x => x.AssyCompDiffQty > 0 && !x.IsLabourMaterial)
+                //         .ToList();
+                break;
+
+            default:
+                mrapoSubItems = mrapoSubItems.ToList();
+                break;
+        }
         StateHasChanged(); 
     }
 
@@ -544,7 +593,6 @@ else
         if (item.RequiredQty > item.IndentBalQty)
             item.RequiredQty = item.IndentBalQty;
     }
-
     private async Task UpdateAllSelectedItems()
     {
         try
@@ -696,7 +744,9 @@ else
 
             Type = item.Type,
             CostId = item.CostId,
-            ProjectNo = item.ProjectNo
+            ProjectNo = item.ProjectNo,
+            IsLabourMaterial=item.IsLabourMaterial
+
         });
     }
 
@@ -754,7 +804,9 @@ else
 
                     Type = parentItem.Type,
                     CostId = parentItem.CostId,
-                    ProjectNo = parentItem.ProjectNo
+                    ProjectNo = parentItem.ProjectNo,
+                    IsLabourMaterial = comp.IsLabourMaterial
+
                 });
             }
         }
@@ -810,7 +862,9 @@ else
 
                 Type = parentItem.Type,
                 CostId = parentItem.CostId,
-                ProjectNo = parentItem.ProjectNo
+                ProjectNo = parentItem.ProjectNo,
+                IsLabourMaterial = comp.IsLabourMaterial
+                
             });
         }
     }
@@ -878,7 +932,8 @@ else
 
                 Type = item.Type,
                 CostId = item.CostId,
-                ProjectNo = item.ProjectNo
+                ProjectNo = item.ProjectNo,
+                IsLabourMaterial = item.IsLabourMaterial
             });
         }
     }

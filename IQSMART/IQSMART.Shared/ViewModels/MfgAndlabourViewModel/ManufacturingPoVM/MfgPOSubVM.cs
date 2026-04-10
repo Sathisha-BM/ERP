@@ -60,6 +60,9 @@ namespace IQSMART.Shared.ViewModels.MfgAndlabourViewModel.ManufacturingPoVM
         [Required(ErrorMessage = "Due date is required.")]
         public DateTime DueDate { get; set; } = DateTime.Now;
 
+        [Required(ErrorMessage = "PO date is required.")]
+        public DateTime PoDate { get; set; } = DateTime.Now;
+
         public string? WoNO { get; set; }
 
         [Range(0, double.MaxValue)]

@@ -30,5 +30,7 @@ namespace IQSMART.Shared.ViewModels
         public decimal JobOrderQty { get; set; }
         public int? CostId { get; set; }
         public string? ProjectNo { get; set; }
+        public bool IsLabourMaterial { get; set; }
+        public string MaterialType => IsLabourMaterial ? "Customer Supplied" : "In-House";
     }
 }

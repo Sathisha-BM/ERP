@@ -920,7 +920,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.SalesService
                 {
                     long oldInvNo = 0;
                     long.TryParse(quotation.InvNo.ToString(), out oldInvNo);
-                    if (runningRow.LastNumber == oldInvNo && runningRow.LastNumber > 1)
+                    if (runningRow.LastNumber == oldInvNo )
                     {
                         runningRow.LastNumber = (oldInvNo - 1);
                         await _unitOfWork.InvoiceAutoRunningNumbers.UpdateAsync(runningRow);
