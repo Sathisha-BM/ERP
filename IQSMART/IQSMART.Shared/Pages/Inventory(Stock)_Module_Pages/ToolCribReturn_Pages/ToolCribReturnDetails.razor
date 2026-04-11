@@ -264,7 +264,7 @@ else
     {
         try
         {
-            var pdfBytes = await _reportService.Generate_Report(DcId, "ToolCribReturnNote.frx", "DcId", false, ScreenName, "Sp_Print_ToolCribReturn");
+            var pdfBytes = await _reportService.Generate_Report(DcId, "ToolCribReturnNote.frx", "TCReturnId", false, ScreenName, "Sp_Print_ToolCribReturn");
 
             if (pdfBytes != null && pdfBytes.Length > 0)
             {

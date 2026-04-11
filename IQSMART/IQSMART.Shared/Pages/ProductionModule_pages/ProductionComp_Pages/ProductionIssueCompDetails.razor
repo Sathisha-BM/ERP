@@ -1,10 +1,13 @@
 ﻿@page "/productionIssueComp/details/{IssueId:int}"
+@using IQSMART.Shared.Services.ReportViewer
 @inherits BaseUserRightsComponent
 
 @inject IProductionIssueCompService prodIssueCompService
 @inject IJSRuntime js
 @inject ILoggingService logs
 @inject NavigationManager _nav
+
+@inject ReportService reportService
 
 @if (isProcessing)
 {
@@ -177,6 +180,10 @@ else
                 <a href="@($"/productionIssueComp/update/{IssueId}")" class="btn btn-outline-primary">
                     <i class="bi bi-pencil-square"></i> Modify
                 </a>
+
+                <button class="btn btn-outline-success" @onclick="GenerateAndOpenPdf">
+                    <i class="bi bi-printer"></i> Print
+                </button>
             </div>
 
         </div>
@@ -188,7 +195,7 @@ else
     protected override string ScreenName => "Production Issue WO Component";
 
     [Parameter] public int IssueId { get; set; }
-
+    string? pdfBase64;
     private bool isProcessing { get; set; } = true;
     private ProductionIssueCompVM ProductionIssueCompVMs { get; set; } = new();
 
@@ -253,6 +260,30 @@ else
         {
             await logs.LogDeveloperError(ex, "Error loading Production Issue Assembly by IssueId");
             await js.ToastrError("Failed to load Production Issue Assembly details.");
+        }
+    }
+
+    private async Task GenerateAndOpenPdf()
+    {
+        try
+        {
+            isProcessing = true;
+            pdfBase64 = null;
+            var pdfBytes = await reportService.Generate_Report(IssueId, "ProdMtlIssNoteComp.frx", "IssueId", false, ScreenName, "Sp_Print_ProductionIssueComp");
+            if (pdfBytes != null && pdfBytes.Length > 0)
+            {
+                pdfBase64 = Convert.ToBase64String(pdfBytes);
+                await js.InvokeVoidAsync("openPdfFromBase64", pdfBase64);
+            }
+        }
+        catch (Exception ex)
+        {
+            await logs.LogDeveloperError(ex, "Error in GenerateAndOpenPdf Production Issue Component");
+            await js.ToastrError("An unexpected error occurred while generating the PDF in Production Issue Component.");
+        }
+        finally
+        {
+            isProcessing = false;
         }
     }
 

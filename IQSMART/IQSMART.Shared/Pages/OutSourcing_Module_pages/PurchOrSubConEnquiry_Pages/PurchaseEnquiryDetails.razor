@@ -3,6 +3,7 @@
 @using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSourcingService.IPurchOrSubConEnquiryService
 @using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.ISalesService
 @using IQSMART.Shared.Data.SalesAndLabour.SalesEnquiry
+@using IQSMART.Shared.Services.ReportViewer
 @using IQSMART.Shared.ViewModels.MfgAndlabourViewModel.SalesEnquiryVM
 @using IQSMART.Shared.ViewModels.OutSourcingViewModel.PurchOrSubConEnquiryVM
 
@@ -12,6 +13,7 @@
 @inject IJSRuntime _js
 @inject ILoggingService LoggingService
 @inject NavigationManager _navigationManager
+@inject ReportService reportService
 
 @if (isProcessing)
 {
@@ -196,6 +198,7 @@ else
 
     [Parameter]
     public int EnquiryId { get; set; }
+    private string? pdfBase64;
 
     public bool isProcessing { get; set; } = true;
     public List<EnquiryPurchaseVendorAssignVM>? RefVendors;
@@ -248,13 +251,36 @@ else
 
     private async Task OpenPdf()
     {
-        // var pdfBytes = await ReportService.Generate_Report(EnquiryId, "PurchaseEnquiry.frx", "EnquiryId", EnquiryPurchaseVM.Cancel);
-        // if (pdfBytes != null)
-        // {
-        //     var base64 = Convert.ToBase64String(pdfBytes);
-        //     await _js.InvokeVoidAsync("openPdf", base64);
+       
+        try
+        {
+            isProcessing = true;
+            pdfBase64 = null;
 
-        // }
+            var pdfBytes = await reportService.Generate_Report(EnquiryId, "Enquiry.frx", "EnquiryId", EnquiryPurchaseVMs.Cancel, ScreenName, "Sp_Print_PurchaseEnquiry");
+
+            if (pdfBytes == null || pdfBytes.Length == 0)
+            {
+                await _js.ToastrError("PDF generation failed.");
+                return;
+            }
+
+            pdfBase64 = Convert.ToBase64String(pdfBytes);
+            await _js.InvokeVoidAsync("openPdfFromBase64", pdfBase64);
+        }
+        catch (InvalidOperationException ex)
+        {
+            await _js.ToastrError(ex.Message);
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "Error in GenerateAndOpenPdf Purchase enquiry");
+            await _js.ToastrError("An unexpected error occurred while generating the PDF in Purchase enquiry.");
+        }
+        finally
+        {
+            isProcessing = false;
+        }
     }
 
     private async Task LoadRefVendors()
