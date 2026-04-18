@@ -6,46 +6,61 @@
 <MudDialogProvider />
 <MudSnackbarProvider />
 
-<MudLayout>
-
-    <MudAppBar Elevation="1" Dense="true">
+<MudLayout Class="vs-layout">
+    <MudAppBar Elevation="0" Dense="true" Class="vs-appbar">
         <MudIconButton Icon="@Icons.Material.Filled.Menu"
-                       Size="Size.Small"
+                       Size="Size.Medium"
                        Color="Color.Inherit"
                        Edge="Edge.Start"
-                       OnClick="@DrawerToggle" />
+                       OnClick="@DrawerToggle"
+                       Class="vs-menu-button" />
 
-        <div class="d-flex align-items-center ml-2">
-            <img src="/_content/V.SMART.Shared/images/BSPLLOGO.jpg"
-                 alt="BSPL Logo"
-                 style="height:28px; width:auto; margin-right:8px;" />
-            <MudText Typo="Typo.subtitle1"
-                     Style="color: #800080; font-family: Georgia; font-weight: bold;">
-                Bhargavi Soft-Tech Pvt Ltd
-            </MudText>
+        <div class="vs-brand">
+            <div class="vs-brand-logo">
+                <img src="/_content/V.SMART.Shared/images/BSPLLOGO.jpg" alt="BSPL Logo" />
+            </div>
+
+            <div class="vs-brand-copy">
+                <MudText Typo="Typo.caption" Class="vs-brand-kicker">ERP Workspace</MudText>
+
+                <MudChip T="string"
+                         Color="Color.Secondary"
+                         Variant="Variant.Outlined"
+                         Size="Size.Small"
+                         Class="vs-header-chip">
+                    Bhargavi Soft-Tech Pvt Ltd
+                </MudChip>
+
+            </div>
         </div>
 
         <MudSpacer />
 
-        <MudIconButton Icon="@Icons.Material.Filled.MoreVert"
-                       Size="Size.Small"
-                       Color="Color.Inherit"
-                       Edge="Edge.End" />
+        <MudChip T="string"
+                 Color="Color.Secondary"
+                 Variant="Variant.Outlined"
+                 Size="Size.Small"
+                 Class="vs-header-chip">
+            V.SMART
+        </MudChip>
     </MudAppBar>
 
-    <!-- Left-edge hover zone -->
-    <div style="position:fixed; top:0; left:0; width:15px; height:100vh; z-index:1000;"
-         @onmouseover="EdgeMouseOver">
-    </div>
+    <div class="vs-edge-hover-zone" @onmouseover="EdgeMouseOver"></div>
 
-    <MudDrawer @bind-Open="_drawerOpen" ClipMode="DrawerClipMode.Always" Elevation="2"
+    <MudDrawer @bind-Open="_drawerOpen"
+               ClipMode="DrawerClipMode.Always"
+               Elevation="0"
+               Width="320px"
+               Class="vs-drawer"
                @onmouseover="DrawerMouseOver"
                @onmouseout="DrawerMouseOut">
         <NavMenu />
     </MudDrawer>
 
-    <MudMainContent>
-        @Body
+    <MudMainContent Class="vs-main">
+        <div class="vs-content-shell">
+            @Body
+        </div>
     </MudMainContent>
 </MudLayout>
 
@@ -57,15 +72,19 @@
     {
         PaletteLight = new PaletteLight()
         {
-            Primary = "#009ca6",
-            Secondary = "#800080",
+            Primary = "#0f766e",
+            Secondary = "#7c3aed",
             AppbarBackground = "#009ca6",
-            AppbarText = "#ffffff",
+            AppbarText = "#0f172a",
             DrawerBackground = "#0f172a",
-            DrawerText = "#ffffff",
-            Surface = "#f5f5f5",
-            Background = "#f8f9fa",
-            TextPrimary = "#1f2937"
+            DrawerText = "#e2e8f0",
+            Surface = "#ffffff",
+            Background = "#f4f7fb",
+            TextPrimary = "#1e293b",
+            TextSecondary = "#64748b",
+            LinesDefault = "#dbe4f0",
+            DrawerIcon = "#94a3b8",
+            ActionDefault = "#64748b"
         }
     };
 
@@ -77,14 +96,13 @@
     private async void DrawerMouseOver()
     {
         _mouseOverDrawer = true;
-        _drawerOpen = true; // open immediately
+        _drawerOpen = true;
         await InvokeAsync(StateHasChanged);
     }
 
     private async void DrawerMouseOut()
     {
         _mouseOverDrawer = false;
-        // small delay to prevent flicker
         await Task.Delay(300);
         if (!_mouseOverDrawer)
         {
