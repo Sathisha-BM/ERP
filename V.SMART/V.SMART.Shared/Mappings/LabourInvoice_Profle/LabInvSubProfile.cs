@@ -30,6 +30,18 @@ namespace V.SMART.Shared.Mappings.MfgQuotation
                         ? src.LabourDcOutgoingSub.LabourDcOutgoing.DcDate
                         : (DateTime?)null))
 
+                  .ForMember(d => d.RefPoNo,
+                            o => o.MapFrom(s => s.LabourDcOutgoingSub != null ? s.LabourDcOutgoingSub.MfgPoSub.MfgPo.PONo : string.Empty))
+                             .ForMember(d => d.RefPoDate,
+                            o => o.MapFrom(s => s.LabourDcOutgoingSub != null ? s.LabourDcOutgoingSub.MfgPoSub.MfgPo.PODate : (DateTime?)null))
+
+                  .ForMember(dest => dest.LineNo,
+                            opt => opt.MapFrom(src =>
+                                src.LabourDcOutgoingSub != null
+                                    ? src.LabourDcOutgoingSub.MfgPoSub.LineNo
+                                    : 0))
+
+
 
                 .ForMember(dest => dest.ItemCode, opt => opt.MapFrom(src => src.Item != null ? src.Item.ItemCode : string.Empty))
                 .ForMember(dest => dest.ItemName, opt => opt.MapFrom(src => src.Item != null ? src.Item.ItemName : string.Empty))
@@ -53,8 +65,6 @@ namespace V.SMART.Shared.Mappings.MfgQuotation
                             .Select(x => x.CreditNote.CreditDate)
                             .Distinct()
                             .ToList()));
-
-
 
             // ===================== VM -> Entity =====================
 

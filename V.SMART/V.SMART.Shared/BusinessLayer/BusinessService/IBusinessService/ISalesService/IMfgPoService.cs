@@ -14,6 +14,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
+using V.SMART.Shared.ViewModels.ReportViewModel.PoPendingModel;
 
 namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.ISalesService
 {
@@ -85,6 +86,8 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.ISalesSe
         Task<byte[]> CreateTemplateAsync(string uploadtype);
 
         Task<bool> IsLabourPoByDefault();
+
+        Task<List<MfgPosPending>> GetMfgPosPendingList(string status);
 
     }
 }

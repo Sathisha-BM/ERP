@@ -2,14 +2,21 @@
 using V.SMART.Shared.Services;
 using System.Data;
 using static System.Runtime.InteropServices.JavaScript.JSType;
+using V.SMART.Shared.Data.Master.Company_Module;
+using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService;
 
 public class ExcelExportService
 {
     private readonly ILoggingService _logger;
+    private readonly ICommonService _commonService;
 
-    public ExcelExportService(ILoggingService logger)
+    private Companydetails _company;
+
+    public ExcelExportService(ILoggingService logger, ICommonService commonService)
     {
         _logger = logger;
+        _commonService = commonService;
+
     }
 
     public byte[] ExportListToExcel<T>(List<T> dataList, string sheetName = "Sheet1", params object[] Name1)
@@ -26,7 +33,7 @@ public class ExcelExportService
                 //To lock Required columns in Excel sheet
                 if (Name1 != null && Name1.Length > 0)
                 {
-                    
+
                     worksheet.Cells().Style.Protection.SetLocked(false);
 
                     var headerRow = worksheet.Row(1);
@@ -36,7 +43,7 @@ public class ExcelExportService
                         string colNameStr = Convert.ToString(colNameObj)?.Trim() ?? string.Empty;
                         if (string.IsNullOrEmpty(colNameStr)) continue;
 
-                        var headerCell = headerRow.Cells() .FirstOrDefault(c => string.Equals(c.GetString().Trim(), colNameStr.ToString().Trim(), StringComparison.OrdinalIgnoreCase));
+                        var headerCell = headerRow.Cells().FirstOrDefault(c => string.Equals(c.GetString().Trim(), colNameStr.ToString().Trim(), StringComparison.OrdinalIgnoreCase));
 
                         if (headerCell == null) continue;
                         int colIndex = headerCell.Address.ColumnNumber;
@@ -47,7 +54,7 @@ public class ExcelExportService
                     protection.AllowedElements = XLSheetProtectionElements.FormatColumns
                                                | XLSheetProtectionElements.SelectLockedCells
                                                | XLSheetProtectionElements.SelectUnlockedCells;
-                    
+
                 }
                 ///----------------------------------------------------------------------------
 
@@ -61,6 +68,114 @@ public class ExcelExportService
         catch (Exception ex)
         {
             _logger.LogDeveloperError(ex, "Error in ExcelExportService on ExportListToExcel method");
+            return null;
+        }
+    }
+
+
+    public async Task<byte[]> ExportPendingListToExcel<T>(List<T> dataList, string sheetName = "Sheet1", params object[] Name1)
+    {
+        try
+        {
+
+            var dataTable = ToDataTable(dataList);
+            _company = await _commonService.GetCompanyDetailsAsync();
+            using (var workbook = new XLWorkbook())
+            {
+                var worksheet = workbook.Worksheets.Add(sheetName);
+
+
+
+                if (_company != null)
+                {
+                    var cell1 = worksheet.Cell(1, 8);
+                    cell1.Value = _company.CompanyName;
+                    cell1.Style.Font.FontSize = 16;
+                    cell1.Style.Font.Bold = true;
+                    cell1.Style.Font.FontColor = XLColor.Blue;
+
+                    var cell2 = worksheet.Cell(2, 8);
+                    cell2.Value = _company.RegisteredAddress;
+                    cell2.Style.Alignment.WrapText = true;
+                    worksheet.Row(2).AdjustToContents();
+                    worksheet.Column(12).Width = 30;
+                    cell2.Style.Font.FontSize = 12;
+                    cell2.Style.Font.Italic = true;
+                    cell2.Style.Font.FontColor = XLColor.DarkGreen;
+                }
+
+                // ✅ OPTIONAL: HEADER CONTENT ABOVE TABLE
+                worksheet.Cell(4, 8).Value = "Manufacturing PO Pending Report";
+                worksheet.Cell(5, 8).Value = "Generated On: " + DateTime.Now;
+
+                // ✅ INSERT TABLE STARTING FROM ROW 8
+                worksheet.Cell(8, 1).InsertTable(dataTable);
+
+                var range = worksheet.RangeUsed();
+
+                // ✅ AUTO FIT COLUMNS
+                worksheet.Columns().AdjustToContents();
+
+                // ✅ APPLY BORDERS
+                if (range != null)
+                {
+                    range.Style.Border.TopBorder = XLBorderStyleValues.Thin;
+                    range.Style.Border.BottomBorder = XLBorderStyleValues.Thin;
+                    range.Style.Border.LeftBorder = XLBorderStyleValues.Thin;
+                    range.Style.Border.RightBorder = XLBorderStyleValues.Thin;
+                    range.Style.Border.InsideBorder = XLBorderStyleValues.Thin;
+                }
+
+                // ✅ HEADER ROW IS NOW ROW 8
+                var headerRow = worksheet.Row(8);
+                headerRow.Style.Font.Bold = true;
+                //headerRow.Style.Fill.BackgroundColor = XLColor.LightGray;
+
+                //---------------------------------------------------------------------------  
+                // ✅ LOCK REQUIRED COLUMNS
+                if (Name1 != null && Name1.Length > 0)
+                {
+                    // Unlock all cells first
+                    worksheet.Cells().Style.Protection.SetLocked(false);
+
+                    foreach (var colNameObj in Name1)
+                    {
+                        string colNameStr = Convert.ToString(colNameObj)?.Trim() ?? string.Empty;
+                        if (string.IsNullOrEmpty(colNameStr)) continue;
+
+                        var headerCell = headerRow.Cells()
+                            .FirstOrDefault(c => string.Equals(
+                                c.GetString().Trim(),
+                                colNameStr,
+                                StringComparison.OrdinalIgnoreCase));
+
+                        if (headerCell == null) continue;
+
+                        int colIndex = headerCell.Address.ColumnNumber;
+
+                        // Lock full column
+                        worksheet.Column(colIndex).Cells()
+                            .Style.Protection.SetLocked(true);
+                    }
+
+                    var protection = worksheet.Protect("Admin@123");
+                    protection.AllowedElements =
+                        XLSheetProtectionElements.FormatColumns |
+                        XLSheetProtectionElements.SelectLockedCells |
+                        XLSheetProtectionElements.SelectUnlockedCells;
+                }
+                //---------------------------------------------------------------------------
+
+                using (var stream = new MemoryStream())
+                {
+                    workbook.SaveAs(stream);
+                    return stream.ToArray();
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            _logger.LogDeveloperError(ex, "Error in ExcelExportService on ExportPendingListToExcel method");
             return null;
         }
     }
@@ -95,6 +210,4 @@ public class ExcelExportService
             return null;
         }
     }
-
-
 }

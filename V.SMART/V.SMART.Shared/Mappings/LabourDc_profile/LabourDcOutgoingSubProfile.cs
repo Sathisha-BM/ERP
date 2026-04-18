@@ -57,6 +57,12 @@ namespace V.SMART.Shared.Mappings.LabourDc_profile
                 .ForMember(d => d.RefPoDate,
                     o => o.MapFrom(s => s.MfgPoSub != null ? s.MfgPoSub.MfgPo.PODate : (DateTime?)null))
 
+                .ForMember(dest => dest.LineNo,
+                    opt => opt.MapFrom(src =>
+                        src.MfgPoSub != null
+                            ? src.MfgPoSub.LineNo
+                            : 0))
+
 
                 // SCN
                 .ForMember(d => d.RefSCNNo,

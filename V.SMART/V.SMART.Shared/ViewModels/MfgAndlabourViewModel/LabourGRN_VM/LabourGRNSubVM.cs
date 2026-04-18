@@ -42,7 +42,7 @@ namespace V.SMART.Shared.ViewModels.MfgAndlabourViewModel.LabourGRN_VM
         public string? Category { get; set; }
         public int CategoryCode { get; set; }
 
-       
+
         [Precision(18, 3)]
         [Range(0.001, double.MaxValue, ErrorMessage = "DC Qty must be greater than zero.")]
         public decimal? DCQty { get; set; }
@@ -86,6 +86,8 @@ namespace V.SMART.Shared.ViewModels.MfgAndlabourViewModel.LabourGRN_VM
         public DateTime? RefPoDate { get; set; }
         public DateTime? PoDueDate { get; set; }
 
+        public int? LineNo { get; set; }
+
         public bool IsEditable { get; set; } = false;
         public bool CanEditItem => (Qty ?? 0) == (BalQty ?? 0) && !ItemCancel;
 
@@ -122,6 +124,7 @@ namespace V.SMART.Shared.ViewModels.MfgAndlabourViewModel.LabourGRN_VM
                 }
             }
         }
-        
+
     }
+
 }

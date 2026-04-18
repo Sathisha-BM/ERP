@@ -1,4 +1,5 @@
 ﻿@page "/mfgPOList"
+@using V.SMART.Shared.ViewModels.ReportViewModel.PoPendingModel
 
 @inherits BaseUserRightsComponent
 
@@ -7,18 +8,18 @@
 @inject IJSRuntime _JS
 @inject IColumnPreferenceService PreferenceService
 @inject NavigationManager _navigation
+@inject ExcelExportService ExcelExportService
 
 @inject IMfgPoService mfgPoService
 
 <MasterModal IsVisible="isModalVisible" Title="@MasterModalTitle" MaxWidth="800px" OnClose="CloseModal">
     @if (ActiveModal == "InstantSearch")
     {
-        <InstantSearch 
-            isModelVisible="true" 
-            Screen="@ScreenName" 
-            Filters="SearchFilters"
-            OnClose="CloseModal"
-            OnSearch="ApplySearchFilters" />
+        <InstantSearch isModelVisible="true"
+                       Screen="@ScreenName"
+                       Filters="SearchFilters"
+                       OnClose="CloseModal"
+                       OnSearch="ApplySearchFilters" />
     }
 </MasterModal>
 
@@ -51,7 +52,7 @@ else
 
             <div class="card-body p-4">
 
-                 <div class="row g-2 g-md-3 mb-3">
+                <div class="row g-2 g-md-3 mb-3">
                     <!-- Column Settings -->
                     <div class="col-6 col-md-2">
                         <ColumnMenu Columns="Columns"
@@ -63,7 +64,7 @@ else
 
                     <div class="col-6 col-md-2">
                         <button type="button" class="btn btn-outline-danger btn-sm w-100 shadow-sm"
-                                 @onclick='() => OpenModal("InstantSearch")'>
+                                @onclick='() => OpenModal("InstantSearch")'>
                             <i class="bi bi-search"></i> Search
                         </button>
                     </div>
@@ -87,7 +88,7 @@ else
 
                     <div class="col-6 col-md-2">
                         <select class="form-select form-select-sm shadow-sm"
-                                 value="@selectedStatus"
+                                value="@selectedStatus"
                                 @onchange="OnStatusChanged"
                                 title="Select item status">
 
@@ -101,12 +102,12 @@ else
 
                     @if (CanCreate)
                     {
-                       <div class="col-6 col-md-2 ms-md-auto text-end">
+                        <div class="col-6 col-md-2 ms-md-auto text-end">
                             <button class="btn btn-success btn-sm shadow-sm d-block d-md-inline-block w-100 w-md-auto"
                                     @onclick="AddNewPo">
                                 <i class="bi bi-plus-square me-1"></i> Add New
                             </button>
-                       </div>
+                        </div>
                     }
 
                 </div>
@@ -366,18 +367,18 @@ else
                                             case "OARemarks":
                                                 <PropertyColumn Title="OA Remarks" Property="@(x => x.OARemarks)" />
                                                 break;
-    
+
                                             case "LevelStatus":
                                                 <TemplateColumn Title="Level Status" Context="c">
-                                                @{
-                                                    string levelText = "-";
-                                                    if (c.IsLevel3) levelText = "Level 3";
-                                                    else if (c.IsLevel2) levelText = "Level 2";
-                                                    else if (c.IsLevel1) levelText = "Level 1";
-                                                }
-                                                <span class="badge bg-primary">@levelText</span>
+                                                    @{
+                                                        string levelText = "-";
+                                                        if (c.IsLevel3) levelText = "Level 3";
+                                                        else if (c.IsLevel2) levelText = "Level 2";
+                                                        else if (c.IsLevel1) levelText = "Level 1";
+                                                    }
+                                                    <span class="badge bg-primary">@levelText</span>
                                                 </TemplateColumn>
-                                            break;
+                                                break;
 
                                             case "Level1Sign":
                                                 <PropertyColumn Title="L1 Approved By" Property="@(c => c.Level1Sign)" />
@@ -477,9 +478,9 @@ else
 
                                             case "CancelDate":
                                                 <PropertyColumn Title="Cancel Date"
-                                                            Property="@(c => c.CancelDate)"
-                                                            Format="dd/MM/yyyy" />
-                                            break;
+                                                                Property="@(c => c.CancelDate)"
+                                                                Format="dd/MM/yyyy" />
+                                                break;
 
                                             case "CancelBy":
                                                 <PropertyColumn Title="Cancel By"
@@ -514,7 +515,7 @@ else
                                 }
 
                             }
-                            
+
                             <TemplateColumn Title="Actions" Context="c">
                                 <div class="d-flex gap-2">
                                     @if (CanEdit)
@@ -530,7 +531,7 @@ else
                                         <a href="@($"MfgPO/details/{c.PoId}")"
                                            class="btn btn-sm btn-outline-info"
                                            title="View Sales Orer">
-                                           <i class="bi bi-eye"></i>
+                                            <i class="bi bi-eye"></i>
                                         </a>
                                     }
                                     @if (CanDelete)
@@ -570,7 +571,14 @@ else
                             </button>
 
                         </div>
+                        <div class="col-6 col-md-2 ms-md-auto text-end">
+                            <button class="btn btn-success d-flex align-items-center" @onclick="HandleExport">
+                                <i class="bi bi-download me-2"></i> Export Po's
+                            </button>
+                        </div>
                     </div>
+
+
                 }
                 else
                 {
@@ -621,7 +629,7 @@ else
     public string? cancelReason { get; set; }
 
     // Instant Search filter parameter
-    [Parameter,SupplyParameterFromQuery] public string? Filter { get; set; }
+    [Parameter, SupplyParameterFromQuery] public string? Filter { get; set; }
     private Dictionary<string, object>? SearchFilters { get; set; } = new();
 
     private List<PageHeader.BreadcrumbItem> QuoteBreadcrumbs = new()
@@ -1036,7 +1044,7 @@ else
             if (!isConfirmed) return;
 
             isProcessing = true;
-           
+
             var deleted = await mfgPoService.DeletePOByPOIdAsync(DeletePoId);
 
             if (deleted)
@@ -1078,6 +1086,10 @@ else
 
             if (confirmation == "Delete")
                 await ConfirmDelete_Click(isConfirmed);
+            else if (confirmation == "Export")
+            {
+                await ExportToExcel(isConfirmed);
+            }
             else
                 await _JS.ToastrWarning("Unknown confirmation action.");
         }
@@ -1164,7 +1176,7 @@ else
             SearchFilters = new();
             selectedStatus = e.Value?.ToString() ?? "";
 
-           if (string.IsNullOrWhiteSpace(selectedStatus))
+            if (string.IsNullOrWhiteSpace(selectedStatus))
                 SearchFilters.Remove("Status");
             else
                 SearchFilters["Status"] = selectedStatus;
@@ -1184,6 +1196,58 @@ else
         }
     }
 
-    #endregion 
+    #endregion
+
+
+    private async Task HandleExport()
+    {
+
+        ModalTitle = "Are you sure you want to export data to Excel?";
+        btnColor = "btn-success";
+        btnText = "Yes";
+        confirmation = "Export";
+        await _JS.InvokeVoidAsync("ShowConfirmationModal");
+    }
+
+    private async Task ExportToExcel(bool isConfirm)
+    {
+        try
+        {
+            await _JS.InvokeVoidAsync("HideConfirmationModal");
+            if (!isConfirm) return;
+
+
+            var exportData = await mfgPoService.GetMfgPosPendingList(selectedStatus);
+
+
+            var bytes = await ExcelExportService.ExportPendingListToExcel(
+                exportData,
+                "MfgPo",
+                nameof(MfgPosPending.Customer),
+                nameof(MfgPosPending.PONo),
+                nameof(MfgPosPending.PODate),
+                nameof(MfgPosPending.ItemCode),
+                nameof(MfgPosPending.ItemName),
+                nameof(MfgPosPending.Qty),
+                nameof(MfgPosPending.UnitPrice),
+                nameof(MfgPosPending.BasicAmt),
+                nameof(MfgPosPending.POStatus)
+            );
+
+            var base64 = Convert.ToBase64String(bytes);
+            await _JS.DownloadExcelAsync(base64, "PoExport.xlsx");
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex,
+                "Error in ExportToExcel (MfgPo)");
+            await _JS.ToastrError("Error while exporting MfgPo!");
+        }
+        finally
+        {
+            isProcessing = false;
+        }
+    }
+
 
 }

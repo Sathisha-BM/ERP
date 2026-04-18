@@ -17,7 +17,7 @@ namespace V.SMART.Shared.ViewModels.MfgAndlabourViewModel.LabourDc_VM
 {
     public class LabourDcOutgoingSubVM
     {
-       
+
         public int DcSubId { get; set; }
 
         [Required(ErrorMessage = "DcId is required.")]
@@ -62,7 +62,7 @@ namespace V.SMART.Shared.ViewModels.MfgAndlabourViewModel.LabourDc_VM
 
         public decimal? AltQty { get; set; }
         public decimal? StockQty { get; set; }
-   
+
 
         [StringLength(250, ErrorMessage = "Dc Row Remarks Length cannot be exceed 250 Characters")]
         public string? DcRowRem { get; set; }
@@ -78,9 +78,11 @@ namespace V.SMART.Shared.ViewModels.MfgAndlabourViewModel.LabourDc_VM
         public string? RcSubIds { get; set; }
         public int? PoId { get; set; }
 
+
         public string? RefPoNo { get; set; }
         public DateTime? RefPoDate { get; set; }
         public DateTime? PoDueDate { get; set; }
+
 
         public int? RefSCNSubId { get; set; }
         public string? RefSCNNo { get; set; }
@@ -93,7 +95,7 @@ namespace V.SMART.Shared.ViewModels.MfgAndlabourViewModel.LabourDc_VM
         public string? RefDcNo { get; set; }
         public DateTime? RefDcDate { get; set; }
 
-        public List<string> RefDcNos { get; set; } 
+        public List<string> RefDcNos { get; set; }
         public List<string> RefDCDates { get; set; }
 
 
@@ -102,6 +104,9 @@ namespace V.SMART.Shared.ViewModels.MfgAndlabourViewModel.LabourDc_VM
         public string? HeatNo { get; set; }
 
         public string? RCNos { get; set; }
+
+        public int? LineNo { get; set; }
+        public decimal? PoBalQty { get; set; }
 
         //public string? TypeOfPo { get; set; }
 
@@ -135,6 +140,4 @@ namespace V.SMART.Shared.ViewModels.MfgAndlabourViewModel.LabourDc_VM
         }
 
     }
-
-
 }

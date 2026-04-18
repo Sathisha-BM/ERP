@@ -169,9 +169,17 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.LabourServices
         {
             try
             {
+                //var vm = await _unitOfWork.LabInvs
+                //         .GetQueryable()
+                //         .AsNoTracking()
+                //         .Where(q => q.LabInvId == LabInvId)
+                //         .ProjectTo<LabInvVM>(_mapper.ConfigurationProvider)
+                //         .FirstOrDefaultAsync();
+
+                //return vm;
                 var entity = await _unitOfWork.LabInvs.GetQueryable()
                     .Include(q => q.LabInvSubs)
-                    .Include(q => q.LabInvSubs).ThenInclude( s=> s.LabourDcOutgoingSub).ThenInclude(h=> h.LabourDcOutgoing)
+                    .Include(q => q.LabInvSubs).ThenInclude(s => s.LabourDcOutgoingSub).ThenInclude(h => h.LabourDcOutgoing)
                     .Include(q => q.LabInvSubs).ThenInclude(s => s.Item)
                     .Include(q => q.LabInvSubs).ThenInclude(s => s.CostCenter)
                     .Include(q => q.Customer).ThenInclude(c => c.CustomerIndirects)
@@ -357,7 +365,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.LabourServices
                 await _unitOfWork.SaveAsync();
 
                 if (sub.RefDcSubId > 0)
-                    await AdjustLabourDcOutBalanceAsync(sub.RefDcSubId , sub.Qty, 0, "Quote Deletion");
+                    await AdjustLabourDcOutBalanceAsync(sub.RefDcSubId, sub.Qty, 0, "Quote Deletion");
                 else
                     await UpdateCostCenterAsync(sub.CostId, false, changes);
             }
@@ -444,7 +452,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.LabourServices
 
                 var totalBalQty = await _unitOfWork.LabourDcOutgoingSubs
                     .GetQueryable()
-                    .Where(e => e.DcId == enqSub.DcId && e.TransType == "Out")
+                    .Where(e => e.DcId == enqSub.DcId)
                     .SumAsync(e => e.BalQty);
 
                 var labourDc = await _unitOfWork.LabourDcOutgoings.GetAsync(enqSub.DcId);
@@ -458,12 +466,12 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.LabourServices
             catch (InvalidOperationException ex)
             {
                 await _logs.LogDeveloperError(ex, $"[AdjustLabourDcOutBalanceAsync] Validation failed in {context}");
-               
+
             }
             catch (Exception ex)
             {
                 await _logs.LogDeveloperError(ex, $"[AdjustQuoteBalance] Unexpected error in {context}");
-              
+
             }
         }
 
@@ -527,7 +535,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.LabourServices
             {
                 if (subitem.RefDcSubId > 0) // persisted subitem
                 {
-                    var entity = await _unitOfWork.LabInvSubs.GetAsync(subitem.RefDcSubId??0);
+                    var entity = await _unitOfWork.LabInvSubs.GetAsync(subitem.RefDcSubId ?? 0);
                     if (entity == null)
                         throw new InvalidOperationException("Sub item not found.");
 
@@ -607,7 +615,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.LabourServices
                 {
                     if (sub.RefDcSubId > 0)
                     {
-                        await AdjustLabourDcOutBalanceAsync(sub.RefDcSubId??0, sub.Qty, 0, "Labour Invoice Deletion");
+                        await AdjustLabourDcOutBalanceAsync(sub.RefDcSubId ?? 0, sub.Qty, 0, "Labour Invoice Deletion");
                     }
                     else
                     {
@@ -705,10 +713,10 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.LabourServices
         {
             try
             {
-                    var result = await (from e in _unitOfWork.LabourDcOutgoings.GetQueryable()
+                var result = await (from e in _unitOfWork.LabourDcOutgoings.GetQueryable()
                                     join es in _unitOfWork.LabourDcOutgoingSubs.GetQueryable()
                                         on e.DcId equals es.DcId
-                                    where e.CustId == custId && !e.DcTally && !e.DcCancel && es.BalQty > 0 &&  es.TransType=="Out" && !e.ReceivedReturnRM && es.DcRowRem.ToUpper()!="NV"
+                                    where e.CustId == custId && !e.DcTally && !e.DcCancel && es.BalQty > 0 && es.TransType == "Out" && !e.ReceivedReturnRM && es.DcRowRem.ToUpper() != "NV"
                                     select new
                                     {
                                         es.DcSubId,
@@ -724,7 +732,10 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.LabourServices
                                         es.BalQty,
                                         es.UnitPrice,
                                         CostCenterId = es.CostId == 0 ? (int?)null : es.CostId,
-                                        es.CostCenter.ProjectNo
+                                        es.CostCenter.ProjectNo,
+                                        es.MfgPoSub.MfgPo.PONo,
+                                        es.MfgPoSub.MfgPo.PODate,
+                                        es.MfgPoSub.LineNo
                                     }).ToListAsync();
 
                 return result.Select(r => new Dictionary<string, object>
@@ -739,12 +750,15 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.LabourServices
                     ["ItemName"] = r.ItemName ?? string.Empty,
                     ["UOM"] = r.MeasureUnit ?? string.Empty,
 
-                    ["SACCode"] =r.SACCode ?? string.Empty,
+                    ["SACCode"] = r.SACCode ?? string.Empty,
                     ["Qty"] = r.Qty,
                     ["BalQty"] = r.BalQty,
                     ["Rate"] = r.UnitPrice,
                     ["CostCenterId"] = r.CostCenterId ?? (int?)null,
                     ["ProjectNo"] = r.ProjectNo ?? string.Empty,
+                    ["RefPoNo"] = r.PONo,
+                    ["RefPoDate"] = r.PODate,
+                    ["LineNo"] = r.LineNo
                 }).ToList();
             }
             catch (Exception ex)
@@ -759,40 +773,40 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.LabourServices
 
             try
             {
-                   decimal rate = 0;
-                   rate = await (from qs in _unitOfWork.MfgPoSubs.GetQueryable()
-                                  join q in _unitOfWork.MfgPos.GetQueryable() on qs.PoId equals q.PoId
-                                  join ds in _unitOfWork.LabourDcOutgoingSubs.GetQueryable() on qs.PoSubId equals ds.RefPoSubId
+                decimal rate = 0;
+                rate = await (from qs in _unitOfWork.MfgPoSubs.GetQueryable()
+                              join q in _unitOfWork.MfgPos.GetQueryable() on qs.PoId equals q.PoId
+                              join ds in _unitOfWork.LabourDcOutgoingSubs.GetQueryable() on qs.PoSubId equals ds.RefPoSubId
+                              where qs.ItemId == itemId && q.CustId == custId
+                              orderby q.PoId descending
+                              select qs.UnitPrice)
+                              .FirstOrDefaultAsync();
+
+                if (rate == 0)
+                {
+                    rate = await (from qs in _unitOfWork.LabInvSubs.GetQueryable()
+                                  join q in _unitOfWork.LabInvs.GetQueryable() on qs.LabInvId equals q.LabInvId
                                   where qs.ItemId == itemId && q.CustId == custId
-                                  orderby q.PoId descending
+                                  orderby qs.LabInvSubId descending
                                   select qs.UnitPrice)
                                  .FirstOrDefaultAsync();
+                }
 
-                    if (rate == 0)
-                    {
-                        rate = await (from qs in _unitOfWork.LabInvSubs.GetQueryable()
-                                      join q in _unitOfWork.LabInvs.GetQueryable() on qs.LabInvId equals q.LabInvId
-                                      where qs.ItemId == itemId && q.CustId == custId
-                                      orderby qs.LabInvSubId descending
-                                      select qs.UnitPrice)
-                                     .FirstOrDefaultAsync();
-                    }
+                if (rate == 0)
+                {
+                    rate = await (from isub in _unitOfWork.ItemSubs.GetQueryable()
+                                  where isub.ItemId == itemId && isub.CustomerId == custId
+                                  select isub.Rate)
+                                 .FirstOrDefaultAsync();
+                }
 
-                    if (rate == 0)
-                    {
-                        rate = await (from isub in _unitOfWork.ItemSubs.GetQueryable()
-                                      where isub.ItemId == itemId && isub.CustomerId == custId
-                                      select isub.Rate)
-                                     .FirstOrDefaultAsync();
-                    }
-
-                    if (rate == 0)
-                    {
-                        rate = await (from i in _unitOfWork.ItemRepositories.GetQueryable()
-                                      where i.ItemId == itemId
-                                      select i.Rate)
-                                     .FirstOrDefaultAsync();
-                    }
+                if (rate == 0)
+                {
+                    rate = await (from i in _unitOfWork.ItemRepositories.GetQueryable()
+                                  where i.ItemId == itemId
+                                  select i.Rate)
+                                 .FirstOrDefaultAsync();
+                }
 
                 return rate;
             }
@@ -927,13 +941,13 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.LabourServices
             }
         }
 
-       
+
         public async Task<(List<LabInvVM> LabInv, int TotalCount)> SearchWithDynamicFilterAsync(int pageNumber, int pageSize,
                     Dictionary<string, object>? filters)
         {
             var query = _unitOfWork.LabInvs
                 .GetQueryable()
-   
+
                 .Include(j => j.LabInvSubs)
                     .ThenInclude(s => s.Item)
                 .Include(j => j.LabInvSubs)
@@ -1155,14 +1169,14 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.LabourServices
                     {
                         if (sub.RefDcSubId.GetValueOrDefault() > 0)
                         {
-                            await AdjustLabourDcOutBalanceAsync(sub.RefDcSubId, sub.Qty, 0,"Labour Invoice Creation");
+                            await AdjustLabourDcOutBalanceAsync(sub.RefDcSubId, sub.Qty, 0, "Labour Invoice Creation");
                         }
                     }
                     else
                     {
                         if (sub.RefDcSubId.GetValueOrDefault() > 0)
                         {
-                            await AdjustLabourDcOutBalanceAsync(sub.RefDcSubId, 0,sub.Qty,  "Labour Invoice Creation");
+                            await AdjustLabourDcOutBalanceAsync(sub.RefDcSubId, 0, sub.Qty, "Labour Invoice Creation");
                         }
 
                     }
@@ -1231,15 +1245,15 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.LabourServices
                     //await AdjustSCNSubBalanceAsync(subEntity.RefSCNSubId, subEntity.Qty, 0, $"Labour SCN Item Cancel - {subItem.ItemCode}");
                     if (subItem.RefDcSubId > 0)
                     {
-                         await AdjustLabourDcOutBalanceAsync(subItem.RefDcSubId, subItem.Qty??0, 0, "Labour Invoice Creation");
+                        await AdjustLabourDcOutBalanceAsync(subItem.RefDcSubId, subItem.Qty ?? 0, 0, "Labour Invoice Creation");
                     }
-                  
+
                 }
                 else
                 {
                     if (subItem.RefDcSubId > 0)
                     {
-                        await AdjustLabourDcOutBalanceAsync(subItem.RefDcSubId, 0, subItem.Qty??0, "Labour Invoice Creation");
+                        await AdjustLabourDcOutBalanceAsync(subItem.RefDcSubId, 0, subItem.Qty ?? 0, "Labour Invoice Creation");
                     }
 
                 }
@@ -1264,7 +1278,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.LabourServices
         {
             try
             {
-               
+
                 var poTax = await (
                     from lb in _unitOfWork.LabourDcOutgoingSubs.GetQueryable()
                     join ms in _unitOfWork.MfgPoSubs.GetQueryable()
@@ -1274,12 +1288,12 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.LabourServices
                     where lb.DcSubId == refDcSubId
                     select new PoTaxDetailVM
                     {
-                     
+
                         LineDiscountAmount = ms.LineDiscountAmount ?? 0,
-                        LineDiscountPercent=ms.LineDiscountPercent ?? 0,
-                        LineCGSTRate=ms.LineCGSTRate??0,
-                        LineIGSTRate=ms.LineIGSTRate??0,
-                        LineSGSTRate=ms.LineSGSTRate??0,
+                        LineDiscountPercent = ms.LineDiscountPercent ?? 0,
+                        LineCGSTRate = ms.LineCGSTRate ?? 0,
+                        LineIGSTRate = ms.LineIGSTRate ?? 0,
+                        LineSGSTRate = ms.LineSGSTRate ?? 0,
                         // HEADER
                         DiscAmtOrPer = m.DiscAmtOrPer,
                         DiscountAmount = m.DiscountAmount,
@@ -1287,12 +1301,12 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.LabourServices
                         InsuranceAmtOrPer = m.InsuranceAmtOrPer,
                         InsuranceCharges = m.InsuranceCharges,
                         FreightCharges = m.FreightCharges,
-                        OtherCharges= m.OtherCharges,
+                        OtherCharges = m.OtherCharges,
                         TCSAmtOrPer = m.TCSAmtOrPer,
-                        TCSAmount=m.TCSAmount,
-                        CGstRate=m.CGstRate,
-                        IGstRate=m.IGstRate,
-                        SGstRate=m.SGstRate
+                        TCSAmount = m.TCSAmount,
+                        CGstRate = m.CGstRate,
+                        IGstRate = m.IGstRate,
+                        SGstRate = m.SGstRate
 
                     }
                 ).FirstOrDefaultAsync();
@@ -1318,7 +1332,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.LabourServices
                         LineCGSTRate = ms.LineCGSTRate ?? 0,
                         LineIGSTRate = ms.LineIGSTRate ?? 0,
                         LineSGSTRate = ms.LineSGSTRate ?? 0,
-                      
+
                         DiscAmtOrPer = m.DiscAmtOrPer,
                         DiscountAmount = m.DiscountAmount,
                         PackingAmtOrPer = m.PackingAmtOrPer,
@@ -1497,7 +1511,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.LabourServices
                 var isExist = await (from inv in _unitOfWork.CreditNotes.GetQueryable()
                                      join sub in _unitOfWork.CreditNoteSubs.GetQueryable()
                                      on inv.CrId equals sub.CrId
-                                     where sub.LabInvSubId == RefSubInvId && inv.Labour==true
+                                     where sub.LabInvSubId == RefSubInvId && inv.Labour == true
                                      select inv.CrId).AnyAsync();
 
                 return isExist;
@@ -1509,4 +1523,5 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.LabourServices
             }
         }
     }
+
 }

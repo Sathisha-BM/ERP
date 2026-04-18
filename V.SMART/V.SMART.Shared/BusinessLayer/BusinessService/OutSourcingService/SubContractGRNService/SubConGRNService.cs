@@ -176,7 +176,13 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
 
                         if (grn.IsManual && sub.RefRcSubId.GetValueOrDefault() == 0)
                         {
-                            // No action needed
+
+                            await AdjustDcOutgoingItemBalanceAsync(
+                               sub.RefDcSubId.Value,
+                               sub.Qty ?? 0,
+                               0,
+                               "SubContract GRN Delete"
+                           );
                         }
                         else if (sub.RefRcSubId.GetValueOrDefault() > 0)
                         {
@@ -253,7 +259,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
             catch (Exception ex)
             {
                 await transaction.RollbackAsync();
-                await _logs.LogDeveloperError(ex,$"Failed to delete Subcontract GRN: {GRNId}");
+                await _logs.LogDeveloperError(ex, $"Failed to delete Subcontract GRN: {GRNId}");
                 throw;
             }
         }
@@ -478,7 +484,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
             }
             catch (Exception ex)
             {
-                await _logs.LogDeveloperError(ex,$"Error fetching DC details for VendorCode: {vendorCode}");
+                await _logs.LogDeveloperError(ex, $"Error fetching DC details for VendorCode: {vendorCode}");
                 throw new InvalidOperationException("Failed to retrieve DC details.", ex);
             }
         }
@@ -686,7 +692,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
             }
             catch (Exception ex)
             {
-                await _logs.LogDeveloperError(ex,$"Error calculating possible assembly qty for ItemId: {itemId}");
+                await _logs.LogDeveloperError(ex, $"Error calculating possible assembly qty for ItemId: {itemId}");
                 throw new InvalidOperationException("Failed to calculate possible assembly quantity.", ex);
             }
         }
@@ -744,7 +750,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
             }
             catch (Exception ex)
             {
-                await _logs.LogDeveloperError(ex,$"Error calculating component possible qty for ItemId: {itemId}");
+                await _logs.LogDeveloperError(ex, $"Error calculating component possible qty for ItemId: {itemId}");
                 throw new InvalidOperationException("Failed to calculate component quantity.", ex);
             }
         }
@@ -787,7 +793,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
                 return await _unitOfWork.SubConDCOutSubs.GetQueryable()
                     .Where(x =>
                         poSubIds.Contains(x.RefPoSubId.Value) &&
-                        !x.ItemCancel 
+                        !x.ItemCancel
                     )
                     .Select(x => x.DcId)
                     .Distinct()
@@ -795,7 +801,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
             }
             catch (Exception ex)
             {
-                await _logs.LogDeveloperError(ex,"GetDistinctDcIdsByPoSubIdsAsync failed.");
+                await _logs.LogDeveloperError(ex, "GetDistinctDcIdsByPoSubIdsAsync failed.");
                 return new List<int>();
             }
         }
@@ -812,7 +818,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
                     .Where(x =>
                         dcIds.Contains(x.DcId) &&
                         x.TransType == "Out" &&
-                        !x.ItemCancel 
+                        !x.ItemCancel
                     )
                     .OrderByDescending(x => x.DcId)
                     .Take(8)
@@ -832,7 +838,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
                         Qty = x.Qty,
                         BalQty = x.BalQty,
                         UnitPrice = x.UnitPrice,
-                        CostId = x.CostId ,
+                        CostId = x.CostId,
                         ProjectNo = x.CostCenter.ProjectNo,
                         Remarks = x.Remark
                     })
@@ -840,7 +846,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
             }
             catch (Exception ex)
             {
-                await _logs.LogDeveloperError(ex,"GetSubConDcOutDataByDcIdsAsync failed.");
+                await _logs.LogDeveloperError(ex, "GetSubConDcOutDataByDcIdsAsync failed.");
                 return new List<SubConGRNSubVM>();
             }
         }
@@ -861,12 +867,12 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
             }
             catch (Exception ex)
             {
-                await _logs.LogDeveloperError(ex,"Error while fetching Default RM ItemId");
+                await _logs.LogDeveloperError(ex, "Error while fetching Default RM ItemId");
                 return null;
             }
         }
 
-        public async Task<List<SubConGRNSubVM>> GetSubConDcOutDataByDcIdAndRmIdAsync(List<int> dcIds,int rmItemId)
+        public async Task<List<SubConGRNSubVM>> GetSubConDcOutDataByDcIdAndRmIdAsync(List<int> dcIds, int rmItemId)
         {
             try
             {
@@ -909,7 +915,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
             }
             catch (Exception ex)
             {
-                await _logs.LogDeveloperError(ex,"GetSubConDcOutDataByDcIdAndRmIdAsync failed.");
+                await _logs.LogDeveloperError(ex, "GetSubConDcOutDataByDcIdAndRmIdAsync failed.");
                 return new List<SubConGRNSubVM>();
             }
         }
@@ -1113,7 +1119,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
             {
                 return status switch
                 {
-                    "Completed" => query.Where(x => x.GRNTally  == true),
+                    "Completed" => query.Where(x => x.GRNTally == true),
                     "Pending" => query.Where(x => x.GRNTally == false),
                     _ => query
                 };
@@ -1570,7 +1576,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
                   && (!subItem.RefRcSubId.HasValue || subItem.RefRcSubId <= 0))
                 {
                     if (subItem.TransType == "In")
-                        await AdjustDcOutgoingItemBalanceAsync(subItem.RefDcSubId ?? 0,  subItem.Qty ?? 0, 0, "SubContract Dc Incoming  create   ");
+                        await AdjustDcOutgoingItemBalanceAsync(subItem.RefDcSubId ?? 0, subItem.Qty ?? 0, 0, "SubContract Dc Incoming  create   ");
 
                 }
 
@@ -1650,7 +1656,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
                     Machine: _currentUserService.MachineName,
                     IP_Address: _currentUserService.IpAddress,
                     screen: "Production Return Component",
-                    action: $"Deleted Return no: {productionReturnComp.GRNNo }",
+                    action: $"Deleted Return no: {productionReturnComp.GRNNo}",
                     additionalInfo: $"Return Id: {productionReturnComp.GRNId}\n{changes}"
                 );
 
@@ -1747,7 +1753,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
 
             try
             {
-                if (subitem.GRNSubId  > 0)
+                if (subitem.GRNSubId > 0)
                 {
                     var entity = await _unitOfWork.SubConGRNSubs.GetAsync(subitem.GRNSubId);
                     if (entity == null)
@@ -1757,14 +1763,14 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
 
                     if (!productionReturnCompVM.Rejection && !productionReturnCompVM.IsReturn)
                     {
-                        if (subitem.GRNSubId  > 0)
+                        if (subitem.GRNSubId > 0)
                             await RollbackTracksAddIssueQtyAsync(subitem.RefDcSubId.Value);
 
                         //await AdjustJobOrderBalanceAsync(subitem.RefJobOrderId, subitem.QtyReturned ?? 0, 0, "Production return Assy Delete");
                     }
                     else
                     {
-                        await AdjustProductionCompIssueItemBalanceAsync(subitem.RefDcSubId, subitem.Qty.GetValueOrDefault() , 0, "Production Return Component Delete");
+                        await AdjustProductionCompIssueItemBalanceAsync(subitem.RefDcSubId, subitem.Qty.GetValueOrDefault(), 0, "Production Return Component Delete");
 
                         //await AdjustMfgPoSubItemBalanceAsync(subitem.RefJobOrderId.Value, subitem.ItemId.Value, subitem.QtyReturned ?? 0, 0, "Production Return Assy Delete");
                     }
@@ -1891,7 +1897,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
                     entity.GRNNo = nextNumber;
                     entity.CreatedBy = currentUser;
                     entity.CreatedDate = now;
-                    
+
                     entity.SubConGRNSubs = subConGRNVMs.SubConGRNSubVMs
                         .Select(s => _mapper.Map<SubConGRNSub>(s))
                         .ToList();
@@ -1916,12 +1922,12 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
 
                                 await AdjustRcInItemBalanceAsync(sub.RefRcSubId, 0, sub.Qty ?? 0, "SubContract GRN Create");
                             }
-                            else if(sub.TransType == "In" && sub.RefDcSubId.GetValueOrDefault() > 0)
+                            else if (sub.TransType == "In" && sub.RefDcSubId.GetValueOrDefault() > 0)
                             {
                                 await CreateTracksForSubsAndReduceIssueAndUpdateIssueTallyAsync(sub.GRNSubId, sub.RefDcSubId.Value,
                                     sub.ItemId.Value, sub.Qty.GetValueOrDefault(), screenCode, currentUser, now, entity.IsManual, subConGRNVMs.SubConGRNSubVMs);
 
-                                await AdjustDcOutgoingItemBalanceAsync(sub.RefDcSubId.Value,  0, sub.Qty ?? 0, "SubContract GRN Create");
+                                await AdjustDcOutgoingItemBalanceAsync(sub.RefDcSubId.Value, 0, sub.Qty ?? 0, "SubContract GRN Create");
                             }
                         }
                         else
@@ -2023,11 +2029,11 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
                     }
                     else if (sub.RefRcSubId.GetValueOrDefault() > 0)
                     {
-                        await AdjustRcInItemBalanceAsync(sub.RefRcSubId, sub.Qty ?? 0, 0,  "SubContract GRN Delete");
+                        await AdjustRcInItemBalanceAsync(sub.RefRcSubId, sub.Qty ?? 0, 0, "SubContract GRN Delete");
                     }
                     else if (sub.TransType == "In" && sub.RefDcSubId.GetValueOrDefault() > 0)
                     {
-                        await AdjustDcOutgoingItemBalanceAsync(sub.RefDcSubId.Value, sub.Qty ?? 0, 0,  "SubContract GRN Delete");
+                        await AdjustDcOutgoingItemBalanceAsync(sub.RefDcSubId.Value, sub.Qty ?? 0, 0, "SubContract GRN Delete");
                     }
 
                 }
@@ -3216,7 +3222,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
             try
             {
                 return await _unitOfWork.RouteCards.GetQueryable()
-                    
+
                     .OrderBy(rc => rc.RCId)
                     .Select(rc => new SubConGRNTrackVM
                     {

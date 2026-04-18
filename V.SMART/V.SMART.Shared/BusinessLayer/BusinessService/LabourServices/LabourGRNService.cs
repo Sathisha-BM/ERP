@@ -91,6 +91,9 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.LabourServices
         public async Task<int> GetDecimalPlacesAsync()
             => await _commonService.GetDecimalPlacesAsync();
 
+        public async Task<bool> IsPOWiseLabDcOutEnabledAsync()
+          => await _commonService.GetScreenPermissionsAsync("Labour GRN", "PO Wise Labour DC Outgoing");
+
 
         //--------------------------------GRN List operations--------------------------------
         public async Task<(List<LabourGRNVM> Grns, int TotalCount)> SearchWithDynamicFilterAsync(int pageNumber, int pageSize, Dictionary<string, object>? filters)
@@ -248,6 +251,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.LabourServices
                 if (grn == null)
                     return false;
 
+                bool IsPoWiseDcOutEnable = await IsPOWiseLabDcOutEnabledAsync();
                 var changes = new StringBuilder();
 
                 foreach (var sub in grn.LabourGRNSubs)
@@ -258,7 +262,10 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.LabourServices
                     }
                     else if (sub.TransType == "Out" && sub.RefPoSubId.GetValueOrDefault() > 0 && !sub.isOpenPo)
                     {
-                        await AdjustPoSubBalanceAsync(sub.RefPoSubId, sub.Qty, 0, "Labour GRN Deletion");
+                        if (!IsPoWiseDcOutEnable)
+                        {
+                            await AdjustPoSubBalanceAsync(sub.RefPoSubId, sub.Qty, 0, "Labour GRN Deletion");
+                        }
                     }
                 }
 
@@ -475,10 +482,10 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.LabourServices
                 var query = _unitOfWork.LabourGRNs.GetQueryable()
                     .AsNoTracking()
                     .AsSplitQuery()
-                    .Include(g => g.LabourGRNSubs)
+                    .Include(g => g.LabourGRNSubs.Where(s => s.TransType == "In"))
                         .ThenInclude(s => s.Item)
                         .ThenInclude(i => i.Category)
-                    .Include(g => g.LabourGRNSubs)
+                    .Include(g => g.LabourGRNSubs.Where(s => s.TransType == "In"))
                         .ThenInclude(s => s.MfgPoSub)
                         .ThenInclude(m => m.MfgPo)
                     .Include(g => g.Customer)
@@ -494,7 +501,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.LabourServices
                 entity.LabourGRNSubs = entity.LabourGRNSubs
                     .OrderBy(s => s.SlNo)
                     .ToList();
-                
+
 
                 return _mapper.Map<LabourGRNVM?>(entity);
             }
@@ -628,6 +635,8 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.LabourServices
 
             try
             {
+                bool PoWiseLabdcOut = await IsPOWiseLabDcOutEnabledAsync();
+
                 var entity = await _unitOfWork.LabourGRNSubs
                     .GetQueryable()
                     .FirstOrDefaultAsync(x => x.GRNSubId == subItem.GRNSubId);
@@ -635,9 +644,12 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.LabourServices
                 if (entity == null)
                     throw new KeyNotFoundException($"Subitem with GRNSubId {subItem.GRNSubId} not found.");
 
-                if (!subItem.ItemCancel && subItem.TransType == "Out")
+                if (!PoWiseLabdcOut)
                 {
-                    await ValidateMfgPoBalanceBeforeRevertAsync(entity);
+                    if (!subItem.ItemCancel && subItem.TransType == "Out")
+                    {
+                        await ValidateMfgPoBalanceBeforeRevertAsync(entity);
+                    }
                 }
 
                 entity.ItemCancel = subItem.ItemCancel;
@@ -664,7 +676,10 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.LabourServices
                     {
                         if (entity.RefPoSubId.GetValueOrDefault() > 0 && !entity.isOpenPo)
                         {
-                            await AdjustPoSubBalanceAsync(entity.RefPoSubId,entity.Qty,0,$"Labour GRN Cancel");
+                            if (!PoWiseLabdcOut)
+                            {
+                                await AdjustPoSubBalanceAsync(entity.RefPoSubId, entity.Qty, 0, $"Labour GRN Cancel");
+                            }
                         }
 
                         int activeOutCount = outItems.Count(x => !x.ItemCancel && x.GRNSubId != entity.GRNSubId);
@@ -696,7 +711,10 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.LabourServices
 
                                 if (outItem.RefPoSubId.GetValueOrDefault() > 0 && !outItem.isOpenPo)
                                 {
-                                    await AdjustPoSubBalanceAsync(outItem.RefPoSubId,outItem.Qty,0,$"Labour GRN Cancel - related OUT");
+                                    if (!PoWiseLabdcOut)
+                                    {
+                                        await AdjustPoSubBalanceAsync(outItem.RefPoSubId, outItem.Qty, 0, $"Labour GRN Cancel - related OUT");
+                                    }
                                 }
 
                                 await _unitOfWork.LabourGRNSubs.UpdateAsync(outItem);
@@ -713,15 +731,15 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.LabourServices
                     {
                         if (entity.RefPoSubId.GetValueOrDefault() > 0 && !entity.isOpenPo)
                         {
-                            await AdjustPoSubBalanceAsync(entity.RefPoSubId,0,entity.Qty,$"Labour GRN Revert Cancel");
+                            await AdjustPoSubBalanceAsync(entity.RefPoSubId, 0, entity.Qty, $"Labour GRN Revert Cancel");
                         }
                     }
 
                     // ------ Revert IN item ------
                     else if (entity.TransType == "In")
                     {
-                        await _stockManagerService.AddOrUpdateStockAsync(entity.ItemId.Value,AddStoreId,entity.Qty,entity.UnitPrice.GetValueOrDefault(),
-                            entity.BatchNo,screenCode,entity.GRNSubId,GRNNo,GRNDate,entity.RowRemarks);
+                        await _stockManagerService.AddOrUpdateStockAsync(entity.ItemId.Value, AddStoreId, entity.Qty, entity.UnitPrice.GetValueOrDefault(),
+                            entity.BatchNo, screenCode, entity.GRNSubId, GRNNo, GRNDate, entity.RowRemarks);
                     }
                 }
 
@@ -835,16 +853,19 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.LabourServices
                 if (existingGRN == null)
                     throw new InvalidOperationException("Labour GRN not found.");
 
+
                 var subs = await _unitOfWork.LabourGRNSubs
                     .GetQueryable()
                     .Where(s => s.GRNId == grnVM.GRNId)
                     .ToListAsync();
 
-                if (!grnVM.DcCancel)
+                bool PoWiseLabdcOut = await IsPOWiseLabDcOutEnabledAsync();
+
+                if (!grnVM.DcCancel && !PoWiseLabdcOut)
                 {
                     foreach (var sub in subs)
                     {
-                        if(sub.TransType == "Out")
+                        if (sub.TransType == "Out")
                         {
                             await ValidateMfgPoBalanceBeforeRevertAsync(sub);
                         }
@@ -864,21 +885,27 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.LabourServices
                 {
                     if (existingGRN.DcCancel)
                     {
-                        if (sub.RefPoSubId.GetValueOrDefault() > 0 && sub.TransType == "Out" && !sub.isOpenPo)
+                        if (!PoWiseLabdcOut)
                         {
-                            await AdjustPoSubBalanceAsync(sub.RefPoSubId.Value, sub.Qty, 0, $"Labour GRN Cancelled - {existingGRN.GRNNo}");
+                            if (sub.RefPoSubId.GetValueOrDefault() > 0 && sub.TransType == "Out" && !sub.isOpenPo)
+                            {
+                                await AdjustPoSubBalanceAsync(sub.RefPoSubId.Value, sub.Qty, 0, $"Labour GRN Cancelled - {existingGRN.GRNNo}");
+                            }
                         }
 
-                        if(sub.TransType == "In")
+                        if (sub.TransType == "In")
                         {
                             await DeleteStockAddAsync(sub.GRNSubId, sub.ItemId.Value, screenCode);
                         }
                     }
                     else
                     {
-                        if (sub.RefPoSubId.GetValueOrDefault() > 0 && sub.TransType == "Out" && !sub.isOpenPo)
+                        if (!PoWiseLabdcOut)
                         {
-                            await AdjustPoSubBalanceAsync(sub.RefPoSubId.Value, 0, sub.Qty, $"Labour GRN Reverted - {existingGRN.GRNNo}");
+                            if (sub.RefPoSubId.GetValueOrDefault() > 0 && sub.TransType == "Out" && !sub.isOpenPo)
+                            {
+                                await AdjustPoSubBalanceAsync(sub.RefPoSubId.Value, 0, sub.Qty, $"Labour GRN Reverted - {existingGRN.GRNNo}");
+                            }
                         }
 
                         if (sub.TransType == "In")
@@ -912,6 +939,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.LabourServices
 
             try
             {
+                bool PoWiseLabdcOut = await IsPOWiseLabDcOutEnabledAsync();
                 if (subitem.GRNSubId > 0)
                 {
                     var entity = await _unitOfWork.LabourGRNSubs.GetAsync(subitem.GRNSubId);
@@ -933,10 +961,13 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.LabourServices
                                         x.GroupId == entity.GroupId &&
                                         x.TransType == "In")
                             .ToListAsync();
-
-                        if (entity.TransType == "Out" && entity.RefPoSubId.GetValueOrDefault() > 0 && !entity.isOpenPo)
+                        if (!PoWiseLabdcOut)
                         {
-                            await AdjustPoSubBalanceAsync(entity.RefPoSubId.GetValueOrDefault(), entity.Qty, 0, "Labour GRN Deletion");
+
+                            if (entity.TransType == "Out" && entity.RefPoSubId.GetValueOrDefault() > 0 && !entity.isOpenPo)
+                            {
+                                await AdjustPoSubBalanceAsync(entity.RefPoSubId.GetValueOrDefault(), entity.Qty, 0, "Labour GRN Deletion");
+                            }
                         }
 
                         // Delete selected OUT item
@@ -980,7 +1011,10 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.LabourServices
                             {
                                 if (outItem.TransType == "Out" && outItem.RefPoSubId.GetValueOrDefault() > 0 && !outItem.isOpenPo)
                                 {
-                                    await AdjustPoSubBalanceAsync(outItem.RefPoSubId.GetValueOrDefault(), outItem.Qty, 0, "Labour GRN Deletion");
+                                    if (!PoWiseLabdcOut)
+                                    {
+                                        await AdjustPoSubBalanceAsync(outItem.RefPoSubId.GetValueOrDefault(), outItem.Qty, 0, "Labour GRN Deletion");
+                                    }
                                 }
                                 await _unitOfWork.LabourGRNSubs.DeleteAsync(outItem.GRNSubId);
                             }
@@ -1093,7 +1127,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.LabourServices
             var now = DateTime.Now;
             var currentUser = await _currentUserService.GetUsernameAsync();
             var changes = new StringBuilder();
-
+            bool PoWiseLabdcOut = await IsPOWiseLabDcOutEnabledAsync();
             using var transaction = await _unitOfWork.BeginTransactionAsync();
 
             try
@@ -1118,9 +1152,12 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.LabourServices
 
                     foreach (var sub in entity.LabourGRNSubs)
                     {
-                        if (sub.TransType == "Out" && sub.RefPoSubId.GetValueOrDefault() > 0 && !sub.isOpenPo)
+                        if (!PoWiseLabdcOut)
                         {
-                            await AdjustPoSubBalanceAsync(sub.RefPoSubId.Value, 0, sub.Qty, "Labour GRN Creation");
+                            if (sub.TransType == "Out" && sub.RefPoSubId.GetValueOrDefault() > 0 && !sub.isOpenPo)
+                            {
+                                await AdjustPoSubBalanceAsync(sub.RefPoSubId.Value, 0, sub.Qty, "Labour GRN Creation");
+                            }
                         }
 
                         if (sub.TransType == "In")
@@ -1281,13 +1318,17 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.LabourServices
         {
             var existingSubIds = existingGRN.LabourGRNSubs.Select(s => s.GRNSubId).ToHashSet();
             var incomingSubIds = incomingSubVMs.Select(s => s.GRNSubId).ToHashSet();
-
+            bool PoWiseLabdcOut = await IsPOWiseLabDcOutEnabledAsync();
             // DELETE removed children
             foreach (var sub in existingGRN.LabourGRNSubs.Where(s => !incomingSubIds.Contains(s.GRNSubId)).ToList())
             {
-                if (sub.TransType == "Out" && sub.RefPoSubId.GetValueOrDefault() > 0 && !sub.isOpenPo)
+                if (!PoWiseLabdcOut)
                 {
-                    await AdjustPoSubBalanceAsync(sub.RefPoSubId.GetValueOrDefault(), sub.Qty, 0, "Labour GRN Deletion");
+
+                    if (sub.TransType == "Out" && sub.RefPoSubId.GetValueOrDefault() > 0 && !sub.isOpenPo)
+                    {
+                        await AdjustPoSubBalanceAsync(sub.RefPoSubId.GetValueOrDefault(), sub.Qty, 0, "Labour GRN Deletion");
+                    }
                 }
 
                 if (sub.TransType == "In")
@@ -1314,9 +1355,12 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.LabourServices
 
                     changes.AppendLine($"Child Added - ItemCode: {subVM.ItemCode}, Qty: {subVM.Qty}");
 
-                    if (subVM.TransType == "Out" && subVM.RefPoSubId.GetValueOrDefault() > 0 && !subVM.isOpenPo)
+                    if (!PoWiseLabdcOut)
                     {
-                        await AdjustPoSubBalanceAsync(subVM.RefPoSubId.GetValueOrDefault(), 0, subVM.Qty.GetValueOrDefault(), "Labour GRN Creation");
+                        if (subVM.TransType == "Out" && subVM.RefPoSubId.GetValueOrDefault() > 0 && !subVM.isOpenPo)
+                        {
+                            await AdjustPoSubBalanceAsync(subVM.RefPoSubId.GetValueOrDefault(), 0, subVM.Qty.GetValueOrDefault(), "Labour GRN Creation");
+                        }
                     }
 
                     if (subVM.TransType == "In")
@@ -1331,9 +1375,12 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.LabourServices
                     var existingSub = existingGRN.LabourGRNSubs.FirstOrDefault(s => s.GRNSubId == subVM.GRNSubId);
                     if (existingSub != null)
                     {
-                        if (subVM.TransType == "Out" && subVM.RefPoSubId.GetValueOrDefault() > 0 && !subVM.isOpenPo)
+                        if (!PoWiseLabdcOut)
                         {
-                            await AdjustPoSubBalanceAsync(subVM.RefPoSubId.GetValueOrDefault(), existingSub.Qty, subVM.Qty.GetValueOrDefault(), "Labour GRN Update");
+                            if (subVM.TransType == "Out" && subVM.RefPoSubId.GetValueOrDefault() > 0 && !subVM.isOpenPo)
+                            {
+                                await AdjustPoSubBalanceAsync(subVM.RefPoSubId.GetValueOrDefault(), existingSub.Qty, subVM.Qty.GetValueOrDefault(), "Labour GRN Update");
+                            }
                         }
 
                         if (subVM.TransType == "In")
@@ -1376,6 +1423,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.LabourServices
                                         p.PONo,
                                         p.Suffix,
                                         p.PODate,
+                                        ps.LineNo,
 
                                         ps.ItemId,
                                         ps.Item.ItemCode,
@@ -1469,7 +1517,8 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.LabourServices
                     ["LineBasicAmt"] = r.LineBasicAmount,
 
                     ["TotalQty"] = r.TotalQty,
-                    ["CategoryCode"] = r.CategoryCode
+                    ["CategoryCode"] = r.CategoryCode,
+                    ["LineNo"] = r.LineNo
                 }).ToList();
             }
             catch (Exception ex)
@@ -1497,7 +1546,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.LabourServices
                         CategoryName = a.PartItem.Category.CategoryName,
                         UtilQty = a.UtilQty,
                         ReqQty = a.UtilQty,
-                        IsLabourMaterial=a.IsLabourMaterial
+                        IsLabourMaterial = a.IsLabourMaterial
                     })
                     .AsNoTracking()
                     .ToListAsync();
@@ -1606,7 +1655,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.LabourServices
 
                     case "Status":
                         return ApplyStatusFilter(query, val.ToString());
-                  
+
                 }
 
                 return query;
@@ -1808,7 +1857,6 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.LabourServices
                 );
             }
         }
-
 
     }
 

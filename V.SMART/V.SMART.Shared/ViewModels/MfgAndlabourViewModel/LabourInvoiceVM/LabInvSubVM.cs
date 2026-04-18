@@ -25,6 +25,9 @@ namespace V.SMART.Shared.ViewModels.MfgAndlabourViewModel.QuotationVM
         public int? RefDcSubId { get; set; }
         public string? RefDcNo { get; set; }
         public DateTime? RefDcDate { get; set; }
+        public int? LineNo { get; set; }
+        public string? RefPoNo { get; set; }
+        public DateTime? RefPoDate { get; set; }
 
         [Required(ErrorMessage = "Item-Code/PartName is Required")]
         public int? ItemId { get; set; }
@@ -77,7 +80,7 @@ namespace V.SMART.Shared.ViewModels.MfgAndlabourViewModel.QuotationVM
         public string? Remarks { get; set; }
         public bool ItemCancel { get; set; } = false;
         public string? CancelItemReason { get; set; }
- 
+
         public bool IsEditable { get; set; } = false;
 
         public List<string> CreditNos { get; set; }

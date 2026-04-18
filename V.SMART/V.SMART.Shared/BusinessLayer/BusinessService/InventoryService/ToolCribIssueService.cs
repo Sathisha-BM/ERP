@@ -431,6 +431,10 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.InventoryService
 
                 return _mapper.Map<ToolCribIssueVM>(savedEntity!);
             }
+            catch (InvalidOperationException)
+            {
+                throw;
+            }
             catch (Exception ex)
             {
                 await transaction.RollbackAsync();

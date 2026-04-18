@@ -960,7 +960,17 @@ namespace V.SMART.Shared.Data
                    Topic = "Department-wise and Month-wise Issue Number Generation",
                    Description = "When enabled, the system will generate Production Issue numbers based on Department, Month, and Financial Year. The running number will automatically reset every month for each department, ensuring unique and structured numbering (e.g., R-03-000001-2026-27).",
                    Required = false
-               }
+               },
+
+                new ScreenManagement
+                {
+                    Id = 21,
+                    ScreenName = "Labour GRN",
+                    Display = "PO Wise Labour DC Outgoing",
+                    Topic = "PO Wise Labour DC Outgoing & Auto Close",
+                    Description = "When this setting is enabled, Labour DC Outgoing will be processed PO-wise. After completing the DC Outgoing against a PO, the system will automatically close the respective PO and prevent further transactions.",
+                    Required = false
+                }
 
 
             );

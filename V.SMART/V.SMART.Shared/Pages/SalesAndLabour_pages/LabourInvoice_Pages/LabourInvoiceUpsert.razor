@@ -1,18 +1,10 @@
 ﻿@page "/LabourInvoice/create/{CustId:int}"
 @page "/LabourInvoice/update/{LabInvId:int}"
 
-@using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IEInvoiceAPI
-@using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.ILabourServices
-@using V.SMART.Shared.Data.Master.MasterScreeenManagement_Module
-@using V.SMART.Shared.Pages.Master_Module_pages.Currency_Pages
-@using V.SMART.Shared.Pages.Master_Module_pages.Customer_Pages
-@using V.SMART.Shared.Pages.Master_Module_pages.Items_Pages
-@using V.SMART.Shared.Pages.Master_Module_pages.TermsAndConditions_Pages
-@using V.SMART.Shared.ViewModels.MasterViewModel.AccountsViewModel
-@using V.SMART.Shared.ViewModels.MasterViewModel.GeneralViewModel
-@using V.SMART.Shared.ViewModels.MfgAndlabourViewModel.LabourInvoiceVM
-@using V.SMART.Shared.ViewModels.MfgAndlabourViewModel.QuotationVM
 @using MudBlazor
+@using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IEInvoiceAPI
+@using V.SMART.Shared.ViewModels.MasterViewModel.AccountsViewModel
+@using V.SMART.Shared.ViewModels.MfgAndlabourViewModel.LabourInvoiceVM
 
 @inherits BaseUserRightsComponent
 
@@ -678,6 +670,9 @@ else
                                                     <th style="width:200px;">Remarks</th>
                                                     <th style="width:110px;">Ref DC No.</th>
                                                     <th style="width:110px;">Ref Dc Date</th>
+                                                    <th style="width:110px;">Ref PO No.</th>
+                                                        <th style="width:110px;">Ref PO Dt.</th>
+                                                        <th style="width:110px;">LineNo</th>
                                                     <th style="width:150px;">Cost-Center</th>
 
                                                     @if (LabourInvoiceVM.LabourInvoiceSubVM.Any(x => x.CreditNos.Count > 0))
@@ -900,6 +895,9 @@ else
                                                         <!-- Ref Enquiry -->
                                                         <td>@subitem.RefDcNo</td>
                                                         <td>@subitem.RefDcDate?.ToString("dd/MM/yyyy")</td>
+                                                         <td>@subitem.RefPoNo</td>
+                                                         <td>@subitem.RefPoDate?.ToString("dd/MM/yyyy")</td>
+                                                         <td>@subitem.LineNo</td>
 
                                                         <!-- Cost Center -->
                                                         <td>
@@ -996,7 +994,14 @@ else
                                                         }
 
                                                         <td>@FormatDecimal(LabourInvoiceVM.TotalLineBasicAmount)</td>
-                                                        <td colspan="5"></td>
+                                                        @if(LabourInvoiceVM.LabourInvoiceSubVM.Any(x => x.CreditNos.Count > 0))
+                                                        {
+                                                            <td colspan="9"></td>
+                                                        }else
+                                                        {
+                                                            <td colspan="7"></td>
+                                                        }
+                                                        
                                                     </tr>
                                                 </tfoot>
                                             }
@@ -1517,8 +1522,8 @@ else
     private ItemVM? AttachItemSelected = null;
     private Dictionary<int, int> attachmentCounts = new();
 
-    private List<string> DcColumns = new() { "RefDcSubId","DC No.", "DC Date","ItemId", "Item Code", "Item Name","UOM", "DC Qty","Invoice Qty","CostCenterId","Project No." };
-    private List<string> DcFields = new() { "RefDcSubId","DcNo","DcDate","ItemId" ,"ItemCode", "ItemName","UOM", "Qty", "BalQty","CostCenterId" ,"ProjectNo"};
+    private List<string> DcColumns = new() { "RefDcSubId","DC No.", "DC Date","ItemId", "Item Code", "Item Name","UOM", "DC Qty","Invoice Qty","CostCenterId","Project No.","Ref PO NO", "Ref PO Date","LineNo" };
+    private List<string> DcFields = new() { "RefDcSubId","DcNo","DcDate","ItemId" ,"ItemCode", "ItemName","UOM", "Qty", "BalQty","CostCenterId" ,"ProjectNo","RefPoNo","RefPoDate","LineNo"};
     private List<string> DcHiddenColumns = new() { "RefDcSubId", "ItemId", "CostCenterId" };
 
     private List<PageHeader.BreadcrumbItem> LabourInvoiceFormBreadcrumbs = new()
@@ -3221,6 +3226,15 @@ else
                             ? (Convert.ToInt32(item["CostCenterId"]) == 0 ? (int?)null : Convert.ToInt32(item["CostCenterId"]))
                             : (int?)null,
                     ProjectNo = item.ContainsKey("ProjectNo") ? item["ProjectNo"]?.ToString() : "",
+                    RefPoNo = item.ContainsKey("RefPoNo") 
+                        ? item["RefPoNo"]?.ToString() 
+                        : "",
+
+                    RefPoDate =  item.ContainsKey("RefPoDate") && item["RefPoDate"] != null
+                            ? Convert.ToDateTime(item["RefPoDate"])
+                            : null,
+
+                    LineNo =item.ContainsKey("LineNo") && item["LineNo"] != null ? Convert.ToInt32(item["LineNo"]) : 0,
 
                     CreditNos = new List<string>(),    
                     CreditDates = new List<DateTime>(),

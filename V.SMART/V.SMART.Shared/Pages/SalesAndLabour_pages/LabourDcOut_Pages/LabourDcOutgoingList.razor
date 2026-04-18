@@ -1,8 +1,7 @@
 ﻿@page "/labourDcoutgoingList"
-@using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.ILabourServices
-@using V.SMART.Shared.Pages.InstantSearch_Pages
-@using V.SMART.Shared.ViewModels.MfgAndlabourViewModel.LabourDc_VM
+
 @using System.Text.Json
+@using V.SMART.Shared.ViewModels.MfgAndlabourViewModel.LabourDc_VM
 
 @inherits BaseUserRightsComponent
 @inject ILoggingService LoggingService
@@ -14,25 +13,24 @@
 
 
 <style>
-.pagination-fixed {
-    position: fixed;
-    bottom: 0;
-    left: 0;
-    right: 0;
-    z-index: 1030; /* keeps above table */
-}
+    .pagination-fixed {
+        position: fixed;
+        bottom: 0;
+        left: 0;
+        right: 0;
+        z-index: 1030; /* keeps above table */
+    }
 </style>
 
 <MasterModal IsVisible="isModalVisible" Title="@MasterModalTitle" MaxWidth="1200px" OnClose="CloseModal">
 
     @if (ActiveModal == "InstantSearch")
     {
-        <InstantSearch 
-            isModelVisible="true" 
-            Screen="@ScreenName" 
-            Filters="SearchFilters"
-            OnClose="CloseModal"
-            OnSearch="ApplySearchFilters" />
+        <InstantSearch isModelVisible="true"
+                       Screen="@ScreenName"
+                       Filters="SearchFilters"
+                       OnClose="CloseModal"
+                       OnSearch="ApplySearchFilters" />
     }
 </MasterModal>
 
@@ -71,14 +69,14 @@ else
                                     OnChanged="HandleColumnChange" />
                     </div>
 
-                     <div class="col-6 col-md-2">
+                    <div class="col-6 col-md-2">
                         <button type="button" class="btn btn-outline-danger btn-sm w-100 shadow-sm"
-                                 @onclick='() => OpenModal("InstantSearch")'>
+                                @onclick='() => OpenModal("InstantSearch")'>
                             <i class="bi bi-search"></i> Search
                         </button>
                     </div>
 
-                     <div class="col-6 col-md-2">
+                    <div class="col-6 col-md-2">
                         <button type="button" class="btn btn-outline-secondary btn-sm w-100 shadow-sm"
                                 @onclick="RefreshPage">
                             <i class="bi bi-arrow-clockwise"></i> Refresh
@@ -98,7 +96,7 @@ else
 
                     <div class="col-6 col-md-2">
                         <select class="form-select form-select-sm shadow-sm"
-                               value="@selectedStatus"
+                                value="@selectedStatus"
                                 @onchange="OnStatusChanged"
                                 title="Select status of records">
                             <option value="">-- Select Status --</option>
@@ -338,7 +336,7 @@ else
                                         <a href="@($"labourDcOutgoing/update/{c.DcId}")"
                                            class="btn btn-sm btn-outline-primary"
                                            title="Edit Dc">
-                                           <i class="bi bi-pencil-square"></i>
+                                            <i class="bi bi-pencil-square"></i>
                                         </a>
                                     }
                                     @if (CanView)
@@ -346,7 +344,7 @@ else
                                         <a href="@($"labourDcOutgoing/details/{c.DcId}")"
                                            class="btn btn-sm btn-outline-info"
                                            title="View DC">
-                                           <i class="bi bi-eye"></i>
+                                            <i class="bi bi-eye"></i>
                                         </a>
                                     }
                                     @if (CanDelete)
@@ -363,7 +361,7 @@ else
                         </QuickGrid>
 
                     </div>
-               
+
                     <div class="pagination-fixed bg-white shadow-sm py-2 border-top">
                         <div class="d-flex align-items-center gap-2 justify-content-center">
 
@@ -396,14 +394,14 @@ else
                 {
                     <p class="text-center">No Labour Dc Outgoing found.</p>
                 }
-            
+
             </div>
         </div>
     </div>
 }
 
 
-@code 
+@code
 {
     protected override string ScreenName => "Labour Delivery Challan";
 
@@ -431,6 +429,7 @@ else
     private bool isModalVisible = false;
     private string ActiveModal = "";
     private string MasterModalTitle = "";
+    private bool IsPoWiseLabDcOut { get; set; } = false;
 
     private void AddNewLabourDc()
     {
@@ -458,6 +457,7 @@ else
             }
             await InitializeColumns(IsHidden);
             UserName = await CurrentUserService.GetUsernameAsync();
+            IsPoWiseLabDcOut = await _dcService.IsPOWiseLabDcOutEnabledAsync();
 
             if (!string.IsNullOrEmpty(Filter))
             {
@@ -506,7 +506,7 @@ else
 
                 new() { Title = "No of Items", Field = "NoOfItems", IsVisible = false },
                 new() { Title = "Remarks", Field = "Remarks", IsVisible = false },
-                
+
                 new() { Title = "Manual", Field = "Manual", IsVisible = false },
 
                 new() { Title = "Non Return DC", Field = "NonReturnDc", IsVisible = false },
@@ -634,13 +634,13 @@ else
     {
         try
         {
-         var totalQty = dc.LabourDcOutgoingSubVMs
-            .Where(s => s.TransType == "Out")   // or enum
-            .Sum(s => s.Qty);
+            var totalQty = dc.LabourDcOutgoingSubVMs
+               .Where(s => s.TransType == "Out")   // or enum
+               .Sum(s => s.Qty);
 
-        var totalBalQty = dc.LabourDcOutgoingSubVMs
-            .Where(s => s.TransType == "Out")
-            .Sum(s => s.BalQty);
+            var totalBalQty = dc.LabourDcOutgoingSubVMs
+                .Where(s => s.TransType == "Out")
+                .Sum(s => s.BalQty);
 
             if ((totalQty != totalBalQty) || dc.DcTally)
             {
@@ -655,7 +655,7 @@ else
                 return;
             }
 
-            if(!string.IsNullOrEmpty(dc.EwayNo))
+            if (!string.IsNullOrEmpty(dc.EwayNo))
             {
                 await _JS.ToastrWarning("This Dc cannot be delete because Eway transactions are done.");
                 return;
@@ -689,8 +689,17 @@ else
             {
 
                 isProcessing = true;
-                
-                bool success = await _dcService.DeleteLabourDcByIdAsync(DeleteDcID, screenCode);
+                bool success = false;
+                if (IsPoWiseLabDcOut)
+                {
+                    success = await _dcService.DeleteLabourDcPoWiseByIdAsync(DeleteDcID, screenCode);
+                }
+                else
+                {
+                    success = await _dcService.DeleteLabourDcByIdAsync(DeleteDcID, screenCode);
+                }
+
+                //bool success = await _dcService.DeleteLabourDcByIdAsync(DeleteDcID, screenCode);
                 if (success)
                 {
                     await _JS.ToastrSuccess("DC Deleted successfully.");
@@ -831,14 +840,14 @@ else
 
     }
     #endregion
-      #region Search order Status Changes
+    #region Search order Status Changes
 
     private async Task OnStatusChanged(ChangeEventArgs e)
     {
         selectedStatus = e.Value?.ToString() ?? "";
 
-       
-       if (string.IsNullOrWhiteSpace(selectedStatus))
+
+        if (string.IsNullOrWhiteSpace(selectedStatus))
             SearchFilters.Remove("Status");
         else
             SearchFilters["Status"] = selectedStatus;
@@ -848,6 +857,6 @@ else
         await LoadAllLabourDcDetailsAsync();
     }
 
-    #endregion 
+    #endregion
 
 }

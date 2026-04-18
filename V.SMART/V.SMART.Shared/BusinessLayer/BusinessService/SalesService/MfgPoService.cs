@@ -21,6 +21,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
+using V.SMART.Shared.ViewModels.ReportViewModel.PoPendingModel;
 
 namespace V.SMART.Shared.BusinessLayer.BusinessService.SalesService
 {
@@ -253,7 +254,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.SalesService
 
                 var totalCount = await query.CountAsync();
 
-                var list = await query
+                var list = await query.AsNoTracking().AsSplitQuery()
                     .OrderByDescending(x => x.PoId)
                     .Skip((pageNumber - 1) * pageSize)
                     .Take(pageSize)
@@ -459,12 +460,12 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.SalesService
                     return (false, "Cannot delete this Sales Order as a Performa-Invoice transaction exists.");
 
                 // Check Sales RC
-                bool hasRc = await _unitOfWork.RouteCards.GetQueryable().AnyAsync(qs =>qs.RefPoId == poId);
+                bool hasRc = await _unitOfWork.RouteCards.GetQueryable().AnyAsync(qs => qs.RefPoId == poId);
                 if (hasRc)
                     return (false, "Cannot delete this Sales Order as a Route-Card transaction exists.");
 
                 // Check Contract Review
-                bool hasCR = await _unitOfWork.ContractReviews.GetQueryable().AnyAsync(qs =>qs.PoId == poId);
+                bool hasCR = await _unitOfWork.ContractReviews.GetQueryable().AnyAsync(qs => qs.PoId == poId);
                 if (hasRc)
                     return (false, "Cannot delete this Sales Order as a Contract Review transaction exists.");
 
@@ -548,12 +549,12 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.SalesService
                     return (false, "Cannot cancel this Item as a Performa-Invoice transaction exists.");
 
 
-                bool hasRc = await _unitOfWork.RouteCards.GetQueryable().AnyAsync(qs =>qs.RefPoId == subItem.PoId);
+                bool hasRc = await _unitOfWork.RouteCards.GetQueryable().AnyAsync(qs => qs.RefPoId == subItem.PoId);
                 if (hasRc)
                     return (false, "Cannot cancel this Item as a Route-Card transaction exists.");
 
 
-                bool hasCR = await _unitOfWork.ContractReviews.GetQueryable().AnyAsync(qs =>qs.PoId == subItem.PoId);
+                bool hasCR = await _unitOfWork.ContractReviews.GetQueryable().AnyAsync(qs => qs.PoId == subItem.PoId);
                 if (hasRc)
                     return (false, "Cannot cancel this Item as a Contract Review transaction exists.");
 
@@ -699,7 +700,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.SalesService
                     q => q.Customer,
                     q => q.Currency,
                     q => q.PoType,
-                    q =>q.Consinee,
+                    q => q.Consinee,
                     q => q.MfgPoSubs);
                 return _mapper.Map<IEnumerable<MfgPoVM>>(entities);
             }
@@ -710,7 +711,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.SalesService
             }
         }
 
-      
+
         public async Task<bool> HasAnyItemOrPoCancelAsync(int poId)
         {
             try
@@ -785,7 +786,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.SalesService
         {
             try
             {
-                var entity = await _unitOfWork.MfgPos.GetQueryable()
+                var entity = await _unitOfWork.MfgPos.GetQueryable().AsSplitQuery().AsNoTracking()
                     .Include(q => q.MfgPoSubs)
                     .Include(q => q.MfgPoSubs).ThenInclude(s => s.Item)
                     .Include(q => q.MfgPoSubs).ThenInclude(s => s.CostCenter)
@@ -1173,7 +1174,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.SalesService
                 var quotation = await _unitOfWork.MfgQuotes.GetAsync(quoteSub.QuoteId);
                 if (quotation != null)
                 {
-                    quotation.QuotationTally = (totalBalQty == 0); 
+                    quotation.QuotationTally = (totalBalQty == 0);
                     await _unitOfWork.MfgQuotes.UpdateAsync(quotation);
                     await _unitOfWork.SaveAsync();
                 }
@@ -1278,7 +1279,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.SalesService
 
                 if (subItem.ItemCancel)
                 {
-                    await AdjustQuoteBalanceAsync(subEntity.RefQuoteSubId, subEntity.Qty , 0, $"Quotation Item Cancel - {subItem.ItemCode}");
+                    await AdjustQuoteBalanceAsync(subEntity.RefQuoteSubId, subEntity.Qty, 0, $"Quotation Item Cancel - {subItem.ItemCode}");
                 }
                 else
                 {
@@ -1318,9 +1319,9 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.SalesService
                 if (po == null)
                     return;
 
-                if (po.ShortClose || po.PoCancl) 
+                if (po.ShortClose || po.PoCancl)
                     return;
-               
+
                 po.PoTally = (totalBalQty == 0);
 
                 await _unitOfWork.MfgPos.UpdateAsync(po);
@@ -1516,7 +1517,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.SalesService
                 var result = await (from q in _unitOfWork.MfgQuotes.GetQueryable()
                                     join qs in _unitOfWork.MfgQuoteSubs.GetQueryable()
                                         on q.QuoteId equals qs.QuoteId
-                                    where q.CustId == custId && !q.QuotationTally && !q.IsCancel && !q.ShortClose && qs.BalQty > 0 
+                                    where q.CustId == custId && !q.QuotationTally && !q.IsCancel && !q.ShortClose && qs.BalQty > 0
                                     && !qs.ItemCancel && q.MfgOrLab == mfgOrLab && q.IsAuthorized == true
                                     select new
                                     {
@@ -1763,6 +1764,94 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.SalesService
             }
         }
 
+        public async Task<List<MfgPosPending>> GetMfgPosPendingList(string status)
+        {
+            try
+            {
+                var query = from p in _unitOfWork.MfgPos.GetQueryable().AsNoTracking()
+                            join s in _unitOfWork.MfgPoSubs.GetQueryable().AsNoTracking()
+                                on p.PoId equals s.PoId
+                            join i in _unitOfWork.ItemRepositories.GetQueryable().AsNoTracking()
+                                on s.ItemId equals i.ItemId
+                            join c in _unitOfWork.Customers.GetQueryable().AsNoTracking()
+                                on p.CustId equals c.CustId
+                            join cs in _unitOfWork.Currencyis.GetQueryable().AsNoTracking()
+                                on p.CurrId equals cs.CurrId
+
+                            join qs in _unitOfWork.MfgQuoteSubs.GetQueryable().AsNoTracking()
+                                 on s.RefQuoteSubId equals qs.QuoteSubId into qsGroup
+                            from qs in qsGroup.DefaultIfEmpty()
+
+                            join q in _unitOfWork.MfgQuotes.GetQueryable().AsNoTracking()
+                                on qs.QuoteId equals q.QuoteId into qGroup
+                            from q in qGroup.DefaultIfEmpty()
+                            select new MfgPosPending
+                            {
+                                LineNo = s.LineNo ?? 0,
+                                Customer = c.CustName,
+                                PONo = p.PONo,
+                                PODate = p.PODate ?? DateTime.MinValue,
+                                Currency = cs.CurrName,
+                                Type = p.MfgORLab == true ? "Manufacturing" : "Labour",
+                                PaymentTerms = p.PayTerms,
+                                DeliveryTerms = p.DeliveryTerms,
+                                Remarks = p.MainRemark,
+                                Rejection = p.RejAndRet,
+                                POStatus = p.PoTally ? "Completed" : p.PoCancl ? "Cancelled" : p.ShortClose ? "Short Closed" : "Pending",
+                                ItemCode = i.ItemCode,
+                                ItemName = i.ItemName,
+                                ItemSpecification = i.Specification,
+                                MeasureUnit = i.MeasureUnit,
+                                HSNCode = i.HSNCode,
+
+                                Qty = s.Qty,
+                                BalQty = s.BalQty,
+                                UnitPrice = s.UnitPrice,
+                                GrossAmount = s.LineGross,
+
+                                Discount = s.LineDiscountAmount ?? 0,
+                                DiscountPerce = s.LineDiscountPercent ?? 0,
+
+                                BasicAmt = s.LineBasicAmount,
+                                ItemRemarks = s.Remark ?? "N/A",
+
+                                DueDate = string.IsNullOrEmpty(s.DueDate.ToString()) ? "" : s.DueDate.ToString("dd/MM/yyyy"),
+                                PoGetDate = string.IsNullOrEmpty(s.PoDate.ToString()) ? "" : s.PoDate.ToString("dd/MM/yyyy"),
+                                RefQuoteNo = q.QuoteNo ?? "NA",
+                                RefQuoteDt = string.IsNullOrEmpty(q.QuoteDate.ToString()) ? "" : q.QuoteDate.ToString("dd/MM/yyyy"),
+
+                            };
+
+
+
+                // ✅ APPLY STATUS FILTER
+                if (!string.IsNullOrEmpty(status))
+                {
+                    query = status switch
+                    {
+                        "Completed" =>
+                            query.Where(x => x.POStatus == "Completed"),
+
+                        "Pending" =>
+                            query.Where(x => x.POStatus == "Pending"),
+
+                        "Cancelled" =>
+                            query.Where(x => x.POStatus == "Cancelled"),
+
+                        "Short Closed" =>
+                            query.Where(x => x.POStatus == "Short Closed"),
+
+                        _ => query
+                    };
+                }
+
+                return await query.ToListAsync();
+            }
+            catch (Exception ex)
+            {
+                throw new Exception("Error fetching Mfg PO list", ex);
+            }
+        }
     }
 
 }

@@ -119,9 +119,9 @@ else
                             <th>Process</th>
                             <th>Return Qty</th>
                             <th>Unit Price</th>
-                            
+
                             <th>Balance Qty</th>
-                            
+
                             <th>Cost Center</th>
                         </tr>
                     </thead>
@@ -141,9 +141,9 @@ else
                                     <td>@(item.ProcessName ?? "—")</td>
                                     <td>@($"{item.Qty:0.###}")</td>
                                     <td>@($"{item.UnitPrice:0.###}")</td>
-                                    
+
                                     <td>@($"{item.BalQty:0.###}")</td>
-                                   
+
                                     <td>@item.ProjectNo</td>
                                 </tr>
                             }
@@ -209,7 +209,7 @@ else
         }
         catch (Exception ex)
         {
-            await logs.LogDeveloperError(ex, "Error in Production Return Assembly Details OnInitializedAsync");
+            await logs.LogDeveloperError(ex, "Error in Production Return Component Details OnInitializedAsync");
         }
         finally
         {
@@ -228,7 +228,7 @@ else
 
             if (result == null)
             {
-                await _js.ToastrWarning("Production Return Assembly not found.");
+                await _js.ToastrWarning("Production Return Component not found.");
                 return;
             }
 
@@ -240,7 +240,7 @@ else
         catch (Exception ex)
         {
             await logs.LogDeveloperError(ex, "Error loading Production Return Component by ReturnId");
-            await _js.ToastrError("Failed to load Production Return Assembly details.");
+            await _js.ToastrError("Failed to load Production Return Component details.");
         }
     }
 
@@ -251,7 +251,7 @@ else
             isProcessing = true;
             pdfBase64 = null;
 
-            var pdfBytes = await reportService.Generate_Report(ReturnId.GetValueOrDefault(), "ProdCompGRN.frx", "IssueId", false, ScreenName, "Sp_Print_ProductionCompGRN");
+            var pdfBytes = await reportService.Generate_Report(ReturnId.GetValueOrDefault(), "ProdCompGRN.frx", "ReturnId", false, ScreenName, "Sp_Print_ProductionCompGRN");
 
             if (pdfBytes == null || pdfBytes.Length == 0)
             {
@@ -268,8 +268,8 @@ else
         }
         catch (Exception ex)
         {
-            await logs.LogDeveloperError(ex, "Error in GenerateAndOpenPdf Performa Invoice");
-            await _js.ToastrError("An unexpected error occurred while generating the PDF in Performa Invoice.");
+            await logs.LogDeveloperError(ex, "Error in GenerateAndOpenPdf Production Return Component details");
+            await _js.ToastrError("An unexpected error occurred while generating the PDF in Production Return Component details");
         }
         finally
         {

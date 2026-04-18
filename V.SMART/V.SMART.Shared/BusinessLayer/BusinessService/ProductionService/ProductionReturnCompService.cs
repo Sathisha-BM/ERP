@@ -248,8 +248,8 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ProductionService
             }
             catch (Exception ex)
             {
-                await _logs.LogDeveloperError(ex,$"Error fetching IssueIds for PoSubId: {poSubId}");
-                throw new InvalidOperationException("Failed to retrieve Issue details for the selected PO. Please try again.",ex);
+                await _logs.LogDeveloperError(ex, $"Error fetching IssueIds for PoSubId: {poSubId}");
+                throw new InvalidOperationException("Failed to retrieve Issue details for the selected PO. Please try again.", ex);
             }
         }
 
@@ -266,8 +266,8 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ProductionService
             }
             catch (Exception ex)
             {
-                await _logs.LogDeveloperError(ex,$"Error fetching IssueIds for RcSubId: {rcSubId}");
-                throw new InvalidOperationException("Failed to retrieve Issue details for the selected Route Card. Please try again.",ex);
+                await _logs.LogDeveloperError(ex, $"Error fetching IssueIds for RcSubId: {rcSubId}");
+                throw new InvalidOperationException("Failed to retrieve Issue details for the selected Route Card. Please try again.", ex);
             }
         }
 
@@ -293,8 +293,8 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ProductionService
             }
             catch (Exception ex)
             {
-                await _logs.LogDeveloperError(ex,$"Error fetching issued quantities for IssueIds: {string.Join(",", issueIds)}");
-                throw new InvalidOperationException("Failed to retrieve issued quantity details. Please try again.",ex);
+                await _logs.LogDeveloperError(ex, $"Error fetching issued quantities for IssueIds: {string.Join(",", issueIds)}");
+                throw new InvalidOperationException("Failed to retrieve issued quantity details. Please try again.", ex);
             }
         }
         public async Task<RouteCardSub?> GetRcDetailsByRcSubIdAsync(int rcSubId)
@@ -303,14 +303,14 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ProductionService
             {
                 return await _unitOfWork.RouteCardSubs
                     .GetQueryable()
-                    .Include(x => x.RouteCard) 
+                    .Include(x => x.RouteCard)
                     .Where(x => x.RCSubId == rcSubId)
-                    .Select(x => x) 
+                    .Select(x => x)
                     .FirstOrDefaultAsync();
             }
             catch (Exception ex)
             {
-                await _logs.LogDeveloperError(ex,$"GetRcDetailsByRcSubIdAsync failed for RCSubId : {rcSubId}");
+                await _logs.LogDeveloperError(ex, $"GetRcDetailsByRcSubIdAsync failed for RCSubId : {rcSubId}");
                 throw;
             }
         }
@@ -328,8 +328,8 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ProductionService
             }
             catch (Exception ex)
             {
-                await _logs.LogDeveloperError(ex,"Error fetching pending job orders count");
-                throw new InvalidOperationException("Failed to retrieve pending job orders count. Please try again.",ex);
+                await _logs.LogDeveloperError(ex, "Error fetching pending job orders count");
+                throw new InvalidOperationException("Failed to retrieve pending job orders count. Please try again.", ex);
             }
         }
 
@@ -569,11 +569,11 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ProductionService
             return (true, "OK");
         }
 
-        public async Task<(decimal AddQty, decimal BalQty)> GetQtyBalQtyByStockAddAsync(int screenCode,int storeId,int itemId,int subItemRefId)
+        public async Task<(decimal AddQty, decimal BalQty)> GetQtyBalQtyByStockAddAsync(int screenCode, int storeId, int itemId, int subItemRefId)
         {
             try
             {
-                return await _stockManagerService.GetQtyBalQtyByStockAddAsync(screenCode,storeId,itemId,subItemRefId);
+                return await _stockManagerService.GetQtyBalQtyByStockAddAsync(screenCode, storeId, itemId, subItemRefId);
             }
             catch (Exception ex)
             {
@@ -597,8 +597,8 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ProductionService
             }
             catch (Exception ex)
             {
-                await _logs.LogDeveloperError(ex,"Error fetching distinct RcSubIds with pending issued quantity");
-                throw new InvalidOperationException("Failed to retrieve pending Route Card issue details. Please try again.",ex);
+                await _logs.LogDeveloperError(ex, "Error fetching distinct RcSubIds with pending issued quantity");
+                throw new InvalidOperationException("Failed to retrieve pending Route Card issue details. Please try again.", ex);
             }
         }
 
@@ -722,7 +722,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ProductionService
             catch (Exception ex)
             {
                 await _logs.LogDeveloperError(ex, "Error fetching open Route Card details");
-                throw new InvalidOperationException("Failed to retrieve open Route Card details. Please try again.",ex);
+                throw new InvalidOperationException("Failed to retrieve open Route Card details. Please try again.", ex);
             }
         }
 
@@ -789,7 +789,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ProductionService
             {
                 var data = await _unitOfWork.ProductionIssueCompSubs
                     .GetQueryable()
-                    .AsNoTracking() 
+                    .AsNoTracking()
                     .Where(i => i.BalQty > 0 && i.TransType == "Out")
                     .Select(j => new
                     {
@@ -906,6 +906,12 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ProductionService
                         //await AdjustMfgPoSubItemBalanceAsync(sub.RefJobOrderId.Value, sub.ItemId.Value, sub.QtyReturned ?? 0, 0, "Production Return Assy Delete");
                     }
                     //await DeleteStockAddAsync(sub.ReturnSubId, sub.ItemId.Value, screenCode, productionReturnAssy.ReturnNo);
+
+                    if (sub.RefPoSubId > 0)
+                    {
+                        await AdjustMfgPoSubItemBalanceAsync(sub.RefPoSubId.Value, sub.ItemId.Value, 0, sub.Qty ?? 0, "Production return Component deletion.");
+                    }
+
                 }
 
 
@@ -1155,9 +1161,9 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ProductionService
                     {
                         if (!entity.Rejection && !entity.Return)
                         {
-                            if(sub.RefPoSubId.HasValue && sub.RefPoSubId > 0)
+                            if (sub.RefPoSubId.HasValue && sub.RefPoSubId > 0)
                             {
-                                await CreateTracksForSubsAndReduceIssueAndUpdateIssueTallyAsync(sub.ReturnSubId, sub.RefPoSubId.Value, 
+                                await CreateTracksForSubsAndReduceIssueAndUpdateIssueTallyAsync(sub.ReturnSubId, sub.RefPoSubId.Value,
                                     sub.ItemId.Value, sub.Qty.GetValueOrDefault(), screenCode, currentUser, now);
 
                                 await AdjustMfgPoSubItemBalanceAsync(sub.RefPoSubId.Value, sub.ItemId.Value, sub.Qty ?? 0, 0, "Production return Component Create");
@@ -1181,12 +1187,12 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ProductionService
                             }
                             else if (sub.RefRcSubId.HasValue && sub.RefRcSubId > 0)
                             {
-                                await RevertRCSubIssuedToBalQtyAsync(sub.RefRcSubId,  0, sub.Qty ?? 0, "Production return Component Return/Rejection");
+                                await RevertRCSubIssuedToBalQtyAsync(sub.RefRcSubId, 0, sub.Qty ?? 0, "Production return Component Return/Rejection");
                             }
                         }
 
                         await _stockManagerService.AddOrUpdateStockAsync(sub.ItemId.GetValueOrDefault(), entity.AddStoreId.GetValueOrDefault(), sub.Qty.GetValueOrDefault(),
-                                sub.UnitPrice, null, screenCode, sub.ReturnSubId, entity.ReturnNo, entity.ReturnDate ,null, sub.RefRcSubId);
+                                sub.UnitPrice, null, screenCode, sub.ReturnSubId, entity.ReturnNo, entity.ReturnDate, null, sub.RefRcSubId);
                     }
 
                     if (entity.IsNoInspection)
@@ -1262,11 +1268,11 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ProductionService
                 {
                     if (sub.RefPoSubId.HasValue && sub.RefPoSubId > 0)
                     {
-                        await AdjustMfgPoSubItemBalanceAsync(sub.RefPoSubId.Value, sub.ItemId.Value,  sub.Qty ?? 0, 0, "Production return Component delete");
+                        await AdjustMfgPoSubItemBalanceAsync(sub.RefPoSubId.Value, sub.ItemId.Value, sub.Qty ?? 0, 0, "Production return Component delete");
                     }
                     else if (sub.RefRcSubId.HasValue && sub.RefRcSubId > 0)
                     {
-                        await UpsertRCSubWipIssuedQtyAsync(sub.RefRcSubId,  sub.Qty ?? 0, 0, "Production return Component delete");
+                        await UpsertRCSubWipIssuedQtyAsync(sub.RefRcSubId, sub.Qty ?? 0, 0, "Production return Component delete");
                     }
                 }
                 else
@@ -1281,7 +1287,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ProductionService
                     }
                     else if (sub.RefRcSubId.HasValue && sub.RefRcSubId > 0)
                     {
-                        await RevertRCSubIssuedToBalQtyAsync(sub.RefRcSubId,  sub.Qty ?? 0, 0, "Production return Component Return/Rejection Delete");
+                        await RevertRCSubIssuedToBalQtyAsync(sub.RefRcSubId, sub.Qty ?? 0, 0, "Production return Component Return/Rejection Delete");
                     }
                 }
 
@@ -1305,7 +1311,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ProductionService
                             await CreateTracksForSubsAndReduceIssueAndUpdateIssueTallyAsync(newSub.ReturnSubId, newSub.RefPoSubId.Value,
                                 newSub.ItemId.Value, newSub.Qty.GetValueOrDefault(), screenCode, currentUser, now);
 
-                            await AdjustMfgPoSubItemBalanceAsync(newSub.RefPoSubId.Value, newSub.ItemId.Value,newSub.Qty ?? 0, 0, "Production return Component Create");
+                            await AdjustMfgPoSubItemBalanceAsync(newSub.RefPoSubId.Value, newSub.ItemId.Value, newSub.Qty ?? 0, 0, "Production return Component Create");
                         }
                         else if (newSub.RefRcSubId.HasValue && newSub.RefRcSubId > 0)
                         {
@@ -1362,7 +1368,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ProductionService
                         }
                         else
                         {
-                             await AdjustProductionCompIssueItemBalanceAsync(subVM.RefIssueSubId, existingSub.Qty.GetValueOrDefault(), subVM.Qty ?? 0, "Production return Component Create");
+                            await AdjustProductionCompIssueItemBalanceAsync(subVM.RefIssueSubId, existingSub.Qty.GetValueOrDefault(), subVM.Qty ?? 0, "Production return Component Create");
 
                             if (subVM.RefPoSubId.HasValue && subVM.RefPoSubId > 0)
                             {
@@ -1388,7 +1394,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ProductionService
             }
         }
 
-        private async Task UpsertRCSubWipIssuedQtyAsync(int? refRcSubId,decimal oldQty,decimal newQty,string context)
+        private async Task UpsertRCSubWipIssuedQtyAsync(int? refRcSubId, decimal oldQty, decimal newQty, string context)
         {
             try
             {
@@ -1438,7 +1444,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ProductionService
         }
 
 
-        private async Task RevertRCSubIssuedToBalQtyAsync(int? refRcSubId,decimal oldQty,decimal newQty,string context)
+        private async Task RevertRCSubIssuedToBalQtyAsync(int? refRcSubId, decimal oldQty, decimal newQty, string context)
         {
             try
             {
@@ -1596,12 +1602,12 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ProductionService
                         {
                             issueComp.IssueTally = totalBalQty == 0;
                             await _unitOfWork.ProductionIssueComps.UpdateAsync(issueComp);
-                            await _unitOfWork.SaveAsync ();
+                            await _unitOfWork.SaveAsync();
                         }
                     }
 
                     await _unitOfWork.ProductionReturnCompTracks.DeleteAsync(track);
-                    await _unitOfWork.SaveAsync ();
+                    await _unitOfWork.SaveAsync();
                 }
 
                 await _unitOfWork.SaveAsync();
@@ -1609,7 +1615,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ProductionService
             }
             catch (Exception ex)
             {
-                await _logs.LogDeveloperError(ex,$"[RollbackTracksAddIssueQtyAsync] Failed rollback for RefReturnSubId={refReturnSubId}");
+                await _logs.LogDeveloperError(ex, $"[RollbackTracksAddIssueQtyAsync] Failed rollback for RefReturnSubId={refReturnSubId}");
                 throw new InvalidOperationException("Failed to rollback issued quantities. Please contact support.");
             }
         }
@@ -1795,8 +1801,8 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ProductionService
         }
 
 
-        private async Task CreateTracksForRouteCardSubsAndReduceIssueAndUpdateIssueTallyAsync(int returnSubId,int refRcSubId,int itemId,
-                        decimal qtyReturned,int screenCode,string currentUser,DateTime now)
+        private async Task CreateTracksForRouteCardSubsAndReduceIssueAndUpdateIssueTallyAsync(int returnSubId, int refRcSubId, int itemId,
+                        decimal qtyReturned, int screenCode, string currentUser, DateTime now)
         {
             var issueIds = await GetIssueIdsByRcSubIdAsync(refRcSubId);
 
@@ -1804,7 +1810,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ProductionService
                 return;
 
             var RcSubData = await _unitOfWork.RouteCardSubs.GetQueryable()
-                            .Include (x => x.RouteCard)
+                            .Include(x => x.RouteCard)
                             .Where(x => x.RCSubId == refRcSubId).FirstOrDefaultAsync();
 
             if (RcSubData == null)
@@ -2068,7 +2074,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ProductionService
             }
         }
 
-        
+
         public async Task<decimal?> GetIssueBalQtyByIssueSubId(int issueSubId)
         {
             try
@@ -2102,7 +2108,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ProductionService
             }
             catch (Exception ex)
             {
-                await _logs.LogDeveloperError(ex,"Error fetching existing Route Cards with balance quantity");
+                await _logs.LogDeveloperError(ex, "Error fetching existing Route Cards with balance quantity");
                 throw;
             }
         }
@@ -2140,7 +2146,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ProductionService
             );
         }
 
-       
+
 
         public async Task<ProductionReturnCompSubVM?> GetProdReturnSubItemDetailByReturnSubIdAsync(int returnSubId)
         {

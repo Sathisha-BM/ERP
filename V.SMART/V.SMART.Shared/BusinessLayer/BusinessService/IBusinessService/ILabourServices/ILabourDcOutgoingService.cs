@@ -175,5 +175,15 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.ILabourS
         //------------**********Dc Details for EWAY *****-----------------------\\
 
         Task<List<EWayDocument>> GetLabourDcByCustidAsync(int custId);
+        Task<LabourDcOutgoingVM> UpsertPoWiseDcAsync(LabourDcOutgoingVM labourDcVM, int screenCode);
+        Task<bool> IsPOWiseLabDcOutEnabledAsync();
+        Task DeleteAndResequencePoWiseAsync(LabourDcOutgoingSubVM subitem, LabourDcOutgoingVM dcVM, int ScreenCode);
+        Task<bool> DeleteLabourDcPoWiseByIdAsync(int DcId, int screenCode);
+        Task UpdatedCancelStatusAndAddOrRevertQtyPoWiseAync(LabourDcOutgoingVM dcVM, int screenCode);
+        Task<decimal?> GetLaboourPoBalQtyByPoSubId(int PoSubId);
+        Task<List<int>> GetReceivedSCNSubIdsByRefPoSubId(int refPoSubId);
+        Task<List<MfgPoVM>> GetOpenMfgPosWiseByCustomer(int custId);
+        Task ValidateLabourSCNBalanceBeforeRevertPoWiseAsync(LabourDcOutgoingSub sub, LabourDcOutgoingVM LabourDcOutgoingVMs);
+
     }
 }

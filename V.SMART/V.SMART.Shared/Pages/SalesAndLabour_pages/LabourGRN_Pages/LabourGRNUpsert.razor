@@ -1,10 +1,9 @@
 ﻿@page "/labourGRN/create/{CustId:int}"
 @page "/labourGRN/update/{GRNId:int}"
-@using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.ILabourServices
-@using V.SMART.Shared.Data.SalesAndLabour.LabourGRN
-@using V.SMART.Shared.ViewModels.MasterViewModel.AccountsViewModel
-@using V.SMART.Shared.ViewModels.MfgAndlabourViewModel.LabourGRN_VM
+
+
 @using MudBlazor
+@using V.SMART.Shared.ViewModels.MasterViewModel.AccountsViewModel
 
 @inherits BaseUserRightsComponent
 @inject ILoggingService LoggingService
@@ -508,6 +507,7 @@ else
                                                         <th style="width:110px;">PO Bal.Qty</th>
                                                         <th style="width:110px;">Ref. PO No</th>
                                                         <th style="width:110px;">Ref. PO Dt.</th>
+                                                        <th style="width:110px;">LineNo</th>
                                                     }
 
                                                     <th style="width:120px;">WoNo.</th>
@@ -693,6 +693,7 @@ else
                                                             <td>@subitem.POBalQty</td>
                                                             <td>@subitem.RefPoNo</td>
                                                             <td>@subitem.RefPoDate?.ToString("dd/MM/yyyy")</td>
+                                                             <td>@subitem.LineNo</td>
                                                         }
                                                         
                                                         <!--WoNo-->
@@ -1141,15 +1142,14 @@ else
     private string MasterModalTitle = "";
     private bool IsLabourCost { get; set; } = false;
     private bool IsLabourMaterial { get; set; } = false;
-
-
+ 
     // Visible Column Titles
     private List<string> PoColumns = new()
     {
         "Selected","PoSubId","PoId","Is Open Po","Po No","Po Date","ItemId","Item Code","Item Name","Item Specification","UOM","HSN Code","Category","Qty",
         "Bal Qty","Unit Price","Po Due Date","CostCenterId","Project No","Remark","Main Discount %","Main Discount Amt","Packing %","Packing Amt",
         "Insurance %","Insurance Amt","Freight Amt","Today Value","Total Gross Amt","Total Basic Amt","Line Gross","Sub Discount %","Sub Discount Amt","Line Basic Amt",
-        "Total Qty","CategoryCode"
+        "Total Qty","CategoryCode","LineNo"
     };
 
     // Field Names (backend binding)
@@ -1157,7 +1157,7 @@ else
     {
         "Selected","PoSubId","PoId","IsOpenPo","PoNo","PoDate","ItemId","ItemCode","ItemName","ItemSpecification","UOM","HSNCode","Category","Qty",
         "BalQty","UnitPrice","PoDuedate","CostCenterId","ProjectNo","Remark","MainDiscPercent","MainDiscAmt","PackingPercent","PackingAmt",
-        "InsurancePercent","InsuranceAmt","FreightAmt","TodayVal","TotalGrossAmt","TotalBasicAmt","LineGross","SubDiscPercent","SubDiscAmt","LineBasicAmt","TotalQty","CategoryCode"
+        "InsurancePercent","InsuranceAmt","FreightAmt","TodayVal","TotalGrossAmt","TotalBasicAmt","LineGross","SubDiscPercent","SubDiscAmt","LineBasicAmt","TotalQty","CategoryCode","LineNo"
     };
 
     // Hidden Columns (IDs and internal refs)
@@ -1235,6 +1235,7 @@ else
             screenCode = await _grnService.GetScreenCodeByScreenNameAsync(ScreenName);
             IsLabourCost = await _CostingService.IsLabourChargesDisplayEnabledAsync();
             IsLabourMaterial = await _CostingService.IsLabourMaterialValidateEnabledAsync();
+
 
             if (GRNId.HasValue)
             {
