@@ -1088,6 +1088,7 @@ else
                 await ConfirmDelete_Click(isConfirmed);
             else if (confirmation == "Export")
             {
+                isProcessing = true;
                 await ExportToExcel(isConfirmed);
             }
             else
@@ -1097,6 +1098,10 @@ else
         {
             await LoggingService.LogDeveloperError(ex, $"HandleModalConfirmation failed for action: {confirmation}");
             await _JS.ToastrError("An error occurred while processing your action. Please try again.");
+        }
+        finally
+        {
+            isProcessing = false;
         }
     }
 
@@ -1222,16 +1227,16 @@ else
 
             var bytes = await ExcelExportService.ExportPendingListToExcel(
                 exportData,
-                "MfgPo",
-                nameof(MfgPosPending.Customer),
-                nameof(MfgPosPending.PONo),
-                nameof(MfgPosPending.PODate),
-                nameof(MfgPosPending.ItemCode),
-                nameof(MfgPosPending.ItemName),
-                nameof(MfgPosPending.Qty),
-                nameof(MfgPosPending.UnitPrice),
-                nameof(MfgPosPending.BasicAmt),
-                nameof(MfgPosPending.POStatus)
+                "MfgPo", "Sales and Labour Po's Pending List"
+                // nameof(MfgPosPending.Customer),
+                // nameof(MfgPosPending.PONo),
+                // nameof(MfgPosPending.PODate),
+                // nameof(MfgPosPending.ItemCode),
+                // nameof(MfgPosPending.ItemName),
+                // nameof(MfgPosPending.Qty),
+                // nameof(MfgPosPending.UnitPrice),
+                // nameof(MfgPosPending.BasicAmt),
+                // nameof(MfgPosPending.POStatus)
             );
 
             var base64 = Convert.ToBase64String(bytes);

@@ -1,4 +1,11 @@
 ﻿
+using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSourcingService.IDebitNote_Service;
+using IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.DebitNote_Service;
+using Microsoft.AspNetCore.Components.Authorization;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
+using MudBlazor.Services;
 using V.SMART.Services;
 using V.SMART.Shared.Authentication;
 using V.SMART.Shared.BusinessLayer.BusinessService;
@@ -128,12 +135,8 @@ using V.SMART.Shared.Repository.UtilitiesRepository;
 using V.SMART.Shared.Services;
 using V.SMART.Shared.Services.MultiCompanyService;
 using V.SMART.Shared.Services.ReportViewer;
+using V.SMART.Shared.ViewModels;
 using V.SMART.Shared.ViewModels.OutSourcingViewModel.PurchPoVM;
-using Microsoft.AspNetCore.Components.Authorization;
-using Microsoft.AspNetCore.Identity;
-using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Logging;
-using MudBlazor.Services;
 
 namespace V.SMART
 {
@@ -433,6 +436,8 @@ namespace V.SMART
             builder.Services.AddScoped<ISubConSCNService, SubConSCNService>();
             builder.Services.AddScoped<ISubConInvService, SubConInvService>();
 
+            builder.Services.AddScoped<IDebitNoteService, DebitNoteService>();
+
             //Inventory -Stock Service
             builder.Services.AddScoped<ISCNGenService, SCNGenService>();
             builder.Services.AddScoped<IStockManagerService, StockManagerService>();
@@ -490,6 +495,9 @@ namespace V.SMART
 
             //SNS
              builder.Services.AddScoped<ICostingService, CostingService>();
+
+
+            builder.Services.AddScoped<UserSession>();
 
             // Report Service
 

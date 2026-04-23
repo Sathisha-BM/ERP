@@ -541,6 +541,18 @@ else
                 return;
             }
 
+
+            bool exist = false;
+            foreach (var refId in inv.SubConInvSubVMs)
+            {
+                exist = await _invService.HasAnyItemOrInvoiceDebitNoteAsync(refId.InvSubId);
+                if (exist)
+                {
+                    await _JS.ToastrWarning("Cannot delete this invoice. Debit Note already exists for this invoice or its items.");
+                    return;
+                }
+            }
+
             // var (canDelete, message) = await _invService.ToCheck_Stock_Qty_Issued(inv.GRNId, screenCode, inv.GRNNo);
 
             // if (!canDelete)

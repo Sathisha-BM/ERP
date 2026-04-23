@@ -2710,7 +2710,7 @@ else
                 var poSubId = GetInt(item, "PoSubId");
                 var categoryCode = GetInt(item, "CategoryCode");
 
-                if (LabourGRNVMs.LabourGRNSubVMs.Any(x => x.ItemId == itemId && x.RefPoSubId == poSubId))
+                if (LabourGRNVMs.LabourGRNSubVMs.Any(x => x.ItemId == itemId && x.RefPoSubId == poSubId ))
                     continue;
 
                 var parentVm = CreateParentVM(item, itemId, poSubId);

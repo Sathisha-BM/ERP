@@ -15,6 +15,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
+using V.SMART.Shared.ViewModels.MasterViewModel.HumanResourceViewModel;
 
 namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IProductionService
 {
@@ -80,6 +81,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IProduct
         Task<bool> IsMonthwiseNumberGenerationEnabledAsync();
         Task<string> GetMonthWiseProductionIssueNumberAsync(string suffix);
         Task<string> GetDerpartmentCodeByCurrentuserAsync();
+        Task<List<StaffVM>> GetStaffDetailsByJobOrderIdAsync(List<int> jobOrderIds);
 
     }
 }

@@ -1,0 +1,81 @@
+{
+  "Version": "1.1",
+  "TranDtls": {
+    "TaxSch": "GST",
+    "SupTyp": "B2B",
+    "IgstOnIntra": "N",
+    "RegRev": "N",
+    "EcmGstin": null
+  },
+  "DocDtls": {
+    "Typ": "INV",
+    "No": "4/2026-27",
+    "Dt": "22/04/2026"
+  },
+  "SellerDtls": {
+    "Gstin": "29AADCB5661J1ZE",
+    "LglNm": "Bhargavi soft-tech pvt ltd",
+    "Addr1": "no-5, SY 42 Opp.Ascent PU College,Behind More SupperMarket Hesaraghatta main road 8th mile",
+    "Addr2": "   ",
+    "Loc": "Bengaluru",
+    "Pin": 560073,
+    "Stcd": "29",
+    "Ph": null,
+    "Em": null
+  },
+  "BuyerDtls": {
+    "Gstin": "29AAACB5723A1Z5",
+    "LglNm": "Bharat Fritz Werner Ltd",
+    "Addr1": "Off. Tumkur road, Yeshawanthpur,",
+    "Addr2": "   ",
+    "Loc": "Bangalore",
+    "Pin": 560022,
+    "Stcd": "29",
+    "Pos": "29",
+    "Ph": null,
+    "Em": null
+  },
+  "ShipDtls": null,
+  "ItemList": [
+    {
+      "SlNo": "1",
+      "PrdDesc": "2110076997",
+      "IsServc": "Y",
+      "HsnCd": "998873",
+      "Qty": 2.00,
+      "FreeQty": 0.0,
+      "Unit": "NOS",
+      "UnitPrice": 3.53,
+      "TotAmt": 7.06,
+      "Discount": 0.00,
+      "PreTaxVal": 0.0,
+      "AssAmt": 7.06,
+      "GstRt": 18.00,
+      "IgstAmt": 0.00,
+      "CgstAmt": 0.64,
+      "SgstAmt": 0.64,
+      "CesRt": 0.0,
+      "CesAmt": 0.0,
+      "CesNonAdvlAmt": 0.0,
+      "StateCesRt": 0.0,
+      "StateCesAmt": 0.0,
+      "StateCesNonAdvlAmt": 0.0,
+      "OthChrg": 0.0,
+      "TotItemVal": 8.34
+    }
+  ],
+  "ValDtls": {
+    "AssVal": 7.06,
+    "IgstVal": 0.00,
+    "CgstVal": 0.64,
+    "SgstVal": 0.64,
+    "CesVal": 0.0,
+    "StCesVal": 0.0,
+    "Discount": 0.0,
+    "OthChrg": 0.00,
+    "RndOffAmt": 0.0,
+    "TotInvVal": 8.0,
+    "TotInvValFc": 0.0
+  },
+  "EwbDtls": null
+}

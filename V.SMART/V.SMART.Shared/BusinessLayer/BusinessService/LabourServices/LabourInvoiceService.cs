@@ -716,7 +716,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.LabourServices
                 var result = await (from e in _unitOfWork.LabourDcOutgoings.GetQueryable()
                                     join es in _unitOfWork.LabourDcOutgoingSubs.GetQueryable()
                                         on e.DcId equals es.DcId
-                                    where e.CustId == custId && !e.DcTally && !e.DcCancel && es.BalQty > 0 && es.TransType == "Out" && !e.ReceivedReturnRM && es.DcRowRem.ToUpper() != "NV"
+                                    where e.CustId == custId && !e.DcTally && !e.DcCancel && es.BalQty > 0 && es.TransType == "Out" && !e.ReceivedReturnRM && es.DcRowRem.ToUpper() != "NV" && !e.NonReturnDc
                                     select new
                                     {
                                         es.DcSubId,
@@ -874,9 +874,9 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.LabourServices
         {
             try
             {
-                var prefix = await _unitOfWork.MfgQuotes.GetQueryable()
+                var prefix = await _unitOfWork.LabInvs.GetQueryable()
                             .AsNoTracking()
-                            .OrderByDescending(q => q.QuoteId)
+                            .OrderByDescending(q => q.LabInvId).Where(x => string.IsNullOrEmpty( x.Prefix))
                             .Select(q => q.Prefix)
                             .FirstOrDefaultAsync();
 

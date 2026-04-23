@@ -250,6 +250,24 @@ else
             if (grn != null)
             {
                 LabourGRNVMs = grn;
+                if (LabourGRNVMs.IsOutItemSameAsInItem)
+                {
+                    var filteredList = LabourGRNVMs.LabourGRNSubVMs?
+                        .Where(x => x.TransType == "In")
+                        .OrderBy(x => x.SlNo)
+                        .ToList();
+
+
+                    if (filteredList != null)
+                    {
+                        for (int i = 0; i < filteredList.Count; i++)
+                        {
+                            filteredList[i].SlNo = i + 1;
+                        }
+                    }
+
+                    LabourGRNVMs.LabourGRNSubVMs = filteredList;
+                }
             }
 
             Decimalplaces = await _grnService.GetDecimalPlacesAsync();

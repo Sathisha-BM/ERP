@@ -675,7 +675,7 @@ else
                                                         <th style="width:110px;">LineNo</th>
                                                     <th style="width:150px;">Cost-Center</th>
 
-                                                    @if (LabourInvoiceVM.LabourInvoiceSubVM.Any(x => x.CreditNos.Count > 0))
+                                                    @if (LabourInvoiceVM?.LabourInvoiceSubVM?.Any(x=>x?.CreditNos!=null && x.CreditNos.Count>0)==true)
                                                     {
                                                         <th style="width:150px;">CreditNote No.</th> 
                                                         <th style="width:150px;">CreditNote Date</th>
@@ -921,7 +921,7 @@ else
                                                             }
                                                         </td>
 
-                                                        @if (subitem.CreditNos?.Any() == true)
+                                                        @if (LabourInvoiceVM?.LabourInvoiceSubVM?.Any(x=>x?.CreditNos!=null && x.CreditNos.Count>0)==true)
                                                         {
                                                             <td>@string.Join(", ", subitem.CreditNos)</td>
                                                             <td>@string.Join(", ", subitem.CreditDates.Select(d => d.ToString("dd/MM/yyyy")))</td>
@@ -994,7 +994,7 @@ else
                                                         }
 
                                                         <td>@FormatDecimal(LabourInvoiceVM.TotalLineBasicAmount)</td>
-                                                        @if(LabourInvoiceVM.LabourInvoiceSubVM.Any(x => x.CreditNos.Count > 0))
+                                                        @if(LabourInvoiceVM?.LabourInvoiceSubVM?.Any(x=>x?.CreditNos!=null && x.CreditNos.Count>0)==true)
                                                         {
                                                             <td colspan="9"></td>
                                                         }else

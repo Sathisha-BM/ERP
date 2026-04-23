@@ -1,7 +1,7 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
-<Report ScriptLanguage="CSharp" DoublePass="true" ReportInfo.Created="01/12/2026 17:47:30" ReportInfo.Modified="04/17/2026 09:14:33" ReportInfo.CreatorVersion="2026.1.4.0">
+<Report ScriptLanguage="CSharp" DoublePass="true" ReportInfo.Created="01/12/2026 17:47:30" ReportInfo.Modified="04/22/2026 12:32:42" ReportInfo.CreatorVersion="2026.1.4.0">
   <Dictionary>
-    <MsSqlDataConnection Name="Connection" ConnectionString="rijcmlq2C5rfBekhIxQouaddX4EjwAuvpzuVmLRp+80E8RE0yTkKI0fWgP2Pm+sp6F6gh3UFbtHHaCtxsB6PV9V34e+z+wGZzQzh1ANY9H1N0pwoloo0XDFnQXYHfbWX1ocIGgS/wIb/ZntCpUD8e+7/UkGNOXNJk4kvpjNzPuPkShIC/1SK7OiQ2CxwFj2HVMaLzNaIOR5euJTjZ4XfHpGhfyNVA==">
+    <MsSqlDataConnection Name="Connection" ConnectionString="rijcmlq2C5rfBekhIxQouaddX4EjwAuvpzuVmLRp+80E8RE0yTkKI0fWgP2Pm+sp6F6gh3UFbtHHaCtxsB6PV9V34e+z+wGZzQzh1ANY9H1N0pwoloo0XDFnQXYHfbWX1ocIGgS/wIb/ZntCpUD8e+7/UkGNOXNJk4kvpjNzPuPkShIC/1SK7OiQ2CxwFj2HVMaLzNajQsfLNCj0zTXw+t1/qJeVg==">
       <ProcedureDataSource Name="Sp_Print_CompanyDetails" DataType="System.Int32" Enabled="true" TableName="Sp_Print_CompanyDetails" SelectCommand="Sp_Print_CompanyDetails">
         <Column Name="CompanyName" DataType="System.String"/>
         <Column Name="RegisteredAddress" DataType="System.String"/>
@@ -70,10 +70,6 @@
         <Column Name="DcDate" DataType="System.String"/>
         <Column Name="PONo" DataType="System.String"/>
         <Column Name="PODate" DataType="System.String"/>
-        <Column Name="GrnNo" DataType="System.String"/>
-        <Column Name="GrnDate" DataType="System.String"/>
-        <Column Name="RefDcNo" DataType="System.String"/>
-        <Column Name="RefDcDate" DataType="System.String"/>
         <Column Name="ItemSpecification" DataType="System.String"/>
         <Column Name="VehicleNo" DataType="System.String"/>
         <Column Name="EwayNo" DataType="System.String"/>
@@ -106,6 +102,7 @@
         <Column Name="State" DataType="System.String"/>
         <Column Name="BatchDetails" DataType="System.String"/>
         <Column Name="EwayDate" DataType="System.String"/>
+        <Column Name="Remarks1" DataType="System.String"/>
         <ProcedureParameter Name="@DcId" DataType="8" DefaultValue="12" Direction="Input"/>
       </ProcedureDataSource>
     </MsSqlDataConnection>
@@ -246,7 +243,7 @@
     </DataBand>
     <ReportSummaryBand Name="ReportSummary1" Top="456.07" Width="718.2" Height="37.8" Border.Lines="Top, Bottom">
       <TextObject Name="Text52" Left="1.46" Top="-1.22" Width="58.59" Height="37.8" Text="Remark" Padding="0, 0, 0, 0" VertAlign="Center" Font="Arial, 10pt, style=Bold"/>
-      <TextObject Name="txtNote" Left="81.5" Width="619.92" Height="37.8" Text="[Sp_Print_LabourDc.Remarks]" VertAlign="Center" Font="Calibri, 12pt, style=Bold"/>
+      <TextObject Name="txtNote" Left="81.5" Width="619.92" Height="37.8" Text="[Sp_Print_LabourDC.Remarks1]" VertAlign="Center" Font="Calibri, 12pt, style=Bold"/>
       <TextObject Name="Text76" Left="66.15" Top="9.45" Width="11.34" Height="18.9" Text=":" Font="Arial, 10pt, style=Bold"/>
       <ChildBand Name="Child3" Top="497.87" Width="718.2" Height="95.28" Border.Lines="Top, Bottom" PrintOnBottom="true">
         <TextObject Name="Text49" Left="373.32" Top="72.04" Width="344.32" Height="18.9" Text="Authorised Signatory" HorzAlign="Center" VertAlign="Center" Font="Arial, 10pt, style=Bold"/>

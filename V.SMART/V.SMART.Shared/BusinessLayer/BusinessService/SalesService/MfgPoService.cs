@@ -1789,7 +1789,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.SalesService
                             {
                                 LineNo = s.LineNo ?? 0,
                                 Customer = c.CustName,
-                                PONo = p.PONo,
+                                PONo = p.PONo+p.Suffix,
                                 PODate = p.PODate ?? DateTime.MinValue,
                                 Currency = cs.CurrName,
                                 Type = p.MfgORLab == true ? "Manufacturing" : "Labour",
@@ -1817,7 +1817,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.SalesService
 
                                 DueDate = string.IsNullOrEmpty(s.DueDate.ToString()) ? "" : s.DueDate.ToString("dd/MM/yyyy"),
                                 PoGetDate = string.IsNullOrEmpty(s.PoDate.ToString()) ? "" : s.PoDate.ToString("dd/MM/yyyy"),
-                                RefQuoteNo = q.QuoteNo ?? "NA",
+                                RefQuoteNo = q.QuoteNo+q.Suffix ?? "NA",
                                 RefQuoteDt = string.IsNullOrEmpty(q.QuoteDate.ToString()) ? "" : q.QuoteDate.ToString("dd/MM/yyyy"),
 
                             };

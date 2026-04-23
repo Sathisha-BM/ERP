@@ -69,6 +69,8 @@ using V.SMART.Shared.Data.Utilities;
 using V.SMART.Shared.Data.Utilities.Correspondence;
 using Microsoft.EntityFrameworkCore;
 using System.Reflection.Emit;
+using IQSMART.Shared.Data.OutSourcing.Debit_Note;
+using V.SMART.Shared.ViewModels.ReportViewModel.PoPendingModel;
 
 namespace V.SMART.Shared.Data
 {
@@ -255,6 +257,9 @@ namespace V.SMART.Shared.Data
         public DbSet<SubConInv> SubConInv { get; set; }
         public DbSet<SubConInvSub> SubConInvSub { get; set; }
 
+        public DbSet<DebitNote> DebitNote { get; set; }
+        public DbSet<DebitNoteSub> DebitNoteSub { get; set; }
+
 
         //Planning
         public DbSet<ApprovalHistory> ApprovalHistory { get; set; }
@@ -321,6 +326,8 @@ namespace V.SMART.Shared.Data
         public DbSet<DcRunningNumber> DcRunningNumber { get; set; }
         public DbSet<InvoiceAutoRunningNumber> InvoiceAutoRunningNumber { get; set; }
         public DbSet<AssemblyCharge> AssemblyCharge { get; set; }
+
+        
 
         protected override void OnModelCreating(ModelBuilder builder)
         {
@@ -605,6 +612,8 @@ namespace V.SMART.Shared.Data
                 .HasForeignKey(x => x.ExpInvSubId)
                 .OnDelete(DeleteBehavior.Restrict);
 
+           
+
             // --- Global Restrict for all FKs unless explicitly set ---
             foreach (var relationship in builder.Model.GetEntityTypes()
                          .SelectMany(e => e.GetForeignKeys()))
@@ -747,7 +756,8 @@ namespace V.SMART.Shared.Data
 
                 new Screens { Id = 100, ScreenCode = 100, ScreenName = "LabourCostManagement", IsPrintRequired = false },
                 new Screens { Id = 101, ScreenCode = 101, ScreenName = "BOMLabourCost", IsPrintRequired = false },
-                new Screens { Id = 102, ScreenCode = 102, ScreenName = "Labour Track Report", IsPrintRequired = false }
+                new Screens { Id = 102, ScreenCode = 102, ScreenName = "Labour Track Report", IsPrintRequired = false },
+                new Screens { Id = 103, ScreenCode = 103, ScreenName = "Debit Note", IsPrintRequired = false }
 
             );
 
@@ -969,6 +979,35 @@ namespace V.SMART.Shared.Data
                     Display = "PO Wise Labour DC Outgoing",
                     Topic = "PO Wise Labour DC Outgoing & Auto Close",
                     Description = "When this setting is enabled, Labour DC Outgoing will be processed PO-wise. After completing the DC Outgoing against a PO, the system will automatically close the respective PO and prevent further transactions.",
+                    Required = false
+                },
+                new ScreenManagement
+                {
+                    Id = 22,
+                    ScreenName = "Job Order",
+                    Display = "JobOrder Generate Assembly and SubAssembly",
+                    Topic = "Assembly & Sub-Assembly Generation",
+                    Description = "Enables automatic generation of Assembly and Sub-Assembly items during Job Order processing.",
+                    Required = false
+                },
+                new ScreenManagement
+                {
+                    Id = 23,
+                    ScreenName = "Job Order",
+                    Display = "Assign Job Order Department-wise",
+                    Topic = "Department-wise Job Order Assignment",
+                    Description = "Allows assigning and managing Job Order operations across different departments based on process.",
+                    Required = false
+                },
+
+                //Sharadha
+                new ScreenManagement
+                {
+                    Id = 24,
+                    ScreenName = "Labour SCN",
+                    Display = "Rejection Parameters",
+                    Topic = "Load Parameters for Sharadha Company",
+                    Description = "When enabled, the system will provide an option in Labour SCN to select rejection parameters for recording rejection quantity.",
                     Required = false
                 }
 

@@ -2296,6 +2296,26 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService
             return IsEway;
         }
         #endregion
+        public async Task<string> GetBasicDirectory()
+        {
+            var baseDir = AppContext.BaseDirectory;
+            DirectoryInfo dir = new DirectoryInfo(baseDir);
+            string filePath = "";
+            while (dir != null && !Directory.Exists(Path.Combine(dir.FullName, "wwwroot")))
+            {
+                dir = dir.Parent;
+            }
 
+            if (dir != null)
+            {
+                filePath = Path.Combine(dir.FullName, "wwwroot");
+            }
+            else
+            {
+                filePath = Path.Combine(baseDir, "wwwroot");
+            }
+
+            return filePath;
+        }
     }
 }

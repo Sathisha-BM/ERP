@@ -3,6 +3,7 @@
 
 
 @using MudBlazor
+@using V.SMART.Shared.ViewModels.MasterViewModel.HumanResourceViewModel
 
 @inherits BaseUserRightsComponent
 
@@ -265,13 +266,39 @@ else
                                         <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
                                             <small>Issued To Whom </small>
                                         </label>
-                                        <div class="col-12 col-sm-9">
-                                            <input type="text" class="form-control form-control-sm rounded-3 w-100"
-                                                   @bind="ProductionIssueAssyVMs.IssueToWhom" />
-                                            <ValidationMessage For="@(() => ProductionIssueAssyVMs.IssueToWhom)" />
-                                        </div>
-                                    </div>
+                                         <div class="col-12 col-sm-9">
 
+                                         @if (staffVMs.Any())
+                                         {
+                                             if (staffVMs.Count == 1)
+                                             {
+                                                 <input type="text"
+                                                        class="form-control form-control-sm rounded-3 w-100"
+                                                        @bind="ProductionIssueAssyVMs.IssueToWhom"
+                                                         />
+                                             }
+                                             else
+                                             {
+                                                 <select class="form-select form-select-sm"
+                                                         @bind="ProductionIssueAssyVMs.IssueToWhom">
+                                                     <option value="">-- Select Staff --</option>
+                                                     @foreach (var s in staffVMs)
+                                                     {
+                                                         <option value="@s.StaffName">@s.StaffName</option>
+                                                     }
+                                                 </select>
+                                             }
+                                         }
+                                         else
+                                         {
+                                            <div class="col-12 col-sm-9">
+                                                <input type="text" class="form-control form-control-sm rounded-3 w-100"
+                                                       @bind="ProductionIssueAssyVMs.IssueToWhom" />
+                                                <ValidationMessage For="@(() => ProductionIssueAssyVMs.IssueToWhom)" />
+                                            </div>
+                                         }
+                                    </div>
+                                   </div>
                                     <!-- Remarks -->
                                     <div class="mb-2 row">
                                         <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
@@ -542,6 +569,7 @@ else
 
     private ItemVM? AttachItemSelected = null;
     private Dictionary<int, int> attachmentCounts = new();
+    private List<StaffVM> staffVMs = new();
 
     private List<PageHeader.BreadcrumbItem> materialIssueBreadcrumbs = new()
     {
@@ -975,6 +1003,9 @@ else
                 .Select(i => Convert.ToInt32(i["ItemId"]))
                 .ToList();
 
+            var JobOrderNos = selectedItems.Where(i => i.ContainsKey("RefJobId"))
+              .Select(i => Convert.ToInt32(i["RefJobId"])).Distinct().ToList();
+
             var priceDict = await prodIssueAssyService.GetBulkLastUnitPricesAsync(itemIds);
 
             foreach (var item in selectedItems)
@@ -1053,6 +1084,12 @@ else
                 row.SlNo = slNo++;
             }
 
+            staffVMs = await prodIssueAssyService.GetStaffDetailsByJobOrderIdAsync(JobOrderNos);
+
+            ProductionIssueAssyVMs.IssueToWhom =
+                       staffVMs?
+                      .FirstOrDefault(s => !string.IsNullOrWhiteSpace(s.StaffName))
+                      ?.StaffName;
             StateHasChanged();
         }
         catch (Exception ex)

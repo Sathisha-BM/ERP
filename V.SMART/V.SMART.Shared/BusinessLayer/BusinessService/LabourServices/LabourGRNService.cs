@@ -477,15 +477,16 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.LabourServices
         {
             try
             {
+                
                 bool isSameItemAsIn = await GetIsSameItemasInAsync();
 
                 var query = _unitOfWork.LabourGRNs.GetQueryable()
                     .AsNoTracking()
                     .AsSplitQuery()
-                    .Include(g => g.LabourGRNSubs.Where(s => s.TransType == "In"))
+                    .Include(g => g.LabourGRNSubs)
                         .ThenInclude(s => s.Item)
                         .ThenInclude(i => i.Category)
-                    .Include(g => g.LabourGRNSubs.Where(s => s.TransType == "In"))
+                    .Include(g => g.LabourGRNSubs)
                         .ThenInclude(s => s.MfgPoSub)
                         .ThenInclude(m => m.MfgPo)
                     .Include(g => g.Customer)

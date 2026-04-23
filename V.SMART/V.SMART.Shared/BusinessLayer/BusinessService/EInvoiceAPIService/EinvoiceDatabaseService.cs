@@ -88,7 +88,11 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.EInvoiceAPIService
                         break;
 
                     case "DebitNote":
-                        ScreenName = "Manufacturing Invoice";
+                        ScreenName = "Debit Note";
+                        prefix = await _unitOfWork.DebitNotes.GetQueryable()
+                                        .Where(x => x.DebitNo == InvNo)
+                                        .Select(x => x.Prefix)
+                                        .FirstOrDefaultAsync();
                         break;
 
                 }
@@ -116,7 +120,15 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.EInvoiceAPIService
 
                 if (Enum.TryParse(InvType, out InvType Type))
                 {
-                    await GenerateAckNo(InvNo, Type, Auth.UserName, Auth.Password);
+                    if (!isPreView)
+                    {
+                        await GenerateAckNo(InvNo, Type, Auth.UserName, Auth.Password);
+                    }
+                    else
+                    {
+                        await PreView(InvNo, Type, Auth.UserName, Auth.Password);
+                    }
+
 
                 }
                 else
@@ -276,8 +288,22 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.EInvoiceAPIService
                             break;
 
                         case Enums.InvType.DebitNote:
+                            var DebitRecord = await _unitOfWork.DebitNotes.GetQueryable().FirstOrDefaultAsync(x => x.DebitNo == Invno);
+                            if (DebitRecord != null)
+                            {
+                                DebitRecord.ACKNO = irnResponse.AckNo;
+                                DateTime ackDate;
+                                if (DateTime.TryParse(irnResponse.AckDt, out ackDate))
+                                {
+                                    DebitRecord.ACKNODate = ackDate;
+                                }
+                                DebitRecord.IRNNo = irnResponse.Irn;
+                                DebitRecord.SignedInvoiceQrCode = irnResponse.SignedQRCode;
 
-                                         break;
+                                await _unitOfWork.DebitNotes.UpdateAsync(DebitRecord);
+                                await _unitOfWork.SaveAsync();
+                            }
+                            break;
                         default:
 
                             break;
@@ -770,7 +796,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.EInvoiceAPIService
                 {
                     slno++;
                     decimal Qty = row["Qty"].ToString().ValueConverter<decimal>();
-                    decimal Rate = row["Rate"].ToString().ValueConverter<decimal>();
+                    decimal Rate = row["UnitPrice"].ToString().ValueConverter<decimal>();
                     decimal TotalAmount = row["TotalAmount"].ToString().ValueConverter<decimal>();
 
                     decimal ItemWiseIgst = row["ItemWiseIgst"].ToString().ValueConverter<decimal>();
@@ -784,7 +810,8 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.EInvoiceAPIService
                     decimal ItemCgst = mainTaxCalculation.GetTaxAmt(AssAmt, ItemWiseCgst);
                     decimal ItemSgst = mainTaxCalculation.GetTaxAmt(AssAmt, ItemWiseSgst);
                     decimal TotItemVal = mainTaxCalculation.GetTotalTaxAmt(AssAmt, ItemIgst, ItemSgst, ItemCgst);
-                    AddNewItem(itemLists, slno, GST, row, Qty, Rate, TotalAmount, itemDiscVal, AssAmt, ItemIgst, ItemCgst, ItemSgst, TotItemVal);
+
+                    AddNewItem(itemLists, slno,Math.Round(GST,2), row, Qty, Math.Round(Rate,2), Math.Round(TotalAmount,2),Math.Round(itemDiscVal,2), Math.Round(AssAmt,2), ItemIgst, ItemCgst, ItemSgst, Math.Round(TotItemVal,2));
 
                     TotAssVal = (TotAssVal + AssAmt).ToString().ValueConverter<decimal>();
                     TotIgst = (TotIgst + ItemIgst).ToString().ValueConverter<decimal>();
@@ -798,7 +825,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.EInvoiceAPIService
                 var TCSOThers = (TCSAmt + OtherCharges).ToString().ValueConverter<decimal>();
                 decimal TotAssVal1 = (roffsales || rofflab ? (int)Math.Round(TotAssVal + TotIgst + TotCgst + TotSgst + TCSOThers, MidpointRounding.AwayFromZero) : TotAssVal + TotIgst + TotCgst + TotSgst + TCSOThers).ToString().ValueConverter<decimal>();
 
-                ValDtls ValDtls = GetValueDtls(TotAssVal, TotIgst, TotCgst, TotSgst, TotAssVal1, TCSOThers);
+                ValDtls ValDtls = GetValueDtls(Math.Round(TotAssVal,2),Math.Round(TotIgst,2), TotCgst, TotSgst, Math.Round(TotAssVal1,2), Math.Round(TCSOThers,2));
                 JsonSerializer.ValDtls = ValDtls;
             }
             catch (Exception ex)
@@ -1161,7 +1188,9 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.EInvoiceAPIService
                         dinvoiceDet.Tables.Add(crdt);
                         break;
                     case Enums.InvType.DebitNote:
-                        
+                        var drResult = await GetDebitNoteInvoiceByInvNo(Invno);
+                        var drdt = EinvoiceDatabaseService.ToDataTable(drResult);
+                        dinvoiceDet.Tables.Add(drdt);
                         break;
                     default:
                         break;
@@ -1467,6 +1496,24 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.EInvoiceAPIService
             }
         }
 
+        private async Task PreView(string Invno, Enum InvType, string username, string password)
+        {
+            try
+            {
+
+                DataSet dinvoiceDet = await UpdateInvoiceDet(Invno, InvType);
+
+                if (await IsValid(dinvoiceDet, InvType))
+                {
+                    IAPIService eInvoiceAPI = APIFactory.GetAPIService("EInvoice", await GetJsonData(dinvoiceDet, InvType));
+                }
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, "Error in PreView()");
+
+            }
+        }
 
         private async Task<List<EInvoiceDocument>> GetMfgInvoiceByInvNo(string invNo)
         {
@@ -1556,7 +1603,9 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.EInvoiceAPIService
                          UnitPrice = Math.Round(s.UnitPrice, 2),
                          TotalAmount = Math.Round(s.Qty * s.UnitPrice, 2),
                          ItemDiscAmt = Math.Round(d.DiscountAmount, 2),
-
+                         ItemWiseCgst = s.LineCGSTRate,
+                         ItemWiseSgst = s.LineSGSTRate,
+                         ItemWiseIgst = s.LineIGSTRate,
 
                          ItemCode = i.ItemCode,
                          ItemName = i.ItemName,
@@ -1667,6 +1716,10 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.EInvoiceAPIService
                         TotalAmount = Math.Round(s.Qty * s.UnitPrice, 2),
 
                         ItemDiscAmt = Math.Round(d.DiscountAmount, 2),
+
+                        ItemWiseCgst = s.LineCGSTRate,
+                        ItemWiseSgst=s.LineSGSTRate,
+                        ItemWiseIgst=s.LineIGSTRate,
 
                         ItemCode = i.ItemCode,
                         ItemName = i.ItemName,
@@ -1787,7 +1840,9 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.EInvoiceAPIService
                          UnitPrice = Math.Round(s.UnitPrice, 2),
                          TotalAmount = Math.Round(s.Qty * s.UnitPrice, 2),
                          ItemDiscAmt = Math.Round(d.DiscountAmount, 2),
-
+                         ItemWiseCgst = s.LineCGSTRate,
+                         ItemWiseSgst = s.LineSGSTRate,
+                         ItemWiseIgst = s.LineIGSTRate,
 
                          ItemCode = i.ItemCode,
                          ItemName = i.ItemName,
@@ -1903,7 +1958,9 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.EInvoiceAPIService
                          UnitPrice = Math.Round(s.UnitPrice, 2),
                          TotalAmount = Math.Round(s.Qty * s.UnitPrice, 2),
                          ItemDiscAmt = Math.Round(d.DiscountAmount, 2),
-
+                         ItemWiseCgst = s.LineCGSTRate,
+                         ItemWiseSgst = s.LineSGSTRate,
+                         ItemWiseIgst = s.LineIGSTRate,
 
                          ItemCode = i.ItemCode,
                          ItemName = i.ItemName,
@@ -1918,6 +1975,123 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.EInvoiceAPIService
                          AltCustAddr2 = ci != null ? ci.AltCustAddr2 : null,
                          AltGSTNo = ci != null ? ci.GSTNo : null,
                          AltCustName = ci != null ? ci.AltCustName : null,
+                         AltLocation = ci != null ? ci.City : null,
+
+                         AltStateCode = st != null ? st.StateCode : 0
+
+                     }).ToListAsync();
+
+                return data;
+            }
+            catch (Exception)
+            {
+                throw;
+            }
+        }
+
+        private async Task<List<EInvoiceDocument>> GetDebitNoteInvoiceByInvNo(string InvNo)
+        {
+            try
+            {
+                if (string.IsNullOrWhiteSpace(InvNo))
+                    return null;
+
+                var data = await
+                    (from d in _unitOfWork.DebitNotes.GetQueryable().AsNoTracking()
+                     join s in _unitOfWork.DebitNoteSubs.GetQueryable().AsNoTracking()
+                         on d.DbId equals s.DbId
+                     join i in _unitOfWork.ItemRepositories.GetQueryable().AsNoTracking()
+                         on s.ItemId equals i.ItemId
+                     join c in _unitOfWork.Vendors.GetQueryable().AsNoTracking()
+                         on d.VendorCode equals c.VendorCode
+
+                     // ✅ LEFT JOIN CustomerIndirects
+                     join ci in _unitOfWork.VendorInDirects.GetQueryable().AsNoTracking()
+                         on d.ShipAddrsId equals ci.AltVendorCode into ciGrp
+                     from ci in ciGrp.DefaultIfEmpty()
+
+                         // ✅ LEFT JOIN States
+                     join st in _unitOfWork.States.GetQueryable().AsNoTracking()
+                         on ci.StateName equals st.StateName into stGrp
+                     from st in stGrp.DefaultIfEmpty()
+                     where
+                          (string.IsNullOrEmpty(d.ACKNO) || d.ACKNO == "0")
+                           && d.DebitNo == InvNo
+                     select new EInvoiceDocument
+                     {
+                         // ================= HEADER =================
+                         InvType = d.InvType,
+                         Prefix = d.Prefix,
+                         InvId = d.DbId,
+                         DocNo = EnsureSuffix(d.DebitNo, d.Suffix),
+                         DocDate = d.DebitDate,
+                         TodayVal = d.TodayVal,
+
+                         CustId = c.VendorCode,
+                         CustName = c.VendorName,
+                         CustAddress = c.VendorAddress,
+                         CustGstNo = c.GSTNo,
+                         Location = c.Location,
+                         PinCode = c.PinCode,
+                         StateCode = c.StateCode,
+                         Email = c.Email,
+                         CustSupType = "B2B",
+                         Distance = (decimal?)c.Distance,
+
+                         TotVal = Math.Round(d.GrandTotal, 2),
+                         MainDiscount = d.DiscountPercent,
+                         MainDiscAmtOrPer = d.DiscAmtOrPer == true ? false : true,
+
+                         FreightCharges = d.FreightCharges,
+                         PandF = d.PackingPercent,
+                         PandFAmtOrPer = d.PackingAmtOrPer == true ? false : true,
+                         PackingCharges = d.PackingCharges,
+
+                         Insurance = d.InsurancePercent,
+                         InsuranceAmtOrPer = d.InsuranceAmtOrPer == true ? false : true,
+                         Insurancecharges = d.InsuranceCharges,
+
+                         OtherCharges = Math.Round(Convert.ToDecimal(d.OtherCharges), 2),
+
+                         Cgst = d.CGstRate,
+                         Sgst = d.SGstRate,
+                         Igst = d.IGstRate,
+
+                         TCS = d.TCSPercent,
+                         TCSAmtOrPer = d.TCSAmtOrPer == true ? false : true,
+                         TCSCharges = d.TCSAmount,
+
+                         //TransportMode = d.TransportMode != null ? d.TransportMode.ToString() : "0",
+                         //VehicleNo = d.VehicleNo,
+                         //EwayTransId = d.TransId,
+                         //EwayTransName = d.TransName,
+                         //EwayTransDocNo = d.TransDocNo,
+
+                         RoffSales = d.IsRoundOffEnabled,
+
+                         // ================= ITEM =================
+                         InvSubId = s.DbSubId,
+                         Qty = Math.Round(s.Qty, 2),
+                         UnitPrice = Math.Round(s.UnitPrice, 2),
+                         TotalAmount = Math.Round(s.Qty * s.UnitPrice, 2),
+                         ItemDiscAmt = Math.Round(d.DiscountAmount, 2),
+                         ItemWiseCgst = s.LineCGSTRate,
+                         ItemWiseSgst = s.LineSGSTRate,
+                         ItemWiseIgst = s.LineIGSTRate,
+
+                         ItemCode = i.ItemCode,
+                         ItemName = i.ItemName,
+                         HSNCode = i.HSNCode,
+                         MeasureUnit = i.MeasureUnit,
+                         IsService = i.IsServcS,
+
+
+                         // ================= ALT ADDRESS SAFE =================
+                         AltPincode = ci != null ? ci.PinCode : null,
+                         AltCustAddr1 = ci != null ? ci.AltVendorAddr1 : null,
+                         AltCustAddr2 = ci != null ? ci.AltVendorAddr2 : null,
+                         AltGSTNo = ci != null ? ci.GSTNo : null,
+                         AltCustName = ci != null ? ci.AltVendorName : null,
                          AltLocation = ci != null ? ci.City : null,
 
                          AltStateCode = st != null ? st.StateCode : 0

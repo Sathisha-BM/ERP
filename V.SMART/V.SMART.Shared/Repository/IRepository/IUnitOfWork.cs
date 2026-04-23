@@ -1,4 +1,6 @@
-﻿using V.SMART.Shared.Data.Planning;
+﻿using IQSMART.Shared.Repository.IRepository.IOutSourcingRepository.IDebitNote_Repository;
+using Microsoft.EntityFrameworkCore.Storage;
+using V.SMART.Shared.Data.Planning;
 using V.SMART.Shared.Repository.IRepository.IDcRunninigNo;
 using V.SMART.Shared.Repository.IRepository.IInspectionRepository.IFinalInspection;
 using V.SMART.Shared.Repository.IRepository.IInspectionRepository.IIncomingInspectionRepository;
@@ -64,7 +66,6 @@ using V.SMART.Shared.Repository.IRepository.ISalesAndLabourRepository.ISalesFesi
 using V.SMART.Shared.Repository.IRepository.ISalesAndLabourRepository.ISalesPoRepository;
 using V.SMART.Shared.Repository.IRepository.ISettingsRepository;
 using V.SMART.Shared.Repository.IRepository.IUtilitiesRepository;
-using Microsoft.EntityFrameworkCore.Storage;
 
 namespace V.SMART.Shared.Repository.IRepository
 {
@@ -234,6 +235,10 @@ namespace V.SMART.Shared.Repository.IRepository
 
         ISubConInvRepository SubConInvs { get; }
         ISubConInvSubRepository SubConInvSubs { get; }
+
+        //DebitNote--------------------------
+        IDebitNoteRepository DebitNotes { get; }
+        IDebitNoteSubRepository DebitNoteSubs { get; }
 
         //Inventory-Stock
         ISCNGenRepository SCNGens { get; }

@@ -124,6 +124,8 @@ namespace V.SMART.Shared.ViewModels.MasterViewModel.HumanResourceViewModel
         public string? BranchName { get; set; }
         public string? BankAddress { get; set; }
         public string? BankState { get; set; }
+        public string? DepartmentCode { get; set; }
+
 
         // ================= Audit =================
 

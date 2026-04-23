@@ -41,6 +41,8 @@ namespace V.SMART.Shared.ViewModels.OutSourcingViewModel.PurchaseInvoiceVM
         [Range(0, double.MaxValue, ErrorMessage = "BalQty cannot be negative.")]
         public decimal? BalQty { get; set; }
 
+        public decimal DbBalQty { get; set; }
+
         [Required(ErrorMessage = "Unit price is required.")]
         [Range(0.0001, double.MaxValue, ErrorMessage = "Unit price must be non-negative.")]
         public decimal? UnitPrice { get; set; }
@@ -71,7 +73,8 @@ namespace V.SMART.Shared.ViewModels.OutSourcingViewModel.PurchaseInvoiceVM
         public bool IsEditable { get; set; } = false;
         public bool ItemCancel { get; set; } = false;
 
-
+        public List<string> DebititNos { get; set; }
+        public List<DateTime> DebititDates { get; set; }
 
         // ===== Computed properties =====
         public decimal LineGross => (Qty ?? 0m) * (UnitPrice ?? 0m);

@@ -1,5 +1,12 @@
 using AutoMapper;
 using DocumentFormat.OpenXml.Office2016.Drawing.ChartDrawing;
+using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSourcingService.IDebitNote_Service;
+using IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.DebitNote_Service;
+using Microsoft.AspNetCore.Components.Authorization;
+using Microsoft.AspNetCore.HttpOverrides;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
+using MudBlazor.Services;
 using V.SMART.Shared.Authentication;
 using V.SMART.Shared.BusinessLayer.BusinessService;
 using V.SMART.Shared.BusinessLayer.BusinessService.EInvoiceAPIService;
@@ -124,14 +131,10 @@ using V.SMART.Shared.Repository.UtilitiesRepository;
 using V.SMART.Shared.Services;
 using V.SMART.Shared.Services.MultiCompanyService;
 using V.SMART.Shared.Services.ReportViewer;
+using V.SMART.Shared.ViewModels;
 using V.SMART.Shared.ViewModels.OutSourcingViewModel.PurchPoVM;
 using V.SMART.Web.Components;
 using V.SMART.Web.Services;
-using Microsoft.AspNetCore.Components.Authorization;
-using Microsoft.AspNetCore.HttpOverrides;
-using Microsoft.AspNetCore.Identity;
-using Microsoft.EntityFrameworkCore;
-using MudBlazor.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -436,6 +439,8 @@ builder.Services.AddScoped<ISubConGRNService, SubConGRNService>();
 builder.Services.AddScoped<ISubConSCNService, SubConSCNService>();
 builder.Services.AddScoped<ISubConInvService, SubConInvService>();
 
+builder.Services.AddScoped<IDebitNoteService, DebitNoteService>();
+
 //Inventory -Stock Service
 builder.Services.AddScoped<IStockAddIssPosition, StockAddIssPosition>();
 builder.Services.AddScoped<ISCNGenService, SCNGenService>();
@@ -488,6 +493,7 @@ builder.Services.AddScoped<IEinvoiceDatabaseService, EinvoiceDatabaseService>();
 builder.Services.AddScoped<ICostingService, CostingService>();
 
 
+builder.Services.AddScoped<UserSession>();
 // Report Service
 
 // Track Reports Service

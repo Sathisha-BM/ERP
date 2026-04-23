@@ -43,7 +43,8 @@ namespace V.SMART.Shared.ViewModels.OutSourcingViewModel.SubContractViewModel
         public string? CategoryName { get; set; }
         public string? Specification { get; set; }
 
-
+        public List<string> DebititNos { get; set; }
+        public List<DateTime> DebititDates { get; set; }
 
         // ===== Quantities =====
         [Required(ErrorMessage = "Quantity is required.")]
@@ -58,6 +59,8 @@ namespace V.SMART.Shared.ViewModels.OutSourcingViewModel.SubContractViewModel
 
         [Range(0, double.MaxValue)]
         public decimal? ReworkQty { get; set; }
+
+        public decimal DbBalQty { get; set; }
 
         // ===== Pricing =====
         [Required(ErrorMessage = "Unit price is required.")]

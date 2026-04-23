@@ -9,6 +9,7 @@ using System.ComponentModel.DataAnnotations.Schema;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
+using IQSMART.Shared.Data.OutSourcing.Debit_Note;
 
 namespace V.SMART.Shared.Data.OutSourcing.SubContractInvoice
 {
@@ -54,6 +55,9 @@ namespace V.SMART.Shared.Data.OutSourcing.SubContractInvoice
         [Precision(18, 3)]
         public decimal ReworkQty { get; set; }
 
+        [Precision(18, 3)]
+        public decimal DbBalQty { get; set; }
+
         // -------- Pricing --------
         [Required(ErrorMessage = "UnitPrice is Required")]
         [Range(0.0001, double.MaxValue, ErrorMessage = "UnitPrice must be greater than 0.")]
@@ -91,5 +95,7 @@ namespace V.SMART.Shared.Data.OutSourcing.SubContractInvoice
 
         [MaxLength(200)]
         public string? CancelItemReason { get; set; }//CostId
+
+        public ICollection<DebitNoteSub> DebitNoteSubs { get; set; }
     }
 }

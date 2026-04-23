@@ -1685,5 +1685,21 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.LabourServices
 
             }
         }
+
+        public async Task<bool> GetParamemterLisAsync()
+        {
+            try
+            {
+                return await _unitOfWork.ScreenManagements.GetQueryable()
+                    .Where(x => x.Display == "Rejection Parameters" && x.ScreenName == "Labour SCN")
+                    .Select(x => x.Required)
+                    .FirstOrDefaultAsync();
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, "Error in GetParamemterLisAsync()");
+                return false;
+            }
+        }
     }
 }

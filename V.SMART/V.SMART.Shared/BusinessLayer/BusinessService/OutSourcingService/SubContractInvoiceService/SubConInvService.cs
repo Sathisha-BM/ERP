@@ -214,6 +214,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
                         .Include(q => q.SubConInvSubs).ThenInclude(s => s.Item).ThenInclude(c => c.Category)
                         .Include(q => q.Vendor)
                         .Include(q => q.Currency)
+                        .Include(j => j.SubConInvSubs).ThenInclude(ps => ps.DebitNoteSubs).ThenInclude(p => p.DebitNote)
                         .FirstOrDefaultAsync(q => q.InvId == InvId);
 
                     return _mapper.Map<SubConInvVM?>(entity);
@@ -1196,10 +1197,29 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
                 await _unitOfWork.SaveAsync();
             }
 
-            #endregion
+        #endregion
+
+        public async Task<bool> HasAnyItemOrInvoiceDebitNoteAsync(int RefSubInvId)
+        {
+            try
+            {
+                var isExist = await (from inv in _unitOfWork.DebitNotes.GetQueryable()
+                                     join sub in _unitOfWork.DebitNoteSubs.GetQueryable()
+                                     on inv.DbId equals sub.DbId
+                                     where sub.RefSubConInvSubId == RefSubInvId && inv.SubContract == true
+                                     select inv.DbId).AnyAsync();
+
+                return isExist;
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, $"Error in HasAnyItemOrInvoiceDebitNoteAsync for RefSubInvId: {RefSubInvId}");
+                throw;
+            }
+        }
 
 
-            public static class DynamicWhereBuilder
+        public static class DynamicWhereBuilder
             {
                 public static IQueryable<SubConInv> ApplyFilter(IQueryable<SubConInv> query, string field, object value)
                 {
@@ -1229,5 +1249,6 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
                 }
             }
 
+       
     }
 }

@@ -140,6 +140,8 @@ using V.SMART.Shared.Services.MultiCompanyService;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
+using IQSMART.Shared.Repository.IRepository.IOutSourcingRepository.IDebitNote_Repository;
+using IQSMART.Shared.Repository.OutSourcingRepository.DebitNote_Repository;
 
 namespace V.SMART.Shared.Repository
 {
@@ -316,6 +318,9 @@ namespace V.SMART.Shared.Repository
 
         public ISubConInvRepository SubConInvs { get; private set; }
         public ISubConInvSubRepository SubConInvSubs { get; private set; }
+
+        public IDebitNoteRepository DebitNotes { get; private set; }
+        public IDebitNoteSubRepository DebitNoteSubs { get; private set; }
 
 
         //Inventory - Stock 
@@ -578,6 +583,9 @@ namespace V.SMART.Shared.Repository
 
             SubConInvs = new SubConInvRepository(_db, loggingService,currentUserService);
             SubConInvSubs = new SubConInvSubRepository(_db, loggingService, currentUserService);
+
+            DebitNotes = new DebitNoteRepository(_db, loggingService, currentUserService);
+            DebitNoteSubs = new DebitNoteSubRepository(_db, loggingService, currentUserService);
 
             //Inventory - Stock
             SCNGens = new SCNGenRepository(_db, loggingService);

@@ -414,6 +414,10 @@ else
                                                     <th style="width:120px;">Qty Received</th>
                                                     <th style="width:120px;">Accept Qty</th>
                                                     <th style="width:120px;">Reject Qty</th>
+                                                     @if (ParameterRequired)
+                                                     {
+                                                         <th style="width:120px;">Parameter</th>
+                                                     }
                                                     <th style="width:120px;">Rework Qty</th>
                                                     @if(LabourSCNVMs.SCNId>0)
                                                     {
@@ -431,7 +435,12 @@ else
                                                     <th style="width:120px;">Batch No.</th>
                                                     <th style="width:120px;">Heat No.</th>
                                                     <th style="width:120px;">Weight</th>
-                                                    <th style="width:200px;">Remarks</th>
+                                                    @if(!ParameterRequired)
+                                                    {
+                                                        <th style="width:200px;">Remarks</th>
+                                                    }
+                                                    
+
                                                     <th style="width:150px;">Cost-Center</th>
                                              
                                                     <th style="width:170px;">Category</th>
@@ -542,6 +551,26 @@ else
                                                                 <span>@subitem.RejectQty</span>
                                                             }
                                                         </td>
+
+                                                          @if (ParameterRequired)
+                                                          {
+                                                              @if (subitem.IsEditable)
+                                                              {
+                                                                  <td>
+                                                                      <select class="form-select" @bind=subitem.Remark>
+                                                                          <option value="">select</option>
+                                                                          <option value="Dents">Dents</option>
+                                                                          <option value="Rust">Rust</option>
+                                                                          <option value="Scratches">Scratches</option>
+                                                                      </select>
+                                                                  </td>
+                                                              }
+                                                              else
+                                                              {
+                                                                  <td>@subitem.Remark</td> 
+                                                              }
+                                                          }
+
                                                          <td>
 
                                                             @if (subitem.IsEditable)
@@ -662,20 +691,27 @@ else
                                                          <td>@subitem.Weight</td>
 
                                                          <!-- Remarks -->
-                                                        <td>
-                                                            @if (subitem.IsEditable)
-                                                            {
-                                                                <InputTextArea @bind-Value="subitem.Remark"
-                                                                               class="form-control form-control-sm"
-                                                                               placeholder="Enter Remarks" 
-                                                                               rows ="1"/>
-                                                                <ValidationMessage For="@(() => subitem.Remark)" />
-                                                            }
-                                                            else
-                                                            {
-                                                                @subitem.Remark
-                                                            }
-                                                        </td>
+                                                        
+                                                        @if(!ParameterRequired)
+                                                        {
+
+                                                            <td>
+                                                                @if (subitem.IsEditable)
+                                                                {
+                                                                    <InputTextArea @bind-Value="subitem.Remark"
+                                                                                    class="form-control form-control-sm"
+                                                                                    placeholder="Enter Remarks" 
+                                                                                    rows ="1"/>
+                                                                    <ValidationMessage For="@(() => subitem.Remark)" />
+                                                                }
+                                                                else
+                                                                {
+                                                                    @subitem.Remark
+                                                                }
+                                                            </td>
+                                                        }
+                                                         
+
                                                         <!-- Cost Center -->
                                                         <td>
                                                             @if (subitem.IsEditable && (subitem.RefGRNSubId == 0 || subitem.RefGRNSubId == null) && subitem.BalQty == subitem.AcceptQty)
@@ -925,6 +961,8 @@ else
     private bool IsGRNModalVisible = false;
     private List<Dictionary<string, object>>? GRNData;
 
+    private bool ParameterRequired{ get; set; } = false;
+
     #endregion
 
     private List<string> GRNColumns = new()
@@ -968,7 +1006,7 @@ else
                 _navigation.NavigateTo("/access-denied");
                 return;
             }
-
+             ParameterRequired=await _scnService.GetParamemterLisAsync();
             DecimalPlaces = await _scnService.GetDecimalPlacesAsync();
             screenCode = await _scnService.GetScreenCodeByScreenNameAsync(ScreenName);
 

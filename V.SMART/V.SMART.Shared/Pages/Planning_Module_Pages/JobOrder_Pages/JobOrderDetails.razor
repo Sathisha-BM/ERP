@@ -101,12 +101,19 @@ else
                             <tbody>
 
                                 <tr>
-                                    <td class="text-secondary" style="width: 40%;"><strong>MfgPO No</strong></td>
-                                    <td>@(JobOrderVMs != null ? $"{JobOrderVMs.JobNo}{JobOrderVMs.Suffix}" : "N/A")</td>
+                                    <td class="text-secondary" style="width: 40%;"><strong>JobOrder No</strong></td>
+                                    @* <td>@(JobOrderVMs != null ? $"{JobOrderVMs.JobNo}{JobOrderVMs.Suffix}" : "N/A")</td> *@
+                                <td>
+                                    @(JobOrderVMs != null
+                                    ? (!string.IsNullOrEmpty(JobOrderVMs.DepartmentCode)
+                                    ? JobOrderVMs.DepartmentCode + "/" + JobOrderVMs.JobNo + (JobOrderVMs.Suffix ?? "")
+                                    : JobOrderVMs.JobNo + (JobOrderVMs.Suffix ?? ""))
+                                    : "N/A")
+                                </td>
                                 </tr>
 
                                 <tr>
-                                    <td class="text-secondary"><strong>MfgPO Date</strong></td>
+                                     <td class="text-secondary"><strong>JobOrder Date</strong></td>
                                     <td>@(JobOrderVMs?.JobDate.ToString("dd/MM/yyyy") ?? "N/A")</td>
                                 </tr>
 

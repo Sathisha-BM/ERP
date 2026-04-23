@@ -585,6 +585,13 @@ else
                                                     <th style="width:150px;">Category</th>
                                                     <th style="width:150px;">Specification</th>
 
+
+                                                    @if (PurchaseInvoiceVMs?.PurchaseInvoiceSubVMs?.Any(x => x?.DebititNos != null && x.DebititNos.Count > 0) == true)
+                                                    {
+                                                        <th style="width:150px;">DebitNote No.</th>
+                                                        <th style="width:150px;">DebitNote Date</th>
+                                                    }
+
                                                     <th style="width:90px;" class="freeze-last-col text-center">Action</th>
 
 
@@ -804,6 +811,12 @@ else
                                                             @subitem.Specification
                                                         </td>
 
+                                                        @if (PurchaseInvoiceVMs?.PurchaseInvoiceSubVMs?.Any(x => x?.DebititNos != null && x.DebititNos.Count > 0) == true)
+                                                        {
+                                                            <td>@string.Join(", ", subitem.DebititNos)</td>
+                                                            <td>@string.Join(", ", subitem.DebititDates.Select(d => d.ToString("dd/MM/yyyy")))</td>
+                                                        }
+
                                                         <!-- Action Buttons -->
                                                         <td class="freeze-last-col text-end">
                                                             @if (!PurchaseInvoiceVMs.InvCancel && !PurchaseInvoiceVMs.ShortClose)
@@ -872,7 +885,14 @@ else
                                                         }
 
                                                         <td>@FormatDecimal(PurchaseInvoiceVMs.TotalLineBasicAmount)</td>
-                                                        <td colspan="7"></td>
+                                                        @if (PurchaseInvoiceVMs?.PurchaseInvoiceSubVMs?.Any(x => x?.DebititNos != null && x.DebititNos.Count > 0) == true)
+                                                        {
+                                                            <td colspan="9"></td>
+                                                        }
+                                                        else
+                                                        {
+                                                            <td colspan="7"></td>
+                                                        }
 
                                                     </tr>
                                                 </tfoot>
@@ -1698,10 +1718,12 @@ else
                     if (PurchaseInvoiceVMs.IsAcptRejRewQtyRequired)
                     {
                         maxAllowedQty = scnQty.BalQty.GetValueOrDefault() + scnQty.RejectQty.GetValueOrDefault() + scnQty.ReworkQty.GetValueOrDefault();
+                        SubVM.DbBalQty = maxAllowedQty;
                     }
                     else
                     {
                         maxAllowedQty = scnQty.AcceptQty.GetValueOrDefault();
+                        SubVM.DbBalQty = maxAllowedQty;
                     }
                 }
 
@@ -1713,27 +1735,32 @@ else
                     if (PurchaseInvoiceVMs.IsAcptRejRewQtyRequired)
                     {
                         maxAllowedQty = scnQty.BalQty.GetValueOrDefault() + scnQty.RejectQty.GetValueOrDefault() + scnQty.ReworkQty.GetValueOrDefault() + originalQty;
+                        SubVM.DbBalQty = maxAllowedQty;
                     }
                     else
                     {
                         maxAllowedQty = scnQty.BalQty.GetValueOrDefault() + originalQty;
+                        SubVM.DbBalQty = maxAllowedQty;
                     }
                 }
 
                 if (newQty > maxAllowedQty)
                 {
                     SubVM.Qty = maxAllowedQty;
+                    SubVM.DbBalQty = maxAllowedQty;
                     await _JS.ToastrWarning( $"Qty cannot be greater than SCN allowed Qty ({maxAllowedQty}).");
                 }
                 else
                 {
                     SubVM.Qty = newQty;
+                    SubVM.DbBalQty = maxAllowedQty;
                 }
             }
             else
             {
                 // No SCN reference
                 SubVM.Qty = newQty;
+                SubVM.DbBalQty = maxAllowedQty;
             }
 
             await _calculationService.UpdateTotalsAsync(PurchaseInvoiceVMs);
@@ -1887,6 +1914,17 @@ else
                 await _JS.ToastrError("Deletion not allowed. Payments have already been processed for this Purchase Invoice.");
                 return;
 
+            }
+
+            bool exist = false;
+            foreach (var refId in PurchaseInvoiceVMs.PurchaseInvoiceSubVMs)
+            {
+                exist = await _invService.HasAnyItemOrInvoiceDebitNoteAsync(refId.InvSubId);
+                if (exist)
+                {
+                    await _JS.ToastrWarning("Cannot remove this invoice. Debit Note already exists for this invoice or its items.");
+                    return;
+                }
             }
 
             if (item.ItemId == 0)
@@ -2063,6 +2101,17 @@ else
             {
                 await _JS.ToastrError("Some items are already cancelled. Complete Purchase Invoice cancellation is not allowed.");
                 return;
+            }
+
+            bool exist = false;
+            foreach (var refId in PurchaseInvoiceVMs.PurchaseInvoiceSubVMs)
+            {
+                exist = await _invService.HasAnyItemOrInvoiceDebitNoteAsync(refId.InvSubId);
+                if (exist)
+                {
+                    await _JS.ToastrWarning("Cannot Cancel this invoice. Debit Note already exists for this invoice or its items.");
+                    return;
+                }
             }
 
             if (PurchaseInvoiceVMs.InvCancel)
@@ -2715,7 +2764,7 @@ else
 
                     Qty = PurchaseInvoiceVMs.IsAcptRejRewQtyRequired ? balQty+ rejectQty + reworkQty : balQty,
                     BalQty = PurchaseInvoiceVMs.IsAcptRejRewQtyRequired ? balQty+ rejectQty + reworkQty : balQty,
-
+                    DbBalQty = PurchaseInvoiceVMs.IsAcptRejRewQtyRequired ? balQty + rejectQty + reworkQty : balQty,
                     UnitPrice = poUnitPrice,
 
                     LineDiscountPercent = poDiscPercent,

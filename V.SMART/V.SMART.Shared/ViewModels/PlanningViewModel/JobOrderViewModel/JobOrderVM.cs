@@ -80,6 +80,11 @@ namespace V.SMART.Shared.ViewModels.PlanningViewModel.JobOrderViewModel
         public DateTime CreatedDate { get; set; } = DateTime.Now;
         public string? ModifiedBy { get; set; }
         public DateTime? ModifiedDate { get; set; }
+        public int? StaffID { get; set; }
+        public string? StaffName { get; set; }
+        public string? DepartmentCode { get; set; }
+
+        public bool IsLineNoRequired { get; set; } = false;
 
         [MinLength(1, ErrorMessage = "At least one JobOrder item is required.")]
         [ValidateComplexType]

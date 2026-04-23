@@ -1,5 +1,5 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
-<Report ScriptLanguage="CSharp" DoublePass="true" ReportInfo.Created="01/12/2026 17:47:30" ReportInfo.Modified="04/11/2026 10:47:17" ReportInfo.CreatorVersion="2026.2.0.0">
+<Report ScriptLanguage="CSharp" DoublePass="true" ReportInfo.Created="01/12/2026 17:47:30" ReportInfo.Modified="04/18/2026 12:18:38" ReportInfo.CreatorVersion="2026.2.0.0">
   <ScriptText>using System;
 using System.Collections;
 using System.Collections.Generic;
@@ -73,7 +73,7 @@ namespace FastReport
 }
 </ScriptText>
   <Dictionary>
-    <MsSqlDataConnection Name="Connection" ConnectionString="rijcmlqM7gJFg/iaLrqMhRfGy5lGpagSBJhAq8NibV4KnnwAL+z3FQGZ0CavsZZtDl9t5M0b8c/YSygX2rMu9Mj7lPAMBTWVqEfZlsnFtEqsFKx3f7QkqZbeKwbX/hY0z+tvKF/RBmW91RGK9z7Hrx5dAaxRbB3izB4laUcXdq9g00f25R5XrT2LAkemCS+C5q2q91cPpWLJbSCuM7XxSq0anpKwQ==">
+    <MsSqlDataConnection Name="Connection" ConnectionString="rijcmlqM7gJFg/iaLrqMhRfGy5lGlwbGei+ldzpVmR4C+4S0cCabfGKkbMDACcFgqyfR2YiUCfPt4rDOs9imRw6wO3LIM+uhn8VortHu+PTdhi5Ba6rQZDH8gc0AMtO/hVjPGcjF/g+ETyVM8Na1qVBLKR/pfPKm+tjYJni844gM9fASI9vzjyoI+obrKAeKUqXVSQFhYis9TO962aWgpGUEUSI12wnGLArGwGLQP5l1uA9VMo=">
       <ProcedureDataSource Name="Sp_Print_CompanyDetails" DataType="System.Int32" Enabled="true" TableName="Sp_Print_CompanyDetails" SelectCommand="Sp_Print_CompanyDetails">
         <Column Name="CompanyName" DataType="System.String"/>
         <Column Name="RegisteredAddress" DataType="System.String"/>
@@ -206,7 +206,7 @@ namespace FastReport
         <Column Name="PackAmount" DataType="System.String"/>
         <Column Name="DiscSymbol" DataType="System.String"/>
         <Column Name="DiscountAmount" DataType="System.String"/>
-        <ProcedureParameter Name="@InvId" DataType="8" DefaultValue="11" Direction="Input"/>
+        <ProcedureParameter Name="@InvId" DataType="8" DefaultValue="20" Direction="Input"/>
       </ProcedureDataSource>
     </MsSqlDataConnection>
     <Parameter Name="CopyName" DataType="System.String" AsString=""/>
@@ -313,7 +313,7 @@ namespace FastReport
       <TextObject Name="Text40" Left="361.73" Top="1.01" Width="68.85" Height="34.02" Border.Lines="Right, Bottom" Text="HSN / SAC" Padding="0, 0, 0, 0" HorzAlign="Center" VertAlign="Center" Font="Calibri, 11pt, style=Bold"/>
       <TextObject Name="Text41" Left="473.74" Top="0.36" Width="48.71" Height="34.78" Border.Lines="Right, Bottom" Text="UOM" Padding="0, 0, 0, 0" HorzAlign="Center" VertAlign="Center" Font="Calibri, 11pt, style=Bold"/>
     </ColumnHeaderBand>
-    <DataBand Name="Data1" Top="448.36" Width="718.2" Height="29.52" CanGrow="true">
+    <DataBand Name="Data1" Top="448.36" Width="718.2" Height="32.87" CanGrow="true">
       <LineObject Name="Line6" Width="718.2"/>
       <TextObject Name="Text154" Left="-1.27" Width="39.32" Height="26.46" Border.Lines="Right, Bottom" CanGrow="true" GrowToBottom="true" CanBreak="false" Text="[Sp_Print_MfgInv.SlNo]" VertAlign="Center" Font="Calibri, 10pt"/>
       <TextObject Name="Text155" Left="35.8" Width="91.75" Height="26.46" Border.Lines="Right, Bottom" CanGrow="true" GrowToBottom="true" CanBreak="false" Text="[Sp_Print_MfgInv.ItemCode]" VertAlign="Center" Font="Calibri, 10pt"/>
@@ -324,9 +324,9 @@ namespace FastReport
       <TextObject Name="Text232" Left="520.92" Top="1.53" Width="21.44" Height="24.99" Border.Lines="Bottom" CanGrow="true" GrowToBottom="true" CanBreak="false" Text="[Sp_Print_MfgInv.Symbol]" Padding="0, 0, 0, 0" HorzAlign="Center" VertAlign="Center" Font="Calibri, 11pt"/>
       <TextObject Name="Text233" Left="620.46" Top="0.76" Width="17.26" Height="25.75" Border.Lines="Bottom" CanGrow="true" GrowToBottom="true" CanBreak="false" Text="[Sp_Print_MfgInv.Symbol]" Padding="0, 0, 0, 0" HorzAlign="Right" VertAlign="Center" Font="Calibri, 11pt"/>
       <TextObject Name="Text157" Left="478.22" Top="0.03" Width="43.79" Height="26.46" Border.Lines="Right, Bottom" CanGrow="true" GrowToBottom="true" CanBreak="false" Text="[Sp_Print_MfgInv.MeasureUnit]" HorzAlign="Center" VertAlign="Center" WordWrap="false" Font="Calibri, 10pt"/>
-      <TextObject Name="Text240" Left="431.45" Top="-4.91" Width="46.62" Height="31.1" Anchor="Bottom" Border.Lines="Left, Right, Bottom" CanGrow="true" GrowToBottom="true" CanBreak="false" Text="[FormatNumber([Sp_Print_MfgInv.Qty], 0)]" HorzAlign="Center" VertAlign="Center" Font="Calibri, 10pt"/>
+      <TextObject Name="Text240" Left="427.25" Top="-0.78" Width="50.73" Height="26.46" Border.Lines="Right, Bottom" CanGrow="true" GrowToBottom="true" CanBreak="false" Text="[Sp_Print_MfgInv.Qty]" Format="Number" Format.UseLocale="true" Format.DecimalDigits="2" HorzAlign="Center" VertAlign="Center" Font="Calibri, 10pt"/>
     </DataBand>
-    <ReportSummaryBand Name="ReportSummary1" Top="481.88" Width="718.2" Height="203.16" Border.Lines="Top" CanShrink="true" PrintOnBottom="true" KeepWithData="true">
+    <ReportSummaryBand Name="ReportSummary1" Top="485.23" Width="718.2" Height="203.16" Border.Lines="Top" CanShrink="true" PrintOnBottom="true" KeepWithData="true">
       <TableObject Name="Table1" Left="479.13" Top="33.06" Width="237.88" Height="170.1" Border.Lines="All">
         <TableColumn Name="Column1" Width="117.18"/>
         <TableColumn Name="Column2" Width="43.21"/>
@@ -452,7 +452,7 @@ namespace FastReport
       <LineObject Name="Line34" Left="346.83" Top="53.68" Height="149.09"/>
       <TextObject Name="Text238" Left="83.67" Top="130.82" Width="261.45" Height="18.9" Text="[Sp_Print_MfgInv.ACKNODate]" Format="Date" Format.Format="d" Font="Calibri, 10pt"/>
       <TextObject Name="Text239" Left="128.09" Top="35.62" Width="306.56" Height="15.48" Anchor="Left" Text="[RupeesToWords([Sp_Print_MfgInv.GrandTotal])]" Font="Calibri, 10pt"/>
-      <ChildBand Name="Child3" Top="689.04" Width="718.2" Height="105.5" Border.Lines="Top" CanGrow="true" CanShrink="true" PrintOnBottom="true">
+      <ChildBand Name="Child3" Top="692.39" Width="718.2" Height="105.5" Border.Lines="Top" CanGrow="true" CanShrink="true" PrintOnBottom="true">
         <TextObject Name="Text49" Left="421.14" Top="77.02" Width="298.6" Height="18.9" Text="Authorised Signatory" HorzAlign="Center" VertAlign="Center" Font="Calibri, 11pt, style=Bold"/>
         <TextObject Name="txtFor" Left="442.59" Top="10.21" Width="274.1" Height="18.9" Text="[Sp_Print_CompanyDetails.CompanyName]" VertAlign="Center" Font="Calibri, 10pt, style=Bold"/>
         <TableObject Name="Table2" Left="1" Width="256.28" Height="97.33" Border.Lines="Left, Right">
@@ -503,7 +503,7 @@ namespace FastReport
         <TextObject Name="Text196" Left="419.78" Top="8.89" Width="30.24" Height="18.9" Text="For" Font="Calibri, 11pt, style=Bold"/>
       </ChildBand>
     </ReportSummaryBand>
-    <PageFooterBand Name="PageFooter1" Top="798.54" Width="718.2" Height="19.65" Border.Lines="Top">
+    <PageFooterBand Name="PageFooter1" Top="801.89" Width="718.2" Height="19.65" Border.Lines="Top">
       <TextObject Name="Text127" Left="2.44" Top="2.24" Width="250.6" Height="15.12" Text="Subject To Bangalore Jurisdiction." VertAlign="Center" Font="Calibri, 11pt, style=Bold"/>
       <TextObject Name="Text237" Left="621.43" Top="0.38" Width="94.5" Height="18.9" Text="[PageNofM]" Font="Calibri, 10pt, style=Bold"/>
     </PageFooterBand>

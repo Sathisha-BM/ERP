@@ -32,7 +32,21 @@ namespace V.SMART.Shared.Mappings.OutsourcingMapping.SubContractInvoiceMapping
             .ForMember(dest => dest.MeasureUnit, opt => opt.MapFrom(src => src.Item != null ? src.Item.MeasureUnit : string.Empty))
             .ForMember(dest => dest.HsnCode, opt => opt.MapFrom(src => src.CostCenter != null ? src.CostCenter.ProjectNo : string.Empty))
 
-            .ForMember(dest => dest.ProjectNo, opt => opt.MapFrom(src => src.Item != null ? src.Item.HSNCode : string.Empty));
+            .ForMember(dest => dest.ProjectNo, opt => opt.MapFrom(src => src.Item != null ? src.Item.HSNCode : string.Empty))
+
+            .ForMember(dest => dest.DebititNos,
+                    opt => opt.MapFrom(src => src.DebitNoteSubs
+                            .Where(x => x.RefSubConInvSubId == src.InvSubId)
+                            .Select(x => x.DebitNote.DebitNo + x.DebitNote.Suffix)
+                            .Distinct()
+                            .ToList()))
+
+            .ForMember(dest => dest.DebititDates,
+                    opt => opt.MapFrom(src => src.DebitNoteSubs
+                        .Where(x => x.RefSubConInvSubId == src.InvSubId)
+                        .Select(x => x.DebitNote.DebitDate)
+                        .Distinct()
+                        .ToList()));
 
             CreateMap<SubConInvSubVM, SubConInvSub>()
                 .ForMember(dest => dest.Item, opt => opt.Ignore())

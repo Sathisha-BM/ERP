@@ -17,11 +17,23 @@ namespace V.SMART.Shared.Mappings.ProductionMappingProfile.ProductionIssueAssyMa
             // ===================== Entity -> VM =====================
             CreateMap<ProductionIssueAssySub, ProductionIssueAssySubVM>()
 
-                .ForMember(dest => dest.JobOrderNo,
-                    opt => opt.MapFrom(src =>
-                        src.JobOrder != null
-                            ? src.JobOrder.JobNo + "" + src.JobOrder.Suffix
-                            : string.Empty))
+                 //.ForMember(dest => dest.JobOrderNo,
+                 //    opt => opt.MapFrom(src =>
+                 //        src.JobOrder != null
+                 //            ? src.JobOrder.JobNo + "" + src.JobOrder.Suffix
+                 //            : string.Empty))
+                 .ForMember(dest => dest.JobOrderNo,
+                                opt => opt.MapFrom(src =>
+                                    src.JobOrder == null
+                                        ? ""
+                                        : (src.JobOrder.StaffID == null
+                                            ? $"{src.JobOrder.JobNo}{src.JobOrder.Suffix ?? ""}"
+                                            : (!string.IsNullOrWhiteSpace(src.JobOrder.Staff.DepartmentCode)
+                                                ? $"{src.JobOrder.Staff.DepartmentCode}/{src.JobOrder.JobNo}{src.JobOrder.Suffix ?? ""}"
+                                                : $"{src.JobOrder.JobNo}{src.JobOrder.Suffix ?? ""}"
+                                              )
+                                          )
+                                ))
 
                 .ForMember(dest => dest.JobOrderDate,
                     opt => opt.MapFrom(src =>

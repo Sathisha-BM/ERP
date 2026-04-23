@@ -122,6 +122,8 @@ namespace V.SMART.Shared.Services.ReportViewer
 
                         for (int i = 0; i < copies; i++)
                         {
+
+
                             report.SetParameterValue("CopyName",
                                 totalSettings == 1 ? "" : setting.CopyName);
 
@@ -168,6 +170,8 @@ namespace V.SMART.Shared.Services.ReportViewer
                 throw;
             }
         }
+
+
 
     }
 

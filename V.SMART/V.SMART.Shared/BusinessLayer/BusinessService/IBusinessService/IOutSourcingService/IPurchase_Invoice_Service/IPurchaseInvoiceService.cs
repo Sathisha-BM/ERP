@@ -94,5 +94,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSour
         #endregion
 
         Task<(List<PurchaseInvoiceVM> invVms, int TotalCount)> SearchWithDynamicFilterAsync(int pageNumber, int pageSize, Dictionary<string, object>? filters);
+
+        Task<bool> HasAnyItemOrInvoiceDebitNoteAsync(int RefSubInvId);
     }
 }

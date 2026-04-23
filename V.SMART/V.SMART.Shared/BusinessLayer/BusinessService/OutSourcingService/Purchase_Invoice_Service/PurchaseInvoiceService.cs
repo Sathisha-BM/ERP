@@ -509,7 +509,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Purcha
                     .Include(p => p.PurchaseInvoiceSubs)
                         .ThenInclude(s => s.PurchaseSCNSub)
                             .ThenInclude(sc => sc.PurchaseSCN)
-
+                    .Include(j => j.PurchaseInvoiceSubs).ThenInclude(ps => ps.DebitNoteSubs).ThenInclude(p => p.DebitNote)
                     .FirstOrDefaultAsync(p => p.InvId == invId);
 
                 if (entity == null)
@@ -1567,5 +1567,23 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Purcha
         #endregion
 
 
+        public async Task<bool> HasAnyItemOrInvoiceDebitNoteAsync(int RefSubInvId)
+        {
+            try
+            {
+                var isExist = await (from inv in _unitOfWork.DebitNotes.GetQueryable()
+                                     join sub in _unitOfWork.DebitNoteSubs.GetQueryable()
+                                     on inv.DbId equals sub.DbId
+                                     where sub.RefPurchInvSubId == RefSubInvId && inv.Purchase == true
+                                     select inv.DbId).AnyAsync();
+
+                return isExist;
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, $"Error in HasAnyItemOrInvoiceDebitNoteAsync for RefSubInvId: {RefSubInvId}");
+                throw;
+            }
+        }
     }
 }

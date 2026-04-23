@@ -74,8 +74,14 @@ namespace V.SMART.Shared.ViewModels.EWayModel
         public string? IsService { get; set; }
 
 
+
         public decimal? Qty { get; set; }
         public decimal? UnitPrice { get; set; }
+
+        public decimal? ItemWiseIgst { get; set; }
+        public decimal? ItemWiseCgst { get; set; }
+        public decimal? ItemWiseSgst { get; set; }
+       
 
         public bool RoffSales { get; set; }
 

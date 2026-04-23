@@ -29,7 +29,21 @@ namespace V.SMART.Shared.Mappings.OutsourcingMapping.PurchaseInvoice_Mapping
 
 
             //Category
-            .ForMember(dest => dest.Category, opt => opt.MapFrom(src => src.Item != null ? src.Item.Category.CategoryName : string.Empty));
+            .ForMember(dest => dest.Category, opt => opt.MapFrom(src => src.Item != null ? src.Item.Category.CategoryName : string.Empty))
+
+            .ForMember(dest => dest.DebititNos,
+                 opt => opt.MapFrom(src => src.DebitNoteSubs
+                .Where(x => x.RefPurchInvSubId == src.InvSubId)
+                .Select(x => x.DebitNote.DebitNo + x.DebitNote.Suffix)
+                .Distinct()
+                .ToList()))
+
+            .ForMember(dest => dest.DebititDates,
+                    opt => opt.MapFrom(src => src.DebitNoteSubs
+                        .Where(x => x.RefPurchInvSubId == src.InvSubId)
+                        .Select(x => x.DebitNote.DebitDate)
+                        .Distinct()
+                        .ToList()));
 
 
             CreateMap<PurchaseInvoiceSubVM, PurchaseInvoiceSub>()

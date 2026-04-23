@@ -14,10 +14,12 @@ namespace V.SMART.Shared.Services.MultiCompanyService
         private string _manualTenant = null;
         private TenantConfig _cachedTenantConfig;
 
-        public TenantProvider(MasterDbContext masterDb, IHttpContextAccessor? httpContextAccessor = null)
+        private UserSession session;
+        public TenantProvider(MasterDbContext masterDb, IHttpContextAccessor? httpContextAccessor = null, UserSession session = null)
         {
             _masterDb = masterDb;
             _httpContextAccessor = httpContextAccessor;
+            this.session = session;
         }
 
         public TenantInfo GetCurrentTenant()
@@ -31,6 +33,7 @@ namespace V.SMART.Shared.Services.MultiCompanyService
                 var host = _httpContextAccessor?.HttpContext?.Request?.Host.Host;
                 if (!string.IsNullOrEmpty(host))
                 {
+                    session.HostName = host;
                     _cached = _masterDb.Tenants.FirstOrDefault(t => t.Hostname == host);
                     if (_cached != null)
                     {

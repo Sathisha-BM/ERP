@@ -14,6 +14,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
+using V.SMART.Shared.ViewModels.MasterViewModel.HumanResourceViewModel;
 
 namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IPlanningService
 {
@@ -59,6 +60,11 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IPlannin
         Task<(bool CanDelete, string Message)> CanDeleteJobOrderAsync(int jobId);
         //Task<List<BOMItem>> GetBOMSubAssyByAssyIdAsync(int assyId);
         Task<List<Dictionary<string, object>>> GetExistingBOMDetailsAsync(int jobId);
+        Task<int?> GetStaffIdByCurrentuserAsync();
+        Task<List<StaffVM>> GetStaffOnlyProductionDepartment();
+        Task<bool> IsAssignJobOrderDepartmenWise();
+
+ 
 
     }
 }

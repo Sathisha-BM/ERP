@@ -242,5 +242,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService
         #endregion
 
 
+        Task<string> GetBasicDirectory();
+
     }
 }

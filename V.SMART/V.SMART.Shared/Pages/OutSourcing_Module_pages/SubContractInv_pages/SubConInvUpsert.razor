@@ -550,6 +550,13 @@ else
                                                     <th style="width:150px;">Category</th>
                                                     <th style="width:150px;">Specification</th>
 
+                                                    
+                                                     @if (SubConInvVMs?.SubConInvSubVMs?.Any(x => x?.DebititNos != null && x.DebititNos.Count > 0) == true)
+                                                     {
+                                                         <th style="width:150px;">DebitNote No.</th> 
+                                                         <th style="width:150px;">DebitNote Date</th>
+                                                     }
+
                                                     <th style="width:90px;" class="freeze-last-col text-center">Action</th>
                                                 </tr>
                                             </thead>
@@ -762,6 +769,14 @@ else
                                                             @subitem.Specification
                                                         </td>
 
+                                                        @if (SubConInvVMs?.SubConInvSubVMs?.Any(x => x?.DebititNos != null && x.DebititNos.Count > 0) == true)
+                                                        {
+                                                            <td>@string.Join(", ", subitem.DebititNos)</td>
+                                                            <td>
+                                                                @string.Join(", ", subitem.DebititDates?.Select(d => d.ToString("dd/MM/yyyy")) ?? Enumerable.Empty<string>())
+                                                            </td>
+                                                        }
+
                                                         <!-- Action Buttons -->
                                                         <td class="freeze-last-col text-end">
                                                             @if (!SubConInvVMs.InvCancel)
@@ -830,6 +845,13 @@ else
                                                         }
 
                                                         <td>@FormatDecimal(SubConInvVMs.TotalLineBasicAmount)</td>
+                                                         @if(SubConInvVMs?.SubConInvSubVMs?.Any(x => x?.DebititNos != null && x.DebititNos.Count > 0) == true)
+                                                         {
+                                                             <td colspan="9"></td>
+                                                         }else
+                                                         {
+                                                             <td colspan="7"></td>
+                                                         }
 
                                                     </tr>
                                                 </tfoot>
@@ -1685,16 +1707,19 @@ else
                     if (newQty <= SCNBalQty)
                     {
                         SubVM.Qty = newQty;
+                        SubVM.DbBalQty = SubVM.Qty.Value;
                     }
                     else
                     {
                         SubVM.Qty = SCNBalQty;
+                        SubVM.DbBalQty = SubVM.Qty.Value;
                         await _JS.ToastrWarning($"Qty can't be greater than SCN Balance Qty ({SCNBalQty}).");
                     }
                 }
                 else
                 {
                     SubVM.Qty = newQty;
+                    SubVM.DbBalQty = newQty;
                 }
             }
 
@@ -1712,16 +1737,19 @@ else
                     if (newQty > maxAllowedQty)
                     {
                         SubVM.Qty = maxAllowedQty;
+                         SubVM.DbBalQty = SubVM.Qty.Value;
                         await _JS.ToastrWarning($"Qty cannot be greater than {maxAllowedQty}.");
                     }
                     else
                     {
                         SubVM.Qty = newQty;
+                         SubVM.DbBalQty = SubVM.Qty.Value;
                     }
                 }
                 else
                 {
                     SubVM.Qty = newQty;
+                     SubVM.DbBalQty = SubVM.Qty.Value;
                 }
             }
 
@@ -1877,6 +1905,16 @@ else
                 return;
 
             }
+            bool exist = false;
+            foreach (var refId in SubConInvVMs.SubConInvSubVMs)
+            {
+                exist = await subConInvService.HasAnyItemOrInvoiceDebitNoteAsync(refId.InvSubId);
+                if (exist)
+                {
+                    await _JS.ToastrWarning("Cannot remove this invoice. Debit Note already exists for this invoice or its items.");
+                    return;
+                }
+            }
 
             if (item.ItemId == 0)
             {
@@ -1983,6 +2021,16 @@ else
             {
                 await _JS.ToastrWarning("Invoice cannot be cancelled — one or more items are already cancelled.");
                 return;
+            }
+            bool exist = false;
+            foreach (var refId in SubConInvVMs.SubConInvSubVMs)
+            {
+                exist = await subConInvService.HasAnyItemOrInvoiceDebitNoteAsync(refId.InvSubId);
+                if (exist)
+                {
+                    await _JS.ToastrWarning("Cannot cancel this invoice. Debit Note already exists for this invoice or its items.");
+                    return;
+                }
             }
 
             if (!SubConInvVMs.InvCancel)
@@ -2660,6 +2708,7 @@ else
 
                     BalQty = (qtyrecd),
                     Qty =qtyrecd,
+                    DbBalQty=qtyrecd,
                     RejectQty=SubConInvVMs.IsAcptRejRewQtyRequired ? rejqty:0,
                     ReworkQty=SubConInvVMs.IsAcptRejRewQtyRequired ? rewqty:0,
                     UnitPrice = item.TryGetValue("UnitPrice", out var unitPrice) && decimal.TryParse(unitPrice?.ToString(), out var parsedPrice)

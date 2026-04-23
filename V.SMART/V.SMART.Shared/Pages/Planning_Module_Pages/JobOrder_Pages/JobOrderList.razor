@@ -135,7 +135,10 @@ else
                                                 break;
 
                                             case "JobNo":
-                                                <PropertyColumn Title="Job No" Property="@(c => $"{c.JobNo}{c.Suffix}")" Sortable="true" />
+                                                @* <PropertyColumn Title="Job No" Property="@(c => $"{c.JobNo}{c.Suffix}")" Sortable="true" /> *@
+                                                <PropertyColumn Title="Job No" Property="@(c => c.StaffID > 0
+                                                                                         ? $"{c.DepartmentCode}/{c.JobNo}{c.Suffix}"
+                                                                                         : $"{c.JobNo}{c.Suffix}")" Sortable="true" />
                                                 break;
 
                                             case "JobDate":
@@ -271,7 +274,9 @@ else
                             else
                             {
 
-                                    <PropertyColumn Title="Job No" Property="@(c => $"{c.JobNo}{c.Suffix}")" Sortable="true" />
+                                    @* <PropertyColumn Title="Job No" Property="@(c => $"{c.JobNo}{c.Suffix}")" Sortable="true" /> *@
+                                <PropertyColumn Title="Job No" Property="@(c => c.StaffID > 0 ? $"{c.DepartmentCode}/{c.JobNo}{c.Suffix}"
+                                                                                  : $"{c.JobNo}{c.Suffix}")" Sortable="true" />
                                     <PropertyColumn Title="Job Date" Property="@(c => c.JobDate)" Format="dd/MM/yyyy" Sortable="true" />
 
                                     <TemplateColumn Title="Manual Job" Context="c">

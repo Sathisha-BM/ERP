@@ -16,6 +16,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
+using V.SMART.Shared.ViewModels.ReportViewModel.PoPendingModel;
 
 namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSourcingService.IPurchOrSubConPoService
 {
@@ -90,5 +91,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSour
 
         Task<bool> IsItemROlDisplayEnabledAsync();
         Task<Dictionary<int, decimal>> GetROlForItemsAsync(List<int> itemIds);
+
+        Task<List<PurchasePoPendingList>> GetPurchasePosPendingListAsync(string status);
     }
 }

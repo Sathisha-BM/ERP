@@ -9,6 +9,7 @@ using System.ComponentModel.DataAnnotations.Schema;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
+using V.SMART.Shared.Data.Master.HumanResourceMaster_Module.V.SMART.Shared.Data.Master.HumanResourceMaster_Module;
 
 namespace V.SMART.Shared.Data.Planning.AssyJobOrder
 {
@@ -83,7 +84,10 @@ namespace V.SMART.Shared.Data.Planning.AssyJobOrder
         public string? ModifiedBy { get; set; }
         public DateTime? ModifiedDate { get; set; }
 
+        public int? StaffID { get; set; }
 
+        [ForeignKey(nameof(StaffID))]
+        public Staff? Staff { get; set; }
         public ICollection<JobOrderSub> JobOrderSubs { get; set; }
     }
 

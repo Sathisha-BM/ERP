@@ -17,6 +17,7 @@ using System.Data;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
+using V.SMART.Shared.ViewModels.MasterViewModel.HumanResourceViewModel;
 
 namespace V.SMART.Shared.BusinessLayer.BusinessService.PlanningService
 {
@@ -75,6 +76,14 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.PlanningService
         public async Task<decimal> GetAvailableStockByItemIdAsync(int itemId, int? storeId)
             => await _stockManagerService.GetStockForItemAsync(itemId, storeId);
 
+        public async Task<bool> IsAssignJobOrderDepartmenWise()
+            => await _commonService.GetScreenPermissionsAsync("Job Order", "Assign Job Order Department-wise");
+        public async Task<bool> IsJobOrderBothAssemblyAndSubAssembly()
+          => await _commonService.GetScreenPermissionsAsync("Job Order", "JobOrder Generate Assembly and SubAssembly");
+        public async Task<bool> IsLabourMaterialValidateEnabledAsync()
+           => await _commonService.GetScreenPermissionsAsync("BOM", "Customer Material Validation");
+
+
 
         // 🔹 Job-Order operations
 
@@ -86,6 +95,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.PlanningService
                     .ThenInclude(s => s.Item)
                 .Include(j => j.MfgPo)
                 .Include(j => j.AssyItem)
+                .Include(j => j.Staff)
                 .AsQueryable();
 
             // Apply Dynamic Filters
@@ -140,10 +150,43 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.PlanningService
                                 part2 = input.Substring(slashIndex).Trim();
                             }
 
+                            //return query.Where(x =>
+                            //    (string.IsNullOrEmpty(part1) || x.JobNo.StartsWith(part1)) &&
+                            //    (string.IsNullOrEmpty(part2) || x.Suffix.Contains(part2))
+                            //);
                             return query.Where(x =>
-                                (string.IsNullOrEmpty(part1) || x.JobNo.StartsWith(part1)) &&
-                                (string.IsNullOrEmpty(part2) || x.Suffix.Contains(part2))
-                            );
+                                        (
+                                            // Full format: Dept/JobNo+Suffix
+                                            (x.Staff != null &&
+                                             x.Staff.DepartmentCode != null &&
+                                             (x.Staff.DepartmentCode + "/" +
+                                              x.JobNo + (x.Suffix ?? ""))
+                                                .StartsWith(input))
+                                        )
+                                        ||
+                                        (
+                                            // JobNo + Suffix
+                                            (x.JobNo + (x.Suffix ?? ""))
+                                                .StartsWith(input)
+                                        )
+                                        ||
+                                        (
+                                            //  Only JobNo
+                                            x.JobNo.StartsWith(input)
+                                        )
+                                        ||
+                                        (
+                                            //  Only Suffix
+                                            (x.Suffix != null && x.Suffix.Contains(input))
+                                        )
+                                        ||
+                                        (
+                                            //  Only DepartmentCode
+                                            (x.Staff != null &&
+                                             x.Staff.DepartmentCode != null &&
+                                             x.Staff.DepartmentCode.StartsWith(input))
+                                        )
+                                    );
                         }
 
 
@@ -225,6 +268,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.PlanningService
                     .Include(q => q.Customer)
                     .Include(q => q.AssyItem)
                     .Include(q => q.MfgPo)
+                    .Include(q => q.Staff)
                     .FirstOrDefaultAsync(q => q.JobId == jobId);
 
                 return _mapper.Map<JobOrderVM?>(entity);
@@ -546,6 +590,36 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.PlanningService
             try
             {
                 // 1. Get PO Assembly Items
+                //var poItems = await _unitOfWork.MfgPoSubs.GetQueryable()
+                //    .Where(ps => ps.PoId == poId
+                //             && ps.WOBalQty > 0
+                //             && !ps.ItemCancel
+                //             && !ps.MfgPo.PoTally
+                //             && !ps.MfgPo.PoCancl)
+                //    .Join(_unitOfWork.ItemRepositories.GetQueryable(),
+                //        ps => ps.ItemId,
+                //        i => i.ItemId,
+                //        (ps, i) => new { ps, i })
+                //    .Where(x => x.i.CategoryCode == 3)
+                //    .Select(x => new JobOrderAssyPoItemVM
+                //    {
+                //        RefPoSubId = x.ps.PoSubId,
+                //        RefPoNo = $"{x.ps.MfgPo.PONo}{x.ps.MfgPo.Suffix}",
+                //        RefPoDate = x.ps.MfgPo.PODate,
+                //        AssyItemId = x.ps.ItemId,
+                //        AssyItemCode = x.i.ItemCode,
+                //        PoQty = x.ps.Qty,
+                //        WoBalQty = x.ps.WOBalQty,
+                //        ReqQty = x.ps.WOBalQty,
+                //        StockQty = 0m, // to fill after
+                //        CostId = x.ps.CostId,
+                //        ProjectNo = x.ps.CostCenter != null ? x.ps.CostCenter.ProjectNo : null,
+                //    })
+                //    .ToListAsync();
+
+                bool BothAssmlyAndSub = await IsJobOrderBothAssemblyAndSubAssembly();
+
+                // 1. Get PO Assembly Items
                 var poItems = await _unitOfWork.MfgPoSubs.GetQueryable()
                     .Where(ps => ps.PoId == poId
                              && ps.WOBalQty > 0
@@ -556,7 +630,8 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.PlanningService
                         ps => ps.ItemId,
                         i => i.ItemId,
                         (ps, i) => new { ps, i })
-                    .Where(x => x.i.CategoryCode == 3)
+                    .Where(x => BothAssmlyAndSub ? (x.i.CategoryCode == 3 || x.i.CategoryCode == 7)
+                            : x.i.CategoryCode == 3)
                     .Select(x => new JobOrderAssyPoItemVM
                     {
                         RefPoSubId = x.ps.PoSubId,
@@ -564,12 +639,14 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.PlanningService
                         RefPoDate = x.ps.MfgPo.PODate,
                         AssyItemId = x.ps.ItemId,
                         AssyItemCode = x.i.ItemCode,
+                        AssyItemName = x.i.ItemName,
                         PoQty = x.ps.Qty,
                         WoBalQty = x.ps.WOBalQty,
                         ReqQty = x.ps.WOBalQty,
                         StockQty = 0m, // to fill after
                         CostId = x.ps.CostId,
-                        ProjectNo = x.ps.CostCenter != null ? x.ps.CostCenter.ProjectNo : null
+                        ProjectNo = x.ps.CostCenter != null ? x.ps.CostCenter.ProjectNo : null,
+                        LineNo = x.ps.LineNo
                     })
                     .ToListAsync();
 
@@ -606,36 +683,74 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.PlanningService
 
             try
             {
-                async Task AddChildrenAsync(int assyId, decimal reqParentQty, int refPoSubId, string refPoNo, decimal poQty, int? CostId, string? ProjectNo)
-                {
-                    var children = await _unitOfWork.AssmblyDefs.GetQueryable()
-                        .Include(a => a.PartItem)
-                        .Where(a => a.AssmblyID == assyId && a.PartItem != null)
-                        .Select(a => new BOMItem
-                        {
-                            Id = a.Id,
-                            AssmblyID = a.AssmblyID,
-                            ItemID = a.ItemId,
-                            UtilQty = a.UtilQty,
-                            ItemCode = a.PartItem.ItemCode,
-                            ItemName = a.PartItem.ItemName,
-                            categoryCode = a.PartItem.CategoryCode,
-                            MeasureUnit = a.PartItem.MeasureUnit,
-                            ReqQty = a.UtilQty * reqParentQty,
+                bool Customermateril = await IsLabourMaterialValidateEnabledAsync();
 
-                            RefPoSubId = refPoSubId,
-                            RefPoNo = refPoNo,
-                            PoQty = poQty,
-                            JobOrderQty = reqParentQty,
-                            CostId = CostId,
-                            ProjectNo =ProjectNo 
-                        })
+                async Task AddChildrenAsync(int assyId, decimal reqParentQty, int refPoSubId, string refPoNo, decimal poQty, int? CostId, string? ProjectNo,int? LineNo,int? StaffId,string? StaffName,string? DepartmentCode)
+                {
+                    var query = _unitOfWork.AssmblyDefs.GetQueryable()
+                            .Include(a => a.PartItem)
+                            .Where(a => a.AssmblyID == assyId && a.PartItem != null);
+
+                    if (Customermateril)
+                    {
+                        query = query.Where(a => a.IsLabourMaterial);
+                    }
+
+                    var children = await query
+                           .Select(a => new BOMItem
+                           {
+                               Id = a.Id,
+                               AssmblyID = a.AssmblyID,
+                               ItemID = a.ItemId,
+                               UtilQty = a.UtilQty,
+                               ItemCode = a.PartItem.ItemCode,
+                               ItemName = a.PartItem.ItemName,
+                               categoryCode = a.PartItem.CategoryCode,
+                               MeasureUnit = a.PartItem.MeasureUnit,
+                               ReqQty = a.UtilQty * reqParentQty,
+                            
+                               RefPoSubId = refPoSubId,
+                               RefPoNo = refPoNo,
+                               PoQty = poQty,
+                               JobOrderQty = reqParentQty,
+                               CostId = CostId,
+                               ProjectNo = ProjectNo,
+                               LineNo = LineNo,
+                               StaffID=StaffId,
+                               StaffName=StaffName,
+                               DepartmentCode=DepartmentCode
+                               
+                           })
                         .ToListAsync();
+
+                    //var children = await _unitOfWork.AssmblyDefs.GetQueryable()
+                    //    .Include(a => a.PartItem)
+                    //    .Where(a => a.AssmblyID == assyId && a.PartItem != null)
+                    //    .Select(a => new BOMItem
+                    //    {
+                    //        Id = a.Id,
+                    //        AssmblyID = a.AssmblyID,
+                    //        ItemID = a.ItemId,
+                    //        UtilQty = a.UtilQty,
+                    //        ItemCode = a.PartItem.ItemCode,
+                    //        ItemName = a.PartItem.ItemName,
+                    //        categoryCode = a.PartItem.CategoryCode,
+                    //        MeasureUnit = a.PartItem.MeasureUnit,
+                    //        ReqQty = a.UtilQty * reqParentQty,
+
+                    //        RefPoSubId = refPoSubId,
+                    //        RefPoNo = refPoNo,
+                    //        PoQty = poQty,
+                    //        JobOrderQty = reqParentQty,
+                    //        CostId = CostId,
+                    //        ProjectNo =ProjectNo 
+                    //    })
+                    //    .ToListAsync();
 
                     foreach (var child in children)
                     {
                         result.Add(child);
-                        await AddChildrenAsync(child.ItemID, reqParentQty, refPoSubId, refPoNo, poQty, CostId, ProjectNo);
+                        await AddChildrenAsync(child.ItemID, reqParentQty, refPoSubId, refPoNo, poQty, CostId, ProjectNo, LineNo,StaffId,StaffName,DepartmentCode);
                     }
                 }
 
@@ -661,7 +776,11 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.PlanningService
                             PoQty = assy.PoQty,
                             JobOrderQty = assy.ReqQty,
                             CostId = assy.CostId,
-                            ProjectNo = assy.ProjectNo
+                            ProjectNo = assy.ProjectNo,
+                            LineNo = assy.LineNo,
+                            StaffID= assy.StaffID,
+                            StaffName= assy.StaffName,
+                            DepartmentCode = assy.DepartmentCode
                         })
                         .FirstOrDefaultAsync();
 
@@ -676,7 +795,11 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.PlanningService
                         assy.RefPoNo,
                         assy.PoQty,
                         assy.CostId,
-                        assy.ProjectNo
+                        assy.ProjectNo,
+                        assy.LineNo,
+                        assy.StaffID,
+                        assy.StaffName,
+                        assy.DepartmentCode
                     );
                 }
 
@@ -705,8 +828,9 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.PlanningService
                     JobOrderQty= x.JobOrderQty,
 
                     CostId = x.CostId,
-                    ProjectNo = x.ProjectNo
-                    
+                    ProjectNo = x.ProjectNo,
+                    LineNo = x.LineNo
+
                 }).ToList();
 
                 return final;
@@ -1151,5 +1275,50 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.PlanningService
             }
         }
 
+        public async Task<List<StaffVM>> GetStaffOnlyProductionDepartment()
+        {
+            try
+            {
+                var result = await _unitOfWork.Staffs.GetQueryable()
+                    .Where(x => x.Department != null &&
+                                EF.Functions.Like(x.Department, "%PRODUCTION%") && x.Status == "Active")
+                    .Select(x => new StaffVM
+                    {
+                        StaffID = x.StaffID,
+                        StaffName = x.StaffName,
+                        DepartmentCode = x.DepartmentCode
+                    })
+                    .ToListAsync();
+
+                return result;
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, "Error in GetStaffOnlyProductionDepartment");
+                throw;
+            }
+        }
+
+        public async Task<int?> GetStaffIdByCurrentuserAsync()
+        {
+            try
+            {
+                int userId = await _currentUserService.GetUserIdAsync();
+
+                var user = await _unitOfWork.Users
+                    .GetQueryable()
+                    .Include(u => u.Staff)
+                    .FirstOrDefaultAsync(u => u.UserId == userId);
+
+
+                return user?.StaffId ?? 0;
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, $"Error GetDerpartmentCodeByCurrentuserAsync");
+                throw new InvalidOperationException("Failed to GetDerpartmentCodeByCurrentuserAsync");
+            }
+
+        }
     }
 }

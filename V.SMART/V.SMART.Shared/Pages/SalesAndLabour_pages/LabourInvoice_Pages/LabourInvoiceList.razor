@@ -256,6 +256,23 @@ else
                                                 </TemplateColumn>
                                                 break;
 
+                                            case "EInvStatus":
+                                                <TemplateColumn Title="E-Invoice Status" Context="c">
+                                                    @if (!string.IsNullOrEmpty(c.IRNNo) && !string.IsNullOrEmpty(c.ACKNO))
+                                                    {
+                                                        <span class="badge bg-success">
+                                                            <i class="bi bi-check-circle me-1"></i> Generated
+                                                        </span>
+                                                    }
+                                                    else
+                                                    {
+                                                        <span class="badge bg-secondary">
+                                                            <i class="bi bi-x-circle me-1"></i> Not Generated
+                                                        </span>
+                                                    }
+                                                </TemplateColumn>
+                                                break;
+
                                             case "MainRemark":
                                                 <PropertyColumn Title="Main Remark" Property="@(c => c.MainRemark)" />
                                                 break;
@@ -602,6 +619,8 @@ else
                 new() { Title = "No of Items", Field = "NoOfItems", IsVisible = true },
 
                 new() { Title = "Labour Invoice Status", Field = "LabInvTally", IsVisible = false },
+
+                new() { Title = "E-Invoice Status", Field = "EInvStatus", IsVisible = false },
 
                 new() { Title = "Main Remark", Field = "MainRemark", IsVisible = true },
 

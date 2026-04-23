@@ -105,7 +105,7 @@ public class ExcelExportService
                 }
 
                 // ✅ OPTIONAL: HEADER CONTENT ABOVE TABLE
-                worksheet.Cell(4, 8).Value = "Manufacturing PO Pending Report";
+                worksheet.Cell(4, 8).Value = $"{Name1[0]}";
                 worksheet.Cell(5, 8).Value = "Generated On: " + DateTime.Now;
 
                 // ✅ INSERT TABLE STARTING FROM ROW 8

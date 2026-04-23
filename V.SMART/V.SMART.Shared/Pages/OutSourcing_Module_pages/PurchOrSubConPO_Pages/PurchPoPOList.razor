@@ -4,6 +4,7 @@
 @using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IPurchaseService
 @using V.SMART.Shared.ViewModels.OutSourcingViewModel.PurchPoVM
 @using V.SMART.Shared.ViewModels.PurchAndSubConViewModel.Purch_QuotationVM
+@using V.SMART.Shared.ViewModels.ReportViewModel.PoPendingModel
 
 @inherits BaseUserRightsComponent
 
@@ -12,7 +13,7 @@
 @inject IJSRuntime _JS
 @inject IColumnPreferenceService PreferenceService
 @inject NavigationManager _navigation
-
+@inject ExcelExportService ExcelExportService
 @inject IPurchPoService purchasePoService
 
 <MasterModal IsVisible="isModalVisible" Title="@MasterModalTitle" MaxWidth="800px" OnClose="CloseModal">
@@ -573,6 +574,9 @@ else
                                 <i class="bi bi-skip-forward-fill"></i>
                             </button>
 
+                            <button class="btn btn-success d-flex align-items-center text-end ms-5" @onclick="HandleExport">
+                                <i class="bi bi-download me-2"></i> Export Po's
+                            </button>
                         </div>
                     </div>
 
@@ -642,6 +646,8 @@ else
     {
         try
         {
+            isProcessing = true;
+
             await LoadRightsAsync();
 
             if (!CanView)
@@ -819,7 +825,7 @@ else
                 new() { Title = "Approved By", Field = "ApprovedBy", IsVisible = false },
                 new() { Title = "Approved Date", Field = "ApprovedDate", IsVisible = false },
                 new() { Title = "Last Approved", Field = "LastApproved", IsVisible = false },
-                
+
                 // 🔹 Rejection
                 new() { Title = "Reject Reason", Field = "RejectReason", IsVisible = false },
 
@@ -1026,7 +1032,7 @@ else
     {
         try
         {
-            
+
             var (canDelete, message) = await purchasePoService.CanDeletePurchaseOrderAsync(quoteId);
 
             if (!canDelete)
@@ -1060,7 +1066,7 @@ else
             if (!isConfirmed) return;
 
             isProcessing = true;
-           
+
             var deleted = await purchasePoService.DeletePOByPOIdAsync(DeletePoId);
 
             if (deleted)
@@ -1095,6 +1101,7 @@ else
     {
         try
         {
+            isProcessing = true;
             await _JS.InvokeVoidAsync("HideConfirmationModal");
 
             if (!isConfirmed)
@@ -1102,6 +1109,11 @@ else
 
             if (confirmation == "Delete")
                 await ConfirmDelete_Click(isConfirmed);
+            else if (confirmation=="Export")
+            {
+               
+                await ExportToExcel(isConfirmed);
+            }
             else
                 await _JS.ToastrWarning("Unknown confirmation action.");
         }
@@ -1109,6 +1121,10 @@ else
         {
             await LoggingService.LogDeveloperError(ex, $"HandleModalConfirmation failed for action: {confirmation}");
             await _JS.ToastrError("An error occurred while processing your action. Please try again.");
+        }
+        finally
+        {
+            isProcessing = false;
         }
     }
 
@@ -1188,7 +1204,7 @@ else
             SearchFilters = new();
             selectedStatus = e.Value?.ToString() ?? "";
 
-           if (string.IsNullOrWhiteSpace(selectedStatus))
+            if (string.IsNullOrWhiteSpace(selectedStatus))
                 SearchFilters.Remove("Status");
             else
                 SearchFilters["Status"] = selectedStatus;
@@ -1209,5 +1225,61 @@ else
     }
 
     #endregion 
+    private async Task HandleExport()
+    {
+
+        if (string.IsNullOrEmpty(selectedStatus))
+        {
+            await _JS.ToastrWarning("Please select Po status first?.");
+            return;
+        }
+
+        ModalTitle = "Are you sure you want to export data to Excel?";
+        btnColor = "btn-success";
+        btnText = "Yes";
+        confirmation = "Export";
+        await _JS.InvokeVoidAsync("ShowConfirmationModal");
+    }
+
+    private async Task ExportToExcel(bool isConfirm)
+    {
+        try
+        {
+            isProcessing = true;
+            await _JS.InvokeVoidAsync("HideConfirmationModal");
+            if (!isConfirm) return;
+
+
+            var exportData = await purchasePoService.GetPurchasePosPendingListAsync(selectedStatus);
+
+
+            var bytes = await ExcelExportService.ExportPendingListToExcel(
+                exportData,
+                "PurchasePo","Purchase and SubContract Po's Pending List"
+                // nameof(PurchasePoPendingList.VendorSupplier),
+                // nameof(PurchasePoPendingList.PONo),
+                // nameof(PurchasePoPendingList.PODate),
+                // nameof(PurchasePoPendingList.ItemCode),
+                // nameof(PurchasePoPendingList.ItemName),
+                // nameof(PurchasePoPendingList.Qty),
+                // nameof(PurchasePoPendingList.UnitPrice),
+                // nameof(PurchasePoPendingList.BasicAmt),
+                // nameof(PurchasePoPendingList.POStatus)
+            );
+
+            var base64 = Convert.ToBase64String(bytes);
+            await _JS.DownloadExcelAsync(base64, "PoExport.xlsx");
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex,
+                "Error in ExportToExcel (MfgPo)");
+            await _JS.ToastrError("Error while exporting MfgPo!");
+        }
+        finally
+        {
+            isProcessing = false;
+        }
+    }
 
 }

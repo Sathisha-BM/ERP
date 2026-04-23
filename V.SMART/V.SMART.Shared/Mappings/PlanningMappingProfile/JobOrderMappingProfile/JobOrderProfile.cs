@@ -20,6 +20,9 @@ namespace V.SMART.Shared.Mappings.PlanningMappingProfile.JobOrderMappingProfile
                 .ForMember(dest => dest.CustomerName,
                     opt => opt.MapFrom(src => src.Customer != null ? src.Customer.CustName : string.Empty))
 
+              .ForMember(dest => dest.DepartmentCode,
+                         opt => opt.MapFrom(src => src.Staff != null ? src.Staff.DepartmentCode : string.Empty))
+
                 .ForMember(dest => dest.RefPoNo,
                     opt => opt.MapFrom(src =>
                         src.MfgPo != null

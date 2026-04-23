@@ -26,6 +26,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
+using V.SMART.Shared.ViewModels.MasterViewModel.HumanResourceViewModel;
 
 namespace V.SMART.Shared.BusinessLayer.BusinessService.ProductionService
 {
@@ -165,6 +166,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ProductionService
                     .ThenInclude(s => s.Item)
                 .Include(j => j.ProductionIssueAssySubs)
                     .ThenInclude(s => s.JobOrder)
+                      .ThenInclude(s => s.Staff)
                 .Include(j => j.ProductionIssueAssySubs)
                     .ThenInclude(s => s.AssyItem)
                 .AsQueryable();
@@ -222,9 +224,11 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ProductionService
                             }
 
                             return query.Where(x =>
-                                (string.IsNullOrEmpty(part1) || x.IssueNo.StartsWith(part1)) &&
-                                (string.IsNullOrEmpty(part2) || x.Suffix.Contains(part2))
-                            );
+                                  (string.IsNullOrEmpty(part1) || x.DepartmentCode.StartsWith(part1)) ||
+                                  (string.IsNullOrEmpty(part1) || x.MonthCode.StartsWith(part1)) ||
+                                  (string.IsNullOrEmpty(part1) || x.IssueNo.StartsWith(part1)) ||
+                                  (string.IsNullOrEmpty(part2) || x.Suffix.Contains(part2))
+                              );
                         }
 
                     case "JobNo":
@@ -244,12 +248,53 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ProductionService
                                 part2 = input.Substring(slashIndex + 1).Trim(); // FIXED
                             }
 
-                            return query.Where(x =>
-                                x.ProductionIssueAssySubs.Any(s =>
-                                    (string.IsNullOrEmpty(part1) || s.JobOrder.JobNo.StartsWith(part1)) &&
-                                    (string.IsNullOrEmpty(part2) || s.JobOrder.Suffix.Contains(part2))
-                                )
-                            );
+                            //return query.Where(x =>
+                            //    x.ProductionIssueAssySubs.Any(s =>
+                            //        (string.IsNullOrEmpty(part1) || s.JobOrder.JobNo.StartsWith(part1)) &&
+                            //        (string.IsNullOrEmpty(part2) || s.JobOrder.Suffix.Contains(part2))
+                            //    )
+                            //);
+                              return query.Where(x =>
+                                    x.ProductionIssueAssySubs.Any(s =>
+                                        (
+                                            // Full format
+                                            (s.JobOrder.Staff != null &&
+                                                s.JobOrder.Staff.DepartmentCode != null &&
+                                                (s.JobOrder.Staff.DepartmentCode + "/" +
+                                                s.JobOrder.JobNo + (s.JobOrder.Suffix ?? ""))
+                                                .StartsWith(input))
+                                        )
+                                        ||
+                                        (
+                                            // Without dept
+                                            (s.JobOrder.JobNo + (s.JobOrder.Suffix ?? ""))
+                                                .StartsWith(input)
+                                        )
+                                        ||
+                                        (
+                                            // Only suffix
+                                            s.JobOrder.Suffix != null &&
+                                            s.JobOrder.Suffix.Contains(input)
+                                        )
+                                        ||
+                                        (
+                                            // ✅ Only JobNo
+                                            s.JobOrder.JobNo.StartsWith(input)
+                                        )
+                                        ||
+                                        (
+                                            // ✅ Only Suffix
+                                            (s.JobOrder.Suffix != null && s.JobOrder.Suffix.Contains(input))
+                                        )
+                                        ||
+                                        (
+                                            // ✅ Only DepartmentCode
+                                            (s.JobOrder.Staff != null &&
+                                                s.JobOrder.Staff.DepartmentCode != null &&
+                                                s.JobOrder.Staff.DepartmentCode.StartsWith(input))
+                                        )
+                                    )
+                                );
                         }
 
                     case "AssemblyName":
@@ -306,6 +351,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ProductionService
                     .Include(j => j.AssyItem)
                     .Include(j => j.JobOrderSubs).ThenInclude(s => s.Item)
                     .Include(j => j.JobOrderSubs).ThenInclude(s => s.CostCenter)
+                    .Include(j => j.Staff)
                     .Where(j => !j.JobTally
                                 && !j.Cancel
                                 && j.JobOrderSubs.Any(s => s.BalQty > 0))
@@ -335,7 +381,11 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ProductionService
 
                             ["RefJobId"] = j.JobId,
                             ["RefJobSubId"] = s.JobSubId,
-                            ["RefJobNo"] = $"{j.JobNo}{j.Suffix}",
+                            //["RefJobNo"] = $"{j.JobNo}{j.Suffix}",
+                            ["RefJobNo"] = !string.IsNullOrWhiteSpace(j.Staff?.DepartmentCode)
+                                         ? $"{j.Staff?.DepartmentCode}/{j.JobNo ?? ""}{j.Suffix ?? ""}"
+                                         : $"{j.JobNo ?? ""}{j.Suffix ?? ""}",
+
                             ["RefJobDate"] = j.JobDate,
 
                             ["Assy/SubAssyId"] = j.AssyId,
@@ -382,6 +432,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ProductionService
                     .ThenInclude(s => s.CostCenter)
                     .Include(q => q.ProductionIssueAssySubs)
                     .ThenInclude(s => s.JobOrder)
+                     .ThenInclude(s => s.Staff)
                     .Include(q => q.ProductionIssueAssySubs)
                     .ThenInclude(s => s.AssyItem)
                     .FirstOrDefaultAsync(q => q.IssueId == issueId);
@@ -1291,16 +1342,44 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ProductionService
         }
         public async Task<List<ProductionIssueAssySubVM>> GetDistinctRefJobNoByIssueIdAsync(int issueId)
         {
-            return await _unitOfWork.ProductionIssueAssySubs
-                .GetQueryable()
-                .Where(s => s.IssueId == issueId)
-                .GroupBy(s => new { s.JobOrder.JobNo, s.JobOrder.Suffix, s.JobOrder.JobDate })
-                .Select(g => new ProductionIssueAssySubVM
-                {
-                    JobOrderNo = $"{g.Key.JobNo}{g.Key.Suffix}", 
-                    JobOrderDate = g.Key.JobDate
-                })
-                .ToListAsync();
+            try
+            {
+                return await _unitOfWork.ProductionIssueAssySubs
+                    .GetQueryable()
+                    .Where(s => s.IssueId == issueId)
+                    .GroupBy(s => new
+                    {
+                        s.JobOrder.JobNo,
+                        s.JobOrder.Suffix,
+                        s.JobOrder.JobDate,
+                        DeptCode = s.JobOrder.Staff.DepartmentCode
+                    })
+                    .Select(g => new ProductionIssueAssySubVM
+                    {
+                        JobOrderNo = !string.IsNullOrEmpty(g.Key.DeptCode)
+                            ? g.Key.DeptCode + "/" + g.Key.JobNo + (g.Key.Suffix ?? "")
+                            : g.Key.JobNo + (g.Key.Suffix ?? ""),
+
+                        JobOrderDate = g.Key.JobDate
+                    })
+                    .ToListAsync();
+
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, $"Error fetching GetDistinctRefJobNoByIssueIdAsyn IssueId: {issueId}");
+                throw new InvalidOperationException("Failed to retrieve GetDistinctRefJobNoByIssueIdAsync");
+            }
+            //return await _unitOfWork.ProductionIssueAssySubs
+            //    .GetQueryable()
+            //    .Where(s => s.IssueId == issueId)
+            //    .GroupBy(s => new { s.JobOrder.JobNo, s.JobOrder.Suffix, s.JobOrder.JobDate })
+            //    .Select(g => new ProductionIssueAssySubVM
+            //    {
+            //        JobOrderNo = $"{g.Key.JobNo}{g.Key.Suffix}", 
+            //        JobOrderDate = g.Key.JobDate
+            //    })
+            //    .ToListAsync();
         }
 
         public async Task UpdateItemCancelAndAddorRevertAsync(MfgQuoteSubVM subItem, int quoteId)
@@ -1551,6 +1630,39 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ProductionService
                 throw new InvalidOperationException("Failed to GetDerpartmentCodeByCurrentuserAsync");
             }
 
+        }
+        public async Task<List<StaffVM>> GetStaffDetailsByJobOrderIdAsync(List<int> jobOrderIds)
+        {
+            try
+            {
+                var result = await (
+                    from j in _unitOfWork.JobOrders.GetQueryable()
+                    join s in _unitOfWork.Staffs.GetQueryable()
+                        on j.StaffID equals s.StaffID into staffJoin
+                    from s in staffJoin.DefaultIfEmpty()
+                    where jobOrderIds.Contains(j.JobId)
+                    select new StaffVM
+                    {
+                        StaffID = j.StaffID ?? 0,
+                        StaffName = s != null ? s.StaffName : null,
+                        DepartmentCode = s.DepartmentCode
+                    }
+                ).Distinct()
+                .ToListAsync();
+
+                return result;
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(
+                    ex,
+                    $"Error fetching GetStaffDetailsByJobOrderIdAsync for JobIds: {string.Join(",", jobOrderIds)}"
+                );
+
+                throw new InvalidOperationException(
+                    "Failed to retrieve staff details for selected Job Orders."
+                );
+            }
         }
 
 

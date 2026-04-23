@@ -30,6 +30,11 @@ namespace V.SMART.Shared.ViewModels.PlanningViewModel.JobOrderViewModel
 
         public int? CostId { get; set; }
         public string? ProjectNo { get; set; }
+        public int? LineNo { get; set; }
+        public int? StaffID { get; set; }
+        public string? StaffName { get; set; }
+        public string? DepartmentCode { get; set; }
+
     }
 
 }

@@ -1,7 +1,7 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
-<Report ScriptLanguage="CSharp" ReportInfo.Created="03/28/2026 13:02:19" ReportInfo.Modified="04/15/2026 17:09:48" ReportInfo.CreatorVersion="2026.1.2.0">
+<Report ScriptLanguage="CSharp" ReportInfo.Created="03/28/2026 13:02:19" ReportInfo.Modified="04/22/2026 15:46:36" ReportInfo.CreatorVersion="2026.1.4.0">
   <Dictionary>
-    <MsSqlDataConnection Name="Connection" ConnectionString="rijcmlqM7gJFg/iaLrqMhRfGy5lGiLFOCWfhqT0/dGcOAYDJumsGwEqb5BFTI9l2G0iG5BehVNETuFkG9MRCnajadGnhpk1ghe6Jyhzz5CWudqpGAyrmN4A145HQlPF+uRuMf1p6veVw3QR5zx6zcdlqAbe34xvR4QLBBAuMFmRsghiysxFfuqQkbpXGkIaQlfuTzBxCdPr/Y666WntKhaY0/lNCbyoqCpAPoJ+pk2/gl4jmDc=">
+    <MsSqlDataConnection Name="Connection" ConnectionString="rijcmlq2C5rfBekhIxQouaddX4EjwAuvpzuVmLRp+80E8RE0yTkKI0fWgP2Pm+sp6F6gh3UFbtHHaCtxsB6PV9V34e+z2vZaCbJj6lOSuezYKL/XyRLcpSyE3GFN5waJ8R9ts/lHuZ2FevEq3Q+QXvwWndfv8NMAlk/9UqdAaONIbbmTbmcy31S0AG+eo161mvtBK6T5tfog2e9u8i2jjGQUUGky4m0CjJvktCKa9Y3Yva6oT4=">
       <ProcedureDataSource Name="Sp_Print_CompanyDetails" DataType="System.Int32" Enabled="true" TableName="Sp_Print_CompanyDetails" SelectCommand="Sp_Print_CompanyDetails">
         <Column Name="CompanyName" DataType="System.String"/>
         <Column Name="RegisteredAddress" DataType="System.String"/>
@@ -84,6 +84,7 @@
         <Column Name="ItemName" DataType="System.String"/>
         <Column Name="MeasureUnit" DataType="System.String"/>
         <Column Name="HSNCode" DataType="System.String"/>
+        <Column Name="Remarks" DataType="System.String"/>
         <Column Name="AcceptQty" DataType="System.Decimal"/>
         <Column Name="RejectQty" DataType="System.Decimal"/>
         <Column Name="ReworkQty" DataType="System.Decimal"/>
@@ -92,8 +93,7 @@
         <Column Name="Remark" DataType="System.String"/>
         <Column Name="ContactPersonName" DataType="System.String"/>
         <Column Name="PhoneNo" DataType="System.String"/>
-        <Column Name="Remarks" DataType="System.String"/>
-        <ProcedureParameter Name="@SCNID" DataType="8" DefaultValue="1" Direction="Input"/>
+        <ProcedureParameter Name="@SCNID" DataType="8" DefaultValue="9" Direction="Input"/>
       </ProcedureDataSource>
     </MsSqlDataConnection>
     <Total Name="Total" Expression="[Sp_Print_LabourSCN.AcceptQty]" Evaluator="Data1"/>
@@ -152,7 +152,7 @@
       <TextObject Name="Text3" Left="8.45" Top="106.4" Width="127" Height="18.9" Text="Customer Name : " Font="Arial, 10pt, style=Bold"/>
       <LineObject Name="Line4" Left="189" Top="37.8" Width="340.2"/>
       <TextObject Name="Text26" Left="623.7" Width="94.5" Height="18.9" Text="[Sp_Print_LabourSCN.SCNNo]" VertAlign="Bottom" Font="Arial, 10pt"/>
-      <TextObject Name="Text36" Left="124.1" Top="106.95" Width="366.25" Height="18.9" Text="[Sp_Print_LabourSCN.CustName]" Font="Arial, 10pt"/>
+      <TextObject Name="Text36" Left="124.1" Top="106.95" Width="400.25" Height="18.9" Text="[Sp_Print_LabourSCN.CustName]" Font="Arial, 10pt"/>
       <TextObject Name="Text40" Left="189" Top="9.45" Width="340.2" Height="18.9" Text="[Sp_Print_CompanyDetails.CompanyName]" HorzAlign="Center" Font="Arial, 14pt, style=Bold"/>
       <PictureObject Name="Picture1" Left="9.45" Top="9.45" Width="160.65" Height="75.6" DataColumn="Sp_Print_CompanyDetails.LogoPath"/>
     </ReportTitleBand>
@@ -168,17 +168,19 @@
       <TextObject Name="Text12" Left="570.3" Top="17.35" Width="53.6" Height="18.9" Border.Lines="Right, Bottom" Text="C" HorzAlign="Center" Font="Arial, 8pt"/>
     </ColumnHeaderBand>
     <DataBand Name="Data1" Top="178.2" Width="718.2" Height="19.35" Border.Lines="Bottom" DataSource="Sp_Print_LabourSCN">
-      <TextObject Name="Text31" Left="50.7" Top="0.45" Width="134.3" Height="18.9" CanGrow="true" Text="[Sp_Print_LabourSCN.ItemCode]" VertAlign="Bottom" Font="Arial, 10pt"/>
-      <TextObject Name="Text32" Left="626.2" Top="0.45" Width="45.8" Height="18.9" Border.Lines="Bottom" CanGrow="true" Text="[Sp_Print_LabourSCN.AcceptQty]" Format="Number" Format.UseLocale="true" Format.DecimalDigits="2" VertAlign="Bottom" WordWrap="false" Font="Arial, 10pt" Trimming="EllipsisCharacter"/>
-      <TextObject Name="Text33" Left="677.7" Top="0.45" Width="39.6" Height="18.9" Border.Lines="Bottom" CanGrow="true" Text="[Sp_Print_LabourSCN.RejectQty]" Format="Number" Format.UseLocale="true" Format.DecimalDigits="2" VertAlign="Bottom" WordWrap="false" Font="Arial, 10pt" Trimming="EllipsisCharacter"/>
-      <TextObject Name="Text34" Left="190" Top="0.45" Width="289.75" Height="18.9" Border.Lines="Right" Text="[Sp_Print_LabourSCN.Remarks]" VertAlign="Bottom" Font="Arial, 10pt"/>
-      <TextObject Name="Text35" Top="0.45" Width="47.25" Height="18.9" Text="[Row#]" VertAlign="Bottom" Font="Arial, 10pt"/>
+      <TextObject Name="Text31" Left="50.7" Top="0.45" Width="134.3" Height="18.9" CanGrow="true" Text="[Sp_Print_LabourSCN.ItemCode]" VertAlign="Bottom" Font="Arial, 8pt"/>
+      <TextObject Name="Text32" Left="624.2" Top="0.45" Width="46.8" Height="18.9" Border.Lines="Left, Bottom" CanGrow="true" Text="[Sp_Print_LabourSCN.AcceptQty]" Format="Number" Format.UseLocale="true" Format.DecimalDigits="2" VertAlign="Bottom" WordWrap="false" Font="Arial, 8pt" Trimming="EllipsisCharacter"/>
+      <TextObject Name="Text33" Left="677.7" Top="0.45" Width="39.6" Height="18.9" Border.Lines="Bottom" CanGrow="true" Text="[Sp_Print_LabourSCN.RejectQty]" Format="Number" Format.UseLocale="true" Format.DecimalDigits="2" VertAlign="Bottom" WordWrap="false" Font="Arial, 8pt" Trimming="EllipsisCharacter"/>
+      <TextObject Name="Text34" Left="190" Top="0.45" Width="289.75" Height="18.9" Border.Lines="Right" Text="[Sp_Print_LabourSCN.Remarks]" VertAlign="Bottom" Font="Arial, 8pt"/>
+      <TextObject Name="Text35" Top="0.45" Width="47.25" Height="18.9" Text="[Row#]" VertAlign="Bottom" Font="Arial, 8pt"/>
       <LineObject Name="Line5" Left="51.7" Top="-1" Height="20.35"/>
       <LineObject Name="Line6" Left="190" Top="-1" Height="20.35"/>
       <LineObject Name="Line8" Left="525.25" Top="-2" Height="21.35"/>
       <LineObject Name="Line9" Left="569.5" Height="19.35"/>
-      <LineObject Name="Line10" Left="624.2" Top="-1" Width="2" Height="20.35"/>
       <LineObject Name="Line11" Left="674.7" Top="-2" Height="20.35"/>
+      <TextObject Name="Text44" Left="481.95" Width="41.5" Height="18.9" VisibleExpression="[Sp_Print_LabourSCN.Remark]==&quot;Dents&quot;" Text="[Sp_Print_LabourSCN.RejectQty]" VertAlign="Bottom" Font="Arial, 8pt"/>
+      <TextObject Name="Text45" Left="527.2" Width="41.5" Height="18.9" VisibleExpression="[Sp_Print_LabourSCN.Remark]==&quot;Rust&quot;" Text="[Sp_Print_LabourSCN.RejectQty]" VertAlign="Bottom" Font="Arial, 8pt"/>
+      <TextObject Name="Text46" Left="573.45" Width="41.5" Height="18.9" VisibleExpression="[Sp_Print_LabourSCN.Remark]==&quot;Scratches&quot;" Text="[Sp_Print_LabourSCN.RejectQty]" VertAlign="Bottom" Font="Arial, 8pt"/>
     </DataBand>
     <ReportSummaryBand Name="ReportSummary1" Top="201.55" Width="718.2" Height="101.95" Border.Lines="Top, Bottom" PrintOnBottom="true">
       <TextObject Name="Text13" Width="190.05" Height="18.9" Border.Lines="Right, Bottom" Text="PARAMETER" VertAlign="Center" Font="Arial, 10pt, style=Bold"/>

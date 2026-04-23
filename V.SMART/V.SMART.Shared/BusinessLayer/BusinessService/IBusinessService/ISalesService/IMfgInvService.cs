@@ -140,5 +140,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.ISalesSe
         //------------**********Invoice Details for EWAY *****-----------------------\\
 
         Task<List<EWayDocument>> GetMfgInvByCustidAsync(int custId);
+
+        Task<string> GetBasicDirectory();
     }
 }

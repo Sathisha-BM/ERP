@@ -22,6 +22,321 @@ namespace V.SMART.Shared.Migrations
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
+            modelBuilder.Entity("IQSMART.Shared.Data.OutSourcing.Debit_Note.DebitNote", b =>
+                {
+                    b.Property<int>("DbId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("DbId"));
+
+                    b.Property<string>("ACKNO")
+                        .HasMaxLength(53)
+                        .HasColumnType("nvarchar(53)");
+
+                    b.Property<DateTime?>("ACKNODate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<decimal>("Balance")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
+
+                    b.Property<decimal>("CGstRate")
+                        .HasPrecision(18, 3)
+                        .HasColumnType("decimal(18,3)");
+
+                    b.Property<string>("CreatedBy")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime?>("CreatedDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("CurrId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("DebitDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("DebitDateNow")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("DebitNo")
+                        .IsRequired()
+                        .HasMaxLength(15)
+                        .HasColumnType("nvarchar(15)");
+
+                    b.Property<bool>("DiscAmtOrPer")
+                        .HasColumnType("bit");
+
+                    b.Property<decimal>("DiscountAmount")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
+
+                    b.Property<decimal>("DiscountPercent")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
+
+                    b.Property<decimal>("FreightCharges")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
+
+                    b.Property<decimal>("GrandTotal")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal>("IGstRate")
+                        .HasPrecision(18, 3)
+                        .HasColumnType("decimal(18,3)");
+
+                    b.Property<string>("IRNNo")
+                        .HasMaxLength(160)
+                        .HasColumnType("nvarchar(160)");
+
+                    b.Property<bool>("InsuranceAmtOrPer")
+                        .HasColumnType("bit");
+
+                    b.Property<decimal>("InsuranceCharges")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
+
+                    b.Property<decimal>("InsurancePercent")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
+
+                    b.Property<string>("InvType")
+                        .HasMaxLength(5)
+                        .HasColumnType("nvarchar(5)");
+
+                    b.Property<bool>("IsItemWiseDiscAmtOrPerReq")
+                        .HasColumnType("bit");
+
+                    b.Property<bool?>("IsManualInvNo")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsRoundOffEnabled")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsSameAsShipping")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("KindOfAttention")
+                        .HasMaxLength(80)
+                        .HasColumnType("nvarchar(80)");
+
+                    b.Property<string>("MainRemark")
+                        .HasMaxLength(250)
+                        .HasColumnType("nvarchar(250)");
+
+                    b.Property<string>("ModifiedBy")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime?>("ModifiedDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("NoOfItems")
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("OtherCharges")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
+
+                    b.Property<bool>("PackingAmtOrPer")
+                        .HasColumnType("bit");
+
+                    b.Property<decimal>("PackingCharges")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
+
+                    b.Property<decimal>("PackingPercent")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
+
+                    b.Property<string>("Prefix")
+                        .HasMaxLength(12)
+                        .HasColumnType("nvarchar(12)");
+
+                    b.Property<bool?>("Purchase")
+                        .HasColumnType("bit");
+
+                    b.Property<bool?>("RateDifference")
+                        .HasColumnType("bit");
+
+                    b.Property<bool?>("Rejection")
+                        .HasColumnType("bit");
+
+                    b.Property<decimal>("RoundOff")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
+
+                    b.Property<decimal>("SGstRate")
+                        .HasPrecision(18, 3)
+                        .HasColumnType("decimal(18,3)");
+
+                    b.Property<int?>("ShipAddrsId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("SignedInvoiceQrCode")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<bool?>("SubContract")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Suffix")
+                        .IsRequired()
+                        .HasMaxLength(12)
+                        .HasColumnType("nvarchar(12)");
+
+                    b.Property<decimal>("TCSAmount")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
+
+                    b.Property<bool>("TCSAmtOrPer")
+                        .HasColumnType("bit");
+
+                    b.Property<decimal>("TCSPercent")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
+
+                    b.Property<decimal>("TodayVal")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal>("TotalBasicAmount")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
+
+                    b.Property<decimal>("TotalCGSTAmount")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
+
+                    b.Property<decimal>("TotalGrossAmount")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
+
+                    b.Property<decimal>("TotalIGSTAmount")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
+
+                    b.Property<decimal>("TotalSGSTAmount")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
+
+                    b.Property<decimal>("TotalTaxable")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
+
+                    b.Property<int>("VendorCode")
+                        .HasColumnType("int");
+
+                    b.HasKey("DbId");
+
+                    b.HasIndex("CurrId");
+
+                    b.HasIndex("ShipAddrsId");
+
+                    b.HasIndex("VendorCode");
+
+                    b.ToTable("DebitNote");
+                });
+
+            modelBuilder.Entity("IQSMART.Shared.Data.OutSourcing.Debit_Note.DebitNoteSub", b =>
+                {
+                    b.Property<int>("DbSubId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("DbSubId"));
+
+                    b.Property<int?>("CostId")
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("CrDrQty")
+                        .HasPrecision(18, 3)
+                        .HasColumnType("decimal(18,3)");
+
+                    b.Property<decimal>("CrDrUnitPrice")
+                        .HasPrecision(18, 3)
+                        .HasColumnType("decimal(18,3)");
+
+                    b.Property<int>("DbId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("ItemId")
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("LineBasicAmount")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
+
+                    b.Property<decimal?>("LineCGSTRate")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
+
+                    b.Property<decimal?>("LineDiscountAmount")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
+
+                    b.Property<decimal?>("LineDiscountPercent")
+                        .HasPrecision(18, 3)
+                        .HasColumnType("decimal(18,3)");
+
+                    b.Property<decimal>("LineGross")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
+
+                    b.Property<decimal?>("LineIGSTRate")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
+
+                    b.Property<decimal?>("LineSGSTRate")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
+
+                    b.Property<decimal>("Qty")
+                        .HasPrecision(18, 3)
+                        .HasColumnType("decimal(18,3)");
+
+                    b.Property<int?>("RefPoSubId")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("RefPurchInvSubId")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("RefSubConInvSubId")
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("RejQty")
+                        .HasPrecision(18, 3)
+                        .HasColumnType("decimal(18,3)");
+
+                    b.Property<string>("Remarks")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<decimal>("RewQty")
+                        .HasPrecision(18, 3)
+                        .HasColumnType("decimal(18,3)");
+
+                    b.Property<int>("SlNo")
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("UnitPrice")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
+
+                    b.HasKey("DbSubId");
+
+                    b.HasIndex("CostId");
+
+                    b.HasIndex("DbId");
+
+                    b.HasIndex("ItemId");
+
+                    b.HasIndex("RefPurchInvSubId");
+
+                    b.HasIndex("RefSubConInvSubId");
+
+                    b.ToTable("DebitNoteSub");
+                });
+
             modelBuilder.Entity("V.SMART.Shared.Data.DcAutoRunning.DcRunningNumber", b =>
                 {
                     b.Property<int>("Id")
@@ -6632,6 +6947,33 @@ namespace V.SMART.Shared.Migrations
                             Required = false,
                             ScreenName = "Labour GRN",
                             Topic = "PO Wise Labour DC Outgoing & Auto Close"
+                        },
+                        new
+                        {
+                            Id = 22,
+                            Description = "Enables automatic generation of Assembly and Sub-Assembly items during Job Order processing.",
+                            Display = "JobOrder Generate Assembly and SubAssembly",
+                            Required = false,
+                            ScreenName = "Job Order",
+                            Topic = "Assembly & Sub-Assembly Generation"
+                        },
+                        new
+                        {
+                            Id = 23,
+                            Description = "Allows assigning and managing Job Order operations across different departments based on process.",
+                            Display = "Assign Job Order Department-wise",
+                            Required = false,
+                            ScreenName = "Job Order",
+                            Topic = "Department-wise Job Order Assignment"
+                        },
+                        new
+                        {
+                            Id = 24,
+                            Description = "When enabled, the system will provide an option in Labour SCN to select rejection parameters for recording rejection quantity.",
+                            Display = "Rejection Parameters",
+                            Required = false,
+                            ScreenName = "Labour SCN",
+                            Topic = "Load Parameters for Sharadha Company"
                         });
                 });
 
@@ -7371,6 +7713,13 @@ namespace V.SMART.Shared.Migrations
                             IsPrintRequired = false,
                             ScreenCode = 102,
                             ScreenName = "Labour Track Report"
+                        },
+                        new
+                        {
+                            Id = 103,
+                            IsPrintRequired = false,
+                            ScreenCode = 103,
+                            ScreenName = "Debit Note"
                         });
                 });
 
@@ -8906,6 +9255,10 @@ namespace V.SMART.Shared.Migrations
                     b.Property<int?>("CostId")
                         .HasColumnType("int");
 
+                    b.Property<decimal>("DbBalQty")
+                        .HasPrecision(18, 3)
+                        .HasColumnType("decimal(18,3)");
+
                     b.Property<int>("InvId")
                         .HasColumnType("int");
 
@@ -9725,6 +10078,10 @@ namespace V.SMART.Shared.Migrations
                     b.Property<int?>("CostId")
                         .HasColumnType("int");
 
+                    b.Property<decimal>("DbBalQty")
+                        .HasPrecision(18, 3)
+                        .HasColumnType("decimal(18,3)");
+
                     b.Property<int>("InvId")
                         .HasColumnType("int");
 
@@ -10076,6 +10433,9 @@ namespace V.SMART.Shared.Migrations
                         .HasMaxLength(300)
                         .HasColumnType("nvarchar(300)");
 
+                    b.Property<int?>("StaffID")
+                        .HasColumnType("int");
+
                     b.Property<string>("Suffix")
                         .IsRequired()
                         .HasMaxLength(10)
@@ -10096,6 +10456,8 @@ namespace V.SMART.Shared.Migrations
                     b.HasIndex("RefPoId");
 
                     b.HasIndex("RefPoSubId");
+
+                    b.HasIndex("StaffID");
 
                     b.ToTable("JobOrder");
                 });
@@ -16315,6 +16677,72 @@ namespace V.SMART.Shared.Migrations
                     b.ToTable("Correspondences");
                 });
 
+            modelBuilder.Entity("IQSMART.Shared.Data.OutSourcing.Debit_Note.DebitNote", b =>
+                {
+                    b.HasOne("V.SMART.Shared.Data.Master.Accounts.Currency", "Currency")
+                        .WithMany()
+                        .HasForeignKey("CurrId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("V.SMART.Shared.Data.Master.General.CustomerIndirect", "Consinee")
+                        .WithMany()
+                        .HasForeignKey("ShipAddrsId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("V.SMART.Shared.Data.Master.General.Vendor", "Vendor")
+                        .WithMany()
+                        .HasForeignKey("VendorCode")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Consinee");
+
+                    b.Navigation("Currency");
+
+                    b.Navigation("Vendor");
+                });
+
+            modelBuilder.Entity("IQSMART.Shared.Data.OutSourcing.Debit_Note.DebitNoteSub", b =>
+                {
+                    b.HasOne("V.SMART.Shared.Data.Master.Accounts_Module.CostCenter", "CostCenter")
+                        .WithMany()
+                        .HasForeignKey("CostId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("IQSMART.Shared.Data.OutSourcing.Debit_Note.DebitNote", "DebitNote")
+                        .WithMany("DebitNoteSubs")
+                        .HasForeignKey("DbId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("V.SMART.Shared.Data.Master.Inventory.Item", "Item")
+                        .WithMany()
+                        .HasForeignKey("ItemId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("V.SMART.Shared.Data.OutSourcing.Purchase_Invoice.PurchaseInvoiceSub", "PurchaseInvoiceSub")
+                        .WithMany("DebitNoteSubs")
+                        .HasForeignKey("RefPurchInvSubId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("V.SMART.Shared.Data.OutSourcing.SubContractInvoice.SubConInvSub", "SubConInvSub")
+                        .WithMany("DebitNoteSubs")
+                        .HasForeignKey("RefSubConInvSubId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("CostCenter");
+
+                    b.Navigation("DebitNote");
+
+                    b.Navigation("Item");
+
+                    b.Navigation("PurchaseInvoiceSub");
+
+                    b.Navigation("SubConInvSub");
+                });
+
             modelBuilder.Entity("V.SMART.Shared.Data.GeneralSettingsMaster.StoreMap", b =>
                 {
                     b.HasOne("V.SMART.Shared.Data.Master.Inventory.Store", "Store")
@@ -18093,6 +18521,11 @@ namespace V.SMART.Shared.Migrations
                         .HasForeignKey("RefPoSubId")
                         .OnDelete(DeleteBehavior.Restrict);
 
+                    b.HasOne("V.SMART.Shared.Data.Master.HumanResourceMaster_Module.V.SMART.Shared.Data.Master.HumanResourceMaster_Module.Staff", "Staff")
+                        .WithMany()
+                        .HasForeignKey("StaffID")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.Navigation("AssyItem");
 
                     b.Navigation("Customer");
@@ -18102,6 +18535,8 @@ namespace V.SMART.Shared.Migrations
                     b.Navigation("MfgPoSub");
 
                     b.Navigation("ParentJobOrder");
+
+                    b.Navigation("Staff");
                 });
 
             modelBuilder.Entity("V.SMART.Shared.Data.Planning.AssyJobOrder.JobOrderSub", b =>
@@ -19938,6 +20373,11 @@ namespace V.SMART.Shared.Migrations
                     b.Navigation("MfgQuote");
                 });
 
+            modelBuilder.Entity("IQSMART.Shared.Data.OutSourcing.Debit_Note.DebitNote", b =>
+                {
+                    b.Navigation("DebitNoteSubs");
+                });
+
             modelBuilder.Entity("V.SMART.Shared.Data.Inventory_Stock_.InterStoreTransfer.StoreInterTrans", b =>
                 {
                     b.Navigation("StoreInterTransSubs");
@@ -20071,6 +20511,11 @@ namespace V.SMART.Shared.Migrations
                     b.Navigation("PurchaseInvoiceSubs");
                 });
 
+            modelBuilder.Entity("V.SMART.Shared.Data.OutSourcing.Purchase_Invoice.PurchaseInvoiceSub", b =>
+                {
+                    b.Navigation("DebitNoteSubs");
+                });
+
             modelBuilder.Entity("V.SMART.Shared.Data.OutSourcing.SubContractDC.SubConDcOut", b =>
                 {
                     b.Navigation("SubConDcOutSubs");
@@ -20086,6 +20531,11 @@ namespace V.SMART.Shared.Migrations
             modelBuilder.Entity("V.SMART.Shared.Data.OutSourcing.SubContractInvoice.SubConInv", b =>
                 {
                     b.Navigation("SubConInvSubs");
+                });
+
+            modelBuilder.Entity("V.SMART.Shared.Data.OutSourcing.SubContractInvoice.SubConInvSub", b =>
+                {
+                    b.Navigation("DebitNoteSubs");
                 });
 
             modelBuilder.Entity("V.SMART.Shared.Data.OutSourcing.SubContractSCN.SubConSCN", b =>

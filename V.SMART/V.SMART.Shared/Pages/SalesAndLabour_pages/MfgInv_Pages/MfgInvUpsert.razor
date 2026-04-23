@@ -26,6 +26,8 @@
 @inject IEinvoiceDatabaseService _einvoiceService
 @inject ICostingService _CostingService
 
+@inject UserSession session
+
 
 <BsModal OnModalConfirmation="HandleModalConfirmation"
          Title="@ModalTitle"
@@ -431,7 +433,7 @@ else
                                                             <div class="col-12 col-sm-9">
                                                                 <input type="text"
                                                                         class="form-control form-control-sm rounded-3 w-100"
-                                                                        @bind="MfgInvVMs.EWayNo" readonly/>
+                                                                        @bind="MfgInvVMs.EWayNo" />
                                                             </div>
                                                         </div>
 
@@ -442,7 +444,7 @@ else
                                                             </label>
                                                             <div class="col-12 col-sm-9">
                                                                 <InputDate class="form-control form-control-sm rounded-3 w-100"
-                                                                            @bind-Value="MfgInvVMs.EWayDate" readonly/>
+                                                                            @bind-Value="MfgInvVMs.EWayDate" />
                                                             </div>
                                                         </div>
                                                         
@@ -1040,9 +1042,14 @@ else
                                                     }
 
                                                     <th style="width:150px;">Cost-Center</th>
-                                                     <th style="width:150px;">CreditNote No.</th>
-                                                    <th style="width:150px;">CreditNote Date</th>
 
+                                                    @if (MfgInvVMs?.MfgSubInvVMs?.Any(x=>x?.CreditNos!=null && x.CreditNos.Count>0)==true)
+                                                    {
+                                                        <th style="width:150px;">CreditNote No.</th> 
+                                                        <th style="width:150px;">CreditNote Date</th>
+                                                    }
+
+                                                   
                                                     
                                                    @*  @if (!MfgInvVMs.IsCancel)
                                                     {
@@ -1277,14 +1284,10 @@ else
                                                             }
                                                         </td>
 
-                                                        @if(subitem.CreditNos.Count>0)
+                                                        @if(MfgInvVMs?.MfgSubInvVMs?.Any(x=>x?.CreditNos!=null && x.CreditNos.Count>0)==true)
                                                         {
                                                              <td>@string.Join(", ", subitem.CreditNos)</td>
                                                              <td>@string.Join(", ", subitem.CreditDates.Select(d => d.ToString("dd/MM/yyyy")))</td>
-                                                        }else
-                                                        {
-                                                            <td></td>
-                                                            <td></td>
                                                         }
 
                                                        @*  @if (!MfgInvVMs.IsCancel)
@@ -1383,7 +1386,14 @@ else
                                                         }
 
                                                         <td>@FormatDecimal(MfgInvVMs.TotalLineBasicAmount)</td>
-                                                        <td colspan="7"></td>
+                                                        @if(MfgInvVMs?.MfgSubInvVMs?.Any(x=>x?.CreditNos!=null && x.CreditNos.Count>0)==true)
+                                                        {
+                                                             <td colspan="9"></td>
+
+                                                        }else{
+                                                             <td colspan="7"></td>
+                                                        }
+                                                       
                                                     </tr>
                                                 </tfoot>
                                             }
@@ -1774,7 +1784,7 @@ else
                         {
                             @if(!MfgInvVMs.IsCancel)
                             {
-                                 <div class="col-6 col-md-3 mt-3">
+                                 <div class="col-2 col-md-3 mt-3">
                                     <button type="submit" class="btn btn-primary w-100 rounded-3" disabled="@isProcessing">
                                         <i class="bi bi-floppy2-fill me-1"></i> @(MfgInvVMs.InvId > 0 ? "Update" : "Create")
                                     </button>
@@ -1785,9 +1795,20 @@ else
 
                         @if(MfgInvVMs.InvId>0 && string.IsNullOrEmpty(MfgInvVMs.EWayNo) && MfgInvVMs.DcCumInv)
                         {
-                                <div class="col-4 col-md-3 mt-3">
+                                <div class="col-2 col-md-3 mt-3">
                                 <button type="button" class="btn  btn-success w-100 rounded-3 rounded-3" @onclick='() => OpenModal("Eway")'>
                                     <i class="bi bi-person-add me-1"></i> E-Way
+                                </button>
+                            
+                                </div>
+                        }
+                        
+                        @if(MfgInvVMs.InvId>0 && string.IsNullOrEmpty(MfgInvVMs.ACKNO) && string.IsNullOrEmpty(MfgInvVMs.IRNNo) 
+                        && !MfgInvVMs.IsCancel && !MfgInvVMs.PoShortClose)
+                        {
+                                <div class="col-2 col-md-3 mt-3">
+                                <button type="button" class="btn  w-100 rounded-3 rounded-3"  style="background-color:#800000; color:white;" @onclick='() => GetPreviewInvoiceAsyn()'>
+                                    <i class="bi bi-check-circle me-1"></i> E-Invoice Preview
                                 </button>
                             
                                 </div>
@@ -1796,7 +1817,7 @@ else
                         @if(MfgInvVMs.InvId>0 && string.IsNullOrEmpty(MfgInvVMs.ACKNO) && string.IsNullOrEmpty(MfgInvVMs.IRNNo) 
                         && !MfgInvVMs.IsCancel && !MfgInvVMs.PoShortClose)
                         {
-                                <div class="col-4 col-md-3 mt-3">
+                                <div class="col-2 col-md-3 mt-3">
                                 <button type="button" class="btn  btn-success w-100 rounded-3 rounded-3" @onclick='() => ConfirmEinvoice()'>
                                     <i class="bi bi-person-add me-1"></i> E-Invoice
                                 </button>
@@ -1805,7 +1826,7 @@ else
                         }
 
 
-                        <div class="col-6 col-md-3 mt-3">
+                        <div class="col-2 col-md-3 mt-3">
                             <a href="/mfgInvList" class="btn btn-secondary w-100 rounded-3" disabled="@isProcessing">
                                 <i class="bi bi-arrow-bar-left me-1"></i> Back To List
                             </a>
@@ -3080,7 +3101,9 @@ else
                 case "EInvoice":
                     await GenerateEInvoice();
                     break;
-
+                case "Preview":
+                     await GenerateEInvoicePreview();
+                    break;
                 default:
                     await _js.ToastrWarning("Unknown confirmation action.");
                     break;
@@ -4260,7 +4283,7 @@ else
                 return;
             }
 
-            if(await mfgInvService.CheckPrefixValid(ScreenName))
+            if(await mfgInvService.CheckPrefixValid(ScreenName) && MfgInvVMs.DcCumInv)
             {
                 if (string.IsNullOrEmpty(MfgInvVMs.TransId))
                 {
@@ -4314,4 +4337,47 @@ else
              await _js.ToastrError("Something went wrong: " + ex.Message);
         }
     }
+    private async Task GetPreviewInvoiceAsyn()
+    {
+        ModalTitle = "Are you sure you want to Preview this Invoice?";
+        btnColor = "btn-danger";
+        btnText = "Yes!Preview";
+        confirmation = "Preview";
+        showCancelReasonBox = false;
+
+        await _js.InvokeVoidAsync("ShowConfirmationModal");
+    }
+    private async Task GenerateEInvoicePreview()
+    {
+        try
+        {
+            await _einvoiceService.GetRequiredDetailsFromDb(MfgInvVMs.InvNo, "Sales", true);
+
+             string filePath= await mfgInvService.GetBasicDirectory();
+
+            string p=Path.Combine(filePath.ToString(),"uploads",session.HostName,"json","EInv.json");
+            if (File.Exists(p))
+            {
+                 string url = $"/uploads/{session.HostName}/json/EInv.json";
+
+                 await _js.InvokeVoidAsync("open", url, "_blank");
+            }
+            else
+            {
+                await _js.ToastrWarning("Preview file not found.");
+            }
+         
+        }
+        catch (InvalidOperationException ex)
+        {
+            await _js.ToastrWarning(ex.Message);
+        }
+        catch (Exception ex)
+        {
+        
+             await _js.ToastrError("Something went wrong: " + ex.Message);
+        }
+    }
+
+
 }
