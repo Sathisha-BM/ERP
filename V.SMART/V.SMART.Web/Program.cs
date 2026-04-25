@@ -494,7 +494,12 @@ builder.Services.AddScoped<ICostingService, CostingService>();
 
 
 builder.Services.AddScoped<UserSession>();
+
+
 // Report Service
+builder.Services.AddScoped<IReportExecutor, ReportExecutor>();
+
+
 
 // Track Reports Service
 builder.Services.AddScoped<ILabourTrackReportService, LabourTrackReportService>();

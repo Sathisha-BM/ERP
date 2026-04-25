@@ -261,7 +261,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ProductionService
                 var lastGrn = await _unitOfWork.ProductionIssueComps
                             .GetQueryable()
                             .Where(q => q.Suffix == suffix)
-                            .OrderByDescending(q => q.IssueNo)
+                            .OrderByDescending(q => Convert.ToInt32(q.IssueNo))
                             .FirstOrDefaultAsync();
 
                 int nextNumber = 1;

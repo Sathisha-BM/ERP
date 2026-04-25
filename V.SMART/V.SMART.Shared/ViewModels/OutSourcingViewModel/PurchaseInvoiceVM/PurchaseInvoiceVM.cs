@@ -20,7 +20,7 @@ namespace V.SMART.Shared.ViewModels.OutSourcingViewModel.PurchaseInvoiceVM
         public string? VendorAddress { get; set; }
         public string? VendorGstNo { get; set; }
 
-        [Phone(ErrorMessage = "Invalid contact number.")]
+       // [Phone(ErrorMessage = "Invalid contact number.")]
         public string? VendorContactNo { get; set; }
 
         public string? KindofAttention { get; set; }

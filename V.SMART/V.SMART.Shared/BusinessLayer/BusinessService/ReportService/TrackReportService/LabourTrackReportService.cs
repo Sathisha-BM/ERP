@@ -10,6 +10,12 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
+using V.SMART.Shared.ViewModels.ReportViewModel.PoPendingModel;
+using System.Data.SqlClient;
+using V.SMART.Shared.Data;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Data.SqlClient;
+using SqlParameter = Microsoft.Data.SqlClient.SqlParameter;
 
 namespace V.SMART.Shared.BusinessLayer.BusinessService.ReportService.TrackReportService
 {
@@ -20,16 +26,19 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ReportService.TrackReport
         private readonly CurrentUserService _currentUserService;
         private readonly ILoggingService _logs;
 
+        private readonly ApplicationDbContext _context;
+
         public LabourTrackReportService(
             IUnitOfWork unitOfWork,
             ICommonService commonService,
             CurrentUserService userService,
-            ILoggingService logs)
+            ILoggingService logs, ApplicationDbContext context)
         {
             _unitOfWork = unitOfWork;
             _commonService = commonService;
             _currentUserService = userService;
             _logs = logs;
+            _context = context; 
         }
 
         public async Task<IEnumerable<CustomerVM>> SearchCustomersAsync(string searchText)
@@ -82,6 +91,30 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ReportService.TrackReport
 
             return new List<LabourTrackDetailVM>();
         }
+        public async Task<List<PurchasePoPendingListVM>> GetPurchasePoListReport(string status)
+        {
+            try
+            {
+                var statusParam = new SqlParameter(
+                    "@Status",
+                    string.IsNullOrWhiteSpace(status)
+                        ? DBNull.Value
+                        : status
+                );
 
+                return await _context
+                    .Set<PurchasePoPendingListVM>()
+                    .FromSqlRaw(
+                        "EXEC Sp_GetPurchasePosPendingList @Status",
+                        statusParam)
+                    .AsNoTracking()
+                    .ToListAsync();
+            }
+            catch (Exception ex)
+            {
+                // Optional: log error here
+                throw;
+            }
+        }
     }
 }

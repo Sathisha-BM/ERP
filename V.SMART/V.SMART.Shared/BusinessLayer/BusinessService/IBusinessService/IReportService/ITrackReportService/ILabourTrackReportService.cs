@@ -6,6 +6,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
+using V.SMART.Shared.ViewModels.ReportViewModel.PoPendingModel;
 
 namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IReportService.ITrackReportService
 {
@@ -21,5 +22,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IReportS
             string? docType,
             string? docNo,
             int? itemId);
+
+        Task<List<PurchasePoPendingListVM>> GetPurchasePoListReport(string status);
     }
 }

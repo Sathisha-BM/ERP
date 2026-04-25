@@ -870,6 +870,18 @@ else
                  new("FromDate", "From Date", "date"),
                  new("ToDate", "To Date", "date")
             },
+            string s when s.Equals("Sub-Contract DC-Out", StringComparison.OrdinalIgnoreCase) => new()
+            {
+                new("DcNo", "DC No", "text"),
+                new("Vendor", "Vendor/Supplier Name", "text"),
+                new("ItemCode", "Item Code", "text"),
+                new("ItemName", "Item Name", "text"),
+                new("PoNo", "PO No.", "text"),
+                new("CreatedBy", "Created By", "text"),
+                new("Status", "Status", "dropdown", new() { "Completed", "Pending", "Cancelled","Short Closed" }),
+                new("FromDate", "From Date", "date"),
+                new("ToDate", "To Date", "date")
+            },
 
             _ => new()
         };
@@ -964,6 +976,8 @@ else
                 var s when s.Contains("Export Invoice", StringComparison.OrdinalIgnoreCase) => "expInvList",
                 var s when s.Contains("Mfg Dc", StringComparison.OrdinalIgnoreCase) => "mfgDcList",
                 var s when s.Contains("Credit Note", StringComparison.OrdinalIgnoreCase) => "creditNoteList",
+
+                var s when s.Contains("Sub-Contract DC-Out", StringComparison.OrdinalIgnoreCase) => "subConDcOutList",
 
                 _ => selected.ScreenName
             };

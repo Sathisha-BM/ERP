@@ -1225,22 +1225,10 @@ else
             var exportData = await mfgPoService.GetMfgPosPendingList(selectedStatus);
 
 
-            var bytes = await ExcelExportService.ExportPendingListToExcel(
-                exportData,
-                "MfgPo", "Sales and Labour Po's Pending List"
-                // nameof(MfgPosPending.Customer),
-                // nameof(MfgPosPending.PONo),
-                // nameof(MfgPosPending.PODate),
-                // nameof(MfgPosPending.ItemCode),
-                // nameof(MfgPosPending.ItemName),
-                // nameof(MfgPosPending.Qty),
-                // nameof(MfgPosPending.UnitPrice),
-                // nameof(MfgPosPending.BasicAmt),
-                // nameof(MfgPosPending.POStatus)
-            );
+            var bytes = await ExcelExportService.ExportPendingListToExcel(exportData,"MfgPo", "Sales and Labour Po's Pending List");
 
             var base64 = Convert.ToBase64String(bytes);
-            await _JS.DownloadExcelAsync(base64, "PoExport.xlsx");
+            await _JS.DownloadExcelAsync(base64, "ManufacturingPoExport.xlsx");
         }
         catch (Exception ex)
         {

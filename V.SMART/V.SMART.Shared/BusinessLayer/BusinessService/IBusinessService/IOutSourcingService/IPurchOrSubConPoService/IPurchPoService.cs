@@ -92,6 +92,6 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSour
         Task<bool> IsItemROlDisplayEnabledAsync();
         Task<Dictionary<int, decimal>> GetROlForItemsAsync(List<int> itemIds);
 
-        Task<List<PurchasePoPendingList>> GetPurchasePosPendingListAsync(string status);
+        Task<List<PurchasePoPendingListVM>> GetPurchasePosPendingListAsync(string status);
     }
 }

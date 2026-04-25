@@ -164,7 +164,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Purcha
                 var lastGrn = await _unitOfWork.PurchaseGRNs
                             .GetQueryable()
                             .Where(q => q.Suffix == suffix)
-                            .OrderByDescending(q => q.GRNNo)
+                            .OrderByDescending(q =>Convert.ToInt32(q.GRNNo))
                             .FirstOrDefaultAsync();
 
                 int nextNumber = 1;

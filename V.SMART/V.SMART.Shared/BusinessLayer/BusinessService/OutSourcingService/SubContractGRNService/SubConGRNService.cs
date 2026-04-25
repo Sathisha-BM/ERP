@@ -1726,7 +1726,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
                 var lastProdIssue = await _unitOfWork.SubConGRNs
                     .GetQueryable()
                     .Where(q => q.Suffix == suffix)
-                    .OrderByDescending(q => q.GRNNo)
+                    .OrderByDescending(q =>Convert.ToInt32(q.GRNNo))
                     .FirstOrDefaultAsync();
 
                 int nextNumber = 1;

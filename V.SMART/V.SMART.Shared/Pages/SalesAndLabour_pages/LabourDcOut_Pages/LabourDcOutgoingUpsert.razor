@@ -4768,13 +4768,14 @@ else
             try
             {
                   if(IsPoWiseLabDcOut)
-              {
-                          await _dcService.UpsertPoWiseDcAsync(LabourDcOutgoingVMs, screenCode);
-              }
-              else
-              {
-                            await _dcService.UpsertDcAsync(LabourDcOutgoingVMs, screenCode);
-              }
+
+                  {
+                       await _dcService.UpsertPoWiseDcAsync(LabourDcOutgoingVMs, screenCode);
+                  }
+                  else
+                  {
+                        await _dcService.UpsertDcAsync(LabourDcOutgoingVMs, screenCode);
+                  }
 
             }
             catch (Exception ex)
@@ -5556,6 +5557,13 @@ else
 
         var receivedDatas = selectedSCNIds.Any() ? await _dcService.GetLabourSCNQtyByReceivedIdsAsync(selectedSCNIds) : new List<LabourSCNSubVM>();
 
+        
+            if(LabourDcOutgoingVMs.ReceivedReturnRM)
+            {
+               receivedDatas = receivedDatas
+                    .Where(x => itemIds.Contains(x.ItemId ?? 0))
+                    .ToList();
+            }
 
         var itemIdss = receivedDatas
             .Where(x => x.ItemId.HasValue)
@@ -5898,6 +5906,14 @@ else
          // var ReceivedLookup = receivedData.GroupBy(x => x.ItemId).ToDictionary(g => g.Key, g => g.Sum(x => x.BalQty ?? 0));
 
          var receivedDatas = selectedSCNIds.Any() ? await _dcService.GetLabourSCNQtyByReceivedIdsAsync(selectedSCNIds) : new List<LabourSCNSubVM>();
+
+         
+        if(LabourDcOutgoingVMs.ReceivedReturnRM)
+        {
+            receivedDatas = receivedDatas
+                .Where(x => itemIds.Contains(x.ItemId ?? 0))
+                .ToList();
+        }
 
          var itemIdss = receivedDatas
              .Where(x => x.ItemId.HasValue)

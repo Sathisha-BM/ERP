@@ -22,6 +22,8 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 using V.SMART.Shared.ViewModels.ReportViewModel.PoPendingModel;
+using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IReportService.ITrackReportService;
+using Microsoft.Data.SqlClient;
 
 namespace V.SMART.Shared.BusinessLayer.BusinessService.SalesService
 {
@@ -33,14 +35,14 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.SalesService
         private readonly ILoggingService _logs;
         private readonly IMapper _mapper;
         private readonly IExcelTemplateService _excelTemplateService;
-
+        private readonly IReportExecutor _report;
         public MfgPoService(
             IUnitOfWork unitOfWork,
             ICommonService commonService,
             CurrentUserService userService,
             ILoggingService logs,
             IMapper mapper,
-            IExcelTemplateService excelTemplateService)
+            IExcelTemplateService excelTemplateService, IReportExecutor report)
         {
             _unitOfWork = unitOfWork;
             _commonService = commonService;
@@ -48,6 +50,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.SalesService
             _logs = logs;
             _mapper = mapper;
             _excelTemplateService = excelTemplateService;
+            _report = report;
         }
 
 
@@ -1768,88 +1771,18 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.SalesService
         {
             try
             {
-                var query = from p in _unitOfWork.MfgPos.GetQueryable().AsNoTracking()
-                            join s in _unitOfWork.MfgPoSubs.GetQueryable().AsNoTracking()
-                                on p.PoId equals s.PoId
-                            join i in _unitOfWork.ItemRepositories.GetQueryable().AsNoTracking()
-                                on s.ItemId equals i.ItemId
-                            join c in _unitOfWork.Customers.GetQueryable().AsNoTracking()
-                                on p.CustId equals c.CustId
-                            join cs in _unitOfWork.Currencyis.GetQueryable().AsNoTracking()
-                                on p.CurrId equals cs.CurrId
+                return await _report.ExecuteAsync<MfgPosPending>(
+                "Sp_GetMfgPosPendingList",
+                new SqlParameter("@Status",
+                    string.IsNullOrWhiteSpace(status)
+                    ? DBNull.Value
+                    : status));
 
-                            join qs in _unitOfWork.MfgQuoteSubs.GetQueryable().AsNoTracking()
-                                 on s.RefQuoteSubId equals qs.QuoteSubId into qsGroup
-                            from qs in qsGroup.DefaultIfEmpty()
-
-                            join q in _unitOfWork.MfgQuotes.GetQueryable().AsNoTracking()
-                                on qs.QuoteId equals q.QuoteId into qGroup
-                            from q in qGroup.DefaultIfEmpty()
-                            select new MfgPosPending
-                            {
-                                LineNo = s.LineNo ?? 0,
-                                Customer = c.CustName,
-                                PONo = p.PONo+p.Suffix,
-                                PODate = p.PODate ?? DateTime.MinValue,
-                                Currency = cs.CurrName,
-                                Type = p.MfgORLab == true ? "Manufacturing" : "Labour",
-                                PaymentTerms = p.PayTerms,
-                                DeliveryTerms = p.DeliveryTerms,
-                                Remarks = p.MainRemark,
-                                Rejection = p.RejAndRet,
-                                POStatus = p.PoTally ? "Completed" : p.PoCancl ? "Cancelled" : p.ShortClose ? "Short Closed" : "Pending",
-                                ItemCode = i.ItemCode,
-                                ItemName = i.ItemName,
-                                ItemSpecification = i.Specification,
-                                MeasureUnit = i.MeasureUnit,
-                                HSNCode = i.HSNCode,
-
-                                Qty = s.Qty,
-                                BalQty = s.BalQty,
-                                UnitPrice = s.UnitPrice,
-                                GrossAmount = s.LineGross,
-
-                                Discount = s.LineDiscountAmount ?? 0,
-                                DiscountPerce = s.LineDiscountPercent ?? 0,
-
-                                BasicAmt = s.LineBasicAmount,
-                                ItemRemarks = s.Remark ?? "N/A",
-
-                                DueDate = string.IsNullOrEmpty(s.DueDate.ToString()) ? "" : s.DueDate.ToString("dd/MM/yyyy"),
-                                PoGetDate = string.IsNullOrEmpty(s.PoDate.ToString()) ? "" : s.PoDate.ToString("dd/MM/yyyy"),
-                                RefQuoteNo = q.QuoteNo+q.Suffix ?? "NA",
-                                RefQuoteDt = string.IsNullOrEmpty(q.QuoteDate.ToString()) ? "" : q.QuoteDate.ToString("dd/MM/yyyy"),
-
-                            };
-
-
-
-                // ✅ APPLY STATUS FILTER
-                if (!string.IsNullOrEmpty(status))
-                {
-                    query = status switch
-                    {
-                        "Completed" =>
-                            query.Where(x => x.POStatus == "Completed"),
-
-                        "Pending" =>
-                            query.Where(x => x.POStatus == "Pending"),
-
-                        "Cancelled" =>
-                            query.Where(x => x.POStatus == "Cancelled"),
-
-                        "Short Closed" =>
-                            query.Where(x => x.POStatus == "Short Closed"),
-
-                        _ => query
-                    };
-                }
-
-                return await query.ToListAsync();
             }
             catch (Exception ex)
             {
-                throw new Exception("Error fetching Mfg PO list", ex);
+
+                throw;
             }
         }
     }

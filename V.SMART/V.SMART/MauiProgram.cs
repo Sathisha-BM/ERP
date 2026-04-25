@@ -1,4 +1,5 @@
 ﻿
+using FastReport;
 using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSourcingService.IDebitNote_Service;
 using IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.DebitNote_Service;
 using Microsoft.AspNetCore.Components.Authorization;
@@ -498,6 +499,9 @@ namespace V.SMART
 
 
             builder.Services.AddScoped<UserSession>();
+            // Report Service
+           builder.Services.AddScoped<IReportExecutor, ReportExecutor>();
+
 
             // Report Service
 

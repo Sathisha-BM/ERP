@@ -472,7 +472,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
                     var lastQuote = await _unitOfWork.SubConSCNs
                         .GetQueryable()
                         .Where(q => q.Suffix == suffix)
-                        .OrderByDescending(q => q.SCNNo)
+                        .OrderByDescending(q =>Convert.ToInt32(q.SCNNo))
                         .FirstOrDefaultAsync();
 
                     int nextNumber = 1;

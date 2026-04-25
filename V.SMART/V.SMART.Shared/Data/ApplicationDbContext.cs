@@ -612,7 +612,14 @@ namespace V.SMART.Shared.Data
                 .HasForeignKey(x => x.ExpInvSubId)
                 .OnDelete(DeleteBehavior.Restrict);
 
-           
+            builder.Entity<PurchasePoPendingListVM>(entity =>
+            {
+                entity.HasNoKey();
+                entity.ToView(null); // query type only
+            });
+            builder.Entity<MfgPosPending>()
+            .HasNoKey()
+            .ToView(null);
 
             // --- Global Restrict for all FKs unless explicitly set ---
             foreach (var relationship in builder.Model.GetEntityTypes()

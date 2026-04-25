@@ -2296,8 +2296,8 @@ else
                 return;
             }
 
-             if(subitem.ItemCancel )
-                    await _purchQuotationService.ValidateBeforeRevertAsync(subitem.QuoteSubId);
+            if(subitem.ItemCancel )
+                await _purchQuotationService.ValidateBeforeRevertAsync(subitem.QuoteSubId);
 
             var (CanItemCancel, message) = await _purchQuotationService.CanQuoteItemCancelCheckAsync(subitem);
 
@@ -2805,6 +2805,7 @@ else
         }
         else
         {
+            PurchaseQuoteVM.TermsId = null;
             PurchaseQuoteVM.Details = string.Empty;
         }
 

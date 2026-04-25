@@ -1,6 +1,7 @@
 ﻿@page "/itemList"
 
 
+
 @inherits BaseUserRightsComponent
 
 @inject ILoggingService LoggingService
@@ -24,12 +25,12 @@
 
     @if (ActiveModal == "InstantSearch")
     {
-        <InstantSearch 
-            isModelVisible="true" 
-            Screen="@ScreenName" 
-            Filters="SearchFilters"
-            OnClose="CloseModal"
-            OnSearch="ApplySearchFilters" />
+        <InstantSearch isModelVisible="true" Screen="@ScreenName" Filters="SearchFilters" OnClose="CloseModal"  OnSearch="ApplySearchFilters" />
+    }
+    else if (ActiveModal == "Attachments")
+    {
+        <CorrespondenceListByReference refType="Item" refId="@AttachItemSelected.ItemId"
+                                       refName="@AttachItemSelected.ItemCode" docType="Drawing" isModelVisible="true" />
     }
 </MasterModal>
 
@@ -120,10 +121,30 @@ else
                                         @switch (col.Field)
                                         {
                                             // Basic Details
-                                            case "ItemCode":
+                                            @* case "ItemCode":
                                                 <PropertyColumn Title="Item Code / Part No." Property="@(c => c.ItemCode)" Sortable="true" />
-                                                break;
+                                                break; *@
+                                            case "ItemCode":
+                                                <TemplateColumn Title="Item Code / Part No." Context="c">
+                                                    <div class="d-flex align-items-center justify-content-between">
 
+                                                        <!-- Item Code -->
+                                                        <span>@c.ItemCode</span>
+
+                                                        <!-- Attachment Icon -->
+                                                        @if (c.ItemId > 0 && attachmentCounts.TryGetValue(c.ItemId, out var count) && count > 0)
+                                                        {
+                                                            <button class="btn btn-link p-0"
+                                                                    title="@($"This Item has {count} attachment(s). Click to view.")"
+                                                                    @onclick="() => OpenAttachmentButton(c.ItemId, count)">
+                                                                <i class="bi bi-paperclip fs-4"></i>
+                                                            </button>
+                                                        }
+
+                                                    </div>
+                                                </TemplateColumn>
+                                                break;
+                                                
                                             case "ItemName":
                                                 <PropertyColumn Title="Item Name / Description" Property="@(c => c.ItemName)" Sortable="true" />
                                                 break;
@@ -419,6 +440,8 @@ else
 
     public List<GridColumn> Columns { get; set; } = new();
 
+    private Dictionary<int, int> attachmentCounts = new();
+
     // Instant Search filter parameter
     [SupplyParameterFromQuery] public string? Filter { get; set; }
     private Dictionary<string, object>? SearchFilters { get; set; } = new();
@@ -427,6 +450,7 @@ else
     private bool isModalVisible = false;
     private string ActiveModal = "";
     private string MasterModalTitle = "";
+    private ItemVM? AttachItemSelected = null;
 
     // Breadcrumb
     private List<PageHeader.BreadcrumbItem> itemBreadcrumbs = new()
@@ -598,7 +622,13 @@ else
             ItemVMs = result.Items;
             if (ItemVMs!=null)
             {
-                
+                foreach (var item in ItemVMs)
+                {
+                    if (item.ItemId>0)
+                    {
+                        attachmentCounts[item.ItemId] = await itemService.GetCorrespondenceAttachmentsCountAsync(item.ItemId, "Item");
+                    }
+                }
             }
 
             totalItems = result.TotalCount;
@@ -789,6 +819,10 @@ else
 
             if (confirmation == "Delete")
                 await ConfirmDelete_Click(isConfirmed);
+            else if (confirmation == "Open Files" && AttachItemSelected != null)
+            {
+                await OpenModal("Attachments");
+            }
             else
                 await _js.ToastrWarning("Unknown confirmation action.");
         }
@@ -838,6 +872,7 @@ else
             MasterModalTitle = type switch
             {
                 "InstantSearch" => "Instant Search",
+                "Attachments" => "Attached Drawing's",
                 _ => "Modal"
             };
             isModalVisible = true;
@@ -889,4 +924,41 @@ else
 
     }
     #endregion
+
+    private async Task OpenAttachmentButton(int ItemId, int count)
+    {
+        try
+        {
+            if (ItemId == 0)
+            {
+                await _js.ToastrWarning("Please select an ItemCode/Part No.!");
+                return;
+            }
+
+            if (count == 0)
+            {
+                await _js.ToastrWarning("There are no attachments for this ItemCode/Part No.!");
+                return;
+            }
+
+            AttachItemSelected = await itemService.GetItemByItemIdAsync(ItemId);
+
+            ModalTitle = "Are you sure you want to Open this Attachments";
+            btnColor = "btn-success";
+            btnText = "Yes! Open";
+            confirmation = "Open Files";
+
+            await _js.InvokeVoidAsync("ShowConfirmationModal");
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "OpenAttachmentButton");
+            await _js.ToastrError("Error while opening attachments.");
+        }
+        finally
+        {
+            isProcessing = false;
+        }
+    }
+    
 }

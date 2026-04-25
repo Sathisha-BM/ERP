@@ -978,7 +978,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ProductionService
                 var lastProdIssue = await _unitOfWork.ProductionReturnComps
                     .GetQueryable()
                     .Where(q => q.Suffix == suffix)
-                    .OrderByDescending(q => q.ReturnNo)
+                    .OrderByDescending(q => Convert.ToInt32(q.ReturnNo))
                     .FirstOrDefaultAsync();
 
                 int nextNumber = 1;

@@ -43,6 +43,8 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.MasterService.InventorySe
             _fileuploadservice = fileuploadservice;
         }
 
+        public async Task<ItemVM?> GetItemByItemIdAsync(int? itemId)
+            => await _commonService.GetItemByItemIdAsync(itemId);
         public async Task<List<Category>> GetAllCategoriesAsync()
             => (await _commonService.GetAllActiveCategoriesAsync()).ToList();
 
@@ -77,6 +79,9 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.MasterService.InventorySe
         {
             return await _commonService.SearchVendorsAsync(searchText);
         }
+
+        public Task<int> GetCorrespondenceAttachmentsCountAsync(int refId, string refType)
+           => _commonService.GetCorrespondenceAttachmentsCountAsync(refId, refType);
 
         public async Task<bool> DeleteItemProductAssign(ItemProductAssign assign)
         {

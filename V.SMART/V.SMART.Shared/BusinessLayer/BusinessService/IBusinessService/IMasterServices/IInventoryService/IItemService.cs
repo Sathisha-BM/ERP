@@ -25,7 +25,8 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IMasterS
         Task<List<VendorVM>> GetAllActiveVendorsAsync();
         Task<List<CustomerVM>> GetCustomersAsync();
 
-
+        Task<int> GetCorrespondenceAttachmentsCountAsync(int refId, string refType);
+        Task<ItemVM?> GetItemByItemIdAsync(int? itemId);
         Task<(bool CanDelete, string Message)> CanDeleteItemAsync(int itemId);
         Task<VendorVM?> GetVendorByVendorIdAsync(int vendorCode);
         Task<CustomerVM?> GetCustomerByCustIdAsync(int custId);

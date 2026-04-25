@@ -423,7 +423,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ProductionService
                 var lastQuote = await _unitOfWork.ProductionSCNComps
                     .GetQueryable()
                     .Where(q => q.Suffix == suffix)
-                    .OrderByDescending(q => q.SCNNo)
+                    .OrderByDescending(q =>Convert.ToInt32(q.SCNNo))
                     .FirstOrDefaultAsync();
 
                 int nextNumber = 1;

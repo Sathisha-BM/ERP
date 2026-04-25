@@ -24,7 +24,9 @@ using Microsoft.EntityFrameworkCore;
 using System.Linq;
 using System.Text;
 using V.SMART.Shared.ViewModels.ReportViewModel.PoPendingModel;
-using System.Data.SqlClient;
+
+using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IReportService.ITrackReportService;
+using Microsoft.Data.SqlClient;
 
 namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.PurchOrSubConPoService
 {
@@ -35,20 +37,22 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.PurchO
         private readonly CurrentUserService _currentUserService;
         private readonly ICommonService _commonService;
         private readonly IMapper _mapper;
-        private readonly ApplicationDbContext _context;
+
+        private readonly IReportExecutor _report;
 
         public PuchPoService(
             IUnitOfWork unitOfWork,
             ILoggingService loggingService,
             CurrentUserService currentUserService,
             ICommonService commonService,
-            IMapper mapper)
+            IMapper mapper, IReportExecutor report)
         {
             _unitOfWork = unitOfWork;
             _loggingService = loggingService;
             _currentUserService = currentUserService;
             _commonService = commonService;
             _mapper = mapper;
+            _report = report;
         }
 
         #region Common Services
@@ -1030,27 +1034,21 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.PurchO
 
                 var today = DateTime.Today;
                 int fyStartYear = (today.Month >= 4) ? today.Year : today.Year - 1;
+               
                 var highest = await _unitOfWork.PurchPos
-                           .GetQueryable()
-                           .Where(e => e.PODate >= new DateTime(fyStartYear, 4, 1)
-                                    && e.PODate <= new DateTime(fyStartYear + 1, 3, 31))
-                           .OrderByDescending(e => e.PONo)
-                           .Select(e => e.PONo)
-                           .FirstOrDefaultAsync();
+                            .GetQueryable()
+                            .Where(e => e.PODate >= new DateTime(fyStartYear, 4, 1)
+                                     && e.PODate <= new DateTime(fyStartYear + 1, 3, 31))
+                            .Select(e => new { PONo = Convert.ToInt32(e.PONo) })
+                            .OrderByDescending(e => e.PONo)
+                            .Select(e => e.PONo)
+                            .FirstOrDefaultAsync();
 
-
-                //// Get the highest existing EnquiryNo
-                //var highest = await _unitOfWork.EnquiryPurchases
-                //    .GetQueryable()
-                //    .OrderByDescending(e => e.EnquiryNo)
-                //    .Select(e => e.EnquiryNo)
-                //    .FirstOrDefaultAsync();
-
-                if (string.IsNullOrEmpty(highest))
+                if (string.IsNullOrEmpty(highest.ToString()))
                     return "0001"; // first enquiry number
 
 
-                if (!int.TryParse(highest, out int numericPart))
+                if (!int.TryParse(highest.ToString(), out int numericPart))
                     numericPart = 0;
 
 
@@ -2490,99 +2488,16 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.PurchO
             }
         }
 
-        public async Task<List<PurchasePoPendingList>> GetPurchasePosPendingListAsync(string status)
+        public async Task<List<PurchasePoPendingListVM>> GetPurchasePosPendingListAsync(string status)
         {
             try
             {
-                
-
-                var query = from p in _unitOfWork.PurchPos.GetQueryable().AsNoTracking()
-                            join s in _unitOfWork.PurchPoSubs.GetQueryable().AsNoTracking()
-                                on p.PoId equals s.PoId
-                            join i in _unitOfWork.ItemRepositories.GetQueryable().AsNoTracking()
-                                on s.ItemId equals i.ItemId
-                            join c in _unitOfWork.Vendors.GetQueryable().AsNoTracking()
-                                on p.VendorCode equals c.VendorCode
-                            join cs in _unitOfWork.Currencyis.GetQueryable().AsNoTracking()
-                                on p.CurrId equals cs.CurrId
-
-                            join qs in _unitOfWork.PurchaseQuotesSubs.GetQueryable().AsNoTracking()
-                                 on s.RefQuoteSubId equals qs.QuoteSubId into qsGroup
-                            from qs in qsGroup.DefaultIfEmpty()
-
-                            join q in _unitOfWork.PurchaseQuotes.GetQueryable().AsNoTracking()
-                                on qs.QuoteId equals q.QuoteId into qGroup
-                            from q in qGroup.DefaultIfEmpty()
-
-                            join ms in _unitOfWork.MaterialReqSubs.GetQueryable().AsNoTracking()
-                                 on s.RefMReqSubId equals ms.MreqSubId into msGroup
-                            from ms in msGroup.DefaultIfEmpty()
-
-                            join m in _unitOfWork.MaterialReqs.GetQueryable().AsNoTracking()
-                                on ms.MreqId equals m.MreqId into mGroup
-                            from m in mGroup.DefaultIfEmpty()
-
-                            select new PurchasePoPendingList
-                            {
-                               
-                                VendorSupplier = c.VendorName,
-                                PONo = p.PONo + p.Suffix,
-                                PODate = p.PODate,
-                                Currency = cs.CurrName,
-                                Type = p.PurchORSubCon == true ? "Purchase" : "SubContract",
-                                PaymentTerms = p.PayTerms,
-                                DeliveryTerms = p.DeliveryTerms,
-                                Remarks = p.MainRemark,
-                                Rejection = p.RejAndRet,
-                                POStatus = p.PoTally ? "Completed" : p.PoCancl ? "Cancelled"  : "Pending",
-                                ItemCode = i.ItemCode,
-                                ItemName = i.ItemName,
-                                ItemSpecification = i.Specification,
-                                MeasureUnit = i.MeasureUnit,
-                                HSNCode = i.HSNCode,
-
-                                Qty = s.Qty,
-                                BalQty = s.BalQty,
-                                UnitPrice = s.UnitPrice,
-                                GrossAmount = s.LineGross,
-
-                                Discount = s.LineDiscountAmount ?? 0,
-                                DiscountPerce = s.LineDiscountPercent ?? 0,
-
-                                BasicAmt = s.LineBasicAmount,
-                                ItemRemarks = s.Remark ?? "N/A",
-
-                                DueDate = string.IsNullOrEmpty(s.DueDate.ToString()) ? "" : s.DueDate.ToString("dd/MM/yyyy"),
-                                
-                                RefQuoteNo = q.QuoteNo+q.Suffix ?? "NA",
-                                RefQuoteDt = string.IsNullOrEmpty(q.QuoteDate.ToString()) ? "" : q.QuoteDate.ToString("dd/MM/yyyy"),
-
-                                RefPRNo = m.MReqNo+m.Suffix ?? "NA",
-                                RefPRDt = string.IsNullOrEmpty(m.MreqDate.ToString()) ? "" : m.MreqDate.ToString("dd/MM/yyyy"),
-
-                            };
-
-
-
-                // ✅ APPLY STATUS FILTER
-                if (!string.IsNullOrEmpty(status))
-                {
-                    query = status switch
-                    {
-                        "Completed" =>
-                            query.Where(x => x.POStatus == "Completed"),
-
-                        "Pending" =>
-                            query.Where(x => x.POStatus == "Pending"),
-
-                        "Cancelled" =>
-                            query.Where(x => x.POStatus == "Cancelled"),
-
-                        _ => query
-                    };
-                }
-
-                return await query.ToListAsync();
+                return await _report.ExecuteAsync<PurchasePoPendingListVM>(
+                "Sp_GetPurchasePosPendingList",
+                new SqlParameter("@Status",
+                    string.IsNullOrWhiteSpace(status)
+                    ? DBNull.Value
+                    : status));
 
             }
             catch (Exception ex)
@@ -2590,6 +2505,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.PurchO
 
                 throw;
             }
+          
         }
 
         

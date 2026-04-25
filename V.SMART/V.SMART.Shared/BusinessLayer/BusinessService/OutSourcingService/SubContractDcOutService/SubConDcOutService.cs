@@ -1335,7 +1335,26 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
                                 )
                             );
                         }
+                    case "PoNo":
+                        {
+                            var input = val;
+                            string part1 = input;
+                            string part2 = "";
 
+                            int slashIndex = input.IndexOf('/');
+
+                            if (slashIndex > -1)
+                            {
+                                part1 = input.Substring(0, slashIndex).Trim();
+                                part2 = input.Substring(slashIndex + 1).Trim();
+                            }
+
+                            return query.Where(x =>
+                                x.SubConDcOutSubs.Any(s =>
+                                    (string.IsNullOrEmpty(part1) || s.PurchPoSub.PurchPo.PONo.StartsWith(part1)) &&
+                                    (string.IsNullOrEmpty(part2) || s.PurchPoSub.PurchPo.Suffix.Contains(part2))
+                                ));
+                        }
 
                     case "ItemCode":
                         return query.Where(x => x.SubConDcOutSubs
@@ -2690,6 +2709,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
             }
         }
 
+       
 
     }
 }
