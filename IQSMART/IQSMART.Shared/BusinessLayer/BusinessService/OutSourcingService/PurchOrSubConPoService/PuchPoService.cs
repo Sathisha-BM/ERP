@@ -89,6 +89,8 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.PurchO
         // 🔹 Terms
         public async Task<List<TermsAndConditions>> GetTermsAsync()
             => await _commonService.GetAllActiveTermsAsync();
+        public async Task<bool> IsItemROlDisplayEnabledAsync()
+        => await _commonService.GetScreenPermissionsAsync("Purchase Order", "ROL");
 
         #endregion
 
@@ -2454,6 +2456,35 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.PurchO
                     "Pending" => query.Where(x => x.Authorized == false && x.IsRejected == false),
                     _ => query
                 };
+            }
+        }
+
+        public async Task<Dictionary<int, decimal>> GetROlForItemsAsync(List<int> itemIds)
+        {
+            try
+            {
+                var distinctIds = itemIds.Distinct().ToList();
+
+                var data = await _unitOfWork.ItemRepositories
+                               .GetQueryable()
+                               .Where(i => distinctIds.Contains(i.ItemId))
+                               .Select(i => new { i.ItemId, i.ROL })
+                               .ToListAsync();
+                var result = data.ToDictionary(x => x.ItemId, x => x.ROL ?? 0);
+
+                foreach (var id in distinctIds)
+                {
+                    if (!result.ContainsKey(id))
+                        result[id] = 0;
+                }
+
+                return result;
+
+            }
+            catch (Exception ex)
+            {
+                await _loggingService.LogDeveloperError(ex, "Error fetching bulk ROL values");
+                throw new InvalidOperationException("Failed to fetch ROL values. Please try again.");
             }
         }
 

@@ -140,7 +140,13 @@ else
                                                 break;
 
                                             case "IssueNo":
-                                                <PropertyColumn Title="Issue No" Property="@(c => c.IssueNo + c.Suffix)" Sortable="true" />
+                                               // <PropertyColumn Title="Issue No" Property="@(c => c.IssueNo + c.Suffix)" Sortable="true" />
+                                                <PropertyColumn Title="Issue No"
+                                                                Property="@(c =>
+                                                                                        !string.IsNullOrEmpty(c.DepartmentCode) && !string.IsNullOrEmpty(c.MonthCode)
+                                                                                        ? $"{c.DepartmentCode}/{c.MonthCode}/{c.IssueNo}{c.Suffix}"
+                                                                                        : $"{c.IssueNo}{c.Suffix}")"
+                                        Sortable="true" />
                                                 break;
 
                                             case "IssueDate":

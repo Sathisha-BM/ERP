@@ -604,6 +604,12 @@ else
                                                         <th style="width:70px;">HSN</th>
                                                         <th style="width:120px;">Qty</th>
                                                         <th style="width:120px;">Unit Price</th>
+                                                        @* SNS *@
+                                                         @if(IsItemROLenable)
+                                                         {
+                                                             <th style="width:120px;">ROL</th>
+                                                         }
+
                                                         <th style="width:130px;">Gross Amount</th>
 
                                                         @if (!PurchPoVMs.IsItemWiseDiscAmtOrPerReq)
@@ -752,6 +758,10 @@ else
                                                                     @FormatDecimal(subitem.UnitPrice)
                                                                 }
                                                             </td>
+                                                              @if(IsItemROLenable)
+                                                                {
+                                                                    <td>@subitem.ROL</td>
+                                                                }
                                                             <!-- Line Gross -->
                                                             <td>@FormatDecimal(subitem.LineGross)</td>
 
@@ -1651,6 +1661,8 @@ else
     private string MasterModalTitle = "";
 
     private int DecimalPlaces { get; set; } = 2;
+    // SNS
+    private bool IsItemROLenable { get; set; } = false;
 
     #endregion
 
@@ -1678,6 +1690,7 @@ else
             Currencies = await purchPoSevice.GetCurrenciesAsync();
             TermsList = await purchPoSevice.GetTermsAsync();
             DecimalPlaces = await purchPoSevice.GetDecimalPlacesAsync();
+            IsItemROLenable = await purchPoSevice.IsItemROlDisplayEnabledAsync();
 
             if (PoId.HasValue)
             {
@@ -2289,6 +2302,7 @@ else
                 subitem.ItemName = item.ItemName;
                 subitem.HSNCode = item.HSNCode;
                 subitem.MeasureUnit = item.MeasureUnit;
+                subitem.ROL = item.ROL;
 
                 if (PurchPoVMs?.VendorCode != null && subitem.ItemId.HasValue)
                 {
@@ -2319,6 +2333,7 @@ else
                 subitem.HSNCode = null;
                 subitem.MeasureUnit = null;
                 subitem.UnitPrice = null;
+                subitem.ROL = null;
             }
 
             await _calculationService.UpdateTotalsAsync(PurchPoVMs);
@@ -2561,6 +2576,9 @@ else
 
             var priceDict = await purchPoSevice.GetBulkLastUnitPricesAsync(itemIds, VendorCode);
 
+            //SNS
+             var RolItems = await purchPoSevice.GetROlForItemsAsync(itemIds);
+
             foreach (var item in selectedItems)
             {
                 int itemId = item.ContainsKey("ItemId") && item["ItemId"] != null
@@ -2573,6 +2591,11 @@ else
 
                 if (PurchPoVMs.PurchPoSubVMs.Any(x => x.ItemId == itemId && x.RefMReqSubId == RefEnqSubId))
                     continue;
+
+                    
+                decimal rolValue = RolItems.TryGetValue(itemId, out var rol)
+                    ? Convert.ToDecimal(rol)
+                    : 0m;
 
                 var subVm = new PurchPoSubVM
                 {
@@ -2594,12 +2617,12 @@ else
                     BalQty = item.ContainsKey("BalQty") && item["BalQty"] != null 
                             ? Convert.ToDecimal(item["BalQty"]) 
                             : 0m,
+                    ROL=rolValue,
 
                     UnitPrice = priceDict.TryGetValue(itemId, out var price) 
                             ? Convert.ToDecimal(price) 
                             : 0m,
-
-
+                    
                     CostId = item.ContainsKey("CostCenterId") && item["CostCenterId"] != null
                             ? (Convert.ToInt32(item["CostCenterId"]) == 0 ? (int?)null : Convert.ToInt32(item["CostCenterId"]))
                             : (int?)null,
@@ -2626,6 +2649,7 @@ else
                     existing.HSNCode = subVm.HSNCode;
                     existing.Qty = subVm.Qty;
                     existing.BalQty = subVm.BalQty;
+                    existing.ROL = subVm.ROL;
                     existing.UnitPrice = subVm.UnitPrice;
                     existing.CostId = subVm.CostId;
                     existing.ProjectNo = subVm.ProjectNo;
@@ -3824,6 +3848,8 @@ else
                 .ToList();
 
            var priceDict = await purchPoSevice.GetBulkLastUnitPricesAsync(itemIds, VendorCode);
+           //sns
+           var RolItems = await purchPoSevice.GetROlForItemsAsync(itemIds);
 
             foreach (var item in selectedItems)
             {
@@ -3859,6 +3885,8 @@ else
                             ? Convert.ToDecimal(item["BalQty"]) 
                             : 0m,
 
+                    ROL= RolItems.TryGetValue(itemId, out var rol)? Convert.ToDecimal(rol) : 0m,
+
                     UnitPrice = item.ContainsKey("UnitPrice") && item["UnitPrice"] != null 
                             ? Convert.ToDecimal(item["UnitPrice"]) 
                             : 0m,
@@ -3890,6 +3918,7 @@ else
                     existing.HSNCode = subVm.HSNCode;
                     existing.Qty = subVm.Qty;
                     existing.BalQty = subVm.BalQty;
+                    existing.ROL = subVm.ROL;
                     existing.UnitPrice = subVm.UnitPrice;
                     existing.CostId = subVm.CostId;
                     existing.ProjectNo = subVm.ProjectNo;

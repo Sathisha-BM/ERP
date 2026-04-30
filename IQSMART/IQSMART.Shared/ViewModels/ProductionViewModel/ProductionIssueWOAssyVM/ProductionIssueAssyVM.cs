@@ -25,6 +25,12 @@ namespace IQSMART.Shared.ViewModels.ProductionViewModel.ProductionIssueWOAssyVM
         [Required(ErrorMessage = "Suffix is required.")]
         public string Suffix { get; set; } = string.Empty;
 
+        [MaxLength(10)]
+        public string? DepartmentCode { get; set; }
+
+        [MaxLength(2)]
+        public string? MonthCode { get; set; }//= DateTime.Now.Month.ToString("D2");
+
         [Required(ErrorMessage = "Issue Date is required.")]
         public DateTime IssueDate { get; set; } = DateTime.Now;
 

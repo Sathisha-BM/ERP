@@ -671,7 +671,7 @@ else
                                                             placeholder="Exp Invoice No."
                                                             maxlength="30"
                                                             @bind-Value="@ExpInvVMs.ExpInvNo" 
-                                                            readonly />
+                                                            readonly="@IsInvNoReadonly" />
 
                                                 <span class="input-group-text rounded-3">@ExpInvVMs.Suffix</span>
                                             </div>
@@ -2035,6 +2035,7 @@ else
 
             }
 
+            ExpInvVMs.SignedInvoiceQrCode =await _expInvService.GenerateQrBase64(ExpInvVMs.SignedInvoiceQrCode);
             IsSomeItemsTransMade = CheckIsTransMade();
         }
         catch (Exception ex)

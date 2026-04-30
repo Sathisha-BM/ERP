@@ -30,6 +30,9 @@ namespace IQSMART.Shared.ViewModels.OutSourcingViewModel.PurchPoVM
         public string? HSNCode { get; set; }
         public string? MeasureUnit { get; set; }
 
+        [Precision(18, 3)]
+        public decimal? ROL { get; set; }
+
         public int? RefQuoteSubId { get; set; }
         public string? RefQuoteNo { get; set; }
         public DateTime? RefQuoteDate { get; set; }

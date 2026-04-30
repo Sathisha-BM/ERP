@@ -126,6 +126,9 @@
             [StringLength(50)]
             public string? BankState { get; set; }
 
+            [StringLength(25)]
+            public string? DepartmentCode { get; set; }
+
             [StringLength(40)]
             public string? CreatedBy { get; set; }
 

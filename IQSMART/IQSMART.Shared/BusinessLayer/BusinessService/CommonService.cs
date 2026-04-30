@@ -369,6 +369,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService
                         IGST = i.IGST,
                         IsLabourItem = i.IsLabourItem,
                         AssemblyPrice = i.AssemblyPrice,
+                        ROL = i.ROL
                     })
                     .AsNoTracking()
                     .ToListAsync();

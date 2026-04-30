@@ -11,5 +11,7 @@ namespace IQSMART.Shared.Repository.IRepository.IProductionRepository.IProductio
     public interface IProductionIssueAssyRepository : IRepository<ProductionIssueAssy>
     {
         Task<string> GetLastIssueNoAsync(string suffix);
+        //sns
+        Task<string> GetMonthWiseProductionIssueNumberAsync(string suffix);
     }
 }

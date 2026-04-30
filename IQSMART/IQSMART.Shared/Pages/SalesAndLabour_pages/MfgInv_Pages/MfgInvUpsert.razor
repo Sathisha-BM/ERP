@@ -651,7 +651,7 @@ else
                                                             placeholder="Invoice No."
                                                             maxlength="30"
                                                             @bind-Value="@MfgInvVMs.InvNo" 
-                                                            readonly />
+                                                            readonly="@IsInvNoReadonly" />
 
                                                 <span class="input-group-text rounded-3">@MfgInvVMs.Suffix</span>
                                             </div>
@@ -2020,7 +2020,7 @@ else
                  }
 
             }
-
+            MfgInvVMs.SignedInvoiceQrCode =await mfgInvService.GenerateQrBase64(MfgInvVMs.SignedInvoiceQrCode);
             IsSomeItemsTransMade = CheckIsTransMade();
         }
         catch (Exception ex)

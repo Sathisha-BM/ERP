@@ -4252,6 +4252,10 @@ namespace IQSMART.Shared.Migrations
                         .HasMaxLength(150)
                         .HasColumnType("nvarchar(150)");
 
+                    b.Property<string>("DepartmentCode")
+                        .HasMaxLength(25)
+                        .HasColumnType("nvarchar(25)");
+
                     b.Property<string>("Designation")
                         .IsRequired()
                         .HasMaxLength(150)
@@ -6601,6 +6605,24 @@ namespace IQSMART.Shared.Migrations
                             Required = false,
                             ScreenName = "Sales-Order",
                             Topic = "Automatically enable Labour button in Sales PO"
+                        },
+                        new
+                        {
+                            Id = 19,
+                            Description = "When enabled, the Reorder Level (ROL) column will be displayed in the Purchase Order screen to help users view item reorder levels during purchase entry. And system will use MAX(ROL, Required Qty) during auto Material Requisition In AutoIndent Creation",
+                            Display = "ROL",
+                            Required = false,
+                            ScreenName = "Purchase Order",
+                            Topic = "Purchase Order - ROL Column Visibility"
+                        },
+                        new
+                        {
+                            Id = 20,
+                            Description = "When enabled, the system will generate Production Issue numbers based on Department, Month, and Financial Year. The running number will automatically reset every month for each department, ensuring unique and structured numbering (e.g., R-03-000001-2026-27).",
+                            Display = "Month-wise Number Generation",
+                            Required = false,
+                            ScreenName = "Production Issue WO Assembly",
+                            Topic = "Department-wise and Month-wise Issue Number Generation"
                         });
                 });
 
@@ -11241,6 +11263,10 @@ namespace IQSMART.Shared.Migrations
                     b.Property<DateTime>("CreatedDate")
                         .HasColumnType("datetime2");
 
+                    b.Property<string>("DepartmentCode")
+                        .HasMaxLength(10)
+                        .HasColumnType("nvarchar(10)");
+
                     b.Property<DateTime>("IssueDate")
                         .HasColumnType("datetime2");
 
@@ -11273,6 +11299,10 @@ namespace IQSMART.Shared.Migrations
 
                     b.Property<DateTime?>("ModifiedDate")
                         .HasColumnType("datetime2");
+
+                    b.Property<string>("MonthCode")
+                        .HasMaxLength(5)
+                        .HasColumnType("nvarchar(5)");
 
                     b.Property<int>("NoOfItems")
                         .HasColumnType("int");

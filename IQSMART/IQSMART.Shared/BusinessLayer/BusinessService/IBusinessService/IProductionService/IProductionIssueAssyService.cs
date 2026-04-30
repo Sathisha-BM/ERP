@@ -56,7 +56,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IProduct
 
         Task<(List<ProductionIssueAssyVM> issueAssyVMs, int TotalCount)> SearchWithDynamicFilterAsync(int pageNumber, int pageSize,
                     Dictionary<string, object>? filters);
-        Task<ProductionIssueAssyVM> UpsertProdIssueAssy(ProductionIssueAssyVM issueVM, int screenCode);
+        Task<ProductionIssueAssyVM> UpsertProdIssueAssy(ProductionIssueAssyVM issueVM, int screenCode, bool IsMonthwiseNumber);
         Task<ProductionIssueAssyVM?> GetProductionByIssueIdAsync(int issueId);
         Task<string> GetProductionIssueNumberAsync(string suffix);
         Task DeleteAndResequenceAsync(ProductionIssueAssySubVM subitem, ProductionIssueAssyVM productionIssueAssyVM, int screenCode);
@@ -77,6 +77,9 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IProduct
         Task<decimal> GetEnquiryItemBalQtyFromEnqSubId(int enqSubId);
         Task<MfgQuoteSubVM?> GetQuoteSubItemDetailByQuoteSubIdAsync(int quoteSubId);
         Task UpdatedCancelStatusAndAddOrRevertQty(MfgQuoteVM quoteVM);
+        Task<bool> IsMonthwiseNumberGenerationEnabledAsync();
+        Task<string> GetMonthWiseProductionIssueNumberAsync(string suffix);
+        Task<string> GetDerpartmentCodeByCurrentuserAsync();
 
     }
 }

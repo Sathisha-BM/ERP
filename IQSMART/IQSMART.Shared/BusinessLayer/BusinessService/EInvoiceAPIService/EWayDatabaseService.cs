@@ -15,6 +15,7 @@ using IQSMART.Shared.Services.Extensions;
 using IQSMART.Shared.ViewModels.EWayModel;
 using IQSMART.Shared.ViewModels.MfgAndlabourViewModel.SalesDCVM;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata;
 using Microsoft.JSInterop;
 using MudBlazor;
 using System;
@@ -52,6 +53,9 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.EInvoiceAPIService
                 var productKey = await GetProductKeyAsync();
 
                 var license = new LicenseProductKey(productKey);
+
+                if (string.IsNullOrWhiteSpace(productKey))
+                    throw new InvalidOperationException("Your API product key is empty. Please contact ERP Admin.");
 
                 var auth = await GetUserNameandPassword(license);
 

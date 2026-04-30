@@ -19,11 +19,16 @@
         z-index: 10;
     }
 </style>
-<BsModal OnModalConfirmation="confirmDelete_Click"
+@* <BsModal OnModalConfirmation="confirmDelete_Click"
          ButtonBootstrapStyle="btn-primary"
          ButtonText="Yes"
          Title="Are you sure you want to Delete current row?">
-</BsModal>
+</BsModal> *@
+
+<BsModal OnModalConfirmation="confirmDelete_Click"
+         ButtonBootstrapStyle="@btnColor"
+         ButtonText="@btnText"
+         Title="@ModalTitle" />
 
 @if (isProcessing)
 {
@@ -58,6 +63,72 @@ else
                                     </div>
                                     <div class="card-body p-3">
 
+                                        <div class="accordion mb-2 compact-accordion" id="transportAccordion">
+                                            <div class="accordion-item border-0 shadow-sm rounded-2">
+                                                <h3 class="accordion-header">
+                                                    <button class="accordion-button collapsed py-1 px-2 fw-semibold text-primary"
+                                                            type="button"
+                                                            data-bs-toggle="collapse"
+                                                            data-bs-target="#collapseTransport">
+                                                        <i class="bi bi-printer me-1"></i> Print Management
+                                                    </button>
+                                                </h3>
+
+                                                <div id="collapseTransport"
+                                                     class="accordion-collapse collapse"
+                                                     data-bs-parent="#transportAccordion">
+
+                                                    <div class="accordion-body">
+
+                                                        <input type="text" class="form-control form-control-sm mb-2" placeholder="Search Screen..."
+                                                               @bind="searchText"
+                                                               @bind:event="oninput" />
+
+                                                        <table class="table table-bordered align-middle text-center mb-0">
+                                                            <thead class="custom-blue">
+                                                                <tr>
+                                                                    <th>SlNo</th>
+                                                                    <th>Screen Name</th>
+                                                                    <th>Enable Print</th>
+                                                                </tr>
+                                                            </thead>
+
+                                                            <tbody>
+                                                                @if (FilteredList != null)
+                                                                {
+                                                                    int i = 1;
+                                                                    foreach (var item in FilteredList)
+                                                                    {
+                                                                        <tr>
+                                                                            <td>@i</td>
+                                                                            <td style="text-align:left;">@item.ScreenName</td>
+                                                                            <td class="text-center">
+                                                                                @* <input type="checkbox"
+                                                                                       @bind="item.IsPrintRequired" /> *@
+                                                                                <input type="checkbox"
+                                                                                       checked="@(item.IsPrintRequired == true)"
+                                                                                       disabled="@(item.IsLocked && item.IsPrintRequired == true)"
+                                                                                       @onchange="e => OnCheckboxChanged(item, (bool)e.Value)" />
+                                                                            </td>
+                                                                        </tr>
+                                                                        i++;
+                                                                    }
+                                                                }
+                                                            </tbody>
+                                                        </table>
+                                                        <div class="d-flex justify-content-center mt-2">
+                                                            <button type="button" class="btn btn-success btn-sm"
+                                                                    style="width:150px;"
+                                                                    @onclick="ConfirmScreenUpdate">
+                                                                Update
+                                                            </button>
+                                                        </div>
+
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+
                                         <div class="row mb-2 align-items-center">
                                             <label class="col-12 col-sm-3 col-form-label form-label-sm text-dark mb-0">
                                                 <small>Screen Names</small>
@@ -72,7 +143,7 @@ else
                                                         <option value="@screen.ScreenName">@screen.ScreenName</option>
                                                     }
                                                 </select>
-                                                
+
                                             </div>
                                         </div>
                                         @if (!string.IsNullOrWhiteSpace(selectedScreenName))
@@ -100,7 +171,7 @@ else
                                                         {
                                                             <tr>
                                                                 <td>
-                                                                    <InputText class="form-control form-control-sm" @bind-Value="setting.ScreenName"  readonly />
+                                                                    <InputText class="form-control form-control-sm" @bind-Value="setting.ScreenName" readonly />
                                                                     <ValidationMessage For="@(() => setting.ScreenName)" />
                                                                 </td>
                                                                 <td>
@@ -113,7 +184,7 @@ else
                                                                 </td>
                                                                 <td>
                                                                     <div class="form-check form-switch d-flex justify-content-center">
-                                                                        <InputCheckbox class="form-check-input" @bind-Value="setting.IsActive" disabled="@(PrintSetting.First() == setting)"/>
+                                                                        <InputCheckbox class="form-check-input" @bind-Value="setting.IsActive" disabled="@(PrintSetting.First() == setting)" />
                                                                     </div>
                                                                 </td>
                                                                 <td>
@@ -139,11 +210,11 @@ else
 
                                                                     @if (CanDelete)
                                                                     {
-                                                                        
+
                                                                         <button type="button" class="btn btn-danger btn-sm" @onclick="() => DeleteRow(setting)" title="Delete row" disabled="@(PrintSetting.First() == setting)">
-                                                                        <i class="bi bi-trash3"></i>
+                                                                            <i class="bi bi-trash3"></i>
                                                                         </button>
-                                                                        
+
                                                                     }
 
                                                                 </td>
@@ -174,9 +245,9 @@ else
                                             </div>
                                         }
 
-                                        
+
                                     </div>
-                                   
+
                                 </div>
                             </div>
                         </div>
@@ -198,6 +269,15 @@ else
     private List<PrintSetting> rowDelete { get; set; } = new();
     private string? selectedScreenName;
 
+    List<ScreensVM> screenList = new();
+    private string searchText = "";
+
+    // Modal properties
+    private string ModalTitle = string.Empty;
+    private string btnText = string.Empty;
+    private string confirmation = string.Empty;
+    private string btnColor = string.Empty;
+
     private List<PageHeader.BreadcrumbItem> printManagement = new()
     {
         new PageHeader.BreadcrumbItem { Text = "Master" },
@@ -211,6 +291,14 @@ else
             ? Enumerable.Empty<PrintSetting>()
             : PrintSetting;
 
+    private IEnumerable<ScreensVM> FilteredList =>
+       string.IsNullOrWhiteSpace(searchText)
+       ? screenList
+       : screenList.Where(x =>
+           x.ScreenName.Contains(searchText, StringComparison.OrdinalIgnoreCase) ||
+           x.ScreenCode.ToString().Contains(searchText)
+       );
+
     protected override async Task OnInitializedAsync()
     {
         try
@@ -221,6 +309,8 @@ else
                 _navigation.NavigateTo("/access-denied");
                 return;
             }
+
+            screenList = await _service.GetScreenPrintSettings();
 
             await ToLoadAllScreens();
         }
@@ -305,9 +395,9 @@ else
                 return;
             }
             var lastRow = PrintSetting.LastOrDefault();
-            if (lastRow!=null)
+            if (lastRow != null)
             {
-                if (lastRow.CopyName ==null)
+                if (lastRow.CopyName == null)
                 {
                     await _JS.ToastrWarning("Copy Name should not be empty");
                     return;
@@ -315,7 +405,7 @@ else
                 bool isDuplicate;
                 isDuplicate = PrintSetting.Where(x => x != lastRow).Any(x => x.CopyName == lastRow.CopyName);
 
-                if(isDuplicate)
+                if (isDuplicate)
                 {
                     await _JS.ToastrWarning("Already Copy Name Exits");
                     return;
@@ -331,7 +421,7 @@ else
             PrintSetting.Add(new PrintSetting
             {
                 ScreenName = selectedScreenName,
-                CopyName=null
+                CopyName = null
             });
         }
         catch (Exception ex)
@@ -339,12 +429,19 @@ else
             await LoggingService.LogDeveloperError(ex, "Error in AddRow()");
         }
     }
+
     private async Task DeleteRow(PrintSetting row)
     {
         try
         {
             if (PrintSetting.First() == row)
                 return;
+
+
+            ModalTitle = "Are you sure you want to delete this row?";
+            btnColor = "btn-danger";
+            btnText = "Yes! Delete";
+            confirmation = "Delete";
 
             await _JS.InvokeVoidAsync("ShowConfirmationModal");
             _IdToDelete = row;
@@ -354,6 +451,10 @@ else
 
             await LoggingService.LogDeveloperError(ex, "An error occurred while handling the Print settings DeleteRow() method ");
         }
+        finally
+        {
+            isProcessing = false;
+        }
     }
 
     private async Task confirmDelete_Click(bool isConfirmed)
@@ -362,29 +463,46 @@ else
         {
             await _JS.InvokeVoidAsync("HideConfirmationModal");
 
-            if (!isConfirmed || _IdToDelete == null)
+            if (!isConfirmed)
                 return;
 
             if (isConfirmed)
             {
-                if (PrintSetting.First() == _IdToDelete)
-                    return;
-                if (_IdToDelete.Id>0)
+
+
+                if (confirmation == "Delete")
                 {
-                    await _service.ToDeleteByIdAsync(_IdToDelete.Id);
+                    if (PrintSetting.First() == _IdToDelete)
+                        return;
+
+                    if (_IdToDelete.Id > 0)
+                    {
+                        await _service.ToDeleteByIdAsync(_IdToDelete.Id);
+                        await _JS.ToastrSuccess("Deleted successfully.");
+                        _IdToDelete = null;
+                    }
+                    PrintSetting.Remove(_IdToDelete);
+                }
+                else if (confirmation == "Update")
+                {
+                    await SaveData();
+                    await _JS.ToastrSuccess("Updated successfully.");
 
                 }
-                PrintSetting.Remove(_IdToDelete);
+
 
             }
 
-            await _JS.ToastrSuccess("Deleted successfully.");
-            _IdToDelete = null;
+
         }
         catch (Exception ex)
         {
             await LoggingService.LogDeveloperError(ex, "Error in confirmDelete_Click()");
             await _JS.ToastrError("Delete failed.");
+        }
+        finally
+        {
+            isProcessing = false;
         }
     }
     #region Upsert / Validation
@@ -398,6 +516,8 @@ else
                 await _service.UpsertPrintSettingAsync(PrintSetting);
                 await _JS.ToastrSuccess("Record updated successfully.");
                 await ToLoadPrintSettings(selectedScreenName);
+
+                screenList = await _service.GetScreenPrintSettings();
             }
         }
         catch (Exception ex)
@@ -415,7 +535,7 @@ else
     {
         bool valid = true;
 
-        if(PrintSetting.Count>0)
+        if (PrintSetting.Count > 0)
         {
             foreach (var row in PrintSetting)
             {
@@ -427,9 +547,9 @@ else
                 }
             }
             var lastRow = PrintSetting.LastOrDefault();
-            if (lastRow!=null)
+            if (lastRow != null)
             {
-                if (lastRow.CopyName ==null)
+                if (lastRow.CopyName == null)
                 {
                     await _JS.ToastrWarning("Copy Name should not be empty");
                     valid = false;
@@ -437,14 +557,14 @@ else
                 bool isDuplicate;
                 isDuplicate = PrintSetting.Where(x => x != lastRow).Any(x => x.CopyName == lastRow.CopyName);
 
-                if(isDuplicate)
+                if (isDuplicate)
                 {
                     await _JS.ToastrWarning("Already Copy Name Exits");
-                     valid = false;
-                    
+                    valid = false;
+
                 }
 
-               
+
 
             }
         }
@@ -452,5 +572,56 @@ else
         return valid;
     }
     #endregion
+
+    private async Task ConfirmScreenUpdate()
+    {
+        try
+        {
+            ModalTitle = "Are you sure you want to update print settings for the selected screens?";
+            btnColor = "btn-success";
+            btnText = "Yes!";
+            confirmation = "Update";
+
+            await _JS.InvokeVoidAsync("ShowConfirmationModal");
+
+        }
+        catch (Exception ex)
+        {
+
+            throw;
+        }
+        finally
+        {
+            isProcessing = false;
+        }
+    }
+
+    private async Task SaveData()
+    {
+        await _service.SaveScreenPrintSettings(screenList);
+        await ToLoadAllScreens();
+    }
+
+    private async Task OnCheckboxChanged(ScreensVM item, bool value)
+    {
+        try
+        {
+
+            if (item.IsLocked && !value)
+            {
+                await _JS.ToastrWarning("This screen is already used in Print Settings. You cannot disable print for it.");
+                return;
+            }
+
+            item.IsPrintRequired = value ? true : false;
+
+        }
+        catch (Exception)
+        {
+
+            throw;
+        }
+
+    }
 
 }

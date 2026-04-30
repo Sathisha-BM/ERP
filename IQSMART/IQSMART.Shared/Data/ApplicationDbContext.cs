@@ -939,7 +939,28 @@ namespace IQSMART.Shared.Data
                     Topic = "Automatically enable Labour button in Sales PO",
                     Description = "When enabled, the Labour button in the Sales Order screen will be set to true by default for all new entries, ensuring the Labour option is readily available without manual activation.",
                     Required = false
-                }
+                },
+
+                new ScreenManagement
+                {
+                    Id = 19,
+                    ScreenName = "Purchase Order",
+                    Display = "ROL",
+                    Topic = "Purchase Order - ROL Column Visibility",
+                    Description = "When enabled, the Reorder Level (ROL) column will be displayed in the Purchase Order screen to help users view item reorder levels during purchase entry. And system will use MAX(ROL, Required Qty) during auto Material Requisition In AutoIndent Creation",
+                    Required = false
+                },
+
+               new ScreenManagement
+               {
+                   Id = 20,
+                   ScreenName = "Production Issue WO Assembly",
+                   Display = "Month-wise Number Generation",
+                   Topic = "Department-wise and Month-wise Issue Number Generation",
+                   Description = "When enabled, the system will generate Production Issue numbers based on Department, Month, and Financial Year. The running number will automatically reset every month for each department, ensuring unique and structured numbering (e.g., R-03-000001-2026-27).",
+                   Required = false
+               }
+
 
             );
 

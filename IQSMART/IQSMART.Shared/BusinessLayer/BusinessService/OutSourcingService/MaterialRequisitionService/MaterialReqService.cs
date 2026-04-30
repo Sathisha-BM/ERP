@@ -1487,6 +1487,24 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Materi
                 throw new InvalidOperationException($"Cannot revert because PO Indent balance ({poEntity.IndentBalQty}) is less than required quantity ({sub.PurchQty}).");
             }
         }
-     
+        public async Task<decimal> GetROLByItemIdAsync(int itemId)
+        {
+            try
+            {
+                var rol = await _unitOfWork.ItemRepositories
+                    .GetQueryable()
+                    .Where(i => i.ItemId == itemId)
+                    .Select(i => i.ROL)
+                    .FirstOrDefaultAsync();
+
+                return rol ?? 0m;
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, "Error fetching ROL value");
+                throw new InvalidOperationException("Failed to fetch ROL.");
+            }
+        }
+
     }
 }

@@ -134,6 +134,8 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
 
         public async Task<decimal> GetStockForItemAsync(int itemId, int storeId)
             => await _stockManagerService.GetStockForItemAsync(itemId, storeId);
+        public async Task<bool> IsMonthwiseNumberGenerationEnabledAsync()
+         => await _commonService.GetScreenPermissionsAsync("Production Issue WO Assembly", "Month-wise Number Generation");
 
         public async Task<Dictionary<int, decimal>> GetStockForItemsAsync(IEnumerable<int> itemIds, int storeId)
         {
@@ -582,7 +584,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
             }
         }
 
-        public async Task<ProductionIssueAssyVM> UpsertProdIssueAssy(ProductionIssueAssyVM issueVM, int screenCode)
+        public async Task<ProductionIssueAssyVM> UpsertProdIssueAssy(ProductionIssueAssyVM issueVM, int screenCode,bool IsMonthwiseNumber)
         {
             if (issueVM == null)
                 throw new ArgumentNullException(nameof(issueVM));
@@ -601,8 +603,21 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
                 {
                     entity = _mapper.Map<ProductionIssueAssy>(issueVM);
 
-                    var nextNumber = await _unitOfWork.ProductionIssueAssys.GetLastIssueNoAsync(entity.Suffix);
-                    entity.IssueNo = nextNumber;
+                    //var nextNumber = await _unitOfWork.ProductionIssueAssys.GetLastIssueNoAsync(entity.Suffix);
+                    //entity.IssueNo = nextNumber;
+
+                    if (IsMonthwiseNumber)
+                    {
+                        entity.DepartmentCode = await GetDerpartmentCodeByCurrentuserAsync();
+                        entity.MonthCode = DateTime.Now.Month.ToString("D2");
+                        entity.IssueNo = await _unitOfWork.ProductionIssueAssys.GetMonthWiseProductionIssueNumberAsync(entity.Suffix);
+
+                    }
+                    else
+                    {
+                        var nextNumber = await _unitOfWork.ProductionIssueAssys.GetLastIssueNoAsync(entity.Suffix);
+                        entity.IssueNo = nextNumber;
+                    }
 
                     entity.CreatedBy = currentUser;
                     entity.CreatedDate = now;
@@ -1457,7 +1472,86 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ProductionService
                 );
             }
         }
+        public async Task<string> GetMonthWiseProductionIssueNumberAsync(string suffix)
+        {
+            try
+            {
+                string deptCode = "";
+                int userId = await _currentUserService.GetUserIdAsync();
 
+
+                var user = await _unitOfWork.Users
+                    .GetQueryable()
+                    .Include(u => u.Staff)
+                    .FirstOrDefaultAsync(u => u.UserId == userId);
+
+                if (user?.Staff?.DepartmentCode != null)
+                {
+                    deptCode = user.Staff.DepartmentCode;
+                }
+                else
+                {
+
+                    deptCode = "AD";
+                }
+
+                var today = DateTime.Now;
+                string monthCode = today.Month.ToString("D2");
+                var last = await _unitOfWork.ProductionIssueAssys
+                    .GetQueryable()
+                    .Where(x =>
+                        x.DepartmentCode == deptCode &&
+                        x.MonthCode == monthCode &&
+                        x.Suffix == suffix)
+                    .OrderByDescending(x => x.IssueNo)
+                    .FirstOrDefaultAsync();
+                int nextNumber = 1;
+                if (last != null)
+                {
+                    var parts = last.IssueNo.Split('/');
+                    if (int.TryParse(parts[0], out int lastNumber))
+                        nextNumber = lastNumber + 1;
+                }
+
+                return $"{nextNumber}";
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, $"Error generating Production Issue number for suffix: {suffix}");
+                throw new InvalidOperationException("Failed to generate Production Issue number.");
+            }
+        }
+        public async Task<string> GetDerpartmentCodeByCurrentuserAsync()
+        {
+            try
+            {
+                string deptCode = "";
+                int userId = await _currentUserService.GetUserIdAsync();
+
+                var user = await _unitOfWork.Users
+                    .GetQueryable()
+                    .Include(u => u.Staff)
+                    .FirstOrDefaultAsync(u => u.UserId == userId);
+
+                if (user?.Staff?.DepartmentCode != null)
+                {
+                    deptCode = user.Staff.DepartmentCode;
+                }
+                else
+                {
+
+                    deptCode = "AD";
+                }
+
+                return deptCode;
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, $"Error GetDerpartmentCodeByCurrentuserAsync");
+                throw new InvalidOperationException("Failed to GetDerpartmentCodeByCurrentuserAsync");
+            }
+
+        }
 
 
     }

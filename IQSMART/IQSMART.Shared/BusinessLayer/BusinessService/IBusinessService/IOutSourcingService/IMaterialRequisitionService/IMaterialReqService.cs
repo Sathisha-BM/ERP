@@ -71,6 +71,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSour
         Task<MaterialReqVM> UpsertMaterialReqAsync(MaterialReqVM mreqVM);
         Task<Dictionary<int, decimal>> GetBulkLastUnitPricesAsync(List<int> itemIds, int? custId);
         Task UpdatedCancelStatusAndAddOrRevertQty(MaterialReqVM materialReqVM);
+        Task<decimal> GetROLByItemIdAsync(int itemId);
 
     }
 }

@@ -46,10 +46,19 @@ else
 
                                     <tr>
                                         <td class="text-secondary" style="width: 40%;"><strong>Material Issue No.</strong></td>
-                                        <td>
+                                        @* <td>
                                             @((ProductionIssueAssyVMs != null) ? $"{ProductionIssueAssyVMs.IssueNo}{ProductionIssueAssyVMs.Suffix}" : "")
+                                        </td> *@
+                                        @(ProductionIssueAssyVMs != null
+                                                                        ? (!string.IsNullOrEmpty(ProductionIssueAssyVMs.DepartmentCode)
+                                                                        && !string.IsNullOrEmpty(ProductionIssueAssyVMs.MonthCode)
+                                                                        ? $"{ProductionIssueAssyVMs.DepartmentCode}/{ProductionIssueAssyVMs.MonthCode}/{ProductionIssueAssyVMs.IssueNo}{ProductionIssueAssyVMs.Suffix}"
+                                                                        : $"{ProductionIssueAssyVMs.IssueNo}{ProductionIssueAssyVMs.Suffix}")
+                                                                        : "")
+                                        <td>
                                         </td>
                                     </tr>
+
 
                                     <tr>
                                         <td class="text-secondary"><strong>Material Issue Dt.</strong></td>

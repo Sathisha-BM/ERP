@@ -21,6 +21,7 @@ namespace IQSMART.Shared.ViewModels.PlanningViewModel.MaterialReqAnalysisVM
 
         public int AssyCompItemId { get; set; }
         public string? AssyCompCode { get; set; }
+        public string? AssyCompName { get; set; }
 
         [Precision(18,3)]
         public decimal? AssyCompUtilityQty { get; set; }

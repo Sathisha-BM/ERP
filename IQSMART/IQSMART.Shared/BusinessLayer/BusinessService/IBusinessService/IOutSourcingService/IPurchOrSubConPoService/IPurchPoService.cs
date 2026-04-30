@@ -87,5 +87,8 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSour
        Task<(List<PurchPoVM> purchPos, int TotalCount)> SearchWithDynamicFilterAsync(int pageNumber, int pageSize, Dictionary<string, object>? filters);
 
         #endregion
+
+        Task<bool> IsItemROlDisplayEnabledAsync();
+        Task<Dictionary<int, decimal>> GetROlForItemsAsync(List<int> itemIds);
     }
 }

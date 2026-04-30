@@ -7,6 +7,7 @@ using DocumentFormat.OpenXml.Vml.Office;
 using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService;
 using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IInventoryService;
 using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.ILabourServices;
+using IQSMART.Shared.Data.DcAutoRunning;
 using IQSMART.Shared.Data.Master.Accounts_Module;
 using IQSMART.Shared.Data.Master.Company_Module;
 using IQSMART.Shared.Data.Master.General;
@@ -2413,7 +2414,39 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.LabourServices
 
                     //entity.DcNo = await _unitOfWork.LabourDcOutgoings.GetLastDcNoAsync(entity.Suffix);
 
-                    entity.DcNo = await _commonService.GenerateAutoRunningNoAsync("LABOURDCOUTGOING", entity.Suffix);
+                    //--------AutoDcrunning
+                    if (labourDcVM.IsManualDcNo ?? true)
+                    {
+                        var runningRow = await _unitOfWork.DcRunningNumbers
+                            .GetQueryable()
+                            .FirstOrDefaultAsync(x =>
+                                x.DcType == "LABOURDCOUTGOING" &&
+                                x.Suffix == entity.Suffix);
+
+                        if (runningRow == null)
+                        {
+                            var dcrunn = new DcRunningNumber
+                            {
+                                LastNumber = Convert.ToInt64(entity.DcNo),
+                                DcType = "LABOURDCOUTGOING",
+                                Suffix = entity.Suffix
+                            };
+
+                            await _unitOfWork.DcRunningNumbers.CreateAsync(runningRow);
+                        }
+                        else
+                        {
+                            runningRow.LastNumber = Convert.ToInt64(entity.DcNo);
+                            await _unitOfWork.DcRunningNumbers.UpdateAsync(runningRow);
+                        }
+
+                        await _unitOfWork.SaveAsync();
+                    }
+                    else
+                    {
+                        entity.DcNo = await _commonService.GenerateAutoRunningNoAsync("LABOURDCOUTGOING", entity.Suffix);
+                    }
+                    //-----------------------------------------------------------------------------------------
 
                     entity.CreatedBy = currentUser;
                     entity.CreatedDate = now;

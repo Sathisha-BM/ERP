@@ -231,6 +231,7 @@ else
                                                 <th class="d-none">Cust Id</th>
                                                 <th style="width: 200px;">Customer Name</th>
                                                 <th style="width: 270px;">Assy/Item Code</th>
+                                                <th style="width: 150px;">Item Name</th>
                                                 <th class="d-none">RefPoId</th>
                                                 <th style="width: 120px;">Ref PoNO</th>
                                                 <th style="width: 120px;">Ref PoDate</th>
@@ -263,6 +264,7 @@ else
                                                     <td class="d-none">@item.CustId</td>
                                                     <td>@item.CustName</td>
                                                     <td>@item.AssyCompCode</td>
+                                                    <td>@item.AssyCompName</td>
                                                     <td class="d-none">@item.RefPoId</td>
                                                     <td>@item.RefPoNo</td>
                                                     <td>@item.RefPoDate.ToString("dd/MM/yyyy")</td>
@@ -686,6 +688,7 @@ else
 
             AssyCompItemId = item.ItemId,
             AssyCompCode = item.ItemCode,
+            AssyCompName=item.ItemName,
             AssyCompUtilityQty = 1,
             AssyCompReqQty = reqQty,
             AssyCompStokQty = originalStock,
@@ -743,6 +746,7 @@ else
 
                     AssyCompItemId = comp.ItemID,
                     AssyCompCode = comp.ItemCode,
+                    AssyCompName = comp.ItemName,
                     AssyCompUtilityQty = comp.UtilQty,
                     AssyCompReqQty = reqQty,
                     AssyCompStokQty = originalStock,
@@ -793,6 +797,7 @@ else
 
                 AssyCompItemId = comp.ItemID,
                 AssyCompCode = comp.ItemCode,
+                AssyCompName = comp.ItemName,
                 AssyCompUtilityQty = comp.UtilQty,
                 AssyCompReqQty = compReqQty,
 
@@ -858,6 +863,7 @@ else
 
                 AssyCompItemId = item.ItemId,
                 AssyCompCode = item.ItemCode,
+                AssyCompName = item.ItemName,
                 AssyCompUtilityQty = 1,
                 AssyCompReqQty = reqQty,
                 AssyCompStokQty = originalStock,

@@ -285,6 +285,8 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.PlanningService
 
                 var itemIds = new List<int>();
 
+                bool IsItemROl = await _commonService.GetScreenPermissionsAsync("Purchase Order", "ROL");
+
                 foreach (var subItem in mraPOSubItems)
                 {
                     if (subItem.RMItemId.HasValue && subItem.RMItemId.Value > 0)
@@ -345,6 +347,12 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.PlanningService
                     var unitPrice = unitPrices.TryGetValue(itemId, out var price) ? price : 0;
 
                     var parentPo = poItems.FirstOrDefault(p => p.RefPoSubId == subItem.RefPoSubId);
+
+                    if (IsItemROl)
+                    {
+                        var Rol = await _materialReqService.GetROLByItemIdAsync(itemId);
+                        purchQty = Math.Max(Rol, purchQty);
+                    }
 
                     materialReq.MaterialReqSubs.Add(new MaterialReqSub
                     {

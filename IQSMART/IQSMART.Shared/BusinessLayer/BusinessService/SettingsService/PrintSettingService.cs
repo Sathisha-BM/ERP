@@ -5,6 +5,7 @@ using IQSMART.Shared.Data.GeneralSettingsMaster;
 using IQSMART.Shared.Data.Master.MasterScreeenManagement;
 using IQSMART.Shared.Repository.IRepository;
 using IQSMART.Shared.Services;
+using IQSMART.Shared.ViewModels;
 using Microsoft.EntityFrameworkCore;
 using System;
 using System.Collections.Generic;
@@ -143,6 +144,52 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.SettingsService
                     "Error while Deleting Print Settings in ToDeleteByIdAsync."
                 );
             }
+        }
+
+        public async Task<List<ScreensVM>> GetScreenPrintSettings()
+        {
+            try
+            {
+                var usedScreens = (await _unitOfWork.PrintSettings.GetQueryable()
+                                .Select(x => x.ScreenName.Trim().ToLower())
+                                .ToListAsync())
+                                .ToHashSet();
+
+                return await _unitOfWork.Screens.GetQueryable()
+                    .Select(x => new ScreensVM
+                    {
+                        Id = x.Id,
+                        ScreenCode = x.ScreenCode,
+                        ScreenName = x.ScreenName,
+                        IsPrintRequired = x.IsPrintRequired,
+                        IsLocked = usedScreens.Contains(x.ScreenName.Trim().ToLower())
+                    })
+                    .OrderBy(x => x.ScreenCode)
+                    .ToListAsync();
+
+            }
+            catch (Exception ex)
+            {
+
+                throw;
+            }
+        }
+
+
+        public async Task SaveScreenPrintSettings(List<ScreensVM> list)
+        {
+            foreach (var item in list)
+            {
+                var entity = await _unitOfWork.Screens
+                    .FirstOrDefaultAsync(x => x.Id == item.Id);
+
+                if (entity != null)
+                {
+                    entity.IsPrintRequired = item.IsPrintRequired ? true : false;
+                }
+            }
+
+            await _unitOfWork.SaveAsync();
         }
 
     }

@@ -547,6 +547,21 @@ else
                                            </div>
                                         </div>
                                        
+                                        <div class="row mb-2">
+                                            <div class="col-12 d-flex justify-content-end">
+                                                <div class="form-check d-flex align-items-center gap-2">
+                                                        <input type="checkbox"
+                                                            class="form-check-input"
+                                                            style="border:2px solid #000;"
+                                                            @bind="LabourDcOutgoingVMs.IsManualDcNo" @onclick="()=>ToggleAutoDcNo()" readonly="@LabourDcOutgoingVMs.DcId>0" />
+                   
+                                                    <label class="form-check-label text-dark">
+                                                        <small>Is Manual Dc No.</small>
+                                                    </label>
+                                                </div>
+                                            </div>
+                                        </div>
+
                                      <!-- Dc No -->
                                     <div class="mb-2 row">
                                         <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
@@ -563,7 +578,7 @@ else
                                                 <input type="text"
                                                        class="form-control form-control-sm"
                                                        placeholder="Dc No."
-                                                       @bind="LabourDcOutgoingVMs.DcNo" readonly/>
+                                                       @bind="LabourDcOutgoingVMs.DcNo" readonly="@IsDcNoReadonly"/>
 
                                                 <span class="input-group-text rounded-end">@LabourDcOutgoingVMs.Suffix</span>
                                             </div>
@@ -1609,6 +1624,17 @@ else
 
         }
     }
+
+     public bool IsDcNoReadonly =>!(LabourDcOutgoingVMs.IsManualDcNo ?? false) || DcId == 0;
+     private async Task ToggleAutoDcNo()
+     {
+         if (LabourDcOutgoingVMs.IsManualDcNo??false)
+         {
+             LabourDcOutgoingVMs.DcNo = await _dcService.GetLastDcNumberAsync(LabourDcOutgoingVMs.Suffix);
+         }
+     }
+
+   
 
     #region Initialization
 

@@ -599,7 +599,7 @@ namespace IQSMART.Shared.Repository
             RouteCardSubs = new RouteCardSubRepository(_db, loggingService);
 
             //Production
-            ProductionIssueAssys = new ProductionIssueAssyRepository(_db, loggingService);
+            ProductionIssueAssys = new ProductionIssueAssyRepository(_db, loggingService, currentUserService);
             ProductionIssueAssySubs = new ProductionIssueAssySubRepository(_db, loggingService);
 
             ProductionReturnAssys = new ProductionReturnAssyRepository(_db, loggingService);

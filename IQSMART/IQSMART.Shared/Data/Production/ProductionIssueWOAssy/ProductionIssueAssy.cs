@@ -31,6 +31,12 @@ namespace IQSMART.Shared.Data.Production.ProductionIssueWOAssy
         [Required, MaxLength(10)]
         public string Suffix { get; set; }
 
+        [MaxLength(10)]
+        public string? DepartmentCode { get; set; }
+
+        [MaxLength(5)]
+        public string? MonthCode { get; set; }
+
         [Required]
         public DateTime IssueDate { get; set; } = DateTime.Now;
 

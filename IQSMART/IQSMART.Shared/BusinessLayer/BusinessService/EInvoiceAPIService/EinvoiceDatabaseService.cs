@@ -450,14 +450,14 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.EInvoiceAPIService
                 decimal FreightAmt = r["FreightCharges"].ToString().ValueConverter<decimal>();
 
                 decimal PandF = r["PandF"].ToString().ValueConverter<decimal>();
-                decimal packAmt= r["PackingCharges "].ToString().ValueConverter<decimal>();
+                decimal packAmt= r["PackingCharges"].ToString().ValueConverter<decimal>();
                
 
                 decimal Insurance = r["Insurance"].ToString().ValueConverter<decimal>();
-                decimal InsuAmt = r["Insurancecharges "].ToString().ValueConverter<decimal>();
+                decimal InsuAmt = r["Insurancecharges"].ToString().ValueConverter<decimal>();
 
                 decimal TCS = r["TCS"].ToString().ValueConverter<decimal>();
-                decimal TCSAmt = r["TCSCharges "].ToString().ValueConverter<decimal>();
+                decimal TCSAmt = r["TCSCharges"].ToString().ValueConverter<decimal>();
 
                 decimal OtherCharges = r["OtherCharges"].ToString().ValueConverter<decimal>();
                 var mainTax = Sgst + Igst > 0 ? true : false;
@@ -1441,7 +1441,15 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.EInvoiceAPIService
                     Igst = first.d.IGstRate,
                     TCS = first.d.TCSPercent,
                     TCSAmtOrPer = first.d.TCSAmtOrPer == true ? false : true,
-                                  
+
+
+                    Insurancecharges = first.d.InsuranceCharges,
+
+                    PackingCharges = first.d.PackingCharges,
+
+                    TCSCharges = first.d.TCSAmount,
+
+
 
                     TransportMode = first.d.TransportMode?.ToString() ?? "0",
                     VehicleNo = first.d.VehicleNo,
@@ -1540,6 +1548,11 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.EInvoiceAPIService
                     TCSAmtOrPer = first.d.TCSAmtOrPer == true ? false : true,
 
 
+                    Insurancecharges = first.d.InsuranceCharges,
+
+                    PackingCharges = first.d.PackingCharges,
+
+                    TCSCharges = first.d.TCSAmount,
                     //TransportMode = first.d.tr?.ToString() ?? "0",
                     //VehicleNo = first.d.VehicleNo,
                     //EwayTransId = first.d.TransId,
@@ -1643,6 +1656,8 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.EInvoiceAPIService
                     TCSCharges=first.d.TCSAmount ,
 
 
+
+
                     TransportMode = first.d.TransportMode?.ToString() ?? "0",
                     VehicleNo = first.d.VehicleNo,
                     EwayTransId = first.d.TransId,
@@ -1744,6 +1759,13 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.EInvoiceAPIService
                     Igst = first.d.IGstRate,
                     TCS = first.d.TCSPercent,
                     TCSAmtOrPer = first.d.TCSAmtOrPer == true ? false : true,
+
+
+                    Insurancecharges = first.d.InsuranceCharges,
+
+                    PackingCharges = first.d.PackingCharges,
+
+                    TCSCharges = first.d.TCSAmount,
 
 
                     //TransportMode = first.d.TransportMode?.ToString() ?? "0",

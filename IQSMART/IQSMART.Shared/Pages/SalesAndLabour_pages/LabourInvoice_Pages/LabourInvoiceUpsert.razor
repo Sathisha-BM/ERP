@@ -422,7 +422,7 @@ else
                                                     <input type="checkbox"
                                                         class="form-check-input"
                                                         style="border:2px solid #000;"
-                                                        @bind="LabourInvoiceVM.IsManualInvNo" @onclick="()=>ToggleAutoDcNo()" readonly="@LabourInvoiceVM.LabInvId>0" />
+                                                        @bind="LabourInvoiceVM.IsManualInvNo" @onclick="()=>ToggleAutoInvNo()" readonly="@LabourInvoiceVM.LabInvId>0" />
                                                 <label class="form-check-label text-dark">
                                                     <small>Is Manual Inv No.</small>
                                                 </label>
@@ -446,7 +446,7 @@ else
                                                             placeholder="Invoice No."
                                                             maxlength="30"
                                                             @bind-Value="@LabourInvoiceVM.LabInvNo" 
-                                                            readonly />
+                                                            readonly="@IsInvNoReadonly" />
 
                                                 <span class="input-group-text rounded-3">@LabourInvoiceVM.Suffix</span>
                                             </div>
@@ -1538,8 +1538,8 @@ else
 
     #endregion
 
-    public bool IsDcNoReadonly =>!(LabourInvoiceVM.IsManualInvNo ?? false) || LabInvId == 0;
-    private async Task ToggleAutoDcNo()
+    public bool IsInvNoReadonly =>!(LabourInvoiceVM.IsManualInvNo ?? false) || LabInvId == 0;
+    private async Task ToggleAutoInvNo()
     {
         if (LabourInvoiceVM.IsManualInvNo??false)
         {
@@ -1615,17 +1615,18 @@ else
                  {
                      if (LabInvSub.UnitPrice < LabInvSub.LabourCost)
                      {
-                         _js.ToastrWarning( $"Unit Price ({LabInvSub.UnitPrice:0.00}) Is less than Labour Cost ({LabInvSub.LabourCost:0.00}).");
+                         await _js.ToastrWarning( $"Unit Price ({LabInvSub.UnitPrice:0.00}) Is less than Labour Cost ({LabInvSub.LabourCost:0.00}).");
                      }
                      else if(LabInvSub.UnitPrice > LabInvSub.LabourCost)
                      {
-                         _js.ToastrWarning( $"Unit Price ({LabInvSub.UnitPrice:0.00}) Is  Greater than than Labour Cost ({LabInvSub.LabourCost:0.00})." );
+                         await _js.ToastrWarning( $"Unit Price ({LabInvSub.UnitPrice:0.00}) Is  Greater than than Labour Cost ({LabInvSub.LabourCost:0.00})." );
 
                      }
 
                  }
             }
 
+            LabourInvoiceVM.SignedInvoiceQrCode =await _LabourInvoiceService.GenerateQrBase64(LabourInvoiceVM.SignedInvoiceQrCode);
             //Check Transaction Completed flag
             IsSomeItemsTransMade =await CheckIsTransMade();
         }

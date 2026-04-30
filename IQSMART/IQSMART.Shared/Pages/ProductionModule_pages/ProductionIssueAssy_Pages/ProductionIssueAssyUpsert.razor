@@ -102,7 +102,7 @@ else
 
             <div class="card-body bg-light">
                 <EditForm Model="ProductionIssueAssyVMs" OnValidSubmit="UpsertProdIssueAssy">
-                    <ObjectGraphDataAnnotationsValidator  />
+                    <ObjectGraphDataAnnotationsValidator />
                     <ValidationSummary />
 
 
@@ -135,19 +135,65 @@ else
                                         <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
                                             <small>Material Issue No.</small>
                                         </label>
-                                        <div class="col-12 col-sm-9">
-                                            <div class="input-group input-group-sm w-100 rounded-3">
-                                                <InputText class="form-control form-control-sm rounded-3"
-                                                           placeholder="Material Issue No."
-                                                           maxlength="30"
-                                                           @bind-Value="@ProductionIssueAssyVMs.IssueNo"
-                                                           readonly />
+                                        @if (IsMonthwiseNumber)
+                                        {
+                                            <div class="col-12 col-sm-9">
 
-                                                <span class="input-group-text rounded-3">@ProductionIssueAssyVMs.Suffix</span>
+                                                <div class="row g-2 align-items-center">
+
+                                                    <div class="col-2">
+                                                        <InputText class="form-control form-control-sm text-center"
+                                                                   @bind-Value="ProductionIssueAssyVMs.DepartmentCode"
+                                                                   placeholder="Dept"
+                                                                   readonly />
+                                                    </div>
+
+
+                                                    <div class="col-2">
+                                                        <InputText class="form-control form-control-sm text-center"
+                                                                   @bind-Value="ProductionIssueAssyVMs.MonthCode"
+                                                                   placeholder="MM"
+                                                                   readonly />
+                                                    </div>
+
+
+                                                    <div class="col-4">
+                                                        <InputText class="form-control form-control-sm text-center fw-bold"
+                                                                   @bind-Value="ProductionIssueAssyVMs.IssueNo"
+                                                                   readonly />
+                                                    </div>
+
+
+                                                    <div class="col-4">
+                                                        <InputText class="form-control form-control-sm text-center"
+                                                                   @bind-Value="ProductionIssueAssyVMs.Suffix"
+                                                                   placeholder="FY"
+                                                                   readonly />
+                                                    </div>
+
+                                                </div>
+
+                                                <ValidationMessage For="@(() => ProductionIssueAssyVMs.IssueNo)" />
                                             </div>
-                                            <ValidationMessage For="@(() => ProductionIssueAssyVMs.IssueNo)" />
-                                            <ValidationMessage For="@(() => ProductionIssueAssyVMs.Suffix)" />
-                                        </div>
+                                        }
+                                        else
+                                        {
+                                            <div class="col-12 col-sm-9">
+                                                <div class="input-group input-group-sm w-100 rounded-3">
+                                                    <InputText class="form-control form-control-sm rounded-3"
+                                                               placeholder="Material Issue No."
+                                                               maxlength="30"
+                                                               @bind-Value="@ProductionIssueAssyVMs.IssueNo"
+                                                               readonly />
+
+                                                    <span class="input-group-text rounded-3">@ProductionIssueAssyVMs.Suffix</span>
+                                                </div>
+                                                <ValidationMessage For="@(() => ProductionIssueAssyVMs.IssueNo)" />
+                                                <ValidationMessage For="@(() => ProductionIssueAssyVMs.Suffix)" />
+                                            </div>
+
+                                        }
+
                                     </div>
 
                                     <!-- Material issue Date -->
@@ -233,8 +279,8 @@ else
                                         </label>
                                         <div class="col-12 col-sm-9">
                                             <textarea class="form-control form-control-sm rounded-3 w-100"
-                                                        rows="1"
-                                                        @bind="ProductionIssueAssyVMs.MainRemark"></textarea>
+                                                      rows="1"
+                                                      @bind="ProductionIssueAssyVMs.MainRemark"></textarea>
                                             <ValidationMessage For="@(() => ProductionIssueAssyVMs.MainRemark)" />
                                         </div>
                                     </div>
@@ -293,7 +339,7 @@ else
                                                                     <div class="col-10">@subitem.ItemCode</div>
                                                                     <div class="col-2 text-center">
                                                                         @if (subitem.ItemId is not null && subitem.ItemId > 0
-                                                                            && attachmentCounts.TryGetValue(subitem.ItemId.Value, out var count) && count > 0)
+                                                                                                                                    && attachmentCounts.TryGetValue(subitem.ItemId.Value, out var count) && count > 0)
                                                                         {
                                                                             <MudIconButton Icon="@Icons.Material.Filled.AttachFile"
                                                                                            Size="Size.Small"
@@ -448,19 +494,19 @@ else
                                 </button>
                             </div>
                         }
-                        
+
                         <div class="col-6 col-md-3 mt-3">
                             <a href="/productionIssueList" class="btn btn-secondary w-100 rounded-3" disabled="@isProcessing">
                                 <i class="bi bi-arrow-bar-left me-1"></i> Back To List
                             </a>
                         </div>
                     </div>
-                   
+
                 </EditForm>
             </div>
         </div>
     </div>
-} 
+}
 
 
 @code {
@@ -522,7 +568,7 @@ else
     "Assy/SubAssyUom", "Item Name", "MeasureUnit","CostCenterId" };
 
     #endregion
-
+    private bool IsMonthwiseNumber { get; set; } = false;
 
     #region Initialization
 
@@ -543,6 +589,7 @@ else
             Stores = await prodIssueAssyService.GetAllActiveStoresAsync();
 
             jobOrderPendingCount = await prodIssueAssyService.GetPendingJobOrdersCountAsync();
+            IsMonthwiseNumber = await prodIssueAssyService.IsMonthwiseNumberGenerationEnabledAsync();
 
             if (IssueId.HasValue)
             {
@@ -614,7 +661,19 @@ else
                 ProductionIssueAssyVMs = new ProductionIssueAssyVM();
 
             ProductionIssueAssyVMs.Suffix = FinancialYearHelper.GetFinancialYearSuffix(DateTime.Now);
-            ProductionIssueAssyVMs.IssueNo = await prodIssueAssyService.GetProductionIssueNumberAsync(ProductionIssueAssyVMs.Suffix);
+          
+            //ProductionIssueAssyVMs.IssueNo = await prodIssueAssyService.GetProductionIssueNumberAsync(ProductionIssueAssyVMs.Suffix);
+            if (IsMonthwiseNumber)
+            {
+                ProductionIssueAssyVMs.DepartmentCode = await prodIssueAssyService.GetDerpartmentCodeByCurrentuserAsync();
+                ProductionIssueAssyVMs.MonthCode = DateTime.Now.Month.ToString("D2");
+                ProductionIssueAssyVMs.IssueNo = await prodIssueAssyService.GetMonthWiseProductionIssueNumberAsync(ProductionIssueAssyVMs.Suffix);
+
+            }
+            else
+            {
+                ProductionIssueAssyVMs.IssueNo = await prodIssueAssyService.GetProductionIssueNumberAsync(ProductionIssueAssyVMs.Suffix);
+            }
 
             var MapStoreForProdIssue = await prodIssueAssyService.GetMappedStoreForFormAsync("PMIssueAssyForm");
 
@@ -1493,7 +1552,7 @@ else
 
             var isNewTCIssue = ProductionIssueAssyVMs.IssueId == 0;
 
-            await prodIssueAssyService.UpsertProdIssueAssy(ProductionIssueAssyVMs, screenCode);
+            await prodIssueAssyService.UpsertProdIssueAssy(ProductionIssueAssyVMs, screenCode,IsMonthwiseNumber);
 
             await _js.ToastrSuccess(isNewTCIssue
                 ? "Production Issue Assembly saved successfully."
