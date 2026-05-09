@@ -90,6 +90,16 @@ else
                     </div>
 
                     <div class="col-6 col-md-2">
+                        <select class="form-select form-select-sm shadow-sm"
+                                value="@selectedStatus"
+                                @onchange="OnStatusChanged"
+                                title="Select status of records">
+                            <option value="">-- Select Status --</option>
+                            <option value="Completed">Completed</option>
+                            <option value="Pending">Pending</option>
+                            <option value="Short Closed">Short Closed</option>
+                            <option value="Cancelled">Cancelled</option>
+                        </select>
                         
                     </div>
 
@@ -136,6 +146,27 @@ else
                                             case "SCNDate":
                                                 <PropertyColumn Title="SCN Date" Property="@(c => c.SCNDate)" Format="dd/MM/yyyy" Sortable="true" />
                                                 break;
+                                            case "SCNDateNow":
+                                                <PropertyColumn Title="SCN Date Now" Property="@(c => c.SCNDateNow)" Format="dd/MM/yyyy" Sortable="true" />
+                                                break;
+
+                                            // 🔹 Vendor
+                                            case "VendorName":
+                                                <PropertyColumn Title="Vendor Name"  Property="@(c => c.VendorName)" Sortable="true" />
+                                                break;
+
+                                            case "VendorAddress":
+                                                <PropertyColumn Title="Vendor Address" Property="@(c => c.VendorAddress)" Sortable="true" />
+                                                break;
+
+                                            case "VendorGstNo":
+                                                <PropertyColumn Title="Vendor GSTIN"  Property="@(c => c.VendorGSTNo)" />
+                                                break;
+
+                                            case "VendorContactNo":
+                                                <PropertyColumn Title="Vendor Contact"
+                                                                Property="@(c => c.VendorContactNo)" />
+                                                break;
 
                                             case "IssueStoreName":
                                                 <PropertyColumn Title="Issue Store" Property="@(c => c.IssueStoreName)" />
@@ -145,8 +176,32 @@ else
                                                 <PropertyColumn Title="Add Store" Property="@(c => c.AddStoreName)" />
                                                 break;
 
+
                                             case "MainRemark":
                                                 <PropertyColumn Title="Main Remark" Property="@(c => c.MainRemark)" />
+                                                break;
+                                            case "SCNTally":
+                                                <TemplateColumn Title="SCN Status" Context="c">
+                                                    @if (c.SCNCancel)
+                                                    {
+                                                        <span class="badge bg-danger rounded-pill px-3">
+                                                            <i class="bi bi-x-circle me-1"></i> Cancelled
+                                                        </span>
+                                                    }
+                                                   
+                                                    else if (c.SCNTally)
+                                                    {
+                                                        <span class="badge bg-success rounded-pill px-3">
+                                                            <i class="bi bi-check-circle me-1"></i> Completed
+                                                        </span>
+                                                    }
+                                                    else
+                                                    {
+                                                        <span class="badge bg-warning text-dark rounded-pill px-3">
+                                                            <i class="bi bi-hourglass-split me-1"></i> Pending
+                                                        </span>
+                                                    }
+                                                </TemplateColumn>
                                                 break;
 
                                             case "CreatedBy":
@@ -362,13 +417,25 @@ else
 
                 new() { Title = "SCN No", Field = "SCNNo", IsVisible = true },
 
+                new() { Title = "Suffix", Field = "Suffix", IsVisible = true },
+
                 new() { Title = "SCN Date", Field = "SCNDate", IsVisible = true },
+
+                new() { Title = "SCN Date Now", Field = "SCNDateNow", IsVisible = false },
 
                 new() { Title = "Issue Store", Field = "IssueStoreName", IsVisible = true },
                 new() { Title = "Add Store", Field = "AddStoreName", IsVisible = true },
 
                 new() { Title = "Main Remark", Field = "MainRemark", IsVisible = true },
 
+                new() { Title = "Vendor Code", Field = "VendorCode", IsVisible = false },
+                new() { Title = "Vendor Name", Field = "VendorName", IsVisible = true },
+                new() { Title = "Vendor Address", Field = "VendorAddress", IsVisible = false },
+                new() { Title = "Vendor GST No", Field = "VendorGstNo", IsVisible = false },
+                new() { Title = "Vendor Contact No", Field = "VendorContactNo", IsVisible = false },
+
+                new() { Title = "SCN Status", Field = "SCNTally", IsVisible = true },
+               
                 new() { Title = "Created By", Field = "CreatedBy", IsVisible = false },
                 new() { Title = "Created Date", Field = "CreatedDate", IsVisible = false },
 
@@ -437,11 +504,7 @@ else
     {
         try
         {
-           var result = await subConSCNService.SearchWithDynamicFilterAsync(
-                pageNumber: currentPage,
-                pageSize: pageSize,
-                filters: SearchFilters
-            );
+           var result = await subConSCNService.SearchWithDynamicFilterAsync(pageNumber: currentPage, pageSize: pageSize,filters: SearchFilters);
 
             SubConSCNVMs = result.scnCompVMs;
             totalItems = result.TotalCount;
@@ -747,4 +810,19 @@ else
     }
 
     #endregion
+
+    private async Task OnStatusChanged(ChangeEventArgs e)
+    {
+        selectedStatus = e.Value?.ToString() ?? "";
+
+
+        if (string.IsNullOrWhiteSpace(selectedStatus))
+            SearchFilters.Remove("Status");
+        else
+            SearchFilters["Status"] = selectedStatus;
+
+
+        currentPage = 1;
+        await LoadAllProuctionAssySCNs();
+    }
 }

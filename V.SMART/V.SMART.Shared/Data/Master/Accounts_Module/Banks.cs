@@ -36,6 +36,12 @@ namespace V.SMART.Shared.Data.Master.Accounts_Module
         [Precision(18, 2)]
         public decimal BankOPBal { get; set; }
 
+        [Precision(18, 2)]
+        public decimal CurrentBalance { get; set; }
+
+
+
+
         [Required(ErrorMessage = "Please specify Debit or Credit")]
         public bool IsDebit { get; set; }
 
@@ -54,5 +60,20 @@ namespace V.SMART.Shared.Data.Master.Accounts_Module
         public string? ModifiedBy { get; set; }
 
         public DateTime? ModifiedDate { get; set; }
+        // ➕ New fields
+        public string UpiId { get; set; } = "";
+        public string UpiName { get; set; } = "";
+
+        public string? LogoUrl { get; set; }
+
+        // Local UPI validation (regex)
+        public bool IsValidUpiId()
+        {
+            if (string.IsNullOrWhiteSpace(UpiId))
+                return true;
+
+            string pattern = @"^[a-zA-Z0-9.\-_]{2,256}@[a-zA-Z]{2,64}$";
+            return System.Text.RegularExpressions.Regex.IsMatch(UpiId, pattern);
+        }
     }
 }

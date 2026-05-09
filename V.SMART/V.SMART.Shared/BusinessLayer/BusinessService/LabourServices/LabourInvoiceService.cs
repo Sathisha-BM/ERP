@@ -1,7 +1,17 @@
 ﻿using AutoMapper;
 using DocumentFormat.OpenXml.Bibliography;
+using FastReport;
+using Microsoft.Data.SqlClient;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata.Conventions;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text;
+using System.Threading.Tasks;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.ILabourServices;
+using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IReportService.ITrackReportService;
 using V.SMART.Shared.Data.InvoiceAutoRunning;
 using V.SMART.Shared.Data.Master.Accounts;
 using V.SMART.Shared.Data.Master.Company_Module;
@@ -27,13 +37,7 @@ using V.SMART.Shared.ViewModels.MfgAndlabourViewModel.LabourSCN_VM;
 using V.SMART.Shared.ViewModels.MfgAndlabourViewModel.QuotationVM;
 using V.SMART.Shared.ViewModels.MfgAndlabourViewModel.SalesDCVM;
 using V.SMART.Shared.ViewModels.OutSourcingViewModel.PurchaseInvoiceVM;
-using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Metadata.Conventions;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
+using V.SMART.Shared.ViewModels.ReportViewModel.LabourStatusVM;
 
 namespace V.SMART.Shared.BusinessLayer.BusinessService.LabourServices
 {
@@ -44,6 +48,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.LabourServices
         private readonly CurrentUserService _currentUserService;
         private readonly ILoggingService _logs;
         private readonly IMapper _mapper;
+
 
         public LabourInvoiceService(
             IUnitOfWork unitOfWork,
@@ -57,6 +62,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.LabourServices
             _currentUserService = userService;
             _logs = logs;
             _mapper = mapper;
+       
         }
 
 
@@ -876,7 +882,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.LabourServices
             {
                 var prefix = await _unitOfWork.LabInvs.GetQueryable()
                             .AsNoTracking()
-                            .OrderByDescending(q => q.LabInvId).Where(x => string.IsNullOrEmpty( x.Prefix))
+                            .OrderByDescending(q => q.LabInvId).Where(x => !string.IsNullOrEmpty( x.Prefix))
                             .Select(q => q.Prefix)
                             .FirstOrDefaultAsync();
 
@@ -1520,6 +1526,110 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.LabourServices
             {
                 await _logs.LogDeveloperError(ex, $"Error in HasAnyItemOrInvoiceCreditNoteAsync for RefSubInvId: {RefSubInvId}");
                 throw;
+            }
+        }
+
+
+        public async Task<List<LabourInvoiceStatusVM>> GetLabourInvoiceStatusListAsync(string status)
+        {
+            try
+            {
+                var result = await _commonService.ExecuteStatusSPAsync<LabourInvoiceStatusVM>("Sp_GetLabourInvStatusList", status);
+                return result.ToList();
+
+            }
+            catch (Exception ex)
+            {
+
+                throw;
+            }
+        }
+        public async Task<IEnumerable<Process>> SearchProcessAsync(string searchText)
+        {
+            if (string.IsNullOrWhiteSpace(searchText))
+                return Enumerable.Empty<Process>();
+            try
+            {
+                searchText = searchText.Trim().ToLower();
+                var processes = await _unitOfWork.Processes.GetQueryable()
+                    .Where(p => (EF.Functions.Like(p.ProcessName.ToLower(), $"%{searchText}%")))
+                    .Select(p => new Process
+                    {
+                        ProcessId = p.ProcessId,
+                        ProcessName = p.ProcessName
+                    })
+                    .ToListAsync();
+                return processes;
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, $"Error searching processes with text='{searchText}'.");
+                return Enumerable.Empty<Process>();
+            }
+        }
+
+        public async Task<bool> EinvoiceCancelOption()
+        {
+            try
+            {
+                return await _unitOfWork.ScreenManagements.GetQueryable()
+                    .Where(x => x.Display == "Invoice Cancel" && x.ScreenName == "Labour Invoice")
+                    .Select(x => x.Required)
+                    .FirstOrDefaultAsync();
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, "Error in EinvoiceCancelOption()");
+                return false;
+            }
+        }
+
+        public async Task<bool> ProcessSelectOption()
+        {
+            try
+            {
+                return await _unitOfWork.ScreenManagements.GetQueryable()
+                    .Where(x => x.Display == "Process Selection" && x.ScreenName == "Labour Invoice")
+                    .Select(x => x.Required)
+                    .FirstOrDefaultAsync();
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, "Error in ProcessSelectOption()");
+                return false;
+            }
+        }
+
+        public async Task<Process> GetProcessByIdAsync(int processId)
+        {
+            try
+            {
+                var process = await _unitOfWork.Processes.GetAsync(processId);
+                if (process == null)
+                    throw new KeyNotFoundException($"Process with ID {processId} not found.");
+                return process;
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, $"Error fetching process with ID {processId}");
+                return new Process();
+            }
+        }
+
+        public async Task<bool> IsDocumentUploaded(int labourInvoiceId)
+        {
+            try
+            {
+                return await _unitOfWork.Correspondances.GetQueryable()
+                    .AnyAsync(c =>
+                        c.ReferenceType == "Labour-Invoice" &&
+                        c.DocumentType == "Correspondence" &&
+                        c.ReferenceId == labourInvoiceId);
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, "Error in IsDocumentUploaded()");
+                return false;
             }
         }
     }

@@ -15,6 +15,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
+using V.SMART.Shared.ViewModels.ReportViewModel.ToolCribIssueStatusViewModel;
 
 namespace V.SMART.Shared.BusinessLayer.BusinessService.InventoryService
 {
@@ -668,6 +669,26 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.InventoryService
             }
 
             return $"{nextNumber}";
+        }
+
+        public async Task<List<ToolCribIssueStatusVM>> GetToolCribIssueStatusListAsync(string status)
+        {
+            try
+            {
+                var result = await _commonService.ExecuteStatusSPAsync<ToolCribIssueStatusVM>("Sp_GetToolCribIssueNoteStatusList", status);
+                return result.ToList();
+
+            }
+            catch (InvalidOperationException ex)
+            {
+                throw new InvalidOperationException(ex.Message);
+            }
+            catch (Exception ex)
+            {
+
+                throw;
+            }
+
         }
     }
 

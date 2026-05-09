@@ -108,6 +108,7 @@ else
                             <option value="Short Closed">Short Closed</option>
                         </select>
                     </div>
+                    
 
                     @if (CanCreate)
                     {
@@ -1232,11 +1233,12 @@ else
     private async Task HandleExport()
     {
 
-        if (string.IsNullOrEmpty(selectedStatus))
-        {
-            await _JS.ToastrWarning("Please select Po status first?.");
-            return;
-        }
+        // if (string.IsNullOrEmpty(selectedStatus))
+        // {
+        //     await _JS.ToastrWarning("Please select Po status first?.");
+        //     return;
+        // }
+        selectedStatus =selectedStatus==""?"All":selectedStatus;
 
         ModalTitle = "Are you sure you want to export data to Excel?";
         btnColor = "btn-success";

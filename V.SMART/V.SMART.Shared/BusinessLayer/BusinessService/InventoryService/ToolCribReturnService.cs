@@ -11,6 +11,7 @@ using V.SMART.Shared.ViewModels;
 using V.SMART.Shared.ViewModels.InventoryViewModel.ToolCribViewModels;
 using Microsoft.EntityFrameworkCore;
 using System.Text;
+using V.SMART.Shared.ViewModels.ReportViewModel.ToolCribReturnStatusViewModel;
 
 namespace V.SMART.Shared.BusinessLayer.BusinessService.InventoryService
 {
@@ -742,6 +743,27 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.InventoryService
                 await _logs.LogDeveloperError(ex, "Error fetching issue stores");
                 return Enumerable.Empty<ToolCribIssue>();
             }
+        }
+
+
+        public async Task<List<ToolCribReturnStatusVM>> GetToolCribReturnStatusListAsync(string status)
+        {
+            try
+            {
+                var result = await _commonService.ExecuteStatusSPAsync<ToolCribReturnStatusVM>("Sp_GetToolCribReturnNoteStatusList", status);
+                return result.ToList();
+
+            }
+            catch (InvalidOperationException ex)
+            {
+                throw new InvalidOperationException(ex.Message);
+            }
+            catch (Exception ex)
+            {
+
+                throw;
+            }
+
         }
 
 

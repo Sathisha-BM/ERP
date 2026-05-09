@@ -161,6 +161,15 @@ else
                                             <i class="bi bi-pencil-square"></i>
                                         </a>
                                     }
+                                    @if (CanView)
+                                    {
+                                        <a href="@($"bom/details/{c.AssmblyID}")"
+                                           class="btn btn-sm btn-outline-info"
+                                           title="View">
+                                            <i class="bi bi-eye"></i>
+                                        </a>
+                                    }
+
 
                                     @if (CanDelete)
                                     {

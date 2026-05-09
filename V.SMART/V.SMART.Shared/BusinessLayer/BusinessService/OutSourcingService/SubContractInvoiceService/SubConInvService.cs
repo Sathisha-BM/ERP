@@ -174,7 +174,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
                         ["Selected"] = false,
                         ["SCNSubId"] = r.SCNSubId,
 
-                        ["SCNNo"] = r.SCNNo,
+                        ["SCNNo"] = r.SCNNo+r.Suffix,
                         ["Suffix"] = r.Suffix,
                         ["SCNDate"] = r.SCNDate,
 
@@ -214,6 +214,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
                         .Include(q => q.SubConInvSubs).ThenInclude(s => s.Item).ThenInclude(c => c.Category)
                         .Include(q => q.Vendor)
                         .Include(q => q.Currency)
+                        .Include(j => j.SubConInvSubs).ThenInclude(ps => ps.SubConSCNSub).ThenInclude(p => p.SubConSCN)
                         .Include(j => j.SubConInvSubs).ThenInclude(ps => ps.DebitNoteSubs).ThenInclude(p => p.DebitNote)
                         .FirstOrDefaultAsync(q => q.InvId == InvId);
 
@@ -1220,34 +1221,69 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
 
 
         public static class DynamicWhereBuilder
-            {
+        {
                 public static IQueryable<SubConInv> ApplyFilter(IQueryable<SubConInv> query, string field, object value)
                 {
                     if (value == null) return query;
 
-                    switch (field)
-                    {
-                        case "InvNo":
-                            return query.Where(x => x.InvNo.Contains(value.ToString()));
-                        case "Vendor":
-                            return query.Where(x => x.Vendor.VendorName.Contains(value.ToString()));
-                        case "ItemCode":
-                            return query.Where(x => x.SubConInvSubs.Any(s => s.Item.ItemCode.Contains(value.ToString())));
-                        case "ItemName":
-                            return query.Where(x => x.SubConInvSubs.Any(s => s.Item.ItemName.Contains(value.ToString())));
-                        case "CreatedBy":
-                            return query.Where(x => x.CreatedBy.Contains(value.ToString()));
+                        switch (field)
+                        {
+                            case "InvNo":
+                                return query.Where(x => x.InvNo.Contains(value.ToString()));
+                            case "Vendor":
+                                return query.Where(x => x.Vendor.VendorName.Contains(value.ToString()));
+                            case "ItemCode":
+                                return query.Where(x => x.SubConInvSubs.Any(s => s.Item.ItemCode.Contains(value.ToString())));
+                            case "ItemName":
+                                return query.Where(x => x.SubConInvSubs.Any(s => s.Item.ItemName.Contains(value.ToString())));
+                            case "CreatedBy":
+                                return query.Where(x => x.CreatedBy.Contains(value.ToString()));
 
-                        case "FromDate":
-                            return query.Where(x => x.CreatedDate >= DateTime.Parse(value.ToString()));
+                            case "FromDate":
+                                return query.Where(x => x.CreatedDate >= DateTime.Parse(value.ToString()));
 
-                        case "ToDate":
-                            return query.Where(x => x.CreatedDate <= DateTime.Parse(value.ToString()));
-                    }
+                            case "ToDate":
+                                return query.Where(x => x.CreatedDate <= DateTime.Parse(value.ToString()));
+
+                            case "RefSCNNo":
+                                {
+                                    var input = value.ToString();
+                                    string part1 = input;
+                                    string part2 = "";
+
+                                    int slashIndex = input.IndexOf('/');
+
+                                    if (slashIndex > -1)
+                                    {
+                                        part1 = input.Substring(0, slashIndex).Trim();
+                                        part2 = input.Substring(slashIndex + 1).Trim();
+                                    }
+
+                                    return query.Where(x =>
+                                        x.SubConInvSubs.Any(s =>
+                                            (string.IsNullOrEmpty(part1) || s.SubConSCNSub.SubConSCN.SCNNo.StartsWith(part1)) &&
+                                            (string.IsNullOrEmpty(part2) || s.SubConSCNSub.SubConSCN.Suffix.Contains(part2))
+                                        ));
+                                }
+
+                            case "Status":
+                                  return ApplyStatusFilter(query, value.ToString());
+                }
 
                     return query;
                 }
+
+            private static IQueryable<SubConInv> ApplyStatusFilter(
+               IQueryable<SubConInv> query, string status)
+            {
+                return status switch
+                {
+                    "Completed" => query.Where(x => x.InvTally == true),
+                    "Pending" => query.Where(x => x.InvTally == false),
+                    _ => query
+                };
             }
+        }
 
        
     }

@@ -162,7 +162,7 @@ namespace V.SMART.Shared.ViewModels.MfgAndlabourViewModel.QuotationVM
         public DateTime? ACKNODate { get; set; }
         public string? InvType { get; set; } = "INV";
         //--------------------------------------------
-
+        public int? ProcessId { get; set; }
         public string? CreatedBy { get; set; }
         public DateTime? CreatedDate { get; set; }
         public string? ModifiedBy { get; set; }

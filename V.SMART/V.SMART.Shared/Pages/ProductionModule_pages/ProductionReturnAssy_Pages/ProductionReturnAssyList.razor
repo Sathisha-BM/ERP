@@ -13,6 +13,8 @@
 
 @inject IProductionReturnAssyService productionReturnAssyService
 
+@inject ExcelExportService ExcelExportService
+
 <MasterModal IsVisible="isModalVisible" Title="@MasterModalTitle" MaxWidth="800px" OnClose="CloseModal">
     @if (ActiveModal == "InstantSearch")
     {
@@ -277,6 +279,10 @@ else
                                 <i class="bi bi-skip-forward-fill"></i>
                             </button>
 
+                            <button class="btn btn-success d-flex align-items-center ms-5" @onclick="HandleExport">
+                                <i class="bi bi-download me-2"></i> Export Production Return's
+                            </button>
+
                         </div>
                     </div>
 
@@ -307,7 +313,7 @@ else
 
     private List<ProductionReturnAssyVM> ProductionReturnAssyVMs = new();
 
-        // === Paging & Search ===
+    // === Paging & Search ===
     private int totalItems;
     private int currentPage = 1;
     private int pageSize { get; set; } = 10;
@@ -315,7 +321,7 @@ else
     private int totalPages => (int)Math.Ceiling((double)totalItems / pageSize);
     public List<GridColumn> Columns { get; set; }
 
-        // Instant Search filter parameter
+    // Instant Search filter parameter
     [Parameter,SupplyParameterFromQuery] public string? Filter { get; set; }
     private Dictionary<string, object>? SearchFilters { get; set; } = new();
 
@@ -344,7 +350,7 @@ else
         new PageHeader.BreadcrumbItem { Text = "Return GRN", IsLast = true }
     };
 
-    
+
     #region === initilization ===
 
     protected override async Task OnInitializedAsync()
@@ -413,7 +419,7 @@ else
 
             if (!Hidden)
             {
-                
+
             }
         }
         catch (Exception ex)
@@ -460,7 +466,7 @@ else
 
     #endregion
 
-        #region === Data Loading ===
+    #region === Data Loading ===
 
     private async Task LoadAllProuctionAssyReturns()
     {
@@ -664,7 +670,7 @@ else
         try
         {
 
-             var (canDelete, message) = await productionReturnAssyService.CanDeleteProductionReturnAssyAsync(returnId,screenCode);
+            var (canDelete, message) = await productionReturnAssyService.CanDeleteProductionReturnAssyAsync(returnId,screenCode);
 
             if (!canDelete)
             {
@@ -773,6 +779,10 @@ else
 
             if (confirmation == "Delete")
                 await ConfirmDelete_Click(isConfirmed);
+            else if (confirmation=="Export")
+            {
+                await ExportToExcel(isConfirmed);
+            }
             else
                 await _JS.ToastrWarning("Unknown confirmation action.");
         }
@@ -811,5 +821,47 @@ else
     }
 
     #endregion
+
+    private async Task HandleExport()
+    {
+        selectedStatus = selectedStatus == "" ? "All" : selectedStatus;
+
+        ModalTitle = "Are you sure you want to export data to Excel?";
+        btnColor = "btn-success";
+        btnText = "Yes";
+        confirmation = "Export";
+        await _JS.InvokeVoidAsync("ShowConfirmationModal");
+    }
+
+    private async Task ExportToExcel(bool isConfirm)
+    {
+        try
+        {
+            isProcessing = true;
+            await _JS.InvokeVoidAsync("HideConfirmationModal");
+            if (!isConfirm) return;
+
+
+            var exportData = await productionReturnAssyService.GetProductionReturnAssyStatusListAsync(selectedStatus);
+
+            if (exportData == null || !exportData.Any())
+                return;
+
+            var bytes = await ExcelExportService.ExportPendingListToExcel(exportData, "Production Return Assembly", "Production Return Assembly's Status List");
+
+            var base64 = Convert.ToBase64String(bytes);
+            await _JS.DownloadExcelAsync(base64, "ProductionReturnAssy.xlsx");
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex,
+                "Error in ExportToExcel (Production Return Assembly's)");
+            await _JS.ToastrError("Error while exporting Production Return Assembly!");
+        }
+        finally
+        {
+            isProcessing = false;
+        }
+    }
 }
 

@@ -168,6 +168,9 @@ namespace V.SMART.Shared.ViewModels.MasterViewModel.GeneralViewModel
         [StringLength(500, ErrorMessage = "Terms & Conditions cannot exceed 500 characters")]
         public string? TermsAndCondition { get; set; }
 
+        public decimal? OpeningBalance { get; set; }
+        public decimal? OpeningBalancePending { get; set; }
+        public decimal? Advance { get; set; }
 
         // ===================== AUDIT =====================
 

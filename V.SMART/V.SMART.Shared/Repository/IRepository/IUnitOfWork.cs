@@ -1,4 +1,5 @@
-﻿using IQSMART.Shared.Repository.IRepository.IOutSourcingRepository.IDebitNote_Repository;
+﻿using IQSMART.Shared.Repository.IRepository.IAccountRepository.IPaymentsRepository;
+using IQSMART.Shared.Repository.IRepository.IOutSourcingRepository.IDebitNote_Repository;
 using Microsoft.EntityFrameworkCore.Storage;
 using V.SMART.Shared.Data.Planning;
 using V.SMART.Shared.Repository.IRepository.IDcRunninigNo;
@@ -325,6 +326,16 @@ namespace V.SMART.Shared.Repository.IRepository
         // Track Reports
 
         ILabourTrackRepository LabourTracks { get; }
+
+        ///Accounts Module
+        IPaymentsRepository Payments { get; }
+        IPaymentsSubRepository PaymentsSubs { get; }
+
+        IAdvaceadjustmentRepository Advaceadjustments { get; }
+        IAdvaceadjustmentSubRepository AdvaceadjustmentSubs { get; }
+        IFundTransRepository fundTranss { get; }
+        IReceiptsRepository Receiptss { get; }
+        IReceiptsSubRepository ReceiptsSubs { get; }
 
 
     }

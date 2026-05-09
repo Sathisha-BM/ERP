@@ -244,5 +244,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService
 
         Task<string> GetBasicDirectory();
 
+        Task<IEnumerable<T>> ExecuteStatusSPAsync<T>(string spName, string? status) where T : class;
+
     }
 }

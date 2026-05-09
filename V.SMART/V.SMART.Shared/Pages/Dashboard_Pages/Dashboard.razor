@@ -1,0 +1,427 @@
+﻿
+@page "/dashboard"
+@using ApexCharts
+
+
+
+@inject NavigationManager Nav
+
+<PageTitle>ERP Dashboard</PageTitle>
+
+<div class="container-fluid dashboard-page py-3">
+    <div class="row g-3">
+        <div class="col-12">
+            <div class="hero-card d-flex justify-content-between align-items-center">
+                <div>
+                    <h2 class="mb-1">Welcome Back</h2>
+                    <p class="mb-0 text-muted">Enterprise overview for today</p>
+                </div>
+                <button class="btn btn-primary">+ New Order</button>
+            </div>
+        </div>
+
+        <div class="col-md-6 col-xl-3">
+            <div class="kpi-card">
+                <span>Sales Today</span>
+                <h3>₹4,82,000</h3>
+            </div>
+        </div>
+        <div class="col-md-6 col-xl-3">
+            <div class="kpi-card">
+                <span>Pending Orders</span>
+                <h3>126</h3>
+            </div>
+        </div>
+        <div class="col-md-6 col-xl-3">
+            <div class="kpi-card">
+                <span>Stock Value</span>
+                <h3>₹18.4 Cr</h3>
+            </div>
+        </div>
+        <div class="col-md-6 col-xl-3">
+            <div class="kpi-card">
+                <span>Receivables</span>
+                <h3>₹9.2 Cr</h3>
+            </div>
+        </div>
+
+        <div class="col-lg-8">
+            <div class="chart-card">
+                <h5>Sales Trend</h5>
+                <ApexChart TItem="SalesPoint" Height="320" Title="">
+                    <ApexPointSeries TItem="SalesPoint" Items="sales" Name="Sales" XValue="@(e => e.Month)" YValue="@(e => e.Value)" />
+                </ApexChart>
+            </div>
+        </div>
+
+        <div class="col-lg-4">
+            <div class="chart-card">
+                <h5>Low Stock Alerts</h5>
+                <ul class="list-group list-group-flush">
+                    <li class="list-group-item">Item A - 4 Qty</li>
+                    <li class="list-group-item">Item B - 2 Qty</li>
+                    <li class="list-group-item">Item C - 1 Qty</li>
+                    <li class="list-group-item">Item D - 7 Qty</li>
+                </ul>
+            </div>
+        </div>
+
+        <div class="col-12">
+            <div class="table-card">
+                <h5>Recent Transactions</h5>
+                <div class="table-responsive">
+                    <table class="table align-middle">
+                        <thead>
+                            <tr>
+                                <th>Doc No</th>
+                                <th>Party</th>
+                                <th>Date</th>
+                                <th>Amount</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>SO-1001</td>
+                                <td>ABC Pvt Ltd</td>
+                                <td>25-Apr-2026</td>
+                                <td>₹48,000</td>
+                                <td><span class="badge bg-success">Done</span></td>
+                            </tr>
+                            <tr>
+                                <td>PO-2031</td>
+                                <td>Vendor One</td>
+                                <td>25-Apr-2026</td>
+                                <td>₹1,22,000</td>
+                                <td><span class="badge bg-warning text-dark">Pending</span></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@code {
+    public class SalesPoint
+    {
+        public string Month { get; set; } = "";
+        public decimal Value { get; set; }
+    }
+
+    List<SalesPoint> sales = new()
+    {
+        new() { Month = "Jan", Value = 12 },
+        new() { Month = "Feb", Value = 18 },
+        new() { Month = "Mar", Value = 15 },
+        new() { Month = "Apr", Value = 24 },
+        new() { Month = "May", Value = 28 },
+        new() { Month = "Jun", Value = 34 },
+    };
+}
+
+
+@* @page "/dashboard"
+
+@using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IDashboardService
+@using V.SMART.Shared.ViewModels.DashboadrViewModel
+
+@inject IDashboardService DashboardService
+
+<PageTitle>Dashboard</PageTitle>
+
+@if (isProcessing)
+{
+    <ProcessingOverlay Visible="true" Message="Loading Dashboard..." />
+}
+
+<div class="container-fluid py-4 dashboard-wrapper">
+
+    <!-- HEADER -->
+    <div class="row align-items-center mb-4 g-3">
+        <div class="col-lg-8">
+            <h2 class="fw-bold text-gradient mb-1">ERP Dashboard</h2>
+            <p class="text-muted mb-0">Live business insights and management overview</p>
+        </div>
+
+        <div class="col-lg-4 text-lg-end">
+            <button class="btn btn-primary px-4 py-2 rounded-3 shadow-sm"
+                    @onclick="LoadData">
+                Refresh
+            </button>
+        </div>
+    </div>
+
+    <!-- ===================================================== -->
+    <!-- CUSTOMER MANAGEMENT -->
+    <!-- ===================================================== -->
+
+    <div class="dashboard-section mb-5">
+
+        <div class="section-title">
+            <i class="bi bi-people-fill me-2"></i> Customer Management
+        </div>
+
+        <div class="row g-4">
+
+            <div class="col-md-3">
+                <div class="card card-blue h-100 border-0 shadow-sm">
+                    <div class="card-body">
+                        <div class="small opacity-75">Total Customers</div>
+                        <h2 class="fw-bold">@summary.TotalCustomers</h2>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-md-3">
+                <div class="card card-green h-100 border-0 shadow-sm">
+                    <div class="card-body">
+                        <div class="small opacity-75">Active Customers</div>
+                        <h2 class="fw-bold">@summary.ActiveCustomers</h2>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-sm-3">
+                <div class="card card-red h-100 border-0 shadow-sm">
+                    <div class="card-body">
+                        <div class="small opacity-75">Inactive Customers</div>
+                        <h2 class="fw-bold">@summary.InActiveCustomers</h2>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+
+        <div class="card border-0 shadow-sm mt-4">
+            <div class="card-header bg-white fw-bold">
+                Last Saved Customers
+            </div>
+
+            <div class="card-body">
+                <ul class="list-group list-group-flush">
+                    @foreach (var item in summary.LastCustomers)
+                    {
+                        <li class="list-group-item d-flex justify-content-between">
+                            <span>@item.CustName</span>
+                            <small class="text-muted">@item.CustAddr</small>
+                        </li>
+                    }
+                </ul>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- ===================================================== -->
+    <!-- VENDOR MANAGEMENT -->
+    <!-- ===================================================== -->
+
+    <div class="dashboard-section mb-5">
+
+        <div class="section-title">
+            <i class="bi bi-truck me-2"></i> Vendor Management
+        </div>
+
+        <div class="row g-4">
+
+            <div class="col-lg-4 col-md-6">
+                <div class="card card-purple h-100 border-0 shadow-sm">
+                    <div class="card-body">
+                        <div class="small opacity-75">Total Vendors</div>
+                        <h2 class="fw-bold">@summary.TotalVendors</h2>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-lg-4 col-md-6">
+                <div class="card card-green h-100 border-0 shadow-sm">
+                    <div class="card-body">
+                        <div class="small opacity-75">Active Vendors</div>
+                        <h2 class="fw-bold">@summary.ActiveVendors</h2>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-lg-4 col-md-6">
+                <div class="card card-red h-100 border-0 shadow-sm">
+                    <div class="card-body">
+                        <div class="small opacity-75">Inactive Vendors</div>
+                        <h2 class="fw-bold">@summary.InActiveVendors</h2>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+
+        <div class="card border-0 shadow-sm mt-4">
+            <div class="card-header bg-white fw-bold">
+                Last Saved Vendors
+            </div>
+
+            <div class="card-body">
+                <ul class="list-group list-group-flush">
+                    @foreach (var item in summary.LastVendors)
+                    {
+                        <li class="list-group-item d-flex justify-content-between">
+                            <span>@item.VendorName</span>
+                            <small class="text-muted">@item.VendorAddress</small>
+                        </li>
+                    }
+                </ul>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- ===================================================== -->
+    <!-- ITEM MANAGEMENT -->
+    <!-- ===================================================== -->
+
+    <div class="dashboard-section mb-5">
+
+        <div class="section-title">
+            <i class="bi bi-box-seam me-2"></i> Item Management
+        </div>
+
+        <div class="row g-4">
+
+            <div class="col-lg-4 col-md-6">
+                <div class="card card-warning h-100 border-0 shadow-sm">
+                    <div class="card-body">
+                        <div class="small opacity-75">Total Items</div>
+                        <h2 class="fw-bold">@summary.TotalItems</h2>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-lg-4 col-md-6">
+                <div class="card card-green h-100 border-0 shadow-sm">
+                    <div class="card-body">
+                        <div class="small opacity-75">Active Items</div>
+                        <h2 class="fw-bold">@summary.ActiveItems</h2>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-lg-4 col-md-6">
+                <div class="card card-red h-100 border-0 shadow-sm">
+                    <div class="card-body">
+                        <div class="small opacity-75">Inactive Items</div>
+                        <h2 class="fw-bold">@summary.InActiveItems</h2>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+
+        <div class="card border-0 shadow-sm mt-4">
+            <div class="card-header bg-white fw-bold">
+                Last Saved Items
+            </div>
+
+            <div class="card-body">
+                <ul class="list-group list-group-flush">
+                    @foreach (var item in summary.LastItems)
+                    {
+                        <li class="list-group-item d-flex justify-content-between">
+                            <span>@item.ItemCode</span>
+                            <small class="text-muted">@item.ItemName</small>
+                        </li>
+                    }
+                </ul>
+            </div>
+        </div>
+
+    </div>
+
+</div>
+
+
+
+<style>
+    .dashboard-wrapper {
+        background: #f8fafc;
+        min-height: 100vh;
+    }
+
+    .text-gradient {
+        background: linear-gradient(90deg,#0d6efd,#6610f2);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+    }
+
+    .section-title {
+        font-size: 1.3rem;
+        font-weight: 700;
+        margin-bottom: 18px;
+        color: #1e293b;
+    }
+
+    .card {
+        border-radius: 18px;
+        transition: .3s;
+    }
+
+        .card:hover {
+            transform: translateY(-4px);
+        }
+
+    .card-blue {
+        background: linear-gradient(135deg,#0d6efd,#3b82f6);
+        color: white;
+    }
+
+    .card-green {
+        background: linear-gradient(135deg,#198754,#22c55e);
+        color: white;
+    }
+
+    .card-red {
+        background: linear-gradient(135deg,#dc3545,#ef4444);
+        color: white;
+    }
+
+    .card-purple {
+        background: linear-gradient(135deg,#6f42c1,#8b5cf6);
+        color: white;
+    }
+
+    .card-warning {
+        background: linear-gradient(135deg,#f59e0b,#facc15);
+        color: #111;
+    }
+
+    .btn-primary {
+        background: linear-gradient(90deg,#0d6efd,#6610f2);
+        border: none;
+    }
+</style>
+
+@code {
+
+    private DashBordSummaryVM summary = new();
+    private bool isProcessing = true;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadData();
+    }
+
+    private async Task LoadData()
+    {
+        try
+        {
+            isProcessing = true;
+            StateHasChanged();
+
+            summary = await DashboardService.GetSummaryAsync();
+        }
+        finally
+        {
+            isProcessing = false;
+            StateHasChanged();
+        }
+    }
+} *@

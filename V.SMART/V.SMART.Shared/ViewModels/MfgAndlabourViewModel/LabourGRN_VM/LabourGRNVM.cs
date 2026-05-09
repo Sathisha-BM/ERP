@@ -95,6 +95,8 @@ namespace V.SMART.Shared.ViewModels.MfgAndlabourViewModel.LabourGRN_VM
 
         public bool IsSelected { get; set; }
 
+        public string? BatchNo { get; set; }
+
         // ---------------- Calculated Totals ----------------
 
         public decimal TotalDnQty =>

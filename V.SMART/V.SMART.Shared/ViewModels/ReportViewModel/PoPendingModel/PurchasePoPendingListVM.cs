@@ -34,6 +34,7 @@ namespace V.SMART.Shared.ViewModels.ReportViewModel.PoPendingModel
 
         public decimal Qty { get; set; }
         public decimal BalQty { get; set; }
+        public decimal StockQty { get; set; }
         public decimal UnitPrice { get; set; }
         public decimal GrossAmount { get; set; }
         public decimal Discount { get; set; }

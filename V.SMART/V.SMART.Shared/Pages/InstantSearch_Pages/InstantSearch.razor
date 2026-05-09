@@ -872,11 +872,51 @@ else
             },
             string s when s.Equals("Sub-Contract DC-Out", StringComparison.OrdinalIgnoreCase) => new()
             {
-                new("DcNo", "DC No", "text"),
+                new("DcNo", "DC No.", "text"),
                 new("Vendor", "Vendor/Supplier Name", "text"),
                 new("ItemCode", "Item Code", "text"),
                 new("ItemName", "Item Name", "text"),
                 new("PoNo", "PO No.", "text"),
+                new("RCNo", "RC No.", "text"),
+                new("CreatedBy", "Created By", "text"),
+                new("Status", "Status", "dropdown", new() { "Completed", "Pending", "Cancelled","Short Closed" }),
+                new("FromDate", "From Date", "date"),
+                new("ToDate", "To Date", "date")
+            },
+            string s when s.Equals("Sub-Contract SCN", StringComparison.OrdinalIgnoreCase) => new()
+            {
+                new("SCNNo", "SCN No.", "text"),
+                new("Vendor", "Vendor/Supplier Name", "text"),
+                new("ItemCode", "Item Code", "text"),
+                new("ItemName", "Item Name", "text"),
+                new("RefGRNNo", "Ref GRN No.", "text"),
+                new("RCNo", "RC No.", "text"),
+                new("CreatedBy", "Created By", "text"),
+                new("Status", "Status", "dropdown", new() { "Completed", "Pending", "Cancelled","Short Closed" }),
+                new("FromDate", "From Date", "date"),
+                new("ToDate", "To Date", "date")
+            },
+
+            string s when s.Equals("Sub-Contrect GRN", StringComparison.OrdinalIgnoreCase) => new()
+            {
+                new("GRNNo", "GRN No.", "text"),
+                new("Vendor", "Vendor/Supplier Name", "text"),
+                new("ItemCode", "Item Code", "text"),
+                new("ItemName", "Item Name", "text"),
+                new("RefDcNo", "Ref Dc No.", "text"),
+                new("JobNo", "RC No.", "text"),
+                new("CreatedBy", "Created By", "text"),
+                new("Status", "Status", "dropdown", new() { "Completed", "Pending", "Cancelled","Short Closed" }),
+                new("FromDate", "From Date", "date"),
+                new("ToDate", "To Date", "date")
+            },
+            string s when s.Equals("Sub-Contract Invoice", StringComparison.OrdinalIgnoreCase) => new()
+            {
+                new("InvNo", "Invoice No.", "text"),
+                new("Vendor", "Vendor/Supplier Name", "text"),
+                new("ItemCode", "Item Code", "text"),
+                new("ItemName", "Item Name", "text"),
+                new("RefSCNNo", "Ref SCN No.", "text"),
                 new("CreatedBy", "Created By", "text"),
                 new("Status", "Status", "dropdown", new() { "Completed", "Pending", "Cancelled","Short Closed" }),
                 new("FromDate", "From Date", "date"),
@@ -978,6 +1018,12 @@ else
                 var s when s.Contains("Credit Note", StringComparison.OrdinalIgnoreCase) => "creditNoteList",
 
                 var s when s.Contains("Sub-Contract DC-Out", StringComparison.OrdinalIgnoreCase) => "subConDcOutList",
+
+                var s when s.Contains("Sub-Contract SCN", StringComparison.OrdinalIgnoreCase) => "subConScnList",
+
+                var s when s.Contains("Sub-Contrect GRN", StringComparison.OrdinalIgnoreCase) => "subConGrnList",
+
+                var s when s.Contains("Sub-Contract Invoice", StringComparison.OrdinalIgnoreCase) => "subConInvList",
 
                 _ => selected.ScreenName
             };

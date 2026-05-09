@@ -158,11 +158,11 @@ public class ExcelExportService
                             .Style.Protection.SetLocked(true);
                     }
 
-                    var protection = worksheet.Protect("Admin@123");
-                    protection.AllowedElements =
-                        XLSheetProtectionElements.FormatColumns |
-                        XLSheetProtectionElements.SelectLockedCells |
-                        XLSheetProtectionElements.SelectUnlockedCells;
+                    //var protection = worksheet.Protect("Admin@123");
+                    //protection.AllowedElements =
+                    //    XLSheetProtectionElements.FormatColumns |
+                    //    XLSheetProtectionElements.SelectLockedCells |
+                    //    XLSheetProtectionElements.SelectUnlockedCells;
                 }
                 //---------------------------------------------------------------------------
 

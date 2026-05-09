@@ -274,6 +274,35 @@ else
                                         }
                                     }
 
+                                    @if (IsProcessSelectRequired)
+                                    {
+
+                                        <div class="mb-2 row">
+                                            <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
+                                                <small>Process</small>
+                                            </label>
+                                            <div class="col-12 col-sm-9">
+                                                <MudAutocomplete T="Process"
+                                                Value="SelectedProcess"
+                                                ValueChanged="@(async c => await OnProcessChanged(c))"
+                                                ToStringFunc="@(c => c?.ProcessName ?? string.Empty)"
+                                                SearchFunc="SearchProcess"
+                                                Dense="true"
+                                                Variant="Variant.Outlined"
+                                                Placeholder="Search Process"
+                                                Title="Search atleast 3 letters in Customer"
+                                                Class="w-100 autocomplete-sm"
+                                                MaxItems="50"
+                                                Clearable="true"
+                                                ResetValueOnEmptyText="true"
+                                                Required="true"
+                                                AvoidSubmit="true" 
+                                                Disabled="@IsSomeItemsTransMade"/>
+                                            </div>
+                                        </div>
+
+                                    }
+
                                     @if(!string.IsNullOrEmpty(LabourInvoiceVM.ACKNO) && !string.IsNullOrEmpty(LabourInvoiceVM.IRNNo))
                                     {
                                         <div class="accordion mb-3" id="transportEinvoice">
@@ -432,7 +461,7 @@ else
                                                             placeholder="Prefix"
                                                             maxlength="10"
                                                             @bind-Value="@LabourInvoiceVM.Prefix"
-                                                            style="flex:0 0 70px;" />
+                                                            style="flex:0 0 130px;" />
 
                                                 <InputText class="form-control form-control-sm rounded-3"
                                                             placeholder="Invoice No."
@@ -1543,6 +1572,10 @@ else
     public string? cancelReason { get; set; }
 
     private bool IsLabourCost { get; set; } = false;
+    private Process SelectedProcess;
+
+    private bool IsEinvoiceCancelRequired { get; set; } = false;
+    private bool IsProcessSelectRequired { get; set; } = false;
 
     #endregion
 
@@ -1575,7 +1608,8 @@ else
             TermsList = await _LabourInvoiceService.GetTermsAsync();
             DecimalPlaces = await _LabourInvoiceService.GetDecimalPlacesAsync();
             IsLabourCost = await _CostingService.IsLabourChargesDisplayEnabledAsync();
-
+            IsEinvoiceCancelRequired = await _LabourInvoiceService.EinvoiceCancelOption();
+            IsProcessSelectRequired=await _LabourInvoiceService.ProcessSelectOption();
             if (LabInvId.HasValue)
             {
                 await LoadExistingQuote(LabInvId.Value);
@@ -1608,6 +1642,7 @@ else
             }
 
             SelectedCustomer = await _LabourInvoiceService.GetCustomerByIdAsync(LabourInvoiceVM.CustId);
+            SelectedProcess = await _LabourInvoiceService.GetProcessByIdAsync(LabourInvoiceVM.ProcessId??0);
             if (SelectedCustomer != null)
                 await ApplyCustomerSelectionAsync(SelectedCustomer);
 
@@ -1619,19 +1654,19 @@ else
                 attachmentCounts[LabInvSub.ItemId.Value] =
                     await _LabourInvoiceService.GetCorrespondenceAttachmentsCountAsync(LabInvSub.ItemId.Value, "Item");
 
-                 if(IsLabourCost)
-                 {
-                     if (LabInvSub.UnitPrice < LabInvSub.LabourCost)
-                     {
-                         await _js.ToastrWarning( $"Unit Price ({LabInvSub.UnitPrice:0.00}) Is less than Labour Cost ({LabInvSub.LabourCost:0.00}).");
-                     }
-                     else if(LabInvSub.UnitPrice > LabInvSub.LabourCost)
-                     {
-                         await _js.ToastrWarning( $"Unit Price ({LabInvSub.UnitPrice:0.00}) Is  Greater than than Labour Cost ({LabInvSub.LabourCost:0.00})." );
+                if(IsLabourCost)
+                {
+                    if (LabInvSub.UnitPrice < LabInvSub.LabourCost)
+                    {
+                        await _js.ToastrWarning( $"Unit Price ({LabInvSub.UnitPrice:0.00}) Is less than Labour Cost ({LabInvSub.LabourCost:0.00}).");
+                    }
+                    else if(LabInvSub.UnitPrice > LabInvSub.LabourCost)
+                    {
+                        await _js.ToastrWarning( $"Unit Price ({LabInvSub.UnitPrice:0.00}) Is  Greater than than Labour Cost ({LabInvSub.LabourCost:0.00})." );
 
-                     }
+                    }
 
-                 }
+                }
             }
 
             LabourInvoiceVM.SignedInvoiceQrCode =await _LabourInvoiceService.GenerateQrBase64(LabourInvoiceVM.SignedInvoiceQrCode);
@@ -1988,7 +2023,7 @@ else
                     var count = await _LabourInvoiceService.GetCorrespondenceAttachmentsCountAsync(subitem.ItemId.Value, "Item");
                     attachmentCounts[subitem.ItemId.Value] = count;
 
-                    
+
                     if(IsLabourCost)
                     {
                         if (subitem.UnitPrice < subitem.LabourCost)
@@ -2461,14 +2496,14 @@ else
                     return;
                 }
             }
-
-            if(!string.IsNullOrEmpty(LabourInvoiceVM.ACKNO) && !string.IsNullOrEmpty(LabourInvoiceVM.IRNNo))
+            if (!IsEinvoiceCancelRequired)
             {
-                 await _js.ToastrWarning("Cannot delete this invoice. E-Invoice already exists for this invoice or its items.");
-                 return;
+                if (!string.IsNullOrEmpty(LabourInvoiceVM.ACKNO) && !string.IsNullOrEmpty(LabourInvoiceVM.IRNNo))
+                {
+                    await _js.ToastrWarning("Cannot delete this invoice. E-Invoice already exists for this invoice or its items.");
+                    return;
+                }
             }
-
-
 
             if(LabourInvoiceVM.InvCancel)
             {
@@ -3460,5 +3495,43 @@ else
              await _js.ToastrError("Something went wrong: " + ex.Message);
         }
     }
+
+  private async Task OnProcessChanged(Process? process)
+  {
+      try
+      {
+          LabourInvoiceVM.ProcessId= process?.ProcessId ?? 0; 
+      }
+      catch (Exception ex)
+      {
+          Console.Error.WriteLine($"Error in OnProcessChanged: {ex}");
+          await LoggingService.LogDeveloperError(ex, "Error in OnProcessChanged");
+          await _js.ToastrError("Error while selecting");
+          contactPersons.Clear();
+          await ResetQuoteDefaults();
+      }
+  }
+
+  private async Task<IEnumerable<Process>> SearchProcess(string value, CancellationToken token)
+  {
+      if (string.IsNullOrWhiteSpace(value) || value.Length < 3) 
+          return Enumerable.Empty<Process>();
+
+      try
+      {
+          var results = await _LabourInvoiceService.SearchProcessAsync(value);
+          return results?.Take(50) ?? Enumerable.Empty<Process>();
+      }
+      catch (OperationCanceledException)
+      {
+          return Enumerable.Empty<Process>();
+      }
+      catch (Exception ex)
+      {
+          await LoggingService.LogDeveloperError(ex, $"SearchCustomers failed for value: {value}");
+          await _js.ToastrError("Failed to search customers. Please try again.");
+          return Enumerable.Empty<Process>();
+      }
+  }
 
 }

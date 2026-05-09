@@ -11,6 +11,7 @@
 @inject IColumnPreferenceService PreferenceService
 @inject NavigationManager _navigation
 @inject ILabourGRNService _grnService
+@inject ExcelExportService ExcelExportService
 
 <style>
 .pagination-fixed {
@@ -329,6 +330,10 @@ else
                                 <i class="bi bi-skip-forward-fill"></i>
                             </button>
 
+                            <button class="btn btn-success d-flex align-items-center ms-5" @onclick="HandleExport">
+                                <i class="bi bi-download me-2"></i> Export GRN's
+                            </button>
+
                         </div>
                     </div>
 
@@ -596,6 +601,10 @@ else
 
             if (confirmation == "Delete")
                 await ConfirmDelete_Click(isConfirmed);
+            else if (confirmation=="Export")
+            {
+                await ExportToExcel(isConfirmed);
+            }
             else
                 await _JS.ToastrWarning("Unknown confirmation action.");
         }
@@ -764,8 +773,8 @@ else
     {
         selectedStatus = e.Value?.ToString() ?? "";
 
-       
-       if (string.IsNullOrWhiteSpace(selectedStatus))
+
+        if (string.IsNullOrWhiteSpace(selectedStatus))
             SearchFilters.Remove("Status");
         else
             SearchFilters["Status"] = selectedStatus;
@@ -776,5 +785,47 @@ else
     }
 
     #endregion 
+
+    private async Task HandleExport()
+    {
+        selectedStatus = selectedStatus == "" ? "All" : selectedStatus;
+
+        ModalTitle = "Are you sure you want to export data to Excel?";
+        btnColor = "btn-success";
+        btnText = "Yes";
+        confirmation = "Export";
+        await _JS.InvokeVoidAsync("ShowConfirmationModal");
+    }
+
+    private async Task ExportToExcel(bool isConfirm)
+    {
+        try
+        {
+            isProcessing = true;
+            await _JS.InvokeVoidAsync("HideConfirmationModal");
+            if (!isConfirm) return;
+
+
+            var exportData = await _grnService.GetLabourGRNStatusListAsync(selectedStatus);
+            
+            if (exportData == null || !exportData.Any())
+                return;
+
+            var bytes = await ExcelExportService.ExportPendingListToExcel(exportData, "LabourGRN", "Labour GRN's Status List");
+
+            var base64 = Convert.ToBase64String(bytes);
+            await _JS.DownloadExcelAsync(base64, "LabourGRNExport.xlsx");
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex,
+                "Error in ExportToExcel (GRN's)");
+            await _JS.ToastrError("Error while exporting Labour GRN!");
+        }
+        finally
+        {
+            isProcessing = false;
+        }
+    }
 
 }

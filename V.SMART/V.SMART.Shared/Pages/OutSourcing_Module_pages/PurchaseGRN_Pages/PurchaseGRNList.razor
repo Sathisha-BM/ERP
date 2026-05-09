@@ -9,6 +9,7 @@
 @inject IJSRuntime _JS
 @inject IColumnPreferenceService PreferenceService
 @inject NavigationManager _navigation
+@inject ExcelExportService ExcelExportService
 
 @inject IPurchaseGRNService purchaseGrnService
 
@@ -373,6 +374,10 @@ else
 
                             <button class="btn btn-outline-primary" title="Last Page" @onclick="LastPage" disabled="@(currentPage >= totalPages)">
                                 <i class="bi bi-skip-forward-fill"></i>
+                            </button>
+
+                            <button class="btn btn-success d-flex align-items-center text-end ms-5" @onclick="HandleExport">
+                                <i class="bi bi-download me-2"></i> Export GRN's
                             </button>
 
                         </div>
@@ -836,6 +841,10 @@ else
 
             if (confirmation == "Delete")
                 await ConfirmDelete_Click(isConfirmed);
+            else if (confirmation == "Export")
+            {
+                await ExportToExcel(isConfirmed);
+            }
             else
                 await _JS.ToastrWarning("Unknown confirmation action.");
         }
@@ -943,5 +952,45 @@ else
     }
 
     #endregion 
+
+    private async Task HandleExport()
+    {
+        selectedStatus = selectedStatus == "" ? "All" : selectedStatus;
+
+        ModalTitle = "Are you sure you want to export data to Excel?";
+        btnColor = "btn-success";
+        btnText = "Yes";
+        confirmation = "Export";
+        await _JS.InvokeVoidAsync("ShowConfirmationModal");
+    }
+
+    private async Task ExportToExcel(bool isConfirm)
+    {
+        try
+        {
+            isProcessing = true;
+            await _JS.InvokeVoidAsync("HideConfirmationModal");
+            if (!isConfirm) return;
+
+
+            var exportData = await purchaseGrnService.GetPurchaseGRNsStatusListAsync(selectedStatus);
+
+
+            var bytes = await ExcelExportService.ExportPendingListToExcel(exportData, "PurchaseGRN", "Purchase GRN's Pending List");
+
+            var base64 = Convert.ToBase64String(bytes);
+            await _JS.DownloadExcelAsync(base64, "PurchaseGRNExport.xlsx");
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex,
+                "Error in ExportToExcel (PurchaseGRN)");
+            await _JS.ToastrError("Error while exporting PurchaseGRN!");
+        }
+        finally
+        {
+            isProcessing = false;
+        }
+    }
 
 }

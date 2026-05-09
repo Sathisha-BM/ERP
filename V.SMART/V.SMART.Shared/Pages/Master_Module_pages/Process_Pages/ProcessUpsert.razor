@@ -39,6 +39,57 @@ else
 
                         <div class="row g-3">
 
+                            <div class="row justify-content-center">
+                                <div class="col-12">
+                                    <div class="d-flex flex-wrap gap-4 justify-content-start">
+
+                                        <div class="switch-card p-4 shadow-sm rounded flex-fill" style="min-width:220px;">
+                                            <div class="form-check form-switch m-0">
+                                                <input type="checkbox"
+                                                       checked="@IsSingle"
+                                                       @onchange="ToggleSingleOutSingle"
+                                                       class="form-check-input border-dark"
+                                                       id="BO1" />
+
+                                                <label class="form-check-label fw-semibold ms-2" for="BO1">
+                                                    Single Process
+                                                </label>
+                                            </div>
+                                        </div>
+
+                                        <div class="switch-card p-4 shadow-sm rounded flex-fill" style="min-width:220px;">
+                                            <div class="form-check form-switch m-0">
+                                                <input type="checkbox"
+                                                       checked="@IsMultiple"
+                                                       @onchange="ToggleSingleOutMultiple"
+                                                       class="form-check-input border-dark"
+                                                       id="BO2" />
+
+                                                <label class="form-check-label fw-semibold ms-2" for="BO2">
+                                                    Multiple Process
+                                                </label>
+                                            </div>
+                                        </div>
+
+                                        @*Sathish*@
+                                        <div class="switch-card p-4 shadow-sm rounded flex-fill" style="min-width:220px;">
+                                            <div class="form-check form-switch m-0">
+                                                <input type="checkbox"
+                                                       checked="@IsSpecial"
+                                                       @onchange="ToggleSpecial"
+                                                       class="form-check-input border-dark"
+                                                       id="BO3" />
+
+                                                <label class="form-check-label fw-semibold ms-2" for="BO3">
+                                                    Special Process
+                                                </label>
+                                            </div>
+                                        </div>
+
+                                    </div>
+                                </div>
+                            </div>
+
                             <div class="col-12">
                                 <div class="form-floating">
                                     <TrimmedInputText @bind-Value="Process.ProcessName"
@@ -47,6 +98,26 @@ else
                                                       CssClass="form-control" />
                                     <label for="ProcessName">Process Name</label>
                                     <ValidationMessage For="@(() => Process.ProcessName)" />
+                                </div>
+                            </div>
+
+                            <div class="row g-3">
+                                <div class="col-12 col-lg-6">
+                                    <div class="form-floating">
+                                        <InputText @bind-Value="Process.ProcessFormula"
+                                                   class="form-control"
+                                                   placeholder="Enter Formula (Ex: Ag)" />
+                                        <label>Process Formula</label>
+                                    </div>
+                                </div>
+
+                                <div class="col-12 col-lg-6">
+                                    <div class="form-floating">
+                                        <InputText @bind-Value="Process.Standard"
+                                                   class="form-control"
+                                                   placeholder="Enter Standard" />
+                                        <label>Standard</label>
+                                    </div>
                                 </div>
                             </div>
 
@@ -103,6 +174,10 @@ else
     private bool isProcessing = true;
     private Process Process { get; set; } = new();
     private string currentUser = "";
+
+    private bool IsSingle => Process.ProcessType == "Single";
+    private bool IsMultiple => Process.ProcessType == "Multiple";
+    private bool IsSpecial => Process.ProcessType == "Special";
 
     private List<PageHeader.BreadcrumbItem> processBreadcrumbs = new()
     {
@@ -216,5 +291,60 @@ else
             await LoggingService.LogDeveloperError(ex, "An error occurred while handling the UpsertProcess() event for ProcessUpsert");
         }
 
+    }
+
+    private async Task ToggleSingleOutSingle(ChangeEventArgs e)
+    {
+        try
+        {
+            if (e?.Value is bool isChecked)
+            {
+                if (isChecked)
+                {
+                    Process.ProcessType = isChecked ? "Single" : null;
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "Error in ToggleBroughtOutAsync in Item Upsert");
+        }
+    }
+
+
+    private async Task ToggleSingleOutMultiple(ChangeEventArgs e)
+    {
+        try
+        {
+            if (e?.Value is bool isChecked)
+            {
+                if (isChecked)
+                {
+                    Process.ProcessType = isChecked ? "Multiple" : null;
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "Error in ToggleBroughtOutAsync in Item Upsert");
+        }
+    }
+
+    private async Task ToggleSpecial(ChangeEventArgs e)
+    {
+        try
+        {
+            if (e?.Value is bool isChecked)
+            {
+                if (isChecked)
+                {
+                    Process.ProcessType = isChecked ? "Special" : null;
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "Error in ToggleSpecial in Item Upsert");
+        }
     }
 }

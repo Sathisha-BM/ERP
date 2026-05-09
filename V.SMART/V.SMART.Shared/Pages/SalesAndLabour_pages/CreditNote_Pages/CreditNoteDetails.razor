@@ -1,4 +1,5 @@
 ﻿@page "/creditNote/details/{CrId:int}"
+@using V.SMART.Shared.Services.ReportViewer
 @using V.SMART.Shared.ViewModels.MfgAndlabourViewModel.CreditNote_VM
 
 @inherits BaseUserRightsComponent
@@ -6,6 +7,8 @@
 @inject ILoggingService LoggingService
 @inject NavigationManager _navigationManager
 @inject IJSRuntime _js
+
+@inject ReportService reportService
 
 @inject ICreditNoteService _creditNoteService
 
@@ -307,7 +310,7 @@ else
             <a href="@($"/creditNote/update/{CrId}")" class="btn btn-outline-primary">
                 <i class="bi bi-pencil-square"></i> Modify
             </a>
-            <button class="btn btn-outline-success" onclick="window.print()">
+            <button class="btn btn-outline-success" @onclick="GenerateAndOpenPdf">
                 <i class="bi bi-printer"></i> Print
             </button>
         </div>
@@ -328,6 +331,8 @@ else
     private Companydetails company { get; set; } = new Companydetails();
     private List<CreditNoteSubVM> refEnquiries = new();
     private int Decimalplaces { get; set; } = 2;
+
+    string? pdfBase64;
 
     private string FormatDecimal(decimal? value)
     {
@@ -365,6 +370,39 @@ else
         {
             await LoggingService.LogDeveloperError(ex, $"LoadCreditNoteAsync({CrId})");
 
+        }
+    }
+
+    private async Task GenerateAndOpenPdf()
+    {
+        try
+        {
+            isProcessing = true;
+            pdfBase64 = null;
+
+            var pdfBytes = await reportService.Generate_Report(CrId.Value, "CreditNote.frx", "CrId", false, ScreenName, "Sp_Print_CREDITNOTE");
+
+            if (pdfBytes == null || pdfBytes.Length == 0)
+            {
+                await _js.ToastrError("PDF generation failed.");
+                return;
+            }
+
+            pdfBase64 = Convert.ToBase64String(pdfBytes);
+            await _js.InvokeVoidAsync("openPdfFromBase64", pdfBase64);
+        }
+        catch (InvalidOperationException ex)
+        {
+            await _js.ToastrError(ex.Message);
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "Error in GenerateAndOpenPdf Credit Note ");
+            await _js.ToastrError("An unexpected error occurred while generating the PDF in Credit Note");
+        }
+        finally
+        {
+            isProcessing = false;
         }
     }
 }

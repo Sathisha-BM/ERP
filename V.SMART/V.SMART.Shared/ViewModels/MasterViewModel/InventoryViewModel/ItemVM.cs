@@ -198,6 +198,11 @@ namespace V.SMART.Shared.ViewModels
         [Range(0, 100, ErrorMessage = "HandlingCharges must be between 0 and 100%.")]
         public decimal HandlingCharges { get; set; } = 0;
 
+        public decimal? LotSize { get; set; } = 0;
+
+        [Range(0, int.MaxValue, ErrorMessage = "Delivery Days cannot be negative.")]
+        public int? DeliveryDays { get; set; }
+
         /// </summary>
 
 

@@ -721,7 +721,30 @@ else
                                                     }
                                                     @if (!MfgPoVMs.PoCancl && !MfgPoVMs.ShortClose)
                                                     {
-                                                        <th style="width:90px;" class="freeze-last-col text-end">Action</th>
+                                                        @* <th style="width:90px;" class="freeze-last-col text-end">Action</th> *@
+                                                        <th style="width:140px;"
+                                                            class="freeze-last-col">
+
+                                                            <div class="d-flex align-items-center justify-content-end gap-2">
+
+                                                                <button type="button"
+                                                                        class="btn btn-sm @(IsAllEditable
+                                                                                                        ? "btn-success"
+                                                                                                        : "btn-danger")"
+                                                                title="Lock / Unlock All Rows"
+                                                                @onclick="ToggleAllEditable">
+
+                                                                    <i class="bi @(IsAllEditable
+                                                                                   ? "bi-unlock-fill"
+                                                                                   : "bi-lock-fill")"></i>
+
+                                                        </button>
+
+                                                                <span>Action</span>
+
+                                                            </div>
+
+                                                        </th>
                                                     }
                                                 </tr>
                                             </thead>
@@ -1573,7 +1596,67 @@ else
                             </div>
                         </div>
 
-                        <div class="row g-3">
+
+                        <div class="row g-2 row-cols-2 row-cols-md-5">
+
+                            @if (CanCreate || CanEdit)
+                            {
+                                @if (!MfgPoVMs.PoCancl && !MfgPoVMs.ShortClose)
+                                {
+                                    <div>
+                                        <button type="submit" class="btn btn-primary w-100 rounded-3" disabled="@isProcessing">
+                                            <i class="bi bi-floppy2-fill me-1"></i>
+                                            @(MfgPoVMs.PoId > 0 ? "Update" : "Create")
+                                        </button>
+                                    </div>
+
+                                    @if (MfgPoVMs.PoId > 0)
+                                    {
+                                        <div>
+                                            <button type="button" class="btn btn-success w-100 rounded-3"
+                                                    disabled="@isProcessing"
+                                                    @onclick="OrderAcceptance">
+                                                <i class="bi bi-check2-circle me-1"></i> Order Acceptance
+                                            </button>
+                                        </div>
+                                    }
+                                }
+                            }
+                        
+                            <div>
+                                <button type="button"
+                                        class="btn btn-primary w-100 rounded-3 d-flex align-items-center justify-content-center"
+                                        @onclick="DownloadTemplate" disabled="@isProcessing">
+                                    @if (isProcessing)
+                                    {
+                                        <span class="spinner-border spinner-border-sm me-2"></span>
+                                        <span>Preparing...</span>
+                                    }
+                                    else
+                                    {
+                                        <i class="bi bi-download me-2"></i>
+                                        <span>Download Template</span>
+                                    }
+                                </button>
+                            </div>
+
+                            <div>
+                                <button type="button"
+                                        class="btn btn-outline-success w-100 rounded-3"
+                                        @onclick='() => OpenModal("ExcelUpload")'>
+                                    <i class="bi bi-upload me-1"></i> Import
+                                </button>
+                            </div>
+
+                            <div>
+                                <a href="/mfgPOList" class="btn btn-secondary w-100 rounded-3">
+                                    <i class="bi bi-arrow-bar-left me-1"></i> Back To List
+                                </a>
+                            </div>
+
+
+                        </div>
+                  @*       <div class="row g-3">
                             <!-- Action Buttons -->
                             @if (CanCreate || CanEdit)
                             {
@@ -1633,7 +1716,7 @@ else
                                 </div>
                             }
 
-                        </div>
+                        </div> *@
 
                     </div>
 
@@ -1711,6 +1794,7 @@ else
 
     //SNS
     private bool IsLabourCost { get; set; } = false;
+    private bool IsAllEditable;
 
     #endregion
 
@@ -2453,10 +2537,16 @@ else
                 return;
             }
 
-            if (IsSomeItemsTransMade)
+            // if (IsSomeItemsTransMade)
+            // {
+            //     await _js.ToastrWarning("One or more items have associated transactions. Row deletion is not allowed to maintain transaction history.");
+            //     return;
+            // }
+            if (await mfgPoService.IsPoTransactionsMatchedRowRemoveAsync(item?.PoSubId, MfgPoVMs))
             {
                 await _js.ToastrWarning("One or more items have associated transactions. Row deletion is not allowed to maintain transaction history.");
                 return;
+
             }
 
             if (item.ItemCancel)
@@ -3753,35 +3843,67 @@ else
         {
             if (items == null || !items.Any()) return;
 
-            // Map each ExcelUploadVM to MfgPoSubVM
-            MfgPoVMs.MfgPOSubVMs = items.Select(item => new MfgPoSubVM
-            {
-                SlNo = item.SlNo,
-                ItemId = item.ItemId,
-                LineNo=item.LineNo,
-                ItemCode = item.ItemCode,
-                ItemName = item.ItemName,
-                Qty = item.Qty,
-                BalQty = item.Qty,
-                ItemSpecification = item.ItemSpeification, 
-                IndentBalQty = item.Qty.Value,
-                WOBalQty = item.Qty.Value,
-                PerformaBalQty = item.Qty.Value,
-                RouteCardBalQty = item.Qty.Value,
-                ProdCompBalQty = item.Qty.Value,
-                UnitPrice = item.UnitPrice,
-                MeasureUnit = item.MeasureUnit,
-                HSNCode = item.HSNCode,
-                LineDiscountAmount = item.LineDiscountAmount,
-                LineDiscountPercent = item.LineDiscountPercent,
-                LineCGSTRate = item.LineCGSTRate,
-                LineSGSTRate = item.LineSGSTRate,
-                LineIGSTRate = item.LineIGSTRate,
-                DueDate = item.DueDate ?? DateTime.Now,
-                PoDate = item.PoDate ?? DateTime.Now
-            }).ToList();
+            // Ensure list exists
+            if (MfgPoVMs.MfgPOSubVMs == null)
+                MfgPoVMs.MfgPOSubVMs = new List<MfgPoSubVM>();
 
-            // Update totals
+            foreach (var item in items)
+            {
+
+                var existing = MfgPoVMs.MfgPOSubVMs
+                    .FirstOrDefault(x => x.ItemId == item.ItemId && x.LineNo == item.LineNo && x.DueDate == item.DueDate);
+
+                if (existing != null)
+                {
+                    existing.Qty += item.Qty ?? 0;
+                    existing.BalQty += item.Qty ?? 0;
+                    existing.IndentBalQty += item.Qty ?? 0;
+                    existing.WOBalQty += item.Qty ?? 0;
+                    existing.PerformaBalQty += item.Qty ?? 0;
+                    existing.RouteCardBalQty += item.Qty ?? 0;
+                    existing.ProdCompBalQty += item.Qty ?? 0;
+
+                    existing.UnitPrice = item.UnitPrice;
+                    existing.LineDiscountAmount = item.LineDiscountAmount;
+                }
+                else
+                {
+                    MfgPoVMs.MfgPOSubVMs.Add(new MfgPoSubVM
+                    {
+                        SlNo = item.SlNo,
+                        ItemId = item.ItemId,
+                        LineNo = item.LineNo,
+                        ItemCode = item.ItemCode,
+                        ItemName = item.ItemName,
+                        Qty = item.Qty,
+                        BalQty = item.Qty,
+                        ItemSpecification = item.ItemSpeification,
+                        IndentBalQty = item.Qty ?? 0,
+                        WOBalQty = item.Qty ?? 0,
+                        PerformaBalQty = item.Qty ?? 0,
+                        RouteCardBalQty = item.Qty ?? 0,
+                        ProdCompBalQty = item.Qty ?? 0,
+                        UnitPrice = item.UnitPrice,
+                        MeasureUnit = item.MeasureUnit,
+                        HSNCode = item.HSNCode,
+                        LineDiscountAmount = item.LineDiscountAmount,
+                        LineDiscountPercent = item.LineDiscountPercent,
+                        LineCGSTRate = item.LineCGSTRate,
+                        LineSGSTRate = item.LineSGSTRate,
+                        LineIGSTRate = item.LineIGSTRate,
+                        DueDate = item.DueDate ?? DateTime.Now,
+                        PoDate = item.PoDate ?? DateTime.Now
+                    });
+                }
+            }
+
+
+            int i = 1;
+            foreach (var row in MfgPoVMs.MfgPOSubVMs)
+            {
+                row.SlNo = i++;
+            }
+
             await _calculationService.UpdateTotalsAsync(MfgPoVMs);
 
             StateHasChanged();
@@ -3792,6 +3914,51 @@ else
             await _js.ToastrError("Error processing ReceiveItems() items.");
         }
     }
+    // private async Task ReceiveItems(List<ExcelUploadVM> items)
+    // {
+    //     try
+    //     {
+    //         if (items == null || !items.Any()) return;
+
+    //         Map each ExcelUploadVM to MfgPoSubVM
+    //         MfgPoVMs.MfgPOSubVMs = items.Select(item => new MfgPoSubVM
+    //         {
+    //             SlNo = item.SlNo,
+    //             ItemId = item.ItemId,
+    //             LineNo=item.LineNo,
+    //             ItemCode = item.ItemCode,
+    //             ItemName = item.ItemName,
+    //             Qty = item.Qty,
+    //             BalQty = item.Qty,
+    //             ItemSpecification = item.ItemSpeification, 
+    //             IndentBalQty = item.Qty.Value,
+    //             WOBalQty = item.Qty.Value,
+    //             PerformaBalQty = item.Qty.Value,
+    //             RouteCardBalQty = item.Qty.Value,
+    //             ProdCompBalQty = item.Qty.Value,
+    //             UnitPrice = item.UnitPrice,
+    //             MeasureUnit = item.MeasureUnit,
+    //             HSNCode = item.HSNCode,
+    //             LineDiscountAmount = item.LineDiscountAmount,
+    //             LineDiscountPercent = item.LineDiscountPercent,
+    //             LineCGSTRate = item.LineCGSTRate,
+    //             LineSGSTRate = item.LineSGSTRate,
+    //             LineIGSTRate = item.LineIGSTRate,
+    //             DueDate = item.DueDate ?? DateTime.Now,
+    //             PoDate = item.PoDate ?? DateTime.Now
+    //         }).ToList();
+
+    //         Update totals
+    //         await _calculationService.UpdateTotalsAsync(MfgPoVMs);
+
+    //         StateHasChanged();
+    //     }
+    //     catch (Exception ex)
+    //     {
+    //         await LoggingService.LogDeveloperError(ex, "ReceiveItems() failed.");
+    //         await _js.ToastrError("Error processing ReceiveItems() items.");
+    //     }
+    // }
     #endregion
 
     #region Template Download And Excel Upload
@@ -3814,6 +3981,30 @@ else
             isProcessing = false;
             StateHasChanged();
         }
+    }
+    private async Task ToggleAllEditable()
+    {
+        try
+        {
+            IsAllEditable = !IsAllEditable;
+
+            foreach (var row in MfgPoVMs.MfgPOSubVMs)
+            {
+                row.IsEditable = IsAllEditable;
+                if (row.SelectedItem == null && row.ItemId > 0)
+                {
+                    row.SelectedItem = await mfgPoService.GetItemByItemIdAsync(row.ItemId);
+                }
+            }
+            StateHasChanged();
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "ToggleAllEditable() failed.");
+            await _js.ToastrError("Error processing ToggleAllEditable() items.");
+        }
+      
+
     }
     #endregion
 

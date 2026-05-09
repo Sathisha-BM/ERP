@@ -14,6 +14,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
+using V.SMART.Shared.ViewModels.ReportViewModel.SalesStatusVM;
 
 namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.ISalesService
 {
@@ -122,5 +123,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.ISalesSe
         Task<bool> CheckEwayRequired(string ScreenName);
 
         Task<bool> HasAnyItemOrInvoiceCreditNoteAsync(int RefSubInvId);
+
+        Task<List<ExportInvoiceStatusVM>> GetExportInvoiceStatusListAsync(string status);
     }
 }

@@ -1,15 +1,6 @@
 ﻿using AutoMapper;
-using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService;
-using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IInventoryService;
-using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IPlanningService;
-using V.SMART.Shared.Data.Master.Company_Module;
-using V.SMART.Shared.Data.Planning.AssyJobOrder;
-using V.SMART.Shared.Repository.IRepository;
-using V.SMART.Shared.Services;
-using V.SMART.Shared.ViewModels;
-using V.SMART.Shared.ViewModels.MasterViewModel.GeneralViewModel;
-using V.SMART.Shared.ViewModels.MfgAndlabourViewModel.ManufacturingPoVM;
-using V.SMART.Shared.ViewModels.PlanningViewModel.JobOrderViewModel;
+using FastReport;
+using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using System;
 using System.Collections.Generic;
@@ -17,7 +8,20 @@ using System.Data;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
+using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService;
+using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IInventoryService;
+using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IPlanningService;
+using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IReportService.ITrackReportService;
+using V.SMART.Shared.Data.Master.Company_Module;
+using V.SMART.Shared.Data.Planning.AssyJobOrder;
+using V.SMART.Shared.Repository.IRepository;
+using V.SMART.Shared.Services;
+using V.SMART.Shared.ViewModels;
+using V.SMART.Shared.ViewModels.MasterViewModel.GeneralViewModel;
 using V.SMART.Shared.ViewModels.MasterViewModel.HumanResourceViewModel;
+using V.SMART.Shared.ViewModels.MfgAndlabourViewModel.ManufacturingPoVM;
+using V.SMART.Shared.ViewModels.PlanningViewModel.JobOrderViewModel;
+using V.SMART.Shared.ViewModels.ReportViewModel.JobOrderStatusVM;
 
 namespace V.SMART.Shared.BusinessLayer.BusinessService.PlanningService
 {
@@ -29,6 +33,8 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.PlanningService
         private readonly CurrentUserService _currentUserService;
         private readonly ILoggingService _logs;
         private readonly IMapper _mapper;
+
+       
 
         public JobOrderService(
             IUnitOfWork unitOfWork,
@@ -44,6 +50,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.PlanningService
             _currentUserService = userService;
             _logs = logs;
             _mapper = mapper;
+            
         }
 
 
@@ -1319,6 +1326,23 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.PlanningService
                 throw new InvalidOperationException("Failed to GetDerpartmentCodeByCurrentuserAsync");
             }
 
+        }
+
+        public async Task<List<JobOrderStatusListVM>> GetJobOrderStatusListAsync(string status)
+        {
+            try
+            {
+
+                var result = await _commonService.ExecuteStatusSPAsync<JobOrderStatusListVM>("Sp_GetJobOrderAssemblySubAssemblyList", status);
+                return result.ToList();
+
+               
+            }
+            catch (Exception ex)
+            {
+
+                throw;
+            }
         }
     }
 }

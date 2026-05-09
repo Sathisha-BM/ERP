@@ -18,9 +18,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ReportService.TrackReport
             _context = context;
         }
 
-        public async Task<List<T>> ExecuteAsync<T>(
-            string procedureName,
-            params SqlParameter[] parameters) where T : class
+        public async Task<List<T>> ExecuteAsync<T>(string procedureName, params SqlParameter[] parameters) where T : class
         {
             try
             {

@@ -20,6 +20,8 @@ namespace V.SMART.Shared.Data.Master.Accounts_Module
 
         public string IncomeType => IsDirect ? "Direct" : "Indirect";
 
+        public bool IsDefault { get; set; } = false;
+
         [StringLength(250, ErrorMessage = "CreatedBy cannot exceed 250 characters.")]
         public string? CreatedBy { get; set; }
 

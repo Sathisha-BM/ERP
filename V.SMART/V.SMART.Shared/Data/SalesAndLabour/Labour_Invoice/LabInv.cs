@@ -11,6 +11,7 @@ using System.ComponentModel.DataAnnotations.Schema;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
+using V.SMART.Shared.Data.Master.Inventory;
 
 namespace V.SMART.Shared.Data.SalesAndLabour_Module
 {
@@ -172,6 +173,10 @@ namespace V.SMART.Shared.Data.SalesAndLabour_Module
 
         [ForeignKey(nameof(TermsId))]
         public TermsAndConditions TermsAndConditions { get; set; }
+
+        public int? ProcessId { get; set; }
+        [ForeignKey(nameof(ProcessId))]
+        public Process? Process { get; set; }
 
         public string? CreatedBy { get; set; }
         public DateTime? CreatedDate { get; set; }

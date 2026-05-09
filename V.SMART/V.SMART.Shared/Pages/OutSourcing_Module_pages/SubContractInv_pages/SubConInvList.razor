@@ -100,10 +100,10 @@ else
 
                     <div class="col-6 col-lg-2">
                         <select class="form-select form-select-sm shadow-sm"
-                                @bind="selectedStatus"
+                                value="@selectedStatus"   @onchange="OnStatusChanged"
                                 title="Select status of records">
                             <option value="">-- Select Status --</option>
-                            <option value="Completed">Invoice Completed</option>
+                            <option value="Completed">Completed</option>
                             <option value="Pending">Pending</option>
                             <option value="Cancelled">Cancelled</option>
                         </select>
@@ -151,12 +151,6 @@ else
                                                 <PropertyColumn Title="Invoice Date" Property="@(c => c.InvDate)" Format="dd/MM/yyyy" />
                                                 break;
 
-                                           @*  case "SCNNo":
-                                                <PropertyColumn Title="Ref SCN No" Property="@(c => c.)" />
-                                                break;
-                                            case "SCNDate":
-                                                <PropertyColumn Title="Ref SCN Date" Property="@(c => c.RefDcDate)" Format="dd/MM/yyyy" />
-                                                break; *@
 
                                             case "CurrId":
                                                 <PropertyColumn Title="Currency Name" Property="@(c => c.CurrName)" />
@@ -176,18 +170,18 @@ else
                                                 <PropertyColumn Title="Vendor Address" Property="@(c => c.VendorAddress)" />
                                                 break;
 
-@*                                             case "VendorGstNo":
-                                                <PropertyColumn Title="Vendor GST No" Property="@(c => c.VendorGstNo)" />
+                                            case "VendorGSTNo":
+                                                <PropertyColumn Title="Vendor GST No" Property="@(c => c.VendorGSTNo)" />
                                                 break;
 
                                             case "VendorContactNo":
                                                 <PropertyColumn Title="Vendor Contact No" Property="@(c => c.VendorContactNo)" />
                                                 break;
 
-                                            case "KindofAttention":
-                                                <PropertyColumn Title="Kind Attention" Property="@(c => c.KindofAttention)" />
+                                            case "KindOfAttention":
+                                                <PropertyColumn Title="Kind Attention" Property="@(c => c.KindOfAttention)" />
                                                 break;
- *@
+
 
                                             // 🔹 Flags
                                             case "InvTally":
@@ -217,6 +211,13 @@ else
 
                                             case "CreatedDate":
                                                 <PropertyColumn Title="Created Date" Property="@(c => c.CreatedDate)" Format="dd/MM/yyyy" />
+                                                break;
+                                            case "ModifiedBy":
+                                                <PropertyColumn Title="Modified By" Property="@(c => c.ModifiedBy)" />
+                                                break;
+
+                                            case "ModifiedDate":
+                                                <PropertyColumn Title="Modified Date" Property="@(c => c.ModifiedDate)" Format="dd/MM/yyyy" />
                                                 break;
                                         }
                                     </div>
@@ -427,14 +428,13 @@ else
                 new() { Title = "Ref. SCN No", Field = "SCNNo", IsVisible = false},
                 new() { Title = "Ref. SCN Date", Field = "SCNDate", IsVisible = false },
 
-                // new() { Title = "Reference Dc No", Field = "RefDcNo", IsVisible = false},
-                // new() { Title = "Reference Dc Date", Field = "RefDcDate", IsVisible = false },
+                
+                new() { Title = "Vendor Code", Field = "VendorCode", IsVisible = false },
+                new() { Title = "Vendor Name", Field = "VendorName", IsVisible = true },
+                new() { Title = "Vendor Address", Field = "VendorAddress", IsVisible = false },
+                new() { Title = "Vendor GST No", Field = "VendorGstNo", IsVisible = false },
+                new() { Title = "Vendor Contact No", Field = "VendorContactNo", IsVisible = false },
 
-                // new() { Title = "Reference Inv No", Field = "RefInvNo", IsVisible = false },
-                // new() { Title = "Reference Inv Date", Field = "RefInvDate", IsVisible = false },
-
-                // new() { Title = "Vendor Code", Field = "VendorCode", IsVisible = true },
-                // new() { Title = "Vendor Name", Field = "VendorName", IsVisible = true },
                 new() { Title = "No of Items", Field = "NoOfItems", IsVisible = false },
                 new() { Title = "Remarks", Field = "Remarks", IsVisible = false },
                 new() { Title = "Kind of Attention", Field = "KindOfAttention", IsVisible = false },
@@ -719,6 +719,19 @@ else
 
     }
     #endregion
+    private async Task OnStatusChanged(ChangeEventArgs e)
+    {
+        selectedStatus = e.Value?.ToString() ?? "";
 
+
+        if (string.IsNullOrWhiteSpace(selectedStatus))
+            SearchFilters.Remove("Status");
+        else
+            SearchFilters["Status"] = selectedStatus;
+
+
+        currentPage = 1;
+        await LoadAllPurchaseInvoiceDetailsAsync();
+    }
 
 }

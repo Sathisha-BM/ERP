@@ -7,6 +7,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
+using V.SMART.Shared.ViewModels.ReportViewModel.ToolCribIssueStatusViewModel;
 
 namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IInventoryService
 {
@@ -36,6 +37,8 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IInvento
         Task<bool> DeleteToolCribIssueByTCIssueIdAsync(int tcIssueId, int screenCode);
 
         Task DeleteAndResequenceAsync(ToolCribIssueSubVM subitem, ToolCribIssueVM tcIssueVM, int screenCode);
+
+        Task<List<ToolCribIssueStatusVM>> GetToolCribIssueStatusListAsync(string status);
     }
 
 }

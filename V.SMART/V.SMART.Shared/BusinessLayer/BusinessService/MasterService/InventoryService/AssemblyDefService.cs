@@ -16,6 +16,7 @@ using V.SMART.Shared.ViewModels.InventoryViewModel.SCNGenViewModel;
 using V.SMART.Shared.ViewModels.MasterViewModel.InventoryViewModel;
 using Microsoft.EntityFrameworkCore;
 using System.Text;
+using V.SMART.Shared.Data.Master.Company_Module;
 
 namespace V.SMART.Shared.BusinessLayer.BusinessService.MasterService.InventoryService
 {
@@ -59,7 +60,8 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.MasterService.InventorySe
         public async Task<ItemVM?> GetItemByItemIdAsync(int? itemId)
             => await _commonService.GetItemByItemIdAsync(itemId);
 
-
+        public async Task<Companydetails?> GetCompanyDetailsAsync()
+    => await _commonService.GetCompanyDetailsAsync();
 
         public async Task UploadBomAsync(List<BomUploadRowViewModel> bomList)
         {

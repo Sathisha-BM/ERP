@@ -15,6 +15,7 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 using V.SMART.Shared.ViewModels.MasterViewModel.HumanResourceViewModel;
+using V.SMART.Shared.ViewModels.ReportViewModel.JobOrderStatusVM;
 
 namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IPlanningService
 {
@@ -64,7 +65,9 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IPlannin
         Task<List<StaffVM>> GetStaffOnlyProductionDepartment();
         Task<bool> IsAssignJobOrderDepartmenWise();
 
- 
+        Task<List<JobOrderStatusListVM>> GetJobOrderStatusListAsync(string status);
+
+
 
     }
 }

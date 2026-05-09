@@ -15,6 +15,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
+using V.SMART.Shared.ViewModels.ReportViewModel.ProdAssStatusVM;
 
 namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IProductionService
 {
@@ -85,6 +86,8 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IProduct
         Task UpdateItemCancelAndAddorRevertAsync(MfgQuoteSubVM subItem, int quoteId);
         Task<decimal> GetEnquiryItemBalQtyFromEnqSubId(int enqSubId);
         Task UpdatedCancelStatusAndAddOrRevertQty(MfgQuoteVM quoteVM);
+
+        Task<List<ProductionReturnAssyStatusVM>> GetProductionReturnAssyStatusListAsync(string status);
 
     }
 }

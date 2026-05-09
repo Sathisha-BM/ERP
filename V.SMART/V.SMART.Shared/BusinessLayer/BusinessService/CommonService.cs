@@ -2,7 +2,18 @@
 using AutoMapper;
 using AutoMapper.QueryableExtensions;
 using DocumentFormat.OpenXml.InkML;
+using FastReport;
+using Microsoft.Data.SqlClient;
+using Microsoft.EntityFrameworkCore;
+using QRCoder;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text;
+using System.Text.Json;
+using System.Threading.Tasks;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService;
+using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IReportService.ITrackReportService;
 using V.SMART.Shared.Data.DcAutoRunning;
 using V.SMART.Shared.Data.GeneralSettingsMaster;
 using V.SMART.Shared.Data.InvoiceAutoRunning;
@@ -27,14 +38,6 @@ using V.SMART.Shared.ViewModels;
 using V.SMART.Shared.ViewModels.InspectionViewModel.MasterInspectionVM;
 using V.SMART.Shared.ViewModels.MasterViewModel.AccountsViewModel;
 using V.SMART.Shared.ViewModels.MasterViewModel.GeneralViewModel;
-using Microsoft.EntityFrameworkCore;
-using QRCoder;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Text.Json;
-using System.Threading.Tasks;
 using static MudBlazor.Icons;
 
 namespace V.SMART.Shared.BusinessLayer.BusinessService
@@ -46,18 +49,21 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService
         private readonly ILoggingService _loggingService;
         private readonly IMapper _mapper;
 
+        private readonly IReportExecutor _report;
+
         // Cache decimal places for performance
         private static int? _cachedDecimalPlaces;
 
         public CommonService(IUnitOfWork unitOfWork,
             CurrentUserService userService,
             ILoggingService loggingService,
-            IMapper mapper)
+            IMapper mapper, IReportExecutor report)
         {
             _unitOfWork = unitOfWork;
             _userService = userService;
             _loggingService = loggingService;
             _mapper = mapper; 
+            _report = report;
         }
 
         #region Users
@@ -293,7 +299,10 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService
                         CGST = x.CGST,
                         SGST = x.SGST,
                         IGST = x.IGST,
-                        HandlingCharges = x.HandlingCharges
+                        HandlingCharges = x.HandlingCharges,
+                        ROL = x.ROL,
+                        MOL = x.MOL,
+                        LotSize = x.LotSize
 
                     })
                     .FirstOrDefaultAsync();
@@ -369,7 +378,8 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService
                         IGST = i.IGST,
                         IsLabourItem = i.IsLabourItem,
                         AssemblyPrice = i.AssemblyPrice,
-                        ROL = i.ROL
+                        ROL = i.ROL,
+                        DeliveryDays = i.DeliveryDays
                     })
                     .AsNoTracking()
                     .ToListAsync();
@@ -745,7 +755,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService
             try
             {
                 var customers = await _unitOfWork.Customers.FindAllProjectedAsync(
-                    c => !c.Inactive,
+                    c => !c.Inactive && c.BusiType!="Exports" && c.BusiType != "Imports",
                     c => new CustomerVM
                     {
                         CustId = c.CustId,
@@ -1183,7 +1193,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService
         {
             try
             {
-                return await _unitOfWork.Stores.GetAllAsync();
+                return await _unitOfWork.Stores.GetQueryable().Where(x => x.CanAdd == true &&  x.CanIssue == true).ToListAsync();
             }
             catch (Exception ex)
             {
@@ -2317,5 +2327,25 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService
 
             return filePath;
         }
+
+
+        #region Common method for exporting status records (all screens) to Excel
+        public async Task<IEnumerable<T>> ExecuteStatusSPAsync<T>(string spName, string? status) where T : class  
+        {
+            try
+            {
+                var param = new SqlParameter("@Status",
+                string.IsNullOrWhiteSpace(status) ? DBNull.Value : status);
+
+                return await _report.ExecuteAsync<T>(spName, param);
+
+            }
+            catch (Exception ex)
+            {
+
+                throw;
+            }
+        }
+        #endregion
     }
 }

@@ -10,6 +10,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
+using V.SMART.Shared.ViewModels.ReportViewModel.GRNPendingVM;
 
 namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.ILabourServices
 {
@@ -93,6 +94,8 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.ILabourS
         Task<List<LabourSCNSub>> GetSCNSubDetailsBySCNIdAsync(int scnId);
 
         Task<bool> GetParamemterLisAsync();
+
+        Task<List<LabourSCNStatusListVM>> GetLabourSCNStatusListAsync(string status);
 
     }
 }

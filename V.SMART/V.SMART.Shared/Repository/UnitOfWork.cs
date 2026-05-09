@@ -1,4 +1,11 @@
-﻿using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IPlanningService;
+﻿using IQSMART.Shared.Repository.AccountsRepository;
+using IQSMART.Shared.Repository.IRepository.IAccountRepository.IPaymentsRepository;
+using IQSMART.Shared.Repository.IRepository.IOutSourcingRepository.IDebitNote_Repository;
+using IQSMART.Shared.Repository.OutSourcingRepository.DebitNote_Repository;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
+using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IPlanningService;
 using V.SMART.Shared.BusinessLayer.BusinessService.ProductionService;
 using V.SMART.Shared.Data;
 using V.SMART.Shared.Data.GeneralSettingsMaster;
@@ -137,11 +144,6 @@ using V.SMART.Shared.Repository.SettingsRepository;
 using V.SMART.Shared.Repository.UtilitiesRepository;
 using V.SMART.Shared.Services;
 using V.SMART.Shared.Services.MultiCompanyService;
-using Microsoft.AspNetCore.Identity;
-using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Storage;
-using IQSMART.Shared.Repository.IRepository.IOutSourcingRepository.IDebitNote_Repository;
-using IQSMART.Shared.Repository.OutSourcingRepository.DebitNote_Repository;
 
 namespace V.SMART.Shared.Repository
 {
@@ -406,6 +408,15 @@ namespace V.SMART.Shared.Repository
 
         //SNS
         public IAssemblyChargeRepository AssemblyCharges { get; private set; }
+
+        //Paymnets Module
+        public IPaymentsRepository Payments { get; private set; }
+        public IPaymentsSubRepository PaymentsSubs { get; private set; }
+        public IAdvaceadjustmentRepository Advaceadjustments { get; private set; }
+        public IAdvaceadjustmentSubRepository AdvaceadjustmentSubs { get; private set; }
+        public IFundTransRepository fundTranss { get; private set; }
+        public IReceiptsRepository Receiptss { get; private set; }
+        public IReceiptsSubRepository ReceiptsSubs { get; private set; }
 
 
 
@@ -677,6 +688,16 @@ namespace V.SMART.Shared.Repository
             //Track reports
 
             LabourTracks = new LabourTrackRepository(_db, loggingService);
+
+            ///Account module
+
+            Payments = new PaymentsRepository(_db, loggingService, currentUserService);
+            PaymentsSubs = new PaymentsSubRepository(_db, loggingService, currentUserService);
+            Advaceadjustments = new AdvaceadjustmentRepository(_db, loggingService, currentUserService);
+            AdvaceadjustmentSubs = new AdvaceadjustmentSubRepository(_db, loggingService, currentUserService);
+            Receiptss = new ReceiptsRepository(_db, loggingService, currentUserService);
+            fundTranss = new FundTransRepository(_db, loggingService, currentUserService);
+            ReceiptsSubs = new ReceiptsSubRepository(_db, loggingService, currentUserService);
 
 
         }

@@ -10,7 +10,7 @@
 @inject IJSRuntime _JS
 @inject IColumnPreferenceService PreferenceService
 @inject NavigationManager _navigation
-
+@inject ExcelExportService ExcelExportService
 @inject IToolCribIssueService toolCribIssueService
 
 <MasterModal IsVisible="isModalVisible" Title="@MasterModalTitle" MaxWidth="800px" OnClose="CloseModal">
@@ -266,6 +266,10 @@ else
                         <button class="btn btn-outline-primary btn-sm" title="Last Page"
                                 @onclick="LastPage" disabled="@(currentPage >= totalPages)">
                             <i class="bi bi-chevron-double-right"></i>
+                        </button>
+
+                        <button class="btn btn-success d-flex align-items-center text-end ms-5" @onclick="HandleExport">
+                            <i class="bi bi-download me-2"></i> Export Issue's
                         </button>
 
                     </div>
@@ -592,6 +596,11 @@ else
 
             if (confirmation == "Delete")
                 await ConfirmDelete_Click(isConfirmed);
+            else if (confirmation == "Export")
+            {
+
+                await ExportToExcel(isConfirmed);
+            }
             else
                 await _JS.ToastrWarning("Unknown confirmation action.");
         }
@@ -659,38 +668,7 @@ else
     {
         try
         {
-            // isProcessing = true;
-            // SearchFilters = filters;
-            // // FilteredItems = ApplyFilters(items.AsQueryable()).ToList();
-            // FilteredItems = ApplyFilters(items.AsQueryable()).ToList();
-            // if (FilteredItems.Count == 0)
-            // {
-            //     var search = new ItemVM
-            //     {
-            //         ItemCode = filters.ContainsKey("ItemCode") ? filters["ItemCode"] : null,
-            //         ItemName = filters.ContainsKey("ItemName") ? filters["ItemName"] : null,
-            //         Specification = filters.ContainsKey("Specification") ? filters["Specification"] : null,
-            //         Category = filters.ContainsKey("Category") ? filters["Category"] : null,
-            //         measureUnit = filters.ContainsKey("UOM") ? filters["UOM"] : null,
-            //         HsnCode = filters.ContainsKey("HSNCode") ? filters["HSNCode"] : null,
-            //         SACCode = filters.ContainsKey("SACCode") ? filters["SACCode"] : null,
-            //         TypeOfItem = filters.ContainsKey("TypeOfItem") ? filters["TypeOfItem"] : null,
-            //         DrawingNo = filters.ContainsKey("DrawingNo") ? filters["DrawingNo"] : null,
-            //         CreatedBy = filters.ContainsKey("CreatedBy") ? filters["CreatedBy"] : null,
-            //         ModifiedBy = filters.ContainsKey("ModifiedBy") ? filters["ModifiedBy"] : null,
-            //         FromDate = filters.ContainsKey("FromDate") && DateTime.TryParse(filters["FromDate"], out var fd) ? fd : (DateTime?)null,
-            //         ToDate = filters.ContainsKey("ToDate") && DateTime.TryParse(filters["ToDate"], out var td) ? td : (DateTime?)null,
-            //         IsActive = filters.ContainsKey("Inactive")
-            //                        && bool.TryParse(filters["Inactive"], out var inactive)
-            //                        ? inactive
-            //                        : false
-            //     };
-            //     FilteredItems = await _itemService.InstantSearchItemsAsync(search);
-
-            // }
-
-            // isModalVisible = false;
-            // StateHasChanged();
+  
 
         }
         catch (Exception ex)
@@ -705,4 +683,44 @@ else
     }
 
     #endregion 
+
+    private async Task HandleExport()
+    {
+        selectedStatus = selectedStatus == "" ? "All" : selectedStatus;
+
+        ModalTitle = "Are you sure you want to export data to Excel?";
+        btnColor = "btn-success";
+        btnText = "Yes";
+        confirmation = "Export";
+        await _JS.InvokeVoidAsync("ShowConfirmationModal");
+    }
+
+    private async Task ExportToExcel(bool isConfirm)
+    {
+        try
+        {
+            isProcessing = true;
+            await _JS.InvokeVoidAsync("HideConfirmationModal");
+            if (!isConfirm) return;
+
+
+            var exportData = await toolCribIssueService.GetToolCribIssueStatusListAsync(selectedStatus);
+
+
+            var bytes = await ExcelExportService.ExportPendingListToExcel(exportData, "ToolCribIssue", "ToolCribIssue Status List");
+
+            var base64 = Convert.ToBase64String(bytes);
+            await _JS.DownloadExcelAsync(base64, "ToolCribIssueExport.xlsx");
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex,
+                "Error in ExportToExcel (ToolCribIssue)");
+            await _JS.ToastrError("Error while exporting ToolCribIssue!");
+        }
+        finally
+        {
+            isProcessing = false;
+        }
+    }
 }

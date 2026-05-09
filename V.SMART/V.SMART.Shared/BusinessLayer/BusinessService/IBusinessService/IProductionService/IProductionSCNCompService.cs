@@ -8,6 +8,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
+using V.SMART.Shared.ViewModels.ReportViewModel.ProdCompStatusVM;
 
 namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IProductionService
 {
@@ -48,5 +49,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IProduct
         Task<int> GetReturnPendingCountAsync();
 
         Task<List<ProductionSCNCompSubVM>> GetDistinctRefGRNNOsbySCNIdAsync(int SCNId);
+
+        Task<List<ProductionSCNCompStatusVM>> GetProductionSCNComponentStatusListAsync(string status);
     }
 }

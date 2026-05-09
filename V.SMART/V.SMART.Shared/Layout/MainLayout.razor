@@ -45,6 +45,100 @@
         </MudChip>
     </MudAppBar>
 
+    <MudDrawer @bind-Open="_drawerOpen"
+               ClipMode="DrawerClipMode.Always"
+               Elevation="0"
+               Width="320px"
+               Class="vs-drawer">
+        <NavMenu />
+    </MudDrawer>
+
+    <MudMainContent Class="vs-main">
+        <div class="vs-content-shell">
+            @Body
+        </div>
+    </MudMainContent>
+</MudLayout>
+
+@code {
+    private bool _drawerOpen = false;
+
+    private MudTheme MyTheme = new MudTheme()
+    {
+        PaletteLight = new PaletteLight()
+        {
+            Primary = "#0f766e",
+            Secondary = "#7c3aed",
+            AppbarBackground = "#009ca6",
+            AppbarText = "#0f172a",
+            DrawerBackground = "#0f172a",
+            DrawerText = "#e2e8f0",
+            Surface = "#ffffff",
+            Background = "#f4f7fb",
+            TextPrimary = "#1e293b",
+            TextSecondary = "#64748b",
+            LinesDefault = "#dbe4f0",
+            DrawerIcon = "#94a3b8",
+            ActionDefault = "#64748b"
+        }
+    };
+
+    private void DrawerToggle()
+    {
+        _drawerOpen = !_drawerOpen;
+    }
+}
+
+
+
+
+@* @using MudBlazor
+@inherits LayoutComponentBase
+
+<MudThemeProvider Theme="@MyTheme" />
+<MudPopoverProvider />
+<MudDialogProvider />
+<MudSnackbarProvider />
+
+<MudLayout Class="vs-layout">
+    <MudAppBar Elevation="0" Dense="true" Class="vs-appbar">
+        <MudIconButton Icon="@Icons.Material.Filled.Menu"
+                       Size="Size.Medium"
+                       Color="Color.Inherit"
+                       Edge="Edge.Start"
+                       OnClick="@DrawerToggle"
+                       Class="vs-menu-button" />
+
+        <div class="vs-brand">
+            <div class="vs-brand-logo">
+                <img src="/_content/V.SMART.Shared/images/BSPLLOGO.jpg" alt="BSPL Logo" />
+            </div>
+
+            <div class="vs-brand-copy">
+                <MudText Typo="Typo.caption" Class="vs-brand-kicker">ERP Workspace</MudText>
+
+                <MudChip T="string"
+                         Color="Color.Secondary"
+                         Variant="Variant.Outlined"
+                         Size="Size.Small"
+                         Class="vs-header-chip">
+                    Bhargavi Soft-Tech Pvt Ltd
+                </MudChip>
+
+            </div>
+        </div>
+
+        <MudSpacer />
+
+        <MudChip T="string"
+                 Color="Color.Secondary"
+                 Variant="Variant.Outlined"
+                 Size="Size.Small"
+                 Class="vs-header-chip">
+            V.SMART
+        </MudChip>
+    </MudAppBar>
+
     <div class="vs-edge-hover-zone" @onmouseover="EdgeMouseOver"></div>
 
     <MudDrawer @bind-Open="_drawerOpen"
@@ -115,4 +209,4 @@
     {
         _drawerOpen = true;
     }
-}
+} *@

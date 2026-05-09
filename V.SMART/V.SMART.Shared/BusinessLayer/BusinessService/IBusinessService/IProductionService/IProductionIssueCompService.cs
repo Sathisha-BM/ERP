@@ -5,6 +5,7 @@ using V.SMART.Shared.ViewModels;
 using V.SMART.Shared.ViewModels.MasterViewModel.GeneralViewModel;
 using V.SMART.Shared.ViewModels.MasterViewModel.InventoryViewModel;
 using V.SMART.Shared.ViewModels.ProductionViewModel.ProuctionCompViewModel;
+using V.SMART.Shared.ViewModels.ReportViewModel.ProdCompStatusVM;
 
 
 namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IProductionService
@@ -58,6 +59,8 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IProduct
         Task<bool> IsOpenPoAsync(int poSubId);
         Task<bool> DeletePurchaseGRNByIdAsync(int GRNId, int screenCode);
         Task<(bool CanDelete, string Message)> ToCheck_Stock_Qty_Issued(int GRNId, int screenCode, string refNo);
+
+        Task<List<ProductionIssueCompStatusVM>> GetProductionIssueComponentStatusListAsync(string status);
 
     }
 }

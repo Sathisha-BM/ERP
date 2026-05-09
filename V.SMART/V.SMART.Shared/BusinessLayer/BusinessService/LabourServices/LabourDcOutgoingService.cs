@@ -4,9 +4,19 @@ using DocumentFormat.OpenXml.ExtendedProperties;
 using DocumentFormat.OpenXml.InkML;
 using DocumentFormat.OpenXml.Spreadsheet;
 using DocumentFormat.OpenXml.Vml.Office;
+using FastReport;
+using Microsoft.Data.SqlClient;
+using Microsoft.EntityFrameworkCore;
+using MudBlazor;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text;
+using System.Threading.Tasks;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IInventoryService;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.ILabourServices;
+using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IReportService.ITrackReportService;
 using V.SMART.Shared.Data.DcAutoRunning;
 using V.SMART.Shared.Data.Master.Accounts_Module;
 using V.SMART.Shared.Data.Master.Company_Module;
@@ -32,13 +42,7 @@ using V.SMART.Shared.ViewModels.MfgAndlabourViewModel.ManufacturingPoVM;
 using V.SMART.Shared.ViewModels.MfgAndlabourViewModel.QuotationVM;
 using V.SMART.Shared.ViewModels.MfgAndlabourViewModel.SalesDCVM;
 using V.SMART.Shared.ViewModels.OutSourcingViewModel.PurchaseGRNVM;
-using Microsoft.EntityFrameworkCore;
-using MudBlazor;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
+using V.SMART.Shared.ViewModels.ReportViewModel.GRNPendingVM;
 using ZXing;
 using static MudBlazor.Icons;
 
@@ -53,7 +57,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.LabourServices
         private readonly IMapper _mapper;
 
         private readonly IStockManagerService _stockManagerService;
-
+   
         public LabourDcOutgoingService(
             IUnitOfWork unitOfWork,
             ICommonService commonService,
@@ -68,6 +72,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.LabourServices
             _stockManagerService = stockManagerService;
             _logs = logs;
             _mapper = mapper;
+            
         }
 
         //Screen
@@ -5889,5 +5894,174 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.LabourServices
             }
 
         }
+
+        public async Task<List<LabourDcOutgoingStatusVM>> GetLabourDcStatusListAsync(string status)
+        {
+            try
+            {
+                var result = await _commonService.ExecuteStatusSPAsync<LabourDcOutgoingStatusVM>("Sp_GetLabourDcOutgoingStatusList", status);
+                return result.ToList();
+            }
+            catch (Exception ex)
+            {
+
+                throw;
+            }
+        }
+        public async Task<List<LabourSCNVM>> LoadScnNumbersPoWiseAsync(List<int> poIds, string check, bool ReceivedReturn)
+        {
+            try
+            {
+                if (poIds == null || poIds.Count == 0)
+                    return new List<LabourSCNVM>();
+
+
+                List<LabourSCNVM> scns;   // DECLARE HERE
+
+                if (check == "PO")
+                {
+
+                    var poSubIds = await _unitOfWork.MfgPoSubs
+                        .GetQueryable()
+                        .AsNoTracking()
+                        .Where(ps => poIds.Contains(ps.PoId))
+                        .Select(ps => ps.PoSubId)
+                        .ToListAsync();
+
+                    if (!ReceivedReturn)
+                    {
+                        scns = await (
+                                from scn in _unitOfWork.LabourSCNs.GetQueryable().AsNoTracking()
+                                join scnSub in _unitOfWork.LabourSCNSubs.GetQueryable().AsNoTracking()
+                                    on scn.SCNId equals scnSub.SCNId
+                                join grnSub in _unitOfWork.LabourGRNSubs.GetQueryable().AsNoTracking()
+                                    on scnSub.RefGRNSubId equals grnSub.GRNSubId
+                                where
+                                    scn.Authorized
+                                    && !scn.SCNTally
+                                    && !scn.SCNCancel
+                                    && !scnSub.ItemCancel
+                                    && scnSub.BalQty > 0
+
+                                    && _unitOfWork.LabourGRNSubs.GetQueryable()
+                                        .Any(x => x.GRNId == grnSub.GRNId
+                                            && x.RefPoSubId.HasValue
+                                            && poSubIds.Contains(x.RefPoSubId ?? 0))
+                                group scn by new { scn.SCNId, scn.SCNNo, scn.Suffix } into g
+                                select new LabourSCNVM
+                                {
+                                    SCNId = g.Key.SCNId,
+                                    SCNNo = g.Key.SCNNo + g.Key.Suffix
+                                }
+                            ).ToListAsync();
+                    }
+                    else
+                    {
+                        scns = await (
+                                from scn in _unitOfWork.LabourSCNs.GetQueryable().AsNoTracking()
+                                join scnSub in _unitOfWork.LabourSCNSubs.GetQueryable().AsNoTracking()
+                                    on scn.SCNId equals scnSub.SCNId
+                                join grnSub in _unitOfWork.LabourGRNSubs.GetQueryable().AsNoTracking()
+                                    on scnSub.RefGRNSubId equals grnSub.GRNSubId
+                                where
+                                    scn.Authorized
+                                    && !scn.SCNCancel
+                                    && !scnSub.ItemCancel
+                                    && (scnSub.SCNBalQty > 0 || scnSub.BalQty > 0)
+
+                                    && _unitOfWork.LabourGRNSubs.GetQueryable()
+                                        .Any(x => x.GRNId == grnSub.GRNId
+                                            && x.RefPoSubId.HasValue
+                                            && poSubIds.Contains(x.RefPoSubId ?? 0))
+                                group scn by new { scn.SCNId, scn.SCNNo, scn.Suffix } into g
+                                select new LabourSCNVM
+                                {
+                                    SCNId = g.Key.SCNId,
+                                    SCNNo = g.Key.SCNNo + g.Key.Suffix
+                                }
+                            ).ToListAsync();
+                    }
+
+                    return scns;
+
+                }
+                else
+                {
+                    var grnSubIds = await _unitOfWork.LabourGRNSubs
+
+                            .GetQueryable()
+                            .AsNoTracking()
+                            .Where(ps => poIds.Contains(ps.GRNId) && ps.TransType == "In" && !ps.ItemCancel)
+                            .Select(ps => ps.GRNSubId)
+                            .ToListAsync();
+
+
+                    if (!ReceivedReturn)
+                    {
+                        scns = await (
+                          from scn in _unitOfWork.LabourSCNs.GetQueryable().AsNoTracking()
+                          join scnSub in _unitOfWork.LabourSCNSubs.GetQueryable().AsNoTracking()
+                              on scn.SCNId equals scnSub.SCNId
+                          where
+                              scn.Authorized
+                              && !scn.SCNTally
+                              && !scn.SCNCancel
+                              && !scnSub.ItemCancel
+                              && scnSub.BalQty > 0
+                              && scnSub.RefGRNSubId.HasValue
+                              && grnSubIds.Contains(scnSub.RefGRNSubId ?? 0)
+                          group scn by new
+                          {
+                              scn.SCNId,
+                              scn.SCNNo,
+                              scn.Suffix
+                          }
+                          into g
+                          select new LabourSCNVM
+                          {
+                              SCNId = g.Key.SCNId,
+                              SCNNo = g.Key.SCNNo + g.Key.Suffix
+                          }
+                      ).ToListAsync();
+                    }
+                    else
+                    {
+                        scns = await (
+                          from scn in _unitOfWork.LabourSCNs.GetQueryable().AsNoTracking()
+                          join scnSub in _unitOfWork.LabourSCNSubs.GetQueryable().AsNoTracking()
+                              on scn.SCNId equals scnSub.SCNId
+                          where
+                              scn.Authorized
+                              && !scn.SCNCancel
+                              && !scnSub.ItemCancel
+                              && (scnSub.SCNBalQty > 0 || scnSub.BalQty > 0)
+                              && scnSub.RefGRNSubId.HasValue
+                              && grnSubIds.Contains(scnSub.RefGRNSubId ?? 0)
+                          group scn by new
+                          {
+                              scn.SCNId,
+                              scn.SCNNo,
+                              scn.Suffix
+                          }
+                          into g
+                          select new LabourSCNVM
+                          {
+                              SCNId = g.Key.SCNId,
+                              SCNNo = g.Key.SCNNo + g.Key.Suffix
+                          }
+                      ).ToListAsync();
+
+                    }
+                    return scns;
+
+                }
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, $"Error fetching SCN Number  item detail for POID: {poIds}");
+                throw new InvalidOperationException("Failed to retrieve SCN Number details.");
+            }
+        }
+
     }
 }

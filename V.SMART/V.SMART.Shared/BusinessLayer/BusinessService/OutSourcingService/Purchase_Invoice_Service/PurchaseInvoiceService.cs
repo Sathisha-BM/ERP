@@ -29,6 +29,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
+using V.SMART.Shared.ViewModels.ReportViewModel.PurchaseStatusVM;
 
 namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Purchase_Invoice_Service
 {
@@ -1584,6 +1585,26 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Purcha
                 await _logs.LogDeveloperError(ex, $"Error in HasAnyItemOrInvoiceDebitNoteAsync for RefSubInvId: {RefSubInvId}");
                 throw;
             }
+        }
+
+        public async Task<List<PurchaseInvoiceStatusVM>> GetPurchaseInvoicePendingListAsync(string status)
+        {
+            try
+            {
+                var result = await _commonService.ExecuteStatusSPAsync<PurchaseInvoiceStatusVM>("Sp_GetPurchaseInvoiceStatusList", status);
+                return result.ToList();
+
+            }
+            catch (InvalidOperationException ex)
+            {
+                throw new InvalidOperationException(ex.Message);
+            }
+            catch (Exception ex)
+            {
+
+                throw;
+            }
+
         }
     }
 }

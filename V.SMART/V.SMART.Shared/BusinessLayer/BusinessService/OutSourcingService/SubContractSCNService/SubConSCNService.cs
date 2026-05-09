@@ -203,8 +203,55 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
                                     (string.IsNullOrEmpty(part2) || x.Suffix.Contains(part2))
                                 );
                             }
+                    case "RefGRNNo":
+                        {
+                            string input = val;
+                            if (string.IsNullOrEmpty(input))
+                                return query;
 
-                        case "ItemCode":
+                            string part1 = input;
+                            string part2 = "";
+
+                            int slashIndex = input.IndexOf('/');
+
+                            if (slashIndex > -1)
+                            {
+                                part1 = input.Substring(0, slashIndex).Trim();
+                                part2 = input.Substring(slashIndex + 1).Trim(); // FIXED
+                            }
+
+                            return query.Where(x =>
+                                x.SubConSCNSubs.Any(s =>
+                                    (string.IsNullOrEmpty(part1) || s.SubConGRNSub.SubConGRNs.GRNNo.StartsWith(part1)) &&
+                                    (string.IsNullOrEmpty(part2) || s.SubConGRNSub.SubConGRNs.Suffix.Contains(part2))
+                                )
+                            );
+                        }
+                    case "RCNo":
+                        {
+                            string input = val;
+                            if (string.IsNullOrEmpty(input))
+                                return query;
+
+                            string part1 = input;
+                            string part2 = "";
+
+                            int slashIndex = input.IndexOf('/');
+
+                            if (slashIndex > -1)
+                            {
+                                part1 = input.Substring(0, slashIndex).Trim();
+                                part2 = input.Substring(slashIndex + 1).Trim(); // FIXED
+                            }
+
+                            return query.Where(x =>
+                                x.SubConSCNSubs.Any(s =>
+                                    (string.IsNullOrEmpty(part1) || s.RouteCardSub.RouteCard.RCNo.StartsWith(part1)) &&
+                                    (string.IsNullOrEmpty(part2) || s.RouteCardSub.RouteCard.Suffix.Contains(part2))
+                                )
+                            );
+                        }
+                    case "ItemCode":
                             return query.Where(x => x.SubConSCNSubs
                                 .Any(s => s.Item.ItemCode.Contains(val)));
 
@@ -218,7 +265,10 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
                         case "CreatedBy":
                             return query.Where(x => x.CreatedBy.Contains(val));
 
-                        case "FromDate":
+                    case "Status":
+                        return ApplyStatusFilter(query, val);
+
+                    case "FromDate":
                             if (DateTime.TryParse(val, out var fromDate))
                                 return query.Where(x => x.SCNDateNow >= fromDate);
                             break;
@@ -230,6 +280,17 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
                     }
 
                     return query;
+                }
+
+                private static IQueryable<SubConSCN> ApplyStatusFilter(
+                    IQueryable<SubConSCN> query, string status)
+                {
+                    return status switch
+                    {
+                        "Completed" => query.Where(x => x.SCNTally == true),
+                        "Pending" => query.Where(x => x.SCNTally == false),
+                        _ => query
+                    };
                 }
             }
 

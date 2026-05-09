@@ -19,6 +19,7 @@ namespace V.SMART.Shared.Data.Master.Accounts
 
         public string ExpenseType => IsDirect ? "Direct" : "Indirect";
 
+        public bool IsDefault { get; set; } = false;
         public string? CreatedBy { get; set; }
 
         public DateTime? CreatedDate { get; set; } = DateTime.Now;

@@ -10,6 +10,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
+using V.SMART.Shared.ViewModels.ReportViewModel.PurchaseSCNStatusViewModel;
 
 namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSourcingService.IPurchaseSCNService
 {
@@ -66,6 +67,8 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSour
         Task<(List<PurchaseSCNVM> scnVMs, int TotalCount)> SearchWithDynamicFilterAsync(int pageNumber, int pageSize, Dictionary<string, object>? filters);
 
         Task<(bool CanDelete, string Message)> NeedTocheckRejection(int refGRNSubId, decimal rejQty);
+
+        Task<List<PurchaseSCNStatusVM>> GetPurchaseSCNsStatusListAsync(string status);
 
     }
 }

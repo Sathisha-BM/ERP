@@ -14,6 +14,7 @@ using V.SMART.Shared.Data.Master.General_Module;
 using V.SMART.Shared.ViewModels;
 using V.SMART.Shared.ViewModels.MasterViewModel.AccountsViewModel;
 using V.SMART.Shared.ViewModels.MasterViewModel.GeneralViewModel;
+using V.SMART.Shared.ViewModels.ReportViewModel.DebitNoteListViewModel;
 
 namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSourcingService.IDebitNote_Service
 {
@@ -85,5 +86,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSour
         Task<List<Dictionary<string, object>>> GetSubContractInvoiceDetailsByVendorCode(int VendorCode);
 
         Task<DebitNoteVM> UpsertDebitNoteAsync(DebitNoteVM invoiceVM, int screenCode, string type);
+
+        Task<List<DebitNoteListVM>> GetDebitNoteListAsync(string status);
     }
 }

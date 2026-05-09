@@ -18,6 +18,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
+using V.SMART.Shared.ViewModels.ReportViewModel.GRNPendingVM;
 
 namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.ILabourServices
 {
@@ -184,6 +185,9 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.ILabourS
         Task<List<int>> GetReceivedSCNSubIdsByRefPoSubId(int refPoSubId);
         Task<List<MfgPoVM>> GetOpenMfgPosWiseByCustomer(int custId);
         Task ValidateLabourSCNBalanceBeforeRevertPoWiseAsync(LabourDcOutgoingSub sub, LabourDcOutgoingVM LabourDcOutgoingVMs);
+
+        Task<List<LabourDcOutgoingStatusVM>> GetLabourDcStatusListAsync(string status);
+        Task<List<LabourSCNVM>> LoadScnNumbersPoWiseAsync(List<int> poIds, string check, bool ReceivedReturn);
 
     }
 }

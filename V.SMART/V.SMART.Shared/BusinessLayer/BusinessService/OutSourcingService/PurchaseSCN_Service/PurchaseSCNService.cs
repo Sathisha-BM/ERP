@@ -33,6 +33,7 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 using static V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Purchase_Invoice_Service.PurchaseInvoiceService;
+using V.SMART.Shared.ViewModels.ReportViewModel.PurchaseSCNStatusViewModel;
 
 namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.PurchaseSCN_Service
 {
@@ -1793,6 +1794,25 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Purcha
             return (vmList, total);
         }
 
+        public async Task<List<PurchaseSCNStatusVM>> GetPurchaseSCNsStatusListAsync(string status)
+        {
+            try
+            {
+                var result = await _commonService.ExecuteStatusSPAsync<PurchaseSCNStatusVM>("Sp_GetPurchaseSCNsPendingList", status);
+                return result.ToList();
+
+            }
+            catch (InvalidOperationException ex)
+            {
+                throw new InvalidOperationException(ex.Message);
+            }
+            catch (Exception ex)
+            {
+
+                throw;
+            }
+
+        }
 
         public static class PurchaseSCNFilterBuilder
         {

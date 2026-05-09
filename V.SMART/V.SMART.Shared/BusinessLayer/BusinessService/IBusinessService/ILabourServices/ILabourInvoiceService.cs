@@ -14,6 +14,8 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
+using V.SMART.Shared.ViewModels.ReportViewModel.LabourStatusVM;
+using V.SMART.Shared.Data.Master.Inventory;
 
 namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.ILabourServices
 {
@@ -94,5 +96,15 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.ILabourS
         //---------------------------------------------------
 
         Task<bool> HasAnyItemOrInvoiceCreditNoteAsync(int RefSubInvId);
+
+        Task<List<LabourInvoiceStatusVM>> GetLabourInvoiceStatusListAsync(string status);
+
+        Task<IEnumerable<Process>> SearchProcessAsync(string searchText);
+
+        Task<bool> EinvoiceCancelOption();
+        Task<Process> GetProcessByIdAsync(int processId);
+        Task<bool> ProcessSelectOption();
+
+        Task<bool> IsDocumentUploaded(int labourInvoiceId);
     }
 }

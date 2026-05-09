@@ -11,6 +11,9 @@
 @inject NavigationManager _navigation
 @inject ILabourDcOutgoingService _dcService
 
+@inject ExcelExportService ExcelExportService
+
+
 
 <style>
     .pagination-fixed {
@@ -35,9 +38,11 @@
 </MasterModal>
 
 <BsModal OnModalConfirmation="confirmDelete_Click"
-         ButtonBootstrapStyle="btn-danger"
-         ButtonText="Delete"
-         Title="Are you sure you want to delete this Labour DC Ougoing?">
+         ButtonBootstrapStyle="@(confirmation != "Export" ? "btn-danger" : btnColor)"
+         ButtonText="@(confirmation != "Export" ? "Delete" : btnText)"
+         Title="@(confirmation != "Export"
+                               ? "Are you sure you want to delete this Labour Dc Outgoing?"
+                               : ModalTitle)">
 </BsModal>
 
 @if (isProcessing)
@@ -385,6 +390,10 @@ else
                                 <i class="bi bi-skip-forward-fill"></i>
                             </button>
 
+                            <button class="btn btn-success d-flex align-items-center ms-5" @onclick="HandleExport">
+                                <i class="bi bi-download me-2"></i> Export Dc's
+                            </button>
+
                         </div>
                     </div>
 
@@ -430,6 +439,14 @@ else
     private string ActiveModal = "";
     private string MasterModalTitle = "";
     private bool IsPoWiseLabDcOut { get; set; } = false;
+
+
+    private string ModalTitle = string.Empty;
+    private string btnText = string.Empty;
+    private string confirmation = "";
+    private string btnColor = string.Empty;
+    private bool showCancelReasonBox = false;
+    public string? cancelReason { get; set; }
 
     private void AddNewLabourDc()
     {
@@ -685,7 +702,7 @@ else
         try
         {
             await _JS.InvokeVoidAsync("HideConfirmationModal");
-            if (isConfirmed && DeleteDcID > 0)
+            if (isConfirmed && DeleteDcID > 0 && confirmation=="")
             {
 
                 isProcessing = true;
@@ -713,6 +730,11 @@ else
                 }
                 isProcessing = false;
                 DeleteDcID = 0;
+            }
+            else if (isConfirmed && confirmation == "Export")
+            {
+                await ExportToExcel(isConfirmed);
+                confirmation = "";
             }
 
         }
@@ -858,5 +880,47 @@ else
     }
 
     #endregion
+
+    private async Task HandleExport()
+    {
+        selectedStatus = selectedStatus == "" ? "All" : selectedStatus;
+
+        ModalTitle = "Are you sure you want to export data to Excel?";
+        btnColor = "btn-success";
+        btnText = "Yes";
+        confirmation = "Export";
+        await _JS.InvokeVoidAsync("ShowConfirmationModal");
+    }
+
+    private async Task ExportToExcel(bool isConfirm)
+    {
+        try
+        {
+            isProcessing = true;
+            await _JS.InvokeVoidAsync("HideConfirmationModal");
+            if (!isConfirm) return;
+
+
+            var exportData = await _dcService.GetLabourDcStatusListAsync(selectedStatus);
+
+            if (exportData == null || !exportData.Any())
+                return;
+
+            var bytes = await ExcelExportService.ExportPendingListToExcel(exportData, "LabourDc", "Labour Dc's Status List");
+
+            var base64 = Convert.ToBase64String(bytes);
+            await _JS.DownloadExcelAsync(base64, "LabourDCExport.xlsx");
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex,
+                "Error in ExportToExcel (Dc's)");
+            await _JS.ToastrError("Error while exporting Labour Dc!");
+        }
+        finally
+        {
+            isProcessing = false;
+        }
+    }
 
 }

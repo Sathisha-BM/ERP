@@ -194,6 +194,14 @@
         [Range(0, 100, ErrorMessage = "HandlingCharges must be between 0 and 100%.")]
         public decimal HandlingCharges { get; set; } = 0;
 
+        [Precision(18, 3)]
+        [Range(0, (double)decimal.MaxValue, ErrorMessage = "LotSize must be a non-negative value.")]
+        public decimal? LotSize { get; set; } = 0;
+
+        [Range(0, int.MaxValue, ErrorMessage = "Delivery Days cannot be negative.")]
+        public int? DeliveryDays { get; set; }
+
+
         /// </summary>
 
 

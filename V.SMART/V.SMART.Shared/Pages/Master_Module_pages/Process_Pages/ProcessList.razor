@@ -126,6 +126,12 @@ else
                                                             Sortable="true" />
                                             break;
 
+                                        case "ProcessType":
+                                            <PropertyColumn Title="Process Type"
+                                                            Property="@(x => x.ProcessType)"
+                                                            Sortable="true" />
+                                            break;
+
                                         case "HrlyRate":
                                             <PropertyColumn Title="Hourly Rate"
                                                             Property="@(x => x.HrlyRate)"
@@ -355,6 +361,8 @@ else
                 new() { Title = "Process ID", Field = "ProcessId", IsVisible = false },
 
                 new() { Title = "Process Name", Field = "ProcessName", IsVisible = true },
+
+                new() { Title = "Process Type", Field = "ProcessType", IsVisible = true },
 
                 new() { Title = "Hourly Rate", Field = "HrlyRate", IsVisible = true },
 

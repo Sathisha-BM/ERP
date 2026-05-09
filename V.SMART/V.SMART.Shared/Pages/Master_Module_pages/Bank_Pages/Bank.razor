@@ -18,7 +18,10 @@
 
 @if (isProcessing)
 {
-    <ProcessingOverlay Visible="@isProcessing" Message="Please wait..." />
+    <div class="position-fixed top-50 start-50 translate-middle d-flex align-items-center justify-content-center"
+         style="width: 100vw; height: 100vh; background-color: rgba(255,255,255,0.5); z-index: 1050;">
+        <img src="/_content/IQSMART.Shared/images/loading.gif" alt="Loading..." />
+    </div>
 }
 else if (showForm)
 {
@@ -107,7 +110,7 @@ else if (showForm)
                                 </div>
 
 
-                                    <div class="col-md-6">
+                                 <div class="col-md-6">
                                     <label for="State" class="form-label fw-semibold">
                                 
                                         <i class="bi bi-flag  me-1"></i> State
@@ -125,12 +128,17 @@ else if (showForm)
                                         <i class="bi bi-wallet2 me-1"></i> Opening Balance
                                     </label>
                                     <input type="text"
-                                                    class="form-control shadow-sm" id="BankOPBal"
-                                                    @bind="Banks.BankOPBal"
-                                                    onkeypress="return isNumericWithDot(event)" />
+                                       class="form-control shadow-sm"
+                                       id="BankOPBal"
+                                       @bind="Banks.BankOPBal"
+                                       @oninput="ValidateOpeningBalance"
+                                       onkeypress="return isNumericWithDot(event)" />
                                         
                                     <ValidationMessage For="@(() => Banks.BankOPBal)" />
                                 </div>
+
+
+
 
                                 <div class="col-md-6">
                                     <label for="CreditLimit" class="form-label fw-semibold">
@@ -143,6 +151,29 @@ else if (showForm)
 
                                     <ValidationMessage For="@(() => Banks.CreditLimit)" />
                                 </div>
+
+                                <div class="col-md-6">
+                                    <label for="UpiId" class="form-label fw-semibold">
+                                        <i class="bi bi-phone me-1"></i> UPI ID
+                                    </label>
+                                    <InputText @bind-Value="Banks.UpiId"
+                                               class="form-control shadow-sm"
+                                               id="UpiId"
+                                               placeholder="example@upi" />
+                                    <ValidationMessage For="@(() => Banks.UpiId)" />
+                                </div>
+
+                                <div class="col-md-6">
+                                    <label for="UpiName" class="form-label fw-semibold">
+                                        <i class="bi bi-person me-1"></i> UPI Name
+                                    </label>
+                                    <InputText @bind-Value="Banks.UpiName"
+                                               class="form-control shadow-sm"
+                                               id="UpiName"
+                                               placeholder="UPI holder name" />
+                                    <ValidationMessage For="@(() => Banks.UpiName)" />
+                                </div>
+
 
                                 <div class="col-12">
                                     <label class="form-label fw-semibold d-block">
@@ -317,10 +348,8 @@ else
     protected override string ScreenName => "Bank";
     [Parameter]
     public int? BankId { get; set; }
-
     private bool isProcessing = true;
-    private bool showForm => BankId != null;
-
+    private bool showForm => BankId.HasValue;
     private Banks Banks { get; set; } = new();
     private IEnumerable<Banks> bankList = new List<Banks>();
     private int deleteBankId = 0;
@@ -397,6 +426,7 @@ else
         if (BankId.HasValue && BankId.Value > 0)
         {
             Banks = await bankService.GetBankAsync(BankId.Value);
+            previousOpeningBalance = Banks.BankOPBal;
             if (Banks == null)
             {
                 await _js.ToastrWarning("Bank not found.");
@@ -413,17 +443,142 @@ else
 
     private void BackToList() => _navigationManager.NavigateTo("/bank");
 
-    private void EditBank(int id) => _navigationManager.NavigateTo($"/bank/update/{id}");
+    private void EditBank(int id) 
+    {
+
+        _navigationManager.NavigateTo($"/bank/update/{id}");
+    }
+    protected override async Task OnParametersSetAsync()
+    {
+        if (showForm)
+            await LoadBankForForm();
+        else
+            await LoadBanks();
+
+        await InvokeAsync(StateHasChanged);
+    }
+    private decimal previousOpeningBalance = 0;
+
+    private async Task ValidateOpeningBalance(ChangeEventArgs e)
+    {
+        if (!decimal.TryParse(e.Value?.ToString(), out var entered))
+            return;
+
+        if (Banks.BankId > 0)
+        {
+            decimal currentBankBalance = Banks.CurrentBalance; 
+
+
+            if (entered < previousOpeningBalance)
+            {
+                Banks.BankOPBal = previousOpeningBalance;
+                await _js.ToastrError("Bank opening balance can only be increased. Reducing it is not allowed.");
+                return;
+            }
+
+            if (currentBankBalance + (entered - previousOpeningBalance) < 0)
+            {
+                Banks.BankOPBal = previousOpeningBalance;
+                await _js.ToastrError("Adjustment denied. Bank balance cannot go below 0.");
+                return;
+            }
+        }
+
+        Banks.BankOPBal = entered;
+    }
+
+    public async Task<bool> ValidBank(Banks banks)
+    {
+        try
+        {
+
+            var previousOpBalance = await _unitOfWork.Banks
+                    .GetQueryable()
+                    .Where(x => x.BankId == banks.BankId)
+                    .Select(x => x.BankOPBal)
+                    .FirstOrDefaultAsync();
+
+
+            var bank = await _unitOfWork.Banks
+                    .GetQueryable()
+                    .FirstOrDefaultAsync(x => x.BankId == banks.BankId);
+
+            if (bank == null)
+            {
+                await _js.ToastrError("Bank record not found.");
+                return false;
+            }
+
+
+            if (banks.BankOPBal < previousOpBalance)
+            {
+                await _js.ToastrError("Opening balance cannot be less than the previously saved opening balance. Only increase is allowed.");
+                return false;
+            }
+
+            return true; 
+        }
+        catch (Exception ex)
+        {
+            await loggingService.LogDeveloperError(ex, $"Error during ValidBank for AccountNo: {banks.AccountNo}");
+            throw;
+        }
+    }
+
+    private async Task<bool> ValidateUpiBeforeSave()
+    {
+        // Only check if user typed something
+        if (!string.IsNullOrWhiteSpace(Banks.UpiId) && !Banks.IsValidUpiId())
+        {
+            await _js.ToastrError("Invalid UPI ID format. Please enter a correct UPI ID or leave it empty.");
+            return false;
+        }
+
+        // Name should be mandatory only when UPI ID is entered
+        if (!string.IsNullOrWhiteSpace(Banks.UpiId) && string.IsNullOrWhiteSpace(Banks.UpiName))
+        {
+            await _js.ToastrError("UPI name is required when UPI ID is entered.");
+            return false;
+        }
+
+
+
+
+
+        return true;
+    }
+
 
     private async Task HandleUpsert()
     {
         try
         {
             isProcessing = true;
-            await bankService.UpsertBankAsync(Banks);
-            await _js.ToastrSuccess($"Bank {(Banks.BankId == 0 ? "created" : "updated")} successfully.");
-            BackToList();
-            await LoadBanks();
+            bool success = true;
+             if (!await ValidateUpiBeforeSave())
+                 return;
+
+            if(Banks.BankId>0)
+            {
+                success=await ValidBank(Banks);
+            }
+            if(success)
+            {
+
+                await bankService.UpsertBankAsync(Banks);
+                await _js.ToastrSuccess($"Bank {(Banks.BankId == 0 ? "created" : "updated")} successfully.");
+                BackToList();
+                await LoadBanks();
+
+            }
+            else
+            {
+
+                await _js.ToastrError("Opening balance can only be added to increase bank balance. You cannot reduce it.");
+                return;
+            }
+
+
         }
         catch (InvalidOperationException ex)
         {
@@ -440,8 +595,17 @@ else
         }
     }
 
+
     private async Task HandleDelete(int id)
     {
+
+        if(Banks.BankOPBal != Banks.CurrentBalance)
+        {
+            await _js.ToastrError("Bank cannot be deleted because transactions have already been recorded and the balance has changed.");
+           return;
+        }
+
+
         deleteBankId = id;
         await _js.InvokeVoidAsync("ShowConfirmationModal");
     }

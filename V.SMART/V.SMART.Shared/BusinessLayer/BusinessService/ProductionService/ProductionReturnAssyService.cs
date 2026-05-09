@@ -33,6 +33,7 @@ using System.Collections.Immutable;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
+using V.SMART.Shared.ViewModels.ReportViewModel.ProdAssStatusVM;
 
 namespace V.SMART.Shared.BusinessLayer.BusinessService.ProductionService
 {
@@ -2259,6 +2260,23 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ProductionService
             }
         }
 
+
+        public async Task<List<ProductionReturnAssyStatusVM>> GetProductionReturnAssyStatusListAsync(string status)
+        {
+            try
+            {
+
+                var result = await _commonService.ExecuteStatusSPAsync<ProductionReturnAssyStatusVM>("Sp_GetProductionReturnAssyStatusList", status);
+                return result.ToList();
+
+
+            }
+            catch (Exception ex)
+            {
+
+                throw;
+            }
+        }
 
 
     }

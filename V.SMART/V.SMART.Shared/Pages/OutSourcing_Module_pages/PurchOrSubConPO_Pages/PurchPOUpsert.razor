@@ -2307,6 +2307,7 @@ else
                 subitem.HSNCode = item.HSNCode;
                 subitem.MeasureUnit = item.MeasureUnit;
                 subitem.ROL = item.ROL;
+                subitem.DueDate = DateTime.Now.AddDays(item.DeliveryDays ??0);
 
                 if (PurchPoVMs?.VendorCode != null && subitem.ItemId.HasValue)
                 {

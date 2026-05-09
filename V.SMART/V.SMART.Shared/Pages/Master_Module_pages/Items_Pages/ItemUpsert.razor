@@ -864,6 +864,30 @@ else
                                                             <ValidationMessage For="@(() => Items.Remarks)" />
                                                         </div>
                                                     </div>
+                                                    <div class="col-12 col-md-6">
+                                                        <div class="form-floating">
+                                                            <InputNumber class="form-control" @bind-Value="Items.LotSize" placeholder="LotSize" />
+                                                            <label>Lot Size</label>
+
+                                                        </div>
+                                                    </div>
+                                                    <div class="col-12 col-md-6">
+                                                        <div class="form-floating">
+
+                                                            <InputNumber class="form-control"
+                                                                         @bind-Value="Items.DeliveryDays"
+                                                                         placeholder="Delivery Days"
+                                                                         min="0"
+                                                                         step="1" />
+
+                                                            <label>Delivery Days</label>
+
+                                                            <ValidationMessage For="@(() => Items.DeliveryDays)" />
+
+                                                        </div>
+                                                    </div>
+
+
                                                 </div>
                                             </div>
                                         </div>

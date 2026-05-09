@@ -11,6 +11,11 @@ namespace V.SMART.Shared.Data.Master.Inventory
         [StringLength(250, ErrorMessage = "Process Name cannot exceed 250 characters.")]
         public string ProcessName { get; set; }
 
+        public string? ProcessType { get; set; }
+        public string? ProcessFormula { get; set; }
+
+        public string? Standard { get; set; }
+
         [Required(ErrorMessage = "Hourly Rate is required.")]
         [Range(0, float.MaxValue, ErrorMessage = "Hourly Rate must be a positive number.")]
         public float HrlyRate { get; set; }

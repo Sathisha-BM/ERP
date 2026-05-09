@@ -16,6 +16,7 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 using V.SMART.Shared.ViewModels.MasterViewModel.HumanResourceViewModel;
+using V.SMART.Shared.ViewModels.ReportViewModel.ProdAssStatusVM;
 
 namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IProductionService
 {
@@ -82,6 +83,8 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IProduct
         Task<string> GetMonthWiseProductionIssueNumberAsync(string suffix);
         Task<string> GetDerpartmentCodeByCurrentuserAsync();
         Task<List<StaffVM>> GetStaffDetailsByJobOrderIdAsync(List<int> jobOrderIds);
+
+        Task<List<ProductionIssueAssyStatusVM>> GetProductionIssueAssyStatusListAsync(string status);
 
     }
 }

@@ -19,6 +19,7 @@ using V.SMART.Shared.ViewModels.ProductionViewModel.ProductionIssueWOAssyVM;
 using V.SMART.Shared.ViewModels.ProductionViewModel.ProuctionCompViewModel;
 using Microsoft.EntityFrameworkCore;
 using System.Text;
+using V.SMART.Shared.ViewModels.ReportViewModel.ProdCompStatusVM;
 
 namespace V.SMART.Shared.BusinessLayer.BusinessService.ProductionService
 {
@@ -1838,7 +1839,22 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ProductionService
             ).ToListAsync();
         }
 
+        public async Task<List<ProductionIssueCompStatusVM>> GetProductionIssueComponentStatusListAsync(string status)
+        {
+            try
+            {
 
-       
+                var result = await _commonService.ExecuteStatusSPAsync<ProductionIssueCompStatusVM>("Sp_GetProductionIssueCompStatusList", status);
+                return result.ToList();
+
+
+            }
+            catch (Exception ex)
+            {
+
+                throw;
+            }
+        }
+
     }
 }

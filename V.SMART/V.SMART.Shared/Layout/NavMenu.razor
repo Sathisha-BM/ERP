@@ -13,6 +13,12 @@
                 Home
             </MudNavLink>
 
+            @* <MudNavLink Href="/dashboard"
+                        Match="NavLinkMatch.All"
+                        Icon="@Icons.Material.Filled.Home">
+                Dashboard
+            </MudNavLink>
+         *@
             <AuthorizeView Roles="Administrator,ERPAdmin,User">
                 <Authorized>
                     <MudNavGroup Title="Master" Icon="@Icons.Material.Filled.MenuBook">
@@ -180,11 +186,12 @@
                     </MudNavGroup>
 
                     <MudNavGroup Title="Cash Flow / Accounts" Icon="@Icons.Material.Filled.AccountBalanceWallet">
-                        <MudNavLink Href="payments">Payments</MudNavLink>
-                        <MudNavLink Href="receipts">Receipts</MudNavLink>
-                        <MudNavLink Href="bankTransactions">Bank Transactions</MudNavLink>
-                        <MudNavLink Href="advanceAdjustment">Advance Adjustment</MudNavLink>
+                        <MudNavLink Href="PaymentList">Payments</MudNavLink>
+                        <MudNavLink Href="ReceiptList">Receipts</MudNavLink>
+                        @* <MudNavLink Href="bankTransactions">Bank Transactions</MudNavLink> *@
+                        <MudNavLink Href="AdvanceAdjustmentList">Advance Adjustment</MudNavLink>
                         <MudNavLink Href="serviceBills">Service Bills</MudNavLink>
+                        <MudNavLink Href="Fundtransactions">Bank Transactions</MudNavLink>
                     </MudNavGroup>
 
                     <MudNavGroup Title="Utilities" Icon="@Icons.Material.Filled.Extension">
@@ -193,7 +200,16 @@
 
                     <MudNavGroup Title="Reports" Icon="@Icons.Material.Filled.MenuBook">
                         <MudNavGroup Title="Track Reports" Icon="@Icons.Material.Filled.AdminPanelSettings">
-                            <MudNavLink Href="labourTrack">Labour Track</MudNavLink>
+                            <MudNavLink Href="SalesTrack" Icon="@Icons.Material.Filled.ShowChart">
+                                Sales Track
+                            </MudNavLink>
+
+                            <MudNavLink Href="labourTrack" Icon="@Icons.Material.Filled.Engineering">
+                                Labour Track
+                            </MudNavLink>
+                            <MudNavLink Href="dc-inout-report" Icon="@Icons.Material.Filled.Engineering">
+                                Tally DC Inwards & Outwards
+                            </MudNavLink>
                         </MudNavGroup>
                     </MudNavGroup>
 

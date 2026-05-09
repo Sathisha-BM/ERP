@@ -18,6 +18,8 @@
 
 @inject IMfgInvService mfgInvService
 
+@inject ExcelExportService ExcelExportService
+
 
 <MasterModal IsVisible="isModalVisible" Title="@MasterModalTitle" MaxWidth="800px" OnClose="CloseModal">
     @if (ActiveModal == "InstantSearch")
@@ -478,6 +480,10 @@ else
 
                             <button class="btn btn-outline-primary" title="Last Page" @onclick="LastPage" disabled="@(currentPage >= totalPages)">
                                 <i class="bi bi-skip-forward-fill"></i>
+                            </button>
+
+                            <button class="btn btn-success d-flex align-items-center ms-5" @onclick="HandleExport">
+                                <i class="bi bi-download me-2"></i> Export Invoice's
                             </button>
 
                         </div>
@@ -946,15 +952,15 @@ else
                 exist = await mfgInvService.HasAnyItemOrInvoiceCreditNoteAsync(refId.InvSubId);
                 if (exist)
                 {
-                     await _JS.ToastrWarning("Cannot delete this invoice. Credit Note already exists for this invoice or its items.");
-                     return;
+                    await _JS.ToastrWarning("Cannot delete this invoice. Credit Note already exists for this invoice or its items.");
+                    return;
                 }
             }
 
             if(!string.IsNullOrEmpty(inv.ACKNO) && !string.IsNullOrEmpty(inv.IRNNo))
             {
-                 await _JS.ToastrWarning("Cannot delete this invoice. E-Invoice already exists for this invoice or its items.");
-                 return;
+                await _JS.ToastrWarning("Cannot delete this invoice. E-Invoice already exists for this invoice or its items.");
+                return;
             }
 
 
@@ -1023,6 +1029,10 @@ else
 
             if (confirmation == "Delete")
                 await ConfirmDelete_Click(isConfirmed);
+            else if (confirmation=="Export")
+            {
+                await ExportToExcel(isConfirmed);
+            }
             else
                 await _JS.ToastrWarning("Unknown confirmation action.");
         }
@@ -1095,5 +1105,47 @@ else
     }
 
     #endregion
+
+    private async Task HandleExport()
+    {
+        selectedStatus = selectedStatus == "" ? "All" : selectedStatus;
+
+        ModalTitle = "Are you sure you want to export data to Excel?";
+        btnColor = "btn-success";
+        btnText = "Yes";
+        confirmation = "Export";
+        await _JS.InvokeVoidAsync("ShowConfirmationModal");
+    }
+
+    private async Task ExportToExcel(bool isConfirm)
+    {
+        try
+        {
+            isProcessing = true;
+            await _JS.InvokeVoidAsync("HideConfirmationModal");
+            if (!isConfirm) return;
+
+
+            var exportData = await mfgInvService.GetMfgInvoiceStatusListAsync(selectedStatus);
+
+            if (exportData == null || !exportData.Any())
+                return;
+
+            var bytes = await ExcelExportService.ExportPendingListToExcel(exportData, "Mfg Invoice", "Mfg Invoice's Status List");
+
+            var base64 = Convert.ToBase64String(bytes);
+            await _JS.DownloadExcelAsync(base64, "MfgInvoiceExport.xlsx");
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex,
+                "Error in ExportToExcel (Mfg Invoice's)");
+            await _JS.ToastrError("Error while exporting Mfg Invoice!");
+        }
+        finally
+        {
+            isProcessing = false;
+        }
+    }
 }
 

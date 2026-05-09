@@ -1,7 +1,16 @@
 ﻿using AutoMapper;
 using DocumentFormat.OpenXml.InkML;
+using FastReport;
+using Microsoft.Data.SqlClient;
+using Microsoft.EntityFrameworkCore;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text;
+using System.Threading.Tasks;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IInventoryService;
+using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IReportService.ITrackReportService;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.ISalesService;
 using V.SMART.Shared.Data.InvoiceAutoRunning;
 using V.SMART.Shared.Data.Master.Accounts;
@@ -19,12 +28,7 @@ using V.SMART.Shared.ViewModels.MasterViewModel.AccountsViewModel;
 using V.SMART.Shared.ViewModels.MasterViewModel.GeneralViewModel;
 using V.SMART.Shared.ViewModels.MfgAndlabourViewModel.ExpInv_VM;
 using V.SMART.Shared.ViewModels.MfgAndlabourViewModel.MfgInvVM;
-using Microsoft.EntityFrameworkCore;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
+using V.SMART.Shared.ViewModels.ReportViewModel.SalesStatusVM;
 using static V.SMART.Shared.BusinessLayer.BusinessService.SalesService.MfgInvService;
 
 namespace V.SMART.Shared.BusinessLayer.BusinessService.SalesService
@@ -39,6 +43,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.SalesService
 
         private readonly IStockManagerService _stockManagerService;
 
+
         public ExpInvService(
             IUnitOfWork unitOfWork,
             ICommonService commonService,
@@ -52,6 +57,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.SalesService
             _logs = logs;
             _mapper = mapper;
             _stockManagerService = stock;
+           
         }
 
         // 🔹 Customers
@@ -1646,6 +1652,22 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.SalesService
                 throw;
             }
         }
+
+        public async Task<List<ExportInvoiceStatusVM>> GetExportInvoiceStatusListAsync(string status)
+        {
+            try
+            {
+                var result = await _commonService.ExecuteStatusSPAsync<ExportInvoiceStatusVM>("Sp_GetExportInvoiceStatusList", status);
+                return result.ToList();
+
+            }
+            catch (Exception ex)
+            {
+
+                throw;
+            }
+        }
+
 
 
 

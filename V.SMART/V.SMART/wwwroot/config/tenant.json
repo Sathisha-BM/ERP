@@ -1,6 +1,6 @@
 ﻿{
-  "Tenant": "General",
-  "HostName": "V.SMART",
-  "CompanyName": "V.SMART",
+  "Tenant": "BSPL",
+  "HostName": "localhost",
+  "CompanyName": "localhost",
   "ServerPath": "\\\\BsplServer\\E\\STAFF FOLDER\\Tarak"
 }

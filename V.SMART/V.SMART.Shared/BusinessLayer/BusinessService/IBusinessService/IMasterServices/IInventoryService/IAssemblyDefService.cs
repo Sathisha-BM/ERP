@@ -9,6 +9,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
+using V.SMART.Shared.Data.Master.Company_Module;
 
 namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IMasterServices.IInventoryService
 {
@@ -24,6 +25,8 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IMasterS
         Task<List<ItemVM>> GetAllSubAssembliesByAssyIdAsync(int assyId);
         Task<ItemVM?> GetItemByItemIdAsync(int? itemId);
         Task<IEnumerable<ItemVM>> SearchOnlyLabourItems(string searchText);
+
+        Task<Companydetails?> GetCompanyDetailsAsync();
 
 
         // 🔹 BOM (Bill of Material) Related

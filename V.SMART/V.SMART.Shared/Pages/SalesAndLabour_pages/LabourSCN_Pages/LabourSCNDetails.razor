@@ -192,6 +192,10 @@ else
 
                 @if ((!Autharization) || (Autharization && LabourSCNVMs.Authorized))
                 {
+                    <button class="btn btn-outline-danger" @onclick="GenerateInspectionprint">
+                        <i class="bi bi-check2-square"></i> Inspection Print
+                    </button>
+
                     <button class="btn btn-outline-success" @onclick="GenerateAndOpenPdf">
                         <i class="bi bi-printer"></i> Print
                     </button>
@@ -318,6 +322,32 @@ else
         {
             await LoggingService.LogDeveloperError(ex, "Error in GenerateAndOpenPdf LabourSCN");
             await _JS.ToastrError("An unexpected error occurred while generating the PDF in LabourSCN.");
+        }
+        finally
+        {
+            isProcessing = false;
+        }
+    }
+
+    private async Task GenerateInspectionprint()
+    {
+        try
+        {
+            isProcessing = true;
+            pdfBase64 = null;
+
+            var pdfBytes = await reportService.Generate_Report(SCNId, "IncomingInspection.frx", "SCNId", LabourSCNVMs.SCNCancel, "FinalInspection", "Sp_Print_LabourSCN");
+
+            if (pdfBytes != null && pdfBytes.Length > 0)
+            {
+                pdfBase64 = Convert.ToBase64String(pdfBytes);
+                await _JS.InvokeVoidAsync("openPdfFromBase64", pdfBase64);
+            }
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "Error in GenerateInspectionprint Labour GRN");
+            await _JS.ToastrError("An unexpected error occurred while generating the GenerateInspectionprint.");
         }
         finally
         {

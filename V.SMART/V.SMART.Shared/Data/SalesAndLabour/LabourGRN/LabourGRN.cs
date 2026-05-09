@@ -101,6 +101,8 @@ namespace V.SMART.Shared.Data.SalesAndLabour.LabourGRN
 
         public bool WithoutPoGRN { get; set; } = false;
 
+        public string? BatchNo { get; set; }
+
         public virtual ICollection<LabourGRNSub> LabourGRNSubs { get; set; } = new List<LabourGRNSub>();
     }
 }

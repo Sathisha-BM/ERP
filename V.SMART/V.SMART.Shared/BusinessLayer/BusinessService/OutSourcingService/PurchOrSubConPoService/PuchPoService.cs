@@ -38,21 +38,19 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.PurchO
         private readonly ICommonService _commonService;
         private readonly IMapper _mapper;
 
-        private readonly IReportExecutor _report;
-
         public PuchPoService(
             IUnitOfWork unitOfWork,
             ILoggingService loggingService,
             CurrentUserService currentUserService,
             ICommonService commonService,
-            IMapper mapper, IReportExecutor report)
+            IMapper mapper)
         {
             _unitOfWork = unitOfWork;
             _loggingService = loggingService;
             _currentUserService = currentUserService;
             _commonService = commonService;
             _mapper = mapper;
-            _report = report;
+            
         }
 
         #region Common Services
@@ -1475,7 +1473,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.PurchO
                         if (sub.RefMReqSubId.GetValueOrDefault() > 0)
                         {
                             await AdjustMreqBalanceAsync(
-                                sub.RefQuoteSubId.Value,
+                                sub.RefMReqSubId.Value,
                                 sub.Qty,
                                 0,
                                 $"Purchase PO Cancelled - {existingPo.PONo}"
@@ -2492,13 +2490,13 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.PurchO
         {
             try
             {
-                return await _report.ExecuteAsync<PurchasePoPendingListVM>(
-                "Sp_GetPurchasePosPendingList",
-                new SqlParameter("@Status",
-                    string.IsNullOrWhiteSpace(status)
-                    ? DBNull.Value
-                    : status));
+                var result = await _commonService.ExecuteStatusSPAsync<PurchasePoPendingListVM>("Sp_GetPurchasePosPendingList", status);
+                return result.ToList();
 
+            }
+            catch(InvalidOperationException ex)
+            {
+                throw new InvalidOperationException(ex.Message);
             }
             catch (Exception ex)
             {

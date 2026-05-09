@@ -117,11 +117,37 @@ else
                         @if (poItems?.Any() == true)
                         {
                             <div class="card shadow-sm">
-                                <div class="card-header bg-info-subtle text-dark d-flex justify-content-between align-items-center">
+                                @* <div class="card-header bg-info-subtle text-dark d-flex justify-content-between align-items-center">
                                     <span class="fw-bold">PO Item Details</span>
                                     <div>
                                         <input type="checkbox" value="@selectAllItems" @onchange="ToggleSelectAll" />
                                         <label class="ms-1"><small>Select All</small></label>
+                                    </div>
+                                </div> *@
+                                <div class="card-header bg-info-subtle text-dark d-flex justify-content-between align-items-center">
+                                    <span class="fw-bold">PO Item Details</span>
+
+                                    <div class="d-flex align-items-center gap-2">
+
+                                        <!-- Select All Checkbox -->
+                                        <div>
+                                            <input type="checkbox" @onchange="ToggleSelectAll" />
+                                            <label class="ms-1"><small>Select All</small></label>
+                                        </div>
+
+                                        <!-- NEW: Select All Type -->
+                                        <select class="form-select form-select-sm"
+                                                style="width:150px"
+                                                @bind="selectedAllType"
+                                                @bind:after="ApplyTypeToAll">
+
+                                            <option value="">All Type</option>
+                                            @foreach (var type in TypeList)
+                                            {
+                                                <option value="@type">@type</option>
+                                            }
+                                        </select>
+
                                     </div>
                                 </div>
 
@@ -342,7 +368,7 @@ else
                                 </button>
 
                                 <button class="btn btn-success" id="btnPRPrint" @onclick="ExportBOMToExcel">
-                                    <i class="bi bi-printer"></i> PR Print
+                                    <i class="bi bi-printer"></i> Print
                                 </button>
                             </div>
                         }
@@ -403,6 +429,7 @@ else
     public string? cancelReason { get; set; }
 
     private bool IsItemROLenable { get; set; } = false;
+    private string selectedAllType = null;
 
     #endregion
 
@@ -1037,5 +1064,15 @@ else
 
         var base64 = Convert.ToBase64String(fileBytes);
         await _js.InvokeVoidAsync("downloadExcelFile", base64, "PRData.xlsx");
+    }
+    private void ApplyTypeToAll()
+    {
+        if (!string.IsNullOrEmpty(selectedAllType))
+        {
+            foreach (var item in poItems)
+            {
+                item.Type = selectedAllType;
+            }
+        }
     }
 }

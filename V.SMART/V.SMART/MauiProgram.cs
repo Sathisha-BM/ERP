@@ -1,7 +1,13 @@
 ﻿
-using FastReport;
+
+using ApexCharts;
+using IQSMART.Shared.BusinessLayer.BusinessService.AccountsService;
+using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IAccountsService;
 using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSourcingService.IDebitNote_Service;
+using IQSMART.Shared.BusinessLayer.BusinessService.MasterService.AccountsService;
 using IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.DebitNote_Service;
+using IQSMART.Shared.Repository.AccountsRepository;
+using IQSMART.Shared.Repository.IRepository.IAccountRepository.IPaymentsRepository;
 using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -10,8 +16,10 @@ using MudBlazor.Services;
 using V.SMART.Services;
 using V.SMART.Shared.Authentication;
 using V.SMART.Shared.BusinessLayer.BusinessService;
+using V.SMART.Shared.BusinessLayer.BusinessService.DashboardService;
 using V.SMART.Shared.BusinessLayer.BusinessService.EInvoiceAPIService;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService;
+using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IDashboardService;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IEInvoiceAPI;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IInspectionService;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IInventoryService;
@@ -198,6 +206,7 @@ namespace V.SMART
             // Core Libraries
             builder.Services.AddMudServices();
 
+            builder.Services.AddApexCharts();
 
             // HttpClient with timeout
             builder.Services.AddScoped<HttpClient>(sp =>
@@ -347,8 +356,9 @@ namespace V.SMART
             // Services
             // =========================
 
-            builder.Services.AddScoped<ForeignKeyUsageChecker>();
+            builder.Services.AddScoped<IDashboardService, DashboardService>();
 
+            builder.Services.AddScoped<ForeignKeyUsageChecker>();
 
             //BarCode And QR Code
             builder.Services.AddScoped<BarcodeService>();
@@ -507,7 +517,15 @@ namespace V.SMART
 
             // Track Reports Service
             builder.Services.AddScoped<ILabourTrackReportService, LabourTrackReportService>();
+            builder.Services.AddScoped<ISalesTrackReportService, SalesTrackReportService>();
+            builder.Services.AddScoped<IViewTallyDCInOutTrackService, ViewTallyDCInOutTrackService>();
 
+            //Accounts Service
+
+            builder.Services.AddScoped<IPaymentsService, PaymentsService>();
+            builder.Services.AddScoped<IAdvaceAdjustmentService, AdvaceAdjustmentService>();
+            builder.Services.AddScoped<IFundTransRepository, FundTransRepository>();
+            builder.Services.AddScoped<IReceiptsService, ReceiptsService>();
 
             // =========================
             // Blazor / UI

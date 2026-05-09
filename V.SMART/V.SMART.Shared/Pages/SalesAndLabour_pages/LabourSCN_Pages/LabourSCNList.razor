@@ -11,6 +11,7 @@
 @inject IColumnPreferenceService PreferenceService
 @inject NavigationManager _navigation
 @inject ILabourSCNService _scnService
+@inject ExcelExportService ExcelExportService
 
 
 <style>
@@ -37,9 +38,11 @@
 </MasterModal>
 
 <BsModal OnModalConfirmation="confirmDelete_Click"
-         ButtonBootstrapStyle="btn-danger"
-         ButtonText="Delete"
-         Title="Are you sure you want to delete this Purchase SCN?">
+         ButtonBootstrapStyle="@(confirmation != "Export" ? "btn-danger" : btnColor)" 
+         ButtonText="@(confirmation != "Export" ? "Delete" : btnText)"
+         Title="@(confirmation != "Export"
+                      ? "Are you sure you want to delete this Labour SCN?"
+                      : ModalTitle)">
 </BsModal>
 
 @if (isProcessing)
@@ -404,6 +407,10 @@ else
                                 <i class="bi bi-skip-forward-fill"></i>
                             </button>
 
+                            <button class="btn btn-success d-flex align-items-center ms-5" @onclick="HandleExport">
+                                <i class="bi bi-download me-2"></i> Export SCN's
+                            </button>
+
                         </div>
                     </div>
                 }
@@ -449,6 +456,13 @@ else
     private bool isModalVisible = false;
     private string ActiveModal = "";
     private string MasterModalTitle = "";
+
+    private string ModalTitle = string.Empty;
+    private string btnText = string.Empty;
+    private string confirmation = "";
+    private string btnColor = string.Empty;
+    private bool showCancelReasonBox = false;
+    public string? cancelReason { get; set; }
 
 
     private void AddNewLabourSCN()
@@ -700,11 +714,11 @@ else
         try
         {
             await _JS.InvokeVoidAsync("HideConfirmationModal");
-            if (isConfirmed && DeleteSCNID > 0)
+            if (isConfirmed && DeleteSCNID > 0 && confirmation=="")
             {
 
                 isProcessing = true;
-                
+
                 bool success = await _scnService.DeleteLabourSCNByIdAsync(DeleteSCNID, screenCode);
                 if (success)
                 {
@@ -719,6 +733,10 @@ else
                 }
                 isProcessing = false;
                 DeleteSCNID = 0;
+            }else if (isConfirmed && confirmation=="Export")
+            {
+                await ExportToExcel(isConfirmed);
+                confirmation = "";
             }
 
         }
@@ -880,5 +898,47 @@ else
     }
 
     #endregion 
+
+    private async Task HandleExport()
+    {
+        selectedStatus = selectedStatus == "" ? "All" : selectedStatus;
+
+        ModalTitle = "Are you sure you want to export data to Excel?";
+        btnColor = "btn-success";
+        btnText = "Yes";
+        confirmation = "Export";
+        await _JS.InvokeVoidAsync("ShowConfirmationModal");
+    }
+
+    private async Task ExportToExcel(bool isConfirm)
+    {
+        try
+        {
+            isProcessing = true;
+            await _JS.InvokeVoidAsync("HideConfirmationModal");
+            if (!isConfirm) return;
+
+
+            var exportData = await _scnService.GetLabourSCNStatusListAsync(selectedStatus);
+
+            if (exportData == null || !exportData.Any())
+                return;
+
+            var bytes = await ExcelExportService.ExportPendingListToExcel(exportData, "LabourSCN", "Labour SCN's Status List");
+
+            var base64 = Convert.ToBase64String(bytes);
+            await _JS.DownloadExcelAsync(base64, "LabourSCNExport.xlsx");
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex,
+                "Error in ExportToExcel (SCN's)");
+            await _JS.ToastrError("Error while exporting Labour SCN!");
+        }
+        finally
+        {
+            isProcessing = false;
+        }
+    }
 
 }

@@ -1082,7 +1082,30 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
                                 )
                             );
                         }
+                    case "RefDcNo":
+                        {
+                            string input = val;
+                            if (string.IsNullOrEmpty(input))
+                                return query;
 
+                            string part1 = input;
+                            string part2 = "";
+
+                            int slashIndex = input.IndexOf('/');
+
+                            if (slashIndex > -1)
+                            {
+                                part1 = input.Substring(0, slashIndex).Trim();
+                                part2 = input.Substring(slashIndex + 1).Trim(); // FIXED
+                            }
+
+                            return query.Where(x =>
+                                x.SubConGRNSubs.Any(s =>
+                                    (string.IsNullOrEmpty(part1) || s.SubConDcOutSub.SubConDcOut.DcNo.StartsWith(part1)) &&
+                                    (string.IsNullOrEmpty(part2) || s.SubConDcOutSub.SubConDcOut.Suffix.Contains(part2))
+                                )
+                            );
+                        }
 
                     case "ItemCode":
                         return query.Where(x => x.SubConGRNSubs

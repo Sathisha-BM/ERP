@@ -12,6 +12,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
+using V.SMART.Shared.ViewModels.ReportViewModel.PurchaseStatusVM;
 
 namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSourcingService.IPurchase_Invoice_Service
 {
@@ -96,5 +97,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSour
         Task<(List<PurchaseInvoiceVM> invVms, int TotalCount)> SearchWithDynamicFilterAsync(int pageNumber, int pageSize, Dictionary<string, object>? filters);
 
         Task<bool> HasAnyItemOrInvoiceDebitNoteAsync(int RefSubInvId);
+
+        Task<List<PurchaseInvoiceStatusVM>> GetPurchaseInvoicePendingListAsync(string status);
     }
 }

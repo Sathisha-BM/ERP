@@ -1244,9 +1244,9 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.SalesService
                         }
 
                         await AdjustPoSubBalanceAsync(subitem.RefPoSubId, oldAcceptedQty, 0, "Dc Deletion");
-
-                        await DeleteStockIssueAndTrackAsync(subitem.DcSubId, subitem.ItemId.Value, screenCode);
                     }
+
+                    await DeleteStockIssueAndTrackAsync(subitem.DcSubId, subitem.ItemId.Value, screenCode);
 
                     await _unitOfWork.MfgDcSubs.DeleteAsync(entity.DcSubId);
                     await _unitOfWork.SaveAsync();

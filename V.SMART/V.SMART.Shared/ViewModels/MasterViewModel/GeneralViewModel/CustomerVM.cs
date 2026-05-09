@@ -119,6 +119,8 @@ namespace V.SMART.Shared.ViewModels.MasterViewModel.GeneralViewModel
 
 
         public bool Inactive { get; set; }
+        public decimal? OpeningBalance { get; set; }
+        public decimal? OpeningBalancePending { get; set; }
 
         [StringLength(40, ErrorMessage = "Created By name cannot exceed 40 characters.")]
         public string? CreatedBy { get; set; }

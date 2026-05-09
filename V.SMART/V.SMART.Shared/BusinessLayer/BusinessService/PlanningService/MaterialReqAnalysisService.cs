@@ -300,6 +300,18 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.PlanningService
                     if (subItem.AssyCompItemId > 0)
                         itemIds.Add(subItem.AssyCompItemId);
                 }
+                var allItemIds = mraPOSubItems
+                                .SelectMany(x => new int?[]
+                                {
+                                     x.AssyCompItemId,
+                                     x.RMItemId
+                                })
+                                .Where(x => x.HasValue)
+                                .Select(x => x.Value)
+                                .Distinct()
+                                .ToList();
+
+                var stockDB = await GetStockForItemsAsync(allItemIds, null);
 
                 foreach (var subItem in mraPOSubItems)
                 {
@@ -355,8 +367,50 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.PlanningService
 
                     if (IsItemROl)
                     {
-                        var Rol = await _materialReqService.GetROLByItemIdAsync(itemId);
-                        purchQty = Math.Max(Rol, purchQty);
+                        // Get inventory rules
+                        var rules = await _materialReqService.GetItemByItemIdAsync(itemId);
+
+                        decimal rol = rules?.ROL ?? 0m;
+                        decimal mol = rules?.MOL ?? 0m;
+                        decimal lotSize = rules?.LotSize ?? 0m;
+
+                        // Current stock
+                        decimal stockQty = 0;
+                        if (subItem.AssyCompItemId > 0)
+                        {
+                            stockDB.TryGetValue(
+                                subItem.AssyCompItemId,
+                                out stockQty);
+                        }
+
+                        // RM Item Stock
+                        if (subItem.RMItemId.HasValue)
+                        {
+                            stockDB.TryGetValue(
+                                subItem.RMItemId.Value,
+                                out stockQty);
+                        }
+
+                        if (lotSize > 0)
+                        {
+                            if (stockQty <= rol)
+                            {
+                                decimal reqQty = purchQty;
+
+                                if (lotSize > 0)
+                                {
+                                    reqQty =
+                                        Math.Ceiling(reqQty / lotSize) * lotSize;
+                                }
+
+                                purchQty = reqQty;
+                            }
+                            else
+                            {
+                                purchQty = lotSize;
+                            }
+                        }
+                      
                     }
 
                     materialReq.MaterialReqSubs.Add(new MaterialReqSub

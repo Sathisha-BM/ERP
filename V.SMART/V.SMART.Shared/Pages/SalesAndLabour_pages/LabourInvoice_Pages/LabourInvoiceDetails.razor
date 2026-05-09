@@ -448,6 +448,10 @@ else
                 <i class="bi bi-pencil-square"></i> Modify
             </a>
 
+            <button class="btn btn-outline-danger" @onclick="GenerateInspectionprint">
+                <i class="bi bi-check2-square"></i> Inspection Print
+            </button>
+
             <button class="btn btn-outline-warning" @onclick="GenerateTagsprint">
                 <i class="bi bi-tags"></i> Tags Print
             </button>
@@ -470,6 +474,7 @@ else
     private bool isProcessing { get; set; } = true;
     private LabInvVM LabInvVMs { get; set; } = new LabInvVM();
     private CustomerVM CustomerVMs { get; set; } = new CustomerVM();
+    private bool IsProcessSelectRequired { get; set; } = false;
 
     private Companydetails company { get; set; } = new Companydetails();
     private List<LabInvSubVM> refEnquiries = new();
@@ -487,6 +492,7 @@ else
     protected override async Task OnInitializedAsync()
     {
         company = await _LabourInvoiceService.GetCompanyDetailsAsync();
+        IsProcessSelectRequired = await _LabourInvoiceService.ProcessSelectOption();
         await LoadInvoice();
         isProcessing = false;
     }
@@ -557,7 +563,7 @@ else
         {
             isProcessing = true;
             pdfBase64 = null;
-            var pdfBytes = await reportService.Generate_Report(LabInvId, "LabInvPrintingStickerLabel.frx", "INVID", LabInvVMs.InvCancel, "Labour Invoice", "Sp_InvDetailsLabelPrint");
+            var pdfBytes = await reportService.Generate_Report(LabInvId, "LabInvPrintingStickerLabel.frx", "INVID", LabInvVMs.InvCancel, "Tags", "Sp_InvDetailsLabelPrint");
             if (pdfBytes != null && pdfBytes.Length > 0)
             {
                 pdfBase64 = Convert.ToBase64String(pdfBytes);
@@ -568,6 +574,54 @@ else
         {
             await LoggingService.LogDeveloperError(ex, "Error in GenerateAndOpenPdf Labour GRN");
             await _js.ToastrError("An unexpected error occurred while generating the PDF in Labour GRN.");
+        }
+        finally
+        {
+            isProcessing = false;
+        }
+    }
+
+    private async Task GenerateInspectionprint()
+    {
+        try
+        {
+            isProcessing = true;
+            pdfBase64 = null;
+
+            
+            var pdfBytes = await reportService.Generate_Report(LabInvId, "FinalSingleProcessInspection.frx", "LabInvId", LabInvVMs.InvCancel, "FinalInspection", "Sp_Print_SingleProcessInspection");
+
+            if (IsProcessSelectRequired)
+            {
+                if (LabInvVMs.ProcessId > 0)
+                {
+                    var process = await _LabourInvoiceService.GetProcessByIdAsync(LabInvVMs.ProcessId ?? 0);
+
+                    if (process.ProcessType == "Single")
+                    {
+                        pdfBytes = await reportService.Generate_Report(LabInvId, "FinalSingleProcessInspection.frx", "LabInvId", LabInvVMs.InvCancel, "FinalInspection", "Sp_Print_SingleProcessInspection");
+                    }
+                    else if (process.ProcessType == "Special")
+                    {
+                        pdfBytes = await reportService.Generate_Report(LabInvId, "FinalSpecialProcessInspection.frx", "LabInvId", LabInvVMs.InvCancel, "FinalInspection", "Sp_Print_SingleProcessInspection");
+                    }
+                    else
+                    {
+                        pdfBytes = await reportService.Generate_Report(LabInvId, "FinalMultipleProcessInspection.frx", "LabInvId", LabInvVMs.InvCancel, "FinalInspection", "Sp_Print_SingleProcessInspection");
+                    }
+                }
+
+            }
+            if (pdfBytes != null && pdfBytes.Length > 0)
+            {
+                pdfBase64 = Convert.ToBase64String(pdfBytes);
+                await _js.InvokeVoidAsync("openPdfFromBase64", pdfBase64);
+            }
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "Error in GenerateInspectionprint Labour GRN");
+            await _js.ToastrError("An unexpected error occurred while generating the GenerateInspectionprint.");
         }
         finally
         {

@@ -16,6 +16,7 @@ using V.SMART.Shared.ViewModels.OutSourcingViewModel.PurchaseGRNVM;
 using Microsoft.EntityFrameworkCore;
 using MudBlazor;
 using System.Text;
+using V.SMART.Shared.ViewModels.ReportViewModel.PurchaseGRNStatusViewModel;
 
 namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.PurchaseGRN_Service
 {
@@ -1706,6 +1707,26 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Purcha
                     _ => query
                 };
             }
+        }
+
+        public async Task<List<PurchaseGRNStatusVM>> GetPurchaseGRNsStatusListAsync(string status)
+        {
+            try
+            {
+                var result = await _commonService.ExecuteStatusSPAsync<PurchaseGRNStatusVM>("Sp_GetPurchaseGRNsPendingList", status);
+                return result.ToList();
+
+            }
+            catch (InvalidOperationException ex)
+            {
+                throw new InvalidOperationException(ex.Message);
+            }
+            catch (Exception ex)
+            {
+
+                throw;
+            }
+
         }
 
 

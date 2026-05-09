@@ -8,6 +8,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
+using V.SMART.Shared.ViewModels.ReportViewModel.ToolCribReturnStatusViewModel;
 
 namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IInventoryService
 {
@@ -45,6 +46,8 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IInvento
         Task<IEnumerable<ToolCribIssue>> GetAllToolCribIssueNosAsync();
 
         Task<List<Dictionary<string, object>>> GetAllOpenToolCribIssuesAsync();
+
+        Task<List<ToolCribReturnStatusVM>> GetToolCribReturnStatusListAsync(string status);
     }
 
 }

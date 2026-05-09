@@ -1,8 +1,15 @@
 ﻿using AutoMapper;
 using AutoMapper.QueryableExtensions;
+using FastReport;
+using Microsoft.Data.SqlClient;
+using Microsoft.EntityFrameworkCore;
+using System.Linq;
+using System.Text;
+using System.Threading.Tasks;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IInventoryService;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.ILabourServices;
+using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IReportService.ITrackReportService;
 using V.SMART.Shared.Data.Master.Company_Module;
 using V.SMART.Shared.Data.Master.General;
 using V.SMART.Shared.Data.Master.Inventory;
@@ -14,10 +21,7 @@ using V.SMART.Shared.ViewModels;
 using V.SMART.Shared.ViewModels.MasterViewModel.GeneralViewModel;
 using V.SMART.Shared.ViewModels.MasterViewModel.InventoryViewModel;
 using V.SMART.Shared.ViewModels.MfgAndlabourViewModel.LabourGRN_VM;
-using Microsoft.EntityFrameworkCore;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
+using V.SMART.Shared.ViewModels.ReportViewModel.GRNPendingVM;
 
 namespace V.SMART.Shared.BusinessLayer.BusinessService.LabourServices
 {
@@ -31,6 +35,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.LabourServices
         private readonly IMapper _mapper;
         private readonly IStockManagerService _stockManagerService;
         private readonly IExcelTemplateService _excelTemplateService;
+    
 
         public LabourGRNService(
             IUnitOfWork unitOfWork,
@@ -48,6 +53,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.LabourServices
             _logs = logs;
             _mapper = mapper;
             _excelTemplateService = excelTemplateService;
+           
         }
 
         //Screen
@@ -1856,6 +1862,37 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.LabourServices
                 throw new InvalidOperationException(
                     $"Cannot revert because Labour Po balance ({entity.BalQty}) is less than required quantity ({sub.Qty})."
                 );
+            }
+        }
+
+
+        public async Task<List<LabourGRNStatusListVM>> GetLabourGRNStatusListAsync(string status)
+        {
+            try
+            {
+                var result = await _commonService.ExecuteStatusSPAsync<LabourGRNStatusListVM>("Sp_GetLabourGRNStatusList", status);
+                return result.ToList();
+            }
+            catch (Exception ex)
+            {
+
+                throw;
+            }
+        }
+
+        public async Task<bool> BatchNoOption()
+        {
+            try
+            {
+                return await _unitOfWork.ScreenManagements.GetQueryable()
+                    .Where(x => x.Display == "Batch Number" && x.ScreenName == "Labour GRN")
+                    .Select(x => x.Required)
+                    .FirstOrDefaultAsync();
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, "Error in EinvoiceCancelOption()");
+                return false;
             }
         }
 

@@ -18,6 +18,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
+using V.SMART.Shared.ViewModels.ReportViewModel.ProdCompStatusVM;
 
 namespace V.SMART.Shared.BusinessLayer.BusinessService.ProductionService
 {
@@ -1119,6 +1120,23 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ProductionService
             {
                 await _logs.LogDeveloperError(ex, $"Error fetching Production SCN sub item detail for SCNSubId: {scnSubId}");
                 throw new InvalidOperationException("Failed to retrieve Production SCN sub-item details.");
+            }
+        }
+
+        public async Task<List<ProductionSCNCompStatusVM>> GetProductionSCNComponentStatusListAsync(string status)
+        {
+            try
+            {
+
+                var result = await _commonService.ExecuteStatusSPAsync<ProductionSCNCompStatusVM>("Sp_GetProductionSCNCompStatusList", status);
+                return result.ToList();
+
+
+            }
+            catch (Exception ex)
+            {
+
+                throw;
             }
         }
 

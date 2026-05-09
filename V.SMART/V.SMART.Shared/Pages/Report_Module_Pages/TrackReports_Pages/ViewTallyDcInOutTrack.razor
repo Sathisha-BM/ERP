@@ -1,0 +1,521 @@
+﻿@page "/dc-inout-report"
+@using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IReportService.ITrackReportService
+
+
+@* @inherits BaseUserRightsComponent *@
+
+@inject ILoggingService LoggingService
+@inject CurrentUserService CurrentUserService
+@inject IJSRuntime _JS
+@inject IColumnPreferenceService PreferenceService
+@inject NavigationManager _navigation
+@inject IExcelTemplateService excelTemplateService
+@inject IViewTallyDCInOutTrackService _tallyTrack
+
+@if (isProcessing)
+{
+    <ProcessingOverlay Visible="@isProcessing" Message="Please wait..." />
+}
+@* else if (!CanView)
+{
+    <RedirectToLogin />
+    return;
+} *@
+else
+{
+    <div class="container-fluid px-2 px-md-5 mt-4">
+        <div class="card shadow-sm border-1">
+            <PageHeader TitleText="View DC In_Out Tally"
+                        TitleIcon="bi bi-receipt-cutoff"
+                        Breadcrumbs="@ViewDcInOutBreadcrumbs" />
+
+            <div class="card-body  bg-light">
+
+                <!-- Date Section -->
+                <div class="row g-3 mb-4">
+                    <div class="col-md-3">
+                        <label class="form-label fw-semibold">From Date</label>
+                        <input type="date" class="form-control shadow-sm" @bind="FromDate" @bind:after="OnDateChanged" />
+                    </div>
+
+                    <div class="col-md-3">
+                        <label class="form-label fw-semibold">To Date</label>
+                        <input type="date" class="form-control shadow-sm" @bind="ToDate" @bind:after="OnDateChanged" />
+                    </div>
+                </div>
+
+                <div class="row row g-3">
+
+                    <div class="col-12 col-md-4">
+
+                        <div class="card shadow-sm border-0 h-100">
+
+                            <div class="card-header fw-semibold p-2 small d-flex align-items-center gap-2 text-white " style="background:#2c6fdb;">
+                                <i class="bi bi-diagram-3"></i>
+                                Topic
+                            </div>
+
+
+                            <div class="card-body py-2">
+                                <InputRadioGroup TValue="string"
+                                                 Value="Topic"
+                                                 ValueChanged="OnTopicChanged"
+                                                 ValueExpression="() => Topic">
+
+                                    <div class="d-flex flex-column flex-md-row gap-3">
+
+                                        <div class="form-check">
+                                            <InputRadio TValue="string"
+                                                        Value="@("Sales")"
+                                                        class="form-check-input border border-2 border-dark" />
+                                            <label class="form-check-label">
+                                                Labour Job (Sales)
+                                            </label>
+                                        </div>
+
+                                        <div class="form-check">
+                                            <InputRadio TValue="string"
+                                                        Value="@("SubContract")"
+                                                        class="form-check-input border border-2 border-dark" />
+                                            <label class="form-check-label">
+                                                SubContract
+                                            </label>
+                                        </div>
+
+                                    </div>
+
+                                </InputRadioGroup>
+                            </div>
+
+                        </div>
+                    </div>
+
+                    <div class="col-12 col-md-4">
+                        <div class="card shadow-sm border-0 h-100">
+
+                            <!-- Header -->
+                            <div class="card-header text-white fw-semibold small d-flex align-items-center border-0"
+                                 style="background-color: #0a535d;">
+                                <i class="bi bi-people me-2 text-light fs-6"></i>
+                                Select Party
+                            </div>
+
+                            <!-- Body -->
+                            <div class="card-body py-2 d-flex flex-column" style="height:200px;">
+
+                                @if (Topic == "Sales")
+                                {
+                                    <!-- Search -->
+                                    <input class="form-control form-control-sm mb-2"
+                                           placeholder="Search Customer..."
+                                           @oninput="OnCustomerSearchChange"
+                                           value="@customerSearch" />
+
+                                    <!-- Scroll Area -->
+                                    <div class="list-group flex-grow-1 overflow-auto">
+
+                                        <!-- ALL -->
+                                        <button type="button" class="list-group-item list-group-item-action small
+                                                     @(SelectedCustomer?.CustId == 0 ? "bg-info bg-opacity-25 border-info" : "")"
+                                                @onclick="() => SelectCustomer(AllCustomer)">
+                                            ALL
+                                        </button>
+
+                                        <!-- Customers -->
+                                        @foreach (var customer in FilteredCustomers)
+                                        {
+                                            <button type="button"
+                                                    class="list-group-item list-group-item-action small
+                                                                @(SelectedCustomer?.CustId == customer.CustId ? "bg-info bg-opacity-25 border-info" : "")"
+                                                    @onclick="() => SelectCustomer(customer)">
+
+                                                @customer.CustName
+
+                                            </button>
+                                        }
+
+                                    </div>
+                                }
+                                else if (Topic == "SubContract")
+                                {
+                                    <!-- Search -->
+                                    <input class="form-control form-control-sm mb-2"
+                                           placeholder="Search Supplier..."
+                                           @oninput="OnSupplierSearchChange"
+                                           value="@vendorSearch" />
+
+                                    <!-- Scroll Area -->
+                                    <div class="list-group flex-grow-1 overflow-auto">
+
+                                        <!-- ALL -->
+                                        <button type="button"
+                                                class="list-group-item list-group-item-action small
+                                                        @(SelectedSupplier?.VendorCode == 0 ? "bg-info bg-opacity-25 border-info" : "")"
+                                                @onclick="() => SelectSupplier(AllVendor)">
+                                            ALL
+                                        </button>
+
+                                        <!-- Suppliers -->
+                                        @foreach (var supplier in FilteredSuppliers)
+                                        {
+                                            <button type="button"
+                                                    class="list-group-item list-group-item-action small
+                                                                @(SelectedSupplier?.VendorCode == supplier.VendorCode ? "bg-info bg-opacity-25 border-info" : "")"
+                                                    @onclick="() => SelectSupplier(supplier)">
+
+                                                @supplier.VendorName
+
+                                            </button>
+                                        }
+
+                                    </div>
+                                }
+
+                            </div>
+
+                        </div>
+                    </div>
+
+                    <div class="col-md-4">
+                        <div class="card border-secondary h-100">
+
+                            <div class="card-header fw-semibold p-2 small d-flex align-items-center gap-2 text-white " style="background:#f28c28;">
+                                <i class="bi bi-box-seam"></i>
+                                Select Item
+                            </div>
+
+                            <div class="card-body py-2 d-flex flex-column" style="height:200px;">
+
+                                <input class="form-control form-control-sm mb-2"
+                                       placeholder="Search ItemCode..."
+                                       @oninput="OnItemSearchChange"
+                                       value="@itemSearch" />
+
+                                <div class="list-group flex-grow-1 overflow-auto">
+
+                                    <!-- ALL -->
+                                    <button type="button"
+                                            class="list-group-item list-group-item-action small
+                                                        @(SelectedItem?.ItemId == 0 ? "bg-info bg-opacity-25 border-info" : "")"
+                                            @onclick="() => SelectItem(AllItem)">
+                                        ALL
+                                    </button>
+
+                                    <!-- Suppliers -->
+                                    @foreach (var item in FilteredItems)
+                                    {
+                                        <button type="button"
+                                                class="list-group-item list-group-item-action small
+                                                        @(SelectedItem?.ItemId == item.ItemId ? "bg-info bg-opacity-25 border-info" : "")"
+                                                @onclick="() => SelectItem(item)">
+
+                                            @item.ItemCode
+
+                                        </button>
+                                    }
+
+                                </div>
+
+                            </div>
+
+                        </div>
+                    </div>
+
+                </div>
+
+            </div>
+        </div>
+    </div>
+}
+
+
+@code
+{
+    #region === Screen Configuration ===
+
+    //protected override string ScreenName => "ViewTallyDc-In-Out";
+
+    private bool isProcessing = true;
+    private bool preferencesLoaded = false;
+
+    private DateTime FromDate = DateTime.Today.AddDays(-7);
+    private DateTime ToDate = DateTime.Today;
+
+    private string Topic = "Sales";
+
+
+    public List<CustomerVM> Customers { get; set; } = new();
+    public List<VendorVM> Suppliers { get; set; } = new();
+    public List<ItemVM> Items { get; set; } = new();
+
+    private int SelectedCustId { get; set; }
+    private int SelectedSupplierCode { get; set; }
+    private int SelectedItemId { get; set; }
+
+    private CustomerVM? SelectedCustomer { get; set; }
+    private VendorVM? SelectedSupplier { get; set; }
+    private ItemVM? SelectedItem { get; set; }
+
+    private CustomerVM AllCustomer = new CustomerVM { CustId = 0, CustName = "ALL" };
+    private VendorVM AllVendor = new VendorVM { VendorCode = 0, VendorName = "ALL" };
+    private ItemVM AllItem = new ItemVM { ItemId = 0, ItemCode = "ALL" };
+
+    private string customerSearch { get; set; } = string.Empty;
+    private string vendorSearch { get; set; } = string.Empty;
+    private string itemSearch { get; set; } = string.Empty;
+
+    public List<ItemVM> AllCustomerItems { get; set; } = new();
+    public List<ItemVM> AllSupplierItems { get; set; } = new();
+
+    private List<PageHeader.BreadcrumbItem> ViewDcInOutBreadcrumbs = new()
+    {
+        new PageHeader.BreadcrumbItem { Text = "Reports" },
+        new PageHeader.BreadcrumbItem { Text = "Track Reports" },
+        new PageHeader.BreadcrumbItem { Text = "View DC In_Out Tally", IsLast = true }
+    };
+    #endregion
+
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            // await LoadRightsAsync();
+
+            // if (!CanView)
+            // {
+            //     _navigation.NavigateTo("/access-denied");
+            //     return;
+            // }
+            await OnTopicChanged("Sales");
+
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "Error in View DC In_Out Tally Track OnInitializedAsync");
+        }
+        finally
+        {
+            isProcessing = false;
+        }
+    }
+
+    #region Filter all stores,category and item
+    IEnumerable<CustomerVM> FilteredCustomers =>
+    Customers.Where(s =>
+        string.IsNullOrWhiteSpace(customerSearch) ||
+        s.CustName.Contains(customerSearch, StringComparison.OrdinalIgnoreCase)
+    );
+
+    IEnumerable<VendorVM> FilteredSuppliers =>
+    Suppliers.Where(s =>
+        string.IsNullOrWhiteSpace(vendorSearch) ||
+        s.VendorName.Contains(vendorSearch, StringComparison.OrdinalIgnoreCase)
+    );
+
+
+    IEnumerable<ItemVM> FilteredItems =>
+    Items.Where(s =>
+        string.IsNullOrWhiteSpace(itemSearch) ||
+        s.ItemCode.Contains(itemSearch, StringComparison.OrdinalIgnoreCase)
+    );
+    #endregion
+
+    public async Task LoadParties()
+    {
+        try
+        {
+            Items.Clear();
+            if (Topic == "Sales")
+            {
+                Customers = await _tallyTrack.GetCustomersByDate(FromDate, ToDate);
+            }
+            else if (Topic == "SubContract")
+            {
+                Suppliers = await _tallyTrack.GetSupplierByDate(FromDate, ToDate);
+            }
+
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "LoadParties in View Tally DC In_Out Track");
+            await _JS.ToastrError($"{ex.Message} ,Failed to LoadParties in View Tally DC In_Out Track");
+        }
+        finally
+        {
+            isProcessing = false;
+        }
+    }
+
+    public async Task SelectCustomer(CustomerVM customer)
+    {
+        try
+        {
+            isProcessing = true;
+            await InvokeAsync(StateHasChanged);
+
+
+            Items.Clear();
+
+            if (customer != null)
+            {
+
+                SelectedCustomer = customer;
+                SelectedCustId = customer.CustId;
+
+                Items = await _tallyTrack.GetItemsByCustomer(FromDate, ToDate, SelectedCustId);
+
+
+            }
+
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "SelectCustomer");
+            await _JS.ToastrError($"{ex.Message}Failed to LoadAll SelectCustomer Data");
+
+        }
+        finally
+        {
+            isProcessing = false;
+            await InvokeAsync(StateHasChanged);
+        }
+
+    }
+    public async Task SelectSupplier(VendorVM vendor)
+    {
+        try
+        {
+            isProcessing = true;
+            await InvokeAsync(StateHasChanged);
+
+
+            Items.Clear();
+
+            if (vendor != null)
+            {
+
+                SelectedSupplier = vendor;
+                SelectedSupplierCode = vendor.VendorCode;
+
+                Items = await _tallyTrack.GetItemsBySupplier(FromDate, ToDate, SelectedSupplierCode);
+            }
+
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "SelectCustomer");
+            await _JS.ToastrError($"{ex.Message}Failed to LoadAll SelectCustomer Data");
+
+        }
+        finally
+        {
+            isProcessing = false;
+            await InvokeAsync(StateHasChanged);
+        }
+
+    }
+    public async Task SelectItem(ItemVM item)
+    {
+        try
+        {
+            isProcessing = true;
+            await InvokeAsync(StateHasChanged);
+
+            SelectedItem = item;
+            SelectedItemId = item.ItemId;
+            // StockItemVMs = await _stockPosition.GetStockDynamicAsync(SelectedStoreId, SelectedCategoryCode, SelectedItemId);
+
+            // if (StockItemVMs != null && StockItemVMs.Count > 0)
+            // {
+            //     StockItemVMs = StockItemVMs
+            //                 .GroupBy(x => new { x.ItemId, x.ItemCode, x.ItemName })
+            //                 .Select(g => new StockAddVM
+            //                 {
+            //                     ItemId = g.Key.ItemId,
+            //                     ItemCode = g.Key.ItemCode,
+            //                     ItemName = g.Key.ItemName,
+            //                     Specification = g.First().Specification,
+            //                     BalQty = g.Sum(x => x.BalQty),
+            //                     MeasureUnit = g.First().MeasureUnit,
+            //                     HSNCode = g.First().HSNCode,
+            //                     UnitPrice = g.First().UnitPrice,
+            //                     Category = g.First().Category,
+            //                     AddStoreName = g.First().AddStoreName,
+            //                     ScreenName = g.First().ScreenName,
+            //                     RefNo = g.First().RefNo,
+            //                     RefDate = g.First().RefDate,
+            //                     AddedBy = g.First().AddedBy,
+            //                     AddDate = g.First().AddDate
+
+            //                 })
+            //                 .ToList();
+
+            //     int i = 1;
+            //     foreach (var dcSub in StockItemVMs.Where(q => q.ItemId > 0))
+            //     {
+            //         attachmentCounts[dcSub.ItemId] =
+            //             await _stockPosition.GetCorrespondenceAttachmentsCountAsync(dcSub.ItemId, "Item");
+            //         dcSub.SlNo = i++;
+            //     }
+            // }
+
+
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "SelectItem");
+            await _JS.ToastrError("Failed to LoadAll selectedItem Data");
+
+        }
+        finally
+        {
+            isProcessing = false;
+            await InvokeAsync(StateHasChanged);
+        }
+
+    }
+
+    private void OnCustomerSearchChange(ChangeEventArgs e)
+    {
+        customerSearch = e.Value?.ToString() ?? "";
+        if (string.IsNullOrWhiteSpace(customerSearch))
+            return;
+    }
+    private void OnSupplierSearchChange(ChangeEventArgs e)
+    {
+        vendorSearch = e.Value?.ToString() ?? "";
+        if (string.IsNullOrWhiteSpace(vendorSearch))
+            return;
+    }
+
+    private void OnItemSearchChange(ChangeEventArgs e)
+    {
+        itemSearch = e.Value?.ToString() ?? "";
+        if (string.IsNullOrWhiteSpace(itemSearch))
+            return;
+    }
+
+    private async Task OnTopicChanged(string value)
+    {
+        Topic = value;
+
+        Customers.Clear();
+        Suppliers.Clear();
+
+        SelectedCustomer = null;
+        SelectedSupplier = null;
+
+        await LoadParties();
+
+
+        await InvokeAsync(StateHasChanged);
+    }
+
+    private async Task OnDateChanged()
+    {
+        await LoadParties();
+    }
+
+
+}

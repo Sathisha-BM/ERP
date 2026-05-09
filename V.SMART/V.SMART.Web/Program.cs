@@ -1,7 +1,13 @@
+using ApexCharts;
 using AutoMapper;
 using DocumentFormat.OpenXml.Office2016.Drawing.ChartDrawing;
+using IQSMART.Shared.BusinessLayer.BusinessService.AccountsService;
+using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IAccountsService;
 using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSourcingService.IDebitNote_Service;
+using IQSMART.Shared.BusinessLayer.BusinessService.MasterService.AccountsService;
 using IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.DebitNote_Service;
+using IQSMART.Shared.Repository.AccountsRepository;
+using IQSMART.Shared.Repository.IRepository.IAccountRepository.IPaymentsRepository;
 using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Identity;
@@ -9,8 +15,10 @@ using Microsoft.EntityFrameworkCore;
 using MudBlazor.Services;
 using V.SMART.Shared.Authentication;
 using V.SMART.Shared.BusinessLayer.BusinessService;
+using V.SMART.Shared.BusinessLayer.BusinessService.DashboardService;
 using V.SMART.Shared.BusinessLayer.BusinessService.EInvoiceAPIService;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService;
+using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IDashboardService;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IEInvoiceAPI;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IInspectionService;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IInventoryService;
@@ -95,6 +103,7 @@ using V.SMART.Shared.Repository.IRepository.IMasterRepository.ITermsAndCondition
 using V.SMART.Shared.Repository.IRepository.IPlanningRepository;
 using V.SMART.Shared.Repository.IRepository.IPlanningRepository.IJobOrderRepo;
 using V.SMART.Shared.Repository.IRepository.IProductionRepository.IProductionIssueWOAssyRepo;
+using V.SMART.Shared.Repository.IRepository.IReportRepository.ITrackReportRepository;
 using V.SMART.Shared.Repository.IRepository.ISalesAndLabourRepository.IMfgInvoice;
 using V.SMART.Shared.Repository.IRepository.ISalesAndLabourRepository.IMfgLeads;
 using V.SMART.Shared.Repository.IRepository.ISalesAndLabourRepository.IMfgQuotation;
@@ -119,6 +128,7 @@ using V.SMART.Shared.Repository.MasterRepository.TermsAndCondition;
 using V.SMART.Shared.Repository.PlanningRepository;
 using V.SMART.Shared.Repository.PlanningRepository.JobOrderRepo;
 using V.SMART.Shared.Repository.ProductionRepository.ProductionIssueWOAssyRepo;
+using V.SMART.Shared.Repository.ReportRepository.TrackReportRepository;
 using V.SMART.Shared.Repository.SalesAndLabourRepository.MfgInvoice;
 using V.SMART.Shared.Repository.SalesAndLabourRepository.MfgLeads;
 using V.SMART.Shared.Repository.SalesAndLabourRepository.MfgQuotation;
@@ -195,6 +205,8 @@ builder.Services.AddAutoMapper(cfg =>
 builder.Services.AddMudServices();
 builder.Services.AddHttpClient();
 builder.Services.AddAuthorizationCore();
+
+builder.Services.AddApexCharts();
 
 //Report service
 
@@ -388,8 +400,9 @@ builder.Services.AddScoped<ICostCenterService, CostCenterService>();
 
 // Common services for Master Data
 
-builder.Services.AddScoped<ForeignKeyUsageChecker>();
+builder.Services.AddScoped<IDashboardService, DashboardService>();
 
+builder.Services.AddScoped<ForeignKeyUsageChecker>();
 
 
 builder.Services.AddScoped<ICommonService, CommonService>();
@@ -500,9 +513,20 @@ builder.Services.AddScoped<UserSession>();
 builder.Services.AddScoped<IReportExecutor, ReportExecutor>();
 
 
+builder.Services.AddScoped<ILabourTrackRepository, LabourTrackRepository>();
+
 
 // Track Reports Service
 builder.Services.AddScoped<ILabourTrackReportService, LabourTrackReportService>();
+builder.Services.AddScoped<ISalesTrackReportService, SalesTrackReportService>();
+builder.Services.AddScoped<IViewTallyDCInOutTrackService, ViewTallyDCInOutTrackService>();
+
+//Accounts Service
+
+builder.Services.AddScoped<IPaymentsService, PaymentsService>();
+builder.Services.AddScoped<IAdvaceAdjustmentService, AdvaceAdjustmentService>();
+builder.Services.AddScoped<IFundTransRepository, FundTransRepository>();
+builder.Services.AddScoped<IReceiptsService, ReceiptsService>();
 
 
 

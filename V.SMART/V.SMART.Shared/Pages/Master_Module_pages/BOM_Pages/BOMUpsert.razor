@@ -120,7 +120,30 @@ else
                                                      <th style="width: 200px;">Customer Material</th>
 
                                                     <th style="width: 220px;">Remarks</th>
-                                                    <th style="width: 120px;">Action</th>
+                                                    @* <th style="width: 120px;">Action</th> *@
+                                                        <th style="width:100px;"
+                                                            class="freeze-last-col">
+
+                                                            <div class="d-flex align-items-center justify-content-end gap-2">
+
+                                                                <button type="button"
+                                                                        class="btn btn-sm @(IsAllEditable
+                                                                        ? "btn-success"
+                                                                        : "btn-danger")"
+                                                                title="Lock / Unlock All Rows"
+                                                                @onclick="ToggleAllEditable">
+
+                                                                    <i class="bi @(IsAllEditable
+                                                                ? "bi-unlock-fill"
+                                                                : "bi-lock-fill")"></i>
+
+                                                                </button>
+
+                                                                <span>Action</span>
+
+                                                            </div>
+
+                                                        </th>
                                                 </tr>
                                             </thead>
                                             <tbody class="custom-size">
@@ -341,6 +364,7 @@ else
         new PageHeader.BreadcrumbItem { Text = "Inventory" },
         new PageHeader.BreadcrumbItem { Text = "BOM", IsLast = true }
     };
+    private bool IsAllEditable;
 
     private void TrimAutocompleteValue()
     {
@@ -1347,6 +1371,33 @@ else
         {
             isProcessing = false;
         }
+    }
+    private async Task ToggleAllEditable()
+    {
+        try
+        {
+            IsAllEditable = !IsAllEditable;
+
+
+            foreach (var item in bomRows)
+            {
+                item.IsEditable = IsAllEditable;
+                if (item.SelectedItemVMs == null && item.ItemId.HasValue && item.ItemId.Value > 0)
+                {
+                    item.SelectedItemVMs = await _assyDefService.GetItemByItemIdAsync(item.ItemId.Value);
+                }
+            }
+
+        
+            StateHasChanged();
+        }
+        catch (Exception ex)
+        {
+            await _logs.LogDeveloperError(ex, "ToggleAllEditable failed.");
+            await _js.ToastrError("Failed to print BOM Modify Track.");
+        }
+
+
     }
 
     #endregion 

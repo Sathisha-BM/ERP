@@ -589,11 +589,34 @@ else
 
                                           <!-- LEFT : PO LIST -->
                                           <div class="col-6">
-                                              <input type="text"
+
+                                                <div class="d-flex align-items-center gap-2 mb-1">
+
+                                                    <!-- Search -->
+                                                    <input type="text"
+                                                           class="form-control form-control-sm"
+                                                           style="flex:1;"
+                                                           placeholder="@(LabourDcOutgoingVMs.WithoutPoDc ? "Search Ref Dc No." : "Search PO No.")"
+                                                           @bind="SearchTextPo"
+                                                           @bind:event="oninput" />
+
+                                                    <!-- Select All -->
+                                                    <div class="form-check m-0">
+                                                        <input class="form-check-input"
+                                                               type="checkbox"
+                                                               checked="@IsAllPoSelected"
+                                                               @onchange="ToggleAllPO" />
+                                                        <label class="form-check-label small fw-semibold">
+                                                            All
+                                                        </label>
+                                                    </div>
+
+                                                </div>
+                                              @* <input type="text"
                                                      class="form-control form-control-sm mb-1"
                                                      placeholder="@(LabourDcOutgoingVMs.WithoutPoDc ? "Search Ref Dc No." : "Search PO No.")"
                                                      @bind="SearchTextPo"
-                                                     @bind:event="oninput" />
+                                                     @bind:event="oninput" /> *@
 
                                               <div class="border rounded-3 p-2 po-scroll" style="height: 90px; overflow-y: auto;">
                                                   @if (LabourDcOutgoingVMs.WithoutPoDc)
@@ -648,11 +671,33 @@ else
                                           <!-- RIGHT : SCN LIST -->
                                           <div class="col-6">
 
-                                               <input type="text"
+                                               <div class="d-flex align-items-center gap-2 mb-1">
+
+                                                   <!-- Search -->
+                                                   <input type="text"
+                                                          class="form-control form-control-sm"
+                                                          style="flex:1;"
+                                                          placeholder="Search SCN No..."
+                                                          @bind="SearchTextSCN"
+                                                          @bind:event="oninput" />
+
+                                                   <!-- Select All -->
+                                                   <div class="form-check m-0">
+                                                       <input class="form-check-input"
+                                                              type="checkbox"
+                                                              checked="@IsAllScnSelected"
+                                                              @onchange="ToggleAllSCN" />
+                                                       <label class="form-check-label small fw-semibold ms-1">
+                                                           All
+                                                       </label>
+                                                   </div>
+
+                                               </div>
+                                               @* <input type="text"
                                                      class="form-control form-control-sm mb-1"
                                                      placeholder="Search SCN No..."
                                                      @bind="SearchTextSCN"
-                                                     @bind:event="oninput" />
+                                                     @bind:event="oninput" /> *@
 
                                               <div class="border rounded-3 p-2 po-scroll" style="height: 90px; overflow-y: auto;">
                                                   @if (scns.Count > 0)
@@ -1528,15 +1573,15 @@ else
  // 🔹 Visible Column Titles
  private List<string> PoColumns = new()
  {
-     "Item Code", "Item Name", "UOM", "HSN Code","Qty", "Bal Qty", "Unit Price","Stock Qty","Ref PoNo","Ref Po Date","ItemId",
-     "CostCenterId","Project No", "Remark","PoSubId","PoId", "IsOpenPo","RefRCSubID","LineNo"
+     "LineNo","Ref PoNo","Ref Po Date","Item Code", "Item Name", "UOM", "HSN Code","Qty", "Bal Qty", "Unit Price","Stock Qty","ItemId",
+     "CostCenterId","Project No", "Remark","PoSubId","PoId", "IsOpenPo","RefRCSubID"
  };
 
  // 🔹 Field Names (backend binding)
  private List<string> PoFields = new()
  {
-      "ItemCode", "ItemName", "UOM", "HSNCode", "Qty", "BalQty", "UnitPrice","Stock Qty","PoNo","PODate","ItemId",
-      "CostCenterId","ProjectNo", "Remark","PoSubId","PoId", "IsOpenPo","RefRCSubID","LineNo"
+     "LineNo","PoNo","PODate", "ItemCode", "ItemName", "UOM", "HSNCode", "Qty", "BalQty", "UnitPrice","Stock Qty","ItemId",
+      "CostCenterId","ProjectNo", "Remark","PoSubId","PoId", "IsOpenPo","RefRCSubID"
  };
 
  private List<string> HidePoFields = new()
@@ -1572,6 +1617,9 @@ else
 
     private void ToggleManualSelection(bool manual)
     {
+         IsAllPoSelected = false;
+         IsAllScnSelected = false;
+
         if (manual)
         {
             // If already selected, unselect
@@ -1604,7 +1652,8 @@ else
         }
     }
 
-
+      bool IsAllPoSelected = false;
+      bool IsAllScnSelected = false;
 
     #region Initialization
 
@@ -2176,7 +2225,7 @@ else
              //Pending PoDetails
              if(IsPoWiseLabDcOut)
              {
-                  scnPendingCount = await _dcService.GetPendingScnGrnPoCountAsync(customer.CustId);
+                     scnPendingCount = await _dcService.GetPendingScnGrnPoCountAsync(customer.CustId);
 
                     if (scnPendingCount>0)
                     {
@@ -5267,42 +5316,75 @@ else
     }
      #region Show PoDetails
 
- private async Task OnPoCheckedChanged(MfgPoVM po,bool isChecked)
+  private async Task OnPoCheckedChanged(MfgPoVM po,bool isChecked)
  {
-     po.IsSelected = isChecked;
+        try
+        {
+             po.IsSelected = isChecked;
 
-     var selectedPoIds = FilteredPos
-         .Where(p => p.IsSelected)
-         .Select(p => p.PoId)
-         .ToList();
+             var selectedPoIds = FilteredPos
+                 .Where(p => p.IsSelected)
+                 .Select(p => p.PoId)
+                 .ToList();
 
-     if (selectedPoIds.Count > 0)
-     {
-         scns = await _dcService.LoadScnNumbersAsync(selectedPoIds,"PO",LabourDcOutgoingVMs.ReceivedReturnRM);
-     }
-     else
-     {
-         scns.Clear();
-     }
+             if (selectedPoIds.Count > 0)
+             {
+                 scns = await _dcService.LoadScnNumbersPoWiseAsync(selectedPoIds,"PO",LabourDcOutgoingVMs.ReceivedReturnRM);
+                  scns = scns
+                .GroupBy(x => x.SCNId)
+                .Select(g => g.First())
+                .ToList();
+             }
+             else
+             {
+                 scns.Clear();
+             }
+
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "OnPoCheckedChanged event failed.");
+            await _JS.ToastrError("Error fetching Show OnPoCheckedChanged details.");
+        }
+        finally
+        {
+            isProcessing = false;
+        }
  }
 
  private async Task OnDCCheckedChanged(LabourGRNVM dc,bool isChecked)
  {
-     dc.IsSelected = isChecked;
+    try
+    {
+         dc.IsSelected = isChecked;
 
-     var selectedGRNIds = FilteredDc
-         .Where(p => p.IsSelected)
-         .Select(p => p.GRNId)
-         .ToList();
+         var selectedGRNIds = FilteredDc
+             .Where(p => p.IsSelected)
+             .Select(p => p.GRNId)
+             .ToList();
 
-     if (selectedGRNIds.Count > 0)
-     {
-         scns = await _dcService.LoadScnNumbersAsync(selectedGRNIds,"GRN",LabourDcOutgoingVMs.ReceivedReturnRM);
-     }
-     else
-     {
-         scns.Clear();
-     }
+         if (selectedGRNIds.Count > 0)
+         {
+             scns = await _dcService.LoadScnNumbersPoWiseAsync(selectedGRNIds,"GRN",LabourDcOutgoingVMs.ReceivedReturnRM);
+              scns = scns
+                .GroupBy(x => x.SCNId)
+                .Select(g => g.First())
+                .ToList();
+         }
+         else
+         {
+             scns.Clear();
+         }
+    }
+    catch (Exception ex)
+    {
+        await LoggingService.LogDeveloperError(ex, "OnDCCheckedChanged event failed.");
+        await _JS.ToastrError("Error fetching Show OnDCCheckedChanged details.");
+    }
+    finally
+    {
+        isProcessing = false;
+    }
  }
 
  private async Task ShowScnGrnPoDetails()
@@ -6179,6 +6261,60 @@ else
          return 0m;
      }
  }
+
+public async Task ToggleAllPO(ChangeEventArgs e)
+{
+    try
+        {
+            
+            bool isChecked = (bool)e.Value;
+            IsAllPoSelected = isChecked;
+
+            if (LabourDcOutgoingVMs.WithoutPoDc)
+            {
+                foreach (var dc in FilteredDc)
+                {
+                    dc.IsSelected = isChecked;
+                    await OnDCCheckedChanged(dc,isChecked);
+                }
+        
+            }
+            else
+            {
+                foreach (var po in FilteredPos)
+                {
+                     po.IsSelected = isChecked;
+                     await OnPoCheckedChanged(po,isChecked);
+
+                }
+           
+            }
+
+        }
+          catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "ToggleAllPO() failed.");
+            await _JS.ToastrError("Error processing ToggleAllPO() items.");
+        }
+
+} 
+public async Task ToggleAllSCN(ChangeEventArgs e)
+{
+    try
+        {
+              bool isChecked = (bool)e.Value;
+            IsAllScnSelected = isChecked;
+
+            foreach (var scn in FilteredSCNs)
+                scn.IsSelected = isChecked;
+        }
+       catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "ToggleAllSCN() failed.");
+            await _JS.ToastrError("Error processing ToggleAllSCN() items.");
+        }
+  
+}
 
  #endregion
 

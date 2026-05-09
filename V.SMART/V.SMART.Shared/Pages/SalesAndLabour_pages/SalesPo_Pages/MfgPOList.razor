@@ -176,6 +176,20 @@ else
                                                                 Property="@(x => x.CustAddress)" />
                                                 break;
 
+                                            case "CorrespondenceStatus":
+                                                <TemplateColumn Title="Correspondence Status">
+                                                    @if (UploadStatus.ContainsKey(context.PoId)
+                                                                                && UploadStatus[context.PoId])
+                                                    {
+                                                        <span class="badge bg-success">Uploaded</span>
+                                                    }
+                                                    else
+                                                    {
+                                                        <span class="badge bg-warning text-dark">Not Uploaded</span>
+                                                    }
+                                                </TemplateColumn>
+                                                break;
+
                                             case "CustGst":
                                                 <PropertyColumn Title="GST No"
                                                                 Property="@(x => x.CustGst)" />
@@ -570,12 +584,12 @@ else
                                 <i class="bi bi-skip-forward-fill"></i>
                             </button>
 
-                        </div>
-                        <div class="col-6 col-md-2 ms-md-auto text-end">
-                            <button class="btn btn-success d-flex align-items-center" @onclick="HandleExport">
+                            <button class="btn btn-success d-flex align-items-center ms-5" @onclick="HandleExport">
                                 <i class="bi bi-download me-2"></i> Export Po's
                             </button>
+
                         </div>
+                       
                     </div>
 
 
@@ -631,6 +645,10 @@ else
     // Instant Search filter parameter
     [Parameter, SupplyParameterFromQuery] public string? Filter { get; set; }
     private Dictionary<string, object>? SearchFilters { get; set; } = new();
+
+     private bool IsDocumentUploaded { get; set; } = false;
+     private Dictionary<int, bool> UploadStatus = new();
+
 
     private List<PageHeader.BreadcrumbItem> QuoteBreadcrumbs = new()
     {
@@ -699,6 +717,11 @@ else
 
             MfgPoVMs = result.mfgPoVMs;
             totalItems = result.TotalCount;
+            foreach (var item in MfgPoVMs)
+            {
+                UploadStatus[item.PoId] = await mfgPoService.IsDocumentUploaded(item.PoId);
+            }
+
         }
         catch (Exception ex)
         {
@@ -734,6 +757,7 @@ else
                 new() { Title = "Customer ID", Field = "CustId", IsVisible = false },
                 new() { Title = "Customer Name", Field = "CustName", IsVisible = true },
                 new() { Title = "Customer Address", Field = "CustAddress", IsVisible = false },
+                new() { Title = "Correspondence Status", Field = "CorrespondenceStatus", IsVisible = false },
                 new() { Title = "GST No", Field = "CustGst", IsVisible = false },
                 new() { Title = "Contact No", Field = "CustContactNo", IsVisible = false },
                 new() { Title = "Kind Of Attention", Field = "KindOfAttention", IsVisible = false },
@@ -1206,6 +1230,7 @@ else
 
     private async Task HandleExport()
     {
+        selectedStatus =selectedStatus==""?"All":selectedStatus;
 
         ModalTitle = "Are you sure you want to export data to Excel?";
         btnColor = "btn-success";
@@ -1218,6 +1243,7 @@ else
     {
         try
         {
+            isProcessing = true;
             await _JS.InvokeVoidAsync("HideConfirmationModal");
             if (!isConfirm) return;
 

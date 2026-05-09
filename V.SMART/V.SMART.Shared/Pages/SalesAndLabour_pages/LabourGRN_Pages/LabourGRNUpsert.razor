@@ -366,6 +366,26 @@ else
                                         </div>
                                     @* } *@
 
+                                    @if (IsBatchNoRequired)
+                                    {
+
+                                            <div class="mb-2 row">
+                                                <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
+                                                    <small>Batch No.</small>
+                                                </label>
+                                                <div class="col-12 col-sm-9">
+                                                    <div class="input-group input-group-sm flex-wrap w-100">
+                                                        <input type="text"
+                                                        class="form-control form-control-sm"
+                                                        placeholder="Batch No."
+                                                        @bind="LabourGRNVMs.BatchNo"/>
+                                                    </div>
+                                                    <ValidationMessage For="@(() => LabourGRNVMs.BatchNo)" />
+                                                </div>
+                                            </div>
+
+                                     }
+
                                     <!-- Dc No -->
                                     <div class="mb-2 row">
                                         <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
@@ -390,24 +410,28 @@ else
                                         </div>
                                     </div>
 
-                                    <!-- Add to Store -->
-                                    <div class="mb-2 row">
-                                        <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
-                                            <small>Add To Store</small>
-                                        </label>
-                                        <div class="col-12 col-sm-9">
-                                            <select @bind="LabourGRNVMs.AddStoreId"
-                                                    class="form-select form-select-sm rounded-3 w-100"
-                                                    id="PurchaseGRN" disabled>
-                                                <option value="0" disabled selected>--Select Store--</option>
-                                                @foreach (var storeid in stores)
-                                                {
-                                                    <option value="@storeid.StoreId">@storeid.StoreName</option>
-                                                }
-                                            </select>
-                                            <ValidationMessage For="@(() => LabourGRNVMs.AddStoreId)" />
+                                      <!---for Sharadha company only->
+                                    @if (!IsBatchNoRequired)
+                                    {
+                                        <!-- Add to Store -->
+                                        <div class="mb-2 row">
+                                            <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
+                                                <small>Add To Store</small>
+                                            </label>
+                                            <div class="col-12 col-sm-9">
+                                                <select @bind="LabourGRNVMs.AddStoreId"
+                                                        class="form-select form-select-sm rounded-3 w-100"
+                                                        id="PurchaseGRN" disabled>
+                                                    <option value="0" disabled selected>--Select Store--</option>
+                                                    @foreach (var storeid in stores)
+                                                    {
+                                                        <option value="@storeid.StoreId">@storeid.StoreName</option>
+                                                    }
+                                                </select>
+                                                <ValidationMessage For="@(() => LabourGRNVMs.AddStoreId)" />
+                                            </div>
                                         </div>
-                                    </div>
+                                    }
 
                                     <!-- Remarks -->
                                     <div class="mb-2 row">
@@ -628,8 +652,22 @@ else
 
                                                         <!--Dc Qty-->
                                                         <td>
-
-                                                            @if (subitem.IsEditable)
+                                                              @if (subitem.IsEditable)
+                                                                {
+                                                                    <input type="number"
+                                                                    class="form-control form-control-sm"
+                                                                    placeholder="DC Qty"
+                                                                    step="0.01"
+                                                                    min="0.01"
+                                                                    title="Enter DC Quantity"
+                                                                    value="@subitem.DCQty"
+                                                                    @oninput="@(e => OnDCQtyChanged(e, subitem))" />
+                                                                }
+                                                                else
+                                                                {
+                                                                    <span>@subitem.DCQty</span>
+                                                                }
+                                                            @* @if (subitem.IsEditable)
                                                             {
                                                                 <input type="number"
                                                                        class="form-control form-control-sm"
@@ -643,7 +681,7 @@ else
                                                             else
                                                             {
                                                                 <span>@subitem.DCQty</span>
-                                                            }
+                                                            } *@
                                                         </td>
 
                                                         <!--Qty-->
@@ -1143,21 +1181,23 @@ else
     private bool IsLabourCost { get; set; } = false;
     private bool IsLabourMaterial { get; set; } = false;
  
+     private bool IsBatchNoRequired { get; set; } = false;   
+
     // Visible Column Titles
     private List<string> PoColumns = new()
     {
-        "Selected","PoSubId","PoId","Is Open Po","Po No","Po Date","ItemId","Item Code","Item Name","Item Specification","UOM","HSN Code","Category","Qty",
+        "Selected","PoSubId","PoId","Is Open Po","LineNo","Po No","Po Date","ItemId","Item Code","Item Name","Item Specification","UOM","HSN Code","Category","Qty",
         "Bal Qty","Unit Price","Po Due Date","CostCenterId","Project No","Remark","Main Discount %","Main Discount Amt","Packing %","Packing Amt",
         "Insurance %","Insurance Amt","Freight Amt","Today Value","Total Gross Amt","Total Basic Amt","Line Gross","Sub Discount %","Sub Discount Amt","Line Basic Amt",
-        "Total Qty","CategoryCode","LineNo"
+        "Total Qty","CategoryCode"
     };
 
     // Field Names (backend binding)
     private List<string> PoFields = new()
     {
-        "Selected","PoSubId","PoId","IsOpenPo","PoNo","PoDate","ItemId","ItemCode","ItemName","ItemSpecification","UOM","HSNCode","Category","Qty",
+        "Selected","PoSubId","PoId","IsOpenPo","LineNo","PoNo","PoDate","ItemId","ItemCode","ItemName","ItemSpecification","UOM","HSNCode","Category","Qty",
         "BalQty","UnitPrice","PoDuedate","CostCenterId","ProjectNo","Remark","MainDiscPercent","MainDiscAmt","PackingPercent","PackingAmt",
-        "InsurancePercent","InsuranceAmt","FreightAmt","TodayVal","TotalGrossAmt","TotalBasicAmt","LineGross","SubDiscPercent","SubDiscAmt","LineBasicAmt","TotalQty","CategoryCode","LineNo"
+        "InsurancePercent","InsuranceAmt","FreightAmt","TodayVal","TotalGrossAmt","TotalBasicAmt","LineGross","SubDiscPercent","SubDiscAmt","LineBasicAmt","TotalQty","CategoryCode"
     };
 
     // Hidden Columns (IDs and internal refs)
@@ -1235,7 +1275,7 @@ else
             screenCode = await _grnService.GetScreenCodeByScreenNameAsync(ScreenName);
             IsLabourCost = await _CostingService.IsLabourChargesDisplayEnabledAsync();
             IsLabourMaterial = await _CostingService.IsLabourMaterialValidateEnabledAsync();
-
+             IsBatchNoRequired = await _grnService.BatchNoOption();
 
             if (GRNId.HasValue)
             {
@@ -1525,6 +1565,30 @@ else
 
     #region Quantity Handlers
 
+        private async Task OnDCQtyChanged(ChangeEventArgs e, LabourGRNSubVM subitem)
+        {
+            try
+            {
+                if (decimal.TryParse(e.Value?.ToString(), out decimal qty))
+                {
+                    subitem.DCQty = qty;
+
+                    // Auto fill Qty
+                    subitem.Qty = qty;
+                }
+                else
+                {
+                    subitem.DCQty = 0;
+                    subitem.Qty = 0;
+                }
+            }
+            catch (Exception ex)
+            {
+                await LoggingService.LogDeveloperError(ex, $"In OnDCQtyChanged()");
+                await _JS.ToastrError("Failed to apply item selection  in OnDCQtyChanged Please try again.");
+            }
+           
+        }
     private async Task OnQtyOutChange(ChangeEventArgs e, LabourGRNSubVM SubVM)
     {
         try

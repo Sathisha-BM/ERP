@@ -1,12 +1,14 @@
 ﻿@page "/debitNote/details/{DbId:int}"
 @using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSourcingService.IDebitNote_Service
 @using IQSMART.Shared.ViewModels.OutSourcingViewModel.DebitNote_VM
+@using V.SMART.Shared.Services.ReportViewer
 
 @inherits BaseUserRightsComponent
 @inject ICalculationService _calculationService
 @inject ILoggingService LoggingService
 @inject NavigationManager _navigationManager
 @inject IJSRuntime _js
+@inject ReportService reportService
 
 @inject IDebitNoteService _debitNoteService
 
@@ -331,6 +333,9 @@ else
     private List<DebitNoteSubVM> refEnquiries = new();
     private int Decimalplaces { get; set; } = 2;
 
+
+    string? pdfBase64;
+
     private string FormatDecimal(decimal? value)
     {
         if (value == null) return "0";
@@ -367,6 +372,39 @@ else
         {
             await LoggingService.LogDeveloperError(ex, $"LoadDebitNoteAsync({DbId})");
 
+        }
+    }
+
+    private async Task GenerateAndOpenPdf()
+    {
+        try
+        {
+            isProcessing = true;
+            pdfBase64 = null;
+
+            var pdfBytes = await reportService.Generate_Report(DbId.Value, "DebitNote.frx", "DbId", false, ScreenName, "Sp_Print_DebitNote");
+
+            if (pdfBytes == null || pdfBytes.Length == 0)
+            {
+                await _js.ToastrError("PDF generation failed.");
+                return;
+            }
+
+            pdfBase64 = Convert.ToBase64String(pdfBytes);
+            await _js.InvokeVoidAsync("openPdfFromBase64", pdfBase64);
+        }
+        catch (InvalidOperationException ex)
+        {
+            await _js.ToastrError(ex.Message);
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "Error in GenerateAndOpenPdf Debit Note ");
+            await _js.ToastrError("An unexpected error occurred while generating the PDF in Debit Note");
+        }
+        finally
+        {
+            isProcessing = false;
         }
     }
 }

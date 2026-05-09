@@ -25,6 +25,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
+using V.SMART.Shared.ViewModels.ReportViewModel.CreditNoteListViewModel;
 
 namespace V.SMART.Shared.BusinessLayer.BusinessService.SalesService
 {
@@ -1376,6 +1377,26 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.SalesService
                 await _logs.LogDeveloperError(ex, $"[AdjustPoBalance] Unexpected error in {context}");
                 throw new InvalidOperationException("Failed to adjust Po balance. Please contact support.");
             }
+        }
+
+        public async Task<List<CreditNoteListVM>> GetCreditNoteListAsync(string status)
+        {
+            try
+            {
+                var result = await _commonService.ExecuteStatusSPAsync<CreditNoteListVM>("Sp_GetCreditNoteList", status);
+                return result.ToList();
+
+            }
+            catch (InvalidOperationException ex)
+            {
+                throw new InvalidOperationException(ex.Message);
+            }
+            catch (Exception ex)
+            {
+
+                throw;
+            }
+
         }
     }
 }

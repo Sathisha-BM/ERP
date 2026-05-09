@@ -27,6 +27,7 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 using V.SMART.Shared.ViewModels.MasterViewModel.HumanResourceViewModel;
+using V.SMART.Shared.ViewModels.ReportViewModel.ProdAssStatusVM;
 
 namespace V.SMART.Shared.BusinessLayer.BusinessService.ProductionService
 {
@@ -1665,6 +1666,23 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ProductionService
             }
         }
 
+
+        public async Task<List<ProductionIssueAssyStatusVM>> GetProductionIssueAssyStatusListAsync(string status)
+        {
+            try
+            {
+
+                var result = await _commonService.ExecuteStatusSPAsync<ProductionIssueAssyStatusVM>("Sp_GetProductionIssueAssyStatusList", status);
+                return result.ToList();
+
+
+            }
+            catch (Exception ex)
+            {
+
+                throw;
+            }
+        }
 
     }
 }

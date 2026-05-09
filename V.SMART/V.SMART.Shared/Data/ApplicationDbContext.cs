@@ -1,4 +1,8 @@
-﻿using V.SMART.Shared.Data.Configuration;
+﻿using IQSMART.Shared.Data.AccountsModule;
+using IQSMART.Shared.Data.OutSourcing.Debit_Note;
+using Microsoft.EntityFrameworkCore;
+using System.Reflection.Emit;
+using V.SMART.Shared.Data.Configuration;
 using V.SMART.Shared.Data.Configuration.MasterConfiguration;
 using V.SMART.Shared.Data.DataSeeder;
 using V.SMART.Shared.Data.DcAutoRunning;
@@ -67,10 +71,22 @@ using V.SMART.Shared.Data.SalesAndLabour_Module;
 using V.SMART.Shared.Data.SalesAndLabour_Module.SalesQuotation;
 using V.SMART.Shared.Data.Utilities;
 using V.SMART.Shared.Data.Utilities.Correspondence;
-using Microsoft.EntityFrameworkCore;
-using System.Reflection.Emit;
-using IQSMART.Shared.Data.OutSourcing.Debit_Note;
+using V.SMART.Shared.Pages.Report_Module_Pages.TrackReports_Pages;
+using V.SMART.Shared.ViewModels.ReportViewModel.CreditNoteListViewModel;
+using V.SMART.Shared.ViewModels.ReportViewModel.DebitNoteListViewModel;
+using V.SMART.Shared.ViewModels.ReportViewModel.GRNPendingVM;
+using V.SMART.Shared.ViewModels.ReportViewModel.JobOrderStatusVM;
+using V.SMART.Shared.ViewModels.ReportViewModel.LabourStatusVM;
 using V.SMART.Shared.ViewModels.ReportViewModel.PoPendingModel;
+using V.SMART.Shared.ViewModels.ReportViewModel.ProdAssStatusVM;
+using V.SMART.Shared.ViewModels.ReportViewModel.ProdCompStatusVM;
+using V.SMART.Shared.ViewModels.ReportViewModel.PurchaseGRNStatusViewModel;
+using V.SMART.Shared.ViewModels.ReportViewModel.PurchaseSCNStatusViewModel;
+using V.SMART.Shared.ViewModels.ReportViewModel.PurchaseStatusVM;
+using V.SMART.Shared.ViewModels.ReportViewModel.SalesStatusVM;
+using V.SMART.Shared.ViewModels.ReportViewModel.ToolCribIssueStatusViewModel;
+using V.SMART.Shared.ViewModels.ReportViewModel.ToolCribReturnStatusViewModel;
+using V.SMART.Shared.ViewModels.ReportViewModel.TrakReportsViewModel.LabourTrackViewModel;
 
 namespace V.SMART.Shared.Data
 {
@@ -327,7 +343,17 @@ namespace V.SMART.Shared.Data
         public DbSet<InvoiceAutoRunningNumber> InvoiceAutoRunningNumber { get; set; }
         public DbSet<AssemblyCharge> AssemblyCharge { get; set; }
 
-        
+        public DbSet<LabourTrackSummaryVM> LabourTrackSummary { get; set; }
+
+        //Payments
+        public DbSet<Payments> Payments { get; set; }
+        public DbSet<PaymentsSub> PaymentsSub { get; set; }
+        public DbSet<Advaceadjustment> Advaceadjustment { get; set; }
+        public DbSet<AdvaceadjustmentSub> AdvaceadjustmentSub { get; set; }
+        public DbSet<FundTrans> FundTrans { get; set; }
+        public DbSet<Receipts> Receipts { get; set; }
+        public DbSet<ReceiptsSub> ReceiptsSub { get; set; }
+
 
         protected override void OnModelCreating(ModelBuilder builder)
         {
@@ -615,11 +641,152 @@ namespace V.SMART.Shared.Data
             builder.Entity<PurchasePoPendingListVM>(entity =>
             {
                 entity.HasNoKey();
-                entity.ToView(null); // query type only
+                entity.ToView(null);
             });
-            builder.Entity<MfgPosPending>()
+
+            builder.Entity<MfgPoPendingVM>()
             .HasNoKey()
             .ToView(null);
+
+            builder.Entity<LabourGRNStatusListVM>()
+           .HasNoKey()
+           .ToView(null);
+
+            builder.Entity<LabourSCNStatusListVM>()
+           .HasNoKey()
+           .ToView(null);
+
+            builder.Entity<LabourTrackSummaryVM>(entity =>
+            {
+                entity.HasNoKey();
+                entity.ToView(null); 
+            });
+            builder.Entity<SalesTrackVM>(entity =>
+            {
+                entity.HasNoKey();
+                entity.ToView(null); // query type only
+            });
+            builder.Entity<LabourDcOutgoingStatusVM>(entity =>
+            {
+                entity.HasNoKey();
+                entity.ToView(null); 
+            });
+            builder.Entity<LabourInvoiceStatusVM>(entity =>
+            {
+                entity.HasNoKey();
+                entity.ToView(null); 
+            });
+            builder.Entity<JobOrderStatusListVM>(entity =>
+            {
+                entity.HasNoKey();
+                entity.ToView(null); 
+            });
+
+            builder.Entity<ManufacturingInvoiceStatusListVM>(entity =>
+            {
+                entity.HasNoKey();
+                entity.ToView(null); 
+            });
+            builder.Entity<ExportInvoiceStatusVM>(entity =>
+            {
+                entity.HasNoKey();
+                entity.ToView(null); 
+            });
+            builder.Entity<ProductionIssueAssyStatusVM>(entity =>
+            {
+                entity.HasNoKey();
+                entity.ToView(null); 
+            });
+            builder.Entity<ProductionReturnAssyStatusVM>(entity =>
+            {
+                entity.HasNoKey();
+                entity.ToView(null); 
+            });
+            builder.Entity<ProductionSCNAssyStatusVM>(entity =>
+            {
+                entity.HasNoKey();
+                entity.ToView(null); 
+            });
+            builder.Entity<ProductionIssueCompStatusVM>(entity =>
+            {
+                entity.HasNoKey();
+                entity.ToView(null); 
+            });
+            builder.Entity<ProductionReturnCompStatusVM>(entity =>
+            {
+                entity.HasNoKey();
+                entity.ToView(null); 
+            });
+            builder.Entity<ProductionSCNCompStatusVM>(entity =>
+            {
+                entity.HasNoKey();
+                entity.ToView(null); 
+            });
+            builder.Entity<PurchaseInvoiceStatusVM>(entity =>
+            {
+                entity.HasNoKey();
+                entity.ToView(null); 
+            });
+            builder.Entity<PurchaseGRNStatusVM>(entity =>
+            {
+                entity.HasNoKey();
+                entity.ToView(null); 
+            });
+            builder.Entity<PurchaseSCNStatusVM>(entity =>
+            {
+                entity.HasNoKey();
+                entity.ToView(null); 
+            });
+            builder.Entity<ToolCribIssueStatusVM>(entity =>
+            {
+                entity.HasNoKey();
+                entity.ToView(null); // query type only
+            });
+
+            builder.Entity<ToolCribReturnStatusVM>(entity =>
+            {
+                entity.HasNoKey();
+                entity.ToView(null); // query type only
+            });
+
+            builder.Entity<CreditNoteListVM>(entity =>
+            {
+                entity.HasNoKey();
+                entity.ToView(null); // query type only
+            });
+
+            builder.Entity<DebitNoteListVM>(entity =>
+            {
+                entity.HasNoKey();
+                entity.ToView(null); // query type only
+            });
+
+
+            //Accounts
+            builder.Entity<FundTrans>()
+                  .HasOne(x => x.Banks)
+                  .WithMany()
+                  .HasForeignKey(x => x.BankId)
+                  .OnDelete(DeleteBehavior.Cascade); // or SetNull if BankId can be null
+
+            builder.Entity<FundTrans>()
+                    .HasOne(x => x.Payments)
+                    .WithMany()
+                    .HasForeignKey(x => x.PaymentRefId)
+                    .OnDelete(DeleteBehavior.NoAction); // or SetNull
+
+            builder.Entity<FundTrans>()
+                    .HasOne(x => x.Receipts)
+                    .WithMany()
+                    .HasForeignKey(x => x.ReceiptRefId)
+                    .OnDelete(DeleteBehavior.NoAction); // or SetNull
+
+            builder.Entity<FundTrans>()
+                   .HasOne(x => x.Advaceadjustment)
+                   .WithMany()
+                   .HasForeignKey(x => x.AdvanceRefId)
+                   .OnDelete(DeleteBehavior.NoAction); // or SetNull
+
 
             // --- Global Restrict for all FKs unless explicitly set ---
             foreach (var relationship in builder.Model.GetEntityTypes()
@@ -762,9 +929,20 @@ namespace V.SMART.Shared.Data
                 new Screens { Id = 99, ScreenCode = 99, ScreenName = "Printing Map", IsPrintRequired = false },
 
                 new Screens { Id = 100, ScreenCode = 100, ScreenName = "LabourCostManagement", IsPrintRequired = false },
+
                 new Screens { Id = 101, ScreenCode = 101, ScreenName = "BOMLabourCost", IsPrintRequired = false },
+
                 new Screens { Id = 102, ScreenCode = 102, ScreenName = "Labour Track Report", IsPrintRequired = false },
-                new Screens { Id = 103, ScreenCode = 103, ScreenName = "Debit Note", IsPrintRequired = false }
+
+                new Screens { Id = 103, ScreenCode = 103, ScreenName = "Debit Note", IsPrintRequired = false },
+
+                new Screens { Id = 104, ScreenCode = 104, ScreenName = "Tags", IsPrintRequired = false },
+
+                new Screens { Id = 105, ScreenCode = 105, ScreenName = "Labour Track Report", IsPrintRequired = false },
+                new Screens { Id = 106, ScreenCode = 106, ScreenName = "Payments", IsPrintRequired = false },
+                new Screens { Id = 107, ScreenCode = 107, ScreenName = "Advaceadjustment", IsPrintRequired = false },
+                new Screens { Id = 108, ScreenCode = 108, ScreenName = "Receipts", IsPrintRequired = false },
+                new Screens { Id = 109, ScreenCode = 109, ScreenName = "Fundtransactions", IsPrintRequired = false }
 
             );
 
@@ -1016,8 +1194,35 @@ namespace V.SMART.Shared.Data
                     Topic = "Load Parameters for Sharadha Company",
                     Description = "When enabled, the system will provide an option in Labour SCN to select rejection parameters for recording rejection quantity.",
                     Required = false
-                }
+                },
 
+                new ScreenManagement
+                {
+                    Id = 25,
+                    ScreenName = "Labour GRN",
+                    Display = "Batch Number",
+                    Topic = "Need Batch Number Option",
+                    Description = "When enabled, the system will provide an option in Labour GRN to select batch number for recording batch information.",
+                    Required = false
+                },
+                new ScreenManagement
+                {
+                    Id = 26,
+                    ScreenName = "Labour Invoice",
+                    Display = "Invoice Cancel",
+                    Topic = "Need Invoice Cancel Option",
+                    Description = "When enabled, the system will provide an option in Labour Invoice to cancel the invoice that has been submitted to the E-Invoice portal, after the E-Invoice is cancelled in the portal.",
+                    Required = false
+                },
+                new ScreenManagement
+                {
+                    Id = 27,
+                    ScreenName = "Labour Invoice",
+                    Display = "Process Selection",
+                    Topic = "Need Process Selection Option",
+                    Description = "When enabled, the system will provide an option in Labour Invoice to select process for recording process information.",
+                    Required = false
+                }
 
             );
 

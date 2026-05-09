@@ -35,14 +35,14 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.SalesService
         private readonly ILoggingService _logs;
         private readonly IMapper _mapper;
         private readonly IExcelTemplateService _excelTemplateService;
-        private readonly IReportExecutor _report;
+       
         public MfgPoService(
             IUnitOfWork unitOfWork,
             ICommonService commonService,
             CurrentUserService userService,
             ILoggingService logs,
             IMapper mapper,
-            IExcelTemplateService excelTemplateService, IReportExecutor report)
+            IExcelTemplateService excelTemplateService)
         {
             _unitOfWork = unitOfWork;
             _commonService = commonService;
@@ -50,7 +50,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.SalesService
             _logs = logs;
             _mapper = mapper;
             _excelTemplateService = excelTemplateService;
-            _report = report;
+           
         }
 
 
@@ -231,7 +231,60 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.SalesService
                 throw new InvalidOperationException("Failed to verify Sales Order transactions.", ex);
             }
         }
+        public async Task<bool> IsPoTransactionsMatchedRowRemoveAsync(int? PoSubId, MfgPoVM mfgPoVMs)
+        {
+            try
+            {
+                bool hasTransactions = false;
+                bool qtyMismatch = false;
 
+
+                if (PoSubId.HasValue && PoSubId.Value > 0)
+                {
+                    bool hasPo = await _unitOfWork.MfgPoSubs
+                     .GetQueryable()
+                     .AnyAsync(x => x.PoSubId == PoSubId.Value);
+
+                    if (hasPo)
+                    {
+                        hasTransactions =
+                            await _unitOfWork.MfgDcSubs.GetQueryable()
+                                .AnyAsync(x => x.RefPoSubId == PoSubId)
+                        || await _unitOfWork.PerformaInvSubs.GetQueryable()
+                                .AnyAsync(x => x.RefPoSubId == PoSubId)
+                        || await _unitOfWork.MaterialReqSubs.GetQueryable()
+                                .AnyAsync(x => x.RefPoSubId == PoSubId)
+                        || await _unitOfWork.JobOrders.GetQueryable()
+                                .AnyAsync(x => x.RefPoSubId == PoSubId)
+                        || await _unitOfWork.ProductionIssueCompSubs.GetQueryable()
+                                .AnyAsync(x => x.RefPoSubId == PoSubId)
+                        || await _unitOfWork.MfgInvSubs.GetQueryable()
+                                .AnyAsync(x => x.RefPoSubId == PoSubId)
+                        || await _unitOfWork.ExpInvSubs.GetQueryable()
+                                .AnyAsync(x => x.RefPoSubId == PoSubId);
+
+                    }
+
+                    var row = mfgPoVMs?.MfgPOSubVMs
+                        .FirstOrDefault(x => x.PoSubId == PoSubId);
+
+                    if (row != null)
+                    {
+                        decimal qty = row.Qty ?? 0;
+                        decimal balQty = row.BalQty ?? 0;
+
+                        qtyMismatch = qty != balQty;
+                    }
+                }
+
+                return hasTransactions || qtyMismatch;
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, $"Error while checking PO transactions for PoSubId: {PoSubId}");
+                throw new InvalidOperationException("Failed to verify Sales Order transactions.", ex);
+            }
+        }
 
         public async Task<(List<MfgPoVM> mfgPoVMs, int TotalCount)> SearchWithDynamicFilterAsync(int pageNumber, int pageSize, Dictionary<string, object>? filters)
         {
@@ -1767,22 +1820,35 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.SalesService
             }
         }
 
-        public async Task<List<MfgPosPending>> GetMfgPosPendingList(string status)
+        public async Task<List<MfgPoPendingVM>> GetMfgPosPendingList(string status)
         {
             try
             {
-                return await _report.ExecuteAsync<MfgPosPending>(
-                "Sp_GetMfgPosPendingList",
-                new SqlParameter("@Status",
-                    string.IsNullOrWhiteSpace(status)
-                    ? DBNull.Value
-                    : status));
 
+                var result = await _commonService.ExecuteStatusSPAsync<MfgPoPendingVM>("Sp_GetMfgPosPendingList", status);
+                return result.ToList();  
             }
             catch (Exception ex)
             {
 
                 throw;
+            }
+        }
+
+        public async Task<bool> IsDocumentUploaded(int poid)
+        {
+            try
+            {
+                return await _unitOfWork.Correspondances.GetQueryable()
+                    .AnyAsync(c =>
+                        c.ReferenceType == "Manufacturing-PO" &&
+                        c.DocumentType == "Correspondence" &&
+                        c.ReferenceId == poid);
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, "Error in IsDocumentUploaded()");
+                return false;
             }
         }
     }

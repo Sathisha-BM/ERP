@@ -12,17 +12,33 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IReportS
 {
     public interface ILabourTrackReportService
     {
+
         Task<IEnumerable<CustomerVM>> SearchCustomersAsync(string searchText);
         Task<IEnumerable<ItemVM>> SearchItemsAsync(string searchText);
 
-        Task<List<string>> GetDocumentNumbersAsync(int custId, string docType);
 
-        Task<List<LabourTrackDetailVM>> GetLabourTrackReportAsync(
-            int? custId,
-            string? docType,
-            string? docNo,
-            int? itemId);
+        List<string> GetCustomerDocTypes(
+        List<LabourTrackSummaryVM> data,
+        DateTime? fromDate = null,
+        DateTime? toDate = null
+        );
 
-        Task<List<PurchasePoPendingListVM>> GetPurchasePoListReport(string status);
+
+        List<LabourTrackSummaryVM> GetItemsByPoId(
+           List<LabourTrackSummaryVM> data,
+           string docType,
+           int poId
+       );
+
+        // Interface
+       
+        Task<decimal> GetTotalInvoiceValue(
+                DateTime? from,
+                DateTime? to,
+                int? selectedCustomerId);
+        
+        Task<List<string>> GetDocumentNumbersAsync(List<LabourTrackSummaryVM> data, string docType, DateTime? fromDate = null, DateTime? toDate = null);
+
+        Task<List<LabourTrackSummaryVM>> GetLabourTrackSummaryAsync(int? custId, string docType, string docId, int? itemId, DateTime? fromDate = null, DateTime? toDate = null);
     }
 }

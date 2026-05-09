@@ -2,9 +2,19 @@
 using AutoMapper.QueryableExtensions;
 using DocumentFormat.OpenXml.Bibliography;
 using DocumentFormat.OpenXml.Vml.Office;
+using FastReport;
+using Microsoft.Data.SqlClient;
+using Microsoft.EntityFrameworkCore;
+using System;
+using System.Collections.Generic;
+
+using System.Linq;
+using System.Text;
+using System.Threading.Tasks;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IInventoryService;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.ILabourServices;
+using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IReportService.ITrackReportService;
 using V.SMART.Shared.BusinessLayer.BusinessService.InventoryService;
 using V.SMART.Shared.Data.Master.Company_Module;
 using V.SMART.Shared.Data.Master.General;
@@ -19,12 +29,7 @@ using V.SMART.Shared.ViewModels.MasterViewModel.GeneralViewModel;
 using V.SMART.Shared.ViewModels.MfgAndlabourViewModel.LabourGRN_VM;
 using V.SMART.Shared.ViewModels.MfgAndlabourViewModel.LabourSCN_VM;
 using V.SMART.Shared.ViewModels.OutSourcingViewModel.PurchaseSCNVM;
-using Microsoft.EntityFrameworkCore;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
+using V.SMART.Shared.ViewModels.ReportViewModel.GRNPendingVM;
 
 namespace V.SMART.Shared.BusinessLayer.BusinessService.LabourServices
 {
@@ -37,6 +42,8 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.LabourServices
         private readonly ILoggingService _logs;
         private readonly IMapper _mapper;
         private readonly IStockManagerService _stockManagerService;
+
+        
 
         public LabourSCNService(
             IUnitOfWork unitOfWork,
@@ -1699,6 +1706,20 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.LabourServices
             {
                 await _logs.LogDeveloperError(ex, "Error in GetParamemterLisAsync()");
                 return false;
+            }
+        }
+
+        public async Task<List<LabourSCNStatusListVM>> GetLabourSCNStatusListAsync(string status)
+        {
+            try
+            {
+                var result = await _commonService.ExecuteStatusSPAsync<LabourSCNStatusListVM>("Sp_GetLabourSCNStatusList", status);
+                return result.ToList();
+            }
+            catch (Exception ex)
+            {
+
+                throw;
             }
         }
     }

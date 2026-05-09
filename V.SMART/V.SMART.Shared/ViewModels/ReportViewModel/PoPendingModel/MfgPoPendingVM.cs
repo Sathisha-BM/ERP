@@ -6,7 +6,7 @@ using System.Threading.Tasks;
 
 namespace V.SMART.Shared.ViewModels.ReportViewModel.PoPendingModel
 {
-    public class MfgPosPending
+    public class MfgPoPendingVM
     {
         public long SlNo { get; set; }
         public int LineNo { get; set; }

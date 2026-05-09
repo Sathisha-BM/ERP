@@ -1,7 +1,16 @@
 ﻿using AutoMapper;
 using DocumentFormat.OpenXml.Vml.Office;
+using FastReport;
+using Microsoft.Data.SqlClient;
+using Microsoft.EntityFrameworkCore;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text;
+using System.Threading.Tasks;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IInventoryService;
+using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IReportService.ITrackReportService;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.ISalesService;
 using V.SMART.Shared.Data.InvoiceAutoRunning;
 using V.SMART.Shared.Data.Master.Accounts;
@@ -27,12 +36,7 @@ using V.SMART.Shared.ViewModels.MfgAndlabourViewModel.MfgInvVM;
 using V.SMART.Shared.ViewModels.MfgAndlabourViewModel.QuotationVM;
 using V.SMART.Shared.ViewModels.OutSourcingViewModel.PurchaseInvoiceVM;
 using V.SMART.Shared.ViewModels.ProductionViewModel.ProductionIssueWOAssyVM;
-using Microsoft.EntityFrameworkCore;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
+using V.SMART.Shared.ViewModels.ReportViewModel.SalesStatusVM;
 
 namespace V.SMART.Shared.BusinessLayer.BusinessService.SalesService
 {
@@ -45,6 +49,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.SalesService
         private readonly IMapper _mapper;
 
         private readonly IStockManagerService _stockManagerService;
+        
 
         public MfgInvService(
             IUnitOfWork unitOfWork,
@@ -59,6 +64,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.SalesService
             _logs = logs;
             _mapper = mapper;
             _stockManagerService = stock;
+            
         }
 
 
@@ -1963,7 +1969,20 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.SalesService
             }
         }
 
-       
+        public async Task<List<ManufacturingInvoiceStatusListVM>> GetMfgInvoiceStatusListAsync(string status)
+        {
+            try
+            {
+                var result = await _commonService.ExecuteStatusSPAsync<ManufacturingInvoiceStatusListVM>("Sp_GetManufacturingInvoiceStatusList", status);
+                return result.ToList();
+            }
+            catch (Exception ex)
+            {
+
+                throw;
+            }
+        }
+
 
         //------------**********Invoice Details for EWAY *****-----------------------\\
 

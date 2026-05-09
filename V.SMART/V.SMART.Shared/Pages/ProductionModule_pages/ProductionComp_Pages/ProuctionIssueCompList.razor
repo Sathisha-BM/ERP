@@ -10,6 +10,7 @@
 @inject NavigationManager _navigation
 
 @inject IProductionIssueCompService productionIssueCompService
+@inject ExcelExportService ExcelExportService
 
 
 <MasterModal IsVisible="isModalVisible" Title="@MasterModalTitle" MaxWidth="800px" OnClose="CloseModal">
@@ -257,6 +258,10 @@ else
                                 <i class="bi bi-skip-forward-fill"></i>
                             </button>
 
+                            <button class="btn btn-success d-flex align-items-center ms-5" @onclick="HandleExport">
+                                <i class="bi bi-download me-2"></i> Export Production's
+                            </button>
+
                         </div>
                     </div>
 
@@ -380,7 +385,7 @@ else
                 new() { Title = "Issue ID", Field = "IssueId", IsVisible = false },
                 new() { Title = "Issue No", Field = "IssueNo", IsVisible = true },
                 new() { Title = "Issue Date", Field = "IssueDate", IsVisible = true },
-                
+
                 new() { Title = "Issued To Whom", Field = "IssueToWhom", IsVisible = true },
                 new() { Title = "Category Name", Field = "CategoryName", IsVisible = true },
                 new() { Title = "Store Name", Field = "StoreIssName", IsVisible = true },
@@ -714,6 +719,10 @@ else
 
             if (confirmation == "Delete")
                 await ConfirmDelete_Click(isConfirmed);
+            else if (confirmation=="Export")
+            {
+                await ExportToExcel(isConfirmed);
+            }
             else
                 await _JS.ToastrWarning("Unknown confirmation action.");
         }
@@ -786,4 +795,46 @@ else
     }
 
     #endregion
+
+    private async Task HandleExport()
+    {
+        selectedStatus = selectedStatus == "" ? "All" : selectedStatus;
+
+        ModalTitle = "Are you sure you want to export data to Excel?";
+        btnColor = "btn-success";
+        btnText = "Yes";
+        confirmation = "Export";
+        await _JS.InvokeVoidAsync("ShowConfirmationModal");
+    }
+
+    private async Task ExportToExcel(bool isConfirm)
+    {
+        try
+        {
+            isProcessing = true;
+            await _JS.InvokeVoidAsync("HideConfirmationModal");
+            if (!isConfirm) return;
+
+
+            var exportData = await productionIssueCompService.GetProductionIssueComponentStatusListAsync(selectedStatus);
+
+            if (exportData == null || !exportData.Any())
+                return;
+
+            var bytes = await ExcelExportService.ExportPendingListToExcel(exportData, "Production Issue Component", "Production Issue Component's Status List");
+
+            var base64 = Convert.ToBase64String(bytes);
+            await _JS.DownloadExcelAsync(base64, "ProductionIssueComponent.xlsx");
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex,
+                "Error in ExportToExcel (Production Issue Component's)");
+            await _JS.ToastrError("Error while exporting Production Issue Component!");
+        }
+        finally
+        {
+            isProcessing = false;
+        }
+    }
 }

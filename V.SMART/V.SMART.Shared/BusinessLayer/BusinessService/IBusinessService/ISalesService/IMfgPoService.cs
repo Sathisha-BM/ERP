@@ -87,7 +87,10 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.ISalesSe
 
         Task<bool> IsLabourPoByDefault();
 
-        Task<List<MfgPosPending>> GetMfgPosPendingList(string status);
+        Task<List<MfgPoPendingVM>> GetMfgPosPendingList(string status);
+        Task<bool> IsPoTransactionsMatchedRowRemoveAsync(int? PoSubId, MfgPoVM mfgPoVMs);
+
+        Task<bool> IsDocumentUploaded(int poid);
 
     }
 }

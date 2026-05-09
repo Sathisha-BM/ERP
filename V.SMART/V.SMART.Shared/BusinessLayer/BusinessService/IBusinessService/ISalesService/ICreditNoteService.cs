@@ -11,6 +11,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
+using V.SMART.Shared.ViewModels.ReportViewModel.CreditNoteListViewModel;
 
 namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.ISalesService
 {
@@ -96,5 +97,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.ISalesSe
         Task<CreditNoteVM> UpsertCreditNoteAsync(CreditNoteVM invoiceVM, int screenCode, string type);
 
         Task<bool> HasRejectReworkPoByPoSubidAsync(int PosubId);
+
+        Task<List<CreditNoteListVM>> GetCreditNoteListAsync(string status);
     }
 }

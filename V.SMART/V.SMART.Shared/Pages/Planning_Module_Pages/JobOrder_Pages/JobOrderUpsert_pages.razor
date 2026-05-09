@@ -263,8 +263,11 @@ else
                                                 <table class="table table-bordered table-sm align-middle text-center mb-0" style="table-layout: fixed; min-width: 1200px;">
                                                     <thead class="custom-blue">
                                                         <tr>
-                                                            <th style="width:60px;">Select</th>
-                                                               @if(IsAssignJobOrderDepartment)
+                                                            @* <th style="width:60px;">Select</th> *@
+                                                             <th class="text-center" style="width:50px;">
+                                                                <input type="checkbox" checked="@IsAllSelected" @onchange="ToggleSelectAll" />
+                                                            </th>
+                                                                   @if(IsAssignJobOrderDepartment)
                                                                 {
                                                                     <th style="width:150px;">Staff Name</th>
                                                                     <th style="width:100px;">DepartmentCode</th>
@@ -365,7 +368,9 @@ else
                                                 <table class="table table-bordered table-sm align-middle text-center mb-0" style="table-layout: fixed; min-width: 1200px;">
                                                     <thead class="custom-blue">
                                                         <tr>
-                                                            <th>Select</th>
+                                                            <th class="text-center" style="width:50px;">
+                                                                <input type="checkbox" checked="@IsAllSelected" @onchange="PreviewVMsToggleSelectAll" />
+                                                            </th>
                                                              @if(IsAssignJobOrderDepartment)
                                                              {
                                                                  <th>Staff Name</th>
@@ -1195,6 +1200,7 @@ else
     private List<string> ExistingBOMColumns = new() {"Item-Code", "Item Name", "UOM", "Utility Qty"};
     private List<string> LatestBOMFields = new() { "ItemId", "ItemCode", "ItemName", "UOM", "UtilQty"};
     private List<string> LatestBOMHiddenColumns = new() { "Item Id" };
+    private bool IsAllSelected { get; set; }
 
 
 
@@ -2144,6 +2150,7 @@ else
     private void OnAssemblySelectChanged(JobOrderAssyPoItemVM row, bool isChecked)
     {
         row.IsSelected = isChecked;
+        IsAllSelected = JobOrderAssyPoItemVMs.All(x => x.IsSelected);
     }
 
     private async Task OnReqQtyChanged(JobOrderAssyPoItemVM itm)
@@ -2612,6 +2619,26 @@ else
                  }
              }
          }
+         private void PreviewVMsToggleSelectAll(ChangeEventArgs e)
+            {
+                bool value = (bool)e.Value;
+                foreach (var row in PreviewVMs)
+                {
+                    row.IsSelected = value;
+                }
+                StateHasChanged();
+            }
+         
+         private void ToggleSelectAll(ChangeEventArgs e)
+            {
+                bool value = (bool)e.Value;
+                foreach (var row in JobOrderAssyPoItemVMs)
+                {
+                    row.IsSelected = value;
+                }
+                StateHasChanged();
+            }
+
 
     #endregion
 }

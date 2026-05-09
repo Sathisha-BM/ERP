@@ -10,6 +10,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
+using V.SMART.Shared.ViewModels.ReportViewModel.PurchaseGRNStatusViewModel;
 
 namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSourcingService.IPurchaseGRN_Service
 {
@@ -60,5 +61,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSour
         Task<bool> HasAnyItemOrPurchaseGRNCancelAsync(int GRNId);
         Task DeleteAndResequenceAsync(PurchaseGRNSubVM subitem, PurchaseGRNVM grnVM, int screenCode);
         Task<bool> GetPurchaseGRNByIdIsCancelAsync(int GRNId);
+
+        Task<List<PurchaseGRNStatusVM>> GetPurchaseGRNsStatusListAsync(string status);
     }
 }

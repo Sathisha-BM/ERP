@@ -535,14 +535,24 @@ else
 
                                                             @if (subitem.IsEditable)
                                                             {
-                                                                <input type="number"
+                                                                
+                                                                    <input type="number"
+                                                                           class="form-control form-control-sm"
+                                                                           placeholder="DN Qty"
+                                                                           step="0.01"
+                                                                           min="0.01"
+                                                                           title="Enter DNQuantity"
+                                                                           value="@subitem.DNQty"
+                                                                           @oninput="@(e => OnDCQtyChanged(e, subitem))" />
+                                                               
+                                                                @* <input type="number"
                                                                        class="form-control form-control-sm"
                                                                        placeholder="DN Qty"
                                                                        title="Enter DNQuantity"
                                                                        min="0"
                                                                        step="any"
                                                                        @bind="subitem.DNQty" />
-                                                                <ValidationMessage For="@(() => subitem.DNQty)" />
+                                                                <ValidationMessage For="@(() => subitem.DNQty)" /> *@
                                                             }
                                                             else
                                                             {
@@ -1272,6 +1282,30 @@ else
 
 
     #region Quantity Handlers
+    private async Task OnDCQtyChanged(ChangeEventArgs e, PurchaseGRNSubVM subitem)
+    {
+        try
+        {
+            if (decimal.TryParse(e.Value?.ToString(), out decimal qty))
+            {
+                subitem.DNQty = qty;
+
+                // Auto fill Qty
+                subitem.Qty = qty;
+            }
+            else
+            {
+                subitem.DNQty = 0;
+                subitem.Qty = 0;
+            }
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, $"In OnDCQtyChanged()");
+            await _JS.ToastrError("Failed to apply item selection  in OnDCQtyChanged Please try again.");
+        }
+
+    }
 
     private async Task OnQtyChange(ChangeEventArgs e, PurchaseGRNSubVM SubVM)
     {

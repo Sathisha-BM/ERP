@@ -23,6 +23,7 @@ using V.SMART.Shared.Services;
 using V.SMART.Shared.ViewModels;
 using V.SMART.Shared.ViewModels.MasterViewModel.AccountsViewModel;
 using V.SMART.Shared.ViewModels.MasterViewModel.GeneralViewModel;
+using V.SMART.Shared.ViewModels.ReportViewModel.DebitNoteListViewModel;
 
 namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.DebitNote_Service
 {
@@ -1240,6 +1241,26 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.DebitN
             }
         }
 
+
+        public async Task<List<DebitNoteListVM>> GetDebitNoteListAsync(string status)
+        {
+            try
+            {
+                var result = await _commonService.ExecuteStatusSPAsync<DebitNoteListVM>("Sp_GetDebitNoteList", status);
+                return result.ToList();
+
+            }
+            catch (InvalidOperationException ex)
+            {
+                throw new InvalidOperationException(ex.Message);
+            }
+            catch (Exception ex)
+            {
+
+                throw;
+            }
+
+        }
     }
 }
 

@@ -28,6 +28,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
+using V.SMART.Shared.ViewModels.ReportViewModel.ProdAssStatusVM;
 
 namespace V.SMART.Shared.BusinessLayer.BusinessService.ProductionService
 {
@@ -951,5 +952,22 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ProductionService
             }
         }
 
+
+        public async Task<List<ProductionSCNAssyStatusVM>> GetProductionSCNAssyStatusListAsync(string status)
+        {
+            try
+            {
+
+                var result = await _commonService.ExecuteStatusSPAsync<ProductionSCNAssyStatusVM>("Sp_GetProductionSCNAssyStatusList", status);
+                return result.ToList();
+
+
+            }
+            catch (Exception ex)
+            {
+
+                throw;
+            }
+        }
     }
 }
