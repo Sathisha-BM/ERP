@@ -2,6 +2,7 @@
 @using ApexCharts
 
 @inherits BaseUserRightsComponent
+@inject ThemeStateService ThemeStateService
 
 @inject NavigationManager Nav
 @inject ILoggingService LoggingService
@@ -587,7 +588,15 @@
         try
         {
             isProcessing = true;
+
+            // INITIAL THEME
+            isDark = ThemeStateService.IsDarkMode;
+
+            // LISTEN FOR CHANGES
+            ThemeStateService.OnChange += ThemeChanged;
+
             await LoadRightsAsync();
+
             if (!CanView)
             {
                 Nav.NavigateTo("/access-denied");
@@ -603,6 +612,13 @@
             isProcessing = false;
             StateHasChanged();
         }
+    }
+
+    private void ThemeChanged()
+    {
+        isDark = ThemeStateService.IsDarkMode;
+
+        InvokeAsync(StateHasChanged);
     }
 
     #endregion Initialization

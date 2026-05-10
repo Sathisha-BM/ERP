@@ -98,6 +98,7 @@ namespace V.SMART.Shared.Data
         // Screen management
         public DbSet<PrintSetting> PrintSetting { get; set; }
         public DbSet<UserPreference> UserPreferences { get; set; }
+        public DbSet<UserThemePreference> UserThemePreferences { get; set; }
         public DbSet<ScreenManagement> ScreenManagements { get; set; }
         public DbSet<Screens> Screens { get; set; }
         public DbSet<TermsAndConditions> TermsAndConditions { get; set; }

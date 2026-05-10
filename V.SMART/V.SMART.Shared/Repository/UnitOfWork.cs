@@ -151,10 +151,9 @@ namespace V.SMART.Shared.Repository
     {
         private readonly ApplicationDbContext _db;
 
-
-
         //Screen management
-
+        public IUserThemePrefRepository UserThemePreferences { get; private set; }
+        public IUserPreferenceRepository UserPreferences { get; private set; }
         public IPrintSettingRepository PrintSettings { get; private set; }
         public IScreenRepository Screens { get; private set; }
         public IScreenManagementRepository ScreenManagements { get; private set; }
@@ -496,6 +495,8 @@ namespace V.SMART.Shared.Repository
             ShiftAllocations = new ShiftAllocationRepository(_db, loggingService, currentUserService);
 
             //Settings 
+            UserThemePreferences = new UserThemePrefRepository(_db, loggingService);
+            UserPreferences = new UserPreferenceRepository(_db, loggingService);
             ScreenManagements = new ScreenManagementRepository(_db, loggingService);
             TermsAndConditions = new TermsAndConditionsRepository(_db, loggingService, currentUserService);
             StoreMaps = new StoreMapRepository(_db, loggingService, currentUserService);

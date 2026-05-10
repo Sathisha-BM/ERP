@@ -6,5 +6,6 @@
         public string? UserId { get; set; }
         public string? ScreenName { get; set; }
         public string? PreferenceJson { get; set; }
+
     }
 }

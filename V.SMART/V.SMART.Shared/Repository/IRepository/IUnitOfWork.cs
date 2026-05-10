@@ -77,6 +77,8 @@ namespace V.SMART.Shared.Repository.IRepository
         void DetachEntity<TEntity>(TEntity entity) where TEntity : class;
 
         //Screen management
+        IUserThemePrefRepository UserThemePreferences {  get; }
+        IUserPreferenceRepository UserPreferences {  get; }
         IPrintSettingRepository PrintSettings { get; }
         IScreenManagementRepository ScreenManagements { get; }
         IScreenRepository Screens { get; }

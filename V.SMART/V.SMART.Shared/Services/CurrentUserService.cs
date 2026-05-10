@@ -49,7 +49,8 @@ namespace V.SMART.Shared.Services
 
         public async Task<int> GetUserIdAsync()
         {
-            if (_userId.HasValue)
+            // Only return cached value if it's greater than 0
+            if (_userId.HasValue && _userId.Value > 0)
                 return _userId.Value;
 
             var authState = await _authProvider.GetAuthenticationStateAsync();
@@ -61,7 +62,7 @@ namespace V.SMART.Shared.Services
                 ? id
                 : 0;
 
-            return _userId.Value;
+            return _userId ?? 0;
         }
 
         public async Task<string> GetUserRoleAsync()

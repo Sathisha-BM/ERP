@@ -1,6 +1,7 @@
 ﻿
 
 using ApexCharts;
+using Blazored.LocalStorage;
 using IQSMART.Shared.BusinessLayer.BusinessService.AccountsService;
 using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IAccountsService;
 using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSourcingService.IDebitNote_Service;
@@ -144,6 +145,7 @@ using V.SMART.Shared.Repository.UtilitiesRepository;
 using V.SMART.Shared.Services;
 using V.SMART.Shared.Services.MultiCompanyService;
 using V.SMART.Shared.Services.ReportViewer;
+using V.SMART.Shared.Shared;
 using V.SMART.Shared.ViewModels;
 using V.SMART.Shared.ViewModels.OutSourcingViewModel.PurchPoVM;
 
@@ -205,6 +207,7 @@ namespace V.SMART
 
             // Core Libraries
             builder.Services.AddMudServices();
+            builder.Services.AddBlazoredLocalStorage();
 
             builder.Services.AddApexCharts();
 
@@ -218,6 +221,8 @@ namespace V.SMART
             });
 
             builder.Services.AddAuthorizationCore();
+
+            builder.Services.AddScoped<ThemeStateService>();
             builder.Services.AddScoped<IPasswordHasher<User>, PasswordHasher<User>>();
             builder.Services.AddScoped<AuthenticationStateProvider, CustomAuthStateProvider>();
             builder.Services.AddScoped<CurrentUserService>();
@@ -244,6 +249,7 @@ namespace V.SMART
             // Screen & User
             builder.Services.AddScoped<IScreenRepository, ScreenRepository>();
             builder.Services.AddScoped<IScreenManagementRepository, ScreenManagementRepository>();
+            builder.Services.AddScoped<IUserThemePreferenceService, UserThemePreferenceService>();
 
 
             builder.Services.AddScoped<IUserRepository, UserRepository>();

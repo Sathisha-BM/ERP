@@ -8377,6 +8377,27 @@ namespace V.SMART.Shared.Migrations
                     b.ToTable("TermsAndConditions");
                 });
 
+            modelBuilder.Entity("V.SMART.Shared.Data.Master.MasterScreeenManagement_Module.UserThemePreference", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<bool>("IsDarkMode")
+                        .HasColumnType("bit");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("UserThemePreferences");
+                });
+
             modelBuilder.Entity("V.SMART.Shared.Data.OutSourcing.MaterialReq", b =>
                 {
                     b.Property<int>("MreqId")
@@ -20688,6 +20709,17 @@ namespace V.SMART.Shared.Migrations
                     b.Navigation("RawMaterialItem");
 
                     b.Navigation("Vendor");
+                });
+
+            modelBuilder.Entity("V.SMART.Shared.Data.Master.MasterScreeenManagement_Module.UserThemePreference", b =>
+                {
+                    b.HasOne("V.SMART.Shared.Data.Master.Admin.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("User");
                 });
 
             modelBuilder.Entity("V.SMART.Shared.Data.OutSourcing.MaterialReqSub", b =>

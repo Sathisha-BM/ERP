@@ -1,5 +1,6 @@
 using ApexCharts;
 using AutoMapper;
+using Blazored.LocalStorage;
 using DocumentFormat.OpenXml.Office2016.Drawing.ChartDrawing;
 using IQSMART.Shared.BusinessLayer.BusinessService.AccountsService;
 using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IAccountsService;
@@ -141,6 +142,7 @@ using V.SMART.Shared.Repository.UtilitiesRepository;
 using V.SMART.Shared.Services;
 using V.SMART.Shared.Services.MultiCompanyService;
 using V.SMART.Shared.Services.ReportViewer;
+using V.SMART.Shared.Shared;
 using V.SMART.Shared.ViewModels;
 using V.SMART.Shared.ViewModels.OutSourcingViewModel.PurchPoVM;
 using V.SMART.Web.Components;
@@ -206,6 +208,7 @@ builder.Services.AddMudServices();
 builder.Services.AddHttpClient();
 builder.Services.AddAuthorizationCore();
 
+builder.Services.AddBlazoredLocalStorage();
 builder.Services.AddApexCharts();
 
 //Report service
@@ -219,6 +222,7 @@ builder.Services.AddScoped<IPathProvider, WebPathProvider>();
 //    return new ReportService(tenantProvider, common);
 //});
 
+builder.Services.AddScoped<ThemeStateService>();
 builder.Services.AddScoped<AuthenticationStateProvider, CustomAuthStateProvider>();
 builder.Services.AddScoped<CurrentUserService>();
 builder.Services.AddScoped<IColumnPreferenceService, ColumnPreferenceService>();
@@ -250,7 +254,7 @@ builder.Services.AddScoped<IUserAuthorityRepository, UserAuthorityRepository>();
 
 // Master Data
 builder.Services.AddScoped<IUserRightService, UserRightService>();
-
+builder.Services.AddScoped<IUserThemePreferenceService, UserThemePreferenceService>();
 
 builder.Services.AddScoped<ICategoryRepository, CategoryRepository>();
 builder.Services.AddScoped<IUOMRepository, UOMRepository>();

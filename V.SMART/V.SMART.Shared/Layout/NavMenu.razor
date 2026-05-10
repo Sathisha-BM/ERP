@@ -1,12 +1,21 @@
 ﻿@using MudBlazor
 
 <div class="vs-nav-shell">
-    <div class="vs-nav-header">
-        <MudText Typo="Typo.overline" Class="vs-nav-eyebrow">Navigation</MudText>
-        <MudText Typo="Typo.h6" Class="vs-nav-title">Business Modules</MudText>
 
+    <!-- ── Sidebar Header ── -->
+    <div class="vs-nav-header">
+        <div class="vs-nav-header-inner">
+            <div class="vs-nav-header-icon">
+                <span class="vs-nav-header-icon-glyph">⌘</span>
+            </div>
+            <div>
+                <div class="vs-nav-eyebrow">V.SMART ERP</div>
+                <div class="vs-nav-title">Business Modules</div>
+            </div>
+        </div>
     </div>
 
+    <!-- ── Scrollable Nav ── -->
     <div class="vs-nav-scroll">
         <MudNavMenu Class="vs-nav-menu">
 
@@ -22,6 +31,9 @@
 
             <AuthorizeView Roles="Administrator,ERPAdmin,User">
                 <Authorized>
+
+                    <div class="vs-nav-section-label">Core Modules</div>
+
                     <MudNavGroup Title="Master" Icon="@Icons.Material.Filled.MenuBook">
                         <MudNavGroup Title="Admin Master" Icon="@Icons.Material.Filled.AdminPanelSettings">
                             <MudNavLink Href="user">User Master</MudNavLink>
@@ -42,7 +54,7 @@
                             <MudNavLink Href="factorlist">Factors Master</MudNavLink>
                             <MudNavLink Href="groupingList">Grouping Master</MudNavLink>
                             <MudNavLink Href="ItemRate_Updation">Item Price Update</MudNavLink>
-                            <MudNavLink Href="LabourCostManagement">LabourCostManagement</MudNavLink>
+                            <MudNavLink Href="LabourCostManagement">Labour Cost Management</MudNavLink>
                             <MudNavLink Href="costcalculator">BOM - Cost Estimation</MudNavLink>
                         </MudNavGroup>
 
@@ -84,6 +96,8 @@
                         </MudNavLink>
                     </MudNavGroup>
 
+                    <div class="vs-nav-section-label">Operations</div>
+
                     <MudNavGroup Title="Sales" Icon="@Icons.Material.Filled.RequestQuote">
                         <MudNavLink Href="Leads">Leads</MudNavLink>
                         <MudNavLink Href="enquirySales">Customer Enquiry</MudNavLink>
@@ -92,20 +106,17 @@
                         <MudNavLink Href="mfgPOList">Customer Sales Order</MudNavLink>
                         <MudNavLink Href="contractReviewCheckList">Contract Review Check</MudNavLink>
                         <MudNavLink Href="PerformaInvList">Proforma Invoice</MudNavLink>
-
                         <MudNavGroup Title="Manufacturing Work">
                             <MudNavLink Href="mfgDcList">Delivery Challan</MudNavLink>
                             <MudNavLink Href="mfgInvList">Domestic Tax Invoice</MudNavLink>
                             <MudNavLink Href="expInvList">Export Invoice</MudNavLink>
                         </MudNavGroup>
-
                         <MudNavGroup Title="Labour Work">
                             <MudNavLink Href="labourGRNList">Goods Received Note cum DC</MudNavLink>
                             <MudNavLink Href="labourSCNList">Store Credit Note</MudNavLink>
                             <MudNavLink Href="labourDcoutgoingList">Delivery Challan</MudNavLink>
                             <MudNavLink Href="LabourInvoiceList">Labour Invoice</MudNavLink>
                         </MudNavGroup>
-
                         <MudNavLink Href="creditNoteList">Credit Note</MudNavLink>
                     </MudNavGroup>
 
@@ -115,20 +126,17 @@
                         <MudNavLink Href="purchaseQuoteList">Vendor Quotation</MudNavLink>
                         <MudNavLink Href="rate-comparison">Price Comparison</MudNavLink>
                         <MudNavLink Href="PurchPOList">Purchase Order</MudNavLink>
-
                         <MudNavGroup Title="Purchase">
                             <MudNavLink Href="purchaseGRNList">Goods Received Note</MudNavLink>
                             <MudNavLink Href="purchaseSCNList">Store Credit Note</MudNavLink>
                             <MudNavLink Href="purchaseInvoiceList">Tax Invoice</MudNavLink>
                         </MudNavGroup>
-
                         <MudNavGroup Title="Sub Contract">
                             <MudNavLink Href="subConDcOutList">Delivery Challan</MudNavLink>
                             <MudNavLink Href="subConGrnList">Goods Received Note</MudNavLink>
                             <MudNavLink Href="subConScnList">Store Credit Note</MudNavLink>
                             <MudNavLink Href="subConInvList">Tax Invoice</MudNavLink>
                         </MudNavGroup>
-
                         <MudNavLink Href="debitNoteList">Debit Note</MudNavLink>
                     </MudNavGroup>
 
@@ -138,13 +146,11 @@
                             <MudNavLink Href="productionReturnAssyList">Goods Received Note</MudNavLink>
                             <MudNavLink Href="productionAssySCNList">Store Credit Note</MudNavLink>
                         </MudNavGroup>
-
                         <MudNavGroup Title="Component">
                             <MudNavLink Href="productionCompIssueList">Product Material Issue Note</MudNavLink>
                             <MudNavLink Href="productionCompReturnList">Goods Received Note</MudNavLink>
                             <MudNavLink Href="productionCompSCNList">Store Credit Note</MudNavLink>
                         </MudNavGroup>
-
                         <MudNavLink Href="productionLogList">Daily Production Log</MudNavLink>
                     </MudNavGroup>
 
@@ -156,6 +162,8 @@
                         <MudNavLink Href="materialReqAnalysis">Material Requirement Analysis</MudNavLink>
                         <MudNavLink Href="assemblyReqAnalysis">Assembly Requirement Analysis</MudNavLink>
                     </MudNavGroup>
+
+                    <div class="vs-nav-section-label">Warehouse & QC</div>
 
                     <MudNavGroup Title="Inventory / Stock" Icon="@Icons.Material.Filled.Warehouse">
                         <MudNavLink Href="stockPosition">Stock Position (Internal)</MudNavLink>
@@ -182,6 +190,8 @@
                         <MudNavLink Href="CalibrationMaintenance">Gauges Calibration History & Maintenance</MudNavLink>
                     </MudNavGroup>
 
+                    <div class="vs-nav-section-label">People & Finance</div>
+
                     <MudNavGroup Title="Human Resource" Icon="@Icons.Material.Filled.People">
                         <MudNavLink Href="leaveApplication">Leave Application</MudNavLink>
                     </MudNavGroup>
@@ -189,11 +199,12 @@
                     <MudNavGroup Title="Cash Flow / Accounts" Icon="@Icons.Material.Filled.AccountBalanceWallet">
                         <MudNavLink Href="PaymentList">Payments</MudNavLink>
                         <MudNavLink Href="ReceiptList">Receipts</MudNavLink>
-                        @* <MudNavLink Href="bankTransactions">Bank Transactions</MudNavLink> *@
                         <MudNavLink Href="AdvanceAdjustmentList">Advance Adjustment</MudNavLink>
                         <MudNavLink Href="serviceBills">Service Bills</MudNavLink>
                         <MudNavLink Href="Fundtransactions">Bank Transactions</MudNavLink>
                     </MudNavGroup>
+
+                    <div class="vs-nav-section-label">Tools</div>
 
                     <MudNavGroup Title="Utilities" Icon="@Icons.Material.Filled.Extension">
                         <MudNavLink Href="correspondenceList">Correspondence</MudNavLink>
@@ -204,7 +215,6 @@
                             <MudNavLink Href="SalesTrack" Icon="@Icons.Material.Filled.ShowChart">
                                 Sales Track
                             </MudNavLink>
-
                             <MudNavLink Href="labourTrack" Icon="@Icons.Material.Filled.Engineering">
                                 Labour Track
                             </MudNavLink>
@@ -217,6 +227,7 @@
                     <MudNavLink Href="instantSearch" Icon="@Icons.Material.Filled.ManageSearch">
                         Instant Search
                     </MudNavLink>
+
                 </Authorized>
 
                 <NotAuthorized>
@@ -225,6 +236,16 @@
                     </MudNavLink>
                 </NotAuthorized>
             </AuthorizeView>
+
         </MudNavMenu>
     </div>
+
+    <!-- ── Sidebar Footer ── -->
+    <div class="vs-nav-footer">
+        <div class="vs-nav-footer-inner">
+            <div class="vs-nav-footer-dot"></div>
+            <span class="vs-nav-footer-text">V.SMART ERP &nbsp;·&nbsp; v2.0</span>
+        </div>
+    </div>
+
 </div>
